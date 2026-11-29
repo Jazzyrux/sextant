@@ -1,0 +1,278 @@
+import * as Cesium from 'cesium';
+import { msg } from '../../i18n/marker.js';
+import { atlasCategoryCounts, atlasLabel } from './policy.js';
+export * from './policy.js';
+
+const LABEL_LIMIT = 12;
+// Tout point publié est chargé et dessiné : le plafond de 5 000 cachait des
+// points annoncés par le catalogue (Bâle). 50 000 est le plafond serveur.
+const FETCH_LIMIT = 50_000;
+const EMPTY = msg('Aucun lieu publié pour cette couche.');
+const LOADED = msg('Couche d’atlas chargée');
+const UNAVAILABLE = msg('Couche d’atlas indisponible');
+
+/**
+ * Une couche thématique de l'atlas CKAN.
+ *
+ * Elle lit `/api/pipeline/atlas/<id>/points`, où le pipeline a converti une
+ * publication réelle en points `layer-point/1`. Chaque point garde sa source,
+ * son jeu, sa licence et sa catégorie ; un polygone est réduit à son centroïde
+ * et signalé comme estimé.
+ *
+ * @param {{overlayHost: object, config: object, fetchImpl?: Function}} options
+ */
+export function createAtlasLayer({
+  overlayHost,
+  config,
+  fetchImpl = (...args) => fetch(...args),
+} = {}) {
+  if (!overlayHost) throw new TypeError('Atlas requires an overlay host');
+  if (!config?.id) throw new TypeError('Atlas requires a layer config');
+  const overlaySourceId = config.id;
+  let viewer = null;
+  let collection = null;
+  let enabled = false;
+  let points = [];
+  let statusMessage = EMPTY;
+  let lastUpdate = null;
+  let error = null;
+  let inflight = null;
+  let color = null;
+  let activeLevel = null;
+  let cameraListener = null;
+
+  // Plus on zoome, plus les mailles fines de l'indicateur apparaissent. Une
+  // couche à un seul niveau ignore ce filtre : tous ses points restent visibles.
+  const LEVEL_HEIGHT = Object.freeze({
+    1: 3_000_000,
+    2: 800_000,
+    3: 200_000,
+  });
+
+  function targetLevel() {
+    if (!Array.isArray(config.levelList) || config.levelList.length < 2)
+      return null;
+    const height = Number(viewer?.camera?.positionCartographic?.height);
+    if (!Number.isFinite(height)) return 1;
+    if (height > LEVEL_HEIGHT[1]) return 1;
+    if (height > LEVEL_HEIGHT[2]) return 2;
+    if (height > LEVEL_HEIGHT[3]) return 3;
+    return Math.max(...config.levelList.map((entry) => entry.value));
+  }
+
+  function visiblePoints() {
+    if (activeLevel === null) return points;
+    const filtered = points.filter(
+      (point) => Number(point.level || 3) <= activeLevel,
+    );
+    return filtered.length ? filtered : points;
+  }
+
+  function updateLevel() {
+    const next = targetLevel();
+    if (next === activeLevel) return;
+    activeLevel = next;
+    render();
+  }
+
+  function pointColor(alpha) {
+    if (!color)
+      color = Cesium.Color.fromCssColorString(config.color).withAlpha(alpha);
+    return color;
+  }
+
+  function render() {
+    if (!collection) return;
+    collection.removeAll();
+    const overlay = [];
+    const shown = visiblePoints();
+    for (const point of shown) {
+      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+      collection.add({
+        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        pixelSize: point.positionEstimated === true ? 6 : 7,
+        color: pointColor(point.positionEstimated === true ? 0.78 : 0.92),
+        outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
+        outlineWidth: 1,
+        disableDepthTestDistance: 2500,
+        id: point,
+      });
+    }
+    const sorted = shown
+      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon))
+      .slice()
+      .sort((left, right) =>
+        String(atlasLabel(left)).localeCompare(String(atlasLabel(right)), 'fr'),
+      );
+    for (const point of sorted.slice(0, LABEL_LIMIT)) {
+      overlay.push({
+        id: `${overlaySourceId}:${point.id}`,
+        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        variant: 'label',
+        title: atlasLabel(point),
+        accent: config.color,
+        priority: LABEL_LIMIT - overlay.length,
+        collisionGroup: 'ambient-label',
+        paintLane: 'ambient-label',
+        interactive: false,
+        edgeFade: 'keyhole',
+        horizonCull: true,
+        terrainOcclusion: false,
+        gapPx: 12,
+        verticalOnly: true,
+        placement: 'above',
+      });
+    }
+    if (enabled)
+      overlayHost.setEntries(overlaySourceId, overlay, {
+        cohortLimit: LABEL_LIMIT,
+        collisionCapacity: LABEL_LIMIT,
+        moving: false,
+      });
+  }
+
+  async function fetchPoints(path) {
+    const response = await fetchImpl(path, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok)
+      throw new Error(payload?.error || `HTTP ${response.status} sur ${path}`);
+    if (payload?.ok === false)
+      throw new Error(payload?.error || 'Couche d’atlas indisponible');
+    return Array.isArray(payload?.points) ? payload.points : [];
+  }
+
+  async function load() {
+    if (inflight) return inflight;
+    inflight = (async () => {
+      try {
+        points = await fetchPoints(`${config.endpoint}?limit=${FETCH_LIMIT}`);
+        error = null;
+        statusMessage = points.length ? LOADED : EMPTY;
+      } catch (loadError) {
+        points = [];
+        error = loadError;
+        statusMessage = UNAVAILABLE;
+      } finally {
+        lastUpdate = Date.now();
+        inflight = null;
+      }
+      render();
+      return true;
+    })();
+    return inflight;
+  }
+
+  return {
+    id: config.id,
+    name: config.label,
+    icon: config.icon,
+    // The panel groups indicators by domain instead of dumping fifty rows
+    // under "Other layers". These are display metadata, not map data.
+    panelGroup: config.panelGroup,
+    panelGroupOrder: config.panelGroupOrder,
+    source: config.source,
+    updateInterval: 24 * 60 * 60 * 1000,
+
+    getSourceAvailability() {
+      return { available: true, source: config.id, reason: null };
+    },
+
+    init(nextViewer) {
+      viewer = nextViewer;
+      collection = new Cesium.PointPrimitiveCollection();
+      collection.show = false;
+      viewer.scene.primitives.add(collection);
+      overlayHost.setVisible(overlaySourceId, false);
+      activeLevel = targetLevel();
+      cameraListener = () => updateLevel();
+      viewer.camera.changed.addEventListener(cameraListener);
+    },
+
+    enable() {
+      enabled = true;
+      if (collection) collection.show = true;
+      overlayHost.setVisible(overlaySourceId, true);
+      render();
+      void load();
+      return true;
+    },
+
+    disable() {
+      enabled = false;
+      if (collection) collection.show = false;
+      if (collection) collection.removeAll();
+      overlayHost.clearSource(overlaySourceId);
+      overlayHost.setVisible(overlaySourceId, false);
+      return true;
+    },
+
+    async update() {
+      if (!enabled) return true;
+      return load();
+    },
+
+    destroy() {
+      enabled = false;
+      if (cameraListener && viewer?.camera?.changed) {
+        viewer.camera.changed.removeEventListener(cameraListener);
+      }
+      cameraListener = null;
+      points = [];
+      overlayHost.clearSource(overlaySourceId);
+      overlayHost.setVisible(overlaySourceId, false);
+      if (collection && viewer) {
+        try {
+          viewer.scene.primitives.remove(collection);
+        } catch {
+          // The scene may already be torn down with the page.
+        }
+      }
+      collection = null;
+      viewer = null;
+    },
+
+    getPoints() {
+      return points.slice();
+    },
+
+    /** Ce que la scène contient réellement pour cette couche, après rendu. */
+    getRenderStats() {
+      return {
+        label: config.label,
+        color: config.color,
+        points: points.length,
+        visiblePoints: visiblePoints().length,
+        drawn: collection ? collection.length : 0,
+        visible: Boolean(enabled && collection?.show),
+        activeLevel,
+        levels: config.levelList || [],
+        estimated: points.filter((point) => point.positionEstimated === true)
+          .length,
+      };
+    },
+
+    getStats() {
+      const categories = atlasCategoryCounts(points);
+      return {
+        count: points.length,
+        points: points.length,
+        categories,
+        categoryCount: Object.keys(categories).length,
+        country: config.country,
+        area: config.area,
+        theme: config.theme,
+        lastUpdate,
+        error: error ? error.message : null,
+        statusMessage,
+      };
+    },
+
+    getAnalystRecords(maxCount = 2000) {
+      if (!enabled) return [];
+      return points.slice(0, maxCount).map((point) => ({ ...point }));
+    },
+  };
+}

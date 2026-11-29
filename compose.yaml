@@ -1,0 +1,68 @@
+services:
+  # 1 — GOD’S EYE VIEW: the globe, its map providers and nothing that thinks.
+  socle:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - GEV_STARNET_URL=http://starnet:4180
+      - GEV_PIPELINE_URL=http://pipeline:4190
+      - GEV_KEY_SETUP_TRUSTED_PEERS
+      - GEV_ALLOWED_HOSTS
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - .:/app:z
+      - /app/node_modules
+    depends_on:
+      starnet:
+        condition: service_healthy
+      pipeline:
+        condition: service_healthy
+
+  # 2 — STARNET: the offices, the armies, the intel store, the platform registry.
+  starnet:
+    build:
+      context: .
+      dockerfile: Dockerfile.starnet
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      - GEV_STARNET_HOST=0.0.0.0
+      - GEV_STARNET_PORT=4180
+      - GEV_OWNER_ACCESS=${GEV_OWNER_ACCESS:-1}
+    ports:
+      # Loopback only, like the globe. The socle reaches it on the compose
+      # network; publishing it is for your own browser tab, not the LAN.
+      - "127.0.0.1:4180:4180"
+    volumes:
+      # Agent state is the one thing shared with the host: a container restart
+      # must not reset the page cursor, the attempt ledger or the book.
+      - ./.gev:/app/.gev:z
+      # Keys stay on the host and are read, never baked into the image.
+      - ./.env:/app/.env:ro
+
+  # 3 — LA SOURCE: crawl orchestration and the reading journal.
+  pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile.pipeline
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      - GEV_PIPELINE_HOST=0.0.0.0
+      - GEV_PIPELINE_PORT=4190
+      - GEV_STARNET_URL=http://starnet:4180
+    ports:
+      - "127.0.0.1:4190:4190"
+    volumes:
+      - ./.gev:/app/.gev:z
+    depends_on:
+      starnet:
+        condition: service_healthy

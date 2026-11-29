@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+#
+# STARNET — the office service.
+#
+# It shares the repository's Node dependencies (the agents use mysql2, pg, ws
+# and the provider helpers) but not its Vite app: this image installs production
+# dependencies only and runs `services/starnet/server.mjs`.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+ENV NODE_ENV=production
+ENV GEV_STARNET_HOST=0.0.0.0
+ENV GEV_STARNET_PORT=4180
+
+WORKDIR /app
+RUN chown node:node /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY --chown=node:node . .
+
+EXPOSE 4180
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:4180/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+CMD ["node", "services/starnet/server.mjs"]

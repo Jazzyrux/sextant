@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cockpit ATLAS — Sextant</title>
+    <meta
+      name="description"
+      content="Cockpit ATLAS : observations, capacités, projets et engagements, à partir d’un instantané mesuré de Sextant."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><strong>SEXTANT</strong><small>ATLAS · cockpit propriétaire</small></span>
+      </a>
+      <div class="top-actions">
+        <span class="source" id="source">Chargement de l’instantané…</span>
+        <button class="ghost" id="refresh" type="button">Actualiser</button>
+        <a class="ghost" href="../">Retour à la démo</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div>
+          <p class="eyebrow">Quatre espaces, une même entité</p>
+          <h1 id="title">Le cockpit qui distingue<br /><span>observer, pouvoir, promettre.</span></h1>
+          <p class="lead">
+            Une offre disponible hier ne devient pas une réservation possible
+            aujourd’hui par simple réutilisation de sa fiche. Chaque espace garde
+            ses droits, sa temporalité et sa preuve.
+          </p>
+        </div>
+        <div class="summary" id="summary" aria-label="Résumé mesuré"></div>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="Espaces ATLAS">
+        <button role="tab" id="tab-observations" aria-controls="panel" aria-selected="true" data-space="observations">
+          <b>01</b><span>Observations<small>couverture et fraîcheur</small></span>
+        </button>
+        <button role="tab" id="tab-capabilities" aria-controls="panel" aria-selected="false" data-space="capabilities">
+          <b>02</b><span>Capacités<small>agents, modèles, offres</small></span>
+        </button>
+        <button role="tab" id="tab-projects" aria-controls="panel" aria-selected="false" data-space="projects">
+          <b>03</b><span>Projets<small>missions et conditions</small></span>
+        </button>
+        <button role="tab" id="tab-engagements" aria-controls="panel" aria-selected="false" data-space="engagements">
+          <b>04</b><span>Engagements<small>preuves et échéances</small></span>
+        </button>
+      </nav>
+
+      <section id="panel" class="panel" role="tabpanel" aria-live="polite"></section>
+    </main>
+
+    <dialog id="mission-dialog" aria-labelledby="mission-title">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Fiche mission</p>
+          <h2 id="mission-title">Mission</h2>
+        </div>
+        <button class="ghost" id="close-dialog" type="button">Fermer</button>
+      </div>
+      <div id="mission-body"></div>
+    </dialog>
+
+    <footer>
+      <span>Instantané statique — aucune donnée utilisateur, aucun secret.</span>
+      <span id="generated"></span>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

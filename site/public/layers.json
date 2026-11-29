@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-11-29T12:39:46.474Z",
+  "atlas": {
+    "indicatorCount": 49,
+    "sourceCount": 84,
+    "domainCount": 6,
+    "domains": [
+      {
+        "label": "Santé & secours",
+        "count": 7
+      },
+      {
+        "label": "Éducation & culture",
+        "count": 5
+      },
+      {
+        "label": "Mobilité & énergie",
+        "count": 16
+      },
+      {
+        "label": "Environnement & urbanisme",
+        "count": 15
+      },
+      {
+        "label": "Observations transversales",
+        "count": 1
+      },
+      {
+        "label": "Société & administrations",
+        "count": 5
+      }
+    ],
+    "indicators": [
+      {
+        "id": "hospitals",
+        "label": "Hôpitaux",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "fire-stations",
+        "label": "Casernes de pompiers",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "gp-practices",
+        "label": "Cabinets de médecine générale",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "dentists",
+        "label": "Dentistes",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "care-homes",
+        "label": "Établissements de soins",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "mental-health-services",
+        "label": "Services de santé mentale",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "schools",
+        "label": "Écoles et collèges",
+        "domain": "Éducation & culture"
+      },
+      {
+        "id": "ev-charging",
+        "label": "Bornes de recharge électrique",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "bus-stops",
+        "label": "Arrêts de bus",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "food-banks",
+        "label": "Banques alimentaires",
+        "domain": "Société & administrations"
+      },
+      {
+        "id": "places-of-worship",
+        "label": "Lieux de culte",
+        "domain": "Éducation & culture"
+      },
+      {
+        "id": "sports-clubs",
+        "label": "Clubs sportifs",
+        "domain": "Société & administrations"
+      },
+      {
+        "id": "green-space-access",
+        "label": "Accès aux espaces verts et à la nature",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "public-parking",
+        "label": "Parkings publics",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "waste-dumps",
+        "label": "Dépôts sauvages",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "graffiti",
+        "label": "Graffitis",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "microclimate-stations",
+        "label": "Stations microclimat",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "public-properties",
+        "label": "Patrimoine immobilier public",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "waste-collection-points",
+        "label": "Points de collecte des déchets",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "planning-applications",
+        "label": "Demandes d'urbanisme",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "water-quality",
+        "label": "Qualité de l'eau",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "transit-equipment",
+        "label": "Équipements de transport",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "bike-parking",
+        "label": "Stationnements vélo",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "speed-limits",
+        "label": "Panneaux de limitation de vitesse",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "cultural-venues",
+        "label": "Lieux culturels et bibliothèques",
+        "domain": "Éducation & culture"
+      },
+      {
+        "id": "unfinished-housing",
+        "label": "Logements inachevés",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "bike-share",
+        "label": "Vélos en libre-service",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "bike-repair",
+        "label": "Stations de réparation vélo",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "advertising",
+        "label": "Supports publicitaires",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "park-entrances",
+        "label": "Entrées de parc sans marches",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "accessible-parks",
+        "label": "Parcs accessibles",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "petrol-stations",
+        "label": "Stations-service",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "administrative-areas",
+        "label": "Découpage administratif",
+        "domain": "Société & administrations"
+      },
+      {
+        "id": "urban-projects",
+        "label": "Projets urbains",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "air-quality-observations",
+        "label": "Qualité de l'air — mesures publiées",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "carbon-storage-licences",
+        "label": "Licences de stockage carbone",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "petroleum-licences",
+        "label": "Licences pétrolières onshore",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "street-performers",
+        "label": "Cliqueurs de Loutsk",
+        "domain": "Éducation & culture"
+      },
+      {
+        "id": "roadworks",
+        "label": "Travaux routiers",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "geosites",
+        "label": "Sites géologiques",
+        "domain": "Éducation & culture"
+      },
+      {
+        "id": "population",
+        "label": "Population",
+        "domain": "Société & administrations"
+      },
+      {
+        "id": "bathing-temperature",
+        "label": "Températures de baignade",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "resident-parking",
+        "label": "Stationnement résidentiel",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "parking-rules",
+        "label": "Règlement de stationnement",
+        "domain": "Mobilité & énergie"
+      },
+      {
+        "id": "community-actors",
+        "label": "Acteurs communautaires",
+        "domain": "Société & administrations"
+      },
+      {
+        "id": "zoning-plan",
+        "label": "Plan directeur communal",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "asthma-prevalence",
+        "label": "Prévalence de l'asthme",
+        "domain": "Santé & secours"
+      },
+      {
+        "id": "tree-canopy",
+        "label": "Couverture arborée",
+        "domain": "Environnement & urbanisme"
+      },
+      {
+        "id": "statistical-observations",
+        "label": "Observations statistiques localisées",
+        "domain": "Observations transversales"
+      }
+    ],
+    "companiesLayer": false,
+    "macroCompanyPoints": false
+  },
+  "business": {
+    "id": "business-intel",
+    "label": "Entreprises · carnet Business Intelligence",
+    "companySourceCount": 1,
+    "derivedViews": [
+      "market-cells",
+      "market-routes",
+      "market-reference"
+    ],
+    "note": "Source unique des entreprises ; les vues de marché dérivent de ce même carnet et ne sont pas des sources."
+  },
+  "registerCoverage": {
+    "id": "register-coverage",
+    "label": "Couverture documentaire",
+    "note": "Annuaire des registres publics — pas une base d’entreprises."
+  }
+}

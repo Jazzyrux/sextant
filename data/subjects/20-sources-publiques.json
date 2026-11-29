@@ -1,0 +1,19 @@
+{
+  "id": "sources-publiques",
+  "label": "Sources publiques",
+  "question": "quels registres et jeux de données ce pays expose-t-il, sous quelle licence, et sont-ils lisibles par une machine",
+  "corpus": "dossiers",
+  "depth": ["juridiction", "accès", "licence", "volume"],
+  "sources": [
+    {
+      "label": "dossiers de sources par pays",
+      "where": "services/starnet/agents/countryDossiers.js",
+      "licence": "interne"
+    },
+    {
+      "label": "annuaire des registres ouverts",
+      "where": "services/starnet/agents/keylessSources.js",
+      "licence": "variable selon la source"
+    }
+  ]
+}

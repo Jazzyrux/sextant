@@ -1,0 +1,123 @@
+{
+  "phase": 4,
+  "id": "plateforme",
+  "label": "Phase 4 — Plateforme",
+  "window": "9–12 mois",
+  "gate": "un développeur construit une application tierce sans lire le code interne",
+  "items": [
+    {
+      "id": "registre-de-capacites",
+      "title": "Registre de capacités",
+      "ask": "ce que l’app sait faire est déclaré, avec ses schémas et ses limites",
+      "pillar": "plateforme",
+      "source": "prompt maître §33.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/platform/registry.js"
+        }
+      }
+    },
+    {
+      "id": "plugins",
+      "title": "Plugins avec manifeste",
+      "ask": "une source, un calque, un agent ou un export s’ajoute par un manifeste : nom, version, permissions, licence",
+      "pillar": "plateforme",
+      "source": "prompt maître §33.3",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/platform/plugins.js"
+        }
+      }
+    },
+    {
+      "id": "mcp",
+      "title": "MCP comme distribution",
+      "ask": "un autre agent utilise Sextant sans réimplémenter la donnée",
+      "pillar": "plateforme",
+      "source": "prompt maître §33.1 et §46.8",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/mcpDiscovery.js"
+        }
+      }
+    },
+    {
+      "id": "webhooks",
+      "title": "Webhooks",
+      "ask": "prévenir une application tierce quand une donnée change, avec signature et reprise",
+      "pillar": "plateforme",
+      "source": "prompt maître §9.7",
+      "note": "aucun webhook n’est émis : il n’y a ni abonnement, ni signature, ni file de reprise"
+    },
+    {
+      "id": "sdk",
+      "title": "SDK",
+      "ask": "un client typé, versionné, avec des exemples reproductibles",
+      "pillar": "plateforme",
+      "source": "prompt maître §9.7",
+      "note": "les exports du paquet sont des modules internes, pas un SDK public : rien ne le prouve"
+    },
+    {
+      "id": "facturation",
+      "title": "Facturation et droits",
+      "ask": "des offres lisibles, des quotas appliqués côté serveur, pas une promesse dans la documentation",
+      "pillar": "économie",
+      "source": "prompt maître §38.1",
+      "proof": {
+        "probe": {
+          "module": "server/billing/plans.js"
+        }
+      }
+    },
+    {
+      "id": "self-host",
+      "title": "Self-host",
+      "ask": "une personne non technique télécharge un paquet, double-clique et voit le monde",
+      "pillar": "local-first",
+      "source": "prompt maître §9.8 et §45.11",
+      "proof": {
+        "file": "Dockerfile"
+      }
+    },
+    {
+      "id": "socle-securite",
+      "title": "Socle sécurité",
+      "ask": "secrets côté serveur, accès propriétaire explicite, sessions pour les instances partagées",
+      "pillar": "confiance",
+      "source": "prompt maître §45.12",
+      "proof": {
+        "probe": {
+          "module": "server/security/publicAccess.js"
+        }
+      }
+    },
+    {
+      "id": "coffre-des-connexions",
+      "title": "Coffre des connexions",
+      "ask": "les clés et les connexions vivent dans un coffre, jamais dans le navigateur ni dans les prompts",
+      "pillar": "confiance",
+      "source": "prompt maître §12.4",
+      "proof": {
+        "probe": {
+          "module": "server/security/connectionVault.js"
+        }
+      }
+    },
+    {
+      "id": "observabilite",
+      "title": "Observabilité",
+      "ask": "traces par requête, métriques par source, coût par appel, alertes sur fraîcheur",
+      "pillar": "qualité",
+      "source": "prompt maître §34.8",
+      "note": "l’atelier montre l’état du quart, pas la santé des sources ni le coût par appel : partiel, donc non mesuré"
+    },
+    {
+      "id": "api-stable",
+      "title": "API stable et versionnée",
+      "ask": "des schémas versionnés, une pagination stable, des erreurs lisibles",
+      "pillar": "plateforme",
+      "source": "prompt maître §9.7",
+      "note": "les routes existent et répondent, mais aucun contrat OpenAPI versionné ne les décrit"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "graphify-societes",
+  "priority": 92,
+  "ask": "chaque société du carnet doit avoir son graphe écrit et daté — secteur, ville, pays, dirigeant, produits, pairs proches, dimensions manquantes — au lieu d’être recalculé puis oublié à chaque écran",
+  "check": { "measure": "graphs", "op": ">=", "value": 10 },
+  "action": { "kind": "graph-company" },
+  "skill": {
+    "slug": "graphifier-une-societe",
+    "description": "Écrire le graphe d’une société à partir de ce que le carnet et l’intel savent déjà, sans inventer un lien.",
+    "module": "services/starnet/agents/companyGraph.js",
+    "notes": [
+      "`buildEntityGraph({ subject: { type: 'company', id } })` construit le graphe : il échoue si l’entreprise n’est pas dans le livre, et c’est voulu.",
+      "le fichier est écrit dans `.gev/graphs/<id>.json` avec sa date : un graphe se relit, se compare et se cite.",
+      "`nextUngraphed` ne renvoie qu’une entreprise sans fichier : le cartographe ne tourne pas en rond sur la même.",
+      "un graphe n’est pas une preuve de relation : chaque nœud dit sa `basis` (`observed` ou non) et rien n’est déduit d’un texte."
+    ]
+  }
+}

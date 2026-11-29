@@ -1,0 +1,66 @@
+{
+  "id": "risques-climat",
+  "label": "Risques et climat",
+  "question": "quels événements ont frappé ce pays, quand, avec quelle intensité et quels dégâts",
+  "state": "candidate",
+  "corpus": "disasters",
+  "depth": [
+    "événement",
+    "date",
+    "type",
+    "victimes",
+    "pertes",
+    "emprise"
+  ],
+  "sources": [
+    {
+      "label": "GDACS (EC JRC / UN OCHA)",
+      "where": "https://www.gdacs.org/gdacsapi/api/Events/geteventlist/SEARCH",
+      "access": "sans clé",
+      "licence": "données libres, acknowledgement GDACS",
+      "covers": "monde, temps réel + archive courte",
+      "measures": "événements par type (séisme, cyclone, inondation, volcan, sécheresse, feu), niveau d’alerte, population exposée — ni victimes ni pertes"
+    },
+    {
+      "label": "EM-DAT (CRED / UCLouvain)",
+      "where": "https://public.emdat.be/",
+      "access": "inscription obligatoire, non commercial",
+      "licence": "pas open data : redistribution et bases dérivées interdites",
+      "covers": "monde, 1900 → aujourd’hui",
+      "measures": "morts, blessés, sans-abri, affectés, pertes USD par événement — utilisable pour des agrégats cités, pas pour republier la base"
+    },
+    {
+      "label": "USGS Earthquake Catalog",
+      "where": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson",
+      "access": "sans clé",
+      "licence": "domaine public US",
+      "covers": "monde",
+      "measures": "séismes par pays, magnitude, profondeur, niveau PAGER — pas d’impacts socio-économiques"
+    },
+    {
+      "label": "Copernicus EMS — activations",
+      "where": "https://rapidmapping.emergency.copernicus.eu/backend/dashboard-api/public-activations/",
+      "access": "sans clé pour les activations publiques",
+      "licence": "réutilisation autorisée avec citation (Reg. UE 2021/696)",
+      "covers": "monde, par activation",
+      "measures": "nombre d’activations, emprise inondation/feu, bâtiments affectés — événementiel, pas de série comparable"
+    },
+    {
+      "label": "ReliefWeb (UN OCHA)",
+      "where": "https://api.reliefweb.int/v1/disasters",
+      "access": "appname pré-approuvé obligatoire",
+      "licence": "contenu des partenaires, pas de licence ouverte globale",
+      "covers": "monde",
+      "measures": "nombre de rapports et de catastrophes suivies — mesure la couverture humanitaire, pas l’aléa"
+    },
+    {
+      "label": "WMO WIS 2.0 — catalogues",
+      "where": "https://wis2-gdc.weather.gc.ca/collections/wis2-discovery-metadata/items",
+      "access": "sans clé pour les métadonnées et les données « core »",
+      "licence": "données core libres ; jeu « recommended » selon licence",
+      "covers": "monde (194 membres)",
+      "measures": "variables et alertes disponibles par pays — pas une base d’impacts"
+    }
+  ],
+  "note": "trois choses différentes portent le mot « catastrophe » : l’aléa mesuré (USGS, GDACS), l’impact (EM-DAT) et la couverture médiatique (ReliefWeb). Les additionner serait un chiffre inventé."
+}
