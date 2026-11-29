@@ -577,6 +577,9 @@ export function startCensusCorps({
     CENSUS_CORPS_DELAY_MS,
   ...rest
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') {
+    return censusCorpsStatus({ running: false });
+  }
   if (process.env.GEV_CENSUS_CORPS === '0') {
     return censusCorpsStatus({ running: false });
   }

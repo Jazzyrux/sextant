@@ -770,6 +770,7 @@ export function startDatasetCatalogAgent({ intervalMs = 20_000 } = {}) {
   // Off unless asked for: the crawl now runs in `scripts/crawl.mjs`, supervised
   // like the server. Parsing datasets inside the serving process held the event
   // loop for tens of seconds, and the globe stopped answering.
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return null;
   if (process.env.GEV_DATASET_CATALOG !== '1') return null;
   if (agentTimer) return agentTimer;
   agentTimer = setInterval(() => {

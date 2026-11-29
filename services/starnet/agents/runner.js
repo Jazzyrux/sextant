@@ -569,6 +569,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
   }
 
   function start() {
+    if (process.env.STARNET_LEGACY_LOOPS !== '1') return status();
     if (running) {
       // Already marked running but no timer left (a cycle that threw): restart
       // the loops instead of returning a status that lies.

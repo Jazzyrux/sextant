@@ -82,7 +82,12 @@ const STARNET_URL = (
   process.env.GEV_MINE_URL ||
   'http://127.0.0.1:4180'
 ).replace(/\/+$/, '');
-const WORKER = process.env.GEV_PIPELINE_WORKER !== '0';
+// The pipeline worker is a legacy autonomous loop. The runtime enqueues
+// `pipeline.step` jobs instead; this only comes back with the single legacy
+// switch, and can still be disabled explicitly with GEV_PIPELINE_WORKER=0.
+const WORKER =
+  process.env.STARNET_LEGACY_LOOPS === '1' &&
+  process.env.GEV_PIPELINE_WORKER !== '0';
 const SEXTANT_URL = (
   process.env.GEV_SEXTANT_URL || 'http://127.0.0.1:4173'
 ).replace(/\/+$/, '');
@@ -160,11 +165,9 @@ async function askStarNetOnce(pathname, options = {}) {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      // StarNet's same-site gate compares Origin with the Host it receives.
-      // `/health` is not gated; sending Origin there makes Vite wait.
-      ...(options.skipOrigin
-        ? {}
-        : { Origin: STARNET_URL, 'Sec-Fetch-Site': 'same-origin' }),
+      // These are local server-to-server calls, not browser requests. Sending
+      // an Origin makes StarNet's same-site gate compare it with the Host the
+      // reverse proxy actually delivers, which is not the URL we dialed.
       ...(options.headers || {}),
     },
     signal: AbortSignal.timeout(options.timeoutMs || 90_000),
@@ -206,8 +209,6 @@ async function askSextant(pathname, options = {}) {
     ...options,
     headers: {
       Accept: 'application/json',
-      Origin: SEXTANT_URL,
-      'Sec-Fetch-Site': 'same-origin',
       ...(options.headers || {}),
     },
     signal: AbortSignal.timeout(options.timeoutMs || 90_000),

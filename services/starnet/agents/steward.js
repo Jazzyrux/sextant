@@ -1290,6 +1290,8 @@ export function startSteward({
     STEWARD_INTERVAL_MS,
 } = {}) {
   lastContext = context || null;
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return stewardStatus({ running: false });
   if (timer) return stewardStatus({ running });
   const tick = async () => {
     if (running || !lastContext) return;

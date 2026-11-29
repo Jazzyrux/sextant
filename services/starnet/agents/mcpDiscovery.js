@@ -408,6 +408,7 @@ export function startMcpDiscovery({
   initialDelayMs = Number(process.env.GEV_MCP_DELAY_MS) || 20_000,
   pages = DEFAULT_PAGES,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return mcpStatus();
   if (process.env.GEV_MCP_DISCOVERY === '0') return mcpStatus();
   if (runtime.timer || runtime.interval || runtime.inFlight)
     return mcpStatus();

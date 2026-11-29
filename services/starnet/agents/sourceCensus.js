@@ -204,6 +204,8 @@ export function startSourceCensus({
   intervalMs = 30 * 60_000,
   initialDelayMs = 15_000,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return { status: censusStatus(file), stop() {} };
   let interval = null;
   let initial = null;
   const run = () =>

@@ -31,8 +31,6 @@ export function makeAskStarNet(baseUrl) {
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        Origin: base,
-        'Sec-Fetch-Site': 'same-origin',
         ...(options.headers || {}),
       },
       signal: AbortSignal.timeout(options.timeoutMs || 90_000),
@@ -56,8 +54,6 @@ export function makeAskSextant(baseUrl) {
       ...options,
       headers: {
         Accept: 'application/json',
-        Origin: base,
-        'Sec-Fetch-Site': 'same-origin',
         ...(options.headers || {}),
       },
       signal: AbortSignal.timeout(options.timeoutMs || 90_000),

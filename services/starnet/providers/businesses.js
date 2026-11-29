@@ -405,6 +405,7 @@ export function registerScout() {
  * most, so the walk is cheap enough to run beside the harvest.
  */
 export function ensureScout({ limit = 3, countries = null } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return registerScout();
   if (process.env.GEV_REGISTER_SCOUT === '0') return registerScout();
   const scout = registerScout();
   void scout.cycle({ limit, countries });
@@ -428,6 +429,7 @@ export function enrichmentSwarm() {
     const start = swarmSingleton.start;
     const stop = swarmSingleton.stop;
     swarmSingleton.start = () => {
+      if (process.env.STARNET_LEGACY_LOOPS !== '1') return swarmSingleton.status();
       agents.pauseEnrichment?.(true);
       const state = start();
       if (!swarmTimer) {
@@ -523,6 +525,7 @@ export function platformAgentStatus() {
 
 /** Explicit owner start; unlike the lazy singleton it ignores the dev flag. */
 export function startPlatformAgents() {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return platformAgentStatus();
   const agents = businessAgents();
   agents.start();
   startSourceWatch();
@@ -589,7 +592,7 @@ export function microAgents() {
       planId: () => billing.status().plan?.id || 'demo',
       file: process.env.GEV_MICRO_DB,
     });
-    microSingleton.start();
+    if (process.env.STARNET_LEGACY_LOOPS === '1') microSingleton.start();
   }
   return microSingleton;
 }
@@ -630,6 +633,8 @@ export function startSourceWatch({
   intervalMs = 6 * 3_600_000,
   visualIntervalMs = 15 * 60_000,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return { ...scoutStatus(), visual: visualStatus() };
   if (!sourceWatchTimer) {
     sourceWatchTimer = setInterval(() => {
       void runSourceScout({ probe: true, probeLimit: 10 }).catch(() => {});

@@ -1252,6 +1252,8 @@ export function startIntegrationArmy({
     DEFAULT_TEAMS_PER_CYCLE,
   limitCandidates = DEFAULT_CANDIDATES_PER_CYCLE,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return integrationStatus({ file, running: false });
   if (process.env.GEV_INTEGRATION_ARMY === '0')
     return integrationStatus({ file, running: false });
   if (runtime.timer || runtime.interval || runtime.inFlight)

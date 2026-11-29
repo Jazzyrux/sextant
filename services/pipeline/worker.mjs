@@ -12,6 +12,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// This loop predates the runtime. A fresh start must not run it: the runtime
+// claims `pipeline.step` jobs on the `source` team. The flag is the only way
+// back, for an operator who still needs the old cursor while migrating.
+if (process.env.STARNET_LEGACY_LOOPS !== '1') {
+  console.log(
+    '[pipeline] worker autonome désactivé ; utilisez le runtime (STARNET_LEGACY_LOOPS=1 pour l’ancien comportement).',
+  );
+  process.exit(0);
+}
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const STATE_DIR = path.join(ROOT, '.gev', 'pipeline');
 const STATE = path.join(STATE_DIR, 'state.json');
@@ -61,11 +71,7 @@ function writeState(patch) {
 async function askStarNet(pathname, options = {}) {
   const response = await fetch(`${STARNET_URL}${pathname}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: STARNET_URL,
-      'Sec-Fetch-Site': 'same-origin',
-    },
+    headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(options.timeoutMs || 180_000),
   });
   const payload = await response.json().catch(() => ({}));

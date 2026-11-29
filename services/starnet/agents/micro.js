@@ -631,6 +631,7 @@ export function createMicroAgentManager({
   }
 
   function start() {
+    if (process.env.STARNET_LEGACY_LOOPS !== '1') return { running: false };
     if (timer) return statusFor('default');
     running = true;
     timer = setInterval(() => {

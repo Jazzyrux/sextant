@@ -1070,6 +1070,7 @@ export function startMacroWorldAgent({
   forcePortals = false,
   fetchImpl = globalThis.fetch,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return macroWorldStatus();
   if (process.env.GEV_MACRO_WORLD === '0') return macroWorldStatus();
   if (agentTimer || agentInterval) return macroWorldStatus({ intervalMs });
   agentIntervalMs = Math.max(

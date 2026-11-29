@@ -122,7 +122,7 @@ export class Runtime {
       const result = await this.tick();
       await this.waitIdle();
       this.looping = false;
-      return result;
+      return { ...result, running: this.active.size };
     }
     while (!this.stopping) {
       try {
@@ -138,7 +138,7 @@ export class Runtime {
     return { stopped: true };
   }
 
-  async waitIdle(timeoutMs = 30_000) {
+  async waitIdle(timeoutMs = 300_000) {
     const deadline = Date.now() + Math.max(0, timeoutMs);
     while (this.active.size && Date.now() < deadline) await sleep(50);
     return this.active.size === 0;

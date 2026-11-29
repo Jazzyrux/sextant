@@ -1049,6 +1049,8 @@ export function startCountryAcquisitionArmy({
     ACQUISITION_ARMY_DELAY_MS,
   ...rest
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return acquisitionStatus({ running: false });
   if (process.env.GEV_ACQUISITION_ARMY === '0')
     return acquisitionStatus({ running: false });
   options = { ...options, ...rest };

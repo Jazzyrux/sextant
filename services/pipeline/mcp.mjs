@@ -702,7 +702,7 @@ export function createPipelineMcp({
   async function pipelineStatus() {
     let starnet = { reachable: false, error: 'non interrogé' };
     try {
-      await askStarNet('/health', { timeoutMs: 5000, skipOrigin: true });
+      await askStarNet('/health', { timeoutMs: 5000 });
       starnet = { reachable: true, error: null };
     } catch (error) {
       starnet = {

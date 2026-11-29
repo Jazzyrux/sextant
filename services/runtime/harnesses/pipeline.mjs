@@ -17,11 +17,7 @@ function timeout(ms) {
 async function ask(base, pathname, { method = 'GET', body = null, timeoutMs } = {}) {
   const response = await fetch(`${base}${pathname}`, {
     method,
-    headers: {
-      'content-type': 'application/json',
-      Origin: base,
-      'Sec-Fetch-Site': 'same-origin',
-    },
+    headers: { 'content-type': 'application/json' },
     body: body === null ? undefined : JSON.stringify(body),
     signal: timeout(timeoutMs),
   });

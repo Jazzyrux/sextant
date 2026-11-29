@@ -6,8 +6,8 @@ runtime est une file de travail durable, un bail, et des plages horaires.
 
 ## 1. Constat
 
-Le StarNet actuel porte cinq boucles indépendantes qui se réveillent chacune
-avec son propre `setInterval` :
+Le StarNet d’avant cette passe portait plusieurs boucles indépendantes qui se
+réveillaient chacune avec son propre timer :
 
 | Boucle | Fichier | Ce qu’elle possède |
 | --- | --- | --- |
@@ -17,12 +17,17 @@ avec son propre `setInterval` :
 | équipes d’intégration | `services/starnet/agents/integrationArmy.js` | un timer d’équipes |
 | quart de nuit | `services/starnet/agents/steward.js` | un timer de réparation |
 
-À côté, `services/pipeline/worker.mjs` a son propre `sleep()` et son propre
+À côté, `services/pipeline/worker.mjs` avait son propre `sleep()` et son propre
 curseur. Huit fichiers SQLite coexistent (billing, business, connections,
 downloads, intel, micro-agents, platform, atlas). Et 84 000 lignes de
 `services/starnet` construisent une cité, des bureaux, des étages et un
 « chantier » qui ne sont pas nécessaires pour décider **quoi lancer, quand, et
 par qui**.
+
+Depuis la consolidation, plus aucune de ces entrées de fond ne décide de son
+propre démarrage : toutes sont derrière l’unique drapeau
+`STARNET_LEGACY_LOOPS=1`, désactivé par défaut. La seule boucle qui reste est
+celle du runtime.
 
 Le démarrage du serveur importait en plus tout le graphe des providers
 (`macro`, `businesses`, `intel`, `platform`, `admin`) avant la première requête.
@@ -114,8 +119,20 @@ Modifications :
 - `services/starnet/server.mjs` : les read models (`city`, `crew`, `chantier`,
   `production`, `atlasCockpit`, `world`) et les providers sont chargés à la
   première requête qui en a besoin, plus au démarrage. `/health` ne paie plus
-  le graphe des agents.
+  le graphe des agents ; `STARNET_BOOT_PROVIDERS=0` garde le processus
+  strictement API.
 - `GET /api/starnet/runtime` : statut en lecture seule du plan de contrôle.
+- Tous les `start*` de fond de StarNet (`runner`, `factions`, `countryArmy`,
+  `integrationArmy`, `steward`, `countryAcquisitionArmy`, `macroWorld`,
+  `datasetCatalog`, `mcpDiscovery`, `mcpTokenAgent`, `sourceCensus`,
+  `censusCorps`, `xpSync`, scout/swarm/micro) retournent un statut inactif
+  sans poser de timer quand `STARNET_LEGACY_LOOPS` n’est pas `1`.
+- `services/pipeline/server.mjs` et `worker.mjs` : le worker pipeline ne
+  démarre plus par défaut ; son `sleep()` reste accessible derrière le même
+  drapeau legacy, et le job `pipeline.step` du runtime le remplace.
+- Les appels internes du pipeline à StarNet ne s’annoncent plus comme un
+  navigateur (`Origin`/`Sec-Fetch-Site`) : le gate same-site les refusait, ce
+  qui faisait échouer le worker historique. Un outil local n’a pas d’Origin.
 - `package.json` : commandes `runtime`, `runtime:seed`, `runtime:start`,
   `runtime:status`, `test:runtime`.
 
@@ -123,33 +140,44 @@ Aucune table publiée n’a été modifiée. Aucun job n’est seedé : `seed` c
 définitions, pas du travail. Un job n’existe que lorsqu’un appelant réel
 l’enqueue.
 
-## 6. Migrer les anciennes boucles
+## 6. État des anciennes boucles
 
-L’ordre est important : on ne supprime un timer qu’après avoir prouvé que le
-job équivalent tourne et écrit le même reçu.
+Toutes les entrées de fond sont **inactives par défaut**. Aucune n’est
+supprimée du code : leur logique reste appelable, mais leur timer n’est posé
+que si `STARNET_LEGACY_LOOPS=1`. C’est le seul drapeau legacy ; les anciens
+`GEV_*` restent des sous-contrôles, pas des interrupteurs de démarrage.
 
-1. **Collecte** : `runner.js` garde `runHarvestCycle`, `runEnrichCycle` et
-   `runExploreCycle` comme fonctions ; leurs `setInterval` deviennent des jobs
-   `starnet.harvest`, `starnet.enrich`, `starnet.explore` sur l’équipe
-   `acquisition`. Le harness `builtin` appelle la fonction et renvoie son
-   résultat.
-2. **Factions / unités / intégration** : même découpage. Une faction n’est plus
-   un bâtiment : c’est une équipe ou un rôle, avec une plage. Le timer disparaît.
-3. **Quart de nuit** : `steward.js` devient un job `starnet.steward` sur
-   l’équipe `integration`, avec une plage de nuit. Le ledger existant reste la
-   preuve.
-4. **Pipeline** : `worker.mjs` peut continuer à tourner pour compatibilité, mais
-   l’équipe `source` lance déjà `pipeline-step` avec le même couple
-   scan/read. Quand le reçu runtime est stable, le `sleep()` du worker est
-   supprimé.
-5. **Cité / bureaux / chantier** : ces modules restent des **vues en lecture**
-   tant que l’UI les affiche. Ils ne sont plus importés au démarrage et ne
-   décident plus de rien. La suppression physique peut suivre, module par
-   module, quand plus aucun écran ne les lit.
+| Module | Entrée | État par défaut |
+| --- | --- | --- |
+| `agents/runner.js` | `start()` (collecte, enrichissement, exploration) | inactif |
+| `agents/factions.js` | `startFactionUltron()` | inactif |
+| `agents/countryArmy.js` | `startCountryArmy()` | inactif |
+| `agents/integrationArmy.js` | `startIntegrationArmy()` | inactif |
+| `agents/steward.js` | `startSteward()` | inactif |
+| `agents/countryAcquisitionArmy.js` | `startCountryAcquisitionArmy()` | inactif |
+| `agents/macroWorld.js` | `startMacroWorldAgent()` | inactif |
+| `agents/datasetCatalog.js` | `startDatasetCatalogAgent()` | inactif (double contrôle `GEV_DATASET_CATALOG=1`) |
+| `agents/mcpDiscovery.js` | `startMcpDiscovery()` | inactif |
+| `agents/mcpTokenAgent.js` | `startMcpTokenAgent()` | inactif |
+| `agents/sourceCensus.js` | `startSourceCensus()` | inactif |
+| `agents/censusCorps.js` | `startCensusCorps()` | inactif |
+| `agents/xpSync.js` | `startProductionXpSync()` | inactif |
+| `providers/businesses.js` | scout, swarm, source watch, micro | inactifs |
+| `services/pipeline/server.mjs` | `WORKER` / `startWorker()` | inactif |
+| `services/pipeline/worker.mjs` | boucle `sleep()` | inactif |
 
-Critère d’acceptation d’une migration : un job réel produit un `run` avec code
-de sortie et sortie, l’ancien timer est supprimé, et le redémarrage du runtime
-reprend le job sans double exécution.
+Le heartbeat de `stateLock.js` n’est pas un ordonnanceur : il ne décide pas
+quand un travail démarre, il garde un bail déjà pris. Les `setTimeout` de
+`ckan`, `censusImporters`, `admin-connections` et des clients HTTP sont des
+timeouts ou des retries dans une requête, pas des boucles de fond. Le refresh
+de `services/pipeline/static/app.js` est un poll d’interface, pas un agent.
+
+**Critère de suppression du drapeau** : chaque entrée du tableau doit avoir un
+job runtime qui a produit au moins un `run` `succeeded` sur une vraie plage,
+avec le même reçu que l’ancien timer ; puis une fenêtre de sept jours sans
+`STARNET_LEGACY_LOOPS` doit montrer aucun trou de production et aucun job
+runtime bloqué. Tant que ce n’est pas vrai, le drapeau reste — mais il est
+fermé par défaut.
 
 ## 7. Utiliser le runtime
 
@@ -167,17 +195,36 @@ node services/runtime/cli.mjs enqueue \
 node services/runtime/cli.mjs enqueue --team source --kind pipeline.step
 
 node services/runtime/cli.mjs start --concurrency 2
+
+# Preuve bornée : attend la fin du harness avant de rendre la main
+node services/runtime/cli.mjs start --once --concurrency 1
 ```
 
-`start` est un processus normal : le watchdog existant peut le relancer. Un
+`start --once` attend désormais le harness (jusqu’à son timeout) au lieu de
+rendre la main après 30 s. Un job pipeline réel s’exécute avec :
+
+```bash
+JOB=$(node services/runtime/cli.mjs enqueue --team source --kind pipeline.step \
+  --payload '{"starnetUrl":"http://127.0.0.1:4180","pages":1,"datasets":1}')
+node services/runtime/cli.mjs start --once --concurrency 1
+node -e "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync('.gev/runtime/runtime.sqlite');console.log(db.prepare('select status,exit_code,output,error from runs where job_id=?').get(process.argv[1]))" "$JOB"
+```
+
+Le reçu est dans `runs` : `status`, `exit_code`, `output` (sortie JSON du
+harness), `error` et les dates. Le job correspondant passe à `done`. Un
 redémarrage ne perd pas un job ; un bail expiré le remet en file.
 
 ## 8. Ce qui reste volontairement ouvert
 
-- Le runtime n’a pas encore d’UI. Le CLI et `GET /api/starnet/runtime` suffisent
-  pour l’exploiter et le prouver.
-- Les anciens timers ne sont pas supprimés dans cette passe. Les supprimer sans
-  migrer leurs reçus casserait la production ; la section 6 donne l’ordre.
+- Le runtime n’a pas d’UI. Le CLI et `GET /api/starnet/runtime` suffisent pour
+  l’exploiter et le prouver.
+- Le runtime ne crée pas de travail tout seul : `start` claim et exécute, mais
+  un appelant doit enqueuer. Il n’y a donc pas de récurrence cachée ; c’est
+  volontaire tant que l’opérationnel est en pause. Un watchdog peut relancer
+  `start`, pas inventer des jobs.
+- Les anciens timers existent encore derrière `STARNET_LEGACY_LOOPS=1`. Ils ne
+  sont pas supprimés tant que le job runtime équivalent n’a pas produit le même
+  reçu sur une plage réelle ; le critère est en section 6.
 - Le livre et l’atlas ne sont pas fusionnés. La séparation est un choix de
   sauvegarde et de verrouillage, pas un oubli.
 - Aucun moteur externe n’est installé. Le contrat `claim/finish` est le point

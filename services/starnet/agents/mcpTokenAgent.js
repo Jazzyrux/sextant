@@ -392,6 +392,8 @@ export function startMcpTokenAgent({
   intervalMs = Number(process.env.GEV_MCP_TOKEN_INTERVAL_MS) || MCP_TOKEN_INTERVAL_MS,
   initialDelayMs = Number(process.env.GEV_MCP_TOKEN_DELAY_MS) || MCP_TOKEN_DELAY_MS,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return { running: false, ...mcpTokenStatus() };
   if (process.env.GEV_MCP_TOKEN_AGENT === '0')
     return { running: false, ...mcpTokenStatus() };
   if (runtime.timer || runtime.interval || runtime.inFlight)

@@ -593,6 +593,8 @@ export function startCountryArmy({
   initialDelayMs = Number(process.env.GEV_COUNTRY_ARMY_DELAY_MS) || 12_000,
   sourceProbe: requestedSourceProbe = null,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return countryArmyStatus({ store: agents?.store, running: false });
   if (process.env.GEV_COUNTRY_ARMY === '0' || !agents)
     return countryArmyStatus({ store: agents?.store, running: false });
   if (timer || interval)

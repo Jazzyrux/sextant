@@ -1564,6 +1564,8 @@ export function startFactionUltron({
   limitFactions = Number(process.env.GEV_FACTIONS_PER_CYCLE) ||
     FACTIONS_PER_CYCLE,
 } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1')
+    return factionsStatus({ running: false, book: bookCounts(agents?.store) });
   if (process.env.GEV_FACTIONS === '0')
     return factionsStatus({ running: false, book: bookCounts(agents?.store) });
   runtime.agents = agents || runtime.agents;

@@ -96,6 +96,7 @@ export function syncProductionXp({ root = process.cwd(), workspace = null } = {}
 
 /** Démarre la passe périodique ; `STARNET_XP_SYNC=0` la désactive. */
 export function startProductionXpSync({ root = process.cwd(), intervalMs = DEFAULT_INTERVAL_MS } = {}) {
+  if (process.env.STARNET_LEGACY_LOOPS !== '1') return null;
   if (process.env.STARNET_XP_SYNC === '0') return null;
   let running = false;
   const tick = () => {
