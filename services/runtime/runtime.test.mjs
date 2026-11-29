@@ -64,6 +64,30 @@ test('team concurrency is enforced from live runs, not process memory', () => {
   store.close();
 });
 
+test('an off-shift backlog cannot starve an active team', () => {
+  const store = makeStore();
+  store.upsertTeam({
+    id: 'night',
+    label: 'Night',
+    harnessId: 'echo',
+    maxConcurrency: 1,
+    shifts: [{ days: [1, 2, 3, 4, 5, 6, 7], start: 0, end: 1440 }],
+  });
+  for (let index = 0; index < 250; index += 1)
+    store.enqueue({ teamId: 'night', payload: { prompt: String(index) }, runAt: 0 });
+  const activeJob = store.enqueue({ teamId: 'day', payload: { prompt: 'active' }, runAt: 0 });
+  const claimed = store.claim({
+    owner: 'test',
+    now: Date.now(),
+    leaseMs: 60_000,
+    limit: 1,
+    eligible: (teamId) => teamId === 'day',
+  });
+  assert.equal(claimed.length, 1);
+  assert.equal(claimed[0].id, activeJob);
+  store.close();
+});
+
 test('a paused team is not claimed and resumes cleanly', () => {
   const store = makeStore();
   store.enqueue({ teamId: 'day', runAt: 0 });

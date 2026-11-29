@@ -359,6 +359,15 @@ export class RuntimeStore {
   } = {}) {
     this.recoverExpired(now);
     const wanted = Math.max(1, asInteger(limit, 1));
+    // Filter by team before ordering. Otherwise a closed shift with a large
+    // backlog can fill the whole candidate window and starve an open team.
+    const dueTeams = this.db
+      .prepare("SELECT DISTINCT team_id FROM jobs WHERE status = 'queued' AND run_at <= ?")
+      .all(now)
+      .map((row) => row.team_id)
+      .filter((teamId) => eligible(teamId, now));
+    if (!dueTeams.length) return [];
+    const placeholders = dueTeams.map(() => '?').join(',');
     const rows = this.db
       .prepare(
         `SELECT j.*, t.harness_id, t.max_concurrency AS team_max, t.paused,
@@ -371,10 +380,11 @@ export class RuntimeStore {
            AND j.run_at <= ?
            AND t.paused = 0
            AND h.enabled = 1
+           AND j.team_id IN (${placeholders})
          ORDER BY j.priority DESC, j.run_at ASC, j.created_at ASC
          LIMIT ?`,
       )
-      .all(now, Math.max(wanted * 20, 50));
+      .all(now, ...dueTeams, Math.max(wanted * 20, 50));
 
     if (!rows.length) return [];
 
@@ -607,9 +617,9 @@ export function openRuntimeDb({ file = process.env.GEV_RUNTIME_DB || '.gev/runti
   const target = file === ':memory:' ? file : resolve(file);
   if (target !== ':memory:' && !readOnly) mkdirSync(dirname(target), { recursive: true });
   const db = new DatabaseSync(target, readOnly ? { readOnly: true } : {});
+  db.exec('PRAGMA busy_timeout = 5000');
   if (!readOnly) {
     db.exec('PRAGMA journal_mode = WAL');
-    db.exec('PRAGMA busy_timeout = 5000');
     db.exec('PRAGMA foreign_keys = ON');
     db.exec(SCHEMA);
   }

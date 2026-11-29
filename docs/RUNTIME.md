@@ -87,9 +87,11 @@ données** avec un autre cycle de vie :
 
 Fusionner physiquement ces trois fichiers maintenant ferait gagner un `ATTACH`
 et ferait perdre la possibilité de sauvegarder le plan de contrôle sans copier
-le livre. La règle est donc : **un seul plan de contrôle, un seul registre de
-sources, des plans de données séparés**. La migration vers un fichier unique
-reste possible plus tard, avec une copie et non un `VACUUM` à l’aveugle.
+le livre. La règle est donc : **un seul plan de contrôle, des plans de données
+séparés**. Le registre de sources (URL, licence, état de la dernière lecture)
+est la prochaine unification ; il appartient au plan de contrôle, pas au livre.
+La migration vers un fichier unique reste possible plus tard, avec une copie
+et non un `VACUUM` à l’aveugle.
 
 ## 5. Ce qui a changé
 
@@ -103,8 +105,9 @@ Nouveaux fichiers :
 - `services/runtime/status.mjs` — lecture seule pour l’API, sans création de fichier.
 - `services/runtime/harnesses/pipeline.mjs` — une étape pipeline comme job.
 - `config/runtime.json` — trois harnesses, quatre équipes, quatre plages.
-- `services/runtime/runtime.test.mjs` — 8 tests : bail, concurrence, pause,
-  retry, bail expiré, minuit, adaptateur commande, tick réel.
+- `services/runtime/runtime.test.mjs` — 10 tests : bail, concurrence, famine
+  des équipes hors plage, pause, re-seed, retry, bail expiré, minuit,
+  adaptateur commande, tick réel.
 
 Modifications :
 
