@@ -455,6 +455,9 @@ const layers = [
  * Catalog layers deliberately outside voice, with the reason. The Bhote Koshi
  * pair belong to a scripted scene and are driven by `control_scene`.
  */
+const CONSOLIDATED_LAYER_REASON =
+  'consolidated layer; read in the panel, and the prompt budget is at its ceiling';
+
 export const VOICE_OFF_LAYERS = Object.freeze({
   'bhote-koshi-2026': 'scene-driven event layer (control_scene)',
   'bhote-koshi-locator': 'scene-driven event layer (control_scene)',
@@ -485,6 +488,59 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   'wildlife-sightings':
     'community observation layer; no room in the prompt budget',
   rail: 'train layer; no room in the prompt budget, and "trains" still names transit',
+  // The consolidated place layers the catalog gained afterwards. They follow the
+  // rule the CKAN layers above already set: a layer is drawn on the globe and
+  // its records are read in the panel, so voice carries neither a toggle nor a
+  // query for it until the prompt has room and the fields are worth asking for.
+  hospitals: CONSOLIDATED_LAYER_REASON,
+  'fire-stations': CONSOLIDATED_LAYER_REASON,
+  'gp-practices': CONSOLIDATED_LAYER_REASON,
+  dentists: CONSOLIDATED_LAYER_REASON,
+  'care-homes': CONSOLIDATED_LAYER_REASON,
+  'mental-health-services': CONSOLIDATED_LAYER_REASON,
+  schools: CONSOLIDATED_LAYER_REASON,
+  'ev-charging': CONSOLIDATED_LAYER_REASON,
+  'bus-stops': CONSOLIDATED_LAYER_REASON,
+  'food-banks': CONSOLIDATED_LAYER_REASON,
+  'places-of-worship': CONSOLIDATED_LAYER_REASON,
+  'sports-clubs': CONSOLIDATED_LAYER_REASON,
+  'green-space-access': CONSOLIDATED_LAYER_REASON,
+  'public-parking': CONSOLIDATED_LAYER_REASON,
+  'waste-dumps': CONSOLIDATED_LAYER_REASON,
+  graffiti: CONSOLIDATED_LAYER_REASON,
+  'microclimate-stations': CONSOLIDATED_LAYER_REASON,
+  'public-properties': CONSOLIDATED_LAYER_REASON,
+  'waste-collection-points': CONSOLIDATED_LAYER_REASON,
+  'planning-applications': CONSOLIDATED_LAYER_REASON,
+  'water-quality': CONSOLIDATED_LAYER_REASON,
+  'transit-equipment': CONSOLIDATED_LAYER_REASON,
+  'bike-parking': CONSOLIDATED_LAYER_REASON,
+  'speed-limits': CONSOLIDATED_LAYER_REASON,
+  'cultural-venues': CONSOLIDATED_LAYER_REASON,
+  'unfinished-housing': CONSOLIDATED_LAYER_REASON,
+  'bike-share': CONSOLIDATED_LAYER_REASON,
+  'bike-repair': CONSOLIDATED_LAYER_REASON,
+  advertising: CONSOLIDATED_LAYER_REASON,
+  'park-entrances': CONSOLIDATED_LAYER_REASON,
+  'accessible-parks': CONSOLIDATED_LAYER_REASON,
+  'petrol-stations': CONSOLIDATED_LAYER_REASON,
+  'administrative-areas': CONSOLIDATED_LAYER_REASON,
+  'urban-projects': CONSOLIDATED_LAYER_REASON,
+  'air-quality-observations': CONSOLIDATED_LAYER_REASON,
+  'carbon-storage-licences': CONSOLIDATED_LAYER_REASON,
+  'petroleum-licences': CONSOLIDATED_LAYER_REASON,
+  'street-performers': CONSOLIDATED_LAYER_REASON,
+  roadworks: CONSOLIDATED_LAYER_REASON,
+  geosites: CONSOLIDATED_LAYER_REASON,
+  population: CONSOLIDATED_LAYER_REASON,
+  'bathing-temperature': CONSOLIDATED_LAYER_REASON,
+  'resident-parking': CONSOLIDATED_LAYER_REASON,
+  'parking-rules': CONSOLIDATED_LAYER_REASON,
+  'community-actors': CONSOLIDATED_LAYER_REASON,
+  'zoning-plan': CONSOLIDATED_LAYER_REASON,
+  'asthma-prevalence': CONSOLIDATED_LAYER_REASON,
+  'tree-canopy': CONSOLIDATED_LAYER_REASON,
+  'statistical-observations': CONSOLIDATED_LAYER_REASON,
 });
 
 const TYPE_NAMES = Object.freeze({

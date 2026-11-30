@@ -8,7 +8,6 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -17,10 +16,7 @@ import {
   resolvePublicAccessConfig,
 } from './publicAccess.js';
 
-const require = createRequire(import.meta.url);
-const {
-  parseMessage,
-} = require('../../starnet-harness/sidecar/mcp/mail-parse.js');
+import { parseMessage } from './mailMessage.js';
 const CLI = resolve('scripts/change-public-password.mjs');
 const AUTH_KEYS = [
   'GEV_PUBLIC_ACCESS',
@@ -118,7 +114,10 @@ test('the operator command changes the hash and captures a real notification', (
     assert.match(captured.body, /a été modifié le \d{4}-\d{2}-\d{2}T/);
     assert.ok(captured.bytes > 0);
 
-    const parsed = parseMessage(readFileSync(captured.emlPath));
+    const emlBytes = readFileSync(captured.emlPath);
+    const parsed = parseMessage(emlBytes);
+    // Les octets écrits sur disque portent bien ces en-têtes, indépendamment du parseur.
+    assert.match(emlBytes.toString('utf8'), /^From: Sextant <sextant-test@example\.invalid>$/m);
     assert.match(
       parsed.headers.from,
       /Sextant <sextant-test@example\.invalid>/,

@@ -270,7 +270,7 @@ stack.use('/api/starnet', async (req, res, next) => {
       return sendJson(res, 200, body);
     }
     if (pathname === '/runtime') {
-      const { runtimeStatus } = await import('../runtime/status.mjs');
+      const { runtimeStatus } = await import('./runtime/status.mjs');
       return sendJson(res, 200, runtimeStatus({ root: ROOT }));
     }
     if (pathname === '/factions') {

@@ -102,15 +102,15 @@ et non un `VACUUM` à l’aveugle.
 
 Nouveaux fichiers :
 
-- `services/runtime/db.mjs` — schéma, claim atomique, baux, reprise, statut.
-- `services/runtime/shift.mjs` — fenêtres horaires, fuseaux, minuit.
-- `services/runtime/harness.mjs` — adaptateurs `command`, `http`, `builtin`.
-- `services/runtime/scheduler.mjs` — boucle unique, concurrence globale/équipe/harness.
-- `services/runtime/cli.mjs` — `init`, `seed`, `status`, `enqueue`, `start`, `pause`, `resume`.
-- `services/runtime/status.mjs` — lecture seule pour l’API, sans création de fichier.
-- `services/runtime/harnesses/pipeline.mjs` — une étape pipeline comme job.
+- `services/starnet/runtime/db.mjs` — schéma, claim atomique, baux, reprise, statut.
+- `services/starnet/runtime/shift.mjs` — fenêtres horaires, fuseaux, minuit.
+- `services/starnet/runtime/harness.mjs` — adaptateurs `command`, `http`, `builtin`.
+- `services/starnet/runtime/scheduler.mjs` — boucle unique, concurrence globale/équipe/harness.
+- `services/starnet/runtime/cli.mjs` — `init`, `seed`, `status`, `enqueue`, `start`, `pause`, `resume`.
+- `services/starnet/runtime/status.mjs` — lecture seule pour l’API, sans création de fichier.
+- `services/starnet/runtime/harnesses/pipeline.mjs` — une étape pipeline comme job.
 - `config/runtime.json` — trois harnesses, quatre équipes, quatre plages.
-- `services/runtime/runtime.test.mjs` — 10 tests : bail, concurrence, famine
+- `services/starnet/runtime/runtime.test.mjs` — 10 tests : bail, concurrence, famine
   des équipes hors plage, pause, re-seed, retry, bail expiré, minuit,
   adaptateur commande, tick réel.
 
@@ -182,31 +182,31 @@ fermé par défaut.
 ## 7. Utiliser le runtime
 
 ```bash
-node services/runtime/cli.mjs init
-node services/runtime/cli.mjs seed
-node services/runtime/cli.mjs status --json
+node services/starnet/runtime/cli.mjs init
+node services/starnet/runtime/cli.mjs seed
+node services/starnet/runtime/cli.mjs status --json
 
 # Un vrai job de cellule, exécuté seulement dans la plage de l'équipe
-node services/runtime/cli.mjs enqueue \
+node services/starnet/runtime/cli.mjs enqueue \
   --team acquisition \
   --payload '{"agentId":"faction-fr-role-collecte"}'
 
 # Une étape pipeline, sur l'équipe source
-node services/runtime/cli.mjs enqueue --team source --kind pipeline.step
+node services/starnet/runtime/cli.mjs enqueue --team source --kind pipeline.step
 
-node services/runtime/cli.mjs start --concurrency 2
+node services/starnet/runtime/cli.mjs start --concurrency 2
 
 # Preuve bornée : attend la fin du harness avant de rendre la main
-node services/runtime/cli.mjs start --once --concurrency 1
+node services/starnet/runtime/cli.mjs start --once --concurrency 1
 ```
 
 `start --once` attend désormais le harness (jusqu’à son timeout) au lieu de
 rendre la main après 30 s. Un job pipeline réel s’exécute avec :
 
 ```bash
-JOB=$(node services/runtime/cli.mjs enqueue --team source --kind pipeline.step \
+JOB=$(node services/starnet/runtime/cli.mjs enqueue --team source --kind pipeline.step \
   --payload '{"starnetUrl":"http://127.0.0.1:4180","pages":1,"datasets":1}')
-node services/runtime/cli.mjs start --once --concurrency 1
+node services/starnet/runtime/cli.mjs start --once --concurrency 1
 node -e "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync('.gev/runtime/runtime.sqlite');console.log(db.prepare('select status,exit_code,output,error from runs where job_id=?').get(process.argv[1]))" "$JOB"
 ```
 

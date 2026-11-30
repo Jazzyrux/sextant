@@ -1,7 +1,7 @@
 # StarNet — le cerveau du monde
 
 > **Runtime (2026-11-29).** Le plan de contrôle est désormais
-> `services/runtime/` : une file SQLite avec baux, des équipes et des plages
+> `services/starnet/runtime/` : une file SQLite avec baux, des équipes et des plages
 > horaires, et des harnesses interchangeables. Les bâtiments, bureaux et
 > étages ne décident plus de rien ; ils restent des vues en lecture. Lire
 > [`docs/RUNTIME.md`](RUNTIME.md) avant de modifier une boucle d’agents.

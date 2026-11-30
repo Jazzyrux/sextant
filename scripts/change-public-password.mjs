@@ -19,11 +19,21 @@ import {
   verifyPassword,
 } from '../server/security/publicAccess.js';
 
-const require = createRequire(import.meta.url);
-const { sendMail } = require('../starnet-harness/sidecar/mcp/smtp-client.js');
-const {
-  mimeMessage,
-} = require('../starnet-harness/sidecar/mcp/transport.google.js');
+import { mimeMessage } from '../server/security/mailMessage.js';
+
+// Le client SMTP vit dans le clone externe `starnet-harness/` (docs/STARNET.md).
+// Il n'est chargé que si le transport SMTP est réellement demandé : le transport
+// fichier, lui, ne dépend de rien d'autre que de ce dépôt.
+function loadSmtpClient() {
+  const require = createRequire(import.meta.url);
+  try {
+    return require('../starnet-harness/sidecar/mcp/smtp-client.js').sendMail;
+  } catch (error) {
+    throw new Error(
+      `Transport SMTP indisponible : le clone starnet-harness/ est absent (docs/STARNET.md:110). ${error.message}`,
+    );
+  }
+}
 
 const SCRIPT = fileURLToPath(import.meta.url);
 const HASH_KEY = 'GEV_AUTH_PASSWORD_HASH';
@@ -294,6 +304,7 @@ async function deliverNotification(settings, message, now) {
     return record;
   }
 
+  const sendMail = loadSmtpClient();
   const result = await sendMail({
     host: settings.host,
     port: settings.port,

@@ -624,6 +624,14 @@ export function planSteward(
     return null;
   };
 
+  // A country without a recipe is the cheapest real progress the shift can
+  // make, so its turn is kept even when the intention queue fills every slot.
+  // As a fallback for an empty plan only, it was never reached: the intention
+  // that wakes a country sorts behind the roles that just worked, so three
+  // fresh intentions every pass left the next country waiting forever.
+  const dueCountry = (inventory.withoutRecipe || []).find(
+    (row) => row.country && !wokenRecently(row.country),
+  );
   for (const intent of ordered) {
     // `met` is null when the measure is unknown: an intention the app cannot
     // measure is neither an order nor a success, so it is not acted upon.
@@ -631,7 +639,7 @@ export function planSteward(
     const action = actionFor(intent);
     if (!action) continue;
     actions.push(action);
-    if (actions.length >= STEWARD_MAX_ACTIONS) return actions;
+    if (actions.length >= STEWARD_MAX_ACTIONS) break;
   }
 
   // A module the road map declares and nobody loads is only a filename.
@@ -656,13 +664,18 @@ export function planSteward(
     if (actions.length >= STEWARD_MAX_ACTIONS) return actions;
   }
 
-  // No intention to serve, or all of them satisfied: a country without a recipe
-  // is still the cheapest real progress the shift can make.
-  if (!actions.length) {
-    const target = (inventory.withoutRecipe || []).find(
-      (row) => row.country && !wokenRecently(row.country),
-    );
-    if (target) actions.push(wakeAction(null, target.country, target.fiches));
+  // The slot the intentions left for it: the country due after the cooldown of
+  // the one woken before, in the same order the inventory publishes. When the
+  // intentions left none and planned no wake of their own, the rotation takes
+  // the last slot: a procedure still being forged, or a country the plan
+  // already wakes, is what may legitimately defer it.
+  const plansWake = actions.some((entry) => entry.kind === 'wake-country');
+  const forging = actions.some(
+    (entry) => entry.kind === 'forge-skill' || entry.kind === 'repair-role',
+  );
+  if (dueCountry && !plansWake && !forging) {
+    if (actions.length >= STEWARD_MAX_ACTIONS) actions.pop();
+    actions.push(wakeAction(null, dueCountry.country, dueCountry.fiches));
   }
   return actions.slice(0, STEWARD_MAX_ACTIONS);
 }

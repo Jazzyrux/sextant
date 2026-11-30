@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +38,10 @@ export const UNIT_TEST_ROOTS = Object.freeze(['src', 'server', 'services']);
 export function discoverUnitTestFiles(root = process.cwd()) {
   const files = [];
   const visit = (directory) => {
+    // A tree without one of the roots is a valid tree (a fixture repository, a
+    // partial checkout): it contributes no test instead of throwing ENOENT and
+    // taking the whole run down.
+    if (!existsSync(directory)) return;
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
       if (entry.isDirectory()) visit(absolute);
@@ -95,22 +99,56 @@ export function chunkUnitTests(files, size = UNIT_TEST_BATCH) {
   return batches;
 }
 
+/** The counts one `node --test` process printed, read back for the summary. */
+function countsOf(output) {
+  const totals = { tests: 0, pass: 0, fail: 0, skipped: 0, todo: 0 };
+  for (const match of String(output).matchAll(/^\u2139 (tests|pass|fail|skipped|todo) (\d+)/gm)) {
+    totals[match[1]] += Number(match[2]);
+  }
+  return totals;
+}
+
 function runTests(args) {
+  // Piped rather than inherited so the batch's own counts can be summarised;
+  // the output is written back verbatim, so nothing is hidden from the reader.
   const result = spawnSync(process.execPath, [...UNIT_TEST_NODE_FLAGS, ...args], {
     cwd: process.cwd(),
-    stdio: 'inherit',
+    encoding: 'utf8',
     env: process.env,
   });
   if (result.error) throw result.error;
-  return result.status ?? 1;
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  process.stdout.write(output);
+  return { status: result.status ?? 1, output };
 }
 
 export function runUnitTests() {
   const plan = buildUnitTestPlan(discoverUnitTestFiles());
-  for (const batch of chunkUnitTests(plan.parallel)) {
-    const parallelStatus = runTests(['--test', ...batch]);
-    if (parallelStatus !== 0) return parallelStatus;
-  }
+  const batches = chunkUnitTests(plan.parallel);
+  // Every batch runs, even after a red one: stopping at the first failure hides
+  // the state of the rest of the suite, and a fix in the first batch then costs
+  // a second full run to discover what the tail was saying. The exit code still
+  // reports the failure.
+  const totals = { tests: 0, pass: 0, fail: 0, skipped: 0, todo: 0 };
+  let failedBatches = 0;
+  batches.forEach((batch, index) => {
+    const { status, output } = runTests(['--test', ...batch]);
+    const counts = countsOf(output);
+    for (const key of Object.keys(totals)) totals[key] += counts[key];
+    if (status !== 0) failedBatches += 1;
+    console.log(
+      `[unit] lot ${index + 1}/${batches.length} exit=${status} tests ${counts.tests}`
+        + ` pass ${counts.pass} fail ${counts.fail} skipped ${counts.skipped} todo ${counts.todo}`,
+    );
+  });
+  const report = () => {
+    console.log(
+      `[unit] total tests ${totals.tests} pass ${totals.pass} fail ${totals.fail}`
+        + ` skipped ${totals.skipped} todo ${totals.todo}`
+        + ` — ${failedBatches}/${batches.length} lot(s) en échec`,
+    );
+    return failedBatches ? 1 : 0;
+  };
 
   // The GC-bracketed budgets are calibrated on every supported Node major.
   // Unsupported runtimes may still run ordinary tests, so uncalibrated runtimes skip the
@@ -125,13 +163,13 @@ export function runUnitTests() {
       + `budgets are calibrated for Node 24 and 26, running ${process.versions.node}. `
       + 'Run under Node 24 or 26 (or set GEV_REQUIRE_ALLOCATION_GATE=1 to fail instead).',
     );
-    return 0;
+    return report();
   }
   for (const file of plan.serializedAllocations) {
-    const status = runTests(allocationTestArgs(file));
-    if (status !== 0) return status;
+    const { status } = runTests(allocationTestArgs(file));
+    if (status !== 0) failedBatches += 1;
   }
-  return 0;
+  return report();
 }
 
 const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';

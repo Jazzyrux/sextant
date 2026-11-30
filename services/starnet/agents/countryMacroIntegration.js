@@ -1425,6 +1425,14 @@ function extractRecords(payload) {
  */
 async function officialPlaces(records, meta, fetchImpl) {
   if (String(meta?.country || '').toUpperCase() !== 'FR') return null;
+  // Only a table that names a territory can be placed by the index. Asking for
+  // it otherwise costs a download and, when the index is missing, replaces the
+  // table's own reason (no coordinates, no place, no register) with an index
+  // failure: the reader is told the wrong thing about its data.
+  const namesPlace = (Array.isArray(records) ? records : []).some(
+    (row) => row && typeof row === 'object' && placeOf(row),
+  );
+  if (!namesPlace) return null;
   const index = await loadCommuneIndex({ fetchImpl });
   if (!index)
     return {

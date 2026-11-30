@@ -37,7 +37,7 @@
       "kind": "builtin",
       "maxConcurrency": 1,
       "config": {
-        "module": "services/runtime/harnesses/pipeline.mjs",
+        "module": "services/starnet/runtime/harnesses/pipeline.mjs",
         "export": "run",
         "timeoutMs": 300000
       }

@@ -83,7 +83,19 @@ function validateRisk(risk) {
   }
 }
 
+/**
+ * A timestamp read as a clock, not as a wall time: two writes that land in the
+ * same millisecond must still show the second one as later, or the register
+ * cannot say what changed last.
+ */
+function stampAfter(previous) {
+  const before = Date.parse(previous);
+  const now = Date.now();
+  return new Date(Number.isFinite(before) && now <= before ? before + 1 : now).toISOString();
+}
+
 export function createRisk(key, { owner, indicator, plan, status = 'open', probability = 'medium', impact = 'medium', metadata = {} }) {
+  const now = new Date().toISOString();
   const risk = {
     key,
     owner,
@@ -93,8 +105,8 @@ export function createRisk(key, { owner, indicator, plan, status = 'open', proba
     probability,
     impact,
     metadata,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
   };
   validateRisk(risk);
   return risk;
@@ -106,8 +118,16 @@ export function addRisk(risk) {
     throw new Error(`Risk with key "${risk.key}" already exists`);
   }
   validateRisk(risk);
+  // An insert is not an update: a risk that arrives with its own stamps keeps
+  // them, so what `addRisk` returns is the record that was handed to it. Only
+  // a risk built without any stamp is dated by the write itself.
   const now = new Date().toISOString();
-  register[risk.key] = { ...risk, createdAt: risk.createdAt || now, updatedAt: now };
+  const createdAt = risk.createdAt || now;
+  register[risk.key] = {
+    ...risk,
+    createdAt,
+    updatedAt: risk.updatedAt || createdAt,
+  };
   saveRegister(register);
   return register[risk.key];
 }
@@ -133,7 +153,12 @@ export function updateRisk(key, updates) {
   if (!register[key]) {
     throw new Error(`Risk with key "${key}" not found`);
   }
-  const updated = { ...register[key], ...updates, key, updatedAt: new Date().toISOString() };
+  const updated = {
+    ...register[key],
+    ...updates,
+    key,
+    updatedAt: stampAfter(register[key].updatedAt),
+  };
   validateRisk(updated);
   register[key] = updated;
   saveRegister(register);

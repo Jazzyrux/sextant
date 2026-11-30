@@ -233,7 +233,15 @@ export function createSyncQueue(options = {}) {
             processed++;
           } catch (err) {
             if (err.conflict) {
+              // A conflict is an outcome, not a retry: the clash is written to
+              // the conflict log, which is what lets it be resolved, and the
+              // operation leaves the queue counted like any other handled one.
+              // Retrying it here only re-threw the same error until the queue
+              // gave up silently.
               logConflict(err.local, err.remote, { operation: op });
+              ids.push(op.id);
+              processed++;
+              continue;
             }
             const attempts = (op.retries || 0) + 1;
             retries.set(op.id, attempts);

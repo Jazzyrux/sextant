@@ -22,7 +22,7 @@ export function runtimeStatus({ root = process.cwd(), file = null, limit = 20 } 
       ok: true,
       initialized: false,
       db: target,
-      note: 'Aucune base runtime : `node services/runtime/cli.mjs seed` puis `start`.',
+      note: 'Aucune base runtime : `node services/starnet/runtime/cli.mjs seed` puis `start`.',
     };
   }
   const store = openRuntimeDb({ file: target, readOnly: true });

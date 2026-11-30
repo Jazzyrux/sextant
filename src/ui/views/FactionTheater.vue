@@ -7,7 +7,7 @@ import {
   ref,
   watch,
 } from 'vue';
-import worldMap from '../../data/factionWorldMap.json';
+import worldMap from '../../data/factionWorldMap.json' with { type: 'json' };
 import { createStationScene } from '../factionStation.js';
 import { createDungeonScene } from '../factionDungeon.js';
 

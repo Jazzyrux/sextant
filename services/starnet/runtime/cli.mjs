@@ -2,13 +2,13 @@
 /**
  * The small operational surface of the runtime.
  *
- *   node services/runtime/cli.mjs init
- *   node services/runtime/cli.mjs seed [--config config/runtime.json]
- *   node services/runtime/cli.mjs status [--json]
- *   node services/runtime/cli.mjs enqueue --team acquisition --prompt "..." [--payload '{"agentId":"..."}']
- *   node services/runtime/cli.mjs start [--once] [--concurrency 4]
- *   node services/runtime/cli.mjs pause <team>
- *   node services/runtime/cli.mjs resume <team>
+ *   node services/starnet/runtime/cli.mjs init
+ *   node services/starnet/runtime/cli.mjs seed [--config config/runtime.json]
+ *   node services/starnet/runtime/cli.mjs status [--json]
+ *   node services/starnet/runtime/cli.mjs enqueue --team acquisition --prompt "..." [--payload '{"agentId":"..."}']
+ *   node services/starnet/runtime/cli.mjs start [--once] [--concurrency 4]
+ *   node services/starnet/runtime/cli.mjs pause <team>
+ *   node services/starnet/runtime/cli.mjs resume <team>
  *
  * No daemon, no supervisor, no second process manager: `start` is a normal
  * foreground process and can be run under the project's existing watchdog.
@@ -109,7 +109,7 @@ async function main() {
   const { command, flags, positional } = parse(process.argv.slice(2));
   if (flags.help || command === 'help') {
     console.log(
-      'usage: node services/runtime/cli.mjs <init|seed|status|enqueue|start|pause|resume> [options]',
+      'usage: node services/starnet/runtime/cli.mjs <init|seed|status|enqueue|start|pause|resume> [options]',
     );
     return 0;
   }

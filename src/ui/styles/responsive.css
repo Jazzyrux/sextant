@@ -21,11 +21,13 @@ dialog[data-panel-surface] {
   overscroll-behavior: contain;
 }
 
-/* Short viewports: the rails themselves become the scroll container, so a
-   panel taller than the screen is reachable instead of running past the edge. */
+/* Short viewports: a rail taller than the screen would run past the edge, so
+   the rail itself becomes the scroll container. The height cap belongs to the
+   stacked left rail only: the context rail is the box whose `bottom` anchor the
+   credit clearance measures, and a capped height (top + bottom + height) drops
+   that anchor, so it scrolls inside the height its anchors give it. */
 @media (max-height: 820px) {
-  #left-panel-stack,
-  #right-context-rail {
+  #left-panel-stack {
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -37,6 +39,12 @@ dialog[data-panel-surface] {
     > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed) {
     max-height: 75dvh;
   }
+}
+
+#right-context-rail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 /* Phone: panels dock as sheets above the bottom bar, the body scrolls, and the

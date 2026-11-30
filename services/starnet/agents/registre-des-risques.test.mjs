@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import * as riskModule from './registre-des-risques.js';
 
 let originalEnv;
@@ -9,7 +10,7 @@ let tempDir;
 
 beforeEach(() => {
   originalEnv = process.env.GEV_RISK_DIR;
-  tempDir = mkdtempSync(`${tmpdir()}gev-risks-`);
+  tempDir = mkdtempSync(join(tmpdir(), 'gev-risks-'));
   process.env.GEV_RISK_DIR = tempDir;
 });
 

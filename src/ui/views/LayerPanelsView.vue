@@ -27,7 +27,9 @@ const { panel: scene } = storeToRefs(scenes);
 const off = (name) => scene.value?.disabled[name] ?? false;
 // Agent operations moved to their own service: the globe links to it instead
 // of embedding a second copy of the agent console.
-const mineUrl = `http://${location.hostname || '127.0.0.1'}:4180`;
+// Rendered without a browser too (server-side HTML, headless checks): the
+// host name is read when there is a window, never assumed to exist.
+const mineUrl = `http://${globalThis.location?.hostname || '127.0.0.1'}:4180`;
 // The hidden file input is the IMPORT button's chooser, open only while an
 // owner presents the panel. It is cleared once the import settles, so the same
 // file can be chosen again, unless the owner went away meanwhile.

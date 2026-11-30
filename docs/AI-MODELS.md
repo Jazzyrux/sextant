@@ -110,21 +110,11 @@ npm run prepare:agent-finetune
 
 ### LoRA / QLoRA
 
-`training/finetune_lora.py` trains a PEFT adapter on the prepared `text` field.
-It supports plain LoRA and 4-bit QLoRA, requires the quality report to pass,
-and writes the adapter, trainer log and a training report. QLoRA needs a CUDA
-GPU and `bitsandbytes`; the trainer fails clearly instead of falling back to
-CPU. Plain LoRA can run on CPU for a small smoke test.
-
-```bash
-python3 -m pip install -r training/requirements-lora.txt
-python3 training/finetune_lora.py --dry-run
-python3 training/finetune_lora.py --method qlora
-```
-
-This is continued text training over the corpus, not a chat SFT recipe: the
-corpus has no human-reviewed assistant targets, and eval loss is not a claim of
-business-answer accuracy. The adapter does not add vision or audio capability.
+There is no LoRA trainer in this repository: `training/finetune_lora.py` does not
+exist, and the `train:agent-lora` entry has been removed rather than left as a
+command that cannot run. The pipeline stops at the prepared dataset above
+(`npm run prepare:agent-finetune`), which is a real output with a quality report.
+Writing a trainer that nobody can launch would be one more file, not a capability.
 
 ## Plans and metering
 

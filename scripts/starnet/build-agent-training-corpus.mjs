@@ -25,14 +25,14 @@ import {
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
-import { openBusinessStore } from '../services/starnet/agents/store.js';
+import { openBusinessStore } from '../../services/starnet/agents/store.js';
 import {
   buildAgentTrainingCorpus,
   corpusReport,
   parseSkillMarkdown,
-} from '../services/starnet/agents/agentTrainingCorpus.js';
-import { createExtensionRegistry } from '../services/starnet/platform/registry.js';
-import { registerBuiltins } from '../services/starnet/platform/builtins.js';
+} from '../../services/starnet/agents/agentTrainingCorpus.js';
+import { createExtensionRegistry } from '../../services/starnet/platform/registry.js';
+import { registerBuiltins } from '../../services/starnet/platform/builtins.js';
 
 const { values } = parseArgs({
   options: {

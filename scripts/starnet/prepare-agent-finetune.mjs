@@ -27,7 +27,7 @@ import {
   buildAgentFinetuneDataset,
   agentFinetuneQuality,
   renderAgentFinetuneReport,
-} from '../services/starnet/agents/agentFinetune.js';
+} from '../../services/starnet/agents/agentFinetune.js';
 
 const { values } = parseArgs({
   options: {
