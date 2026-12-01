@@ -608,6 +608,9 @@ const server = http.createServer(async (req, res) => {
       if (!entry) return send(res, 404, { error: `source inconnue : ${id}` });
       const connection = connectionById(entry.connection);
       const answer = { ...entry };
+      /* Le détail répond depuis l'instantané ; les mesures lourdes (clés
+       * distinctes, statuts) ne tournent que sur demande explicite. */
+      const live = url.searchParams.get('live') === '1';
       if (connection?.kind === 'sqlite') {
         const table = quoted(connection.entity || 'companies');
         const column = quoted(connection.sourceColumn || 'source');
@@ -622,13 +625,13 @@ const server = http.createServer(async (req, res) => {
             sql: `SELECT COUNT(*) AS rows FROM ${table} WHERE ${column} = ?`,
             params: [id],
           });
-        if (entry.distinct)
+        if (entry.distinct && live)
           queries.push({
             key: 'keys',
             sql: `SELECT COUNT(DISTINCT ${quoted(entry.distinct)}) AS keys FROM ${table} WHERE ${column} = ?`,
             params: [id],
           });
-        if (entry.statusColumn)
+        if (entry.statusColumn && live)
           queries.push({
             key: 'statuses',
             sql: `SELECT ${quoted(entry.statusColumn)} AS status, COUNT(*) AS rows FROM ${table} WHERE ${column} = ? GROUP BY 1 ORDER BY rows DESC`,
@@ -637,7 +640,7 @@ const server = http.createServer(async (req, res) => {
 
         const started = Date.now();
         const result = await runInWorker(connection, queries);
-        answer.measuredMs = Date.now() - started;
+        if (queries.length) answer.measuredMs = Date.now() - started;
         if (!result.ok) answer.error = result.error;
         else {
           if (result.results.rows) answer.liveRows = Number(result.results.rows[0]?.rows ?? 0);
