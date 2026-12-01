@@ -75,6 +75,32 @@ const STATIC = path.join(ROOT, 'services', 'pipeline', 'static');
 const SHARED = path.join(ROOT, 'services', 'shared');
 const STATE_DIR = path.join(ROOT, '.gev', 'pipeline');
 const LOG = path.join(ROOT, '.gev', 'pipeline.log');
+// L'ingestion en bloc vit hors du service : un superviseur détaché écrit sa
+// progression sur D:, un worker insère dans SQLite. Cette page ne fait que
+// lire ces fichiers — elle ne pilote rien et ne peut donc pas casser la chaîne.
+const CENSUS_DIR = path.resolve(process.env.CNPJ_DOWNLOAD_DIR || 'D:/sextant-db/downloads');
+const INGEST = {
+  db: path.resolve(process.env.CNPJ_DB || 'D:/sextant-db/census-cnpj.sqlite'),
+  downloads: CENSUS_DIR,
+  progress: path.resolve(
+    process.env.CNPJ_PROGRESS || path.join(CENSUS_DIR, '.cnpj-progress.json'),
+  ),
+  lock: path.resolve(
+    process.env.CNPJ_LOCK || path.join(CENSUS_DIR, '.cnpj-supervisor.pid.json'),
+  ),
+  log: path.resolve(
+    process.env.CNPJ_LOG || 'D:/sextant-db/.gev-logs/cnpj-supervisor.log',
+  ),
+  armyPid: path.resolve(
+    process.env.GEV_ACQUISITION_PID ||
+      'D:/sextant-db/.gev-logs/acquisition-army.pid.json',
+  ),
+  armyState: path.join(ROOT, '.gev', 'agents', 'country-acquisition.json'),
+  armyLog: path.resolve(
+    process.env.GEV_ACQUISITION_LOG ||
+      'D:/sextant-db/.gev-logs/acquisition-army.log',
+  ),
+};
 const HOST = process.env.GEV_PIPELINE_HOST || '127.0.0.1';
 const PORT = Number(process.env.GEV_PIPELINE_PORT) || 4190;
 const STARNET_URL = (
@@ -158,6 +184,265 @@ function readWorkerState() {
   } catch {
     return null;
   }
+}
+
+function readJsonFile(file, fallback = null) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function tailFile(file, lines = 40) {
+  try {
+    return fs
+      .readFileSync(file, 'utf8')
+      .trimEnd()
+      .split(/\r?\n/)
+      .slice(-Math.max(1, Math.min(lines, 200)))
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
+function pidAlive(pid) {
+  const numeric = Number(pid);
+  if (!Number.isInteger(numeric) || numeric <= 0) return false;
+  try {
+    process.kill(numeric, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Le débit se lit sur les lots réellement commités, pas sur une horloge. */
+function batchRate(file) {
+  const batches = Array.isArray(file?.batches) ? file.batches : [];
+  if (batches.length < 2) return { rowsPerSecond: 0, windowSeconds: 0 };
+  const last = batches[batches.length - 1];
+  const windowMs = 10 * 60_000;
+  const cutoff = Date.parse(last.at || 0) - windowMs;
+  const recent = batches.filter((batch) => Date.parse(batch.at || 0) >= cutoff);
+  const first = recent[0] || batches[0];
+  const seconds = (Date.parse(last.at || 0) - Date.parse(first.at || 0)) / 1000;
+  const rows =
+    Number(last.sourceRowsAfter || 0) - Number(first.sourceRowsAfter || 0);
+  if (!(seconds > 0) || !(rows > 0)) return { rowsPerSecond: 0, windowSeconds: 0 };
+  return { rowsPerSecond: rows / seconds, windowSeconds: seconds };
+}
+
+function ingestionSnapshot() {
+  const progress = readJsonFile(INGEST.progress, null);
+  const text = progress ? JSON.stringify(progress) : '';
+  const files = Object.entries(progress?.files || {}).map(([name, file]) => ({
+    name,
+    ...file,
+    index: Number(file.index ?? 0),
+  }));
+  files.sort((a, b) => a.index - b.index);
+  const current = progress?.current
+    ? { ...progress.current, rate: undefined }
+    : files.find((file) => file.state !== 'validated') || null;
+  const completed = Array.isArray(progress?.completed)
+    ? progress.completed.map(Number)
+    : [];
+  const validated = files.filter(
+    (file) => file.state === 'validated' || file.state === 'completed',
+  );
+  // La file connaît les dix archives ; `files` ne contient que celles déjà
+  // touchées. On affiche la file, chaque entrée recouverte par son état réel.
+  const queue = Array.isArray(progress?.queue) ? progress.queue : [];
+  const byName = new Map(files.map((file) => [file.name, file]));
+  const rows = queue.length
+    ? queue.map((entry, index) => ({
+        name: entry.name,
+        index,
+        state: 'waiting',
+        ...(byName.get(entry.name) || {}),
+      }))
+    : files;
+  const sourceRows = validated
+    .map((file) => Number(file.sourceRowsAfter))
+    .filter(Number.isFinite);
+  const beforeRows = files
+    .map((file) => Number(file.sourceRowsBefore))
+    .filter(Number.isFinite);
+  const insertedTotal = files.reduce(
+    (sum, file) => sum + (Number(file.rowsInserted) || 0),
+    0,
+  );
+  const errors = [];
+  if (!progress) errors.push('progression illisible');
+  if (/ENOENT/.test(text)) errors.push('ENOENT dans la progression');
+  for (const file of files)
+    if (file.state === 'error')
+      errors.push(`${file.name}: ${String(file.error || 'erreur').slice(0, 80)}`);
+  const supervisor = readJsonFile(INGEST.lock, null);
+  return {
+    service: 'pipeline-ingestion',
+    generatedAt: new Date().toISOString(),
+    cnpj: {
+      db: INGEST.db,
+      downloads: INGEST.downloads,
+      progressPath: INGEST.progress,
+      total: Number(progress?.queue?.length) || files.length || 10,
+      completedCount: completed.length,
+      completed,
+      currentIndex: Number(progress?.currentIndex ?? 0),
+      current: current
+        ? {
+            index: Number(current.index ?? progress?.currentIndex ?? 0),
+            name: current.name,
+            state: current.state,
+            lineOffset: Number(current.lineOffset) || 0,
+            rowsInserted: Number(current.rowsInserted) || 0,
+            rowsSkipped: Number(current.rowsSkipped) || 0,
+            updatedAt: current.updatedAt || null,
+          }
+        : null,
+      rate: batchRate(
+        progress?.current ||
+          files.find((file) => file.name === progress?.current?.name),
+      ),
+      files: rows.map((file) => ({
+        index: file.index,
+        name: file.name,
+        state: file.state || 'waiting',
+        lineOffset: Number(file.lineOffset) || 0,
+        rowsInserted: Number(file.rowsInserted) || 0,
+        rowsSkipped: Number(file.rowsSkipped) || 0,
+        sourceRowsBefore: Number(file.sourceRowsBefore) || 0,
+        sourceRowsAfter: Number(file.sourceRowsAfter) || 0,
+        bytes: Number(file.bytes) || 0,
+        sha256: file.sha256 || null,
+        archiveRemoved: Boolean(file.archiveRemoved),
+        validatedAt: file.validatedAt || file.updatedAt || null,
+      })),
+      // Le compteur du worker en cours avance lot par lot : c'est la seule
+      // attente honnête face à un COUNT qui lit pendant que la chaîne écrit.
+      expectedRows:
+        Number(progress?.current?.sourceRowsAfter) ||
+        (sourceRows.length ? Math.max(...sourceRows) : 0),
+      firstSourceRows: beforeRows.length ? Math.min(...beforeRows) : 0,
+      insertedTotal,
+      errors,
+    },
+    supervisor: {
+      pid: Number(supervisor?.pid) || null,
+      alive: pidAlive(supervisor?.pid),
+      state: supervisor?.state || null,
+      startedAt: supervisor?.startedAt || null,
+    },
+    armies: (() => {
+      const runner = readJsonFile(INGEST.armyPid, null);
+      const state = readJsonFile(INGEST.armyState, null);
+      const countries = Object.values(state?.countries || {});
+      const tally = (key) => {
+        const out = { complete: 0, partial: 0, blocked: 0 };
+        for (const row of countries) {
+          const status = row?.[key]?.status;
+          if (status && out[status] !== undefined) out[status] += 1;
+        }
+        return out;
+      };
+      const census = tally('census');
+      // Le serveur ne démarre l'armée qu'avec le double interrupteur legacy ;
+      // seul un lanceur détaché peut donc la faire tourner à côté de l'app.
+      const inServer =
+        process.env.STARNET_LEGACY_LOOPS === '1' &&
+        process.env.GEV_ACQUISITION_ARMY !== '0';
+      return {
+        enabled: pidAlive(runner?.pid) || inServer,
+        inServer,
+        runner: {
+          pid: Number(runner?.pid) || null,
+          alive: pidAlive(runner?.pid),
+          cycles: Number(runner?.cycles) || 0,
+          lastCycleAt: runner?.lastCycleAt || null,
+        },
+        countries: { ...census, tracked: countries.length },
+      };
+    })(),
+    disk: (() => {
+      try {
+        const stats = fs.statfsSync(path.parse(INGEST.db).root);
+        return {
+          freeBytes: Number(stats.bavail) * Number(stats.bsize),
+          totalBytes: Number(stats.blocks) * Number(stats.bsize),
+        };
+      } catch {
+        return null;
+      }
+    })(),
+  };
+}
+
+// Un COUNT sur plusieurs dizaines de millions de lignes gèle l'event loop du
+// service s'il tourne ici : la mesure part donc dans un processus enfant, et
+// le résultat est gardé pour que la page ne relance pas la lecture à chaque
+// rafraîchissement.
+const COUNT_CACHE = { at: 0, count: null, running: null };
+
+/** Le nombre de lignes que les reçus et le lot courant justifient à l'instant. */
+function expectedCnpjRows() {
+  const progress = readJsonFile(INGEST.progress, null);
+  const current = Number(progress?.current?.sourceRowsAfter);
+  if (current) return current;
+  const values = Object.values(progress?.files || {})
+    .map((file) => Number(file.sourceRowsAfter))
+    .filter(Number.isFinite);
+  return values.length ? Math.max(...values) : 0;
+}
+
+function measureCnpjCount() {
+  if (COUNT_CACHE.count !== null && Date.now() - COUNT_CACHE.at < 10 * 60_000)
+    return Promise.resolve({ ...COUNT_CACHE, cached: true });
+  if (COUNT_CACHE.running) return COUNT_CACHE.running;
+  const expectedFrom = expectedCnpjRows();
+  const code = [
+    "import { DatabaseSync } from 'node:sqlite';",
+    `const db = new DatabaseSync(${JSON.stringify(INGEST.db)}, { readOnly: true });`,
+    "db.exec('PRAGMA busy_timeout = 30000');",
+    `const row = db.prepare("SELECT COUNT(*) n FROM companies WHERE source = 'cnpj'").get();`,
+    'console.log(JSON.stringify({ count: row.n }));',
+  ].join('');
+  COUNT_CACHE.running = new Promise((done, fail) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', code], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      err += chunk;
+    });
+    child.on('error', fail);
+    child.on('exit', (status) => {
+      COUNT_CACHE.running = null;
+      if (status !== 0) return fail(new Error(err.trim() || `code ${status}`));
+      try {
+        const { count: value } = JSON.parse(out.trim().split(/\r?\n/).pop());
+        COUNT_CACHE.at = Date.now();
+        COUNT_CACHE.count = Number(value);
+        done({
+          count: COUNT_CACHE.count,
+          at: COUNT_CACHE.at,
+          expectedFrom,
+          // La chaîne a pu insérer pendant la lecture : la fourchette est la
+          // seule comparaison qui ne se trompe pas.
+          expectedTo: Math.max(expectedFrom, expectedCnpjRows()),
+        });
+      } catch (error) {
+        fail(error);
+      }
+    });
+  });
+  return COUNT_CACHE.running;
 }
 
 async function askStarNetOnce(pathname, options = {}) {
@@ -318,9 +603,11 @@ function serveStatic(req, res, pathname) {
   const relative =
     pathname === '/' || pathname === '/index.html'
       ? 'index.html'
-      : pathname === '/station.css'
-        ? '../shared/station.css'
-        : pathname.replace(/^\/+/, '');
+      : pathname === '/ingestion'
+        ? 'ingestion.html'
+        : pathname === '/station.css'
+          ? '../shared/station.css'
+          : pathname.replace(/^\/+/, '');
   const shared = relative.startsWith('../shared/');
   const base = shared ? SHARED : STATIC;
   const name = shared ? relative.slice('../shared/'.length) : relative;
@@ -393,6 +680,29 @@ async function route(req, res) {
     return sendJson(res, 200, {
       log: readLog(Number(url.searchParams.get('lines')) || 40),
     });
+
+  /* ---- L'ingestion en bloc, en lecture seule ---- */
+  if (req.method === 'GET' && pathname === '/api/pipeline/ingestion')
+    return sendJson(res, 200, ingestionSnapshot());
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/ingestion/log')
+    return sendJson(res, 200, {
+      log: tailFile(INGEST.log, Number(url.searchParams.get('lines')) || 18),
+    });
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/ingestion/count') {
+    try {
+      return sendJson(res, 200, await measureCnpjCount());
+    } catch (error) {
+      return sendJson(res, 503, {
+        error: String(error?.message || error).slice(0, 300),
+        code: 'COUNT_FAILED',
+      });
+    }
+  }
+
+  if (req.method === 'GET' && pathname === '/ingestion')
+    return serveStatic(req, res, '/ingestion.html');
 
   if (req.method === 'GET' && pathname === '/api/pipeline/datasets') {
     const limit = Number(url.searchParams.get('limit')) || 25;

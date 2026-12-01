@@ -430,7 +430,21 @@ export function recordCensusImport({
   const country = plan.find((entry) =>
     entry.products.some((product) => product.id === productId),
   );
-  if (!country) throw new Error(`Aucun pays ne porte le produit ${productId}.`);
+  if (!country) {
+    // Produit multi-pays (GLEIF) : aucune case pays ne le porte. On consigne
+    // l'import dans un registre global plutôt que de le faire passer pour un
+    // registre national achevé.
+    state.global = { ...(state.global || {}) };
+    state.global[productId] = {
+      imported: Number(result?.written) || 0,
+      read: Number(result?.read) || 0,
+      skipped: Number(result?.skipped) || 0,
+      checksum: result?.checksum || null,
+      finishedAt: now,
+    };
+    writeJson(path, state);
+    return state;
+  }
   const countryState = state.countries[country.country];
   const slot = productState(countryState, productId);
   slot.imported = Number(result?.written) || 0;

@@ -76,6 +76,7 @@ export const PRODUCT_COVERAGE = Object.freeze({
   'ukraine-edr': 'national',
   'australia-abn': 'national',
   'australia-asic': 'active-national',
+  'newcaledonia-ridet': 'active-national',
   'japan-nta': 'active-national',
   'singapore-acra': 'active-national',
   'netherlands-kvk': 'active-national',
@@ -2063,6 +2064,232 @@ async function importCnpj({
 /* Importer registry                                                         */
 /* ------------------------------------------------------------------------- */
 
+/* ------------------------------------------------------------------------- */
+/* Nouvelle-Calédonie — RIDET (Isee), API Opendatasoft                       */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * La liste RIDET ne porte ni adresse postale ni dirigeant : on ne remplit donc
+ * ni `address` ni `phone`, et le statut porte la date de validité de la liste
+ * (« date_entreprises_actives »), pas une date de création inventée.
+ */
+export function mapNewCaledonia(row, product) {
+  const id = String(pick(row, 'rid7') || '').trim();
+  const name = pick(row, 'denomination');
+  if (!name || !id) return null;
+  const activeAt = pick(row, 'date_entreprises_actives');
+  return baseCompany(product, 'NC', {
+    sourceId: id,
+    name,
+    legalName: name,
+    city: pick(row, 'libelle_commune'),
+    region: pick(row, 'province'),
+    industry: pick(row, 'libelle_naf'),
+    industryCode: pick(row, 'code_ape'),
+    subsector: pick(row, 'libelle_division_naf'),
+    legalForm: pick(row, 'libelle_formjur'),
+    registration: id,
+    registrationKind: 'ridet',
+    status: activeAt ? `actif au ${activeAt}` : 'actif',
+    completeness: 50,
+  });
+}
+
+async function importNewCaledonia({
+  product,
+  dbPath,
+  limit = 0,
+  batchSize = DEFAULT_BATCH,
+  fetchImpl = fetch,
+}) {
+  // L'export complet et non paginé : `/records` plafonne à 100 lignes sur
+  // cette instance, l'export sert l'ensemble du jeu en une réponse.
+  const endpoint = product.download?.url || product.url;
+  const response = await fetchImpl(endpoint, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(300_000),
+  });
+  if (!response.ok)
+    throw new CensusSkip('http', `RIDET: HTTP ${response.status}`);
+  const payload = await response.json();
+  const rows = Array.isArray(payload) ? payload : payload?.results || [];
+  const store = openBusinessStore({ file: dbPath });
+  const size = Math.max(100, Number(batchSize) || 1000);
+  let read = 0;
+  let written = 0;
+  let skipped = 0;
+  let batch = [];
+  const seen = new Set();
+  const flush = () => {
+    if (!batch.length) return;
+    written += store.upsertMany(batch);
+    batch = [];
+  };
+  for (const row of rows) {
+    if (limit && read >= limit) break;
+    read += 1;
+    const company = mapNewCaledonia(row, product);
+    if (!company?.sourceId || !company?.name) {
+      skipped += 1;
+      continue;
+    }
+    // Un identifiant déjà vu dans ce passage n'est pas compté deux fois.
+    if (seen.has(company.sourceId)) {
+      skipped += 1;
+      continue;
+    }
+    seen.add(company.sourceId);
+    batch.push(company);
+    if (batch.length >= size) flush();
+  }
+  flush();
+  return { read, written, skipped, source: product.id, endpoint };
+}
+
+/* ------------------------------------------------------------------------- */
+/* GLEIF — golden copy LEI, API JSON:API ouverte (CC0 1.0)                   */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Sous-ensemble Océanie du registre GLEIF. Ce n'est pas un registre
+ * d'entreprises : seules les entités qui ont demandé un LEI y figurent, et le
+ * LEI n'est qu'un identifiant adossé au registre national. On garde donc la
+ * couverture `global-partial` et on s'interdit toute déduction sur l'existence
+ * ou le volume réel des sociétés du pays.
+ */
+export const GLEIF_OCEANIA_COUNTRIES = Object.freeze([
+  'AU', 'NZ', 'PG', 'FJ', 'SB', 'VU', 'WS', 'TO', 'KI',
+  'NR', 'TV', 'PW', 'FM', 'MH', 'NC', 'PF', 'GU', 'AS', 'MP', 'TL',
+]);
+
+export function mapGleif(record, product) {
+  const attrs = record?.attributes || {};
+  const lei = String(attrs.lei || '').trim();
+  const entity = attrs.entity || {};
+  const name = pick(entity.legalName || {}, 'name');
+  const address = entity.legalAddress || {};
+  const country = String(address.country || '').toUpperCase();
+  if (!lei || !name) return null;
+  if (!GLEIF_OCEANIA_COUNTRIES.includes(country)) return null;
+  const lines = Array.isArray(address.addressLines)
+    ? address.addressLines.filter(Boolean)
+    : [];
+  const created = pick(entity.creationDate);
+  return baseCompany(product, country, {
+    sourceId: lei,
+    name,
+    legalName: name,
+    address: lines.length ? lines.join(', ') : null,
+    city: pick(address, 'city'),
+    region: pick(address, 'region'),
+    postalCode: pick(address, 'postalCode'),
+    registration: pick(entity, 'registeredAs') || lei,
+    registrationKind: 'lei',
+    status: pick(entity, 'status') || null,
+    founded: created ? String(created).slice(0, 4) : null,
+    completeness: 45,
+  });
+}
+
+async function importGleif({
+  product,
+  dbPath,
+  limit = 0,
+  batchSize = DEFAULT_BATCH,
+  fetchImpl = fetch,
+}) {
+  const endpoint = product.download?.url || product.url;
+  const pageSize = 200;
+  // L'API refuse toute page dont `page[number] * page[size]` dépasse 10 000
+  // résultats (HTTP 400). Au-delà, on s'arrête proprement et on consigne le
+  // plafond au lieu de casser l'import des pays suivants.
+  const deepPageCap = 10_000;
+  const capped = {};
+  const store = openBusinessStore({ file: dbPath });
+  const size = Math.max(100, Number(batchSize) || 1000);
+  const seen = new Set();
+  const perCountry = {};
+  const ids = [];
+  let read = 0;
+  let written = 0;
+  let skipped = 0;
+  let pages = 0;
+  let batch = [];
+  const flush = () => {
+    if (!batch.length) return;
+    written += store.upsertMany(batch);
+    batch = [];
+  };
+  for (const country of GLEIF_OCEANIA_COUNTRIES) {
+    for (let page = 1; ; page += 1) {
+      const url =
+        `${endpoint}?filter[entity.legalAddress.country]=${country}` +
+        `&page[size]=${pageSize}&page[number]=${page}`;
+      let response;
+      try {
+        response = await fetchImpl(url, {
+          headers: {
+            Accept: 'application/vnd.api+json',
+            'User-Agent': USER_AGENT,
+          },
+          signal: AbortSignal.timeout(90_000),
+        });
+      } catch {
+        throw new CensusSkip('network', `GLEIF ${country} page ${page}`);
+      }
+      if (!response.ok)
+        throw new CensusSkip('http', `GLEIF ${country}: HTTP ${response.status}`);
+      const payload = await response.json();
+      const rows = Array.isArray(payload?.data) ? payload.data : [];
+      if (!rows.length) break;
+      pages += 1;
+      for (const record of rows) {
+        if (limit && read >= limit) break;
+        read += 1;
+        const company = mapGleif(record, product);
+        if (!company?.sourceId || !company?.name || seen.has(company.sourceId)) {
+          skipped += 1;
+          continue;
+        }
+        seen.add(company.sourceId);
+        ids.push(company.sourceId);
+        perCountry[company.country] = (perCountry[company.country] || 0) + 1;
+        batch.push(company);
+        if (batch.length >= size) flush();
+      }
+      if (limit && read >= limit) break;
+      const total = Number(payload?.meta?.pagination?.total);
+      if (rows.length < pageSize) break;
+      if (Number.isFinite(total) && page * pageSize >= total) break;
+      if ((page + 1) * pageSize > deepPageCap) {
+        capped[country] = {
+          imported: perCountry[country] || 0,
+          total: Number.isFinite(total) ? total : null,
+        };
+        break;
+      }
+    }
+    if (limit && read >= limit) break;
+  }
+  flush();
+  // Reçu : empreinte stable des identifiants réellement lus (aucun fichier
+  // intermédiaire à hacher, l'API sert la golden copy du jour).
+  const checksum = createHash('sha256')
+    .update([...ids].sort().join('\n'))
+    .digest('hex');
+  return {
+    read,
+    written,
+    skipped,
+    pages,
+    perCountry,
+    capped,
+    checksum,
+    source: product.id,
+    endpoint,
+  };
+}
+
 const CSV_IMPORTERS = {
   sirene: { map: mapSirene, delimiter: ',', wanted: 'csv' },
   'brreg-enheter': { map: mapBrreg, delimiter: ',', wanted: 'csv' },
@@ -2111,6 +2338,8 @@ const JSON_ARRAY_IMPORTERS = {
 
 const CUSTOM_IMPORTERS = {
   'australia-abn': importAustraliaAbn,
+  'newcaledonia-ridet': importNewCaledonia,
+  gleif: importGleif,
   'chile-res': importChileRes,
   'japan-nta': importJapanNta,
   'ukraine-edr': importUkraineEdr,

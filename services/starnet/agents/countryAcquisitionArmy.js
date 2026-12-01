@@ -640,6 +640,16 @@ export async function runCensusUnit({
         continue;
       }
     }
+    // Un état repris peut avoir un curseur au-delà de la liste (interruption
+    // entre le dernier import et la remise à zéro). Sans cette garde, `area`
+    // est indéfini et le gestionnaire d'erreur lève lui-même sur `area.name`,
+    // si bien que le pays s'arrête sur « Cannot read properties of undefined ».
+    if (sub.cursor >= sub.areas.length) {
+      sub.levelIndex += 1;
+      sub.areas = [];
+      sub.cursor = 0;
+      continue;
+    }
     const area = sub.areas[sub.cursor];
     sub.cursor += 1;
     sub.attempts = (sub.attempts || 0) + 1;
@@ -670,7 +680,7 @@ export async function runCensusUnit({
       };
     } catch (error) {
       sub.lastError = String(error?.message || error).slice(0, 400);
-      census.lastError = `${area.name}: ${sub.lastError}`;
+      census.lastError = `${area?.name || 'zone inconnue'}: ${sub.lastError}`;
       census.status = census.imported ? 'partial' : 'blocked';
       census.nextAttemptAt = now + RETRY_MS;
       return {
@@ -788,6 +798,12 @@ export async function runMacroUnit({
         continue;
       }
     }
+    if (sub.cursor >= sub.areas.length) {
+      sub.levelIndex += 1;
+      sub.areas = [];
+      sub.cursor = 0;
+      continue;
+    }
     const area = sub.areas[sub.cursor];
     sub.cursor += 1;
     sub.attempts = (sub.attempts || 0) + 1;
@@ -821,7 +837,7 @@ export async function runMacroUnit({
       };
     } catch (error) {
       sub.lastError = String(error?.message || error).slice(0, 400);
-      macro.lastError = `${area.name}: ${sub.lastError}`;
+      macro.lastError = `${area?.name || 'zone inconnue'}: ${sub.lastError}`;
       macro.status = macro.candidates?.length ? 'candidate' : 'partial';
       macro.nextAttemptAt = now + RETRY_MS;
       return {

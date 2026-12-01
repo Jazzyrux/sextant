@@ -211,13 +211,8 @@ async function main() {
     });
 
   try {
-    if (!file.sha256) {
-      file.sha256 = await sha256(file.archive);
-      file.sha256At = now();
-      state.files[file.name] = file;
-      state.current = file;
-      writeJsonAtomic(PROGRESS, state);
-    }
+    // Download first: hashing an archive that was never fetched threw ENOENT
+    // and stopped the supervisor before Empresas1.zip could be requested.
     if (!existsSync(file.archive)) {
       if (!file.url) throw new Error(`URL absente pour ${file.name}`);
       file.state = 'downloading';
@@ -230,6 +225,13 @@ async function main() {
       file.sha256 = await sha256(file.archive);
       file.state = 'reading';
       file.updatedAt = now();
+      state.files[file.name] = file;
+      state.current = file;
+      writeJsonAtomic(PROGRESS, state);
+    }
+    if (!file.sha256) {
+      file.sha256 = await sha256(file.archive);
+      file.sha256At = now();
       state.files[file.name] = file;
       state.current = file;
       writeJsonAtomic(PROGRESS, state);

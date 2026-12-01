@@ -378,7 +378,7 @@ export const BULK_DIRECTORIES = Object.freeze([
       'ACN',
       'GST',
     ],
-    note: 'L’extrait complet est public ; l’API ABN Lookup, elle, demande un GUID gratuit. Les trading names ne sont plus mis à jour depuis 2012.',
+    note: 'L’extrait complet est public ; l’API ABN Lookup, elle, demande un GUID gratuit. Les trading names ne sont plus mis à jour depuis 2012. À ne pas confondre : l’ABN est le registre des identifiants fiscaux (y compris fermés), l’ASIC le registre des sociétés, et l’ABS ne publie qu’une statistique agrégée (2 814 778 entreprises actives au 30/06/2026), pas des entités téléchargeables.',
     verified: {
       date: BULK_AUDIT_DATE,
       status: null,
@@ -402,11 +402,43 @@ export const BULK_DIRECTORIES = Object.freeze([
       url: 'https://data.gov.au/data/api/3/action/package_show?id=asic-companies',
     },
     fields: ['nom', 'ACN', 'type', 'classe', 'statut', 'dates', 'état', 'ABN'],
-    note: 'Le fichier est daté (company_YYYYMM.csv) et remplacé chaque mois ; les documents ASIC restent payants.',
+    note: 'Le fichier est daté (company_YYYYMM.csv), remplacé chaque mois, tabulé malgré l’extension .csv ; les documents ASIC restent payants. C’est le registre des sociétés proprement dit (~4,45 M de lignes, ~3,3 M de sociétés uniques), distinct de l’ABN (identifiants fiscaux) et des comptages ABS (statistique agrégée).',
     verified: {
-      date: BULK_AUDIT_DATE,
-      status: null,
-      evidence: 'jeu data.gov.au identifié, téléchargement non rejoué',
+      date: '2026-11-23',
+      status: 200,
+      evidence: 'company_202611.csv publié sur data.gov.au (464 Mo, CC BY 3.0 AU) ; import complet rejoué le 30/11/2026',
+    },
+  }),
+  directory({
+    id: 'newcaledonia-ridet',
+    label: 'RIDET — entreprises actives (ISEE)',
+    operator: 'ISEE — Institut de la statistique et des études économiques',
+    country: 'NC',
+    coverage: 'Entreprises actives au RIDET (liste nominative)',
+    format: 'JSON / CSV via l’API Opendatasoft',
+    cadence: 'Trimestrielle',
+    size: '≈ 40 500 entreprises actives',
+    licence: 'Licence Ouverte v2.0',
+    access: 'api',
+    url: 'https://data.gouv.nc/explore/dataset/entreprises-actives-au-ridet/',
+    download: {
+      type: 'api',
+      url: 'https://data.gouv.nc/api/explore/v2.1/catalog/datasets/entreprises-actives-au-ridet/exports/json',
+    },
+    fields: [
+      'RIDET (rid7)',
+      'dénomination',
+      'forme juridique',
+      'NAF / APE',
+      'commune',
+      'province',
+    ],
+    note: 'Registre statistique des entreprises actives tenu par l’Isee ; le registre légal reste le RCS tenu par la DECAT. La liste diffusée ne porte pas de dirigeant ni d’adresse personnelle.',
+    verified: {
+      date: '2026-11-30',
+      status: 200,
+      evidence:
+        'total_count=40 469 lu sur /records (API Opendatasoft v2.1), licence Ouverte v2.0 affichée sur le jeu',
     },
   }),
   directory({
@@ -711,10 +743,10 @@ export const BULK_DIRECTORIES = Object.freeze([
     size: '≈ 914 Mo (XML complet)',
     licence: 'CC0 1.0 (conditions d’accès séparées)',
     access: 'api',
-    url: 'https://goldencopy.gleif.org/api/v2/golden-copies/publishes/lei2',
+    url: 'https://www.gleif.org/en/lei-data/gleif-golden-copy',
     download: {
-      type: 'gleif',
-      url: 'https://goldencopy.gleif.org/api/v2/golden-copies/publishes/lei2',
+      type: 'api',
+      url: 'https://api.gleif.org/api/v1/lei-records',
     },
     fields: [
       'LEI',
@@ -725,11 +757,12 @@ export const BULK_DIRECTORIES = Object.freeze([
       'statut',
       'relations parentales',
     ],
-    note: 'Le seul registre réellement mondial : il ne remplace pas les registres nationaux, il fournit la clé de raccordement et les relations de groupe.',
+    note: 'Registre d’identifiants légaux (LEI) adossés aux registres nationaux : ce n’est pas un registre d’entreprises et il ne couvre que les entités qui ont demandé un LEI. Il fournit la clé de raccordement et les relations de groupe.',
     verified: {
-      date: BULK_AUDIT_DATE,
-      status: null,
-      evidence: 'index de publication documenté par GLEIF',
+      date: '2026-11-30',
+      status: 200,
+      evidence:
+        'API /lei-records mesurée par pays (AU 54 034, NZ 4 152, MH 3 016, WS 920, VU 165) ; golden copy CSV 488,76 Mo / 3 511 034 LEI confirmée sur publishes/lei2',
     },
   }),
   directory({
@@ -1078,6 +1111,16 @@ export async function resolveBulkDownload(
   const entry = BULK_DIRECTORIES.find((candidate) => candidate.id === id);
   if (!entry) throw new Error(`Unknown bulk directory: ${id}`);
   const type = entry.download?.type || 'direct';
+  // Un export d'API se résout sans requête : l'URL est le fichier lui-même.
+  // Un `/records` paginé plafonne souvent à 100 lignes ; l'export sert le lot.
+  if (type === 'api') {
+    return {
+      id,
+      kind: 'api',
+      url: entry.download.url || entry.url,
+      resolvedAt: new Date().toISOString(),
+    };
+  }
   if (type === 'webdav') {
     return resolveWebdav({ id, entry, fetchImpl, timeoutMs });
   }

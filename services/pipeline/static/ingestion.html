@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Le pipeline — ingestion en bloc</title>
+    <link rel="stylesheet" href="/station.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">▥</span>
+        <div>
+          <h1>LE PIPELINE</h1>
+          <p>Ingestion en bloc : archives, insertion, compteurs</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Points d’entrée">
+        <a class="active" href="/ingestion" aria-current="page">Ingestion</a>
+        <a href="/">La source</a>
+        <a href="http://127.0.0.1:4173" data-service="socle">God’s Eye View</a>
+      </nav>
+      <div class="health">
+        <span class="dot" id="health-dot"></span>
+        <span id="health-text">connexion…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Le pipeline · registres nationaux</p>
+          <h2>Télécharger, insérer, compter.</h2>
+          <p class="lede">
+            Une archive est téléchargée, son empreinte vérifiée, ses lignes
+            lues en continu puis insérées par lots ; l’archive n’est supprimée
+            qu’après validation, et la suivante démarre seule. Aucun compteur
+            n’est affiché avant d’avoir été mesuré.
+          </p>
+        </div>
+        <div class="stamp">
+          <strong id="stamp-state">chaîne —</strong>
+          <span>dernier relevé <span id="stamp-time">—</span></span>
+        </div>
+      </section>
+
+      <section class="tiles" aria-label="Indicateurs d’ingestion">
+        <article class="tile">
+          <div class="label">Archive courante</div>
+          <div class="value" id="tile-archive">—</div>
+          <div class="note" id="tile-archive-note">—</div>
+        </article>
+        <article class="tile">
+          <div class="label">Lignes lues</div>
+          <div class="value" id="tile-read">—</div>
+          <div class="note" id="tile-read-note">archive en cours</div>
+        </article>
+        <article class="tile">
+          <div class="label">Lignes insérées</div>
+          <div class="value" id="tile-inserted">—</div>
+          <div class="note" id="tile-inserted-note">archive en cours</div>
+        </article>
+        <article class="tile">
+          <div class="label">Débit</div>
+          <div class="value" id="tile-rate">—</div>
+          <div class="note" id="tile-rate-note">lignes / s</div>
+        </article>
+        <article class="tile">
+          <div class="label">Archives terminées</div>
+          <div class="value" id="tile-done">—</div>
+          <div class="note" id="tile-done-note">sur 10</div>
+        </article>
+        <article class="tile">
+          <div class="label">Disque D:</div>
+          <div class="value" id="tile-disk">—</div>
+          <div class="note" id="tile-disk-note">libre</div>
+        </article>
+      </section>
+
+      <div class="section-head">
+        <h3>Chaîne d’archives</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="chain-stamp">—</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3 id="chain-title">En attente du premier relevé</h3>
+          <span id="chain-db">—</span>
+        </div>
+        <div class="progress"><i id="progress-bar"></i></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Archive</th>
+                <th>État</th>
+                <th>Lignes lues</th>
+                <th>Insérées</th>
+                <th>Écartées</th>
+                <th>Checksum</th>
+                <th>Archive</th>
+                <th>Validée</th>
+              </tr>
+            </thead>
+            <tbody id="chain">
+              <tr>
+                <td colspan="9" class="empty">Lecture de la progression…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Compteur de la base</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="count-stamp">—</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3>Lignes <code>companies</code> source <code>cnpj</code></h3>
+          <span id="count-verdict">—</span>
+        </div>
+        <div class="panel-body" id="counts">
+          <div class="empty">Relevé des reçus en cours…</div>
+        </div>
+        <div class="controls">
+          <button class="primary" type="button" id="count-run">
+            Mesurer en SQL
+          </button>
+          <span class="stamp" id="count-note">un COUNT sur 40 M de lignes prend 2–3 min</span>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Armées</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="army-stamp">—</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3>Collecte par pays</h3>
+          <span id="army-state">—</span>
+        </div>
+        <div class="panel-body" id="army">
+          <div class="empty">Lecture de l’état…</div>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Journal du superviseur</h3>
+        <span class="rule"></span>
+        <span class="stamp">cnpj-supervisor.log</span>
+      </div>
+      <article class="panel">
+        <pre class="log" id="log">—</pre>
+      </article>
+
+      <footer class="foot">
+        <span>LE PIPELINE · ingestion · port 4190</span>
+        <span>Une ligne n’est comptée qu’une fois insérée.</span>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/ingestion.js?v=2026-11-30"></script>
+  </body>
+</html>
