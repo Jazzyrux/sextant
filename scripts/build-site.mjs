@@ -23,6 +23,15 @@ const OUT_DIR = join(ROOT, 'site/public');
 const CONTACT = process.env.SITE_CONTACT || 'contact@sextant.app';
 const HUB = (process.env.HUB_URL || 'http://127.0.0.1:4310').replace(/\/+$/, '');
 
+/** Les chiffres du modèle viennent de sa carte, jamais d'une copie dans la page. */
+const SECTOR_CARD = JSON.parse(
+  readFileSync(join(ROOT, 'services/starnet/agents/models/sector-model.json'), 'utf8'),
+);
+const percent = (value) =>
+  Number.isFinite(Number(value))
+    ? (Number(value) * 100).toFixed(1).replace('.', ',')
+    : '—';
+
 const escape = (value) =>
   String(value)
     .replace(/&/g, '&amp;')
@@ -152,6 +161,10 @@ const html = readFileSync(TEMPLATE, 'utf8')
   .replace('{{LIMIT_ROWS}}', limitRows())
   .replaceAll('{{CONTACT}}', escape(CONTACT))
   .replaceAll('{{HUB}}', escape(HUB))
+  .replace('{{NB_ROWS}}', Number(SECTOR_CARD.rows?.train || 0).toLocaleString('fr-FR'))
+  .replace('{{NB_ACCURACY}}', percent(SECTOR_CARD.metrics?.accuracy))
+  .replace('{{NB_MACRO_F1}}', percent(SECTOR_CARD.metrics?.macroF1))
+  .replace('{{NB_BASELINE}}', percent(SECTOR_CARD.metrics?.majorityBaseline))
   .replace(
     '{{UPDATED}}',
     new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date()),
@@ -159,6 +172,17 @@ const html = readFileSync(TEMPLATE, 'utf8')
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(join(OUT_DIR, 'index.html'), html);
+
+// La page des données est servie telle quelle : son adresse de hub est écrite
+// au build, pour qu'elle ne dépende pas du poste où le fichier a été écrit.
+const donneesPath = join(OUT_DIR, 'donnees.html');
+writeFileSync(
+  donneesPath,
+  readFileSync(donneesPath, 'utf8').replace(
+    /(<meta\s+name="sextant-hub"\s+content=")[^"]*(")/,
+    `$1${HUB}$2`,
+  ),
+);
 
 // Le site ne publie plus aucune donnée : /donnees interroge le hub (HUB_URL),
 // qui seul connaît les connexions et exécute les compteurs. Le build n'écrit
