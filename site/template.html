@@ -9,6 +9,7 @@
       content="Sextant réunit les entreprises du monde, les enrichit, les place sur la carte et répond aux questions de géomarketing, de sectorisation, de tournées et de parts de marché. Démo, abonnements Solo, Business, Scale et Entreprise."
     />
     <meta name="theme-color" content="#050b12" />
+    <meta name="sextant-hub" content="{{HUB}}" />
     <meta
       property="og:title"
       content="Sextant — l’intelligence commerciale sur une carte"
@@ -57,20 +58,20 @@
         </div>
         <ul class="hero-facts">
           <li>
-            <strong>235</strong> fiches réelles et de démonstration dans le
-            livre de référence
+            <strong data-hub="rows">—</strong> entités et établissements lus
+            dans les registres du monde
           </li>
           <li>
-            <strong>1,18 M</strong> établissements norvégiens importés,
-            exportables avec licence
+            <strong data-hub="countries">—</strong> pays couverts, avec la même
+            structure de données pour chacun
           </li>
           <li>
-            <strong>8</strong> connecteurs de registres et de recherche, avec
-            état de santé réel
+            <strong data-hub="registers">—</strong> registres importés, chacun
+            avec sa licence et sa date
           </li>
           <li>
-            <strong>7</strong> dimensions de données personnelles branchables
-            (RH, logistique, finance…)
+            <strong data-hub="connections">—</strong> bases et API déclarées
+            derrière une seule adresse
           </li>
         </ul>
       </section>
@@ -174,10 +175,13 @@
       <section id="donnees" class="section section--alt">
         <h2>Le jeu de données</h2>
         <p class="section-lede">
-          La base norvégienne est réelle, datée et exportable : 1 181 039
-          établissements issus du registre Brønnøysund, avec leur numéro
-          d’organisation, leur code NACE, leur adresse publiée, leurs effectifs
-          déclarés et leurs coordonnées quand la source les publie.
+          Les carnets sont réels, datés et exportables :
+          <strong data-hub="rows">—</strong> entités et établissements lus dans
+          <strong data-hub="registers">—</strong> registres de
+          <strong data-hub="countries">—</strong> pays, avec leur identifiant
+          national, leur code d’activité, leur adresse publiée et leurs
+          coordonnées quand la source les publie. Les compteurs sont exécutés
+          par le hub, jamais recopiés ici.
         </p>
         <div class="grid grid--2">
           <article class="card card--plain">
@@ -194,8 +198,10 @@
           <article class="card card--plain">
             <h3>Ce que dit la licence</h3>
             <p>
-              Source NLOD 2.0 : réutilisation commerciale permise, attribution à
-              Brønnøysundregistrene obligatoire. Le client reste responsable de
+              Chaque registre garde sa licence : réutilisation commerciale
+              permise ou non, attribution obligatoire, mention de la source. La
+              licence et la date de chaque registre sont publiées avec son
+              compteur sur la page des données. Le client reste responsable de
               la vérification juridique de son usage et des données personnelles
               qu’il choisit de traiter. Le score de vendabilité est un
               indicateur de complétude, pas un avis juridique.
@@ -207,6 +213,9 @@
             class="button"
             href="mailto:{{CONTACT}}?subject=Sextant%20%E2%80%94%20licence%20du%20jeu%20de%20donn%C3%A9es"
             >Demander une licence de données</a
+          >
+          <a class="button button--ghost" href="/donnees"
+            >Voir la base publique, registre par registre</a
           >
           <span class="fine"
             >Sur devis, par périmètre et par usage. L’abonnement donne accès au

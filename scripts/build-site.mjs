@@ -8,7 +8,6 @@ import {
 } from '../server/billing/plans.js';
 import { intelligenceCatalog } from '../services/starnet/agents/specialists.js';
 import { ATLAS_INDICATORS } from '../src/layers/atlas/indicators.js';
-import { buildPublishedLayerCatalog } from '../src/data/publishedLayerCatalog.js';
 
 /**
  * Build the commercial site from the same plan table the API enforces.
@@ -22,6 +21,7 @@ const ROOT = process.cwd();
 const TEMPLATE = join(ROOT, 'site/template.html');
 const OUT_DIR = join(ROOT, 'site/public');
 const CONTACT = process.env.SITE_CONTACT || 'contact@sextant.app';
+const HUB = (process.env.HUB_URL || 'http://127.0.0.1:4310').replace(/\/+$/, '');
 
 const escape = (value) =>
   String(value)
@@ -151,6 +151,7 @@ const html = readFileSync(TEMPLATE, 'utf8')
   .replace('{{PLAN_HEADERS}}', headers)
   .replace('{{LIMIT_ROWS}}', limitRows())
   .replaceAll('{{CONTACT}}', escape(CONTACT))
+  .replaceAll('{{HUB}}', escape(HUB))
   .replace(
     '{{UPDATED}}',
     new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date()),
@@ -158,15 +159,15 @@ const html = readFileSync(TEMPLATE, 'utf8')
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(join(OUT_DIR, 'index.html'), html);
+
+// Le site ne publie plus aucune donnée : /donnees interroge le hub (HUB_URL),
+// qui seul connaît les connexions et exécute les compteurs. Le build n'écrit
+// donc que ce qui décrit l'offre commerciale, pas l'état des bases.
 writeFileSync(
   join(OUT_DIR, 'plans.json'),
   `${JSON.stringify({ updated: new Date().toISOString(), currency: 'EUR', plans: catalog }, null, 2)}\n`,
 );
 writeFileSync(join(OUT_DIR, 'robots.txt'), 'User-agent: *\nAllow: /\n');
-writeFileSync(
-  join(OUT_DIR, 'layers.json'),
-  `${JSON.stringify(buildPublishedLayerCatalog(), null, 2)}\n`,
-);
 console.log(
   `site built: ${OUT_DIR} (${catalog.length} plans, ${ATLAS_INDICATORS.length} atlas indicators, contact ${CONTACT})`,
 );
