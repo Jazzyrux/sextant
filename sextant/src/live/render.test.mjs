@@ -138,6 +138,30 @@ test('weather and station fields become heat measures with units', () => {
   assert.equal(measureUnit('value', { unit: 'deg C' }), 'deg C');
 });
 
+test('the measure catalog ships the distribution of every numeric field', () => {
+  const features = [
+    { props: { level: 1 } },
+    { props: { level: 4 } },
+    { props: { level: 9 } },
+    { props: { ordinal: 1, severity: 'Serious', id: 'TIMS-1' } },
+  ];
+  const catalog = measureCatalog(features);
+  assert.equal(catalog.length, 1);
+  assert.equal(catalog[0].key, 'level');
+  assert.equal(catalog[0].count, 3);
+  assert.equal(catalog[0].bins.length, 8);
+  assert.equal(
+    catalog[0].bins.reduce((total, bin) => total + bin.count, 0),
+    3,
+  );
+  // An ordering index is not a reading: a layer publishing only `ordinal` has
+  // no numeric measure, which is what its card reports.
+  assert.deepEqual(
+    measureCatalog([{ props: { ordinal: 1, severity: 'Serious' } }]),
+    [],
+  );
+});
+
 test('a measure distribution bins exactly the readings of the range', () => {
   const features = [1, 2, 2, 3, 5, 8, 9].map((value) => ({ props: { value } }));
   const range = measureRange(features, 'value', { bins: 4 });

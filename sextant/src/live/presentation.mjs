@@ -149,20 +149,34 @@ export function liveLayerCard(row) {
     heat && row?.measure && row?.heatRange?.key === row.measure
       ? row.heatRange
       : null;
-  const unit = range?.unit || chosen?.unit || '';
-  // The distribution the card draws is the heat range's own bin counts: min,
-  // max and effectif are the values the legend publishes, only bucketed.
-  const bins = Array.isArray(range?.bins) ? range.bins : [];
+  // Every representation shows the same distribution. Heat with a chosen field
+  // uses the key's own range; points and density fall back to the layer's
+  // best-covered numeric field, straight from the snapshot's features. A layer
+  // with no usable numeric field gets no bars at all.
+  const fallback = !range && measures.length
+    ? measures.find(
+        (measure) => Number(measure.count) > 0 && measure.unit,
+      ) ||
+      measures.find((measure) => Number(measure.count) > 0) ||
+      null
+    : null;
+  const source = range || fallback;
+  const unit = source?.unit || chosen?.unit || '';
+  const bins = Array.isArray(source?.bins) ? source.bins : [];
   const maxBin = bins.reduce(
     (top, bin) => Math.max(top, Number(bin.count) || 0),
     0,
   );
   const histogram = bins.length
     ? {
-        count: Number(range.count) || 0,
-        countText: formatLiveCount(range.count),
-        minText: formatMeasureValue(range.min, unit),
-        maxText: formatMeasureValue(range.max, unit),
+        key: String(source.key || ''),
+        label: range
+          ? chosen?.label || measureLabel(row.measure)
+          : fallback?.label || measureLabel(fallback?.key),
+        count: Number(source.count) || 0,
+        countText: formatLiveCount(source.count),
+        minText: formatMeasureValue(source.min, unit),
+        maxText: formatMeasureValue(source.max, unit),
         maxCount: maxBin,
         bins: bins.map((bin) => ({
           from: Number(bin.from),
@@ -215,6 +229,7 @@ export function liveLayerCard(row) {
         ? 'Densité relative'
         : '—',
     histogram,
+    noMeasure: !histogram,
     cadence: String(row?.cadence || ''),
     age: String(row?.age || ''),
   };

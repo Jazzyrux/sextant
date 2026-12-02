@@ -1040,8 +1040,9 @@ const layerOf = (entry) => entry.group || entry.id;
               class="ls-info-histogram"
               role="img"
               data-testid="live-layer-histogram"
-              :aria-label="`Distribution de ${card.measureLabel} : ${card.histogram.countText} valeurs de ${card.histogram.minText} à ${card.histogram.maxText}`"
+              :aria-label="`Distribution de ${card.histogram.label} : ${card.histogram.countText} valeurs de ${card.histogram.minText} à ${card.histogram.maxText}`"
             >
+              <p class="ls-hist-caption">Distribution · {{ card.histogram.label }}</p>
               <div class="ls-hist-bars">
                 <span
                   v-for="(bin, index) in card.histogram.bins"
@@ -1071,6 +1072,13 @@ const layerOf = (entry) => entry.group || entry.id;
                   <span>{{ card.histogram.maxText }}</span>
                 </template>
               </div>
+            </div>
+            <div
+              v-else-if="card.noMeasure"
+              class="ls-info-histogram empty"
+              data-testid="live-layer-no-measure"
+            >
+              <p class="ls-hist-empty">Pas de mesure numérique dans cette couche</p>
             </div>
           </article>
         </section>
@@ -2069,6 +2077,28 @@ const layerOf = (entry) => entry.group || entry.id;
   padding: 0.34rem 0.42rem 0.3rem;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.045);
+}
+.ls-hist-caption {
+  margin: 0 0 0.05rem;
+  overflow: hidden;
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-histogram.empty {
+  justify-content: center;
+  min-height: 46px;
+  border: 1px dashed var(--ls-line);
+  background: transparent;
+}
+.ls-hist-empty {
+  margin: 0;
+  font-size: 0.6rem;
+  line-height: 1.35;
+  color: var(--ls-muted);
 }
 .ls-hist-bars {
   display: flex;

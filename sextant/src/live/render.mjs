@@ -277,8 +277,11 @@ export function measureUnit(key, props) {
 
 // Identifiers, coordinates and dates are numbers too, but they are not a
 // measure: offering them would bury "Niveau d'eau" under "Lat" and "Lon".
+// `ordinal` is an ordering index some feeds attach to every row (TfL disruptions
+// number their records 1…n): a number, but not a reading. Counting it would
+// offer a meaningless "measure" whose distribution just restates the row order.
 const MEASURE_NOISE =
-  /(^|_)(id|ids|uuid|lat|lon|latitude|longitude|code|codes|rok|year|date|time|timestamp|created|updated|hash|key)(_|$)|^(id|lat|lon|latitude|longitude)$/i;
+  /(^|_)(id|ids|uuid|lat|lon|latitude|longitude|code|codes|rok|year|date|time|timestamp|created|updated|hash|key)(_|$)|^(id|lat|lon|latitude|longitude|ordinal)$/i;
 
 export function isMeasureKey(key) {
   return !MEASURE_NOISE.test(String(key ?? ''));
@@ -314,17 +317,21 @@ export function measureCatalog(features = []) {
         count: 0,
         min: value,
         max: value,
+        values: [],
       };
       entry.count += 1;
+      entry.values.push(value);
       entry.min = Math.min(entry.min, value);
       entry.max = Math.max(entry.max, value);
       catalog.set(key, entry);
     }
   }
-  return [...catalog.values()].sort(
-    (left, right) =>
-      right.count - left.count || left.key.localeCompare(right.key),
-  );
+  return [...catalog.values()]
+    .map(({ values, ...entry }) => ({ ...entry, bins: histogramBins(values) }))
+    .sort(
+      (left, right) =>
+        right.count - left.count || left.key.localeCompare(right.key),
+    );
 }
 
 /**

@@ -502,6 +502,9 @@ test('a layer card reads exactly what the row and the heat key read', () => {
   assert.equal(tfl.measureLabel, '—');
   assert.equal(tfl.range, null);
   assert.equal(tfl.rangeText, '—');
+  // The fixture publishes no numeric field: explicit empty state, no numbers.
+  assert.equal(tfl.histogram, null);
+  assert.equal(tfl.noMeasure, true);
 
   const density = liveLayerCard({
     ...liveLayerRow(
@@ -513,6 +516,57 @@ test('a layer card reads exactly what the row and the heat key read', () => {
   });
   assert.equal(density.measureLabel, 'Densité');
   assert.equal(density.rangeText, 'Densité relative');
+  assert.equal(density.histogram, null);
+  assert.equal(density.noMeasure, true);
+});
+
+test('every representation shows the distribution of its numeric field', () => {
+  const measurement = {
+    key: 'level',
+    label: "Niveau d'eau",
+    unit: 'cm',
+    count: 4,
+    min: 1,
+    max: 9,
+    bins: [
+      { from: 1, to: 3, count: 1 },
+      { from: 3, to: 5, count: 2 },
+      { from: 5, to: 7, count: 0 },
+      { from: 7, to: 9, count: 1 },
+    ],
+  };
+  const points = liveLayerCard({
+    ...liveLayerRow(
+      { id: 'pegel', name: 'Pegel', family: 'Météo et aléas' },
+      { rendered: 4, displayMode: 'points', measures: [measurement] },
+    ),
+    family: 'Météo et aléas',
+    enabled: true,
+  });
+  assert.equal(points.mode, 'points');
+  assert.equal(points.histogram.label, "Niveau d'eau");
+  assert.equal(points.histogram.countText, '4');
+  assert.equal(points.histogram.minText, '1 cm');
+  assert.equal(points.histogram.maxText, '9 cm');
+  assert.deepEqual(points.histogram.bins.map((bin) => bin.count), [1, 2, 0, 1]);
+  assert.equal(points.noMeasure, false);
+  // Facts stay what they were for a points layer; only the distribution is new.
+  assert.equal(points.measureLabel, '—');
+  assert.equal(points.rangeText, '—');
+
+  const density = liveLayerCard({
+    ...liveLayerRow(
+      { id: 'density', name: 'Densité', family: 'Météo et aléas' },
+      { rendered: 4, displayMode: 'heat', measure: '', measures: [measurement] },
+    ),
+    family: 'Météo et aléas',
+    enabled: true,
+  });
+  assert.equal(density.measureLabel, 'Densité');
+  assert.equal(density.rangeText, 'Densité relative');
+  assert.equal(density.histogram.label, "Niveau d'eau");
+  assert.deepEqual(density.histogram.bins.map((bin) => bin.count), [1, 2, 0, 1]);
+  assert.equal(density.histogram.count, 4);
 });
 
 test('a filtered view never mutates the rows it hides', () => {

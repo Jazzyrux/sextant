@@ -144,9 +144,11 @@ export function createLiveLayer(
       paintedMode = displayMode;
     }
     let measure = displayMode === 'heat' ? heatMeasure : '';
-    // The metric catalog and its scale are read from the same points this layer
-    // draws, so the legend never advertises a field the globe is not showing.
-    heatCatalog = displayMode === 'heat' ? measureCatalog(plan.points) : [];
+    // The metric catalog is read from the same points this layer draws, so the
+    // legend never advertises a field the globe is not showing. It is kept in
+    // every representation, not only heat: a points or density layer's card
+    // shows the distribution of the field its features actually publish.
+    heatCatalog = measureCatalog(plan.points);
     if (
       measure &&
       heatCatalog.length > 0 &&
