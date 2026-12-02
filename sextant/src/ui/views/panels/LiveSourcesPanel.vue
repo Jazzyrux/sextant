@@ -128,6 +128,23 @@ const heatMeasureB = ref('');
 const heatMeasureBOptions = computed(() =>
   heatMeasures.value.filter((entry) => entry.key !== heatMeasure.value),
 );
+// A restored session (reload or share link) carries the crossing on the layer
+// modules, not in these refs: adopt it once so the two selects and the legend
+// describe the map that is actually drawn. After that, the user's choice owns
+// the refs, including choosing mono-measure again.
+const pairHydrated = ref(false);
+watch(
+  layerRows,
+  (rows) => {
+    if (pairHydrated.value) return;
+    const restored = rows.find((row) => row.enabled && row.measureB);
+    if (!restored) return;
+    heatMeasure.value = restored.measure;
+    heatMeasureB.value = restored.measureB;
+    pairHydrated.value = true;
+  },
+  { immediate: true },
+);
 
 /* --------------------------------------------------------- layer filters */
 
@@ -572,6 +589,7 @@ watch(heatMeasures, (list) => {
  * pair it cannot publish, so the globe never shows an invented crossing.
  */
 function applyHeatPair() {
+  pairHydrated.value = true;
   if (heatMeasureB.value && heatMeasureB.value === heatMeasure.value)
     heatMeasureB.value = '';
   for (const id of LIVE_LAYER_IDS)
@@ -1273,6 +1291,10 @@ const layerOf = (entry) => entry.group || entry.id;
               heatLegend.measure ? heatLegend.measure.maxText : 'Forte'
             }}</span>
           </div>
+          <p v-if="heatLegend.crossingUnavailable" class="ls-heat-caption">
+            Croisement indisponible · aucune couche visible ne publie les deux
+            mesures
+          </p>
           <p v-if="heatLegend.measure" class="ls-heat-caption">
             {{ heatLegend.measure.caption }}
           </p>
@@ -2621,6 +2643,15 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
     width: min(200px, calc(100vw - 24px));
     max-height: 148px;
     overflow: hidden;
+  }
+  /* The crossing grid must stay whole: three rows and a caption do not fit the
+     mono-measure height cap, and clipping a cell would hide real counts. */
+  .ls-heat-legend.bivariate {
+    max-height: none;
+    overflow: visible;
+  }
+  .ls-heat-legend.bivariate .ls-bivariate-cell {
+    min-height: 34px;
   }
   .ls-heat-legend .ls-heat-families {
     max-height: 3.6rem;

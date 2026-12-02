@@ -115,3 +115,21 @@ test('a shot captured before per-layer display existed plans no injected default
   assert.ok(!('displayMode' in plan[0].params));
   assert.ok(!('heatMeasure' in plan[0].params));
 });
+
+test('a bivariate pair survives export, import and the restore plan', () => {
+  const layers = capturedLayers();
+  layers['smhi-obs'].params.heatMeasureB = 'temperature';
+  const project = throughExportImport(layers);
+  const shot = project.scenes[0].shots[0];
+  assert.equal(shot.layers['smhi-obs'].params.heatMeasureB, 'temperature');
+  const serialized = JSON.stringify(project);
+  assert.match(serialized, /"heatMeasureB":"temperature"/);
+
+  const plan = sceneLayerPlan(shot.layers, new Set(LAYER_IDS));
+  const smhi = plan.find((entry) => entry.id === 'smhi-obs');
+  assert.deepEqual(smhi.params, {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+    heatMeasureB: 'temperature',
+  });
+});

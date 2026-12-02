@@ -400,6 +400,9 @@ export const SHARE_VIEW_FIELDS = freezeAll([
   // Per-layer representation and heat measure. Frozen: field numbers are
   // permanent, and older readers skip what they do not know.
   { number: 30, key: 'layerDisplay', type: 'bytes', default: null },
+  // Second field of a bivariate crossing. Separate so an old reader skips it
+  // and still restores the layer, its mode and its first measure.
+  { number: 31, key: 'layerDisplayB', type: 'bytes', default: null },
 ]);
 const FIELD_BY_KEY = new Map(SHARE_VIEW_FIELDS.map((f) => [f.key, f]));
 const fieldNumber = (key) => FIELD_BY_KEY.get(key).number;
@@ -453,7 +456,8 @@ export function createDefaultShareViewState(requested = 'normal') {
       field.key === 'layerOptions' ||
       field.key === 'layerSet' ||
       // The display rides inside layerState, so it is never a top-level default.
-      field.key === 'layerDisplay'
+      field.key === 'layerDisplay' ||
+      field.key === 'layerDisplayB'
     )
       continue;
     state[field.key] =
@@ -1017,6 +1021,29 @@ function encodeLayerDisplay(writer, layerState) {
   writer.bytesField(fieldNumber('layerDisplay'), blob.finish());
 }
 
+/**
+ * The crossing second field, one entry per layer: token number and measure
+ * key. Written only when a display actually carries it, so mono-measure links
+ * keep their exact previous bytes.
+ */
+function encodeLayerDisplayB(writer, layerState) {
+  const entries = [];
+  for (const entry of LAYER_STATE_REGISTRY) {
+    const display = layerState.layerDisplay?.[entry.id];
+    if (display?.measureB) entries.push({ entry, measureB: display.measureB });
+  }
+  if (!entries.length) return;
+  const blob = new WireWriter();
+  blob.varint(entries.length);
+  for (const { entry, measureB } of entries) {
+    blob.varint(layerTokenNumber(entry.token));
+    const bytes = asciiBytes(measureB);
+    blob.varint(bytes.length);
+    blob.bytes.push(...bytes);
+  }
+  writer.bytesField(fieldNumber('layerDisplayB'), blob.finish());
+}
+
 const triState = (value) => (value === null ? 0 : value ? 2 : 1);
 
 function encodePanels(writer, panelState) {
@@ -1152,6 +1179,9 @@ export function encodeShareView(input) {
       case 'layerDisplay':
         if (state.layerState) encodeLayerDisplay(writer, state.layerState);
         break;
+      case 'layerDisplayB':
+        if (state.layerState) encodeLayerDisplayB(writer, state.layerState);
+        break;
       case 'panelState':
         if (state.panelState) encodePanels(writer, state.panelState);
         break;
@@ -1273,6 +1303,31 @@ const MAX_LAYER_SET_ENTRIES = 65_535;
  * token is logged and skipped: the rest of the share still applies, and the
  * layer keeps its default representation.
  */
+function decodeLayerDisplayB(reader, unknown) {
+  const measureB = {};
+  const count = reader.varint();
+  if (count > LAYER_STATE_REGISTRY.length)
+    throw new ShareWireError('truncated', 'layer display');
+  for (let index = 0; index < count; index += 1) {
+    const number = reader.varint();
+    const length = reader.varint();
+    if (length > MAX_OPTION_VALUE_CHARS || length > reader.end - reader.pos)
+      throw new ShareWireError('truncated', 'layer display');
+    const rawKey = asciiText(
+      reader.bytes.slice(reader.pos, reader.pos + length),
+    );
+    reader.pos += length;
+    const entry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(number));
+    const key = rawKey ? normalizeHeatMeasureKey(rawKey) : '';
+    if (!entry || !key) {
+      unknown.code('layer-display', String(number));
+      continue;
+    }
+    measureB[entry.id] = key;
+  }
+  return measureB;
+}
+
 function decodeLayerDisplay(reader, unknown) {
   const display = {};
   const count = reader.varint();
@@ -1642,6 +1697,20 @@ export function decodeShareView(code, { nowMs = Date.now() } = {}) {
       const layerDisplay = decodeLayerDisplay(get('layerDisplay').len, unknown);
       raw.layerState = normalizeLayerState({
         ...(raw.layerState || {}),
+        layerDisplay,
+      });
+    }
+    if (get('layerDisplayB') && raw.layerState) {
+      const measureB = decodeLayerDisplayB(get('layerDisplayB').len, unknown);
+      const layerDisplay = { ...raw.layerState.layerDisplay };
+      for (const [id, key] of Object.entries(measureB)) {
+        const display = layerDisplay[id];
+        if (!display || display.mode !== 'heat' || !display.measure) continue;
+        if (display.measure === key) continue;
+        layerDisplay[id] = { ...display, measureB: key };
+      }
+      raw.layerState = normalizeLayerState({
+        ...raw.layerState,
         layerDisplay,
       });
     }

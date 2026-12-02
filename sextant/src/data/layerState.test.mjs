@@ -3403,10 +3403,12 @@ test('per-layer heat measures round-trip through a link, a reload and storage', 
   assert.deepEqual(layerDisplayForRestore(restored, 'smhi-obs'), {
     displayMode: 'heat',
     heatMeasure: 'cloud_cover',
+    heatMeasureB: '',
   });
   assert.deepEqual(layerDisplayForRestore(restored, 'imgw-hydro'), {
     displayMode: 'heat',
     heatMeasure: 'stan_wody',
+    heatMeasureB: '',
   });
   assert.equal(layerDisplayForRestore(restored, 'traffic'), null);
 
@@ -3507,10 +3509,12 @@ test('two per-layer measures are persisted, shared and restored on a cold start'
   assert.deepEqual(reloadedCalls['smhi-obs'].at(-1), {
     displayMode: 'heat',
     heatMeasure: 'cloud_cover',
+    heatMeasureB: '',
   });
   assert.deepEqual(reloadedCalls['imgw-hydro'].at(-1), {
     displayMode: 'heat',
     heatMeasure: 'stan_wody',
+    heatMeasureB: '',
   });
 
   // Share link opened cold in another tab: the same two measures restore.
@@ -3540,10 +3544,166 @@ test('two per-layer measures are persisted, shared and restored on a cold start'
   assert.deepEqual(sharedCalls['smhi-obs'].at(-1), {
     displayMode: 'heat',
     heatMeasure: 'cloud_cover',
+    heatMeasureB: '',
   });
   assert.deepEqual(sharedCalls['imgw-hydro'].at(-1), {
     displayMode: 'heat',
     heatMeasure: 'stan_wody',
+    heatMeasureB: '',
+  });
+  coordinator.destroy();
+  afterReload.destroy();
+  recipientCoordinator.destroy();
+});
+
+test('a bivariate pair travels in v2 links and storage, old links stay mono', () => {
+  const state = normalizeLayerState({
+    enabledLayerIds: ['smhi-obs'],
+    layerDisplay: {
+      'smhi-obs': {
+        mode: 'heat',
+        measure: 'cloud_cover',
+        measureB: 'temperature',
+      },
+    },
+  });
+  assert.deepEqual(state.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+    measureB: 'temperature',
+  });
+
+  const params = new URLSearchParams(encode(state));
+  assert.equal(params.get('lm'), '0w.h.cloud_cover');
+  assert.equal(params.get('lmb'), '0w.temperature');
+  const decoded = decodeLayerStateParams(params);
+  assert.deepEqual(decoded.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+    measureB: 'temperature',
+  });
+  assert.deepEqual(layerDisplayForRestore(decoded, 'smhi-obs'), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+    heatMeasureB: 'temperature',
+  });
+
+  const stored = parseStoredLayerState(serializeStoredLayerState(state));
+  assert.deepEqual(stored.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+    measureB: 'temperature',
+  });
+
+  // A published v2 link without `lmb` keeps decoding, and explicitly clears any
+  // crossing the running app might still hold.
+  const old = decodeLayerStateParams(
+    new URLSearchParams('v=2&l=0w&lm=0w.h.cloud_cover'),
+  );
+  assert.deepEqual(old.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+  });
+  assert.deepEqual(layerDisplayForRestore(old, 'smhi-obs'), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+    heatMeasureB: '',
+  });
+
+  // Invalid, unspellable or identical second fields are the mono default.
+  assert.deepEqual(
+    normalizeLayerState({
+      layerDisplay: {
+        'smhi-obs': {
+          mode: 'heat',
+          measure: 'cloud_cover',
+          measureB: 'cloud_cover',
+        },
+      },
+    }).layerDisplay['smhi-obs'],
+    { mode: 'heat', measure: 'cloud_cover' },
+  );
+  assert.deepEqual(
+    normalizeLayerState({
+      layerDisplay: {
+        'smhi-obs': {
+          mode: 'heat',
+          measure: 'cloud_cover',
+          measureB: 'Cloud-Cover',
+        },
+      },
+    }).layerDisplay['smhi-obs'],
+    { mode: 'heat', measure: 'cloud_cover' },
+  );
+  assert.deepEqual(
+    decodeLayerStateParams(
+      new URLSearchParams('v=2&l=0w&lm=0w.h.cloud_cover&lmb=0w.Bad-Key'),
+    ).layerDisplay['smhi-obs'],
+    { mode: 'heat', measure: 'cloud_cover' },
+  );
+});
+
+test('a crossing survives storage and a cold share restore', async () => {
+  const storage = memoryStorage();
+  const manager = productionManager();
+  const coordinator = new LayerStateCoordinator(manager, shareSink(), {
+    storage,
+  });
+  await coordinator.start();
+  await manager.setEnabled('smhi-obs', true, { origin: 'user' });
+  manager.setLayerParams(
+    'smhi-obs',
+    {
+      displayMode: 'heat',
+      heatMeasure: 'cloud_cover',
+      heatMeasureB: 'temperature',
+    },
+    { origin: 'user' },
+  );
+  const display = {
+    'smhi-obs': {
+      mode: 'heat',
+      measure: 'cloud_cover',
+      measureB: 'temperature',
+    },
+  };
+  assert.deepEqual(coordinator.getDurableState().layerDisplay, display);
+
+  const link = encode(coordinator.getDurableState());
+  assert.equal(link.includes('lmb=0w.temperature'), true);
+
+  const reloadedCalls = [];
+  const reloaded = productionManager({
+    'smhi-obs': { setParams: (params) => reloadedCalls.push(params) },
+  });
+  const afterReload = new LayerStateCoordinator(reloaded, shareSink(), {
+    storage,
+  });
+  await afterReload.start();
+  assert.deepEqual(reloadedCalls.at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+    heatMeasureB: 'temperature',
+  });
+
+  const sharedCalls = [];
+  const recipient = productionManager({
+    'smhi-obs': { setParams: (params) => sharedCalls.push(params) },
+  });
+  const recipientCoordinator = new LayerStateCoordinator(
+    recipient,
+    shareSink(),
+    { storage: memoryStorage() },
+  );
+  const decoded = decodeLayerStateParams(new URLSearchParams(link));
+  await recipientCoordinator.start({
+    shareLayerState: decoded,
+    shareCreatedAtMs: 1_000,
+  });
+  assert.deepEqual(sharedCalls.at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+    heatMeasureB: 'temperature',
   });
   coordinator.destroy();
   afterReload.destroy();

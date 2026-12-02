@@ -509,6 +509,7 @@ test('the field registry is well formed and permanent', () => {
       [28, 'worldTime', null],
       [29, 'layerSet', null],
       [30, 'layerDisplay', null],
+      [31, 'layerDisplayB', null],
     ],
   );
   assert.deepEqual(
@@ -1656,4 +1657,49 @@ test('per-layer heat measures travel in the compact code, old codes stay density
   ).state;
   assert.deepEqual(legacy.layerState.layerDisplay, {});
   assert.deepEqual(legacy.layerState.enabledLayerIds, ['smhi-obs']);
+});
+
+test('a bivariate crossing travels in a share code, old codes stay mono', () => {
+  const state = createDefaultLayerState();
+  state.enabledLayerIds = ['smhi-obs'];
+  state.layerDisplay = {
+    'smhi-obs': {
+      mode: 'heat',
+      measure: 'cloud_cover',
+      measureB: 'temperature',
+    },
+  };
+  const decoded = decodeOk(encodeShareView({ layerState: state })).state;
+  assert.deepEqual(decoded.layerState.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+    measureB: 'temperature',
+  });
+
+  const mono = createDefaultLayerState();
+  mono.enabledLayerIds = ['smhi-obs'];
+  mono.layerDisplay = {
+    'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+  };
+  const monoDecoded = decodeOk(encodeShareView({ layerState: mono })).state;
+  assert.deepEqual(monoDecoded.layerState.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+  });
+
+  // A pair that cannot be a crossing is normalized away, never half-written.
+  const invalid = createDefaultLayerState();
+  invalid.enabledLayerIds = ['smhi-obs'];
+  invalid.layerDisplay = {
+    'smhi-obs': {
+      mode: 'heat',
+      measure: 'cloud_cover',
+      measureB: 'cloud_cover',
+    },
+  };
+  const invalidDecoded = decodeOk(encodeShareView({ layerState: invalid })).state;
+  assert.deepEqual(invalidDecoded.layerState.layerDisplay['smhi-obs'], {
+    mode: 'heat',
+    measure: 'cloud_cover',
+  });
 });

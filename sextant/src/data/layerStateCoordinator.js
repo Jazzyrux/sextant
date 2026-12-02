@@ -381,11 +381,13 @@ export class LayerStateCoordinator {
     const requested = change.requestedParams || {};
     const ownsMode = Object.hasOwn(requested, 'displayMode');
     const ownsMeasure = Object.hasOwn(requested, 'heatMeasure');
-    if (!ownsMode && !ownsMeasure) return false;
+    const ownsMeasureB = Object.hasOwn(requested, 'heatMeasureB');
+    if (!ownsMode && !ownsMeasure && !ownsMeasureB) return false;
     const applied = change.params || {};
     const previous = this._durableState.layerDisplay?.[change.layerId] || {
       mode: 'points',
       measure: '',
+      measureB: '',
     };
     const mode = normalizeLayerDisplayMode(
       ownsMode ? applied.displayMode : previous.mode,
@@ -393,11 +395,25 @@ export class LayerStateCoordinator {
     const measure = normalizeHeatMeasureKey(
       ownsMeasure ? applied.heatMeasure : previous.measure,
     );
+    const candidateB = normalizeHeatMeasureKey(
+      ownsMeasureB ? applied.heatMeasureB : previous.measureB,
+    );
+    // A crossing exists only in heat mode, with a first measure and a distinct
+    // second one; anything else is stored as the single-measure default.
+    const measureB =
+      mode === 'heat' && measure && candidateB && candidateB !== measure
+        ? candidateB
+        : '';
     // The default is the ABSENCE of an entry: points with no measure. Writing it
     // would grow every link with a value that describes nothing.
     const previousEntry =
       previous.mode === 'points' && !previous.measure ? null : previous;
-    const nextEntry = mode === 'points' && !measure ? null : { mode, measure };
+    const nextEntry =
+      mode === 'points' && !measure
+        ? null
+        : measureB
+          ? { mode, measure, measureB }
+          : { mode, measure };
     if (JSON.stringify(nextEntry) === JSON.stringify(previousEntry))
       return true;
     const next = { ...(this._durableState.layerDisplay || {}) };

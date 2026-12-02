@@ -35,6 +35,10 @@ export const TRACKING_ID_GRAMMAR = /^[0-9a-z~_-]{1,16}$/;
  * itself; the state simply refuses to carry a key no field could have produced.
  */
 export const HEAT_MEASURE_PARAM = 'lm';
+// Second field of a bivariate crossing, in its own field so links written
+// before the crossing existed keep decoding exactly as they did (no `lmb` =
+// mono-measure) and older readers can ignore an unknown parameter.
+export const HEAT_MEASURE_B_PARAM = 'lmb';
 export const HEAT_MEASURE_KEY_GRAMMAR = /^[a-z][a-z0-9_]{0,31}$/;
 const MAX_LAYER_DISPLAY_CHARS = 2_048;
 const LAYER_DISPLAY_MODE_TO_SHARE = Object.freeze({ points: 'p', heat: 'h' });
@@ -60,10 +64,19 @@ function normalizeLayerDisplayState(candidate) {
     if (!raw || typeof raw !== 'object') continue;
     const mode = normalizeLayerDisplayMode(raw.mode);
     const measure = normalizeHeatMeasureKey(raw.measure);
+    const requestedB = normalizeHeatMeasureKey(raw.measureB);
+    // A crossing needs two distinct, spellable fields in heat mode. Anything
+    // else is the single-measure default, never a half state.
+    const measureB =
+      mode === 'heat' && measure && requestedB && requestedB !== measure
+        ? requestedB
+        : '';
     // Points with no measure is the default: carrying it would only grow every
     // link and every stored state without describing anything.
     if (mode === 'points' && !measure) continue;
-    display[id] = { mode, measure };
+    display[id] = measureB
+      ? { mode, measure, measureB }
+      : { mode, measure };
   }
   return display;
 }
@@ -2465,6 +2478,17 @@ export function encodeLayerStateParams(params, state) {
   if (encodedDisplay.length)
     params.set(HEAT_MEASURE_PARAM, encodedDisplay.join(','));
   else params.delete(HEAT_MEASURE_PARAM);
+  // The crossing's second field travels separately: an old reader drops the
+  // unknown `lmb` and still restores the heat layer and its first measure.
+  const encodedDisplayB = [];
+  for (const entry of LAYER_STATE_REGISTRY) {
+    const display = normalized.layerDisplay[entry.id];
+    if (!display?.measureB) continue;
+    encodedDisplayB.push(`${entry.token}.${display.measureB}`);
+  }
+  if (encodedDisplayB.length)
+    params.set(HEAT_MEASURE_B_PARAM, encodedDisplayB.join(','));
+  else params.delete(HEAT_MEASURE_B_PARAM);
   return params;
 }
 
@@ -2536,6 +2560,23 @@ export function decodeLayerStateParams(params) {
     if (encodedMeasure && !measure) continue;
     if (mode === 'points' && !measure) continue;
     layerDisplay[layerId] = { mode, measure };
+  }
+  // Bivariate second fields, in their own parameter: absent means every layer
+  // keeps the single-measure rendering, which is what old links mean.
+  const rawDisplayBField = String(params.get(HEAT_MEASURE_B_PARAM) || '');
+  if (rawDisplayBField.length > MAX_LAYER_DISPLAY_CHARS) return null;
+  for (const member of rawDisplayBField.split(',')) {
+    if (!member) continue;
+    const [layerToken, encodedMeasureB, ...extra] = member.split('.');
+    if (extra.length) continue;
+    const layerId = layerIdForToken(layerToken);
+    const display = layerId ? layerDisplay[layerId] : null;
+    const measureB = encodedMeasureB
+      ? normalizeHeatMeasureKey(encodedMeasureB)
+      : '';
+    if (!display || display.mode !== 'heat' || !display.measure) continue;
+    if (!measureB || measureB === display.measure) continue;
+    display.measureB = measureB;
   }
   const rawOptions = {};
   for (const assignment of rawOptionsField.split('_')) {
@@ -2621,7 +2662,13 @@ export function parseStoredLayerState(raw) {
 export function layerDisplayForRestore(state, layerId) {
   const display = normalizeLayerState(state).layerDisplay[layerId];
   if (!display) return null;
-  return { displayMode: display.mode, heatMeasure: display.measure };
+  // `heatMeasureB: ''` is explicit: restoring an older state or link without a
+  // crossing must clear any crossing the running app still had.
+  return {
+    displayMode: display.mode,
+    heatMeasure: display.measure,
+    heatMeasureB: display.measureB || '',
+  };
 }
 
 /** Return sanitized options to apply to one registered module. */

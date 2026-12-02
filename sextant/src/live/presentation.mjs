@@ -673,6 +673,10 @@ export function liveHeatLegend(
     families,
     measure,
     bivariate: crossing,
+    // The pair is selected but no visible layer publishes both fields: the map
+    // is honestly mono-measure, and the key must say why instead of looking
+    // like the user never chose a crossing.
+    crossingUnavailable: Boolean(measureKey && measureBKey && !crossing),
     // More than one numeric field painted at once: the key names each family's
     // measure rather than one header that would be false for half the field.
     mixed: measureKeys.size > 1,

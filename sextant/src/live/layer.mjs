@@ -179,7 +179,10 @@ export function createLiveLayer(
     if (
       measureB &&
       (measureB === measure ||
-        !heatCatalog.some((entry) => entry.key === measureB))
+        // An empty catalog means "not collected yet", not "field absent": a
+        // restore arrives before the first poll and must keep the pair.
+        (heatCatalog.length > 0 &&
+          !heatCatalog.some((entry) => entry.key === measureB)))
     ) {
       // A crossing needs a second, distinct field this source publishes;
       // otherwise the layer stays honestly mono-measure.
@@ -506,7 +509,10 @@ export function createLiveLayer(
     },
 
     getParams() {
-      return { displayMode, heatMeasure };
+      // `heatMeasureB` is always present so the manager's applied-params check
+      // also sees an explicit clear (''), and a captured scene carries the
+      // crossing exactly like the representation and the first measure.
+      return { displayMode, heatMeasure, heatMeasureB };
     },
 
     init(target) {

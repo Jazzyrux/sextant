@@ -823,6 +823,7 @@ test('a crossing legend sums the real cells and follows the filter', () => {
     { measure: 'gdp', measureB: 'businesses' },
   ).legend;
   assert.equal(filtered.bivariate, null);
+  assert.equal(filtered.crossingUnavailable, true);
 
   // One measure only restores the gradient key.
   const mono = liveLayerFilterView(
@@ -831,5 +832,6 @@ test('a crossing legend sums the real cells and follows the filter', () => {
     { measure: 'gdp', measureB: '' },
   ).legend;
   assert.equal(mono.bivariate, null);
+  assert.equal(mono.crossingUnavailable, false);
   assert.equal(mono.measure.key, 'gdp');
 });
