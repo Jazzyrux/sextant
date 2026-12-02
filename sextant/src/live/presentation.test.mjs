@@ -627,6 +627,47 @@ test('a shot captured under an active filter keeps every measured layer', () => 
   ]);
 });
 
+test('a card turns the heat range into the same distribution the key publishes', () => {
+  const row = mixedFieldRows()[0];
+  const withBins = {
+    ...row,
+    heatRange: {
+      ...row.heatRange,
+      bins: [
+        { from: 0, to: 25, count: 10 },
+        { from: 25, to: 50, count: 30 },
+        { from: 50, to: 75, count: 52 },
+        { from: 75, to: 100, count: 2 },
+      ],
+    },
+  };
+  const card = liveLayerCard(withBins);
+  assert.equal(card.histogram.count, 94);
+  assert.equal(card.histogram.countText, '94');
+  assert.equal(card.histogram.minText, card.range.minText);
+  assert.equal(card.histogram.maxText, card.range.maxText);
+  assert.equal(card.histogram.maxCount, 52);
+  assert.deepEqual(card.histogram.bins.map((bin) => bin.count), [10, 30, 52, 2]);
+  assert.deepEqual(card.histogram.bins.map((bin) => bin.share), [19, 58, 100, 4]);
+  assert.equal(
+    card.histogram.bins.reduce((total, bin) => total + bin.count, 0),
+    card.range.count,
+  );
+  assert.equal(card.histogram.bins[1].fromText, '25%');
+
+  // No measured heat key (points mode or density) means no distribution.
+  assert.equal(liveLayerCard(mixedFieldRows()[2]).histogram, null);
+  const density = liveLayerCard({
+    ...liveLayerRow(
+      { id: 'density', name: 'Densité', family: 'Météo et aléas' },
+      { rendered: 10, displayMode: 'heat', measure: '' },
+    ),
+    family: 'Météo et aléas',
+    enabled: true,
+  });
+  assert.equal(density.histogram, null);
+});
+
 test('cards follow a measure change and a disabled layer', () => {
   const rows = mixedFieldRows();
   const imgw = rows[1];

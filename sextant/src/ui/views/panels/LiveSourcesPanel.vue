@@ -190,11 +190,15 @@ const layerFamilyOptions = computed(() => {
     );
 });
 
-const infoCards = computed(() =>
-  filteredLayerRows.value
+// Cards follow layer state, never the view: hiding a layer with the filter
+// marks its card instead of removing it, so the distribution it shows cannot
+// change when the filter does.
+const infoCards = computed(() => {
+  const hidden = new Set(filterView.value.hiddenIds);
+  return layerRows.value
     .filter((row) => row.enabled)
-    .map((row) => liveLayerCard(row)),
-);
+    .map((row) => ({ ...liveLayerCard(row), hidden: hidden.has(row.id) }));
+});
 
 const heatMeasureCount = computed(() => heatLegend.value.measures.length);
 
@@ -944,14 +948,19 @@ const layerOf = (entry) => entry.group || entry.id;
             v-for="card in infoCards"
             :key="card.id"
             class="ls-info-card"
+            :class="{ hidden: card.hidden }"
             data-testid="live-layer-card"
             :data-layer-id="card.id"
+            :data-card-hidden="String(card.hidden)"
             :style="{ '--ls-accent': card.accent }"
           >
             <header class="ls-info-head">
               <span class="ls-info-glyph" aria-hidden="true">{{ card.glyph }}</span>
               <div class="ls-info-title">
-                <h4>{{ card.name }}</h4>
+                <h4>
+                  {{ card.name }}
+                  <span v-if="card.hidden" class="ls-info-hidden">masquée</span>
+                </h4>
                 <p>{{ card.family }}</p>
               </div>
               <span class="ls-info-volume">
@@ -997,6 +1006,29 @@ const layerOf = (entry) => entry.group || entry.id;
                 <dd class="ls-info-range">{{ card.rangeText }}</dd>
               </div>
             </dl>
+            <div
+              v-if="card.histogram"
+              class="ls-info-histogram"
+              role="img"
+              data-testid="live-layer-histogram"
+              :aria-label="`Distribution de ${card.measureLabel} : ${card.histogram.countText} valeurs de ${card.histogram.minText} à ${card.histogram.maxText}`"
+            >
+              <div class="ls-hist-bars" aria-hidden="true">
+                <span
+                  v-for="(bin, index) in card.histogram.bins"
+                  :key="index"
+                  class="ls-hist-bar"
+                  :class="{ empty: !bin.count }"
+                  :style="{ height: `${bin.height}%` }"
+                  :title="`${bin.fromText} – ${bin.toText} · ${bin.count}`"
+                ></span>
+              </div>
+              <div class="ls-hist-scale">
+                <span>{{ card.histogram.minText }}</span>
+                <span>{{ card.histogram.countText }} valeurs</span>
+                <span>{{ card.histogram.maxText }}</span>
+              </div>
+            </div>
           </article>
         </section>
 
@@ -1969,6 +2001,69 @@ const layerOf = (entry) => entry.group || entry.id;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ls-info-card.hidden {
+  border-style: dashed;
+  opacity: 0.64;
+}
+.ls-info-hidden {
+  margin-left: 0.35rem;
+  padding: 0.04rem 0.32rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+  vertical-align: middle;
+}
+.ls-info-histogram {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.34rem 0.42rem 0.3rem;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+}
+.ls-hist-bars {
+  display: flex;
+  height: 34px;
+  align-items: flex-end;
+  gap: 2px;
+}
+.ls-hist-bar {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ls-accent) 88%, white),
+    color-mix(in srgb, var(--ls-accent) 48%, transparent)
+  );
+}
+.ls-hist-bar.empty {
+  background: rgba(255, 255, 255, 0.1);
+}
+.ls-hist-scale {
+  display: flex;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.54rem;
+  color: var(--ls-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ls-hist-scale span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-hist-scale span:nth-child(2) {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ls-accent) 80%, white);
 }
 
 /* ------------------------------------------------------------ empty state */

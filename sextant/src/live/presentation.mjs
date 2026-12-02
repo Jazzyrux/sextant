@@ -150,6 +150,37 @@ export function liveLayerCard(row) {
       ? row.heatRange
       : null;
   const unit = range?.unit || chosen?.unit || '';
+  // The distribution the card draws is the heat range's own bin counts: min,
+  // max and effectif are the values the legend publishes, only bucketed.
+  const bins = Array.isArray(range?.bins) ? range.bins : [];
+  const maxBin = bins.reduce(
+    (top, bin) => Math.max(top, Number(bin.count) || 0),
+    0,
+  );
+  const histogram = bins.length
+    ? {
+        count: Number(range.count) || 0,
+        countText: formatLiveCount(range.count),
+        minText: formatMeasureValue(range.min, unit),
+        maxText: formatMeasureValue(range.max, unit),
+        maxCount: maxBin,
+        bins: bins.map((bin) => ({
+          from: Number(bin.from),
+          to: Number(bin.to),
+          count: Number(bin.count) || 0,
+          share: maxBin ? Math.round(((Number(bin.count) || 0) / maxBin) * 100) : 0,
+          // A non-empty bin stays visible even when it is a sliver of the peak.
+          height: Math.max(
+            (Number(bin.count) || 0) > 0 ? 6 : 2,
+            maxBin
+              ? Math.round(((Number(bin.count) || 0) / maxBin) * 100)
+              : 0,
+          ),
+          fromText: formatMeasureValue(bin.from, unit),
+          toText: formatMeasureValue(bin.to, unit),
+        })),
+      }
+    : null;
   return {
     id: String(row?.id || ''),
     name: String(row?.name || row?.id || ''),
@@ -183,6 +214,7 @@ export function liveLayerCard(row) {
       : heat
         ? 'Densité relative'
         : '—',
+    histogram,
     cadence: String(row?.cadence || ''),
     age: String(row?.age || ''),
   };

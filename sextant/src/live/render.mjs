@@ -327,21 +327,61 @@ export function measureCatalog(features = []) {
   );
 }
 
-/** Range and coverage of one measure across the drawn points. */
-export function measureRange(features = [], key) {
+/**
+ * The distribution of a measure over equal-width bins, from the same readings
+ * the range is built from. `bins` is the count per bin, left to right; a flat
+ * field (min === max) is one bin holding every reading.
+ */
+export function histogramBins(values, requested = 8) {
+  const numbers = (Array.isArray(values) ? values : []).filter((value) =>
+    Number.isFinite(Number(value)),
+  );
+  if (!numbers.length) return [];
+  const min = Math.min(...numbers);
+  const max = Math.max(...numbers);
+  const binCount = Math.max(1, Math.min(12, Math.floor(requested) || 8));
+  if (max === min) return [{ from: min, to: max, count: numbers.length }];
+  const step = (max - min) / binCount;
+  const bins = Array.from({ length: binCount }, (_, index) => ({
+    from: min + index * step,
+    to: index === binCount - 1 ? max : min + (index + 1) * step,
+    count: 0,
+  }));
+  for (const value of numbers) {
+    const index = Math.min(
+      binCount - 1,
+      Math.max(0, Math.floor((value - min) / step)),
+    );
+    bins[index].count += 1;
+  }
+  return bins;
+}
+
+/** Range, coverage and distribution of one measure across the drawn points. */
+export function measureRange(features = [], key, { bins = 8 } = {}) {
   let count = 0;
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   let unit = '';
+  const values = [];
   for (const feature of Array.isArray(features) ? features : []) {
     const props = feature?.props || {};
     const value = measureValue(props, key);
     if (value === null) continue;
     count += 1;
+    values.push(value);
     min = Math.min(min, value);
     max = Math.max(max, value);
     if (!unit) unit = measureUnit(key, props);
   }
   if (!count) return null;
-  return { key, label: measureLabel(key), unit, count, min, max };
+  return {
+    key,
+    label: measureLabel(key),
+    unit,
+    count,
+    min,
+    max,
+    bins: histogramBins(values, bins),
+  };
 }

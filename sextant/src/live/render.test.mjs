@@ -6,6 +6,7 @@ import {
   featureDetails,
   featureTitle,
   findPlottedFeature,
+  histogramBins,
   liveLayerColor,
   measureCatalog,
   measureRange,
@@ -118,15 +119,51 @@ test('weather and station fields become heat measures with units', () => {
   assert.equal(byKey.year, undefined);
 
   const range = measureRange(points, 'clouds');
-  assert.deepEqual(range, {
-    key: 'clouds',
-    label: 'Couverture nuageuse',
-    unit: '%',
-    count: 3,
-    min: 12,
-    max: 80,
-  });
+  assert.equal(range.key, 'clouds');
+  assert.equal(range.label, 'Couverture nuageuse');
+  assert.equal(range.unit, '%');
+  assert.equal(range.count, 3);
+  assert.equal(range.min, 12);
+  assert.equal(range.max, 80);
+  assert.deepEqual(
+    { from: range.bins[0].from, to: range.bins.at(-1).to },
+    { from: 12, to: 80 },
+  );
+  assert.equal(
+    range.bins.reduce((total, bin) => total + bin.count, 0),
+    range.count,
+  );
   assert.equal(measureRange(points, 'name'), null);
   assert.equal(measureValue({ value: 28.9, unit: 'deg C' }, 'value'), 28.9);
   assert.equal(measureUnit('value', { unit: 'deg C' }), 'deg C');
+});
+
+test('a measure distribution bins exactly the readings of the range', () => {
+  const features = [1, 2, 2, 3, 5, 8, 9].map((value) => ({ props: { value } }));
+  const range = measureRange(features, 'value', { bins: 4 });
+  assert.equal(range.count, 7);
+  assert.equal(range.min, 1);
+  assert.equal(range.max, 9);
+  assert.equal(range.bins.length, 4);
+  assert.equal(
+    range.bins.reduce((total, bin) => total + bin.count, 0),
+    7,
+  );
+  assert.deepEqual(range.bins.map((bin) => bin.count), [3, 1, 1, 2]);
+  assert.equal(range.bins[0].from, 1);
+  assert.equal(range.bins[0].to, 3);
+  assert.equal(range.bins[3].to, 9);
+
+  // A flat field is one bin holding every reading, not eight empty bins.
+  const flat = measureRange(
+    [5, 5, 5].map((value) => ({ props: { value } })),
+    'value',
+  );
+  assert.deepEqual(
+    { bins: flat.bins, count: flat.count },
+    { bins: [{ from: 5, to: 5, count: 3 }], count: 3 },
+  );
+
+  assert.deepEqual(histogramBins([]), []);
+  assert.equal(measureRange([{ props: {} }], 'value'), null);
 });
