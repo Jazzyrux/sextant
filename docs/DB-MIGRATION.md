@@ -58,6 +58,43 @@ numeric`, `BLOB → bytea`, `BOOLEAN → boolean`, le reste en `text`. Une clé
 primaire mono-colonne est conservée ; les tables internes SQLite et les ombres
 FTS (`*_fts_*`, `*_content`, `*_segments`, …) ne sont pas copiées.
 
+`--reset` vide (TRUNCATE) la table cible avant la copie : c'est ce qui rend un
+second passage idempotent quand la cible contient déjà un autre carnet.
+
+Deux cas réels ont été corrigés par le run lui-même :
+
+- **table sans clé** (`data_loads_archive`) : sans clé primaire,
+  `ON CONFLICT DO NOTHING` n'a rien sur quoi entrer en conflit et un second
+  passage dupliquait les 2 253 lignes. Le `rowid` SQLite devient une clé
+  synthétique `__rowid` (`bigint PRIMARY KEY`), donc stable et unique ;
+- **`INTEGER PRIMARY KEY AUTOINCREMENT`** (`agent_log`) : la colonne devient
+  `bigserial` et la séquence est avancée au maximum copié (161 308), sinon la
+  première insertion applicative côté PostgreSQL aurait buté sur un id existant.
+
+### Résultat du run réel (PostgreSQL 16.1 local, port 55432)
+
+| Table                 | Source SQLite | PostgreSQL | Types clés                        |
+| --------------------- | ------------- | ---------- | --------------------------------- |
+| `agent_log`           | 500           | 500        | `id bigserial` (séquence 161 308) |
+| `company_aliases`     | 682           | 682        | `alias_id text`                   |
+| `data_loads`          | 680           | 680        | `page/total bigint`               |
+| `data_loads_archive`  | 2 253         | 2 253      | `__rowid bigint PRIMARY KEY`      |
+| `harvest_tasks`       | 7 858         | 7 858      | —                                 |
+| `register_probes`     | 67            | 67         | `country text`                    |
+| `source_coverage`     | 28            | 28         | `source text`                     |
+
+12 068 lignes, **0 écart**, 0 doublon (`count(*) - count(distinct clé) = 0`),
+second passage : **0 ligne insérée**, code 0.
+
+`companies` (59 454 896 lignes, 63 Go) n'a pas été copié ici : la source plus le
+tas PostgreSQL et son WAL dépassent les 88 Go libres du poste, pour plusieurs
+heures de copie. La commande est la même sur une instance distante :
+
+```bash
+DATABASE_URL=postgres://user:pass@host:5432/sextant \
+  npm run db:migrate -- --from D:/sextant-db/business.sqlite --only companies
+```
+
 Une fois la copie vérifiée, le hub lit la base distante sans changer de code :
 il sait déjà interroger PostgreSQL et MySQL (`connections.json`). C’est le seul
 chemin qui supprime réellement l’écriture locale — le verrou, lui, la sérialise

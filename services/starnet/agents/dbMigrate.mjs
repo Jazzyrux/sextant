@@ -1,10 +1,19 @@
 /**
  * SQLite → PostgreSQL migration.
  *
- * The local books stay authoritative until the copy is verified: this module
+ * The local book stays authoritative until the copy is verified: this module
  * reads every table, creates it in PostgreSQL with a type it can hold, copies
- * the rows in batches and compares both counts. A mismatch is reported, never
- * silently accepted.
+ * the rows in batches inside one transaction per table, then compares both
+ * counts. A mismatch is reported, never silently accepted.
+ *
+ * Two things a real run taught, and that the code handles:
+ *  - a target that already holds rows from another book makes the count check
+ *    fail; `reset` truncates the destination table first, so a re-run is
+ *    idempotent against the same source and never mixes two books;
+ *  - an `INTEGER PRIMARY KEY AUTOINCREMENT` table needs a sequence in
+ *    PostgreSQL, otherwise the next insert made by the application has no id.
+ *    The column becomes `bigserial` and the sequence is moved to the source's
+ *    maximum after the copy.
  *
  * The translation and the flow are pure apart from the two handles they are
  * given (`DatabaseSync` and a `pg` client), so a test can drive them with a real
@@ -33,21 +42,73 @@ export function quoteIdent(name) {
 }
 
 /**
- * `CREATE TABLE` equivalent for one SQLite table.
- * SQLite is dynamically typed, so a declared INTEGER column can hold text; the
- * mapped PostgreSQL type is the narrow one, and a value that does not fit is
- * reported by the copy instead of being truncated.
+ * A value PostgreSQL can store in the mapped column.
+ *
+ * SQLite is dynamically typed: an `INTEGER` column can hold `''`, a `REAL` one
+ * can hold `'NaN'`. Those become NULL instead of aborting the whole table, and a
+ * boolean accepts the shapes SQLite actually stores (`0`/`1`/`'t'`).
  */
-export function createTableSql({ table, columns, schema = 'public' }) {
+export function coerceValue(value, pgType) {
+  if (value === null || value === undefined) return null;
+  if (pgType === 'bytea')
+    return Buffer.isBuffer(value) ? value : Buffer.from(String(value));
+  if (pgType === 'boolean') {
+    if (typeof value === 'number') return value !== 0;
+    const text = String(value).trim().toLowerCase();
+    if (['1', 't', 'true', 'y', 'yes', 'on'].includes(text)) return true;
+    if (['0', 'f', 'false', 'n', 'no', 'off', ''].includes(text)) return false;
+    return Boolean(value);
+  }
+  if (pgType === 'bigint' || pgType === 'numeric' || pgType === 'double precision') {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'bigint') return value;
+    const text = String(value).trim();
+    if (text === '' || /^[+-]?(nan|inf(inity)?)$/i.test(text)) return null;
+    return text;
+  }
+  if (typeof value === 'object' && !Buffer.isBuffer(value)) return JSON.stringify(value);
+  return value;
+}
+
+/**
+ * `CREATE TABLE` equivalent for one SQLite table.
+ * `serialColumn` names the single `INTEGER PRIMARY KEY AUTOINCREMENT` column:
+ * it becomes `bigserial` so the application can still insert without an id.
+ * A composite primary key becomes a table constraint; `rowidColumn` adds a
+ * synthetic key for a table that has none, so re-running stays idempotent.
+ */
+export function createTableSql({
+  table,
+  columns,
+  schema = 'public',
+  serialColumn = null,
+  rowidColumn = null,
+}) {
+  const primaryKeys = columns.filter((column) => Number(column.pk) === 1);
   const parts = columns.map((column) => {
-    const type = postgresType(column.type);
-    const primary = Number(column.pk) === 1 && columns.filter((entry) => Number(entry.pk) === 1).length === 1;
+    const serial = serialColumn && column.name === serialColumn;
+    const type = serial ? 'bigserial' : postgresType(column.type);
+    const primary = primaryKeys.length === 1 && primaryKeys[0].name === column.name;
     return `${quoteIdent(column.name)} ${type}${primary ? ' PRIMARY KEY' : ''}`;
   });
+  if (rowidColumn) parts.push(`${quoteIdent(rowidColumn)} bigint PRIMARY KEY`);
+  else if (primaryKeys.length > 1)
+    parts.push(`PRIMARY KEY (${primaryKeys.map((column) => quoteIdent(column.name)).join(', ')})`);
   return `CREATE TABLE IF NOT EXISTS ${quoteIdent(schema)}.${quoteIdent(table)} (${parts.join(', ')})`;
 }
 
-/** Tables to migrate, in creation order, skipping SQLite internals and FTS shadows. */
+/**
+ * The column that makes a row unique in PostgreSQL.
+ * SQLite allows a keyless table (`data_loads_archive` is one): without a key,
+ * `ON CONFLICT DO NOTHING` has nothing to conflict on and a second run
+ * duplicates every row. Its `rowid` is stable and unique, so it becomes a
+ * synthetic `__rowid` primary key.
+ */
+export function rowidColumnOf(columns) {
+  return columns.some((column) => Number(column.pk) > 0) ? null : '__rowid';
+}
+
+/** Tables to migrate, skipping SQLite internals and FTS shadows. */
 export function listTables(db) {
   const rows = db
     .prepare(
@@ -66,6 +127,24 @@ export function tableColumns(db, table) {
   return db.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all();
 }
 
+/**
+ * The `INTEGER PRIMARY KEY AUTOINCREMENT` column of a table, or `null`.
+ * `sqlite_sequence` only has a row for tables that asked for AUTOINCREMENT.
+ */
+export function serialColumnOf(db, table, columns) {
+  const primaryKeys = columns.filter((column) => Number(column.pk) === 1);
+  if (primaryKeys.length !== 1) return null;
+  if (postgresType(primaryKeys[0].type) !== 'bigint') return null;
+  try {
+    const row = db
+      .prepare('SELECT seq FROM sqlite_sequence WHERE name = ?')
+      .get(table);
+    return row ? primaryKeys[0].name : null;
+  } catch {
+    return null; // a database without sqlite_sequence has no AUTOINCREMENT table
+  }
+}
+
 function countSqlite(db, table) {
   const row = db.prepare(`SELECT COUNT(*) AS n FROM ${quoteIdent(table)}`).get();
   return Number(row?.n || 0);
@@ -75,15 +154,14 @@ async function countPostgres(client, schema, table) {
   const result = await client.query(
     `SELECT count(*)::int AS n FROM ${quoteIdent(schema)}.${quoteIdent(table)}`,
   );
-  const row = result?.rows?.[0] || {};
-  return Number(row.n ?? 0);
+  return Number(result?.rows?.[0]?.n ?? 0);
 }
 
 function insertSql(schema, table, columns, rows) {
   const values = [];
   const tuples = rows.map((row) => {
     const slots = columns.map((column) => {
-      values.push(row[column.name] ?? null);
+      values.push(coerceValue(row[column.name], postgresType(column.type)));
       return `$${values.length}`;
     });
     return `(${slots.join(', ')})`;
@@ -97,12 +175,30 @@ function insertSql(schema, table, columns, rows) {
   };
 }
 
+/** Move the PostgreSQL sequence of `column` past the source's maximum. */
+async function alignSequence(client, schema, table, column) {
+  const sequence = await client.query('SELECT pg_get_serial_sequence($1, $2) AS seq', [
+    `${schema}.${table}`,
+    column,
+  ]);
+  const name = sequence?.rows?.[0]?.seq;
+  if (!name) return null;
+  const max = await client.query(
+    `SELECT max(${quoteIdent(column)})::bigint AS m FROM ${quoteIdent(schema)}.${quoteIdent(table)}`,
+  );
+  const value = max?.rows?.[0]?.m;
+  if (value === null || value === undefined)
+    await client.query('SELECT setval($1, 1, false)', [name]);
+  else await client.query('SELECT setval($1, $2, true)', [name, value]);
+  return { sequence: name, value: value ?? null };
+}
+
 /**
  * Copy one SQLite database into PostgreSQL.
  *
  * @param {{from: string, client: object, schema?: string, batchSize?: number,
- *   dryRun?: boolean, only?: string[]|null, log?: (line: string) => void,
- *   Database?: Function}} options
+ *   dryRun?: boolean, reset?: boolean, only?: string[]|null,
+ *   log?: (line: string) => void, Database?: Function}} options
  */
 export async function migrateSqliteToPostgres({
   from,
@@ -110,6 +206,7 @@ export async function migrateSqliteToPostgres({
   schema = 'public',
   batchSize = 500,
   dryRun = false,
+  reset = false,
   only = null,
   log = () => {},
   Database,
@@ -122,24 +219,69 @@ export async function migrateSqliteToPostgres({
     for (const entry of listTables(db)) {
       if (wanted && !wanted.has(entry.name)) continue;
       const columns = tableColumns(db, entry.name);
-      const createSql = createTableSql({ table: entry.name, columns, schema });
-      const report = { name: entry.name, columns: columns.length, rows: 0, pgRows: null, ok: false };
-      if (!dryRun) await client.query(createSql);
-      const batch = [];
-      let copied = 0;
-      const flush = async () => {
-        if (!batch.length) return;
-        if (!dryRun) await client.query(insertSql(schema, entry.name, columns, batch));
-        copied += batch.length;
-        batch.length = 0;
+      const serialColumn = serialColumnOf(db, entry.name, columns);
+      const rowidColumn = rowidColumnOf(columns);
+      const createSql = createTableSql({
+        table: entry.name,
+        columns,
+        schema,
+        serialColumn,
+        rowidColumn,
+      });
+      const insertColumns = rowidColumn
+        ? [{ name: rowidColumn, type: 'INTEGER' }, ...columns]
+        : columns;
+      const selectSql = rowidColumn
+        ? `SELECT rowid AS ${quoteIdent(rowidColumn)}, * FROM ${quoteIdent(entry.name)}`
+        : `SELECT * FROM ${quoteIdent(entry.name)}`;
+      const report = {
+        name: entry.name,
+        columns: columns.length,
+        rows: 0,
+        sqliteRows: 0,
+        pgRows: null,
+        serial: serialColumn,
+        rowid: rowidColumn,
+        ok: false,
       };
-      const statement = db.prepare(`SELECT * FROM ${quoteIdent(entry.name)}`);
-      for (const row of statement.iterate()) {
-        batch.push(row);
-        if (batch.length >= batchSize) await flush();
+      const target = `${quoteIdent(schema)}.${quoteIdent(entry.name)}`;
+      if (!dryRun) {
+        await client.query(createSql);
+        if (reset) await client.query(`TRUNCATE TABLE ${target}`);
+        // One transaction per table: a failed table leaves no half-copy.
+        await client.query('BEGIN');
       }
-      await flush();
+      let copied = 0;
+      let inserted = 0;
+      try {
+        const batch = [];
+        const flush = async () => {
+          if (!batch.length) return;
+          if (!dryRun) {
+            const result = await client.query(
+              insertSql(schema, entry.name, insertColumns, batch),
+            );
+            // `rowCount` is what ON CONFLICT actually wrote: a re-run inserts 0.
+            inserted += Number(result?.rowCount ?? batch.length);
+          }
+          copied += batch.length;
+          batch.length = 0;
+        };
+        for (const row of db.prepare(selectSql).iterate()) {
+          batch.push(row);
+          if (batch.length >= batchSize) await flush();
+        }
+        await flush();
+        if (!dryRun) {
+          if (serialColumn) await alignSequence(client, schema, entry.name, serialColumn);
+          await client.query('COMMIT');
+        }
+      } catch (error) {
+        if (!dryRun) await client.query('ROLLBACK').catch(() => {});
+        throw new Error(`${entry.name}: ${error?.message || error}`);
+      }
       report.rows = copied;
+      report.inserted = inserted;
       report.sqliteRows = countSqlite(db, entry.name);
       if (!dryRun) {
         report.pgRows = await countPostgres(client, schema, entry.name);
@@ -147,7 +289,9 @@ export async function migrateSqliteToPostgres({
       }
       tables.push(report);
       log(
-        `${entry.name}: ${report.rows} ligne(s) copiée(s)` +
+        `${entry.name}: ${report.rows} ligne(s) lue(s), ${report.inserted} insérée(s)` +
+          (report.serial ? ` · séquence ${report.serial}` : '') +
+          (report.rowid ? ` · clé ${report.rowid}` : '') +
           (dryRun ? ' (à blanc)' : ` · ${report.pgRows}/${report.sqliteRows} en PostgreSQL`),
       );
     }
@@ -155,6 +299,7 @@ export async function migrateSqliteToPostgres({
       from,
       schema,
       dryRun,
+      reset,
       tables,
       mismatches: tables.filter((table) => !dryRun && !table.ok).map((table) => table.name),
     };
