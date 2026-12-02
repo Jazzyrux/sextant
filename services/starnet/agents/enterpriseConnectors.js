@@ -13,11 +13,18 @@
 
 import { probePostgres } from './adapters/postgres.js';
 import { probeMysql } from './adapters/mysql.js';
-import { probeR2, probeS3 } from './adapters/s3.js';
+import { probeB2, probeR2, probeS3 } from './adapters/s3.js';
 import { probeNetSuite } from './adapters/netsuite.js';
 import { allConnectionValues } from '../../../server/security/connectionVault.js';
 
-export { probePostgres, probeMysql, probeR2, probeS3, probeNetSuite };
+export {
+  probePostgres,
+  probeMysql,
+  probeB2,
+  probeR2,
+  probeS3,
+  probeNetSuite,
+};
 
 const TIMEOUT = 10_000;
 
@@ -1273,46 +1280,45 @@ export const ENTERPRISE_CONNECTORS = Object.freeze([
       'Stockage objet S3-compatible : sauvegardes de bases, exports et archives.',
     data: ['objects', 'prefixes', 'manifests'],
     requires: [
-      'AWS_ACCESS_KEY_ID',
-      'AWS_SECRET_ACCESS_KEY',
-      'AWS_REGION',
-      'S3_BUCKET',
-      'S3_ENDPOINT',
+      'B2_APPLICATION_KEY_ID',
+      'B2_APPLICATION_KEY',
+      'B2_BUCKET',
+      'B2_REGION',
     ],
     auth: 'aws-signature-v4',
     adapter: 'aws',
     docs: 'https://www.backblaze.com/apidocs/introduction-to-the-s3-compatible-api',
-    probe: probeS3,
+    probe: probeB2,
     fields: [
       {
-        name: 'AWS_ACCESS_KEY_ID',
+        name: 'B2_APPLICATION_KEY_ID',
         required: true,
         secret: true,
         hint: 'Application Key ID B2 — pas la Master Application Key.',
       },
       {
-        name: 'AWS_SECRET_ACCESS_KEY',
+        name: 'B2_APPLICATION_KEY',
         required: true,
         secret: true,
-        hint: 'applicationKey B2 — pas la Master Application Key.',
+        hint: 'applicationKey B2 — affichée une seule fois à la création.',
       },
       {
-        name: 'AWS_REGION',
+        name: 'B2_BUCKET',
+        required: true,
+        secret: false,
+        hint: 'Bucket privé, par exemple sextant-archives.',
+      },
+      {
+        name: 'B2_REGION',
         required: true,
         secret: false,
         hint: 'Région du bucket, par exemple eu-central-003.',
       },
       {
-        name: 'S3_BUCKET',
-        required: true,
+        name: 'B2_ENDPOINT',
+        required: false,
         secret: false,
-        hint: 'Nom du bucket privé, par exemple gev-census.',
-      },
-      {
-        name: 'S3_ENDPOINT',
-        required: true,
-        secret: false,
-        hint: 'Endpoint S3 du bucket, par exemple https://s3.eu-central-003.backblazeb2.com.',
+        hint: 'Facultatif : https://s3.<région>.backblazeb2.com est déduit de B2_REGION.',
       },
     ],
   }),

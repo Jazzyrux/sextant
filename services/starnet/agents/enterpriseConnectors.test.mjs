@@ -77,6 +77,10 @@ test('the four implemented adapters become operational without exposing secrets'
     AWS_REGION: 'eu-west-1',
     S3_BUCKET: 'reports',
     S3_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com',
+    B2_APPLICATION_KEY_ID: 'b2-key-id',
+    B2_APPLICATION_KEY: 'b2-secret',
+    B2_BUCKET: 'sextant-archives',
+    B2_REGION: 'eu-central-003',
     NETSUITE_ACCOUNT_ID: '123_SB1',
     NETSUITE_CONSUMER_KEY: 'consumer-key',
     NETSUITE_CONSUMER_SECRET: 'consumer-secret',
@@ -100,6 +104,7 @@ test('the four implemented adapters become operational without exposing secrets'
     'pg-secret',
     'mysql-secret',
     'aws-secret',
+    'b2-secret',
     'consumer-secret',
     'token-secret',
   ])

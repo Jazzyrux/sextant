@@ -39,19 +39,20 @@ function flag(env, name) {
  * behaviour every existing install already has.
  */
 export function archiveSettings(env = process.env) {
-  const localOnly = flag(env, 'R2_LOCAL_ONLY');
+  const localOnly =
+    flag(env, 'S3_ARCHIVE_LOCAL_ONLY') || flag(env, 'R2_LOCAL_ONLY');
   const config = localOnly ? null : archiveConfig(env);
   return {
     config,
     enabled: Boolean(config),
     localOnly,
     // A kept copy is still archived; only the eviction changes.
-    keepLocal: flag(env, 'R2_KEEP_LOCAL'),
-    prefix: String(env.R2_ARCHIVE_PREFIX || 'directories')
+    keepLocal: flag(env, 'S3_ARCHIVE_KEEP_LOCAL') || flag(env, 'R2_KEEP_LOCAL'),
+    prefix: String(env.S3_ARCHIVE_PREFIX || env.R2_ARCHIVE_PREFIX || 'directories')
       .replace(/^\/+|\/+$/g, '')
       .slice(0, 80),
     publicBaseUrl:
-      String(env.R2_PUBLIC_BASE_URL || '')
+      String(env.S3_PUBLIC_BASE_URL || env.R2_PUBLIC_BASE_URL || '')
         .trim()
         .replace(/\/+$/, '') || null,
   };

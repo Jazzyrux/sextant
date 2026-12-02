@@ -32,18 +32,17 @@ import {
 import { createConnectionVault } from '../server/security/connectionVault.js';
 
 const PROVIDERS = {
+  'backblaze-b2': [
+    'B2_APPLICATION_KEY_ID',
+    'B2_APPLICATION_KEY',
+    'B2_BUCKET',
+    'B2_REGION',
+  ],
   'cloudflare-r2': [
     'R2_ACCOUNT_ID',
     'R2_ACCESS_KEY_ID',
     'R2_SECRET_ACCESS_KEY',
     'R2_BUCKET',
-  ],
-  'backblaze-b2': [
-    'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY',
-    'AWS_REGION',
-    'S3_BUCKET',
-    'S3_ENDPOINT',
   ],
   'amazon-s3': [
     'AWS_ACCESS_KEY_ID',
@@ -53,7 +52,7 @@ const PROVIDERS = {
   ],
 };
 
-const DEFAULT_PROVIDER = 'cloudflare-r2';
+const DEFAULT_PROVIDER = 'backblaze-b2';
 const DEFAULT_PREFIX = 'archives';
 
 function usage() {

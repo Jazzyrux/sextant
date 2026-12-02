@@ -27,6 +27,7 @@ import { pipeline } from 'node:stream/promises';
 
 import {
   EMPTY_SHA256,
+  b2Env,
   presignS3Url,
   r2Env,
   s3Url,
@@ -59,7 +60,9 @@ function describeFailure(method, status, xml) {
  * into an upload to an unexpected host.
  */
 export function archiveConfig(env = process.env) {
-  const source = r2Env(env) || env;
+  // B2 is the project's primary backend; R2 and any generic S3 endpoint stay
+  // supported, and a fully generic `S3_*` block is the local MinIO path.
+  const source = b2Env(env) || r2Env(env) || env;
   const base = s3Url(source);
   if (!base) return null;
   const region = String(source.S3_REGION || source.AWS_REGION || '').trim();
@@ -403,6 +406,36 @@ export async function getObjectFile({
     rmSync(temporary, { force: true });
     throw error;
   }
+}
+
+/**
+ * Create the bucket when the endpoint allows it (MinIO, a test server). A real
+ * provider usually answers 409/403 here: the bucket already exists or the key
+ * may not create one, which is not a failure for an archive.
+ */
+export async function ensureBucket({ config, fetchImpl = fetch }) {
+  const response = await fetchImpl(config.base, {
+    method: 'PUT',
+    headers: signS3Request({
+      method: 'PUT',
+      url: config.base,
+      region: config.region,
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+      sessionToken: config.sessionToken,
+    }),
+    redirect: 'manual',
+  });
+  await response.body?.cancel().catch(() => {});
+  return {
+    created: response.ok,
+    status: response.status,
+    detail: response.ok
+      ? 'bucket créé'
+      : response.status === 409 || response.status === 403
+        ? 'bucket déjà présent ou création non permise'
+        : `HTTP ${response.status}`,
+  };
 }
 
 /** Does the object exist, and at what size? A missing object is not an error. */

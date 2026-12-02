@@ -265,6 +265,58 @@ export function r2Value(env, names) {
   return '';
 }
 
+export const B2_FIELDS = Object.freeze({
+  applicationKeyId: ['B2_APPLICATION_KEY_ID', 'B2_KEY_ID'],
+  applicationKey: ['B2_APPLICATION_KEY', 'B2_APP_KEY'],
+  bucket: ['B2_BUCKET'],
+  region: ['B2_REGION'],
+  endpoint: ['B2_ENDPOINT'],
+});
+
+/**
+ * Backblaze B2 speaks S3 with a per-region endpoint and the bucket's own
+ * region (e.g. `us-west-004`). Mapping it onto the generic names keeps one
+ * signer, one probe and one archive path for every provider.
+ */
+export function b2Env(env = process.env) {
+  const accessKeyId = r2Value(env, B2_FIELDS.applicationKeyId);
+  const secretAccessKey = r2Value(env, B2_FIELDS.applicationKey);
+  const bucket = r2Value(env, B2_FIELDS.bucket);
+  const region = r2Value(env, B2_FIELDS.region);
+  if (!accessKeyId || !secretAccessKey || !bucket || !region) return null;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(bucket)) return null;
+  if (!/^[a-z]{2}-[a-z]+-\d{3}$/.test(region)) return null;
+  const endpoint =
+    r2Value(env, B2_FIELDS.endpoint) ||
+    `https://s3.${region}.backblazeb2.com`;
+  return {
+    AWS_ACCESS_KEY_ID: accessKeyId,
+    AWS_SECRET_ACCESS_KEY: secretAccessKey,
+    AWS_REGION: region,
+    S3_BUCKET: bucket,
+    S3_ENDPOINT: endpoint,
+  };
+}
+
+/** HEAD the B2 bucket through the shared S3 probe. */
+export async function probeB2(env = process.env, options = {}) {
+  const started = Date.now();
+  const missing = [
+    'B2_APPLICATION_KEY_ID',
+    'B2_APPLICATION_KEY',
+    'B2_BUCKET',
+    'B2_REGION',
+  ].filter((name) => !String(env[name] || '').trim());
+  if (missing.length)
+    return probeFailed(
+      started,
+      `Configuration B2 manquante: ${missing.join(', ')}.`,
+    );
+  const mapped = b2Env(env);
+  if (!mapped) return probeFailed(started, 'Configuration B2 invalide.');
+  return probeS3(mapped, options);
+}
+
 export function r2Env(env = process.env) {
   const account = r2Value(env, R2_FIELDS.account);
   const accessKeyId = r2Value(env, R2_FIELDS.accessKeyId);
