@@ -56,6 +56,21 @@
       "license": "GTFS-RT, données ouvertes de chaque opérateur",
       "region": "Monde",
       "docs": "https://gtfs.org/documentation/realtime/reference/"
+    },
+    {
+      "id": "live-air-sensors",
+      "group": "live-air-sensors",
+      "name": "Qualité de l'air — capteurs citoyens (monde)",
+      "family": "Qualité de l'air et des capteurs citoyens",
+      "protocol": "osem",
+      "sample": 60,
+      "cadence": "5 min (échantillon tournant de 60 des 10 000 capteurs)",
+      "geom": "points",
+      "tracks": "Une couche unique pour les 10 000 capteurs citoyens openSenseMap : température, humidité, pression, particules fines",
+      "logic": "Capteur muet depuis 24 h → mesure non représentative à écarter",
+      "license": "CC BY-SA 4.0 (openSenseMap)",
+      "region": "Monde",
+      "docs": "https://opensensemap.org/"
     }
   ]
 }

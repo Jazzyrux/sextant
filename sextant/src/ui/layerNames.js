@@ -116,6 +116,7 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'tree-canopy': msg('Couverture arborée'),
   'statistical-observations': msg('Observations statistiques localisées'),
   // Live sources wired by src/layers/liveSources.
+  'live-air-sensors': msg("Qualité de l'air — capteurs citoyens (monde)"),
   'live-bikeshare-stations': msg('Vélos en libre-service — stations (monde)'),
   'live-transit-vehicles': msg('Transports — positions des véhicules (monde)'),
   'live-transit-delays': msg('Transports — retards et suppressions (monde)'),

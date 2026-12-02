@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  collectGroupSnapshot,
   decodeGtfsRt,
+  fetchOsem,
   gtfsRtFeatures,
   normalizeGeoJson,
   normalizeRecords,
@@ -187,4 +189,57 @@ test('l’accès libre ne réclame pas de clé, le reste si', () => {
   assert.equal(requiresKey({ auth: 'Libre' }), false);
   assert.equal(requiresKey({ auth: 'Libre (User-Agent)' }), false);
   assert.equal(requiresKey({ auth: 'Clé gratuite' }), true);
+});
+
+test('an openSenseMap box becomes one point with its last sensor values', async () => {
+  const box = {
+    _id: 'box-1',
+    name: 'Jardin',
+    lastMeasurementAt: '2026-12-02T06:00:00.000Z',
+    currentLocation: { type: 'Point', coordinates: [2.35, 48.86] },
+    sensors: [
+      { title: 'Temperatur', lastMeasurement: { value: '12.5' } },
+      { title: 'rel. Feuchte', lastMeasurement: { value: '80' } },
+      { title: 'PM2.5', lastMeasurement: { value: 'n/a' } },
+    ],
+  };
+  const snapshot = await fetchOsem('https://api.opensensemap.org/boxes/box-1', {
+    fetchImpl: async () => ({ ok: true, json: async () => box }),
+  });
+  assert.equal(snapshot.features.length, 1);
+  assert.equal(snapshot.features[0].lat, 48.86);
+  assert.equal(snapshot.features[0].lon, 2.35);
+  assert.equal(snapshot.features[0].props.Temperatur, 12.5);
+  assert.equal(snapshot.features[0].props.sensors, 2);
+  assert.equal(snapshot.meta.protocol, 'osem');
+});
+
+test('a grouped layer polls only its sampled window, not every member', async () => {
+  const seen = [];
+  const snapshot = await collectGroupSnapshot(
+    {
+      protocol: 'osem',
+      sample: 3,
+      updateIntervalMs: 300_000,
+      urls: Array.from({ length: 10 }, (_, index) => `https://example.test/${index}`),
+    },
+    {
+      fetchImpl: async (url) => {
+        seen.push(url);
+        return {
+          ok: true,
+          json: async () => ({
+            _id: url,
+            currentLocation: { coordinates: [0, 0] },
+            sensors: [],
+          }),
+        };
+      },
+    },
+  );
+  assert.equal(seen.length, 3);
+  assert.equal(new Set(seen).size, 3);
+  assert.equal(snapshot.meta.members, 3);
+  assert.equal(snapshot.meta.available, 10);
+  assert.equal(snapshot.meta.sampled, true);
 });

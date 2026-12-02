@@ -67,7 +67,9 @@ export function createLiveLayer(
           id: entry.id,
           at: new Date(now()).toISOString(),
         };
-        lastUpdate = snapshot.at;
+        // Epoch ms: the panel's age label subtracts this from Date.now(), and
+        // the shared snapshot helpers expect a number, not an ISO string.
+        lastUpdate = now();
         lastError = null;
         onSnapshot?.(snapshot);
         return true;

@@ -1833,6 +1833,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({
+    id: 'live-air-sensors',
+    token: 't4',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
     id: 'live-bikeshare-stations',
     token: 'rk',
     disposition: 'enabled-only',

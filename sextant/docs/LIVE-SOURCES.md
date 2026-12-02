@@ -9,17 +9,19 @@ enregistrés dans `LAYER_STATE_REGISTRY` et construits par
 
 | Élément | Fichier |
 |---|---|
-| Registre des flux (1 137 lignes) | `src/live/sources.json` |
+| Registre des flux (1 135 lignes) | `src/live/sources.json` |
+| Capteurs citoyens (10 000 boîtes, graine compacte) | `src/live/citizenSensors.json` |
+| Import reproductible de la graine | `scripts/ingest-opensensemap.mjs` |
 | Projection et validation | `src/live/registry.mjs` |
 | Protocoles, cadence, clé | `src/live/protocols.mjs` |
-| Collecte HTTP / GeoJSON / SSE / WS / MQTT / GTFS-RT / GBFS | `src/live/adapters.mjs` |
+| Collecte HTTP / GeoJSON / SSE / WS / MQTT / GTFS-RT / GBFS / openSenseMap | `src/live/adapters.mjs` |
 | Couche conforme au cycle de vie | `src/live/layer.mjs` |
-| Construction des 43 couches (1 135 flux) | `src/layers/liveSources/index.js` |
+| Construction des 44 couches (11 135 sources) | `src/layers/liveSources/index.js` |
 | Jetons permanents | `src/data/layerStateTokenReservations.json` + `LAYER_STATE_REGISTRY` |
 | Audit réel | `scripts/live-sources-audit.mjs` (`npm run live:audit`) |
 | Démonstration réelle | `scripts/live-sources-demo.mjs` (`npm run live:demo`) |
 
-**1 135 flux confirmés** : chacun a répondu en 2xx, en `101 Switching
+**1 133 flux confirmés** : chacun a répondu en 2xx, en `101 Switching
 Protocols` (WebSocket ou MQTT-over-WSS) et, pour les lots 2 et 3, a rendu au
 moins un objet lors d'une collecte réelle passée par `collectSnapshot` du dépôt
 le 2 décembre 2026 (`probe.items` et `probe.located` datent cette collecte).
@@ -28,12 +30,27 @@ Chaque ligne porte un jeton alloué dans l'ordre de l'allocateur du dépôt, de
 géolocalisés ont été ramenés par la sonde de collecte.
 
 Les compteurs se déduisent l'un de l'autre : `src/live/sources.json` porte
-**1 137 lignes** = 1 135 flux confirmés + 2 refus documentés. Les flux sont
-regroupés par nature : **43 couches** au catalogue (39 autonomes + 4 couches-monde
-que sont le vélo en libre-service, les positions, les retards et les alertes),
-sur **143 couches** au total (100 de base + 43 live). Le registre porte **82
-entrées** ; le ledger garde **1 178 jetons**, dont les 1 096 jetons par opérateur
-désormais retirés du panneau mais jamais réattribués.
+**1 135 lignes** = 1 133 flux confirmés uniques + 2 refus documentés ; deux entrées
+Mobility Database décrivaient le même endpoint Community Transit et ont été
+fusionnées sur la ligne jumelle (leurs jetons restent résolus vers la couche).
+Les flux sont
+regroupés par nature : **44 couches** au catalogue (39 autonomes + 5 couches-monde
+que sont le vélo en libre-service, les positions, les retards, les alertes et les
+capteurs citoyens), sur **144 couches** au total (100 de base + 44 live). Le
+registre porte **83 entrées** ; le ledger garde **1 179 jetons**, dont les 1 096
+jetons par opérateur désormais retirés du panneau mais jamais réattribués.
+
+**10 000 capteurs citoyens** s'ajoutent à ce catalogue : les boîtes publiques
+openSenseMap (API sans clé) sont importées une fois par
+`scripts/ingest-opensensemap.mjs` dans la graine compacte
+`src/live/citizenSensors.json` (identifiant, nom, latitude, longitude). Tous les
+autres champs (id `osem-<boxId>`, URL, famille, protocole, groupe, sonde) sont
+dérivés par `src/live/registry.mjs` ; aucun identifiant n'est écrit en dur. Ils
+forment la couche monde `live-air-sensors` (échantillon tournant de 60 boîtes,
+cadence 5 min) et portent le total servi par l'application à **11 135 sources
+live** (`LIVE_SOURCES.length`). L'explorateur « SOURCES LIVE » liste les 10 000
+capteurs, cherche sur l'ensemble du jeu en mémoire et charge la boîte
+sélectionnée via `fetchOsem`.
 
 Trois lots :
 
@@ -85,11 +102,11 @@ voie de rafraîchissement des autres couches.
 | `gbfs` | découverte `gbfs.json` puis `station_information` + `station_status` | un point par station, vélos et bornes disponibles |
 | `sse` | N messages bornés puis fermeture | événements JSON |
 | `ws` | N trames puis fermeture (`WebSocket` natif) | messages |
-| `mqtt` | abonnement court | messages ; **exige `npm install mqtt`**, erreur explicite sinon |
+| `mqtt` | abonnement court | **non branché** : le paquet `mqtt` n'est pas une dépendance du dépôt, l'adaptateur lève une erreur explicite |
 
 ## Sources sans clé
 
-Les 43 couches branchées sont toutes accessibles sans compte, à l'exception des
+Les 44 couches branchées sont toutes accessibles sans compte, à l'exception des
 deux brokers WMO qui utilisent le compte public `everyone` / `everyone`.
 `LIVE_KEYLESS_SOURCES` (dans `services/starnet/agents/keylessSources.js`) expose
 cette liste sous la même règle que les registres d'entreprises : une entrée

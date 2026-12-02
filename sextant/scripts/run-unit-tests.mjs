@@ -115,6 +115,9 @@ function runTests(args) {
     cwd: process.cwd(),
     encoding: 'utf8',
     env: process.env,
+    // A batch that reports many failures prints its whole tail; the default 1 MiB
+    // pipe killed the run with ENOBUFS instead of showing the failures.
+    maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error) throw result.error;
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;

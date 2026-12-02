@@ -466,6 +466,8 @@ const LIVE_SOURCE_REASON =
 export const VOICE_OFF_LAYERS = Object.freeze({
   // Grouped world layers aggregate hundreds of operator feeds; the voice dock
   // addresses the layer as a whole, not each city's feed.
+  'live-air-sensors':
+    'grouped openSenseMap world layer; the sensors it aggregates are not separately named',
   'live-bikeshare-stations':
     'grouped GBFS world layer; the feeds it aggregates are not separately named',
   'live-transit-vehicles':

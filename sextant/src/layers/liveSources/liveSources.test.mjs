@@ -37,9 +37,37 @@ test('every confirmed live source is a catalog layer with an allocated token', (
   }
 });
 
+test('each live source belongs to exactly one layer', () => {
+  const layerIds = new Set(LIVE_LAYER_IDS);
+  const groupIds = new Set(
+    LIVE_LAYER_ENTRIES.filter((entry) => entry.urls?.length).map((e) => e.id),
+  );
+  const urls = [];
+  for (const entry of LIVE_LAYER_ENTRIES) {
+    urls.push(...(entry.urls?.length ? entry.urls : [entry.url]));
+  }
+  assert.equal(new Set(urls).size, urls.length, 'a feed is collected twice');
+  for (const source of confirmedLiveSources()) {
+    const standalone = layerIds.has(source.id);
+    const grouped = Boolean(source.group) && groupIds.has(source.group);
+    assert.notEqual(
+      standalone,
+      grouped,
+      `${source.id} is ${standalone ? 'both a layer and' : 'neither a layer nor'} a group member`,
+    );
+  }
+  assert.equal(
+    LIVE_LAYER_ENTRIES.reduce(
+      (total, entry) => total + (entry.urls?.length || 1),
+      0,
+    ),
+    confirmedLiveSources().length,
+  );
+});
+
 test('world layers poll on a cadence their member count can honour', () => {
   const groups = LIVE_LAYER_ENTRIES.filter((entry) => entry.urls?.length);
-  assert.equal(groups.length, 4);
+  assert.equal(groups.length, 5);
   for (const entry of groups) {
     assert.ok(entry.members > 1, entry.id);
     // One snapshot walks every member with a small pool, so a minute is the
@@ -50,6 +78,19 @@ test('world layers poll on a cadence their member count can honour', () => {
     );
     assert.ok(entry.updateIntervalMs <= 300_000, entry.id);
   }
+});
+
+test('the citizen-sensor world layer samples a bounded window of its members', () => {
+  const air = LIVE_LAYER_ENTRIES.find((entry) => entry.id === 'live-air-sensors');
+  assert.ok(air, 'live-air-sensors is missing from the catalogue');
+  assert.ok(air.members >= 10_000, `only ${air.members} sensors`);
+  assert.equal(air.urls.length, air.members);
+  assert.equal(new Set(air.urls).size, air.urls.length);
+  assert.ok(air.sample > 0 && air.sample < air.members, `${air.sample}`);
+  assert.ok(
+    air.updateIntervalMs >= 60_000 && air.updateIntervalMs <= 300_000,
+    `${air.updateIntervalMs} ms`,
+  );
 });
 
 test('every layer exposes the manager contract', async () => {

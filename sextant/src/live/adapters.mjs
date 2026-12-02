@@ -231,61 +231,56 @@ export async function sampleWebSocket(
   return messages;
 }
 
-/** The optional MQTT package name, opaque to the bundler on purpose. */
-const MQTT_PACKAGE = 'mqtt';
-
 /**
- * MQTT over WebSocket. The `mqtt` package is optional: the catalogue must stay
- * installable without it, but a broker source is honest about what it needs.
+ * MQTT over WebSocket needs the `mqtt` package, which this repository does not
+ * ship: an optional dependency would be a second way to collect the same
+ * broker, and the module checker refuses the computed import that would keep it
+ * out of the bundle. A broker source therefore stops here with an actionable
+ * message instead of pretending to collect.
  */
-export async function mqttSample(
-  url,
-  {
-    topics = ['#'],
-    maxMessages = 5,
-    timeoutMs = 15_000,
-    username,
-    password,
-  } = {},
-) {
-  let mqtt;
-  try {
-    // Kept out of Vite's static analysis: the package is optional, so a build
-    // must not fail when it is absent. The error below is the designed path.
-    mqtt = await import(/* @vite-ignore */ MQTT_PACKAGE);
-  } catch {
-    throw new Error('MQTT requiert le paquet « mqtt » : npm install mqtt');
+export function mqttSample() {
+  throw new Error(
+    "MQTT n'est pas branché : le paquet « mqtt » n'est pas une dépendance du dépôt",
+  );
+}
+
+/* --------------------------------------------------------- openSenseMap  */
+
+/** One openSenseMap box: its point and the last value of each sensor. */
+export async function fetchOsem(url, options = {}) {
+  const box = await fetchJson(url, options);
+  const coordinates = box?.currentLocation?.coordinates;
+  const values = {};
+  const titles = [];
+  for (const sensor of box?.sensors || []) {
+    if (sensor?.title) titles.push(sensor.title);
+    const value = Number(sensor?.lastMeasurement?.value);
+    if (!sensor?.title || !Number.isFinite(value)) continue;
+    values[sensor.title] = value;
   }
-  const client = mqtt.connect(url, {
-    username,
-    password,
-    reconnectPeriod: 0,
-    connectTimeout: timeoutMs,
-  });
-  const messages = [];
-  try {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(resolve, timeoutMs);
-      client.on('error', (error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
-      client.on('connect', () => client.subscribe(topics, { qos: 0 }));
-      client.on('message', (topic, payload) => {
-        messages.push({
-          topic,
-          payload: payload.toString('utf8').slice(0, 2_000),
-        });
-        if (messages.length >= maxMessages) {
-          clearTimeout(timer);
-          resolve();
-        }
-      });
-    });
-  } finally {
-    (await client.endAsync?.().catch?.(() => {})) ?? client.end(true);
-  }
-  return messages;
+  const features =
+    Array.isArray(coordinates) &&
+    Number.isFinite(coordinates[0]) &&
+    Number.isFinite(coordinates[1])
+      ? [
+          {
+            id: String(box._id || url),
+            lat: coordinates[1],
+            lon: coordinates[0],
+            at: box.lastMeasurementAt || null,
+            props: {
+              name: box.name || '',
+              sensors: Object.keys(values).length,
+              titles: titles.join(' · '),
+              ...values,
+            },
+          },
+        ]
+      : [];
+  return {
+    features,
+    meta: { protocol: 'osem', sensors: Object.keys(values).length },
+  };
 }
 
 /* ------------------------------------------------------------------- GBFS  */
@@ -467,14 +462,35 @@ export const gtfsRtFeatures = (decoded) => ({
  * instead of pretending the layer is complete.
  */
 export async function collectGroupSnapshot(entry, options = {}) {
-  const urls = Array.isArray(entry.urls) ? entry.urls : [];
+  const all = Array.isArray(entry.urls) ? entry.urls : [];
+  const wanted =
+    Number(entry.sample) > 0 ? Math.min(entry.sample, all.length) : all.length;
+  // A layer whose membership is larger than one refresh can honour polls a
+  // rotating window: the slice moves by its own size each interval, so every
+  // member is visited in turn and one snapshot stays bounded.
+  let urls = all;
+  if (wanted < all.length) {
+    const interval = Math.max(Number(entry.updateIntervalMs) || 300_000, 1);
+    const offset = (Math.floor(Date.now() / interval) * wanted) % all.length;
+    urls = Array.from(
+      { length: wanted },
+      (_, index) => all[(offset + index) % all.length],
+    );
+  }
   const members = [];
   let cursor = 0;
   let ok = 0;
   let failed = 0;
   let tripUpdates = 0;
   let alerts = 0;
-  const timeoutMs = Math.min(options.timeoutMs ?? 15_000, 15_000);
+  const timeoutMs = Math.min(options.timeoutMs ?? 8_000, 8_000);
+  // A layer with hundreds of members must not hold the panel in ENABLING for a
+  // minute when a few boxes are slow: the collector stops at a fixed budget and
+  // reports the unanswered members as failed instead of blocking the toggle.
+  const budget = deadline(
+    Math.min(Number(options.groupBudgetMs) || 12_000, 30_000),
+    options.signal,
+  );
   async function worker() {
     while (cursor < urls.length) {
       const url = urls[cursor];
@@ -482,7 +498,7 @@ export async function collectGroupSnapshot(entry, options = {}) {
       try {
         const snapshot = await collectSnapshot(
           { ...entry, urls: undefined, url },
-          { ...options, timeoutMs },
+          { ...options, timeoutMs, signal: budget.signal },
         );
         ok += 1;
         members.push(...(snapshot?.features || []));
@@ -493,14 +509,20 @@ export async function collectGroupSnapshot(entry, options = {}) {
       }
     }
   }
-  const pool = Math.min(8, Math.max(1, urls.length));
-  await Promise.all(Array.from({ length: pool }, worker));
+  const pool = Math.min(12, Math.max(1, urls.length));
+  try {
+    await Promise.all(Array.from({ length: pool }, worker));
+  } finally {
+    budget.done();
+  }
   return {
     features: members,
     meta: {
       protocol: entry.protocol,
       grouped: true,
       members: urls.length,
+      available: all.length,
+      sampled: wanted < all.length,
       answered: ok,
       failed,
       tripUpdates,
@@ -547,6 +569,8 @@ export async function collectSnapshot(entry, options = {}) {
       };
     case 'gbfs':
       return fetchGbfs(entry.url, options);
+    case 'osem':
+      return fetchOsem(entry.url, options);
     case 'gtfs-rt': {
       const guard = deadline(options.timeoutMs ?? 15_000, options.signal);
       try {

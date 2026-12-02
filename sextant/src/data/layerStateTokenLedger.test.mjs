@@ -104,11 +104,18 @@ function withPublishedBase(
 // against it.
 // Fixtures model the ledger before the live batch: the live tokens are a later
 // allocation, and a boundary test must not depend on how many feeds landed.
-const LIVE_TOKEN_IDS = new Set(
-  LIVE_SOURCES.filter((entry) => entry.probe?.ok === true).map(
+// Tokens of the live batch: the confirmed sources plus the entries folded into
+// their twins during deduplication, whose tokens still resolve to a world layer.
+const LIVE_TOKEN_IDS = new Set([
+  ...LIVE_SOURCES.filter((entry) => entry.probe?.ok === true).map(
     (entry) => entry.id,
   ),
-);
+  ...reservationRows
+    .map(([id]) => id)
+    .filter((id) => /^(gtfsrt|gbfs|osem)-/.test(id)),
+  // The citizen-sensor world layer owns a token of its own, without a source row.
+  'live-air-sensors',
+]);
 const beforeLiveRows = reservationRows.filter(
   ([id]) => !LIVE_TOKEN_IDS.has(id),
 );
@@ -157,7 +164,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1178);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1179);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -1308,6 +1315,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       'gtfsrt-zarzad-transportu-publicznego-w-kr-2601': 'vt',
       'gtfsrt-area-metropolitana-de-barcelona-am-2369': 'vu',
       'gtfsrt-ile-de-france-mobilites-3472': 'vv',
+      'live-air-sensors': 't4',
       'live-bikeshare-stations': 'rk',
       'live-transit-vehicles': 'rl',
       'live-transit-delays': 'rp',
@@ -1576,7 +1584,7 @@ test('checker reads a complete future base ledger and rejects retired-token reus
     },
     (cwd) => {
       const published = readPublishedLayerStateReservations('HEAD', cwd);
-      assert.equal(Object.keys(published).length, 1179);
+      assert.equal(Object.keys(published).length, 1180);
       assert.equal(published['retired-layer'], 'zzz');
       assert.throws(
         () =>

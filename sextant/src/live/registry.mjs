@@ -8,6 +8,7 @@
  * confirmed only because an HTTP status, a WebSocket upgrade or a broker
  * handshake was observed.
  */
+import citizenSeed from './citizenSensors.json' with { type: 'json' };
 import groupRows from './sourceGroups.json' with { type: 'json' };
 import sourceRows from './sources.json' with { type: 'json' };
 import {
@@ -25,6 +26,7 @@ export const LIVE_FAMILIES = Object.freeze([
   'Bâtiments et parcelles',
   'Entreprises et établissements',
   'Capacités et disponibilités',
+  "Qualité de l'air et des capteurs citoyens",
   'Mobilité terrestre',
   'Maritime et ports',
   'Aviation et logistique',
@@ -60,11 +62,88 @@ function project(entry) {
     needsKey: requiresKey(entry),
     group: entry.group || null,
     probe: entry.probe || null,
+    ...(Number.isFinite(entry.lat) && Number.isFinite(entry.lon)
+      ? { lat: entry.lat, lon: entry.lon }
+      : {}),
   });
 }
 
+/* ------------------------------------------------------- citizen sensors */
+
+/**
+ * The ten thousand openSenseMap boxes are not ten thousand catalogue rows: the
+ * seed keeps id, name and point, and every catalogue field is derived here.
+ * The explorer, the registry and the collector all read this one projection.
+ */
+const CITIZEN_GROUP = 'live-air-sensors';
+const CITIZEN_FAMILY = "Qualité de l'air et des capteurs citoyens";
+
+function citizenSource([boxId, name, lat, lon]) {
+  return {
+    id: `osem-${boxId}`,
+    family: CITIZEN_FAMILY,
+    name: `${name} — capteur citoyen`,
+    url: `https://api.opensensemap.org/boxes/${boxId}`,
+    protocol: 'osem',
+    auth: 'Libre',
+    auth_env: null,
+    cadence: '5 min (mesures du capteur, échantillon tournant)',
+    geom: 'points',
+    tracks:
+      "Température, humidité, pression et particules fines d'un capteur citoyen openSenseMap",
+    logic: 'Capteur muet depuis 24 h → mesure non représentative, à écarter',
+    license: 'CC BY-SA 4.0 (openSenseMap)',
+    region: 'Monde',
+    docs: 'https://opensensemap.org/',
+    group: CITIZEN_GROUP,
+    lat,
+    lon,
+    probe: {
+      ok: true,
+      method: 'group-sample',
+      sample: citizenSeed.verified,
+      checked_at: citizenSeed.generated,
+    },
+  };
+}
+
+/** One row per fixed box, in the seed's stable id order. */
+const CITIZEN_SENSOR_ROWS = (citizenSeed.entries || []).map(citizenSource);
+
+export const CITIZEN_SENSORS = Object.freeze(CITIZEN_SENSOR_ROWS.map(project));
+
+export const CITIZEN_SENSOR_COUNT = CITIZEN_SENSORS.length;
+
+const FOLD = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** Folded once at load: typing never re-folds ten thousand names. */
+const CITIZEN_SEARCH_INDEX = CITIZEN_SENSORS.map((entry) => ({
+  entry,
+  haystack: FOLD(`${entry.name} ${entry.id} ${entry.url}`),
+}));
+
+/** Search the whole citizen-sensor set; every token must match. */
+export function searchCitizenSensors(query, { limit = 500 } = {}) {
+  const tokens = FOLD(query).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return CITIZEN_SENSORS.slice(0, limit);
+  const found = [];
+  for (const { entry, haystack } of CITIZEN_SEARCH_INDEX) {
+    if (tokens.every((token) => haystack.includes(token))) {
+      found.push(entry);
+      if (found.length >= limit) break;
+    }
+  }
+  return found;
+}
+
 export const LIVE_SOURCES = Object.freeze(
-  (sourceRows.sources || []).map(project),
+  [...(sourceRows.sources || []), ...CITIZEN_SENSOR_ROWS]
+    .map(project)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
 
 export const LIVE_SOURCES_BY_ID = new Map(
@@ -154,6 +233,8 @@ export const LIVE_LAYER_GROUPS = Object.freeze(
       url: members[0]?.url || entry.docs,
       urls: Object.freeze(members.map((source) => source.url)),
       members: members.length,
+      // A ten-thousand-member layer polls a rotating window, not all of it.
+      sample: Number(entry.sample) || null,
       protocol: entry.protocol,
       auth: 'Libre',
       auth_env: null,

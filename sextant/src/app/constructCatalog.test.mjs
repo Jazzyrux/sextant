@@ -40,7 +40,7 @@ test('catalogs construct distinct layers and classification from their supplied 
     signal: b.signal,
     surface: fixtureSurface(b.signal),
   });
-  assert.equal(first.layers.length, 143);
+  assert.equal(first.layers.length, 144);
   assert.ok(first.get('local-adsb'), 'Local ADS-B is registered');
   assert.deepEqual(
     first.metadata.find(({ id }) => id === 'osm-places'),
@@ -151,6 +151,30 @@ function fixtureSurface(signal) {
   });
 }
 
+test('every catalog layer is instanced exactly once', (t) => {
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const catalog = createApplicationCatalog({
+    sources: fixtureSources([], []),
+    signal: controller.signal,
+    surface: fixtureSurface(controller.signal),
+  });
+  const ids = catalog.layers.map(({ id }) => id);
+  const metadataIds = catalog.metadata.map(({ id }) => id);
+  assert.equal(new Set(ids).size, ids.length, 'a layer id is instanced twice');
+  assert.equal(
+    new Set(metadataIds).size,
+    metadataIds.length,
+    'a metadata id is declared twice',
+  );
+  // No layer exists only in metadata, and none exists only as an instance.
+  assert.deepEqual(
+    [...ids].sort(),
+    [...metadataIds].sort(),
+    'metadata and constructed layers disagree',
+  );
+});
+
 test('Mapillary can be omitted or replaced without changing catalog membership', (t) => {
   const lifetime = new AbortController();
   t.after(() => lifetime.abort());
@@ -162,7 +186,7 @@ test('Mapillary can be omitted or replaced without changing catalog membership',
     surface: fixtureSurface(lifetime.signal),
   };
   const catalog = createApplicationCatalog(options);
-  assert.equal(catalog.layers.length, 143);
+  assert.equal(catalog.layers.length, 144);
   assert.deepEqual(catalog.get('street-level').providerIds, []);
   assert.equal(
     catalogControlServices(catalog).streetLevelLayer,

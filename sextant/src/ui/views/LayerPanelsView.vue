@@ -14,6 +14,7 @@ import FactionsPanel from './panels/FactionsPanel.vue';
 import OfferPanel from './panels/OfferPanel.vue';
 import StreetLevelPanel from './panels/StreetLevelPanel.vue';
 import DrawControls from './panels/DrawControls.vue';
+import LiveSourcesPanel from './panels/LiveSourcesPanel.vue';
 import GeoImport from './panels/GeoImport.vue';
 import UiSelect from '../kit/UiSelect.js';
 
@@ -51,6 +52,8 @@ async function importChosen(event) {
   <RailPanel id="data-panel" start-collapsed class="active" :title="t('DATA LAYERS')">
     <div id="data-toggles" class="data-toggle-list ui-scroll"></div>
   </RailPanel>
+
+  <LiveSourcesPanel />
 
   <!-- Utilities: Directions (LayerPanel renders its row here), Draw, Import -->
   <RailPanel id="utilities-panel" start-collapsed :title="t('UTILITIES')" :hint="t('Directions, drawing and your own files')" scroll>

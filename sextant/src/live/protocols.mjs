@@ -17,6 +17,7 @@ export const PROTOCOLS = Object.freeze([
   'gtfs-rt',
   'gbfs',
   'ogc',
+  'osem',
 ]);
 
 const OGC = /(wms|wmts|wfs|GetCapabilities)/i;

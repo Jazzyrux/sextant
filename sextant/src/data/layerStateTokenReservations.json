@@ -1176,5 +1176,6 @@
   ["live-bikeshare-stations", "rk"],
   ["live-transit-vehicles", "rl"],
   ["live-transit-delays", "rp"],
-  ["live-transit-alerts", "rq"]
+  ["live-transit-alerts", "rq"],
+  ["live-air-sensors", "t4"]
 ]

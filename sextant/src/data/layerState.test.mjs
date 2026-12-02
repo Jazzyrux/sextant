@@ -208,8 +208,8 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
   // One entry per layer the catalogue builds: the historical base catalogue,
   // 39 stand-alone live feeds, and 4 grouped world layers. The 1 096
   // per-operator GBFS/GTFS rows stay in sources.json as evidence.
-  assert.equal(REGISTERED_LAYER_IDS.length, 82);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 82);
+  assert.equal(REGISTERED_LAYER_IDS.length, 83);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 83);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
