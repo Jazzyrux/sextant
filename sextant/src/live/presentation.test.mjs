@@ -372,6 +372,7 @@ test('two pure layers keep their own measure in a mixed heat key', () => {
   ];
   const legend = liveHeatLegend(rows);
   assert.equal(legend.mixed, true);
+  assert.equal(legend.measured, true);
   assert.deepEqual(legend.measures.sort(), ['cloud_cover', 'stan_wody']);
   assert.equal(legend.families.length, 2);
   assert.deepEqual(

@@ -12,7 +12,10 @@ import {
   cloneLayerState,
   createDefaultLayerState,
   isExplicitLayerStateOrigin,
+  layerDisplayForRestore,
   layerOptionsForRestore,
+  normalizeHeatMeasureKey,
+  normalizeLayerDisplayMode,
   normalizeLayerState,
   optionSpecs,
   parseStoredLayerState,
@@ -187,6 +190,14 @@ export class LayerStateCoordinator {
    */
   _normalize(candidate) {
     const input = candidate && typeof candidate === 'object' ? candidate : {};
+    const layerDisplay = {};
+    for (const [id, display] of Object.entries(
+      input.layerDisplay && typeof input.layerDisplay === 'object'
+        ? input.layerDisplay
+        : {},
+    )) {
+      if (this.dataManager.layers.has(String(id))) layerDisplay[id] = display;
+    }
     return normalizeLayerState({
       ...input,
       enabledLayerIds: Array.isArray(input.enabledLayerIds)
@@ -194,6 +205,7 @@ export class LayerStateCoordinator {
             this.dataManager.layers.has(String(id)),
           )
         : [],
+      layerDisplay,
     });
   }
 
@@ -307,6 +319,11 @@ export class LayerStateCoordinator {
     }
     if (change.type !== 'params') return;
     const entry = REGISTRY_BY_ID.get(change.layerId);
+    // Representation params (the heat measure and its mode) are durable for any
+    // registered layer, not only the ones owning an option group: the row
+    // control and a restored link both reach the module's setParams, and this is
+    // the single place that turns that intent into shareable state.
+    if (entry && this._persistLayerDisplay(change)) return;
     if (!entry?.optionOwner) return;
     const ownerId = entry.optionOwner;
     const nextOwnerOptions = { ...this._durableState.options[ownerId] };
@@ -359,6 +376,37 @@ export class LayerStateCoordinator {
     });
   }
 
+  /** Persist a layer's heat measure and representation from an explicit request. */
+  _persistLayerDisplay(change) {
+    const requested = change.requestedParams || {};
+    const ownsMode = Object.hasOwn(requested, 'displayMode');
+    const ownsMeasure = Object.hasOwn(requested, 'heatMeasure');
+    if (!ownsMode && !ownsMeasure) return false;
+    const applied = change.params || {};
+    const previous = this._durableState.layerDisplay?.[change.layerId] || {
+      mode: 'points',
+      measure: '',
+    };
+    const mode = normalizeLayerDisplayMode(
+      ownsMode ? applied.displayMode : previous.mode,
+    );
+    const measure = normalizeHeatMeasureKey(
+      ownsMeasure ? applied.heatMeasure : previous.measure,
+    );
+    // The default is the ABSENCE of an entry: points with no measure. Writing it
+    // would grow every link with a value that describes nothing.
+    const previousEntry =
+      previous.mode === 'points' && !previous.measure ? null : previous;
+    const nextEntry = mode === 'points' && !measure ? null : { mode, measure };
+    if (JSON.stringify(nextEntry) === JSON.stringify(previousEntry))
+      return true;
+    const next = { ...(this._durableState.layerDisplay || {}) };
+    if (nextEntry) next[change.layerId] = nextEntry;
+    else delete next[change.layerId];
+    this._commitExplicit({ ...this._durableState, layerDisplay: next });
+    return true;
+  }
+
   _commitExplicit(candidate) {
     this._durableState = this._normalize(candidate);
     const serialized = serializeStoredLayerState(this._durableState);
@@ -395,7 +443,9 @@ export class LayerStateCoordinator {
         LAYER_STATE_REGISTRY.map(async (entry) => {
           const controller = controllers.get(entry.id);
           const targetEnabled = enabled.has(entry.id);
-          const options = layerOptionsForRestore(this._durableState, entry.id);
+          let options = layerOptionsForRestore(this._durableState, entry.id);
+          const display = layerDisplayForRestore(this._durableState, entry.id);
+          if (display) options = { ...(options || {}), ...display };
           if (origin === LAYER_RESTORE_ORIGINS.share && options) {
             for (const trackingKey of Object.values(
               TRACKING_OPTION_KEY_BY_LAYER,

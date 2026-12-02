@@ -139,10 +139,24 @@ export function createLiveLayer(
       clearEntities();
       paintedMode = displayMode;
     }
-    const measure = displayMode === 'heat' ? heatMeasure : '';
+    let measure = displayMode === 'heat' ? heatMeasure : '';
     // The metric catalog and its scale are read from the same points this layer
     // draws, so the legend never advertises a field the globe is not showing.
     heatCatalog = displayMode === 'heat' ? measureCatalog(plan.points) : [];
+    if (
+      measure &&
+      heatCatalog.length > 0 &&
+      !heatCatalog.some((entry) => entry.key === measure)
+    ) {
+      // A key restored from a link or a saved state that this source no longer
+      // publishes falls back to the default measure instead of painting an
+      // empty field: the row control then shows what is really drawn.
+      heatMeasure = '';
+      measure = '';
+      // The catalog stays: the row control must still offer the fields this
+      // source publishes, with the default selected, so the fallback is visible
+      // and reversible instead of hiding the control until the next poll.
+    }
     heatRange = measure ? measureRange(plan.points, measure) : null;
     // A linear min–max ramp hides a field whose readings cluster near the low
     // end (water levels, free bikes): almost every halo lands on the first
@@ -356,6 +370,26 @@ export function createLiveLayer(
 
     get heatMeasure() {
       return heatMeasure;
+    },
+
+    /**
+     * Runtime parameters, the same channel every other layer uses for restores
+     * and share links. A measure from a link and a measure from the row control
+     * both land here, so there is one write path into `setHeatMeasure`.
+     * @param {{displayMode?: string, heatMeasure?: string}} params
+     * @returns {boolean|undefined}
+     */
+    setParams(params = {}) {
+      if (!params || typeof params !== 'object') return false;
+      if (Object.hasOwn(params, 'displayMode'))
+        this.setDisplayMode(params.displayMode);
+      if (Object.hasOwn(params, 'heatMeasure'))
+        this.setHeatMeasure(params.heatMeasure);
+      return true;
+    },
+
+    getParams() {
+      return { displayMode, heatMeasure };
     },
 
     init(target) {

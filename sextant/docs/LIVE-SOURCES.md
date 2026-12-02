@@ -14,6 +14,18 @@ donne une ligne par famille et par mesure, avec son effectif, plutôt qu'un
 en-tête qui ne décrirait que la moitié du champ ; une phrase précise combien de
 points sont en chaleur sur combien sont dessinés.
 
+La mesure par couche voyage avec la couche. L'état de couches (stockage local
+et lien de partage) porte, pour chaque couche qui en a une, sa représentation et
+son champ : le paramètre `lm` du lien s'écrit `jeton.mode.champ` par couche, le
+mode valant `h` (chaleur) ou `p` (points), séparés par des virgules, et son
+équivalent stocké est la carte `d` du JSON. Un lien qui n'a pas de `lm`
+(anciens liens) reste valide et restaure la représentation par défaut ; un
+champ que la grammaire ne peut pas écrire est ignoré pour cette couche seulement,
+et un champ que la source ne publie plus retombe sur la mesure par défaut au
+premier rendu. Le contrôle de ligne, la mesure globale, la restauration et le
+lien passent tous par `setParams` du module de couche, donc une seule voie
+d'écriture alimente `setHeatMeasure`.
+
 ## Ce qui est branché
 
 | Élément | Fichier |

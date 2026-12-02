@@ -25,6 +25,48 @@ const NEW_SINGLE_CHARACTER_TOKEN_PATTERN = /^[0-9]$/;
  * DIFFERENT aircraft, not a shorter name for the same one.
  */
 export const TRACKING_ID_GRAMMAR = /^[0-9a-z~_-]{1,16}$/;
+
+/**
+ * Per-layer representation and its heat measure, carried by the layer state and
+ * by share links. The measure is a snapshot field name (`cloud_cover`,
+ * `stan_wody`…), so the grammar stays a lowercase snake_case identifier: it is
+ * spellable inside a link, and a free-form string can never enter the state.
+ * A key this source does not publish falls back to the density in the layer
+ * itself; the state simply refuses to carry a key no field could have produced.
+ */
+export const HEAT_MEASURE_PARAM = 'lm';
+export const HEAT_MEASURE_KEY_GRAMMAR = /^[a-z][a-z0-9_]{0,31}$/;
+const MAX_LAYER_DISPLAY_CHARS = 2_048;
+const LAYER_DISPLAY_MODE_TO_SHARE = Object.freeze({ points: 'p', heat: 'h' });
+const SHARE_MODE_TO_LAYER_DISPLAY = Object.freeze({ p: 'points', h: 'heat' });
+
+/** Canonical measure key, or '' when the value could not name a field. */
+export function normalizeHeatMeasureKey(value) {
+  if (typeof value !== 'string') return '';
+  const key = value.trim();
+  return HEAT_MEASURE_KEY_GRAMMAR.test(key) ? key : '';
+}
+
+/** Only `heat` draws a measure; anything else is the plain point map. */
+export function normalizeLayerDisplayMode(value) {
+  return value === 'heat' ? 'heat' : 'points';
+}
+
+function normalizeLayerDisplayState(candidate) {
+  const input = candidate && typeof candidate === 'object' ? candidate : {};
+  const display = {};
+  for (const id of REGISTERED_LAYER_IDS) {
+    const raw = input[id];
+    if (!raw || typeof raw !== 'object') continue;
+    const mode = normalizeLayerDisplayMode(raw.mode);
+    const measure = normalizeHeatMeasureKey(raw.measure);
+    // Points with no measure is the default: carrying it would only grow every
+    // link and every stored state without describing anything.
+    if (mode === 'points' && !measure) continue;
+    display[id] = { mode, measure };
+  }
+  return display;
+}
 /**
  * Ceilings for the untrusted v2 layer fields. The layer ceiling covers the
  * complete reserved one-character space plus every two-character base-36
@@ -2286,6 +2328,7 @@ export function createDefaultLayerState() {
   return {
     version: LAYER_STATE_VERSION,
     enabledLayerIds: [],
+    layerDisplay: {},
     options: Object.fromEntries(
       OPTION_OWNER_IDS.map((ownerId) => [ownerId, defaultsForOwner(ownerId)]),
     ),
@@ -2335,6 +2378,7 @@ export function normalizeLayerState(candidate) {
     version: LAYER_STATE_VERSION,
     enabledLayerIds,
     options,
+    layerDisplay: normalizeLayerDisplayState(input.layerDisplay),
   };
 }
 
@@ -2347,6 +2391,12 @@ export function cloneLayerState(state) {
       Object.entries(normalized.options).map(([id, options]) => [
         id,
         { ...options },
+      ]),
+    ),
+    layerDisplay: Object.fromEntries(
+      Object.entries(normalized.layerDisplay).map(([id, display]) => [
+        id,
+        { ...display },
       ]),
     ),
   };
@@ -2397,6 +2447,24 @@ export function encodeLayerStateParams(params, state) {
   }
   if (encodedOptions.length) params.set('lo', encodedOptions.join('_'));
   else params.delete('lo');
+  // One entry per layer that draws a measure (or remembers one in points), in
+  // registry order so the same state always spells the same link. A layer that
+  // never left the default writes nothing, and a link without `lm` keeps
+  // meaning "density everywhere".
+  const encodedDisplay = [];
+  for (const entry of LAYER_STATE_REGISTRY) {
+    const display = normalized.layerDisplay[entry.id];
+    if (!display) continue;
+    const mode = LAYER_DISPLAY_MODE_TO_SHARE[display.mode];
+    encodedDisplay.push(
+      display.measure
+        ? `${entry.token}.${mode}.${display.measure}`
+        : `${entry.token}.${mode}`,
+    );
+  }
+  if (encodedDisplay.length)
+    params.set(HEAT_MEASURE_PARAM, encodedDisplay.join(','));
+  else params.delete(HEAT_MEASURE_PARAM);
   return params;
 }
 
@@ -2449,6 +2517,26 @@ export function decodeLayerStateParams(params) {
     return null;
   // Several retired tokens of one merged layer collapse into that layer once.
   const enabledLayerIds = [...new Set(layerTokens.map(layerIdForToken))];
+  // A measure the decoder cannot read is dropped, never fatal: the layer keeps
+  // its default measure instead of losing the whole share.
+  const layerDisplay = {};
+  const rawDisplayField = String(params.get(HEAT_MEASURE_PARAM) || '');
+  if (rawDisplayField.length > MAX_LAYER_DISPLAY_CHARS) return null;
+  for (const member of rawDisplayField.split(',')) {
+    if (!member) continue;
+    const [layerToken, modeCode, encodedMeasure, ...extra] = member.split('.');
+    if (extra.length) continue;
+    const layerId = layerIdForToken(layerToken);
+    if (!layerId) continue;
+    const mode = SHARE_MODE_TO_LAYER_DISPLAY[modeCode];
+    if (!mode) continue;
+    const measure = encodedMeasure ? normalizeHeatMeasureKey(encodedMeasure) : '';
+    // A key the grammar cannot spell is the default, not a half state: the layer
+    // restores its points map instead of "heat with no measure".
+    if (encodedMeasure && !measure) continue;
+    if (mode === 'points' && !measure) continue;
+    layerDisplay[layerId] = { mode, measure };
+  }
   const rawOptions = {};
   for (const assignment of rawOptionsField.split('_')) {
     if (!assignment) continue;
@@ -2480,7 +2568,7 @@ export function decodeLayerStateParams(params) {
       rawOptions[ownerId][spec.key] = absentTokenValue(spec);
     }
   }
-  return normalizeLayerState({ enabledLayerIds, options: rawOptions });
+  return normalizeLayerState({ enabledLayerIds, options: rawOptions, layerDisplay });
 }
 
 /** Options with share-link-only values reset to their defaults. */
@@ -2505,6 +2593,7 @@ export function serializeStoredLayerState(state) {
     v: LAYER_STATE_VERSION,
     l: normalized.enabledLayerIds,
     o: withoutShareOnlyOptions(normalized.options),
+    d: normalized.layerDisplay,
   });
 }
 
@@ -2517,10 +2606,22 @@ export function parseStoredLayerState(raw) {
     return normalizeLayerState({
       enabledLayerIds: parsed.l,
       options: withoutShareOnlyOptions(parsed.o),
+      layerDisplay: parsed.d,
     });
   } catch {
     return null;
   }
+}
+
+/**
+ * Runtime parameters that restore one layer's representation: the same two
+ * keys the row control and the heat panel write, so a link, a reload and a
+ * click all land on the module's own setParams.
+ */
+export function layerDisplayForRestore(state, layerId) {
+  const display = normalizeLayerState(state).layerDisplay[layerId];
+  if (!display) return null;
+  return { displayMode: display.mode, heatMeasure: display.measure };
 }
 
 /** Return sanitized options to apply to one registered module. */

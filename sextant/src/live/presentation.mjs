@@ -427,6 +427,9 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
     // More than one numeric field painted at once: the key names each family's
     // measure rather than one header that would be false for half the field.
     mixed: measureKeys.size > 1,
+    // Any painted measure at all, even a single one: without a global selection
+    // the key names the field each family draws rather than claiming density.
+    measured: measureKeys.size > 0,
     measures: [...measureKeys],
     accent: families.length === 1 ? families[0].accent : '#ffb46b',
   };

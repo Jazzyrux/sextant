@@ -21,6 +21,7 @@ import {
   encodeLayerStateParams,
   nextLayerStateToken,
   normalizeLayerState,
+  layerDisplayForRestore,
   parseStoredLayerState,
   serializeStoredLayerState,
   validateLayerStateAllocations,
@@ -59,6 +60,9 @@ function paramsForLayer(id) {
       calibrationMode: true,
       calibration: { cameraId: 'secret-camera', values: { heading: 12 } },
     };
+  }
+  if (id === 'smhi-obs' || id === 'imgw-hydro') {
+    return { displayMode: 'points', heatMeasure: '' };
   }
   if (id === 'radio') {
     return {
@@ -3374,4 +3378,174 @@ test('every shareable catalog layer owns exactly one token', () => {
     nextLayerStateToken({ ...ledger, 'future-layer': next }),
     'allocation is deterministic',
   );
+});
+
+test('per-layer heat measures round-trip through a link, a reload and storage', () => {
+  const state = normalizeLayerState({
+    enabledLayerIds: ['smhi-obs', 'imgw-hydro'],
+    layerDisplay: {
+      'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+      'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+    },
+  });
+  const expected = {
+    'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+    'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+  };
+  assert.deepEqual(state.layerDisplay, expected);
+
+  const params = new URLSearchParams(encode(state));
+  assert.equal(params.get('lm').includes('cloud_cover'), true);
+  assert.equal(params.get('lm').includes('stan_wody'), true);
+  const restored = decodeLayerStateParams(params);
+  assert.deepEqual(restored.layerDisplay, expected);
+  assert.deepEqual(restored.enabledLayerIds, state.enabledLayerIds);
+  assert.deepEqual(layerDisplayForRestore(restored, 'smhi-obs'), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+  });
+  assert.deepEqual(layerDisplayForRestore(restored, 'imgw-hydro'), {
+    displayMode: 'heat',
+    heatMeasure: 'stan_wody',
+  });
+  assert.equal(layerDisplayForRestore(restored, 'traffic'), null);
+
+  const stored = parseStoredLayerState(serializeStoredLayerState(state));
+  assert.deepEqual(stored.layerDisplay, expected);
+  assert.deepEqual(stored.enabledLayerIds, state.enabledLayerIds);
+  assert.deepEqual(
+    decodeLayerStateParams(new URLSearchParams(encode(stored))).layerDisplay,
+    expected,
+  );
+});
+
+test('a legacy link without a measure keeps its layers and restores the default', () => {
+  // Published before the measure grammar existed: no `lm` field at all.
+  const legacy = decodeLayerStateParams(new URLSearchParams('v=2&l=0e.0w'));
+  assert.deepEqual(legacy.enabledLayerIds, ['imgw-hydro', 'smhi-obs']);
+  assert.deepEqual(legacy.layerDisplay, {});
+  assert.equal(layerDisplayForRestore(legacy, 'smhi-obs'), null);
+
+  // Points mode with no measure is the default and stays out of the link.
+  const points = normalizeLayerState({
+    enabledLayerIds: ['smhi-obs'],
+    layerDisplay: { 'smhi-obs': { mode: 'points', measure: '' } },
+  });
+  assert.deepEqual(points.layerDisplay, {});
+  assert.equal(encode(points).includes('lm='), false);
+});
+
+test('unreadable measures and unknown tokens never cost the rest of the share', () => {
+  // A key the grammar cannot spell is dropped whole: the layer keeps its default
+  // instead of half-restoring a "heat with no measure" state.
+  const invalid = decodeLayerStateParams(
+    new URLSearchParams('v=2&l=0w&lm=0w.h.Cloud-Cover'),
+  );
+  assert.deepEqual(invalid.enabledLayerIds, ['smhi-obs']);
+  assert.deepEqual(invalid.layerDisplay, {});
+
+  // An unknown layer token in `lm` is ignored; the layers it did not name stay.
+  const unknownToken = decodeLayerStateParams(
+    new URLSearchParams('v=2&l=0w&lm=zz.h.pressure'),
+  );
+  assert.deepEqual(unknownToken.enabledLayerIds, ['smhi-obs']);
+  assert.deepEqual(unknownToken.layerDisplay, {});
+
+  // An unreadable mode is ignored for that entry only.
+  const badMode = decodeLayerStateParams(
+    new URLSearchParams('v=2&l=0w.0e&lm=0w.x.cloud_cover,0e.h.stan_wody'),
+  );
+  assert.deepEqual(badMode.layerDisplay, {
+    'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+  });
+});
+
+test('two per-layer measures are persisted, shared and restored on a cold start', async () => {
+  const storage = memoryStorage();
+  const manager = productionManager();
+  const coordinator = new LayerStateCoordinator(manager, shareSink(), {
+    storage,
+  });
+  await coordinator.start();
+  await manager.setEnabled('smhi-obs', true, { origin: 'user' });
+  await manager.setEnabled('imgw-hydro', true, { origin: 'user' });
+  manager.setLayerParams(
+    'smhi-obs',
+    { displayMode: 'heat', heatMeasure: 'cloud_cover' },
+    { origin: 'user' },
+  );
+  manager.setLayerParams(
+    'imgw-hydro',
+    { displayMode: 'heat', heatMeasure: 'stan_wody' },
+    { origin: 'user' },
+  );
+  const display = {
+    'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+    'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+  };
+  assert.deepEqual(coordinator.getDurableState().layerDisplay, display);
+
+  const link = encode(coordinator.getDurableState());
+  assert.equal(link.includes('stan_wody'), true);
+  assert.equal(link.includes('cloud_cover'), true);
+
+  // Reload: a fresh manager and coordinator read the same stored state.
+  const reloadedCalls = { 'smhi-obs': [], 'imgw-hydro': [] };
+  const reloaded = productionManager({
+    'smhi-obs': {
+      setParams: (params) => reloadedCalls['smhi-obs'].push(params),
+    },
+    'imgw-hydro': {
+      setParams: (params) => reloadedCalls['imgw-hydro'].push(params),
+    },
+  });
+  const afterReload = new LayerStateCoordinator(reloaded, shareSink(), {
+    storage,
+  });
+  await afterReload.start();
+  assert.deepEqual(afterReload.getDurableState().layerDisplay, display);
+  assert.deepEqual(reloadedCalls['smhi-obs'].at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+  });
+  assert.deepEqual(reloadedCalls['imgw-hydro'].at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'stan_wody',
+  });
+
+  // Share link opened cold in another tab: the same two measures restore.
+  const sharedCalls = { 'smhi-obs': [], 'imgw-hydro': [] };
+  const recipient = productionManager({
+    'smhi-obs': { setParams: (params) => sharedCalls['smhi-obs'].push(params) },
+    'imgw-hydro': {
+      setParams: (params) => sharedCalls['imgw-hydro'].push(params),
+    },
+  });
+  const recipientCoordinator = new LayerStateCoordinator(
+    recipient,
+    shareSink(),
+    {
+      storage: memoryStorage(),
+    },
+  );
+  const decoded = decodeLayerStateParams(new URLSearchParams(link));
+  await recipientCoordinator.start({
+    shareLayerState: decoded,
+    shareCreatedAtMs: 1_000,
+  });
+  assert.deepEqual(
+    recipientCoordinator.getDurableState().layerDisplay,
+    display,
+  );
+  assert.deepEqual(sharedCalls['smhi-obs'].at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'cloud_cover',
+  });
+  assert.deepEqual(sharedCalls['imgw-hydro'].at(-1), {
+    displayMode: 'heat',
+    heatMeasure: 'stan_wody',
+  });
+  coordinator.destroy();
+  afterReload.destroy();
+  recipientCoordinator.destroy();
 });

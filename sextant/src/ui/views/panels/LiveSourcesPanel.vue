@@ -366,29 +366,32 @@ async function toggleLayer(row) {
   tick.value += 1;
 }
 
-function toggleLayerMode(row) {
-  const module = manager()?.layers?.get?.(row.id)?.module;
-  if (typeof module?.setDisplayMode !== 'function') return;
-  module.setDisplayMode(row.mode === 'heat' ? 'points' : 'heat');
-  module.setHeatMeasure?.(module.displayMode === 'heat' ? heatMeasure.value : '');
+/**
+ * One write path for representation: the row control, the global control and a
+ * restored link all go through the manager's params lane, which forwards to the
+ * module's own setParams/setHeatMeasure and records the intent in the layer
+ * state, so a reload and a share link carry the same measure back.
+ */
+function setLayerDisplay(id, params) {
+  const applied = manager()?.setLayerParams?.(id, params, { origin: 'user' });
   tick.value += 1;
+  return applied !== false;
+}
+
+function toggleLayerMode(row) {
+  setLayerDisplay(row.id, {
+    displayMode: row.mode === 'heat' ? 'points' : 'heat',
+  });
 }
 
 function setLayerMeasure(row, key) {
-  const module = manager()?.layers?.get?.(row.id)?.module;
-  if (typeof module?.setHeatMeasure !== 'function') return;
-  module.setHeatMeasure(typeof key === 'string' ? key : '');
-  tick.value += 1;
+  setLayerDisplay(row.id, {
+    heatMeasure: typeof key === 'string' ? key : '',
+  });
 }
 
 function setEveryMode(mode) {
-  const dataManager = manager();
-  for (const id of LIVE_LAYER_IDS) {
-    const module = dataManager?.layers?.get?.(id)?.module;
-    module?.setDisplayMode?.(mode);
-    module?.setHeatMeasure?.(mode === 'heat' ? heatMeasure.value : '');
-  }
-  tick.value += 1;
+  for (const id of LIVE_LAYER_IDS) setLayerDisplay(id, { displayMode: mode });
 }
 
 /**
@@ -399,17 +402,15 @@ function setEveryMode(mode) {
 watch(heatMeasures, (list) => {
   if (!heatMeasure.value) return;
   if (list.some((entry) => entry.key === heatMeasure.value)) return;
+  // Only the bulk selection becomes stale; each row keeps the measure the user
+  // chose on it, which is what the row select still shows.
   heatMeasure.value = '';
-  applyHeatMeasure();
 });
 
 /** Paint every layer with the chosen numeric field ('' keeps the density). */
 function applyHeatMeasure() {
-  const dataManager = manager();
-  for (const id of LIVE_LAYER_IDS) {
-    dataManager?.layers?.get?.(id)?.module?.setHeatMeasure?.(heatMeasure.value);
-  }
-  tick.value += 1;
+  for (const id of LIVE_LAYER_IDS)
+    setLayerDisplay(id, { heatMeasure: heatMeasure.value });
 }
 
 /* ------------------------------------------------------- all live layers */
@@ -577,7 +578,9 @@ const layerOf = (entry) => entry.group || entry.id;
           v-model="heatMeasure"
           @change="applyHeatMeasure"
         >
-          <option value="">Densité de points</option>
+          <option value="">{{
+            heatLegend.measured ? 'Par couche' : 'Densité de points'
+          }}</option>
           <option v-for="entry in heatMeasures" :key="entry.key" :value="entry.key">
             {{ entry.label }}<template v-if="entry.unit"> ({{ entry.unit }})</template>
             · {{ formatLiveCount(entry.count) }}
@@ -852,7 +855,7 @@ const layerOf = (entry) => entry.group || entry.id;
           <span>{{
             heatLegend.measure
               ? heatLegend.measure.label
-              : heatLegend.mixed
+              : heatLegend.measured
                 ? 'Chaleur par mesure'
                 : 'Densité de points'
           }}</span>
@@ -874,10 +877,11 @@ const layerOf = (entry) => entry.group || entry.id;
         <p v-if="heatLegend.measure" class="ls-heat-caption">
           {{ heatLegend.measure.caption }}
         </p>
-        <p v-else-if="heatLegend.mixed" class="ls-heat-caption">
+        <p v-else-if="heatLegend.measured" class="ls-heat-caption">
           {{ formatLiveCount(heatLegend.points) }} points en chaleur sur
           {{ formatLiveCount(counters.points) }} dessinés ·
-          {{ heatLegend.measures.length }} mesures
+          {{ heatLegend.measures.length }}
+          {{ heatLegend.measures.length > 1 ? 'mesures' : 'mesure' }}
         </p>
         <ul v-if="heatLegend.families.length" class="ls-heat-families">
           <li
@@ -894,7 +898,7 @@ const layerOf = (entry) => entry.group || entry.id;
               family.glyph
             }}</span>
             <span class="ls-heat-name">{{
-              heatLegend.mixed && family.measureLabel
+              family.measureLabel && !heatLegend.measure
                 ? family.measureLabel
                 : family.family
             }}</span>
