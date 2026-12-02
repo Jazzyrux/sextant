@@ -714,8 +714,10 @@ const layerOf = (entry) => entry.group || entry.id;
           :class="{ live: heatMeasureCount > 0 }"
           data-testid="live-heat-measure-count"
         >
-          <span>Mesures en chaleur</span>
-          <strong>{{ heatMeasureCount }}</strong>
+          <span>{{ heatLegend.bivariate ? 'Points croisés' : 'Mesures en chaleur' }}</span>
+          <strong>
+            {{ heatLegend.bivariate ? formatLiveCount(heatLegend.bivariate.total) : heatMeasureCount }}
+          </strong>
         </div>
       </div>
 
@@ -1069,7 +1071,7 @@ const layerOf = (entry) => entry.group || entry.id;
               </div>
               <span class="ls-info-volume">
                 <strong>{{ card.volumeText }}</strong>
-                <span>points</span>
+                <span>{{ card.volumeLabel }}</span>
               </span>
             </header>
             <dl class="ls-info-facts">
@@ -1102,7 +1104,12 @@ const layerOf = (entry) => entry.group || entry.id;
                       {{ measure.label }}
                     </option>
                   </select>
-                  <span v-else class="ls-info-value">{{ card.measureLabel }}</span>
+                  <span v-else class="ls-info-value">
+                    {{ card.measureLabel }}
+                    <small v-if="card.unit && card.histogram" class="ls-info-unit">
+                      {{ card.unit }}
+                    </small>
+                  </span>
                 </dd>
               </div>
               <div class="wide">
@@ -2030,6 +2037,31 @@ const layerOf = (entry) => entry.group || entry.id;
 
 /* ---------------------------------------------------------- info cards */
 
+/* The rail gives the panel a fixed 700 px lane. Without a height cap the card
+   stack grew past the viewport and the later cards could never be reached, so
+   the panel becomes a flex column and its own inner scroller. */
+@media (min-width: 768px) {
+  #live-sources-panel {
+    display: flex;
+    min-height: 0;
+    max-height: 100%;
+    flex-direction: column;
+  }
+  #live-sources-panel :deep(.live-sources-panel-inner) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Cards scroll under the title instead of showing through it. */
+  #live-sources-panel :deep(.ui-panel__head) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgba(7, 12, 18, 0.94) !important;
+    backdrop-filter: blur(12px);
+  }
+}
+
 .ls-info-cards {
   display: flex;
   min-width: 0;
@@ -2096,7 +2128,7 @@ const layerOf = (entry) => entry.group || entry.id;
   gap: 0.05rem;
 }
 .ls-info-volume strong {
-  font-size: 1rem;
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -2167,6 +2199,13 @@ const layerOf = (entry) => entry.group || entry.id;
   font-size: 0.6rem;
 }
 .ls-info-range,
+.ls-info-unit {
+  margin-left: 0.16rem;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ls-muted);
+}
 .ls-info-value {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -201,6 +201,16 @@ export function liveLayerCard(row) {
         })),
       }
     : null;
+  // One vocabulary for every representation: the summary names the field the
+  // distribution is actually drawn from, its range and the count's unit. A
+  // density without a numeric field says so instead of pretending a range.
+  const fieldLabel = histogram
+    ? histogram.label
+    : heat && row?.measure
+      ? chosen?.label || measureLabel(row.measure)
+      : heat
+        ? 'Densité de points'
+        : 'Pas de mesure numérique';
   return {
     id: String(row?.id || ''),
     name: String(row?.name || row?.id || ''),
@@ -212,10 +222,9 @@ export function liveLayerCard(row) {
     modeLabel: liveDisplayModeLabel(heat ? 'heat' : 'points'),
     volume: Number(row?.count) || 0,
     volumeText: formatLiveCount(row?.count),
+    volumeLabel: 'points tracés',
     measureKey: heat ? String(row?.measure || '') : '',
-    measureLabel: heat
-      ? chosen?.label || (row?.measure ? measureLabel(row.measure) : 'Densité')
-      : '—',
+    measureLabel: fieldLabel,
     measures: heat ? measures : [],
     unit,
     range: range
@@ -229,11 +238,13 @@ export function liveLayerCard(row) {
           maxText: formatMeasureValue(range.max, unit),
         }
       : null,
-    rangeText: range
-      ? `${formatMeasureValue(range.min, unit)} – ${formatMeasureValue(range.max, unit)}`
-      : heat
-        ? 'Densité relative'
-        : '—',
+    rangeText: histogram
+      ? `${histogram.minText} – ${histogram.maxText}`
+      : range
+        ? `${formatMeasureValue(range.min, unit)} – ${formatMeasureValue(range.max, unit)}`
+        : heat
+          ? 'Densité relative'
+          : '—',
     histogram,
     noMeasure: !histogram,
     cadence: String(row?.cadence || ''),

@@ -487,6 +487,7 @@ test('a layer card reads exactly what the row and the heat key read', () => {
   assert.equal(smhi.modeLabel, liveDisplayModeLabel(rows[0].mode));
   assert.equal(smhi.volume, rows[0].count);
   assert.equal(smhi.volumeText, rows[0].countText);
+  assert.equal(smhi.volumeLabel, 'points tracés');
   assert.equal(smhi.measureKey, rows[0].measure);
   assert.equal(smhi.measureLabel, 'Couverture nuageuse');
   assert.equal(smhi.range.minText, legend.measure.minText);
@@ -499,7 +500,8 @@ test('a layer card reads exactly what the row and the heat key read', () => {
 
   const tfl = liveLayerCard(rows[2]);
   assert.equal(tfl.mode, 'points');
-  assert.equal(tfl.measureLabel, '—');
+  assert.equal(tfl.volumeLabel, 'points tracés');
+  assert.equal(tfl.measureLabel, 'Pas de mesure numérique');
   assert.equal(tfl.range, null);
   assert.equal(tfl.rangeText, '—');
   // The fixture publishes no numeric field: explicit empty state, no numbers.
@@ -514,7 +516,7 @@ test('a layer card reads exactly what the row and the heat key read', () => {
     family: 'Météo et aléas',
     enabled: true,
   });
-  assert.equal(density.measureLabel, 'Densité');
+  assert.equal(density.measureLabel, 'Densité de points');
   assert.equal(density.rangeText, 'Densité relative');
   assert.equal(density.histogram, null);
   assert.equal(density.noMeasure, true);
@@ -550,9 +552,10 @@ test('every representation shows the distribution of its numeric field', () => {
   assert.equal(points.histogram.maxText, '9 cm');
   assert.deepEqual(points.histogram.bins.map((bin) => bin.count), [1, 2, 0, 1]);
   assert.equal(points.noMeasure, false);
-  // Facts stay what they were for a points layer; only the distribution is new.
-  assert.equal(points.measureLabel, '—');
-  assert.equal(points.rangeText, '—');
+  // The summary names the field the distribution is drawn from, so a points
+  // layer with a numeric field no longer reads as "no measure".
+  assert.equal(points.measureLabel, "Niveau d'eau");
+  assert.equal(points.rangeText, '1 cm – 9 cm');
 
   const density = liveLayerCard({
     ...liveLayerRow(
@@ -562,8 +565,8 @@ test('every representation shows the distribution of its numeric field', () => {
     family: 'Météo et aléas',
     enabled: true,
   });
-  assert.equal(density.measureLabel, 'Densité');
-  assert.equal(density.rangeText, 'Densité relative');
+  assert.equal(density.measureLabel, "Niveau d'eau");
+  assert.equal(density.rangeText, '1 cm – 9 cm');
   assert.equal(density.histogram.label, "Niveau d'eau");
   assert.deepEqual(density.histogram.bins.map((bin) => bin.count), [1, 2, 0, 1]);
   assert.equal(density.histogram.count, 4);
