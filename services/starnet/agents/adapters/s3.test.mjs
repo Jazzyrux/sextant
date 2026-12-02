@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { probeS3, signS3Request } from './s3.js';
+import { presignS3Url, probeR2, probeS3, r2Env, signS3Request } from './s3.js';
 
 const env = {
   AWS_ACCESS_KEY_ID: 'AKIDEXAMPLE',
@@ -45,6 +45,97 @@ test('S3 uses path style for a custom localhost endpoint', async () => {
   );
   assert.equal(result.ok, true);
   assert.equal(captured, 'http://127.0.0.1:9000/reports');
+});
+
+test('R2 maps its account and keys onto the shared S3 signer', async () => {
+  const mapped = r2Env({
+    R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+    R2_ACCESS_KEY_ID: 'r2-key',
+    R2_SECRET_ACCESS_KEY: 'r2-secret',
+    R2_BUCKET: 'sextant-archives',
+  });
+  assert.equal(mapped.AWS_REGION, 'auto');
+  assert.equal(mapped.S3_BUCKET, 'sextant-archives');
+  assert.equal(
+    mapped.S3_ENDPOINT,
+    'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com',
+  );
+  assert.equal(r2Env({ R2_ACCOUNT_ID: 'abc' }), null);
+  // The legacy names of the admin vault are still understood.
+  assert.equal(
+    r2Env({
+      CLOUDFLARE_R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+      CLOUDFLARE_R2_ACCESS_KEY_ID: 'r2-key',
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'r2-secret',
+      R2_BUCKET_NAME: 'sextant-archives',
+    }).S3_BUCKET,
+    'sextant-archives',
+  );
+
+  let captured;
+  const result = await probeR2(
+    {
+      R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+      R2_ACCESS_KEY_ID: 'r2-key',
+      R2_SECRET_ACCESS_KEY: 'r2-secret',
+      R2_BUCKET: 'sextant-archives',
+    },
+    {
+      fetchImpl: async (url) => {
+        captured = String(url);
+        return { ok: true, status: 200, body: emptyBody };
+      },
+    },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(
+    captured,
+    'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/sextant-archives',
+  );
+
+  const missing = await probeR2({});
+  assert.equal(missing.ok, false);
+  assert.match(missing.detail, /Configuration R2 manquante/);
+});
+
+test('a presigned URL is signed, bounded and never carries the secret', () => {
+  const signed = presignS3Url({
+    url: new URL('https://reports.s3.eu-west-1.amazonaws.com/a b.txt'),
+    region: 'eu-west-1',
+    accessKeyId: 'AKIDEXAMPLE',
+    secretAccessKey: 'secret-example',
+    expiresIn: 900,
+    date: new Date('2026-01-02T03:04:05Z'),
+  });
+  assert.match(signed.search, /X-Amz-Algorithm=AWS4-HMAC-SHA256/);
+  assert.match(
+    signed.search,
+    /X-Amz-Credential=AKIDEXAMPLE%2F20260102%2Feu-west-1%2Fs3%2Faws4_request/,
+  );
+  assert.match(signed.search, /X-Amz-Date=20260102T030405Z/);
+  assert.match(signed.search, /X-Amz-Expires=900/);
+  assert.match(signed.search, /X-Amz-SignedHeaders=host/);
+  assert.match(signed.search, /X-Amz-Signature=[0-9a-f]{64}$/);
+  assert.equal(signed.href.includes('secret-example'), false);
+  assert.match(signed.pathname, /a%20b\.txt$/);
+
+  const other = presignS3Url({
+    url: new URL('https://reports.s3.eu-west-1.amazonaws.com/a b.txt'),
+    region: 'eu-west-1',
+    accessKeyId: 'AKIDEXAMPLE',
+    secretAccessKey: 'another-secret',
+    expiresIn: 900,
+    date: new Date('2026-01-02T03:04:05Z'),
+  });
+  assert.notEqual(signed.search, other.search);
+  const bounded = presignS3Url({
+    url: new URL('https://reports.s3.eu-west-1.amazonaws.com/x'),
+    region: 'auto',
+    accessKeyId: 'k',
+    secretAccessKey: 's',
+    expiresIn: 10_000_000,
+  });
+  assert.match(bounded.search, /X-Amz-Expires=604800/);
 });
 
 test('S3 reports a denied or unreachable bucket without leaking the request', async () => {

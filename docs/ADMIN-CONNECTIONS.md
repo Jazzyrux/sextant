@@ -69,11 +69,11 @@ vers le navigateur.
 
 ## Connecteurs
 
-Les 72 entrées de `services/starnet/agents/enterpriseConnectors.js` sont disponibles dans
+Les 73 entrées de `services/starnet/agents/enterpriseConnectors.js` sont disponibles dans
 l’écran ; Stripe y est représenté une seule fois, dans le bloc paiement enrichi.
-55 ont une sonde de connexion réelle (HTTP, PostgreSQL, MySQL, S3/B2, NetSuite) ;
-les 17 autres sont cataloguées et leur adaptateur de synchronisation n’est pas
-encore installé. L’écran le dit explicitement et permet quand même d’enregistrer
+56 ont une sonde de connexion réelle (HTTP, PostgreSQL, MySQL, S3/R2/B2,
+NetSuite) ; les 17 autres sont cataloguées et leur adaptateur de synchronisation
+n’est pas encore installé. L’écran le dit explicitement et permet quand même d’enregistrer
 leurs accès de façon chiffrée.
 
 Les valeurs enregistrées sont injectées dans les sondes du registre plateforme
@@ -85,6 +85,52 @@ promet pas encore une synchronisation de tables pour les adaptateurs marqués
 Les connecteurs OAuth attendent un jeton d’accès déjà émis par le fournisseur :
 cet écran stocke le jeton, il ne remplace pas le consentement OAuth du
 fournisseur. Les valeurs sont tout de même chiffrées et testables.
+
+## Archiver les téléchargements (Cloudflare R2)
+
+Les registres que les agents sont obligés de télécharger vivent dans
+`.gev/directories/<id>/` et les tampons du hub dans `<HUB_DATA_DIR>/world/` :
+quelques centaines de mégaoctets aujourd’hui, sans plafond demain. Le connecteur
+**Cloudflare R2** déplace cette archive hors du disque local sans changer le
+chemin de lecture des agents.
+
+R2 est choisi pour une raison mesurable : l’egress est gratuit (aucun frais pour
+relire un registre), il n’y a ni durée minimale ni frais de suppression, et
+l’API est S3 + SigV4 — le signeur déjà présent dans
+`services/starnet/agents/adapters/s3.js`. Tarif public : 0,015 $/Go-mois
+(0,01 $/Go-mois en classe _Infrequent Access_), 10 Go et 1 M d’opérations
+classe A gratuits par mois.
+
+| Champ                  | Où le trouver                                          |
+| ---------------------- | ------------------------------------------------------ |
+| `R2_ACCOUNT_ID`        | tableau de bord Cloudflare, colonne de droite de R2    |
+| `R2_ACCESS_KEY_ID`     | R2 → _Manage API tokens_ → jeton _Object Read & Write_ |
+| `R2_SECRET_ACCESS_KEY` | affiché une seule fois à la création du jeton          |
+| `R2_BUCKET`            | bucket privé créé dans R2                              |
+
+Le détail (création du bucket, jeton, archivage automatique du pipeline de
+téléchargement, repli local) est dans [R2-STORAGE.md](R2-STORAGE.md).
+
+La région SigV4 est `auto` et l’endpoint est
+`https://<compte>.r2.cloudflarestorage.com/<bucket>` (path-style) : rien à
+saisir. Le **TESTER** de l’écran fait un `HEAD` de bucket, sans lecture ni
+écriture.
+
+Une fois le coffre rempli :
+
+```bash
+npm run cloud:archive -- push .gev/directories --prefix directories
+npm run cloud:archive -- ls --prefix directories
+npm run cloud:archive -- pull --key directories/brreg/enheter.csv.gz \
+  --out .gev/directories/brreg/enheter.csv.gz
+npm run cloud:archive -- du
+```
+
+Chaque objet reçoit un `<clé>.manifest.json` (taille, SHA-256, parties) ; un
+`pull` refuse un objet dont l’empreinte ne correspond pas. Les fichiers
+s’envoient en multipart au-delà de 64 Mio, sans charger l’archive entière en
+mémoire. `--provider backblaze-b2` réutilise le même chemin pour le compte B2
+déjà branché.
 
 ## API et règles d’accès
 

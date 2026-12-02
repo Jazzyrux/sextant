@@ -1,9 +1,9 @@
 # Connecteurs pour les systèmes d’entreprise
 
-Ce catalogue prépare **72 connecteurs** vers les outils où vivent réellement
+Ce catalogue prépare **73 connecteurs** vers les outils où vivent réellement
 les données d’une entreprise : CRM, ERP et finance, commerce, entrepôts et bases
 de données, tableurs, support, marketing, gestion de projet, communication,
-CDP/ELT et stockage objet. CRM (9) · Finance (8) · Bases de données (8) · Commerce (6) · Entrepôts (5) · Tableurs (5) · Stockage (5) · Support (5) · Projets (5) · ERP (4) · Marketing (4) · ELT (3) · Communication (2) · Productivité (1) · CDP (1).
+CDP/ELT et stockage objet. CRM (9) · Finance (8) · Bases de données (8) · Commerce (6) · Entrepôts (5) · Tableurs (5) · Stockage (6) · Support (5) · Projets (5) · ERP (4) · Marketing (4) · ELT (3) · Communication (2) · Productivité (1) · CDP (1).
 
 ## Brancher les comptes depuis l’administration
 
@@ -20,11 +20,11 @@ connecteur configuré dans l’écran passe `available` sans redémarrer.
 
 ## État réel dans ce checkout
 
-Sans variable renseignée, l’inventaire renvoie **72 entrées, 0 `ready`,
-72 `needs-config`**. Deux familles doivent rester distinctes :
+Sans variable renseignée, l’inventaire renvoie **73 entrées, 0 `ready`,
+73 `needs-config`**. Deux familles doivent rester distinctes :
 
-- **55 connecteurs ont une sonde de connexion réelle** : 50 sondes HTTP, plus
-  PostgreSQL et MySQL via leur driver, S3/B2 via SigV4 et NetSuite via OAuth 1.0a.
+- **56 connecteurs ont une sonde de connexion réelle** : 50 sondes HTTP, plus
+  PostgreSQL et MySQL via leur driver, S3, R2 et B2 via SigV4 et NetSuite via OAuth 1.0a.
   Ils peuvent passer `ready` lorsque toutes leurs variables sont présentes ; la
   sonde ne fait qu’un appel de santé en lecture seule et ne synchronise aucune
   donnée.
@@ -32,7 +32,7 @@ Sans variable renseignée, l’inventaire renvoie **72 entrées, 0 `ready`,
   leurs variables, car il manque un driver SQL, un échange OAuth, une signature
   AWS ou un protocole XML/JSON-RPC.
 
-Aucun connecteur enterprise n’est synchronisé dans ce checkout. Les 72 sont
+Aucun connecteur enterprise n’est synchronisé dans ce checkout. Les 73 sont
 catalogués et visibles ; par défaut aucun ne possède de credentials. Ceux qui
 sont enregistrés dans le coffre admin possèdent des accès chiffrés et peuvent
 être sondés, mais la synchronisation de données reste à faire pour les 17
@@ -98,8 +98,9 @@ Ils ne doivent pas être présentés comme branchés : selon le cas, il manque u
 driver (`mssql`, `oracledb`, `mongodb`, `snowflake-sdk`, `duckdb`…), un
 adaptateur OAuth, ou un client XML/JSON-RPC.
 
-PostgreSQL (`pg`), MySQL / MariaDB (`mysql2`), Amazon S3 (SigV4) et Oracle
-NetSuite (OAuth 1.0a) disposent désormais d’une sonde de connexion réelle ;
+PostgreSQL (`pg`), MySQL / MariaDB (`mysql2`), Amazon S3, Backblaze B2 et
+Cloudflare R2 (SigV4) et Oracle NetSuite (OAuth 1.0a) disposent désormais d’une
+sonde de connexion réelle ;
 cela ne signifie pas que leurs tables, objets ou enregistrements sont
 synchronisés.
 
@@ -111,7 +112,7 @@ synchronisés.
 | `needs-config`  | un ou plusieurs champs requis manquent (coffre ou environnement) ; aucune requête n’est envoyée                            |
 | `needs-adapter` | le descripteur et les variables existent, mais il faut encore installer un adaptateur (driver SQL, OAuth, SigV4, XML-RPC…) |
 
-**55 connecteurs ont une sonde de connexion réelle** ;
+**56 connecteurs ont une sonde de connexion réelle** ;
 **17 sont des descripteurs préparés** qui ne prétendent pas lire
 les données tant que leur adaptateur n’est pas installé. Aucun connecteur ne
 contient de valeur secrète, et une entrée sans identifiants reste visible avec
@@ -121,8 +122,8 @@ Les OAuth complexes restants (SAP, Dynamics, Zuora, Business Central), les
 drivers SQL restants (SQL Server, Oracle, MongoDB, Redshift, DuckDB) et les
 clients XML/JSON-RPC sont volontairement séparés : une sonde de connexion ne
 prouve pas qu’un schéma est lisible, et un jeton absent ne doit pas être simulé.
-Les sondes PostgreSQL/MySQL exécutent uniquement `SELECT 1`, S3 un `HEAD` de
-bucket et NetSuite une lecture d’un client ; ces opérations ne synchronisent
+Les sondes PostgreSQL/MySQL exécutent uniquement `SELECT 1`, S3 et R2 un `HEAD`
+de bucket et NetSuite une lecture d’un client ; ces opérations ne synchronisent
 rien.
 
 Une clé ou un jeton absent ne rend jamais un connecteur `ready` ; il reste
@@ -155,7 +156,7 @@ reste un adaptateur à installer, sauf mention contraire.
 
 ## Tableau
 
-<!-- Table générée depuis services/starnet/agents/enterpriseConnectors.js. Ne pas éditer à la main ; lancer npm run connectors:docs. -->
+<!-- Table générée depuis server/agents/enterpriseConnectors.js. Ne pas éditer à la main ; lancer npm run connectors:docs. -->
 
 | Connecteur                              | Catégorie        | Auth                      | Adaptateur | Variables                                                                                                                                         |
 | --------------------------------------- | ---------------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -228,6 +229,7 @@ reste un adaptateur à installer, sauf mention contraire.
 | dbt Cloud                               | ELT              | api-token                 | http       | `DBT_CLOUD_API_TOKEN`<br>`DBT_CLOUD_ACCOUNT_ID`                                                                                                   |
 | Amazon S3                               | Stockage         | aws-signature-v4          | aws        | `AWS_ACCESS_KEY_ID`<br>`AWS_SECRET_ACCESS_KEY`<br>`AWS_REGION`<br>`S3_BUCKET`                                                                     |
 | Backblaze B2                            | Stockage         | aws-signature-v4          | aws        | `AWS_ACCESS_KEY_ID`<br>`AWS_SECRET_ACCESS_KEY`<br>`AWS_REGION`<br>`S3_BUCKET`<br>`S3_ENDPOINT`                                                    |
+| Cloudflare R2                           | Stockage         | aws-signature-v4          | aws        | `R2_ACCOUNT_ID`<br>`R2_ACCESS_KEY_ID`<br>`R2_SECRET_ACCESS_KEY`<br>`R2_BUCKET`                                                                    |
 | Google Cloud Storage                    | Stockage         | oauth2-access-token       | http       | `GOOGLE_ACCESS_TOKEN`<br>`GCS_BUCKET`                                                                                                             |
 | Azure Blob Storage                      | Stockage         | sas-token                 | http       | `AZURE_STORAGE_ACCOUNT`<br>`AZURE_STORAGE_SAS_TOKEN`<br>`AZURE_BLOB_CONTAINER`                                                                    |
 | Dropbox                                 | Stockage         | oauth2-access-token       | http       | `DROPBOX_ACCESS_TOKEN`                                                                                                                            |

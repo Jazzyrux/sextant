@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { probeFailed, probeOk, safeErrorDetail } from './probe.js';
 
 const DEFAULT_TIMEOUT_MS = 8_000;
-const EMPTY_SHA256 =
+export const EMPTY_SHA256 =
   'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -71,6 +71,63 @@ export function s3Url(env) {
     return new URL(`https://s3.${region}.amazonaws.com/${encode(bucket)}`);
   }
   return new URL(`https://${bucket}.s3.${region}.amazonaws.com/`);
+}
+
+/**
+ * Presign one object URL (SigV4 query authentication). The signature travels
+ * in the URL, so a caller must treat the result as a secret; it is never
+ * logged by this repository.
+ */
+export function presignS3Url({
+  url,
+  region,
+  accessKeyId,
+  secretAccessKey,
+  sessionToken = '',
+  expiresIn = 3600,
+  method = 'GET',
+  date = new Date(),
+}) {
+  const target = url instanceof URL ? new URL(url.href) : new URL(String(url));
+  const amzDate = date.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = `${dateStamp}/${region}/s3/aws4_request`;
+  const params = new URLSearchParams(target.search);
+  params.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
+  params.set('X-Amz-Credential', `${accessKeyId}/${scope}`);
+  params.set('X-Amz-Date', amzDate);
+  params.set(
+    'X-Amz-Expires',
+    String(Math.max(1, Math.min(604_800, Math.floor(expiresIn)))),
+  );
+  params.set('X-Amz-SignedHeaders', 'host');
+  if (sessionToken) params.set('X-Amz-Security-Token', sessionToken);
+
+  const canonicalQueryString = canonicalQuery(params);
+  const canonicalRequest = [
+    method.toUpperCase(),
+    canonicalPath(target.pathname),
+    canonicalQueryString,
+    `host:${target.host}\n`,
+    'host',
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    sha256(canonicalRequest),
+  ].join('\n');
+  const signingKey = hmac(
+    hmac(hmac(hmac(`AWS4${secretAccessKey}`, dateStamp), region), 's3'),
+    'aws4_request',
+  );
+  const signature = createHmac('sha256', signingKey)
+    .update(stringToSign)
+    .digest('hex');
+  const signed = new URL(target.href);
+  signed.search = `${canonicalQueryString}&X-Amz-Signature=${signature}`;
+  return signed;
 }
 
 /**
@@ -185,4 +242,62 @@ export async function probeS3(
   } catch (error) {
     return probeFailed(started, safeErrorDetail(error));
   }
+}
+
+/**
+ * Cloudflare R2 is S3 with a per-account endpoint and the `auto` region.
+ * Mapping it onto the generic variable names keeps one signer, one probe and
+ * one archive path for every S3-compatible provider.
+ */
+export const R2_FIELDS = Object.freeze({
+  account: ['R2_ACCOUNT_ID', 'CLOUDFLARE_R2_ACCOUNT_ID'],
+  accessKeyId: ['R2_ACCESS_KEY_ID', 'CLOUDFLARE_R2_ACCESS_KEY_ID'],
+  secretAccessKey: ['R2_SECRET_ACCESS_KEY', 'CLOUDFLARE_R2_SECRET_ACCESS_KEY'],
+  bucket: ['R2_BUCKET', 'R2_BUCKET_NAME'],
+});
+
+/** First configured name wins; the legacy `CLOUDFLARE_R2_*` names still work. */
+export function r2Value(env, names) {
+  for (const name of names) {
+    const value = String(env?.[name] || '').trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+export function r2Env(env = process.env) {
+  const account = r2Value(env, R2_FIELDS.account);
+  const accessKeyId = r2Value(env, R2_FIELDS.accessKeyId);
+  const secretAccessKey = r2Value(env, R2_FIELDS.secretAccessKey);
+  const bucket = r2Value(env, R2_FIELDS.bucket);
+  if (!account || !accessKeyId || !secretAccessKey || !bucket) return null;
+  // A Cloudflare account id is a 32-character hex token; anything else would
+  // build a hostname that cannot belong to the tenant.
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(account)) return null;
+  const endpoint =
+    String(env.R2_ENDPOINT || env.S3_ENDPOINT || '').trim() ||
+    `https://${account}.r2.cloudflarestorage.com`;
+  return {
+    AWS_ACCESS_KEY_ID: accessKeyId,
+    AWS_SECRET_ACCESS_KEY: secretAccessKey,
+    AWS_REGION: 'auto',
+    S3_BUCKET: bucket,
+    S3_ENDPOINT: endpoint,
+  };
+}
+
+/** HEAD the R2 bucket through the shared S3 probe. */
+export async function probeR2(env = process.env, options = {}) {
+  const started = Date.now();
+  const missing = Object.entries(R2_FIELDS)
+    .filter(([, names]) => !r2Value(env, names))
+    .map(([, names]) => names[0]);
+  if (missing.length)
+    return probeFailed(
+      started,
+      `Configuration R2 manquante: ${missing.join(', ')}.`,
+    );
+  const mapped = r2Env(env);
+  if (!mapped) return probeFailed(started, 'Configuration R2 invalide.');
+  return probeS3(mapped, options);
 }

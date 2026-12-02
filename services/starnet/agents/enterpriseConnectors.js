@@ -13,11 +13,11 @@
 
 import { probePostgres } from './adapters/postgres.js';
 import { probeMysql } from './adapters/mysql.js';
-import { probeS3 } from './adapters/s3.js';
+import { probeR2, probeS3 } from './adapters/s3.js';
 import { probeNetSuite } from './adapters/netsuite.js';
 import { allConnectionValues } from '../../../server/security/connectionVault.js';
 
-export { probePostgres, probeMysql, probeS3, probeNetSuite };
+export { probePostgres, probeMysql, probeR2, probeS3, probeNetSuite };
 
 const TIMEOUT = 10_000;
 
@@ -1313,6 +1313,51 @@ export const ENTERPRISE_CONNECTORS = Object.freeze([
         required: true,
         secret: false,
         hint: 'Endpoint S3 du bucket, par exemple https://s3.eu-central-003.backblazeb2.com.',
+      },
+    ],
+  }),
+  connector({
+    id: 'cloudflare-r2',
+    label: 'Cloudflare R2',
+    vendor: 'Cloudflare',
+    category: 'storage',
+    description:
+      'Stockage objet S3-compatible sans frais d’egress : archive des registres téléchargés et tampons du hub.',
+    data: ['objects', 'prefixes', 'manifests'],
+    requires: [
+      'R2_ACCOUNT_ID',
+      'R2_ACCESS_KEY_ID',
+      'R2_SECRET_ACCESS_KEY',
+      'R2_BUCKET',
+    ],
+    auth: 'aws-signature-v4',
+    adapter: 'aws',
+    docs: 'https://developers.cloudflare.com/r2/api/s3/api/',
+    probe: probeR2,
+    fields: [
+      {
+        name: 'R2_ACCOUNT_ID',
+        required: true,
+        secret: false,
+        hint: 'Identifiant de compte Cloudflare (32 caractères), pas l’e-mail.',
+      },
+      {
+        name: 'R2_ACCESS_KEY_ID',
+        required: true,
+        secret: true,
+        hint: 'Access Key ID du jeton API R2 (R2 > Manage API tokens).',
+      },
+      {
+        name: 'R2_SECRET_ACCESS_KEY',
+        required: true,
+        secret: true,
+        hint: 'Secret Access Key du même jeton R2, affiché une seule fois.',
+      },
+      {
+        name: 'R2_BUCKET',
+        required: true,
+        secret: false,
+        hint: 'Bucket privé, par exemple sextant-archives.',
       },
     ],
   }),

@@ -65,6 +65,7 @@
     "i18n": "node scripts/i18n.mjs",
     "ingest:register": "node scripts/ingest-register.mjs",
     "census:import": "node scripts/census-import.mjs",
+    "cloud:archive": "node scripts/cloud-archive.mjs",
     "cloud:backup": "node scripts/census-cloud-backup.mjs upload",
     "cloud:restore": "node scripts/census-cloud-backup.mjs restore",
     "layer-token:check": "node scripts/check-layer-state-tokens.mjs",

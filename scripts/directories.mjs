@@ -33,6 +33,11 @@ import {
   isReusable,
   openDownloadStore,
 } from '../services/starnet/agents/downloadStore.js';
+import {
+  archiveDownloadedFile,
+  archiveSettings,
+  restoreDownloadedFile,
+} from '../services/starnet/agents/downloadArchive.js';
 import { importArchive } from '../services/starnet/agents/bulkImport.js';
 import {
   classifyIndustriesWithAi,
@@ -69,6 +74,9 @@ const { values, positionals } = parseArgs({
     // reads is storage, not data. Both steps can be switched off.
     'no-import': { type: 'boolean', default: false },
     'no-enrich': { type: 'boolean', default: false },
+    // Keep the archive on disk even when an R2 bucket is configured.
+    'no-archive': { type: 'boolean', default: false },
+    'keep-local': { type: 'boolean', default: false },
     limit: { type: 'string' },
     // A downloaded archive is reused for a week unless --refresh is given:
     // the local SQL row and the ETag decide, not a fresh download.
@@ -180,9 +188,15 @@ function printStatus() {
   }
   for (const [id, file] of rows) {
     const exists = existsSync(file.path);
-    const size = exists ? humanBytes(statSync(file.path).size) : 'manquant';
+    const size = exists
+      ? humanBytes(statSync(file.path).size)
+      : file.archive
+        ? 'distant'
+        : 'manquant';
     console.log(
-      `${id.padEnd(22)} ${size.padEnd(10)} ${file.sha256?.slice(0, 12) || '—'}  ${file.path}`,
+      `${id.padEnd(22)} ${size.padEnd(10)} ${file.sha256?.slice(0, 12) || '—'}  ${file.path}${
+        file.archive?.key ? `  [archive ${file.archive.key}]` : ''
+      }`,
     );
   }
 }
@@ -236,6 +250,9 @@ async function download() {
   const cache = downloadCache();
   const known = cache?.get(entry.id) || null;
   const maxAgeMs = (Number(values['max-age']) || 168) * 3600_000;
+  // A register archived to R2 had its local copy removed on purpose: bring it
+  // back before deciding anything, so the reuse check sees a real file.
+  await restoreIfArchived(entry.id);
   if (!values.refresh && isReusable(known, { maxAgeMs })) {
     const data = manifest();
     const record = data.files?.[entry.id];
@@ -265,7 +282,9 @@ async function download() {
       'User-Agent': USER_AGENT,
       // A stale-but-known file asks for a 304 instead of the whole archive.
       ...(known?.etag ? { 'If-None-Match': known.etag } : {}),
-      ...(known?.last_modified ? { 'If-Modified-Since': known.last_modified } : {}),
+      ...(known?.last_modified
+        ? { 'If-Modified-Since': known.last_modified }
+        : {}),
       ...(entry.download?.headers || {}),
     },
     signal: AbortSignal.timeout(Number(values['download-timeout']) || 300_000),
@@ -276,7 +295,9 @@ async function download() {
     if (record?.path && existsSync(record.path)) {
       cache?.touch(entry.id);
       cache?.close();
-      console.log(`${entry.id}: inchangé sur le serveur (304) — fichier local réutilisé`);
+      console.log(
+        `${entry.id}: inchangé sur le serveur (304) — fichier local réutilisé`,
+      );
       await autoImport(entry.id, data);
       return;
     }
@@ -332,7 +353,11 @@ async function download() {
   } catch (error) {
     await out.close();
     rmSync(partial, { force: true });
-    progress?.settleLoad(loadId, 'blocked', String(error.message).slice(0, 200));
+    progress?.settleLoad(
+      loadId,
+      'blocked',
+      String(error.message).slice(0, 200),
+    );
     progress?.close();
     return fail(`${entry.id}: ${error.message}`);
   }
@@ -380,6 +405,87 @@ async function download() {
     `${entry.id}: ${humanBytes(bytes)} → ${destination} (sha256 ${digest.slice(0, 16)}…)`,
   );
   await autoImport(entry.id, data);
+  await archiveAfterDownload(entry, data);
+}
+
+/**
+ * Send a freshly downloaded register to the bucket, then release the disk.
+ *
+ * The import above runs first because it reads the file; the eviction happens
+ * inside `archiveDownloadedFile`, after the upload is confirmed. An archive
+ * failure is reported and never swallowed silently, and the local file stays.
+ */
+async function archiveAfterDownload(entry, data) {
+  if (values['no-archive']) {
+    console.log(`${entry.id}: archivage distant désactivé (--no-archive)`);
+    return;
+  }
+  const settings = values['keep-local']
+    ? { ...archiveSettings(), keepLocal: true }
+    : archiveSettings();
+  if (!settings.enabled) return;
+  const record = data.files?.[entry.id];
+  if (!record?.path) return;
+  try {
+    const result = await archiveDownloadedFile({
+      file: record.path,
+      id: entry.id,
+      settings,
+      previous: record,
+      onProgress: ({ part, parts, uploaded, total }) => {
+        if (parts > 1 && part % 4 === 0 && part < parts)
+          console.log(
+            `${entry.id}: envoi ${part}/${parts} · ${humanBytes(uploaded)} / ${humanBytes(total)}`,
+          );
+      },
+    });
+    if (!result.ok) {
+      console.log(`${entry.id}: archivage ignoré — ${result.reason}`);
+      return;
+    }
+    record.archive = result.archive;
+    record.local = !result.evicted;
+    if (result.evicted) record.evictedAt = new Date().toISOString();
+    saveManifest(data);
+    console.log(
+      `${entry.id}: ${result.skipped ? 'déjà archivé' : 'archivé'} → ${result.key}${
+        result.evicted ? ' · copie locale libérée' : ' · copie locale conservée'
+      }`,
+    );
+  } catch (error) {
+    // The upload did not complete: the file is still on disk, which is the
+    // local fallback, and the manifest keeps no archive claim.
+    console.log(
+      `${entry.id}: archivage impossible — ${String(error?.message || error).slice(0, 160)}`,
+    );
+  }
+}
+
+/** Bring back a register whose local copy was evicted after archiving. */
+async function restoreIfArchived(id) {
+  const data = manifest();
+  const record = data.files?.[id];
+  if (!record?.archive?.key) return false;
+  if (record.path && existsSync(record.path)) return false;
+  const settings = archiveSettings();
+  if (!settings.enabled) return false;
+  try {
+    const restored = await restoreDownloadedFile({
+      record,
+      file: record.path,
+      settings,
+    });
+    if (!restored.ok) return false;
+    record.local = true;
+    saveManifest(data);
+    console.log(`${id}: archive restituée (${humanBytes(restored.size)})`);
+    return true;
+  } catch (error) {
+    console.log(
+      `${id}: restitution impossible — ${String(error?.message || error).slice(0, 160)}`,
+    );
+    return false;
+  }
 }
 
 /** Download → import → AI enrichment, each step reporting what it did. */
@@ -409,7 +515,8 @@ async function autoImport(id, data) {
 
 async function importOne(store, data, id) {
   const record = data.files?.[id];
-  if (!record?.path) return { id, ok: false, reason: 'aucun fichier téléchargé' };
+  if (!record?.path)
+    return { id, ok: false, reason: 'aucun fichier téléchargé' };
   const loadId = `file:${id}:import`;
   const result = await importArchive({
     file: record.path,
@@ -652,6 +759,36 @@ switch (command) {
   case 'import-all':
     await importBulk();
     break;
+  case 'restore': {
+    const entry = entryOrFail(targetId);
+    if (!entry) break;
+    const data = manifest();
+    const record = data.files?.[entry.id];
+    if (!record?.archive) {
+      fail(`${entry.id}: aucune archive distante (lance download d’abord)`);
+      break;
+    }
+    try {
+      const restored = await restoreDownloadedFile({
+        record,
+        file: record.path,
+        settings: archiveSettings(),
+      });
+      if (!restored.ok) {
+        fail(`${entry.id}: ${restored.reason}`);
+        break;
+      }
+      record.local = true;
+      record.restoredAt = new Date().toISOString();
+      saveManifest(data);
+      console.log(
+        `${entry.id}: ${humanBytes(restored.size)} → ${restored.file}`,
+      );
+    } catch (error) {
+      fail(`${entry.id}: ${error.message}`);
+    }
+    break;
+  }
   case 'classify':
     await classifyIndustries();
     break;
