@@ -463,6 +463,11 @@ function filtersFor({
   };
 }
 
+/** Absolute path of the company book: GEV_BUSINESS_DB, else `.gev/business.sqlite`. */
+export function businessDbFile() {
+  return resolve(process.env.GEV_BUSINESS_DB || '.gev/business.sqlite');
+}
+
 /**
  * @param {{file?: string}} [options] `file` defaults to GEV_BUSINESS_DB, then
  *   `.gev/business.sqlite` under the working directory.

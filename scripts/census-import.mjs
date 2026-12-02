@@ -11,9 +11,9 @@
  * coverage says so; the output records that label.
  */
 
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+
+import { acquireWriteLock } from '../services/starnet/agents/writeLock.mjs';
 import {
   censusCorpsPath,
   censusCorpsStatus,
@@ -48,49 +48,22 @@ const limit = Math.max(0, Number(values.limit) || 0);
 /**
  * One writer per book. Two importers on the same SQLite file do not go faster:
  * one of them silently loses every row it cannot lock, which is how a full
- * SIRENE run lost 950 000 lines without a single error.
+ * SIRENE run lost 950 000 lines without a single error. The lock is shared with
+ * every other writer (`services/starnet/agents/writeLock.mjs`), so a directory
+ * import and a census import cannot overlap either.
  */
-const lockPath = process.env.GEV_CENSUS_LOCK || '.gev/census.lock';
-const pidAlive = (pid) => {
-  try {
-    process.kill(Number(pid), 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+let currentLock = null;
 function acquireLock(label) {
-  if (existsSync(lockPath)) {
-    let holder = {};
-    try {
-      holder = JSON.parse(readFileSync(lockPath, 'utf8'));
-    } catch {
-      holder = {};
-    }
-    const age = Date.now() - Number(holder.at || 0);
-    if (holder.pid && pidAlive(holder.pid) && age < 6 * 3600_000)
-      throw new Error(
-        `Un import tient déjà le verrou (pid ${holder.pid}, ${Math.round(age / 60000)} min, produit ${holder.product || '?'}).`,
-      );
-    unlinkSync(lockPath);
-  }
-  mkdirSync(dirname(lockPath), { recursive: true });
-  writeFileSync(
-    lockPath,
-    JSON.stringify(
-      { pid: process.pid, at: Date.now(), product: label, db: dbPath },
-      null,
-      2,
-    ),
-  );
+  currentLock = acquireWriteLock({
+    dbFile: dbPath,
+    ...(process.env.GEV_CENSUS_LOCK ? { path: process.env.GEV_CENSUS_LOCK } : {}),
+    label,
+  });
+  return currentLock;
 }
 function releaseLock() {
-  try {
-    const holder = JSON.parse(readFileSync(lockPath, 'utf8'));
-    if (Number(holder.pid) === process.pid) unlinkSync(lockPath);
-  } catch {
-    // No lock of ours: nothing to release.
-  }
+  currentLock?.release();
+  currentLock = null;
 }
 const maxBytes = Number(values.maxBytes) || undefined;
 const maxRecords = Number(values.maxRecords) || undefined;

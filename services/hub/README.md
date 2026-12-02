@@ -23,6 +23,16 @@ Aucun pays, aucun registre, aucun chiffre n'est écrit dans ce service. Ajouter
 un pays, une base ou une API se fait en éditant `connections.json`,
 `sources.json` ou `layers.json`. Le code ne change pas.
 
+## Lecture seule, un seul écrivain
+
+Le hub ouvre chaque base SQLite en lecture seule (`query_only = 1`) : il ne
+bloque jamais un import et ne peut pas le corrompre. Le fichier reste en mode
+WAL, donc les lectures continuent pendant une écriture. Les écritures (imports
+de registres, cycles census) passent par un verrou `<base>.import.lock` : un
+seul écrivain à la fois, un second import échoue avec un message qui nomme le
+détenteur. Détail et sortie vers PostgreSQL :
+[../docs/DB-MIGRATION.md](../docs/DB-MIGRATION.md).
+
 ## Surface
 
 | Route | Réponse |

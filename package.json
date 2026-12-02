@@ -48,6 +48,7 @@
     "hub:seed": "node scripts/hub-seed-catalog.mjs --write",
     "hub:places": "node scripts/hub-seed-places.mjs",
     "hub:seed-gazetteer": "node scripts/hub-seed-gazetteer.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
     "census:ckan": "node scripts/ckan-census.mjs",
     "census:ckan:status": "node scripts/ckan-census.mjs status",
     "dev": "vite",

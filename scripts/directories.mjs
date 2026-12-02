@@ -28,7 +28,11 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { openBusinessStore } from '../services/starnet/agents/store.js';
+import {
+  businessDbFile,
+  openBusinessStore,
+} from '../services/starnet/agents/store.js';
+import { withWriteLock } from '../services/starnet/agents/writeLock.mjs';
 import {
   isReusable,
   openDownloadStore,
@@ -518,14 +522,27 @@ async function importOne(store, data, id) {
   if (!record?.path)
     return { id, ok: false, reason: 'aucun fichier téléchargé' };
   const loadId = `file:${id}:import`;
-  const result = await importArchive({
-    file: record.path,
-    store,
-    loadId,
-    source: id,
-    country: record.country || null,
-    label: `${record.label || id} · import`,
-  });
+  // One writer per book: a census import or another directory import already
+  // running must fail here with a readable reason, not interleave its batches.
+  let result;
+  try {
+    result = await withWriteLock(
+      { dbFile: businessDbFile(), label: `import ${id}` },
+      () =>
+        importArchive({
+          file: record.path,
+          store,
+          loadId,
+          source: id,
+          country: record.country || null,
+          label: `${record.label || id} · import`,
+        }),
+    );
+  } catch (error) {
+    if (error?.name === 'ImportLockedError')
+      return { id, ok: false, reason: error.message };
+    throw error;
+  }
   if (!result.ok) {
     store.failLoad(loadId, result.reason);
     return { id, ok: false, reason: result.reason };

@@ -284,7 +284,8 @@ export function b2Env(env = process.env) {
   const bucket = r2Value(env, B2_FIELDS.bucket);
   const region = r2Value(env, B2_FIELDS.region);
   if (!accessKeyId || !secretAccessKey || !bucket || !region) return null;
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(bucket)) return null;
+  // B2 bucket names: 6–63 characters, lowercase letters, digits and hyphens.
+  if (!/^[a-z0-9][a-z0-9-]{4,61}[a-z0-9]$/.test(bucket)) return null;
   if (!/^[a-z]{2}-[a-z]+-\d{3}$/.test(region)) return null;
   const endpoint =
     r2Value(env, B2_FIELDS.endpoint) ||
@@ -326,8 +327,10 @@ export function r2Env(env = process.env) {
   // A Cloudflare account id is a 32-character hex token; anything else would
   // build a hostname that cannot belong to the tenant.
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(account)) return null;
+  // R2 keeps its own endpoint: a generic `S3_ENDPOINT` belongs to another
+  // provider, and pairing it with these keys would upload to the wrong host.
   const endpoint =
-    String(env.R2_ENDPOINT || env.S3_ENDPOINT || '').trim() ||
+    String(env.R2_ENDPOINT || '').trim() ||
     `https://${account}.r2.cloudflarestorage.com`;
   return {
     AWS_ACCESS_KEY_ID: accessKeyId,
