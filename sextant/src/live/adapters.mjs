@@ -714,9 +714,126 @@ export async function collectGroupSnapshot(entry, options = {}) {
 }
 
 /** Collect one snapshot for an entry, whatever its protocol. */
+/* ------------------------------------------------------- SMHI observations */
+
+/**
+ * SMHI publishes one JSON document per parameter, not one row per station.
+ * Cloud cover, precipitation and temperature therefore arrive as three
+ * separate station sets that must be joined on the station key: reading the
+ * catalogue URL alone (the previous configuration) produced zero features.
+ */
+export const SMHI_PARAMETERS = Object.freeze({
+  temperature: 1,
+  precipitation: 7,
+  cloud: 31,
+});
+
+function smhiLatest(station) {
+  const values = Array.isArray(station?.value) ? station.value : [];
+  let best = null;
+  for (const reading of values) {
+    const date = Number(reading?.date);
+    const value = Number(reading?.value);
+    if (!Number.isFinite(date) || !Number.isFinite(value)) continue;
+    if (!best || date > best.date) best = { date, value };
+  }
+  if (!best) return null;
+  // 9 is SMHI's "sky not observable" code, not nine octas.
+  if (best.value === 9) return null;
+  return best;
+}
+
+/** Join SMHI's per-parameter station sets into one feature per station. */
+export function normalizeSmhiStations({
+  temperature,
+  precipitation,
+  cloud,
+} = {}) {
+  const stations = new Map();
+  const collect = (payload, key, convert) => {
+    for (const station of Array.isArray(payload?.station)
+      ? payload.station
+      : []) {
+      const id = String(station?.key ?? '');
+      if (!id) continue;
+      const latest = smhiLatest(station);
+      if (!latest) continue;
+      const entry = stations.get(id) || {
+        id,
+        name: station.name || `SMHI ${id}`,
+        lat: numeric(station.latitude),
+        lon: numeric(station.longitude),
+        at: null,
+        props: {},
+      };
+      if (!Number.isFinite(entry.lat) || !Number.isFinite(entry.lon)) continue;
+      entry.props[key] = convert ? convert(latest.value) : latest.value;
+      const at = new Date(latest.date).toISOString();
+      if (!entry.at || at > entry.at) entry.at = at;
+      stations.set(id, entry);
+    }
+  };
+  collect(temperature, 'temperature');
+  collect(precipitation, 'precipitation');
+  // Octas (0–8) become a percentage so the field and its legend read like
+  // every other measure.
+  collect(cloud, 'cloud_cover', (octas) => Math.round((octas / 8) * 1000) / 10);
+  const features = [];
+  for (const station of stations.values()) {
+    if (!Object.keys(station.props).length) continue;
+    features.push({
+      id: `smhi-${station.id}`,
+      lat: station.lat,
+      lon: station.lon,
+      at: station.at,
+      props: { station: station.name, ...station.props },
+    });
+  }
+  return { features, meta: { protocol: 'http-json', count: features.length } };
+}
+
+async function fetchSmhiStations(baseUrl, options = {}) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const guard = deadline(options.timeoutMs ?? 25_000, options.signal);
+  try {
+    const read = async (parameter) => {
+      const response = await fetchImpl(
+        `${baseUrl}/parameter/${parameter}/station-set/all/period/latest-hour/data.json`,
+        { signal: guard.signal },
+      );
+      if (!response.ok)
+        throw new Error(`HTTP ${response.status} SMHI parameter ${parameter}`);
+      return response.json();
+    };
+    const [temperature, precipitation, cloud] = await Promise.all([
+      read(SMHI_PARAMETERS.temperature),
+      read(SMHI_PARAMETERS.precipitation),
+      read(SMHI_PARAMETERS.cloud),
+    ]);
+    const snapshot = normalizeSmhiStations({
+      temperature,
+      precipitation,
+      cloud,
+    });
+    return {
+      ...snapshot,
+      meta: {
+        ...snapshot.meta,
+        at: new Date().toISOString(),
+        parameters: SMHI_PARAMETERS,
+      },
+    };
+  } finally {
+    guard.done();
+  }
+}
+
 export async function collectSnapshot(entry, options = {}) {
   if (Array.isArray(entry.urls) && entry.urls.length) {
     return collectGroupSnapshot(entry, options);
+  }
+  if (entry.adapter === 'smhi-stations') {
+    return fetchSmhiStations(entry.url, options);
   }
   switch (entry.protocol) {
     case 'geojson':

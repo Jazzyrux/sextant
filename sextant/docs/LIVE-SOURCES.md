@@ -112,6 +112,16 @@ boîte openSenseMap, actions « Voir sur le globe » et activer la couche). Les
 compteurs du haut suivent le registre et le globe en direct : sources,
 couches, couches actives et points tracés.
 
+Les mesures météo viennent de stations réelles : SMHI publie un document par
+paramètre (température, précipitations horaires, couverture nuageuse en octas),
+que l'adaptateur `smhi-stations` joint sur la clé de station. Les octas sont
+convertis en pourcentage et exposés avec leur unité, comme les autres champs,
+sans quoi la couche ne dessinait aucun point (l'ancienne URL pointait le
+document de version, sans station). La couverture nuageuse suédoise sert de
+terrain d'essai : le sélecteur propose 183 températures, 136 précipitations et
+94 couvertures nuageuses, et choisir l'une d'elles remplace la densité par ce
+champ.
+
 La vue chaleur ne se limite pas à la densité : le sélecteur « Mesure de la
 chaleur » propose chaque champ numérique publié par les couches tracées
 (capacité et vélos disponibles d'un système de vélos, niveau d'eau d'une

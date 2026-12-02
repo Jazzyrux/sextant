@@ -8,6 +8,7 @@ import {
   gtfsRtFeatures,
   normalizeGeoJson,
   normalizeJmaQuakes,
+  normalizeSmhiStations,
   normalizeRecords,
   normalizeStationReadings,
   normalizeStationSeries,
@@ -379,4 +380,70 @@ test('a grouped layer polls only its sampled window, not every member', async ()
   assert.equal(snapshot.meta.members, 3);
   assert.equal(snapshot.meta.available, 10);
   assert.equal(snapshot.meta.sampled, true);
+});
+
+test('SMHI station sets join into one weather reading per station', () => {
+  const temperature = {
+    station: [
+      {
+        key: '188790',
+        name: 'Abisko Aut',
+        latitude: 68.3538,
+        longitude: 18.8164,
+        value: [
+          { date: 1796212800000, value: '-2.4' },
+          { date: 1796216400000, value: '-1.7' },
+        ],
+      },
+      {
+        key: '999999',
+        name: 'No coordinates',
+        latitude: null,
+        longitude: null,
+        value: [{ date: 1796216400000, value: '3' }],
+      },
+    ],
+  };
+  const precipitation = {
+    station: [
+      {
+        key: '188790',
+        name: 'Abisko Aut',
+        latitude: 68.3538,
+        longitude: 18.8164,
+        value: [{ date: 1796216400000, value: '1.6' }],
+      },
+    ],
+  };
+  const cloud = {
+    station: [
+      {
+        key: '188790',
+        name: 'Abisko Aut',
+        latitude: 68.3538,
+        longitude: 18.8164,
+        // One station reporting octas 6 (75 %) and one "not observable" 9.
+        value: [{ date: 1796216400000, value: '6' }],
+      },
+      {
+        key: '188790',
+        name: 'Abisko Aut',
+        latitude: 68.3538,
+        longitude: 18.8164,
+        value: [{ date: 1796216500000, value: '9' }],
+      },
+    ],
+  };
+  const snapshot = normalizeSmhiStations({ temperature, precipitation, cloud });
+  assert.equal(snapshot.features.length, 1);
+  const feature = snapshot.features[0];
+  assert.equal(feature.id, 'smhi-188790');
+  assert.equal(feature.lat, 68.3538);
+  assert.deepEqual(feature.props, {
+    station: 'Abisko Aut',
+    temperature: -1.7,
+    precipitation: 1.6,
+    cloud_cover: 75,
+  });
+  assert.equal(snapshot.meta.count, 1);
 });

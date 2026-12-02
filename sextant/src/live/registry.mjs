@@ -140,9 +140,26 @@ export function searchCitizenSensors(query, { limit = 500 } = {}) {
   return found;
 }
 
+/**
+ * Hand-fixed collectors. SMHI's catalogue row points at the version document,
+ * which carries no station: the observations live in one document per
+ * parameter, so the entry names the joining collector instead.
+ */
+const SOURCE_OVERRIDES = Object.freeze({
+  'smhi-obs': {
+    adapter: 'smhi-stations',
+    url: 'https://opendata-download-metobs.smhi.se/api/version/1.0',
+  },
+});
+
 export const LIVE_SOURCES = Object.freeze(
   [...(sourceRows.sources || []), ...CITIZEN_SENSOR_ROWS]
     .map(project)
+    .map((entry) =>
+      SOURCE_OVERRIDES[entry.id]
+        ? Object.freeze({ ...entry, ...SOURCE_OVERRIDES[entry.id] })
+        : entry,
+    )
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
 

@@ -8,7 +8,7 @@
  * (exact points or a density field), two filters compose with the text search,
  * and every action is a click away from the data it acts on.
  */
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import * as Cesium from 'cesium';
 import RailPanel from '../../rail/RailPanel.vue';
 import {
@@ -383,6 +383,18 @@ function setEveryMode(mode) {
   }
   tick.value += 1;
 }
+
+/**
+ * A measure only exists while a drawn heat layer publishes it. When that layer
+ * is switched off, the control must fall back to the density instead of
+ * keeping a value no option offers.
+ */
+watch(heatMeasures, (list) => {
+  if (!heatMeasure.value) return;
+  if (list.some((entry) => entry.key === heatMeasure.value)) return;
+  heatMeasure.value = '';
+  applyHeatMeasure();
+});
 
 /** Paint every layer with the chosen numeric field ('' keeps the density). */
 function applyHeatMeasure() {
@@ -1651,6 +1663,19 @@ const layerOf = (entry) => entry.group || entry.id;
   justify-content: space-between;
   font-size: 0.56rem;
   color: rgba(255, 255, 255, 0.55);
+}
+.ls-heat-caption {
+  margin: 0.18rem 0 0;
+  font-size: 0.55rem;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* A phone sheet covers the bottom two thirds of the globe: the key moves under
+   the title bar instead of sitting on the panel controls it describes. */
+body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
+  top: 74px;
+  bottom: auto;
 }
 .ls-heat-families {
   display: flex;

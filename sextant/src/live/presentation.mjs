@@ -11,6 +11,7 @@ import {
   featureDetails,
   featureTitle,
   liveLayerColor,
+  measureLabel,
 } from './render.mjs';
 
 /** One glyph per family, shared by layer rows and source cards. */
@@ -384,7 +385,7 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
     } else {
       measure = {
         key: measureKey,
-        label: measureKey,
+        label: measureLabel(measureKey),
         unit: '',
         count: 0,
         min: null,

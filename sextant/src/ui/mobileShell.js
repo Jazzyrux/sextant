@@ -29,7 +29,7 @@ export const MOBILE_SHEET_ATTR = 'data-mobile-sheet';
 export const MOBILE_SHEET_PANELS = Object.freeze({
   // The 24/7 agents panel lives in the same rail as the data layers: on a
   // phone it belongs to the Layers sheet, or the panel is unreachable.
-  layers: Object.freeze(['data-panel', 'agent-ops-panel']),
+  layers: Object.freeze(['data-panel', 'live-sources-panel', 'agent-ops-panel']),
   cameras: Object.freeze(['cctv-panel', 'street-level-panel']),
   context: Object.freeze(['global-context-panel']),
   search: Object.freeze(['location-bar']),

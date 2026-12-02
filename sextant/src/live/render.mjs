@@ -203,6 +203,7 @@ const MEASURE_LABELS = Object.freeze({
   precipitation_rate: 'Intensité des précipitations',
   cloudcover: 'Couverture nuageuse',
   cloud_cover: 'Couverture nuageuse',
+  cloud_cover: 'Couverture nuageuse',
   clouds: 'Couverture nuageuse',
   humidity: 'Humidité',
   pressure: 'Pression',
