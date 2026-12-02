@@ -5,6 +5,15 @@ remplacent pas les providers historiques : ils vivent dans `src/live/`, sont
 enregistrés dans `LAYER_STATE_REGISTRY` et construits par
 `src/layers/liveSources/`.
 
+Chaque couche est paramétrable seule : sa ligne porte un bouton de
+représentation et, en chaleur, le sélecteur de la mesure qu'elle publie
+(« Couverture nuageuse » pour SMHI, « Niveau d'eau » pour IMGW). Le sélecteur
+global reste une action de masse. Deux couches peuvent donc peindre deux champs
+différents en même temps : la légende s'intitule alors « Chaleur par mesure » et
+donne une ligne par famille et par mesure, avec son effectif, plutôt qu'un
+en-tête qui ne décrirait que la moitié du champ ; une phrase précise combien de
+points sont en chaleur sur combien sont dessinés.
+
 ## Ce qui est branché
 
 | Élément | Fichier |

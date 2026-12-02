@@ -374,6 +374,13 @@ function toggleLayerMode(row) {
   tick.value += 1;
 }
 
+function setLayerMeasure(row, key) {
+  const module = manager()?.layers?.get?.(row.id)?.module;
+  if (typeof module?.setHeatMeasure !== 'function') return;
+  module.setHeatMeasure(typeof key === 'string' ? key : '');
+  tick.value += 1;
+}
+
 function setEveryMode(mode) {
   const dataManager = manager();
   for (const id of LIVE_LAYER_IDS) {
@@ -786,6 +793,22 @@ const layerOf = (entry) => entry.group || entry.id;
               </span>
             </div>
             <div class="ls-layer-controls">
+              <select
+                v-if="row.mode === 'heat' && row.measures.length"
+                class="ls-layer-measure"
+                :value="row.measure"
+                :aria-label="`${row.name} : mesure de la chaleur`"
+                @change="setLayerMeasure(row, $event.target.value)"
+              >
+                <option value="">Densité</option>
+                <option
+                  v-for="measure in row.measures"
+                  :key="measure.key"
+                  :value="measure.key"
+                >
+                  {{ measure.label }}
+                </option>
+              </select>
               <button
                 type="button"
                 class="ls-mode-chip"
@@ -827,7 +850,11 @@ const layerOf = (entry) => entry.group || entry.id;
       >
         <header>
           <span>{{
-            heatLegend.measure ? heatLegend.measure.label : 'Densité de points'
+            heatLegend.measure
+              ? heatLegend.measure.label
+              : heatLegend.mixed
+                ? 'Chaleur par mesure'
+                : 'Densité de points'
           }}</span>
           <strong>{{
             formatLiveCount(
@@ -847,11 +874,16 @@ const layerOf = (entry) => entry.group || entry.id;
         <p v-if="heatLegend.measure" class="ls-heat-caption">
           {{ heatLegend.measure.caption }}
         </p>
+        <p v-else-if="heatLegend.mixed" class="ls-heat-caption">
+          {{ formatLiveCount(heatLegend.points) }} points en chaleur sur
+          {{ formatLiveCount(counters.points) }} dessinés ·
+          {{ heatLegend.measures.length }} mesures
+        </p>
         <ul v-if="heatLegend.families.length" class="ls-heat-families">
           <li
-            v-for="family in heatLegend.families.slice(0, 3)"
-            :key="family.family"
-            :title="`${family.family} · ${formatLiveCount(family.points)} points`"
+            v-for="family in heatLegend.families.slice(0, 4)"
+            :key="`${family.family}-${family.measureKey || 'x'}`"
+            :title="`${family.family}${family.measureLabel ? ` · ${family.measureLabel}` : ''} · ${formatLiveCount(family.points)} points`"
           >
             <span
               class="ls-heat-dot"
@@ -861,7 +893,11 @@ const layerOf = (entry) => entry.group || entry.id;
             <span class="ls-heat-glyph" aria-hidden="true">{{
               family.glyph
             }}</span>
-            <span class="ls-heat-name">{{ family.family }}</span>
+            <span class="ls-heat-name">{{
+              heatLegend.mixed && family.measureLabel
+                ? family.measureLabel
+                : family.family
+            }}</span>
             <span class="ls-heat-count">{{ formatLiveCount(family.points) }}</span>
           </li>
           <li
@@ -1447,6 +1483,19 @@ const layerOf = (entry) => entry.group || entry.id;
   flex: 0 0 auto;
   align-items: center;
   gap: 0.25rem;
+}
+.ls-layer-measure {
+  flex: 0 1 96px;
+  min-width: 0;
+  max-width: 96px;
+  padding: 0.1rem 0.22rem;
+  border: 1px solid var(--ls-line, rgba(255, 255, 255, 0.18));
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
 }
 .ls-mode-chip {
   padding: 0.2rem 0.34rem;

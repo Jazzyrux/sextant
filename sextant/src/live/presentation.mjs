@@ -334,10 +334,30 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
   );
   const families = [];
   const byFamily = new Map();
+  // Each layer keeps its own numeric field; the key names the measure of every
+  // family, so a mixed field stays readable instead of pretending one measure
+  // describes every halo on screen.
+  const measureKeys = new Set();
+  const labelOf = (row) => {
+    const key = row?.heatRange?.key;
+    if (!key) return null;
+    measureKeys.add(key);
+    return {
+      key,
+      label:
+        (Array.isArray(row.measures)
+          ? row.measures.find((entry) => entry.key === key)?.label
+          : '') || measureLabel(key),
+    };
+  };
   for (const row of drawn) {
     const family = row.family || '';
     if (!family) continue;
-    const existing = byFamily.get(family);
+    const measure = labelOf(row);
+    // A family painting two fields is two rows: one line claiming a single
+    // measure for 94 cloudy and 894 river points would be false for one of them.
+    const slot = `${family}\u0000${measure?.key || ''}`;
+    const existing = byFamily.get(slot);
     if (existing) {
       existing.points += Number(row.count) || 0;
       continue;
@@ -348,8 +368,10 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
       label: shortFamilyLabel(family),
       accent: row.accent || liveLayerColor({ family }),
       points: Number(row.count) || 0,
+      measureKey: measure?.key || '',
+      measureLabel: measure?.label || '',
     };
-    byFamily.set(family, entry);
+    byFamily.set(slot, entry);
     families.push(entry);
   }
   // The measure is aggregated over the layers that actually painted it: the
@@ -402,6 +424,10 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
     points,
     families,
     measure,
+    // More than one numeric field painted at once: the key names each family's
+    // measure rather than one header that would be false for half the field.
+    mixed: measureKeys.size > 1,
+    measures: [...measureKeys],
     accent: families.length === 1 ? families[0].accent : '#ffb46b',
   };
 }

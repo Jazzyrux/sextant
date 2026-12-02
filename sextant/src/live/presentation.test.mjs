@@ -310,3 +310,82 @@ test('a chosen measure drives the heat key, not the point count', () => {
   assert.equal(formatMeasureValue(0.4, 'mm'), '0.4 mm');
   assert.equal(formatMeasureValue(35, '%'), '35%');
 });
+
+test('two pure layers keep their own measure in a mixed heat key', () => {
+  const rows = [
+    {
+      ...liveLayerRow(
+        { id: 'smhi-obs', name: 'SMHI', family: 'Météo et aléas' },
+        {
+          rendered: 94,
+          displayMode: 'heat',
+          measure: 'cloud_cover',
+          measures: [
+            {
+              key: 'cloud_cover',
+              label: 'Couverture nuageuse',
+              unit: '%',
+              count: 94,
+              min: 0,
+              max: 100,
+            },
+          ],
+          heatRange: {
+            key: 'cloud_cover',
+            min: 0,
+            max: 100,
+            count: 94,
+            unit: '%',
+          },
+        },
+      ),
+      family: 'Météo et aléas',
+    },
+    {
+      ...liveLayerRow(
+        { id: 'imgw-hydro', name: 'IMGW', family: 'Météo et aléas' },
+        {
+          rendered: 890,
+          displayMode: 'heat',
+          measure: 'stan_wody',
+          measures: [
+            {
+              key: 'stan_wody',
+              label: "Niveau d'eau",
+              unit: 'cm',
+              count: 890,
+              min: 4,
+              max: 905,
+            },
+          ],
+          heatRange: {
+            key: 'stan_wody',
+            min: 4,
+            max: 905,
+            count: 890,
+            unit: 'cm',
+          },
+        },
+      ),
+      family: 'Météo et aléas',
+    },
+  ];
+  const legend = liveHeatLegend(rows);
+  assert.equal(legend.mixed, true);
+  assert.deepEqual(legend.measures.sort(), ['cloud_cover', 'stan_wody']);
+  assert.equal(legend.families.length, 2);
+  assert.deepEqual(
+    legend.families.map((family) => [family.measureLabel, family.points]),
+    [
+      ['Couverture nuageuse', 94],
+      ["Niveau d'eau", 890],
+    ],
+  );
+  assert.equal(legend.measure, null);
+
+  const single = liveHeatLegend(rows, { measure: 'stan_wody' });
+  assert.equal(single.measure.label, "Niveau d'eau");
+  assert.equal(single.measure.count, 890);
+  assert.equal(single.measure.minText, '4 cm');
+  assert.equal(single.measure.maxText, '905 cm');
+});
