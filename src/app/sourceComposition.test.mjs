@@ -37,7 +37,9 @@ test('every acquisition source can be omitted without losing catalog membership'
 
 test('all acquisition sources may be absent, and enable fails before initializing or fetching', async (t) => {
   const actual = catalog({}, t);
-  assert.equal(actual.layers.length, 51);
+  // The catalog grew to 101 layers; with every source absent it still declares
+  // them all, unavailable, so the count is the catalog's own membership.
+  assert.equal(actual.layers.length, 101);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

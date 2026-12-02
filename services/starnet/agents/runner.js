@@ -218,12 +218,16 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
     return exploreCodes;
   }
 
-  store.seedTasks(buildHarvestTasks());
-  store.log(
-    'seed',
-    'info',
-    `File de collecte initialisée (${buildHarvestTasks().length} tâches).`,
-  );
+  // The PostgreSQL store is asynchronous: seeding runs once, and every entry
+  // point (a cycle, the status panel) awaits it before touching the queue.
+  const ready = (async () => {
+    await store.seedTasks(buildHarvestTasks());
+    await store.log(
+      'seed',
+      'info',
+      `File de collecte initialisée (${buildHarvestTasks().length} tâches).`,
+    );
+  })();
 
   /**
    * One harvest cycle tries a few due tasks in turn. A registry that is down
@@ -233,6 +237,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
    * moves on instead of retrying it every cycle.
    */
   async function runHarvestCycle({ limit = 4, country = null } = {}) {
+    await ready;
     if (busyHarvest) return { skipped: true };
     busyHarvest = true;
     state.harvest.busy = true;
@@ -241,7 +246,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
     let writtenTotal = 0;
     let foundTotal = 0;
     try {
-      const candidates = store.dueTasks(limit, country);
+      const candidates = await store.dueTasks(limit, country);
       if (!candidates.length) {
         // Every pending task is deferred (a weekly re-read, a source backoff):
         // record the tick so "dernier passage" is honest instead of looking
@@ -254,7 +259,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       for (const task of candidates) {
         const registry = REGISTRIES.find((entry) => entry.id === task.source);
         if (registry && !registry.available()) {
-          store.finishTask(task.id, {
+          await store.finishTask(task.id, {
             status: 'disabled',
             error: `${registry.keyEnv} absent`,
             nextRunAt: Date.now() + 7 * 86_400_000,
@@ -267,7 +272,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
         const loadId = `${task.source}:${scope}`;
         try {
           // The loader view reads this row while the page is being read.
-          store.startLoad({
+          await store.startLoad({
             id: loadId,
             source: task.source,
             label: task.label,
@@ -298,14 +303,14 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
             // at the country's capital.
             companies.push(await locateCompany(merged));
           }
-          const written = store.upsertMany(companies);
+          const written = await store.upsertMany(companies);
           const bulk = Boolean(task.params?.bulk);
           // A full page means there is a next one: schedule it so the register
           // is read in depth, not sampled once.
           if (result.nextPage && task.params?.bulk) {
             if (page < maxPages) {
               const pageScope = task.params.country || 'all';
-              store.seedTasks([
+              await store.seedTasks([
                 {
                   id: `${task.source}:bulk:${pageScope}:p${result.nextPage.page}`,
                   source: task.source,
@@ -317,14 +322,14 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
               ]);
             }
           }
-          store.finishTask(task.id, {
+          await store.finishTask(task.id, {
             // A bulk page is consumed once: the next page is its own task, so
             // the chain advances instead of sleeping for a week.
             status: bulk ? 'disabled' : 'pending',
             found: companies.length,
             nextRunAt: bulk ? 0 : Date.now() + 7 * 86_400_000,
           });
-          store.addLoad(loadId, {
+          await store.addLoad(loadId, {
             extracted: companies.length,
             written,
             page,
@@ -343,7 +348,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
           state.harvest.found += written;
           state.harvest.lastError = result.note || null;
           failures.delete(task.source);
-          store.log(
+          await store.log(
             'harvest',
             'info',
             `${task.label}: ${companies.length} entreprises lues, ${written} enregistrées.`,
@@ -354,7 +359,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
           writtenTotal += written;
           foundTotal += companies.length;
         } catch (error) {
-          store.settleLoad(
+          await store.settleLoad(
             loadId,
             'blocked',
             String(error.message).slice(0, 200),
@@ -373,23 +378,23 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
             sourceWide && count >= BREAKER_AFTER
               ? BREAKER_BACKOFF_MS
               : 3_600_000;
-          store.finishTask(task.id, {
+          await store.finishTask(task.id, {
             status: 'pending',
             error: String(error.message).slice(0, 300),
             nextRunAt: Date.now() + backoff,
           });
           if (sourceWide && count === BREAKER_AFTER) {
-            const deferred = store.deferSource(
+            const deferred = await store.deferSource(
               task.source,
               Date.now() + BREAKER_BACKOFF_MS,
             );
-            store.log(
+            await store.log(
               'harvest',
               'error',
               `${task.source} ne répond pas depuis ${count} tentatives : ${deferred} tâche(s) reportée(s) de 6 h.`,
             );
           }
-          store.log('harvest', 'error', `${task.label}: ${error.message}`);
+          await store.log('harvest', 'error', `${task.label}: ${error.message}`);
         }
       }
       state.harvest.cycles++;
@@ -412,6 +417,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
    * and polite by construction.
    */
   async function runExploreCycle({ limit = EXPLORE_LIMIT } = {}) {
+    await ready;
     if (busyExplore) return { skipped: true };
     busyExplore = true;
     state.explore.busy = true;
@@ -458,7 +464,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
           .map((row) => `${row.id}: ${row.reason}`)
           .join(' · ')
           .slice(0, 300) || null;
-      store.log(
+      await store.log(
         'explore',
         'info',
         `${country}: ${dossier.lastVisited || 0} juridiction(s) lue(s), ` +
@@ -473,7 +479,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       const message = String(error?.message || error).slice(0, 300);
       state.explore.lastRunAt = Date.now();
       state.explore.lastError = message;
-      store.log('explore', 'error', `Exploration pays: ${message}`);
+      await store.log('explore', 'error', `Exploration pays: ${message}`);
       return { error: message };
     } finally {
       busyExplore = false;
@@ -482,16 +488,17 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
   }
 
   async function runEnrichCycle({ limit = 2, country = null } = {}) {
+    await ready;
     if (busyEnrich) return { skipped: true };
     if (enrichPaused) return { skipped: true, reason: 'swarm-running' };
     busyEnrich = true;
     state.enrich.busy = true;
     const results = [];
     try {
-      const batch = store.pending(limit, country);
+      const batch = await store.pending(limit, country);
       for (const company of batch) {
         if (company.enrichAttempts >= 3) {
-          store.update(company.id, {
+          await store.update(company.id, {
             enrichState: 'blocked',
             enrichError:
               company.enrichError || 'Sources publiques insuffisantes',
@@ -500,7 +507,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
         }
         try {
           const { patch, notes } = await enrichCompany(company);
-          store.update(company.id, {
+          await store.update(company.id, {
             ...patch,
             enrichAttempts: company.enrichAttempts + 1,
             enrichError: notes.length ? notes.join(' · ').slice(0, 600) : null,
@@ -512,13 +519,13 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
             completeness: patch.completeness,
           });
         } catch (error) {
-          store.update(company.id, {
+          await store.update(company.id, {
             enrichAttempts: company.enrichAttempts + 1,
             enrichError: error.message.slice(0, 600),
             enrichState:
               company.enrichAttempts + 1 >= 3 ? 'blocked' : 'pending',
           });
-          store.log('enrich', 'error', `${company.name}: ${error.message}`);
+          await store.log('enrich', 'error', `${company.name}: ${error.message}`);
         }
         // Politeness: one company every few seconds, never a burst.
         await sleep(1200);
@@ -527,11 +534,11 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       state.enrich.lastRunAt = Date.now();
       state.enrich.lastError = null;
       if (batch.length)
-        store.log('enrich', 'info', `${batch.length} fiche(s) complétée(s).`);
+        await store.log('enrich', 'info', `${batch.length} fiche(s) complétée(s).`);
       return { processed: batch.length, results };
     } catch (error) {
       state.enrich.lastError = error.message;
-      store.log('enrich', 'error', `Cycle d’enrichissement: ${error.message}`);
+      await store.log('enrich', 'error', `Cycle d’enrichissement: ${error.message}`);
       return { error: error.message };
     } finally {
       busyEnrich = false;
@@ -549,7 +556,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       try {
         await run();
       } catch (error) {
-        store.log(
+        await store.log(
           name,
           'error',
           `${name}: ${String(error?.message || error).slice(0, 300)}`,
@@ -581,7 +588,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       return status();
     }
     running = true;
-    store.log('runner', 'info', 'Agents démarrés.');
+    void ready.then(() => store.log('runner', 'info', 'Agents démarrés.')).catch(() => {});
     schedule('harvest', runHarvestCycle, 20_000);
     schedule('enrich', () => runEnrichCycle(), 8000);
     schedule('explore', () => runExploreCycle(), EXPLORE_INTERVAL_MS);
@@ -591,13 +598,17 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
   /** Stand the sequential enricher down while the swarm works the same queue. */
   function pauseEnrichment(paused = true) {
     enrichPaused = Boolean(paused);
-    store.log(
-      'runner',
-      'info',
-      paused
-        ? 'Enrichissement séquentiel en pause (meute active).'
-        : 'Enrichissement séquentiel repris.',
-    );
+    void ready
+      .then(() =>
+        store.log(
+          'runner',
+          'info',
+          paused
+            ? 'Enrichissement séquentiel en pause (meute active).'
+            : 'Enrichissement séquentiel repris.',
+        ),
+      )
+      .catch(() => {});
     return status();
   }
 
@@ -605,17 +616,18 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
     running = false;
     for (const timer of timers) clearTimeout(timer);
     timers = [];
-    store.log('runner', 'info', 'Agents arrêtés.');
+    void ready.then(() => store.log('runner', 'info', 'Agents arrêtés.')).catch(() => {});
     return status();
   }
 
   /** Queue one targeted harvest, used by the chat's "je cherche…" answers. */
-  function queue({
+  async function queue({
     sector = 'other',
     city = null,
     source = 'osm',
     at = null,
   } = {}) {
+    await ready;
     const params = at
       ? {
           lat: at.lat,
@@ -650,25 +662,74 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       priority: 20,
       nextRunAt: 0,
     };
-    return store.seedTasks([task]) > 0 ? task : null;
+    return await store.seedTasks([task]) > 0 ? task : null;
   }
 
+  let lastStatus = null;
+  let statusAt = 0;
+
+  /**
+   * The panel reads the status synchronously (its handlers are plain functions),
+   * so it gets the last measured snapshot and a background refresh. Nothing is
+   * invented: the snapshot is the same measure, one refresh cycle old at most.
+   */
   function status() {
-    const tasks = store.taskStats();
+    if (Date.now() - statusAt > 1500) {
+      statusAt = Date.now();
+      void ready
+        .then(readStatus)
+        .then((value) => {
+          lastStatus = value;
+        })
+        .catch(() => {});
+    }
+    return (
+      lastStatus || {
+        running,
+        startedAt,
+        store: store.path,
+        agents: {
+          harvest: { ...state.harvest, intervalMs: 20_000 },
+          enrich: { ...state.enrich, intervalMs: 8000, paused: enrichPaused },
+          explore: {
+            ...state.explore,
+            intervalMs: EXPLORE_INTERVAL_MS,
+            revisitMs: EXPLORE_REVISIT_MS,
+            limit: EXPLORE_LIMIT,
+            countries: exploredCountryCodes().length,
+          },
+        },
+        queue: [],
+        queueDue: 0,
+        nextTaskAt: null,
+        book: { total: 0, pending: 0, enriched: 0, blocked: 0, located: 0 },
+        loads: [],
+        bulkSources: listBulkSources(),
+        registries: registryAvailability(),
+        searchProvider: null,
+        demo: 0,
+        logs: [],
+      }
+    );
+  }
+
+  async function readStatus() {
+    await ready;
+    const tasks = await store.taskStats();
     // What the queue will hand the next cycle, and when: a panel that only
     // shows "0 cycles" hides a queue that is simply sleeping.
-    const due = store.query(
+    const due = await store.query(
       "SELECT COUNT(*) AS n FROM harvest_tasks WHERE status = 'pending' AND next_run_at <= ?",
       [Date.now()],
     );
-    const next = store.query(
+    const next = await store.query(
       "SELECT MIN(next_run_at) AS at FROM harvest_tasks WHERE status = 'pending' AND next_run_at > 0",
     );
-    const total = store.count();
-    const pending = store.count("WHERE enrich_state = 'pending'");
-    const enriched = store.count("WHERE enrich_state = 'enriched'");
-    const blocked = store.count("WHERE enrich_state = 'blocked'");
-    const located = store.count('WHERE lat IS NOT NULL AND lon IS NOT NULL');
+    const total = await store.count();
+    const pending = await store.count("WHERE enrich_state = 'pending'");
+    const enriched = await store.count("WHERE enrich_state = 'enriched'");
+    const blocked = await store.count("WHERE enrich_state = 'blocked'");
+    const located = await store.count('WHERE lat IS NOT NULL AND lon IS NOT NULL');
     return {
       running,
       startedAt,
@@ -690,7 +751,7 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
       book: { total, pending, enriched, blocked, located },
       // Loading progress per sample: rows read against the total the source
       // announces, page reached, state — read straight from the local database.
-      loads: store.loads(200),
+      loads: await store.loads(200),
       // The archives on disk that no agent has imported yet: the panel lists
       // them and can import them without the terminal.
       bulkSources: listBulkSources(),
@@ -702,8 +763,8 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
           : process.env.SEARXNG_URL
             ? 'searxng'
             : null,
-      demo: store.count('WHERE demo = 1'),
-      logs: store.logs(30),
+      demo: await store.count('WHERE demo = 1'),
+      logs: await store.logs(30),
     };
   }
 
@@ -717,12 +778,18 @@ export function createBusinessAgents({ store: injectedStore, autoStart } = {}) {
     runEnrichCycle,
     runExploreCycle,
     pauseEnrichment,
-    seedDemo() {
-      return store.upsertMany(seedDemoCompanies());
+    async seedDemo() {
+      return await store.upsertMany(seedDemoCompanies());
     },
-    close() {
+    /** Seed the demo rows only when the book is genuinely empty. */
+    async maybeSeedDemo() {
+      await ready;
+      if ((await store.count()) > 0) return 0;
+      return await store.upsertMany(seedDemoCompanies());
+    },
+    async close() {
       stop();
-      store.close();
+      await store.close();
     },
   };
 }

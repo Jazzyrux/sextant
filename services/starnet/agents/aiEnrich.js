@@ -71,7 +71,7 @@ export async function classifyIndustriesWithAi({
 } = {}) {
   if (!store?.query || !source)
     return { ok: false, updated: 0, industries: 0, model: null, reason: 'source absente' };
-  const rows = store.query(
+  const rows = await store.query(
     `SELECT industry, COUNT(*) AS count FROM companies
      WHERE source = ? AND industry IS NOT NULL AND (sector = 'other' OR sector IS NULL)
      GROUP BY industry ORDER BY count DESC LIMIT ?`,
@@ -81,7 +81,7 @@ export async function classifyIndustriesWithAi({
     return { ok: true, updated: 0, industries: 0, model: null, reason: null };
 
   const loadId = `ai:industries:${source}`;
-  store.startLoad({
+  await store.startLoad({
     id: loadId,
     source: 'ai',
     label: `IA · secteurs de ${source}`,
@@ -94,7 +94,7 @@ export async function classifyIndustriesWithAi({
   // anything on the operator's machine.
   if (!config.configured) {
     const reason = missingKeyReason(config);
-    store.failLoad(loadId, reason);
+    await       await store.failLoad(loadId, reason);
     return {
       ok: false,
       updated: 0,
@@ -106,7 +106,7 @@ export async function classifyIndustriesWithAi({
   const probe = await probeModelServer(config, { fetchImpl, timeoutMs: 1500 });
   if (!probe.reachable) {
     const reason = probeReason(probe, config);
-    store.failLoad(loadId, reason);
+    await       await store.failLoad(loadId, reason);
     return {
       ok: false,
       updated: 0,
@@ -119,7 +119,7 @@ export async function classifyIndustriesWithAi({
   // installed would hide a missing download and report another model's work.
   if (probe.models.length && !probe.models.includes(config.model)) {
     const reason = `modèle ${config.model} absent de ce fournisseur (annoncés : ${probe.models.slice(0, 8).join(', ')}) — vérifie GET /v1/models`;
-    store.failLoad(loadId, reason);
+    await       await store.failLoad(loadId, reason);
     return {
       ok: false,
       updated: 0,
@@ -164,12 +164,12 @@ export async function classifyIndustriesWithAi({
       });
     } catch (error) {
       const reason = `appel impossible : ${String(error?.message || error).slice(0, 120)}`;
-      store.failLoad(loadId, reason);
+      await       await store.failLoad(loadId, reason);
       return { ok: updated > 0, updated, industries: classified, model, reason };
     }
     if (!response.ok) {
       const reason = httpReason(response.status);
-      store.failLoad(loadId, reason);
+      await       await store.failLoad(loadId, reason);
       return { ok: updated > 0, updated, industries: classified, model, reason };
     }
     const body = await response.json().catch(() => ({}));
@@ -178,14 +178,14 @@ export async function classifyIndustriesWithAi({
         let landed = 0;
     for (const row of results) {
       if (!sectors.has(row?.sector) || typeof row.industry !== 'string') continue;
-      const changes = store.classifyIndustry(source, row.industry, row.sector);
+      const changes = await store.classifyIndustry(source, row.industry, row.sector);
       if (changes > 0) {
         classified += 1;
         updated += changes;
         landed += 1;
       }
     }
-    store.addLoad(loadId, {
+    await store.addLoad(loadId, {
       extracted: landed,
       total: rows.length,
       unit: 'industries',
@@ -193,9 +193,9 @@ export async function classifyIndustriesWithAi({
     });
   }
   if (updated > 0) {
-    store.addLoad(loadId, { total: rows.length, unit: 'industries', status: 'done' });
+    await store.addLoad(loadId, { total: rows.length, unit: 'industries', status: 'done' });
   } else {
-    store.failLoad(loadId, 'aucune activité classée');
+    await store.failLoad(loadId, 'aucune activité classée');
   }
   return {
     ok: updated > 0,
@@ -317,14 +317,14 @@ export async function enrichCompaniesWithAi({
   const results = parseResults(body?.choices?.[0]?.message?.content);
   let enriched = 0;
   for (const row of results) {
-    if (!row?.id || typeof store.get !== 'function' || !store.get(row.id))
+    if (!row?.id || typeof store.get !== 'function' || !await store.get(row.id))
       continue;
     const patch = {};
     if (SECTOR_IDS.includes(row.sector)) patch.sector = row.sector;
     const description = String(row.description || '').trim();
     if (description) patch.description = description.slice(0, 400);
     if (!Object.keys(patch).length) continue;
-    store.update(row.id, patch);
+    await store.update(row.id, patch);
     enriched += 1;
   }
   return {

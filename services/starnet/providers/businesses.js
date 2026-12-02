@@ -228,11 +228,9 @@ let censusAgent = null;
 export function businessAgents() {
   if (!singleton) {
     singleton = createBusinessAgents();
-    if (
-      process.env.GEV_BUSINESS_DEMO !== '0' &&
-      singleton.status().book.total === 0
-    )
-      singleton.seedDemo();
+    // PostgreSQL writes are asynchronous: the demo seed checks the book's real
+    // count in the background instead of blocking the factory.
+    if (process.env.GEV_BUSINESS_DEMO !== '0') void singleton.maybeSeedDemo().catch(() => {});
     if (process.env.GEV_BUSINESS_AGENTS !== '0') {
       singleton.start();
       startSourceWatch();
@@ -2951,14 +2949,14 @@ export function businessesProxy({ agents = businessAgents } = {}) {
                 });
               }
               case 'seed':
-                agent.seedDemo();
+                await agent.seedDemo();
                 break;
               case 'queue': {
                 const point = parsePoint(body.at);
                 const city =
                   body.city ||
                   (point ? cityNear(point.lat, point.lon, 80)?.name : null);
-                const task = agent.queue({
+                const task = await agent.queue({
                   sector: SECTOR_IDS.includes(body.sector)
                     ? body.sector
                     : 'other',
