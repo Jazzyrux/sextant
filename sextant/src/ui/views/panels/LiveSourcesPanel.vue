@@ -200,6 +200,35 @@ const infoCards = computed(() => {
     .map((row) => ({ ...liveLayerCard(row), hidden: hidden.has(row.id) }));
 });
 
+// One focused/hovered histogram bar at a time, read back in the card's own
+// scale line: the bar exposes the exact bin edges and count it was drawn from.
+const binFocus = ref(null);
+
+function binLabel(bin) {
+  return `${bin.fromText} → ${bin.toText} : ${bin.count} valeurs`;
+}
+
+function setBinFocus(id, index) {
+  binFocus.value = { id, index };
+}
+
+function clearBinFocus(id, index) {
+  const focused = binFocus.value;
+  if (focused && focused.id === id && focused.index === index)
+    binFocus.value = null;
+}
+
+function isActiveBin(card, index) {
+  const focused = binFocus.value;
+  return Boolean(focused && focused.id === card.id && focused.index === index);
+}
+
+function activeBin(card) {
+  const focused = binFocus.value;
+  if (!focused || focused.id !== card.id) return null;
+  return card.histogram?.bins?.[focused.index] || null;
+}
+
 const heatMeasureCount = computed(() => heatLegend.value.measures.length);
 
 /**
@@ -1013,20 +1042,34 @@ const layerOf = (entry) => entry.group || entry.id;
               data-testid="live-layer-histogram"
               :aria-label="`Distribution de ${card.measureLabel} : ${card.histogram.countText} valeurs de ${card.histogram.minText} à ${card.histogram.maxText}`"
             >
-              <div class="ls-hist-bars" aria-hidden="true">
+              <div class="ls-hist-bars">
                 <span
                   v-for="(bin, index) in card.histogram.bins"
                   :key="index"
                   class="ls-hist-bar"
-                  :class="{ empty: !bin.count }"
+                  :class="{ empty: !bin.count, active: isActiveBin(card, index) }"
+                  tabindex="0"
+                  role="img"
+                  :aria-label="binLabel(bin)"
+                  :title="binLabel(bin)"
                   :style="{ height: `${bin.height}%` }"
-                  :title="`${bin.fromText} – ${bin.toText} · ${bin.count}`"
+                  @mouseenter="setBinFocus(card.id, index)"
+                  @mouseleave="clearBinFocus(card.id, index)"
+                  @focus="setBinFocus(card.id, index)"
+                  @blur="clearBinFocus(card.id, index)"
                 ></span>
               </div>
-              <div class="ls-hist-scale">
-                <span>{{ card.histogram.minText }}</span>
-                <span>{{ card.histogram.countText }} valeurs</span>
-                <span>{{ card.histogram.maxText }}</span>
+              <div class="ls-hist-scale" data-testid="live-histogram-readout">
+                <template v-if="activeBin(card)">
+                  <span>{{ activeBin(card).fromText }} → {{ activeBin(card).toText }}</span>
+                  <span>{{ activeBin(card).count }} valeurs</span>
+                  <span>{{ activeBin(card).share }} %</span>
+                </template>
+                <template v-else>
+                  <span>{{ card.histogram.minText }}</span>
+                  <span>{{ card.histogram.countText }} valeurs</span>
+                  <span>{{ card.histogram.maxText }}</span>
+                </template>
               </div>
             </div>
           </article>
@@ -2045,6 +2088,18 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-hist-bar.empty {
   background: rgba(255, 255, 255, 0.1);
+}
+.ls-hist-bar.active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ls-accent) 60%, white),
+    color-mix(in srgb, var(--ls-accent) 90%, transparent)
+  );
+}
+.ls-hist-bar:focus-visible {
+  outline: 2px solid #e9eef6;
+  outline-offset: 1px;
+  border-radius: 4px;
 }
 .ls-hist-scale {
   display: flex;

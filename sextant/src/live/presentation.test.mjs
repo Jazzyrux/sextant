@@ -654,6 +654,15 @@ test('a card turns the heat range into the same distribution the key publishes',
     card.range.count,
   );
   assert.equal(card.histogram.bins[1].fromText, '25%');
+  assert.equal(card.histogram.bins[0].fromText, card.range.minText);
+  assert.equal(card.histogram.bins.at(-1).toText, card.range.maxText);
+  for (let index = 1; index < card.histogram.bins.length; index += 1) {
+    // Each bar exposes the exact interval it counted: no gap, no overlap.
+    assert.equal(
+      card.histogram.bins[index].from,
+      card.histogram.bins[index - 1].to,
+    );
+  }
 
   // No measured heat key (points mode or density) means no distribution.
   assert.equal(liveLayerCard(mixedFieldRows()[2]).histogram, null);
