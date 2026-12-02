@@ -1,0 +1,224 @@
+/**
+ * One presentation contract for every live layer and every live source.
+ *
+ * The catalogue publishes stand-alone feeds, grouped world layers and 13 847
+ * per-source rows; the panel, the counters and the cards must describe all of
+ * them the same way. These helpers are pure, so the uniform vocabulary (glyph,
+ * accent, count, freshness, filter) is testable without a viewer or a DOM.
+ */
+import { LIVE_FAMILY_COLORS, liveLayerColor } from './render.mjs';
+
+/** One glyph per family, shared by layer rows and source cards. */
+export const LIVE_FAMILY_GLYPHS = Object.freeze({
+  'Géographie de référence': '🗺️',
+  'Bâtiments et parcelles': '🏢',
+  'Entreprises et établissements': '🏭',
+  'Capacités et disponibilités': '🔌',
+  'Mobilité terrestre': '🚆',
+  'Maritime et ports': '⚓',
+  'Aviation et logistique': '✈️',
+  'Météo et aléas': '🌩️',
+  'Observation terrestre': '🛰️',
+  'Énergie et réseaux': '⚡',
+  'Immobilier et projets': '🏗️',
+  'Emploi et compétences': '👷',
+  'Commerce et production': '📦',
+  'Économie et échanges': '💱',
+  'Événements et contraintes': '🚨',
+  'Missions et résultats': '🎯',
+});
+
+const FALLBACK_GLYPH = '📡';
+
+/** The glyph a family (or an unknown family) presents with. */
+export function liveGlyph(family) {
+  return LIVE_FAMILY_GLYPHS[family] || FALLBACK_GLYPH;
+}
+
+/** How a live layer draws: exact points, or a soft density field. */
+export const LIVE_DISPLAY_MODES = Object.freeze(['points', 'heat']);
+
+export function normalizeLiveDisplayMode(mode) {
+  return LIVE_DISPLAY_MODES.includes(mode) ? mode : 'points';
+}
+
+export function liveDisplayModeLabel(mode) {
+  return normalizeLiveDisplayMode(mode) === 'heat' ? 'Chaleur' : 'Points';
+}
+
+/** Grouped digits with a narrow no-break space, stable under node --test. */
+export function formatLiveCount(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return '0';
+  return Math.round(number)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+}
+
+const PROTOCOL_LABELS = Object.freeze({
+  'http-json': 'HTTP JSON',
+  'http-csv': 'HTTP CSV',
+  'http-xml': 'HTTP XML',
+  'http-xlsx': 'HTTP XLSX',
+  'http-geojson': 'GeoJSON',
+  'http-gtfs': 'GTFS',
+  'gtfs-rt': 'GTFS-RT',
+  gbfs: 'GBFS',
+  osem: 'openSenseMap',
+  kiwise: 'KiWIS',
+  mqtt: 'MQTT',
+  websocket: 'WebSocket',
+  wms: 'WMS',
+  wmts: 'WMTS',
+});
+
+export function liveProtocolLabel(protocol) {
+  return PROTOCOL_LABELS[protocol] || String(protocol || 'inconnu');
+}
+
+/** A source's uniform card: header, facts and the identity of its layer. */
+export function liveSourceCard(entry) {
+  const layerId = entry?.group || entry?.id || '';
+  return {
+    id: String(entry?.id || ''),
+    title: String(entry?.name || entry?.id || ''),
+    subtitle: [entry?.family, liveProtocolLabel(entry?.protocol)]
+      .filter(Boolean)
+      .join(' · '),
+    glyph: liveGlyph(entry?.family),
+    accent: liveLayerColor(entry),
+    layerId,
+    facts: [
+      { label: 'Couche', value: layerId || '—' },
+      { label: 'Famille', value: entry?.family || '—' },
+      { label: 'Région', value: entry?.region || 'Monde' },
+      { label: 'Cadence', value: entry?.cadence || 'inconnue' },
+    ],
+  };
+}
+
+/**
+ * One row per live layer, in the same shape for all 42 of them:
+ * accent, glyph, count, cadence and drawing mode.
+ */
+export function liveLayerRow(entry, stats = {}) {
+  const count = Number(stats.rendered ?? stats.count ?? 0) || 0;
+  const features = Number(stats.features ?? count) || 0;
+  return {
+    id: String(entry?.id || ''),
+    name: String(entry?.name || entry?.id || ''),
+    family: entry?.family || '',
+    glyph: liveGlyph(entry?.family),
+    accent: liveLayerColor(entry),
+    count,
+    countText: formatLiveCount(count),
+    detail:
+      features > count
+        ? `${formatLiveCount(features)} collectés · ${formatLiveCount(count)} tracés`
+        : `${formatLiveCount(count)} tracés`,
+    cadence: entry?.cadence || '',
+    mode: normalizeLiveDisplayMode(stats.displayMode),
+    truncated: stats.truncated === true,
+    error: stats.lastError ? String(stats.lastError) : '',
+  };
+}
+
+/** Counter strip shared by the panel header. */
+export function summarizeLiveLayers(rows = [], { sources = 0 } = {}) {
+  let active = 0;
+  let points = 0;
+  const families = new Set();
+  for (const row of rows) {
+    if (!row) continue;
+    if (row.enabled) active += 1;
+    points += Number(row.count) || 0;
+    if (row.family) families.add(row.family);
+  }
+  return {
+    sources,
+    layers: rows.length,
+    active,
+    points,
+    families: families.size,
+  };
+}
+
+const FOLD = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * Filter the registry without leaving the loaded list: family, protocol and
+ * "only feeds that put points on the globe" compose with the text search.
+ */
+export function filterLiveSources(
+  entries,
+  {
+    family = '',
+    protocol = '',
+    drawingOnly = false,
+    drawnLayers = new Set(),
+  } = {},
+) {
+  const list = Array.isArray(entries) ? entries : [];
+  if (!family && !protocol && !drawingOnly) return list;
+  const wantedFamily = FOLD(family);
+  return list.filter((entry) => {
+    if (wantedFamily && !FOLD(entry.family).includes(wantedFamily)) return false;
+    if (protocol && entry.protocol !== protocol) return false;
+    if (drawingOnly) {
+      const layerId = entry.group || entry.id;
+      if (!drawnLayers.has(layerId)) return false;
+    }
+    return true;
+  });
+}
+
+/** Families present in the registry with their source counts, for a picker. */
+export function liveFamilyCounts(entries = []) {
+  const counts = new Map();
+  for (const entry of entries) {
+    const family = entry?.family || '';
+    if (!family) continue;
+    counts.set(family, (counts.get(family) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([family, count]) => ({
+      family,
+      count,
+      glyph: liveGlyph(family),
+      accent: LIVE_FAMILY_COLORS[family] || '',
+    }))
+    .sort((left, right) => right.count - left.count);
+}
+
+/** Protocols present in the registry, commonest first. */
+export function liveProtocolCounts(entries = []) {
+  const counts = new Map();
+  for (const entry of entries) {
+    const protocol = entry?.protocol || '';
+    if (!protocol) continue;
+    counts.set(protocol, (counts.get(protocol) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([protocol, count]) => ({
+      protocol,
+      count,
+      label: liveProtocolLabel(protocol),
+    }))
+    .sort((left, right) => right.count - left.count);
+}
+
+/** "il y a 12 s" for a snapshot timestamp, uniform across every layer. */
+export function liveAgeText(timestamp, nowMs = Date.now()) {
+  const at = Number(timestamp);
+  if (!Number.isFinite(at) || at <= 0) return 'jamais';
+  const seconds = Math.max(0, Math.floor((nowMs - at) / 1000));
+  if (seconds < 5) return "à l'instant";
+  if (seconds < 60) return `il y a ${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `il y a ${minutes} min`;
+  return `il y a ${Math.floor(minutes / 60)} h`;
+}

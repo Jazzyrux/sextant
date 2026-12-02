@@ -104,6 +104,23 @@ est borné à 4 000 points par couche (`LIVE_RENDER_LIMIT`) ; au-delà, `truncat
 le signale et `count` reste le nombre de points réellement tracés, `features` le
 total collecté.
 
+Chaque couche se présente de la même façon : un glyphe et une couleur par
+famille, un compteur de points tracés, une cadence et un interrupteur dans
+l'onglet « Couches » du panneau, et une carte identique pour une source
+sélectionnée (identité, famille, protocole, région, cadence, mesures d'une
+boîte openSenseMap, actions « Voir sur le globe » et activer la couche). Les
+compteurs du haut suivent le registre et le globe en direct : sources,
+couches, couches actives et points tracés.
+
+Deux représentations sont disponibles pour toutes les couches : les points
+exacts, ou un champ de densité (« Chaleur ») qui dessine des halos additifs à
+la place des disques — même jeu de données, même budget de points, aucune
+géométrie ancrée au sol à reconstruire. Le bouton global bascule les 42
+couches, et chaque ligne de l'onglet « Couches » garde son propre choix.
+
+Trois filtres se composent avec la recherche : famille, protocole et
+« Dessinées » (seules les sources dont la couche pose des points sur le globe).
+
 Le panneau `SOURCES LIVE` liste l'intégralité du registre — 13 847 sources,
 capteurs citoyens compris — avec une recherche sur le nom, l'identifiant, la
 famille, la couche ou l'URL. Le bouton « Tout afficher sur le globe » active

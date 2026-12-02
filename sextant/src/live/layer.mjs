@@ -22,25 +22,7 @@ import {
   noteLiveLayerActive,
   plottableFeatures,
 } from './render.mjs';
-
-const ICONS = Object.freeze({
-  'Géographie de référence': '🗺️',
-  'Bâtiments et parcelles': '🏢',
-  'Entreprises et établissements': '🏭',
-  'Capacités et disponibilités': '🔌',
-  'Mobilité terrestre': '🚆',
-  'Maritime et ports': '⚓',
-  'Aviation et logistique': '✈️',
-  'Météo et aléas': '🌩️',
-  'Observation terrestre': '🛰️',
-  'Énergie et réseaux': '⚡',
-  'Immobilier et projets': '🏗️',
-  'Emploi et compétences': '👷',
-  'Commerce et production': '📦',
-  'Économie et échanges': '💱',
-  'Événements et contraintes': '🚨',
-  'Missions et résultats': '🎯',
-});
+import { liveGlyph, normalizeLiveDisplayMode } from './presentation.mjs';
 
 /**
  * Panel order per family: the layer panel groups rows under the family heading
@@ -62,6 +44,41 @@ const FAMILY_PANEL_ORDER = Object.freeze({
 /** Points are small discs so a dense layer stays readable at world zoom. */
 const POINT_PIXELS = 7;
 
+/**
+ * Heat mode paints soft radial glows instead of discs. The texture is built
+ * once per page and shared by every layer, so switching representations costs
+ * no per-point image.
+ */
+let heatImage = null;
+
+function heatImageDataUrl() {
+  if (heatImage !== null) return heatImage || null;
+  const document = globalThis.document;
+  if (typeof document?.createElement !== 'function') {
+    heatImage = '';
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    heatImage = '';
+    return null;
+  }
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gradient.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  heatImage = canvas.toDataURL('image/png');
+  return heatImage;
+}
+
+/** The glow size a heat point paints with, in CSS pixels. */
+const HEAT_PIXELS = 52;
+
 export function createLiveLayer(
   entry,
   { fetchImpl, onSnapshot, onError, now = () => Date.now() } = {},
@@ -77,11 +94,15 @@ export function createLiveLayer(
   let truncated = false;
   let inFlight = null;
   let counted = false;
+  let displayMode = 'points';
   // Entity identity across polls: an unchanged point keeps its entity, so a
   // refresh updates positions instead of rebuilding ground-clamped geometry.
   const painted = new Map();
 
   const accent = liveLayerColor(entry);
+  // A mode change swaps the primitive of every point: entities are rebuilt
+  // once, then refreshed in place like any other poll.
+  let paintedMode = displayMode;
 
   function clearEntities() {
     if (dataSource) {
@@ -106,6 +127,18 @@ export function createLiveLayer(
       clearEntities();
       return;
     }
+    if (paintedMode !== displayMode) {
+      clearEntities();
+      paintedMode = displayMode;
+    }
+    const heat = displayMode === 'heat' ? heatImageDataUrl() : null;
+    if (displayMode === 'heat' && !heat) {
+      // No canvas (headless tests): the glow cannot be built, so the layer
+      // keeps drawing its points rather than showing nothing.
+      paintedMode = 'points';
+    }
+    const effectiveMode = displayMode === 'heat' && heat ? 'heat' : 'points';
+    const color = Cesium.Color.fromCssColorString(accent);
     dataSource.entities.suspendEvents();
     try {
       const seen = new Set();
@@ -121,19 +154,33 @@ export function createLiveLayer(
           existing.gevLabelModel = { title, details, accent };
           continue;
         }
-        const entity = dataSource.entities.add({
-          id,
-          position,
-          point: {
-            pixelSize: POINT_PIXELS,
-            color: Cesium.Color.fromCssColorString(accent),
-            outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
-            outlineWidth: 1,
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          },
-          gevLabelModel: { title, details, accent },
-        });
+        const entity =
+          effectiveMode === 'heat'
+            ? dataSource.entities.add({
+                id,
+                position,
+                billboard: {
+                  image: heat,
+                  color: color.withAlpha(0.28),
+                  width: HEAT_PIXELS,
+                  height: HEAT_PIXELS,
+                  disableDepthTestDistance: Number.POSITIVE_INFINITY,
+                },
+                gevLabelModel: { title, details, accent },
+              })
+            : dataSource.entities.add({
+                id,
+                position,
+                point: {
+                  pixelSize: POINT_PIXELS,
+                  color,
+                  outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
+                  outlineWidth: 1,
+                  heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                  disableDepthTestDistance: Number.POSITIVE_INFINITY,
+                },
+                gevLabelModel: { title, details, accent },
+              });
         painted.set(id, entity);
       }
       for (const [id, entity] of painted) {
@@ -180,7 +227,7 @@ export function createLiveLayer(
   return {
     id: entry.id,
     name: entry.name,
-    icon: ICONS[entry.family] || '🛰️',
+    icon: liveGlyph(entry.family),
     source: entry.name,
     family: entry.family,
     // The panel renders one heading per family; the manager copies both fields
@@ -200,6 +247,26 @@ export function createLiveLayer(
 
     get viewer() {
       return viewer;
+    },
+
+    get displayMode() {
+      return displayMode;
+    },
+
+    /**
+     * Draw this layer as exact points or as a density field. Every live layer
+     * exposes the same two representations, so the panel can switch all of
+     * them through one control.
+     * @param {'points'|'heat'} mode
+     * @returns {'points'|'heat'}
+     */
+    setDisplayMode(mode) {
+      const next = normalizeLiveDisplayMode(mode);
+      if (next !== displayMode) {
+        displayMode = next;
+        if (enabled) paint();
+      }
+      return displayMode;
     },
 
     init(target) {
@@ -265,6 +332,8 @@ export function createLiveLayer(
         features: snapshot?.features?.length ?? 0,
         rendered,
         truncated,
+        displayMode,
+        unit: 'points',
         lastUpdate,
         lastError,
         source: entry.id,

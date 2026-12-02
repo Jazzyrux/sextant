@@ -1,34 +1,114 @@
 <script setup>
 /**
- * Catalogue browser for every live source.
+ * Front end for every live source and every live layer.
  *
- * The list is windowed: only the rows in view exist in the DOM, so opening the
- * panel at thirteen thousand entries stays instant. Search runs over the whole
- * registry in memory (not over the rendered slice), the detail card shows the
- * live measurements of an openSenseMap box and the catalogue metadata of every
- * other feed, and one action turns every live layer on (or off) at once.
+ * One panel presents the whole live catalogue with a single vocabulary: the
+ * same counters, the same glyph and accent per family, the same card for a
+ * source, and the same row for a layer. Two representations share the globe
+ * (exact points or a density field), two filters compose with the text search,
+ * and every action is a click away from the data it acts on.
  */
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import RailPanel from '../../rail/RailPanel.vue';
 import {
   LIVE_LAYER_COUNT,
   LIVE_SOURCE_COUNT,
+  LIVE_SOURCES,
   searchLiveSources,
 } from '../../../live/registry.mjs';
-import { LIVE_LAYER_IDS } from '../../../layers/liveSources/index.js';
+import {
+  LIVE_LAYER_ENTRIES,
+  LIVE_LAYER_IDS,
+} from '../../../layers/liveSources/index.js';
 import { fetchOsem } from '../../../live/adapters.mjs';
+import {
+  filterLiveSources,
+  formatLiveCount,
+  liveAgeText,
+  liveDisplayModeLabel,
+  liveFamilyCounts,
+  liveLayerRow,
+  liveProtocolCounts,
+  liveSourceCard,
+  summarizeLiveLayers,
+} from '../../../live/presentation.mjs';
 
-// The explorer must count every generated sensor, not a round cap.
 const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
-const VISIBLE_ROWS = 24;
+const VISIBLE_ROWS = 20;
 const OVERSCAN = 6;
 
+const tab = ref('sources');
 const query = ref('');
+const familyFilter = ref('');
+const protocolFilter = ref('');
+const drawingOnly = ref(false);
 const scrollTop = ref(0);
-const results = computed(() =>
-  searchLiveSources(query.value, { limit: QUERY_LIMIT }),
+
+const manager = () => globalThis.window?.__godsEyeView?.dataManager ?? null;
+const viewer = () => globalThis.window?.__godsEyeView?.viewer ?? null;
+
+/* ------------------------------------------------------------- counters */
+
+const tick = ref(0);
+let ticker = null;
+
+onMounted(() => {
+  ticker = setInterval(() => {
+    tick.value += 1;
+  }, 1500);
+});
+
+onUnmounted(() => {
+  if (ticker) clearInterval(ticker);
+  ticker = null;
+});
+
+const layerRows = computed(() => {
+  // Re-read the manager on every tick: counts, ages and modes are the same
+  // shape for all 42 layers, whether a layer is a stand-alone feed or a world
+  // group polling hundreds of members.
+  tick.value;
+  const dataManager = manager();
+  return LIVE_LAYER_ENTRIES.map((entry) => {
+    const live = dataManager?.layers?.get?.(entry.id);
+    const stats = live?.stats || live?.module?.getStats?.() || {};
+    return {
+      ...liveLayerRow(entry, stats),
+      family: entry.family,
+      enabled: live?.enabled === true,
+      age: liveAgeText(stats.lastUpdate),
+    };
+  });
+});
+
+const counters = computed(() =>
+  summarizeLiveLayers(layerRows.value, { sources: LIVE_SOURCE_COUNT }),
 );
+
+const drawnLayers = computed(
+  () => new Set(layerRows.value.filter((row) => row.count > 0).map((row) => row.id)),
+);
+
+const heatActive = computed(() =>
+  layerRows.value.some((row) => row.mode === 'heat'),
+);
+
+/* --------------------------------------------------------------- filters */
+
+const familyOptions = computed(() => liveFamilyCounts(LIVE_SOURCES));
+const protocolOptions = computed(() => liveProtocolCounts(LIVE_SOURCES));
+
+const results = computed(() => {
+  const searched = searchLiveSources(query.value, { limit: QUERY_LIMIT });
+  return filterLiveSources(searched, {
+    family: familyFilter.value,
+    protocol: protocolFilter.value,
+    drawingOnly: drawingOnly.value,
+    drawnLayers: drawnLayers.value,
+  });
+});
+
 const start = computed(() =>
   Math.max(0, Math.floor(scrollTop.value / ROW_HEIGHT) - OVERSCAN),
 );
@@ -41,14 +121,26 @@ const rows = computed(() => {
   }));
 });
 
+function onScroll(event) {
+  scrollTop.value = event.currentTarget.scrollTop;
+}
+
+/* ----------------------------------------------------------- source card */
+
 const selected = ref(null);
 const state = ref('idle');
 const preview = ref(null);
 const failure = ref('');
 
-function onScroll(event) {
-  scrollTop.value = event.currentTarget.scrollTop;
-}
+const card = computed(() =>
+  selected.value ? liveSourceCard(selected.value) : null,
+);
+
+const selectedLayer = computed(() => {
+  const id = card.value?.layerId;
+  if (!id) return null;
+  return layerRows.value.find((row) => row.id === id) || null;
+});
 
 async function select(entry) {
   selected.value = entry;
@@ -72,24 +164,82 @@ async function select(entry) {
   }
 }
 
+async function enableLayer(id) {
+  const dataManager = manager();
+  const live = dataManager?.layers?.get?.(id);
+  if (!live || live.enabled) return;
+  try {
+    await dataManager.setEnabled(id, true, { origin: 'user' });
+  } catch {
+    // An unreachable feed stays off; the row reports its own error.
+  }
+}
+
+async function flyToSelected() {
+  const id = card.value?.layerId;
+  if (!id) return;
+  await enableLayer(id);
+  const active = viewer();
+  const dataSource = active?.dataSources?.getByName?.(id)?.[0];
+  if (dataSource) active.flyTo(dataSource, { duration: 1.4 });
+  tick.value += 1;
+}
+
+async function toggleSelectedLayer() {
+  const id = card.value?.layerId;
+  const live = manager()?.layers?.get?.(id);
+  if (!id || !live) return;
+  try {
+    await manager().setEnabled(id, !live.enabled, { origin: 'user' });
+  } catch {
+    // Same contract as the row switch: the manager reports failures.
+  }
+  tick.value += 1;
+}
+
+/* --------------------------------------------------------------- layers */
+
+async function toggleLayer(row) {
+  const dataManager = manager();
+  if (!dataManager) return;
+  try {
+    await dataManager.setEnabled(row.id, !row.enabled, { origin: 'user' });
+  } catch {
+    // The row keeps its previous state when the transition fails.
+  }
+  tick.value += 1;
+}
+
+function toggleLayerMode(row) {
+  const module = manager()?.layers?.get?.(row.id)?.module;
+  if (typeof module?.setDisplayMode !== 'function') return;
+  module.setDisplayMode(row.mode === 'heat' ? 'points' : 'heat');
+  tick.value += 1;
+}
+
+function setEveryMode(mode) {
+  const dataManager = manager();
+  for (const id of LIVE_LAYER_IDS) {
+    const module = dataManager?.layers?.get?.(id)?.module;
+    module?.setDisplayMode?.(mode);
+  }
+  tick.value += 1;
+}
+
 /* ------------------------------------------------------- all live layers */
 
 const showAll = ref(false);
 const activeLayers = ref(0);
 const pending = ref(0);
 // An overview with every live layer on polls 42 feeds at once. The first load
-// still fills every layer, but the periodic refresh is slowed while the view is
-// on; hiding restores each layer's catalogue cadence before the next enable.
+// still fills every layer, but the periodic refresh is slowed while the view
+// is on; hiding restores each layer's catalogue cadence before the next enable.
 const OVERVIEW_REFRESH_MS = 300_000;
 const savedCadence = new Map();
-
-const manager = () => globalThis.window?.__godsEyeView?.dataManager ?? null;
 
 function liveLayerIds() {
   const dataManager = manager();
   if (!dataManager?.layers) return [];
-  // Stand-alone live ids are not prefixed (`pegelonline`, `tfl-road`), so the
-  // catalogue's own list is the only complete answer.
   return LIVE_LAYER_IDS.filter((id) => dataManager.layers.has(id));
 }
 
@@ -100,14 +250,6 @@ function countActive() {
     .length;
 }
 
-/**
- * Turn every live layer on (or off) in one action.
- *
- * The world groups poll hundreds of members, so the click never waits for one
- * slow layer: a small pool walks the catalogue, the counter follows what has
- * settled, and a second click supersedes the pending transitions (the manager
- * already serializes an absolute request per layer).
- */
 function toggleAll() {
   const dataManager = manager();
   if (!dataManager) return;
@@ -117,7 +259,7 @@ function toggleAll() {
   pending.value = ids.length;
   activeLayers.value = countActive();
   let cursor = 0;
-  const tick = setInterval(() => {
+  const hand = setInterval(() => {
     activeLayers.value = countActive();
   }, 600);
   const worker = async () => {
@@ -143,9 +285,10 @@ function toggleAll() {
     }
   };
   Promise.all(Array.from({ length: 4 }, worker)).finally(() => {
-    clearInterval(tick);
+    clearInterval(hand);
     pending.value = 0;
     activeLayers.value = countActive();
+    tick.value += 1;
   });
 }
 
@@ -163,116 +306,474 @@ const layerOf = (entry) => entry.group || entry.id;
     scroll
   >
     <div class="live-sources">
-      <label class="live-sources-search">
-        <input
-          v-model="query"
-          type="search"
-          placeholder="Nom, identifiant, famille ou URL…"
-          aria-label="Rechercher une source live"
-          data-testid="live-sources-search"
-        />
-      </label>
-      <p class="live-sources-count" data-testid="live-sources-count">
-        {{ results.length }} / {{ LIVE_SOURCE_COUNT }}
-      </p>
-      <button
-        type="button"
-        class="live-sources-all"
-        data-testid="live-sources-show-all"
-        @click="toggleAll"
-      >
-        {{
-          showAll ? 'Tout masquer sur le globe' : 'Tout afficher sur le globe'
-        }}
-        <span v-if="activeLayers">{{ activeLayers }} actives</span>
-        <span v-if="pending">{{ pending }} en attente</span>
-      </button>
-      <div
-        class="live-sources-window"
-        data-testid="live-sources-list"
-        @scroll="onScroll"
-      >
-        <div
-          class="live-sources-space"
-          :style="{ height: `${results.length * ROW_HEIGHT}px` }"
-        >
-          <button
-            v-for="row in rows"
-            :key="row.entry.id"
-            type="button"
-            class="live-sources-row"
-            :class="{ selected: selected?.id === row.entry.id }"
-            :style="{ top: `${row.top}px` }"
-            :data-source-id="row.entry.id"
-            @click="select(row.entry)"
-          >
-            <span class="live-sources-name">{{ row.entry.name }}</span>
-            <span class="live-sources-id">{{ row.entry.id }}</span>
-          </button>
+      <div class="ls-counters" data-testid="live-sources-counters">
+        <div class="ls-counter">
+          <span>Sources</span>
+          <strong>{{ formatLiveCount(counters.sources) }}</strong>
+        </div>
+        <div class="ls-counter">
+          <span>Couches</span>
+          <strong>{{ formatLiveCount(counters.layers) }}</strong>
+        </div>
+        <div class="ls-counter" :class="{ live: counters.active > 0 }">
+          <span>Actives</span>
+          <strong>{{ formatLiveCount(counters.active) }}</strong>
+        </div>
+        <div class="ls-counter" :class="{ live: counters.points > 0 }">
+          <span>Points</span>
+          <strong>{{ formatLiveCount(counters.points) }}</strong>
         </div>
       </div>
-      <div
-        v-if="selected"
-        class="live-sources-preview"
-        data-testid="live-sources-preview"
-      >
-        <strong>{{ selected.name }}</strong>
-        <p>
-          {{ layerOf(selected) }} · {{ familyOf(selected) }} ·
-          {{ selected.protocol }}
+
+      <div class="ls-actions">
+        <button
+          type="button"
+          class="ls-all"
+          data-testid="live-sources-show-all"
+          @click="toggleAll"
+        >
+          {{
+            showAll ? 'Tout masquer sur le globe' : 'Tout afficher sur le globe'
+          }}
+          <span v-if="activeLayers">{{ activeLayers }} actives</span>
+          <span v-if="pending">{{ pending }} en attente</span>
+        </button>
+        <button
+          type="button"
+          class="ls-mode"
+          :class="{ on: heatActive }"
+          data-testid="live-sources-heat"
+          :aria-pressed="String(heatActive)"
+          @click="setEveryMode(heatActive ? 'points' : 'heat')"
+        >
+          {{ heatActive ? 'Chaleur' : 'Points' }}
+        </button>
+      </div>
+
+      <div class="ls-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="String(tab === 'sources')"
+          :class="{ on: tab === 'sources' }"
+          data-testid="live-sources-tab-sources"
+          @click="tab = 'sources'"
+        >
+          Sources
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="String(tab === 'layers')"
+          :class="{ on: tab === 'layers' }"
+          data-testid="live-sources-tab-layers"
+          @click="tab = 'layers'"
+        >
+          Couches
+          <span class="ls-tab-badge">{{ LIVE_LAYER_COUNT }}</span>
+        </button>
+      </div>
+
+      <template v-if="tab === 'sources'">
+        <label class="live-sources-search">
+          <input
+            v-model="query"
+            type="search"
+            placeholder="Nom, identifiant, famille ou URL…"
+            aria-label="Rechercher une source live"
+            data-testid="live-sources-search"
+          />
+        </label>
+
+        <div class="ls-filters">
+          <select v-model="familyFilter" aria-label="Filtrer par famille">
+            <option value="">Toutes les familles</option>
+            <option
+              v-for="family in familyOptions"
+              :key="family.family"
+              :value="family.family"
+            >
+              {{ family.family }} ({{ family.count }})
+            </option>
+          </select>
+          <select v-model="protocolFilter" aria-label="Filtrer par protocole">
+            <option value="">Tous les protocoles</option>
+            <option
+              v-for="protocol in protocolOptions"
+              :key="protocol.protocol"
+              :value="protocol.protocol"
+            >
+              {{ protocol.label }} ({{ protocol.count }})
+            </option>
+          </select>
+          <button
+            type="button"
+            class="ls-chip"
+            :class="{ on: drawingOnly }"
+            :aria-pressed="String(drawingOnly)"
+            data-testid="live-sources-drawing-filter"
+            @click="drawingOnly = !drawingOnly"
+          >
+            Dessinées
+          </button>
+        </div>
+
+        <p class="live-sources-count" data-testid="live-sources-count">
+          {{ formatLiveCount(results.length) }} / {{ formatLiveCount(LIVE_SOURCE_COUNT) }}
         </p>
-        <p>
-          {{ selected.region }} · {{ selected.cadence || 'cadence inconnue' }}
+
+        <div
+          class="live-sources-window"
+          data-testid="live-sources-list"
+          @scroll="onScroll"
+        >
+          <div
+            class="live-sources-space"
+            :style="{ height: `${results.length * ROW_HEIGHT}px` }"
+          >
+            <button
+              v-for="row in rows"
+              :key="row.entry.id"
+              type="button"
+              class="live-sources-row"
+              :class="{ selected: selected?.id === row.entry.id }"
+              :style="{ top: `${row.top}px` }"
+              :data-source-id="row.entry.id"
+              @click="select(row.entry)"
+            >
+              <span
+                class="ls-dot"
+                :style="{ background: liveSourceCard(row.entry).accent }"
+                aria-hidden="true"
+              ></span>
+              <span class="live-sources-name">{{ row.entry.name }}</span>
+              <span class="live-sources-id">{{ row.entry.id }}</span>
+            </button>
+          </div>
+        </div>
+
+        <article
+          v-if="card"
+          class="ls-card"
+          data-testid="live-sources-preview"
+        >
+          <header class="ls-card-head">
+            <span
+              class="ls-card-glyph"
+              :style="{ '--ls-accent': card.accent }"
+              aria-hidden="true"
+              >{{ card.glyph }}</span
+            >
+            <div class="ls-card-title">
+              <h4>{{ card.title }}</h4>
+              <p>{{ card.subtitle }}</p>
+            </div>
+          </header>
+
+          <div class="ls-card-facts">
+            <div v-for="fact in card.facts" :key="fact.label" class="ls-fact">
+              <span>{{ fact.label }}</span>
+              <strong>{{ fact.value }}</strong>
+            </div>
+          </div>
+
+          <div v-if="state === 'ready'" class="ls-measures">
+            <div
+              v-for="(value, name) in preview.props"
+              :key="name"
+              class="ls-measure"
+            >
+              <span>{{ name }}</span>
+              <strong>{{ value }}</strong>
+            </div>
+          </div>
+          <p v-else-if="state === 'loading'" class="ls-card-note">
+            Lecture de la source…
+          </p>
+          <p v-else-if="state === 'empty'" class="ls-card-note">
+            Cette source ne publie aucune mesure.
+          </p>
+          <p v-else-if="state === 'error'" class="ls-card-note error">
+            {{ failure }}
+          </p>
+
+          <footer class="ls-card-actions">
+            <button type="button" class="primary" @click="flyToSelected">
+              Voir sur le globe
+            </button>
+            <button
+              type="button"
+              :disabled="!selectedLayer"
+              @click="toggleSelectedLayer"
+            >
+              {{ selectedLayer?.enabled ? 'Masquer' : 'Afficher' }} la couche
+            </button>
+          </footer>
+          <p v-if="selectedLayer" class="ls-card-foot">
+            {{ selectedLayer.glyph }} {{ selectedLayer.name }} ·
+            {{ selectedLayer.countText }} tracés ·
+            {{ selectedLayer.age }}
+          </p>
+        </article>
+      </template>
+
+      <template v-else>
+        <p class="ls-layers-intro">
+          Une ligne identique pour chaque couche : la même couleur, le même
+          glyphe, le même compteur. Le mode bascule la couche entre points
+          exacts et champ de densité.
         </p>
-        <p v-if="selected.license">{{ selected.license }}</p>
-        <p v-if="state === 'loading'">Lecture de la source…</p>
-        <ul v-else-if="state === 'ready'">
-          <li v-for="(value, name) in preview.props" :key="name">
-            {{ name }}: {{ value }}
+        <ul class="ls-layers" data-testid="live-sources-layers">
+          <li
+            v-for="row in layerRows"
+            :key="row.id"
+            class="ls-layer"
+            :class="{ on: row.enabled }"
+            :data-layer-id="row.id"
+            :style="{ '--ls-accent': row.accent }"
+          >
+            <span class="ls-layer-glyph" aria-hidden="true">{{ row.glyph }}</span>
+            <div class="ls-layer-body">
+              <div class="ls-layer-top">
+                <span class="ls-layer-name">{{ row.name }}</span>
+                <span class="ls-layer-count">{{ row.countText }}</span>
+              </div>
+              <span class="ls-layer-meta">
+                {{ row.family }} · {{ row.cadence || 'cadence inconnue' }} ·
+                {{ row.enabled ? row.age : 'inactive' }}
+              </span>
+            </div>
+            <div class="ls-layer-controls">
+              <button
+                type="button"
+                class="ls-mode-chip"
+                :class="{ heat: row.mode === 'heat' }"
+                :title="`Représentation : ${liveDisplayModeLabel(row.mode)}`"
+                :aria-label="`${row.name} : ${liveDisplayModeLabel(row.mode)}`"
+                @click="toggleLayerMode(row)"
+              >
+                {{ liveDisplayModeLabel(row.mode) }}
+              </button>
+              <button
+                type="button"
+                class="ls-switch"
+                :class="{ on: row.enabled }"
+                :aria-pressed="String(row.enabled)"
+                :aria-label="`${row.name} : ${row.enabled ? 'activée' : 'désactivée'}`"
+                @click="toggleLayer(row)"
+              >
+                <span></span>
+              </button>
+            </div>
           </li>
         </ul>
-        <p v-else-if="state === 'empty'">Cette source ne publie aucune mesure.</p>
-        <p v-else-if="state === 'error'" class="live-sources-error">
-          {{ failure }}
+        <p class="ls-layers-foot">
+          {{ counters.active }} / {{ counters.layers }} couches actives ·
+          {{ formatLiveCount(counters.points) }} points sur le globe ·
+          {{ counters.families }} familles
         </p>
-      </div>
+      </template>
     </div>
   </RailPanel>
 </template>
 
 <style scoped>
 .live-sources {
+  --ls-line: rgba(255, 255, 255, 0.13);
+  --ls-surface: rgba(255, 255, 255, 0.055);
+  --ls-surface-strong: rgba(255, 255, 255, 0.09);
+  --ls-muted: rgba(255, 255, 255, 0.56);
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.55rem;
+  padding: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 15, 22, 0.9),
+    rgba(8, 12, 18, 0.78)
+  );
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: blur(20px) saturate(130%);
+  font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------------------- counters */
+
+.ls-counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.ls-counter {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 13px;
+  background: var(--ls-surface);
+}
+.ls-counter span {
+  overflow: hidden;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-counter strong {
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ls-counter.live strong {
+  color: #7ee7c4;
+}
+
+/* -------------------------------------------------------------- actions */
+
+.ls-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+.ls-all,
+.ls-mode {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 11px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ls-all:hover,
+.ls-mode:hover,
+.ls-chip:hover {
+  background: var(--ls-surface-strong);
+}
+.ls-all span {
+  font-size: 0.56rem;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.ls-all {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ls-mode {
+  flex: 0 0 68px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.ls-mode.on {
+  border-color: #7ee7c4;
+  color: #7ee7c4;
+  background: rgba(126, 231, 196, 0.12);
+}
+
+/* ---------------------------------------------------------------- tabs */
+
+.ls-tabs {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.18rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.ls-tabs button {
+  flex: 1;
+  padding: 0.36rem 0.5rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ls-muted);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.ls-tabs button.on {
+  background: var(--ls-surface-strong);
+  color: inherit;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+.ls-tab-badge {
+  margin-left: 0.3rem;
+  font-size: 0.6rem;
+  opacity: 0.6;
+}
+
+/* -------------------------------------------------------------- filters */
+
 .live-sources-search input {
   width: 100%;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 11px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.72rem;
+}
+.ls-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+}
+.ls-filters select {
+  min-width: 0;
+  padding: 0.32rem 0.4rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 10px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.66rem;
+}
+.ls-chip {
+  grid-column: 1 / -1;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+.ls-chip.on {
+  border-color: #7ee7c4;
+  color: #7ee7c4;
+  background: rgba(126, 231, 196, 0.12);
 }
 .live-sources-count {
   margin: 0;
-  font-size: 0.72rem;
-  opacity: 0.7;
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: var(--ls-muted);
 }
-.live-sources-all {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.4rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-.live-sources-all:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
+
+/* ----------------------------------------------------------------- list */
+
 .live-sources-window {
   position: relative;
-  height: 320px;
+  height: 268px;
   overflow-y: auto;
+  border: 1px solid var(--ls-line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.14);
 }
 .live-sources-space {
   position: relative;
@@ -283,41 +784,305 @@ const layerOf = (entry) => entry.group || entry.id;
   right: 0;
   height: 34px;
   display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0 0.35rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.45rem;
   border: 0;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
+.live-sources-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
 .live-sources-row.selected {
-  outline: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 2px 0 0 currentColor;
+}
+.ls-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
 }
 .live-sources-name {
+  flex: 1 1 auto;
   overflow: hidden;
+  font-size: 0.72rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .live-sources-id {
   flex: 0 0 auto;
+  max-width: 44%;
+  overflow: hidden;
+  font-size: 0.6rem;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- card */
+
+.ls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(10, 14, 20, 0.55);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.ls-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.ls-card-glyph {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ls-accent) 22%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-accent) 45%, transparent);
+  font-size: 1.05rem;
+}
+.ls-card-title h4 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ls-card-title p {
+  margin: 0.12rem 0 0;
+  font-size: 0.64rem;
+  color: var(--ls-muted);
+}
+.ls-card-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+}
+.ls-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.36rem 0.45rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ls-fact span {
+  font-size: 0.56rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-fact strong {
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 0.28rem;
+}
+.ls-measure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.34rem 0.42rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ls-measure span {
+  font-size: 0.56rem;
+  color: var(--ls-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ls-measure strong {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.ls-card-note {
+  margin: 0;
+  font-size: 0.68rem;
+  color: var(--ls-muted);
+}
+.ls-card-note.error {
+  color: #ff9c9c;
+}
+.ls-card-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+.ls-card-actions button {
+  flex: 1;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 10px;
+  background: var(--ls-surface);
+  color: inherit;
   font-size: 0.66rem;
-  opacity: 0.6;
+  cursor: pointer;
 }
-.live-sources-preview {
-  font-size: 0.72rem;
-  max-height: 180px;
-  overflow-y: auto;
+.ls-card-actions button.primary {
+  border-color: transparent;
+  background: #e9eef6;
+  color: #0b1016;
+  font-weight: 600;
 }
-.live-sources-preview p {
-  margin: 0.15rem 0;
+.ls-card-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
-.live-sources-preview ul {
-  margin: 0.2rem 0 0;
-  padding-left: 1rem;
+.ls-card-foot {
+  margin: 0;
+  font-size: 0.62rem;
+  color: var(--ls-muted);
 }
-.live-sources-error {
-  color: #f88;
+
+/* --------------------------------------------------------------- layers */
+
+.ls-layers-intro,
+.ls-layers-foot {
+  margin: 0;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-layers {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.28rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-layer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 12px;
+  background: var(--ls-surface);
+  opacity: 0.72;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
+}
+.ls-layer.on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--ls-accent) 10%, var(--ls-surface));
+  border-color: color-mix(in srgb, var(--ls-accent) 34%, var(--ls-line));
+}
+.ls-layer-glyph {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.82rem;
+}
+.ls-layer-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.06rem;
+}
+.ls-layer-top {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+.ls-layer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-layer-count {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ls-accent);
+}
+.ls-layer-meta {
+  overflow: hidden;
+  font-size: 0.57rem;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-layer-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ls-mode-chip {
+  padding: 0.2rem 0.34rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ls-muted);
+  font-size: 0.56rem;
+  cursor: pointer;
+}
+.ls-mode-chip.heat {
+  border-color: #ffb46b;
+  color: #ffb46b;
+  background: rgba(255, 180, 107, 0.12);
+}
+.ls-switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ls-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d8dee8;
+  transition: transform 0.16s ease;
+}
+.ls-switch.on {
+  background: #7ee7c4;
+  border-color: #7ee7c4;
+}
+.ls-switch.on span {
+  background: #0b1016;
+  transform: translateX(12px);
 }
 </style>
