@@ -1,0 +1,650 @@
+/**
+ * Catalogue des indicateurs mondiaux de l'atlas.
+ *
+ * Un indicateur est UNE couche mondiale. Les jeux de données localisés sont
+ * ses sources : chaque source garde son pays, sa licence, son niveau
+ * administratif et sa provenance sur chacun de ses points. Ajouter un pays ne
+ * crée jamais une nouvelle couche : on ajoute une source à l'indicateur.
+ *
+ * `level` est un rang de territorialité : 1 = maille large, 2 = maille
+ * intermédiaire, 3 = entité/local. La carte affiche les mailles larges au
+ * dézoom et ajoute les mailles fines en zoomant.
+ */
+
+const levelLabels = (labels) => Object.freeze(labels);
+
+const member = (layerId, level = 3) => Object.freeze({ layerId, level });
+
+// Six domaines de lecture pour la cinquantaine d'indicateurs : la carte garde
+// un bouton par indicateur, mais le panneau ne les jette plus dans « Autres
+// couches ». L'ordre est celui du panneau.
+const THEME_DOMAINS = Object.freeze({
+  sante: { order: 10, label: 'Santé & secours' },
+  secours: { order: 10, label: 'Santé & secours' },
+  education: { order: 20, label: 'Éducation & culture' },
+  culture: { order: 20, label: 'Éducation & culture' },
+  patrimoine: { order: 20, label: 'Éducation & culture' },
+  mobilite: { order: 30, label: 'Mobilité & énergie' },
+  energie: { order: 30, label: 'Mobilité & énergie' },
+  accessibilite: { order: 30, label: 'Mobilité & énergie' },
+  environnement: { order: 40, label: 'Environnement & urbanisme' },
+  dechets: { order: 40, label: 'Environnement & urbanisme' },
+  eau: { order: 40, label: 'Environnement & urbanisme' },
+  urbanisme: { order: 40, label: 'Environnement & urbanisme' },
+  immobilier_public: { order: 40, label: 'Environnement & urbanisme' },
+  statistique: { order: 45, label: 'Observations transversales' },
+  solidarite: { order: 50, label: 'Société & administrations' },
+  loisir: { order: 50, label: 'Société & administrations' },
+  administrations: { order: 50, label: 'Société & administrations' },
+  entreprises: { order: 50, label: 'Société & administrations' },
+  securite: { order: 50, label: 'Société & administrations' },
+});
+
+const indicator = ({
+  id,
+  label,
+  theme,
+  icon,
+  color,
+  members,
+  levels,
+  description = '',
+}) => {
+  const domain = THEME_DOMAINS[theme] || {
+    order: 90,
+    label: 'Autres indicateurs',
+  };
+  return Object.freeze({
+    id,
+    label,
+    theme,
+    icon,
+    color,
+    description,
+    panelGroup: domain.label,
+    panelGroupOrder: domain.order,
+    members: Object.freeze(members.map((entry) => Object.freeze(entry))),
+    levels: Object.freeze(levels),
+  });
+};
+
+const SITE = levelLabels({ 3: 'Site' });
+const ZONE = levelLabels({ 2: 'Zone' });
+const BUILDING = levelLabels({ 3: 'Bâtiment' });
+const ESTABLISHMENT = levelLabels({ 3: 'Établissement' });
+
+export const ATLAS_INDICATORS = Object.freeze([
+  indicator({
+    id: 'hospitals',
+    label: 'Hôpitaux',
+    theme: 'sante',
+    icon: '✚',
+    color: '#f87171',
+    members: [member('trafford-hospitals')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'fire-stations',
+    label: 'Casernes de pompiers',
+    theme: 'secours',
+    icon: '🚒',
+    color: '#fb923c',
+    members: [member('trafford-fire-stations')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'gp-practices',
+    label: 'Cabinets de médecine générale',
+    theme: 'sante',
+    icon: '⚕',
+    color: '#34d399',
+    members: [member('trafford-gp')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'dentists',
+    label: 'Dentistes',
+    theme: 'sante',
+    icon: '🦷',
+    color: '#22d3ee',
+    members: [member('trafford-dentists')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'care-homes',
+    label: 'Établissements de soins',
+    theme: 'sante',
+    icon: '⌂',
+    color: '#c084fc',
+    members: [member('trafford-care-homes')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'mental-health-services',
+    label: 'Services de santé mentale',
+    theme: 'sante',
+    icon: '◎',
+    color: '#a5b4fc',
+    members: [member('trafford-mental-health')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'schools',
+    label: 'Écoles et collèges',
+    theme: 'education',
+    icon: '✎',
+    color: '#fbbf24',
+    members: [
+      member('trafford-schools'),
+      member('fr-paris-schools'),
+    ],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'ev-charging',
+    label: 'Bornes de recharge électrique',
+    theme: 'mobilite',
+    icon: '⚡',
+    color: '#4ade80',
+    members: [member('trafford-ev-charging'), member('basel-ev-charging')],
+    levels: SITE,
+    description:
+      'Un seul indicateur mondial ; Trafford et Bâle sont deux sources branchées dessus.',
+  }),
+  indicator({
+    id: 'bus-stops',
+    label: 'Arrêts de bus',
+    theme: 'mobilite',
+    icon: '🚌',
+    color: '#60a5fa',
+    members: [member('trafford-bus-stops')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'food-banks',
+    label: 'Banques alimentaires',
+    theme: 'solidarite',
+    icon: '▣',
+    color: '#f472b6',
+    members: [member('trafford-food-banks')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'places-of-worship',
+    label: 'Lieux de culte',
+    theme: 'patrimoine',
+    icon: '⌂',
+    color: '#fcd34d',
+    members: [member('trafford-worship')],
+    levels: ESTABLISHMENT,
+  }),
+  indicator({
+    id: 'sports-clubs',
+    label: 'Clubs sportifs',
+    theme: 'loisir',
+    icon: '⚽',
+    color: '#2dd4bf',
+    members: [member('trafford-sports-clubs')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'green-space-access',
+    label: 'Accès aux espaces verts et à la nature',
+    theme: 'environnement',
+    icon: '❦',
+    color: '#86efac',
+    members: [member('trafford-green-access', 2), member('no-stavanger-outdoor-access', 2)],
+    levels: ZONE,
+    description:
+      'Deux mesures locales du même indicateur d’accès, conservées comme sources distinctes.',
+  }),
+  indicator({
+    id: 'public-parking',
+    label: 'Parkings publics',
+    theme: 'mobilite',
+    icon: 'P',
+    color: '#93c5fd',
+    members: [
+      member('basel-parking'),
+      member('fr-paris-public-parking'),
+    ],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'waste-dumps',
+    label: 'Dépôts sauvages',
+    theme: 'environnement',
+    icon: '◍',
+    color: '#a3a3a3',
+    members: [member('basel-waste')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'graffiti',
+    label: 'Graffitis',
+    theme: 'environnement',
+    icon: '✕',
+    color: '#f0abfc',
+    members: [member('basel-graffiti')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'microclimate-stations',
+    label: 'Stations microclimat',
+    theme: 'environnement',
+    icon: '≈',
+    color: '#5eead4',
+    members: [
+      member('basel-climate'),
+      member('basel-climate-de'),
+      member('basel-climate-fr'),
+    ],
+    levels: SITE,
+    description:
+      'Le réseau bâlois traversait trois pays ; il est désormais une seule couche, avec le pays de chaque station sur le point.',
+  }),
+  indicator({
+    id: 'public-properties',
+    label: 'Patrimoine immobilier public',
+    theme: 'immobilier_public',
+    icon: '▤',
+    color: '#fca5a5',
+    members: [
+      member('hk-gpa-properties'),
+      member('hk-surplus-accommodation'),
+      member('hk-domestic-properties'),
+    ],
+    levels: BUILDING,
+    description:
+      'Trois jeux hongkongais du même indicateur, distingués par leur statut et leur catégorie de bien.',
+  }),
+  indicator({
+    id: 'waste-collection-points',
+    label: 'Points de collecte des déchets',
+    theme: 'dechets',
+    icon: '◍',
+    color: '#94a3b8',
+    members: [
+      member('au-kingston-bins'),
+      member('no-stavanger-underground-bins'),
+    ],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'planning-applications',
+    label: "Demandes d'urbanisme",
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [member('au-kingston-planning')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'water-quality',
+    label: "Qualité de l'eau",
+    theme: 'eau',
+    icon: '≈',
+    color: '#38bdf8',
+    members: [member('au-wimmera-water', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'transit-equipment',
+    label: 'Équipements de transport',
+    theme: 'mobilite',
+    icon: '🚇',
+    color: '#60a5fa',
+    members: [member('ca-artm-equipment')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'bike-parking',
+    label: 'Stationnements vélo',
+    theme: 'mobilite',
+    icon: '🚲',
+    color: '#60a5fa',
+    members: [member('ie-dlr-bike-parking')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'speed-limits',
+    label: 'Panneaux de limitation de vitesse',
+    theme: 'mobilite',
+    icon: '⛨',
+    color: '#fb923c',
+    members: [member('ie-dlr-speed-signs')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'cultural-venues',
+    label: 'Lieux culturels et bibliothèques',
+    theme: 'culture',
+    icon: '✦',
+    color: '#f0abfc',
+    members: [member('ie-dlr-libraries'), member('ie-dlr-arts-venues')],
+    levels: SITE,
+    description:
+      'Bibliothèques et lieux culturels partagent un indicateur ; la catégorie du point dit lequel.',
+  }),
+  indicator({
+    id: 'unfinished-housing',
+    label: 'Logements inachevés',
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [member('ie-dlr-unfinished-housing')],
+    levels: BUILDING,
+  }),
+  indicator({
+    id: 'bike-share',
+    label: 'Vélos en libre-service',
+    theme: 'mobilite',
+    icon: '🚲',
+    color: '#60a5fa',
+    members: [
+      member('no-rogaland-bike-share'),
+      member('fr-paris-bike-share'),
+    ],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'bike-repair',
+    label: 'Stations de réparation vélo',
+    theme: 'mobilite',
+    icon: '🔧',
+    color: '#60a5fa',
+    members: [member('ie-dlr-bike-maintenance')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'advertising',
+    label: 'Supports publicitaires',
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [member('ua-chernivtsi-advertising')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'park-entrances',
+    label: 'Entrées de parc sans marches',
+    theme: 'accessibilite',
+    icon: '♿',
+    color: '#a78bfa',
+    members: [member('us-boston-park-entrances')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'accessible-parks',
+    label: 'Parcs accessibles',
+    theme: 'accessibilite',
+    icon: '♿',
+    color: '#a78bfa',
+    members: [member('us-boston-accessible-parks')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'petrol-stations',
+    label: 'Stations-service',
+    theme: 'energie',
+    icon: '⛽',
+    color: '#facc15',
+    members: [member('gb-petrol-stations')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'administrative-areas',
+    label: 'Découpage administratif',
+    theme: 'administrations',
+    icon: '▥',
+    color: '#c084fc',
+    members: [
+      member('ar-provinces', 1),
+      member('ar-local-governments', 2),
+      member('ca-artm-sectors', 2),
+      member('no-stavanger-postal-areas', 2),
+    ],
+    levels: levelLabels({
+      1: 'Province',
+      2: 'Collectivité locale / secteur / zone postale',
+    }),
+    description:
+      'Les mailles larges restent visibles au dézoom ; les mailles locales apparaissent en zoomant.',
+  }),
+  indicator({
+    id: 'urban-projects',
+    label: 'Projets urbains',
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [member('br-belo-horizonte-urban-projects')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'air-quality-observations',
+    label: "Qualité de l'air — mesures publiées",
+    theme: 'environnement',
+    icon: '≈',
+    color: '#5eead4',
+    members: [
+      member('ca-bc-air-zones', 1),
+      member('us-allegheny-air-quality', 3),
+    ],
+    levels: levelLabels({ 1: 'Zone de qualité', 3: 'Station de mesure' }),
+    description:
+      'Une couche, deux niveaux : zones régionales au dézoom, stations au zoom.',
+  }),
+  indicator({
+    id: 'carbon-storage-licences',
+    label: 'Licences de stockage carbone',
+    theme: 'energie',
+    icon: '⚡',
+    color: '#facc15',
+    members: [member('gb-carbon-storage-licences', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'petroleum-licences',
+    label: 'Licences pétrolières onshore',
+    theme: 'energie',
+    icon: '⚡',
+    color: '#facc15',
+    members: [member('gb-onshore-petroleum-licences', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'street-performers',
+    label: 'Cliqueurs de Loutsk',
+    theme: 'culture',
+    icon: '✦',
+    color: '#f0abfc',
+    members: [member('ua-lutsk-shouters')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'roadworks',
+    label: 'Travaux routiers',
+    theme: 'mobilite',
+    icon: '⚠',
+    color: '#fbbf24',
+    members: [member('hk-roadworks')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'geosites',
+    label: 'Sites géologiques',
+    theme: 'patrimoine',
+    icon: '◆',
+    color: '#a78bfa',
+    members: [member('ie-wicklow-geosites')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'population',
+    label: 'Population',
+    theme: 'administrations',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [
+      member('us-boston-population-city', 1),
+      member('us-boston-population-neighborhoods', 2),
+      member('us-boston-population-tracts', 3),
+    ],
+    levels: levelLabels({
+      1: 'Ville',
+      2: 'Quartier',
+      3: 'Secteur de recensement',
+    }),
+    description:
+      'Une couche, trois niveaux territoriaux : la ville au dézoom, les quartiers puis les secteurs en zoomant.',
+  }),
+  indicator({
+    id: 'bathing-temperature',
+    label: 'Températures de baignade',
+    theme: 'environnement',
+    icon: '≈',
+    color: '#38bdf8',
+    members: [member('no-stavanger-bathing')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'resident-parking',
+    label: 'Stationnement résidentiel',
+    theme: 'mobilite',
+    icon: 'Ⓟ',
+    color: '#60a5fa',
+    members: [member('no-stavanger-resident-parking', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'parking-rules',
+    label: 'Règlement de stationnement',
+    theme: 'mobilite',
+    icon: 'Ⓟ',
+    color: '#60a5fa',
+    members: [member('ch-zug-parking-rules', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'community-actors',
+    label: 'Acteurs communautaires',
+    theme: 'solidarite',
+    icon: '◎',
+    color: '#34d399',
+    members: [member('ar-community-actors')],
+    levels: SITE,
+  }),
+  indicator({
+    id: 'zoning-plan',
+    label: 'Plan directeur communal',
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#fbbf24',
+    members: [member('ch-zug-richtplan', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'asthma-prevalence',
+    label: "Prévalence de l'asthme",
+    theme: 'sante',
+    icon: '⚕',
+    color: '#34d399',
+    members: [member('us-santa-monica-asthma', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'tree-canopy',
+    label: 'Couverture arborée',
+    theme: 'environnement',
+    icon: '♣',
+    color: '#34d399',
+    members: [member('us-santa-monica-canopy', 2)],
+    levels: ZONE,
+  }),
+  indicator({
+    id: 'statistical-observations',
+    label: 'Observations statistiques localisées',
+    theme: 'statistique',
+    icon: '▦',
+    color: '#94a3b8',
+    description:
+      'Jeux CKAN examinés un par un et localisés par leur géométrie, leurs colonnes, leur datastore ou un nom de lieu ; un point par lieu, avec le nombre de jeux qui le documentent.',
+    members: [
+      member('ckan-au', 2),
+      member('ckan-ca', 2),
+      member('ckan-uk', 2),
+      member('ckan-ua', 2),
+      member('ckan-hk', 2),
+      member('ckan-il', 2),
+      member('ckan-cl', 2),
+      member('ckan-ie', 2),
+      member('ckan-boston', 2),
+      member('ckan-stavanger', 2),
+      member('ckan-tce-rs', 2),
+      member('ckan-rs', 2),
+      member('ckan-ar', 2),
+      member('ckan-swiss', 2),
+      member('ckan-pk', 2),
+      member('ckan-belo-horizonte', 2),
+      member('ckan-sao-paulo', 2),
+      member('ckan-santa-monica', 2),
+      member('ckan-wprdc', 2),
+    ],
+    levels: ZONE,
+  }),
+]);
+
+export const INDICATOR_BY_ID = new Map(
+  ATLAS_INDICATORS.map((entry) => [entry.id, entry]),
+);
+
+export const INDICATOR_BY_SOURCE = new Map();
+for (const entry of ATLAS_INDICATORS) {
+  for (const source of entry.members) {
+    if (INDICATOR_BY_SOURCE.has(source.layerId))
+      throw new Error(`source atlas reliée deux fois : ${source.layerId}`);
+    INDICATOR_BY_SOURCE.set(source.layerId, {
+      indicator: entry,
+      level: source.level,
+    });
+  }
+}
+
+/** Une couche mondiale prête à être exposée par le pipeline. */
+export function indicatorLayer(entry) {
+  const levels = [...new Set(entry.members.map((source) => source.level))].sort(
+    (left, right) => left - right,
+  );
+  return Object.freeze({
+    ...entry,
+    id: entry.id,
+    label: entry.label,
+    theme: entry.theme,
+    icon: entry.icon,
+    color: entry.color,
+    kind: 'indicator',
+    country: 'WORLD',
+    area: null,
+    endpoint: `/api/pipeline/atlas/${entry.id}/points`,
+    members: Object.freeze(entry.members.map((source) => source.layerId)),
+    sourceLevels: Object.freeze(
+      entry.members.map((source) => Object.freeze({ ...source })),
+    ),
+    levelList: Object.freeze(
+      levels.map((value) =>
+        Object.freeze({
+          value,
+          label: entry.levels[value] || `Niveau ${value}`,
+        }),
+      ),
+    ),
+  });
+}
+
+export const ATLAS_GLOBAL_LAYERS = Object.freeze(
+  ATLAS_INDICATORS.map(indicatorLayer),
+);
+
+export function globalLayerById(id) {
+  return ATLAS_GLOBAL_LAYERS.find((entry) => entry.id === String(id || '')) || null;
+}

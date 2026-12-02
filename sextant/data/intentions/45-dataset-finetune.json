@@ -1,0 +1,18 @@
+{
+  "id": "dataset-finetune",
+  "priority": 94,
+  "ask": "le dataset de fine-tuning doit suivre la collecte : dès que le manifeste est plus vieux que la dernière trace, le quart le réécrit et réentraîne le modèle — pas seulement quand les fichiers manquent",
+  "check": { "measure": "trainingStale", "op": "<=", "value": 0 },
+  "action": { "kind": "build-training-set" },
+  "skill": {
+    "slug": "dresser-un-dataset",
+    "description": "Écrire un dataset de fine-tuning depuis les traces réelles du carnet, l’oublier s’il est plus vieux que la dernière trace, et refuser d’écrire du vide.",
+    "module": "services/starnet/agents/trainingSet.js",
+    "notes": [
+      "la fraîcheur se mesure : `manifest.generatedAt` contre `MAX(agent_log.at)`. Un manifeste plus vieux qu’une trace est périmé, même s’il existe.",
+      "les traces viennent de `agent_log`, les résultats de `harvest_tasks` (seulement celles qui ont tourné), les compétences de `.agents/skills`.",
+      "le dataset est refusé s’il ne contient aucune trace ni aucun résultat : un dataset vide n’entraîne rien et fait croire que si.",
+      "après l’écriture, `services/starnet/agents/localModel.js` réentraîne le modèle local et évalue sa précision sur la validation — le chiffre rapporté est mesuré, pas espéré."
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "recette-recoupee",
+  "priority": 90,
+  "ask": "une recette apprise sur un seul spécimen (JE) ne doit pas remplir une identité légale : elle reste partielle jusqu’au recoupement",
+  "check": { "measure": "uncrossChecked", "op": "==", "value": 0 },
+  "action": { "kind": "cross-check" },
+  "skill": {
+    "slug": "recouper-une-recette",
+    "description": "Recouper une recette apprise sur un seul spécimen avant de la laisser remplir une identité légale.",
+    "module": "services/starnet/agents/connectorSmith.js",
+    "notes": [
+      "`runConnector` refuse une recette `crossChecked: false` avant même d’émettre une requête.",
+      "`identityFromConnector` renvoie `null` dans ce cas : le niveau 0 reste partiel et porte une note.",
+      "la seconde entreprise vient de `samplesFor(<CC>)`, qui écarte les lignes de démonstration.",
+      "s’il n’existe aucune seconde entreprise dans le carnet, la recette reste marquée non recoupée : c’est un fait, pas une erreur à masquer."
+    ]
+  }
+}

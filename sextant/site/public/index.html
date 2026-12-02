@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sextant — l’intelligence commerciale sur une carte</title>
+    <meta
+      name="description"
+      content="Sextant réunit les entreprises du monde, les enrichit, les place sur la carte et répond aux questions de géomarketing, de sectorisation, de tournées et de parts de marché. Démo, abonnements Solo, Business, Scale et Entreprise."
+    />
+    <meta name="theme-color" content="#050b12" />
+    <meta name="sextant-hub" content="http://127.0.0.1:4310" />
+    <meta
+      property="og:title"
+      content="Sextant — l’intelligence commerciale sur une carte"
+    />
+    <meta
+      property="og:description"
+      content="Entreprises mondiales, contexte par entité, sectorisation, tournées, comparaison population / PIB. Une démo, quatre abonnements, un modèle IA facturé à l’appel."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="#top" translate="no">
+        <span class="brand-mark" aria-hidden="true"></span>
+        Sextant
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#produit">Produit</a>
+        <a href="#usages">Usages</a>
+        <a href="#donnees">Données</a>
+        <a href="#intelligences">Intelligences</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#limites">Limites</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="button button--ghost" href="#demo">Demander la démo</a>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <p class="eyebrow">
+          Géomarketing · Sectorisation · Études d’implantation
+        </p>
+        <h1>La carte qui sait qui achète, où, et pourquoi pas là.</h1>
+        <p class="lede">
+          Sextant collecte les entreprises, les enrichit une par une, les place
+          sur le globe, puis répond aux questions qui décident d’une ouverture,
+          d’une tournée ou d’une acquisition : où est le marché, qui sont les
+          cibles, où manque-t-on de couverture, et que dit la population face à
+          la part de marché réelle.
+        </p>
+        <div class="cta-row">
+          <a class="button" href="#demo">Demander un accès démo</a>
+          <a class="button button--ghost" href="#tarifs">Voir les tarifs</a>
+        </div>
+        <ul class="hero-facts">
+          <li>
+            <strong data-hub="rows">—</strong> entités et établissements lus
+            dans les registres du monde
+          </li>
+          <li>
+            <strong data-hub="countries">—</strong> pays couverts, avec la même
+            structure de données pour chacun
+          </li>
+          <li>
+            <strong data-hub="registers">—</strong> registres importés, chacun
+            avec sa licence et sa date
+          </li>
+          <li>
+            <strong data-hub="connections">—</strong> bases et API déclarées
+            derrière une seule adresse
+          </li>
+        </ul>
+      </section>
+
+      <section id="produit" class="section">
+        <h2>Ce que le produit fait, aujourd’hui</h2>
+        <div class="grid grid--3">
+          <article class="card">
+            <h3>Une carte, pas un tableur</h3>
+            <p>
+              Calque entreprises sur le globe, densité par maille, rayon qui
+              contient 80 % de vos points, villes de référence sans aucune
+              fiche. Les fiches sans coordonnées sont comptées, jamais placées
+              au hasard.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Un chat qui répond avec vos données</h3>
+            <p>
+              « Les chocolatiers de ma ville », « je vends Y, qui sont mes
+              cibles », « sectorise ce marché », « planifie une tournée », «
+              part de marché contre population » : chaque réponse est calculée
+              sur le livre, avec la base de chaque chiffre.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Un contexte par entité</h3>
+            <p>
+              Chaque entreprise, secteur, ville ou entité soumise reçoit son
+              graphe versionné, son vecteur de features, ses voisins les plus
+              proches et la liste explicite des dimensions qui lui manquent.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Deux agents en continu</h3>
+            <p>
+              L’un parcourt les registres publics et les annuaires, l’autre
+              enrichit une par une : contact, dirigeant, effectif, produits,
+              vitrine. Les deux tournent sans clic et reprennent après une
+              erreur.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Vos données métier, branchées</h3>
+            <p>
+              Une base SQLite ou une API maison, déclarée une fois, devient une
+              dimension : RH, logistique, finance, produit, commercial,
+              mobilité. Les faits se rattachent aux entités et entrent dans les
+              études.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Un modèle IA facturé à l’appel</h3>
+            <p>
+              L’analyse rédigée est facturée à l’appel, dans la limite de votre
+              plan, et le modèle n’a le droit de citer que les chiffres du
+              contexte fourni. Pas de chiffre inventé, pas d’appel non facturé.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="usages" class="section section--alt">
+        <h2>Ce à quoi ça sert</h2>
+        <ul class="usages">
+          <li>
+            <strong>Géomarketing</strong> — densité, zones blanches, rayon
+            d’attraction.
+          </li>
+          <li>
+            <strong>Sectorisation</strong> — mailles comparables, concentration,
+            priorités.
+          </li>
+          <li>
+            <strong>Étude de marché et d’implantation</strong> — réel contre
+            population et PIB.
+          </li>
+          <li>
+            <strong>Plans de tournée</strong> — ordre de visite, kilomètres,
+            temps estimé.
+          </li>
+          <li>
+            <strong>Fusion-acquisition</strong> — chevauchement de réseaux,
+            doublons, trous.
+          </li>
+          <li>
+            <strong>Distribution</strong> — part de marché réelle contre poids
+            théorique.
+          </li>
+          <li>
+            <strong>Réseaux et franchises</strong> — où ouvrir, où ne pas
+            ouvrir.
+          </li>
+          <li>
+            <strong>Indépendants comme grands comptes</strong> — le même moteur,
+            des quotas différents.
+          </li>
+        </ul>
+      </section>
+
+      <section id="donnees" class="section section--alt">
+        <h2>Le jeu de données</h2>
+        <p class="section-lede">
+          Les carnets sont réels, datés et exportables :
+          <strong data-hub="rows">—</strong> entités et établissements lus dans
+          <strong data-hub="registers">—</strong> registres de
+          <strong data-hub="countries">—</strong> pays, avec leur identifiant
+          national, leur code d’activité, leur adresse publiée et leurs
+          coordonnées quand la source les publie. Les compteurs sont exécutés
+          par le hub, jamais recopiés ici.
+        </p>
+        <div class="grid grid--2">
+          <article class="card card--plain">
+            <h3>Ce que contient l’export</h3>
+            <p>
+              CSV pour le CRM et JSONL compressé pour la pipeline, plus un
+              manifeste : nombre de lignes, répartition par secteur et par pays,
+              licence, attribution, version du modèle et règle de score. Chaque
+              ligne porte <em>exportable</em>, <em>sellable_tier</em> A/B/C et
+              sa provenance. Aucune coordonnée, aucun chiffre d’affaires et
+              aucun e-mail n’est inventé.
+            </p>
+          </article>
+          <article class="card card--plain">
+            <h3>Ce que dit la licence</h3>
+            <p>
+              Chaque registre garde sa licence : réutilisation commerciale
+              permise ou non, attribution obligatoire, mention de la source. La
+              licence et la date de chaque registre sont publiées avec son
+              compteur sur la page des données. Le client reste responsable de
+              la vérification juridique de son usage et des données personnelles
+              qu’il choisit de traiter. Le score de vendabilité est un
+              indicateur de complétude, pas un avis juridique.
+            </p>
+          </article>
+        </div>
+        <p>
+          <a
+            class="button"
+            href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20licence%20du%20jeu%20de%20donn%C3%A9es"
+            >Demander une licence de données</a
+          >
+          <a class="button button--ghost" href="/donnees"
+            >Voir la base publique, registre par registre</a
+          >
+          <span class="fine"
+            >Sur devis, par périmètre et par usage. L’abonnement donne accès au
+            produit ; la licence de données donne le droit de réutiliser
+            l’export.</span
+          >
+        </p>
+      </section>
+
+      <section id="intelligences" class="section">
+        <h2>Les intelligences</h2>
+        <p class="section-lede">
+          Dix détecteurs entraînés sur le registre norvégien, vendus séparément
+          ou en lots. Seuls ceux qui passent le seuil de qualité sont au
+          catalogue payant ; les autres restent au laboratoire, avec leurs
+          métriques visibles plutôt qu’un faux prix.
+        </p>
+        <div class="plans"><article class="plan" id="intelligence-sector">
+  <header class="plan-head">
+    <p class="plan-name">Secteur général</p>
+    <p class="plan-price">39 € / mois</p>
+    <p class="plan-tagline">Le modèle sectoriel général, socle de toutes les intelligences.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>Exactitude 51 % · macro-F1 42 %</li>
+           <li>Baseline 29 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Secteur%20g%C3%A9n%C3%A9ral">Demander l’accès</a>
+</article>
+        <article class="plan" id="intelligence-realestate">
+  <header class="plan-head">
+    <p class="plan-name">Immobilier</p>
+    <p class="plan-price">79 € / mois</p>
+    <p class="plan-tagline">Détecte les entreprises immobilier dans un nom, avec seuil et probabilité.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>F1 56 % · précision 54 %</li>
+           <li>Rappel 58 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Immobilier">Demander l’accès</a>
+</article>
+        <article class="plan" id="intelligence-construction">
+  <header class="plan-head">
+    <p class="plan-name">Construction &amp; BTP</p>
+    <p class="plan-price">79 € / mois</p>
+    <p class="plan-tagline">Détecte les entreprises construction &amp; btp dans un nom, avec seuil et probabilité.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>F1 49 % · précision 44 %</li>
+           <li>Rappel 56 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Construction%20%26%20BTP">Demander l’accès</a>
+</article>
+        <article class="plan" id="intelligence-health">
+  <header class="plan-head">
+    <p class="plan-name">Santé</p>
+    <p class="plan-price">79 € / mois</p>
+    <p class="plan-tagline">Détecte les entreprises santé dans un nom, avec seuil et probabilité.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>F1 47 % · précision 41 %</li>
+           <li>Rappel 54 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Sant%C3%A9">Demander l’accès</a>
+</article>
+        <article class="plan" id="intelligence-logistics">
+  <header class="plan-head">
+    <p class="plan-name">Transport &amp; logistique</p>
+    <p class="plan-price">79 € / mois</p>
+    <p class="plan-tagline">Détecte les entreprises transport &amp; logistique dans un nom, avec seuil et probabilité.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>F1 42 % · précision 55 %</li>
+           <li>Rappel 34 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Transport%20%26%20logistique">Demander l’accès</a>
+</article>
+        <article class="plan" id="intelligence-services">
+  <header class="plan-head">
+    <p class="plan-name">Services aux entreprises</p>
+    <p class="plan-price">79 € / mois</p>
+    <p class="plan-tagline">Détecte les entreprises services aux entreprises dans un nom, avec seuil et probabilité.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>F1 60 % · précision 57 %</li>
+           <li>Rappel 64 %</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20intelligence%20Services%20aux%20entreprises">Demander l’accès</a>
+</article>
+        <article class="plan" id="pack-commercial">
+  <header class="plan-head">
+    <p class="plan-name">Pack Commercial</p>
+    <p class="plan-price">149 € / mois</p>
+    <p class="plan-tagline">Immobilier, BTP et services aux entreprises : le trio des réseaux et de la prospection locale.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>Immobilier · Construction &amp; BTP · Services aux entreprises</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Pack%20Commercial">Demander le lot</a>
+</article>
+        <article class="plan" id="pack-terrain">
+  <header class="plan-head">
+    <p class="plan-name">Pack Terrain</p>
+    <p class="plan-price">149 € / mois</p>
+    <p class="plan-tagline">Santé, transport et immobilier : implantation, tournées et couverture territoriale.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>Santé · Transport &amp; logistique · Immobilier</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Pack%20Terrain">Demander le lot</a>
+</article>
+        <article class="plan" id="pack-all">
+  <header class="plan-head">
+    <p class="plan-name">Toutes les intelligences production</p>
+    <p class="plan-price">349 € / mois</p>
+    <p class="plan-tagline">Les cinq détecteurs validés, le modèle sectoriel général et les exports de la base norvégienne.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>Immobilier · Construction &amp; BTP · Santé · Transport &amp; logistique · Services aux entreprises</li>
+  </ul>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Toutes%20les%20intelligences%20production">Demander le lot</a>
+</article></div>
+        <p class="fine">
+          Prix HT/mois indicatifs. Stripe n’est pas encore configuré : les
+          boutons ouvrent une demande d’accès, aucun paiement n’est encaissé
+          automatiquement. L’API et la base norvégienne se traitent sur devis.
+        </p>
+      </section>
+
+      <section id="tarifs" class="section section--alt">
+        <h2>Tarifs</h2>
+        <p class="section-lede">
+          Mensuel, hors taxes. Les quotas sont ceux appliqués par l’API : ce qui
+          est écrit ici est ce que le produit mesure. Le plan Entreprise se
+          traite de gré à gré.
+        </p>
+        <div class="plans"><article class="plan" id="plan-demo">
+  <header class="plan-head">
+    <p class="plan-name">Démo</p>
+    <p class="plan-price">Gratuit</p>
+    <p class="plan-tagline">Pour éprouver le produit sur vos propres adresses.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>250 fiches</li>
+    <li>50 questions</li>
+    <li>3 études</li>
+    <li>25 appels IA</li>
+    <li>1 source(s)</li>
+    <li>1 siège(s)</li>
+  </ul>
+  <ul class="plan-features">
+    <li>Carte, chat commercial et deux agents</li>
+    <li>3 études de contexte complètes</li>
+    <li>1 source personnelle (SQLite ou API)</li>
+    <li>Export du livre en CSV</li>
+    <li>Modèle IA libre auto-hébergé (25 000 jetons)</li>
+  </ul>
+  <p class="plan-missing">Sans : Modèles hébergés, Sources multiples, Sièges supplémentaires</p>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20D%C3%A9mo">Essayer la démo</a>
+</article>
+        <article class="plan" id="plan-solo">
+  <header class="plan-head">
+    <p class="plan-name">Solo</p>
+    <p class="plan-price">39 € / mois<span class="plan-period">/mois</span></p>
+    <p class="plan-tagline">L’indépendant qui prospecte, sectorise et prépare ses tournées.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>5 000 fiches</li>
+    <li>2 000 questions</li>
+    <li>200 études</li>
+    <li>300 appels IA</li>
+    <li>3 source(s)</li>
+    <li>1 siège(s)</li>
+  </ul>
+  <ul class="plan-features">
+    <li>Tout le plan Démo</li>
+    <li>5 000 fiches, 2 000 questions, 200 études</li>
+    <li>Sectorisation, tournées, comparaison population / PIB</li>
+    <li>3 sources personnelles</li>
+    <li>Modèle IA inclus (300 000 jetons)</li>
+  </ul>
+  <p class="plan-missing">Sans : Sièges multiples, API sortante, SSO</p>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Solo">Choisir Solo</a>
+</article>
+        <article class="plan plan--featured" id="plan-business">
+  <header class="plan-head">
+    <p class="plan-name">Business</p>
+    <p class="plan-price">149 € / mois<span class="plan-period">/mois</span></p>
+    <p class="plan-tagline">Une équipe commerciale qui veut la même carte, les mêmes chiffres.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>50 000 fiches</li>
+    <li>20 000 questions</li>
+    <li>2 000 études</li>
+    <li>3 000 appels IA</li>
+    <li>20 source(s)</li>
+    <li>10 siège(s)</li>
+  </ul>
+  <ul class="plan-features">
+    <li>Tout le plan Solo</li>
+    <li>50 000 fiches, 10 sièges</li>
+    <li>20 sources personnelles (RH, logistique, finance, produit)</li>
+    <li>Connecteurs nationaux et recherche web</li>
+    <li>Modèle IA avancé (3 M jetons)</li>
+    <li>Export et API en lecture</li>
+  </ul>
+  <p class="plan-missing">Sans : SSO, Hébergement dédié</p>
+  <a class="button" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Business">Choisir Business</a>
+</article>
+        <article class="plan" id="plan-scale">
+  <header class="plan-head">
+    <p class="plan-name">Scale</p>
+    <p class="plan-price">490 € / mois<span class="plan-period">/mois</span></p>
+    <p class="plan-tagline">Réseaux, franchises et directions régionales.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>250 000 fiches</li>
+    <li>100 000 questions</li>
+    <li>20 000 études</li>
+    <li>15 000 appels IA</li>
+    <li>100 source(s)</li>
+    <li>50 siège(s)</li>
+  </ul>
+  <ul class="plan-features">
+    <li>Tout le plan Business</li>
+    <li>250 000 fiches, 50 sièges</li>
+    <li>100 sources, import par API</li>
+    <li>Modèles de raisonnement inclus</li>
+    <li>Accompagnement à la sectorisation</li>
+  </ul>
+  <p class="plan-missing">Sans : Hébergement dédié</p>
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20Scale">Choisir Scale</a>
+</article>
+        <article class="plan" id="plan-enterprise">
+  <header class="plan-head">
+    <p class="plan-name">Entreprise</p>
+    <p class="plan-price">Sur devis</p>
+    <p class="plan-tagline">Données internes, hébergement chez vous, engagements.</p>
+  </header>
+  <ul class="plan-limits">
+    <li>Fiches illimitées*</li>
+    <li>Questions illimitées*</li>
+    <li>Études illimitées*</li>
+    <li>Modèle IA inclus*</li>
+    <li>Sources illimitées*</li>
+    <li>Sièges illimités*</li>
+  </ul>
+  <ul class="plan-features">
+    <li>Tout le plan Scale, sans quota de fair use</li>
+    <li>Hébergement dédié ou on-premise (Docker)</li>
+    <li>Branchement de vos bases métier et ERP</li>
+    <li>SSO, journal d’audit, DPA</li>
+    <li>Ingénieur dédié et feuille de route partagée</li>
+  </ul>
+  
+  <a class="button button--ghost" href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20parler%20%C3%A0%20un%20humain">Parler à un humain</a>
+</article></div>
+        <div class="limits">
+          <h3>Ce que chaque plan mesure</h3>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Quota</th>
+                <th scope="col">Démo</th>
+                <th scope="col">Solo</th>
+                <th scope="col">Business</th>
+                <th scope="col">Scale</th>
+                <th scope="col">Entreprise</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Fiches entreprises</th><td>250</td><td>5 000</td><td>50 000</td><td>250 000</td><td>fair use</td></tr>
+              <tr><th scope="row">Questions au chat</th><td>50</td><td>2 000</td><td>20 000</td><td>100 000</td><td>fair use</td></tr>
+              <tr><th scope="row">Études construites</th><td>3</td><td>200</td><td>2 000</td><td>20 000</td><td>fair use</td></tr>
+              <tr><th scope="row">Appels au modèle</th><td>25</td><td>300</td><td>3 000</td><td>15 000</td><td>fair use</td></tr>
+              <tr><th scope="row">Sources personnelles</th><td>1</td><td>3</td><td>20</td><td>100</td><td>fair use</td></tr>
+              <tr><th scope="row">Sièges</th><td>1</td><td>1</td><td>10</td><td>50</td><td>fair use</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="limites" class="section section--alt">
+        <h2>Ce que le produit ne fait pas encore</h2>
+        <p class="section-lede">
+          Autant le dire avant la démo : ce qui n’est pas là n’est pas simulé.
+        </p>
+        <div class="grid grid--2">
+          <article class="card card--plain">
+            <h3>Pas de flux temps réel de trafic</h3>
+            <p>
+              Les tournées sont calculées à vol d’oiseau, avec une vitesse
+              déclarée. Aucun réseau routier, aucun trafic, aucun horaire de
+              transport n’est intégré : la distance est un minorant, la durée
+              une estimation.
+            </p>
+          </article>
+          <article class="card card--plain">
+            <h3>Pas de bases touristiques ni météo</h3>
+            <p>
+              Arrivées, disponibilités hôtelières, fréquentation, météo : le
+              mécanisme de sources permet de les brancher, mais aucune ne l’est
+              à ce jour.
+            </p>
+          </article>
+          <article class="card card--plain">
+            <h3>Pas de scraping des réseaux sociaux</h3>
+            <p>
+              LinkedIn, Facebook et Instagram ne sont pas aspirés : on récupère
+              les liens publics et les extraits via un fournisseur de recherche,
+              quand une clé est fournie.
+            </p>
+          </article>
+          <article class="card card--plain">
+            <h3>Un modèle de secteur, pas une boule de cristal</h3>
+            <p>
+              Un Naive Bayes entraîné sur 933 759 noms d’entreprises propose
+              un secteur quand le code d’activité manque : 50,5 %
+              d’exactitude, 41,7 % de macro-F1, contre 29,0
+              % pour la classe majoritaire. Il ne prédit ni chiffre d’affaires ni
+              part de marché, et chaque prédiction porte sa confiance. Le détail
+              est dans la carte du modèle du dépôt, d’où viennent ces chiffres.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="demo" class="section">
+        <h2>La démo</h2>
+        <div class="demo">
+          <div>
+            <p>
+              30 minutes, sur vos villes et vos secteurs, avec le livre réel et
+              vos propres données si vous en apportez une base. Vous repartez
+              avec une sectorisation, une tournée et la comparaison population /
+              part de marché de votre marché.
+            </p>
+            <a
+              class="button"
+              href="mailto:contact@sextant.app?subject=Sextant%20%E2%80%94%20demande%20de%20d%C3%A9mo"
+              >Réserver la démo</a
+            >
+          </div>
+          <div class="code">
+            <p class="code-title">Ou l’installer vous-même, en local</p>
+            <pre><code>git clone &lt;votre dépôt&gt; &amp;&amp; cd sextant
+docker compose up</code></pre>
+            <p class="fine">
+              Le serveur écoute sur <code translate="no">127.0.0.1:4173</code>.
+              Les clés des fournisseurs (registres, recherche, modèle) restent
+              dans votre environnement.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section section--alt">
+        <h2>Questions fréquentes</h2>
+        <details>
+          <summary>D’où viennent les entreprises affichées ?</summary>
+          <p>
+            Des registres publics (GLEIF, annuaires, OpenStreetMap quand il
+            répond), enrichies sur leurs pages publiques. Chaque fiche porte sa
+            source et son taux de complétude ; les fiches de démonstration sont
+            marquées comme telles.
+          </p>
+        </details>
+        <details>
+          <summary>Les chiffres d’affaires sont-ils réels ?</summary>
+          <p>
+            Quand un chiffre est publié, il est marqué <em>reported</em>. Sinon
+            il est estimé par effectif × ratio sectoriel et marqué
+            <em>estimated</em>. La distinction est visible partout, y compris
+            dans les réponses du chat.
+          </p>
+        </details>
+        <details>
+          <summary>Comment fonctionne la facturation du modèle IA ?</summary>
+          <p>
+            Chaque appel est vérifié contre le plan (modèle autorisé, quota
+            d’appels, budget de jetons) puis compté. Un refus n’appelle jamais
+            le fournisseur : vous ne payez pas une requête qui n’a pas été
+            envoyée.
+          </p>
+        </details>
+        <details>
+          <summary>Puis-je brancher mes propres bases ?</summary>
+          <p>
+            Oui : SQLite en lecture seule ou API HTTP renvoyant du JSON. Un
+            mapping déclare les colonnes ; les faits sont rattachés aux entités
+            et rattachés aux dimensions RH, logistique, finance, produit,
+            commercial ou mobilité.
+          </p>
+        </details>
+        <details>
+          <summary>Et si je dépasse mon quota ?</summary>
+          <p>
+            L’API répond 402 avec le quota atteint et le plan qui le lève. Rien
+            n’est coupé brutalement : le compteur du mois est consultable dans
+            le compte.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        <span translate="no">Sextant</span> — intelligence commerciale et
+        géomarketing. Dérivé open source de God's Eye View (MIT). Tarifs mis à
+        jour le 1 décembre 2026.
+      </p>
+      <p class="fine">
+        Contact : <a href="mailto:contact@sextant.app">contact@sextant.app</a> ·
+        <a href="/plans.json">Catalogue des plans (JSON)</a>
+      </p>
+    </footer>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

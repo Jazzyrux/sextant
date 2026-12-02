@@ -1,0 +1,176 @@
+{
+  "phase": 0,
+  "id": "consolider",
+  "label": "Phase 0 — Consolider",
+  "window": "maintenant",
+  "gate": "une question sur un pays obtient une réponse sourcée, ou une absence expliquée",
+  "items": [
+    {
+      "id": "schema-de-preuve",
+      "title": "Schéma de preuve v1",
+      "ask": "chaque valeur exposée porte sa source, sa date, sa méthode et son niveau — un fait sans source n’est pas un fait",
+      "pillar": "preuve",
+      "source": "prompt maître §45.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/dossierLevels.js"
+        }
+      }
+    },
+    {
+      "id": "fiche-profonde",
+      "title": "Fiche profonde par entité",
+      "ask": "identité légale, adresse, dirigeants, activité et sources, sur une échelle de profondeur lisible plutôt qu’un pourcentage inventé",
+      "pillar": "catalogue",
+      "source": "prompt maître §11.3",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/dossier.js"
+        }
+      }
+    },
+    {
+      "id": "intentions-en-donnees",
+      "title": "Objectifs en données",
+      "ask": "un objectif est un fichier JSON, mesuré à chaque passage, pas une phrase dans un chat",
+      "pillar": "agents",
+      "source": "prompt maître §44.4 (décisions écrites)",
+      "proof": {
+        "measure": "intents",
+        "op": ">=",
+        "value": 3
+      }
+    },
+    {
+      "id": "registre-des-sujets",
+      "title": "Registre des sujets",
+      "ask": "n’importe quel sujet est un fichier : question, corpus, profondeur, sources",
+      "pillar": "catalogue",
+      "source": "prompt maître §9.2 et §10.5",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/subjects.js"
+        }
+      }
+    },
+    {
+      "id": "couverture-visible",
+      "title": "Couverture visible à l’écran",
+      "ask": "la couverture d’un sujet est comptée — pays où le corpus tient au moins une unité — jamais estimée",
+      "pillar": "confiance",
+      "source": "prompt maître §11.5",
+      "proof": {
+        "measure": "subjectsMeasured",
+        "op": ">=",
+        "value": 4
+      }
+    },
+    {
+      "id": "connecteurs-appris-par-les-agents",
+      "title": "Connecteurs écrits par les agents",
+      "ask": "une recette de registre est apprise par la faction du pays, sondée sur une vraie entreprise, jamais écrite à la main",
+      "pillar": "agents",
+      "source": "prompt maître §9.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/connectorSmith.js"
+        }
+      }
+    },
+    {
+      "id": "aucune-recette-sans-recoupement",
+      "title": "Aucune recette utilisée sans recoupement",
+      "ask": "une recette apprise sur un seul spécimen ne remplit pas une identité légale avant d’avoir été rejouée sur une seconde entreprise",
+      "pillar": "preuve",
+      "source": "prompt maître §30.3 (corroboration)",
+      "proof": {
+        "measure": "uncrossChecked",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "chaque-pays-sa-recette",
+      "title": "Chaque pays sa recette",
+      "ask": "tout pays du carnet qui a des fiches doit avoir sa recette, apprise par sa propre faction",
+      "pillar": "couverture",
+      "source": "prompt maître §10.1 (tous les pays sont normaux)",
+      "proof": {
+        "measure": "withoutRecipe",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "relance-nest-pas-un-echec",
+      "title": "Une attente n’est pas un échec",
+      "ask": "un rôle qui attend son heure ne compte pas comme une panne ; seul un rôle qui réessaie est un blocage",
+      "pillar": "agents",
+      "source": "prompt maître §32.5 (l’évaluation dit la vérité)",
+      "proof": {
+        "measure": "stuckRoles",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "debloquer-un-role",
+      "title": "Une procédure pour chaque rôle bloqué",
+      "ask": "tout rôle en attente ou bloqué doit avoir sa procédure écrite, sinon le quart répare le symptôme sans nommer la cause",
+      "pillar": "agents",
+      "source": "prompt maître §32.2 (le contrat d’un agent)",
+      "proof": {
+        "measure": "blockedRoles",
+        "op": "==",
+        "value": 0
+      },
+      "intent": {
+        "measure": "blockedRoles",
+        "op": "==",
+        "value": 0,
+        "action": "forge-skill",
+        "priority": 95,
+        "skill": {
+          "slug": "debloquer-un-role",
+          "description": "Nommer la cause d’un rôle bloqué et écrire la procédure qui le débloque, plutôt que de relancer à l’aveugle.",
+          "module": "services/starnet/agents/factions.js",
+          "notes": [
+            "un rôle `blocked` sans `retry` est un constat : la source refuse, la licence manque, ou la sonde ne répond plus.",
+            "un rôle `open` avec « relance refusée » est une attente : rien à faire avant la prochaine cadence.",
+            "avant de relancer, lire `lastError` : si la cause est une licence ou une clé absente, aucune relance ne la fera disparaître."
+          ]
+        }
+      }
+    },
+    {
+      "id": "aucun-pays-special",
+      "title": "Aucun pays spécial",
+      "ask": "pas de bouton, pas de compteur, pas de branche par pays : la France est une ligne, comme les autres",
+      "pillar": "universalité",
+      "source": "prompt maître §10.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/aucun-pays-sp-cial.js"
+        }
+      }
+    },
+    {
+      "id": "tests-unitaires",
+      "title": "Tests unitaires exécutables",
+      "ask": "le socle se vérifie par une commande, pas par une promesse",
+      "pillar": "qualité",
+      "source": "prompt maître §44.2",
+      "proof": {
+        "file": "scripts/run-unit-tests.mjs"
+      }
+    },
+    {
+      "id": "questions-or",
+      "title": "Questions d’or",
+      "ask": "un jeu de questions par pays, avec la réponse attendue et sa source, pour mesurer le produit au lieu de l’admirer",
+      "pillar": "confiance",
+      "source": "prompt maître §42.3",
+      "blocked": "le jeu d’or n’existe pas : il doit être écrit comme données (question, pays, réponse attendue, source), ce n’est pas du code"
+    }
+  ]
+}

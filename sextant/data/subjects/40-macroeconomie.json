@@ -1,0 +1,14 @@
+{
+  "id": "macroeconomie",
+  "label": "Macroéconomie",
+  "question": "quels indicateurs ce pays publie-t-il, à quelle maille, et depuis quand",
+  "corpus": "macro",
+  "depth": ["indicateurs nationaux", "maille infranationale", "série"],
+  "sources": [
+    {
+      "label": "instantané macro mondial",
+      "where": "services/starnet/agents/macroWorld.js",
+      "licence": "variable selon la source"
+    }
+  ]
+}

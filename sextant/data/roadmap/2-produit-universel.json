@@ -1,0 +1,149 @@
+{
+  "phase": 2,
+  "id": "produit-universel",
+  "label": "Phase 2 — Produit universel",
+  "window": "3–6 mois",
+  "gate": "un utilisateur non technique produit seul un rapport sourcé",
+  "items": [
+    {
+      "id": "lecture-du-territoire",
+      "title": "Lecture d’un territoire",
+      "ask": "une zone se lit : acteurs, densité, couverture, ce qui manque",
+      "pillar": "intelligence",
+      "source": "prompt maître §26.2",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/intel/territory.js"
+        }
+      }
+    },
+    {
+      "id": "espace-de-travail",
+      "title": "Espace de travail",
+      "ask": "projets, vues sauvegardées, annotations, dossiers et historique, pour passer de la découverte à la décision sans quitter l’outil",
+      "pillar": "workspace",
+      "source": "prompt maître §37.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/intel/store.js"
+        }
+      }
+    },
+    {
+      "id": "etudes-reproductibles",
+      "title": "Études reproductibles",
+      "ask": "une étude dit ce qu’elle a observé, dérivé, et ce qu’elle n’a pas pu couvrir",
+      "pillar": "intelligence",
+      "source": "prompt maître §37.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/intel/studyModel.js"
+        }
+      }
+    },
+    {
+      "id": "comparaison",
+      "title": "Comparaison de deux territoires",
+      "ask": "« ici ou là-bas ? » : deux zones, les mêmes mesures, les mêmes sources",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/comparaison.js"
+        }
+      }
+    },
+    {
+      "id": "alertes",
+      "title": "Alertes",
+      "ask": "une règle, un seuil, un destinataire : prévenir quand quelque chose change vraiment",
+      "pillar": "intelligence",
+      "source": "prompt maître §12.3 (Alert)",
+      "blocked": "ni règle, ni seuil, ni destinataire : l’alerte n’existe pas encore, et un faux positif coûte plus cher qu’une absence"
+    },
+    {
+      "id": "mode-terrain",
+      "title": "Mode terrain et mobile",
+      "ask": "carte à une main, pack hors-ligne, synchronisation différée, conflits explicites",
+      "pillar": "local-first",
+      "source": "prompt maître §36.8",
+      "note": "l’interface est une application de bureau ; aucun mode terrain n’est observé"
+    },
+    {
+      "id": "francais-anglais",
+      "title": "Français et anglais natifs",
+      "ask": "les deux langues au même niveau, pas une traduction automatique ajoutée après coup",
+      "pillar": "universalité",
+      "source": "prompt maître §36.10",
+      "proof": {
+        "file": "scripts/i18n.mjs"
+      }
+    },
+    {
+      "id": "api-publique-beta",
+      "title": "API publique en bêta",
+      "ask": "des endpoints stables, documentés, avec quotas lisibles et bac à sable",
+      "pillar": "plateforme",
+      "source": "prompt maître §45.10",
+      "blocked": "l’instance est locale : publier une API demande hébergement, clés et quotas, donc une décision de déploiement"
+    },
+    {
+      "id": "design-partners",
+      "title": "Dix design partners",
+      "ask": "dix organisations avec une question récurrente, une douleur mesurable et l’envie de payer un pilote",
+      "pillar": "adoption",
+      "source": "prompt maître §44.5",
+      "blocked": "recruter dix organisations n’est pas du code : c’est une démarche humaine, hors de ce que l’app peut prouver seule"
+    },
+    {
+      "id": "packs-hors-ligne",
+      "title": "Packs pays hors-ligne",
+      "ask": "un pays téléchargeable avec ses sources, ses cartes et ses questions types",
+      "pillar": "local-first",
+      "source": "prompt maître §46.6",
+      "proof": {
+        "file": "scripts/build-admin-packs.mjs"
+      }
+    },
+    {
+      "id": "corpus-marches-publics",
+      "title": "Corpus marchés publics",
+      "ask": "compter les marchés publics par pays depuis les sources licenciées, avec leur seuil de publication affiché",
+      "pillar": "données",
+      "source": "prompt maître §10.5",
+      "blocked": "adaptateur à écrire ; les sources réelles et leurs licences sont listées dans data/subjects/50-marches-publics.json"
+    },
+    {
+      "id": "corpus-risques",
+      "title": "Corpus risques et catastrophes",
+      "ask": "compter les événements par pays sans confondre alerte, victimes et couverture humanitaire",
+      "pillar": "données",
+      "source": "prompt maître §10.5",
+      "blocked": "adaptateur à écrire ; GDACS est la seule source multi-aléas réellement keyless, les autres exigent un compte (voir data/subjects/60-risques-climat.json)"
+    },
+    {
+      "id": "corpus-infrastructures",
+      "title": "Corpus infrastructures et énergie",
+      "ask": "centrales, barrages, ports et aéroports par pays, avec la densité de cartographie distinguée de l’inventaire physique",
+      "pillar": "données",
+      "source": "prompt maître §10.5",
+      "blocked": "adaptateur à écrire ; Overpass, World Port Index et OurAirports sont keyless (voir data/subjects/70-infrastructures-energie.json)"
+    },
+    {
+      "id": "corpus-propriete",
+      "title": "Corpus sanctions et propriété",
+      "ask": "qui possède qui, qui est sanctionné, sans ré-identifier une personne",
+      "pillar": "preuve",
+      "source": "prompt maître §10.5",
+      "blocked": "adaptateur à écrire ; attention, OpenSanctions bulk est CC BY-NC et BORIS n’a ni API ni bulk (voir data/subjects/80-sanctions-propriete.json)"
+    },
+    {
+      "id": "corpus-brevets",
+      "title": "Corpus brevets et marques",
+      "ask": "dépôts par pays d’inventeur et de déposant, sans prétendre couvrir les offices qui interdisent l’accès automatisé",
+      "pillar": "données",
+      "source": "prompt maître §10.5",
+      "blocked": "adaptateur à écrire ; PATENTSCOPE interdit explicitement les requêtes automatisées, PatentsView ne couvre que les US (voir data/subjects/90-brevets-marques.json)"
+    }
+  ]
+}

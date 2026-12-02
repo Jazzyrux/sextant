@@ -1,0 +1,97 @@
+{
+  "phase": 3,
+  "id": "intelligence",
+  "label": "Phase 3 — Intelligence",
+  "window": "6–9 mois",
+  "gate": "cent packs pays, études reproductibles, alertes utiles",
+  "items": [
+    {
+      "id": "graphe-de-contexte",
+      "title": "Graphe de contexte",
+      "ask": "relier une entité à ses lieux, ses acteurs, ses sources et ses contradictions",
+      "pillar": "intelligence",
+      "source": "prompt maître §30.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/intel/graph.js"
+        }
+      }
+    },
+    {
+      "id": "references-croisees",
+      "title": "Références croisées",
+      "ask": "une même entité garde toutes ses identités, aucune source n’est écrasée",
+      "pillar": "preuve",
+      "source": "prompt maître §31.1",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/intel/reference.js"
+        }
+      }
+    },
+    {
+      "id": "similarite",
+      "title": "Similarité et recherche vectorielle",
+      "ask": "« qu’est-ce qui ressemble à ceci » sans inventer la proximité",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": {
+        "probe": {
+          "module": "server/vectors/store.js"
+        }
+      }
+    },
+    {
+      "id": "sectorisation",
+      "title": "Sectorisation mesurée",
+      "ask": "un secteur se déduit d’un modèle entraîné, avec sa part d’incertitude visible",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/sectorModel.js"
+        }
+      }
+    },
+    {
+      "id": "specialistes",
+      "title": "Modèles spécialisés",
+      "ask": "des lecteurs entraînés par tâche, évalués, pas un modèle unique qui fait semblant de tout savoir",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/specialists.js"
+        }
+      }
+    },
+    {
+      "id": "detection-de-changement",
+      "title": "Détection de changement",
+      "ask": "« qu’est-ce qui a changé ici ? » : nouveaux acteurs, fermetures, variations de couverture",
+      "pillar": "intelligence",
+      "source": "prompt maître §46.11",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/detection-de-changement.js"
+        }
+      }
+    },
+    {
+      "id": "reponse-avec-preuve",
+      "title": "Moteur de réponse avec preuve",
+      "ask": "le modèle comprend la question, le moteur calcule la réponse, la couche de preuve l’explique — jamais l’inverse",
+      "pillar": "preuve",
+      "source": "prompt maître §35.1 et §45.7",
+      "blocked": "le chat répond en langage naturel ; aucun chemin déterministe question → requête → réponse citée n’existe, donc aucune réponse chiffrée ne peut être publiée comme fait"
+    },
+    {
+      "id": "benchmark-ouvert",
+      "title": "Benchmark ouvert",
+      "ask": "un jeu de questions géo multi-pays avec réponses sourcées, que n’importe qui peut passer",
+      "pillar": "confiance",
+      "source": "prompt maître §46.10",
+      "blocked": "dépend du jeu d’or et du moteur de réponse : le publier avant serait une affirmation sans mesure"
+    }
+  ]
+}

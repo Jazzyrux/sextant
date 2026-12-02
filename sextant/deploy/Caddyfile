@@ -1,0 +1,23 @@
+# Caddy terminates TLS and proxies only to the loopback-bound Sextant server.
+#
+#   SEXTANT_DOMAIN=app.example ACME_EMAIL=you@example.com \
+#     caddy run --config deploy/Caddyfile --adapter caddyfile
+#
+# The app serves its own /login page and signed session cookie (Basic auth is
+# still accepted for scripts). Caddy only provides trusted TLS and forwards the
+# original Host / X-Forwarded-Proto. Never publish the Vite port itself.
+# See docs/PUBLIC-ACCESS.md and deploy/HETZNER.md.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$SEXTANT_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	reverse_proxy 127.0.0.1:4173
+}

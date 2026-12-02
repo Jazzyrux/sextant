@@ -1,0 +1,65 @@
+{
+  "id": "sanctions-propriete",
+  "label": "Sanctions et propriété",
+  "question": "qui possède cette entreprise, et qui est visé par une sanction ou une mesure de police économique",
+  "state": "candidate",
+  "corpus": "ownership",
+  "depth": [
+    "entité désignée",
+    "ayant droit effectif",
+    "chaîne de contrôle",
+    "identifiant",
+    "autorité"
+  ],
+  "sources": [
+    {
+      "label": "OpenSanctions — bulk",
+      "where": "https://data.opensanctions.org/datasets/latest/default/entities.ftm.json",
+      "access": "sans clé",
+      "licence": "CC BY-NC 4.0 : usage commercial sous licence payante",
+      "covers": "monde, ≈2,1 M d’entités, ≈487 sources",
+      "measures": "désignations et PEP par pays de nationalité ou d’incorporation, part personnes/entités"
+    },
+    {
+      "label": "GLEIF — API et fichiers concaténés",
+      "where": "https://api.gleif.org/api/v1/lei-records",
+      "access": "sans clé (~60 requêtes/min)",
+      "licence": "CC0 1.0",
+      "covers": "monde, ≈3,5 M de LEI",
+      "measures": "LEI par pays, parents déclarés (Level 2 « who owns whom ») — relation de consolidation comptable, pas un pourcentage de détention"
+    },
+    {
+      "label": "Open Ownership — bods-data",
+      "where": "https://bods-data.openownership.org/",
+      "access": "sans clé",
+      "licence": "CC0 1.0 (certaines sources en ODC-By)",
+      "covers": "Royaume-Uni, Danemark, Slovaquie à jour ; Lettonie 2021",
+      "measures": "sociétés déclarant un ayant droit, nombre d’ayants droit, chaînes de contrôle — uniquement pour les pays couverts"
+    },
+    {
+      "label": "Companies House — PSC (Royaume-Uni)",
+      "where": "https://download.companieshouse.gov.uk/en_pscdata.html",
+      "access": "sans clé (snapshots)",
+      "licence": "Open Government Licence",
+      "covers": "Royaume-Uni",
+      "measures": "personnes à contrôle significatif, nature du contrôle, pays de résidence déclaré"
+    },
+    {
+      "label": "Registre européen des bénéficiaires effectifs (BORIS)",
+      "where": "https://webgate.ec.europa.eu/e-justice/searchBoris.do",
+      "access": "compte et autorisation obligatoires",
+      "licence": "conditions du portail + droit national — pas une licence ouverte",
+      "covers": "pays de l’UE branchés (liste variable)",
+      "measures": "rien de comparable par pays : on documente la présence, les frais et les restrictions"
+    },
+    {
+      "label": "OpenCorporates",
+      "where": "https://api.opencorporates.com/v0.4/companies/search",
+      "access": "clé API obligatoire",
+      "licence": "ODbL en open data / licence commerciale sinon",
+      "covers": "140+ juridictions",
+      "measures": "sociétés et officiers par juridiction ; leur heatmap de couverture sert d’indicateur de disponibilité"
+    }
+  ],
+  "note": "une sanction n’est pas une culpabilité et une relation de consolidation n’est pas une détention : chaque ligne doit porter son autorité émettrice et sa nature."
+}

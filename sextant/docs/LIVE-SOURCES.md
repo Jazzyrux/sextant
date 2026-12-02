@@ -1,0 +1,134 @@
+# Sources live branchées
+
+Ce document décrit les flux temps réel ajoutés au catalogue de couches. Ils ne
+remplacent pas les providers historiques : ils vivent dans `src/live/`, sont
+enregistrés dans `LAYER_STATE_REGISTRY` et construits par
+`src/layers/liveSources/`.
+
+## Ce qui est branché
+
+| Élément | Fichier |
+|---|---|
+| Registre des flux (1 137 lignes) | `src/live/sources.json` |
+| Projection et validation | `src/live/registry.mjs` |
+| Protocoles, cadence, clé | `src/live/protocols.mjs` |
+| Collecte HTTP / GeoJSON / SSE / WS / MQTT / GTFS-RT / GBFS | `src/live/adapters.mjs` |
+| Couche conforme au cycle de vie | `src/live/layer.mjs` |
+| Construction des 1 135 couches confirmées | `src/layers/liveSources/index.js` |
+| Jetons permanents | `src/data/layerStateTokenReservations.json` + `LAYER_STATE_REGISTRY` |
+| Audit réel | `scripts/live-sources-audit.mjs` (`npm run live:audit`) |
+| Démonstration réelle | `scripts/live-sources-demo.mjs` (`npm run live:demo`) |
+
+**1 135 couches confirmées** : chacune a répondu en 2xx, en `101 Switching
+Protocols` (WebSocket ou MQTT-over-WSS) et, pour les lots 2 et 3, a rendu au
+moins un objet lors d'une collecte réelle passée par `collectSnapshot` du dépôt
+le 2 décembre 2026 (`probe.items` et `probe.located` datent cette collecte).
+Chaque ligne porte un jeton alloué dans l'ordre de l'allocateur du dépôt, de
+`03` à `vv`, sans collision ni réutilisation d'un jeton retiré. 243 932 objets
+géolocalisés ont été ramenés par la sonde de collecte.
+
+Les compteurs se déduisent l'un de l'autre : `src/live/sources.json` porte
+**1 137 lignes** = 1 135 sources confirmées + 2 refus documentés ; les 1 135
+couches confirmées donnent 1 135 jetons, donc **1 174 entrées** dans
+`LAYER_STATE_REGISTRY` (39 couches historiques + 1 135 live) et **1 235 couches**
+au catalogue (100 de base + 1 135 live).
+
+Trois lots :
+
+- **42 flux thématiques** (météo, hydrologie, trafic, AIS, alertes, SSE,
+  MQTT, GTFS-RT d'opérateurs européens) — `src/live/sources.json` d'origine.
+- **215 flux GTFS-RT d'opérateurs** issus du catalogue Mobility Database :
+  683 URL sans clé sondées, 577 réponses exploitables, regroupées par
+  opérateur (une couche par opérateur, véhicules prioritaires sur retards et
+  alertes). Les flux qui ne répondent qu'en `http://` restent hors couches
+  (doctrine https) ou sont promus après un essai `https://` réussi, et sont
+  documentés dans `BRANCHEMENT.md`.
+- **878 flux supplémentaires** validés par collecte réelle le même jour :
+  **672 systèmes GBFS** (vélos en libre-service, découverte `gbfs.json` →
+  `station_information` + `station_status`, 15 923 stations géolocalisées pour
+  Hello Cycling, 13 292 pour Voi Paris) et **206 flux GTFS-RT** restants
+  (une couche par flux, `VehiclePosition`, `TripUpdate` ou `Alert`).
+
+Deux lignes restent **documentées, non branchées** parce qu'elles refusent
+l'accès sans compte : `aisstream` (WebSocket, clé gratuite) et `openaq` (401).
+Elles restent dans `src/live/sources.json` avec leur refus observé ; aucune
+couche vide n'est créée pour elles.
+
+## Contrat de couche
+
+`createLiveLayer(entry)` rend exactement ce que `src/data/lifecycle.js` pilote :
+
+| Membre | Rôle |
+|---|---|
+| `id`, `name`, `icon`, `source` | identité dans le panneau et les liens de partage |
+| `updateInterval`, `refreshInterval` | cadence issue du registre (`temps réel` → 15 s) |
+| `init(viewer, { signal })` | une seule initialisation, refusée ensuite |
+| `enable()` / `disable()` | visibilité ; une couche désactivée ne fait aucune requête |
+| `update(viewer, { signal })` | rafraîchissement piloté par le manager, jamais par un timer interne |
+| `getStats()` | `count`, `lastUpdate`, `lastError`, `source`, `protocol` |
+| `destroy()` | libère l'instantané et le viewer |
+
+Un échec réseau ne rejette pas `update` : il est conservé dans `lastError` et
+visible dans `getStats()`, pour qu'un flux indisponible ne fasse pas tomber la
+voie de rafraîchissement des autres couches.
+
+## Protocoles
+
+| Protocole | Ce qui est collecté | Sortie |
+|---|---|---|
+| `http-json` | un GET borné par un délai | points ; une `FeatureCollection` est lue comme géométrie |
+| `geojson` | idem, typé | points, centroïde pour les polygones |
+| `http-text` | Atom, CAP, CSV, XML | texte remis à la couche |
+| `gtfs-rt` | protobuf décodé sans dépendance | positions de véhicules, compteurs d'alertes |
+| `gbfs` | découverte `gbfs.json` puis `station_information` + `station_status` | un point par station, vélos et bornes disponibles |
+| `sse` | N messages bornés puis fermeture | événements JSON |
+| `ws` | N trames puis fermeture (`WebSocket` natif) | messages |
+| `mqtt` | abonnement court | messages ; **exige `npm install mqtt`**, erreur explicite sinon |
+
+## Sources sans clé
+
+Les 1 135 couches branchées sont toutes accessibles sans compte, à l'exception des
+deux brokers WMO qui utilisent le compte public `everyone` / `everyone`.
+`LIVE_KEYLESS_SOURCES` (dans `services/starnet/agents/keylessSources.js`) expose
+cette liste sous la même règle que les registres d'entreprises : une entrée
+n'existe qu'avec un succès observé (`probe.ok`) et une licence nommée. Voir
+[KEYLESS-SOURCES.md](KEYLESS-SOURCES.md#couches-live-sans-compte).
+
+## Audit et promotion
+
+```bash
+npm run live:audit                      # sonde, écrit .gev/live-sources/audit.json
+npm run live:audit -- --write           # met à jour src/live/sources.json
+npm run live:demo                       # collecte réelle sur quatre couches
+node --test src/live/*.test.mjs src/layers/liveSources/*.test.mjs
+```
+
+`--write` est la seule promotion possible : une ligne dont `probe.ok` passe à
+`true` entre alors dans `createLiveSourceLayers()`. Le jeton doit être alloué
+dans le même changement (`npm run layer-token:next`, puis le ledger), sinon
+`finalizeRegistrations` refuse la couche non sérialisable.
+
+## Libellés
+
+Chaque couche confirmée a un libellé dans `src/ui/layerNames.js`, exigé par le
+test qui veut un nom traduisible pour toute couche du catalogue. Ces libellés
+sont les noms publiés par les flux, donc gardés en anglais et déclarés comme tels
+pour les 13 locales dans `src/i18n/same-as-english.json` ; le contrôle i18n ne
+signale ni chaîne manquante ni erreur du fait de ce lot. Traduire ces noms reste
+un travail de localisation ouvert.
+
+## Limites
+
+- Un 2xx ne prouve pas que la donnée est fraîche ni que ses droits autorisent la
+  redistribution ; `license` rapporte la licence déclarée par la source.
+- Les 424 flux GTFS-RT et les 672 systèmes GBFS sont des flux d'exploitants :
+  leur disponibilité varie (protobuf vide hors service, station fermée hors
+  saison). Le champ `probe` date la vérification et la collecte, il ne garantit
+  pas la fraîcheur une heure plus tard.
+- Les 406 systèmes GBFS qui ont répondu sans station géolocalisée n'ont pas été
+  promus : une couche vide n'est pas une source live.
+- Les protocoles poussés sont échantillonnés, pas consommés en continu : la
+  reconnexion longue et le dédoublonnage restent à écrire si un flux devient
+  critique.
+- Aucun rendu Cesium spécifique n'est ajouté : les couches publient un instantané
+  normalisé, le rendu reste la décision du projet hôte.

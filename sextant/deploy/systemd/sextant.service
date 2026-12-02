@@ -1,0 +1,48 @@
+[Unit]
+Description=Sextant — globe, API and business agents
+Documentation=https://github.com/bilawalsidhu/gods-eye-view
+Wants=network-online.target
+After=network-online.target
+# Keep retrying; a broken upstream must not exhaust systemd's start limit.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sextant
+Group=sextant
+WorkingDirectory=/opt/sextant
+# Put secrets and deployment-specific flags here, never in this unit:
+#   sudo install -d -m 0750 /etc/sextant
+#   sudo install -m 0600 deploy/systemd/sextant.env.example /etc/sextant/sextant.env
+EnvironmentFile=-/etc/sextant/sextant.env
+Environment=HOST=127.0.0.1
+Environment=PORT=4173
+# The API routes are Vite middleware (the Dockerfile uses the same launcher).
+# Do not replace this with `vite preview`, which would serve only the built
+# client and leave /api/businesses and the agents behind.
+ExecStart=/usr/bin/env npm run dev
+
+# Restart after a crash, an OOM kill or a reboot, with a short cool-down.
+Restart=always
+RestartSec=5s
+TimeoutStartSec=180s
+TimeoutStopSec=30s
+KillSignal=SIGINT
+UMask=0077
+SyslogIdentifier=sextant
+
+# The checkout and its SQLite/state files are the only writable tree.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sextant
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,117 @@
+{
+  "phase": 7,
+  "id": "reste-du-prompt",
+  "label": "Phase 7 — Le reste du prompt maître",
+  "window": "selon les moyens",
+  "gate": "ce qui reste est nommé, daté, et ne se prétend pas livré",
+  "items": [
+    {
+      "id": "metrique-north-star",
+      "title": "Métrique North Star",
+      "ask": "« réponses vérifiées utilisées pour une décision, par semaine » — une seule métrique, mesurée, pas un compteur de visiteurs",
+      "pillar": "adoption",
+      "source": "prompt maître §42.1",
+      "blocked": "aucun journal de décision n’existe : compter les visiteurs serait facile et faux"
+    },
+    {
+      "id": "registre-des-risques",
+      "title": "Registre des risques",
+      "ask": "chaque risque a un propriétaire, un indicateur et un plan",
+      "pillar": "confiance",
+      "source": "prompt maître §41",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/registre-des-risques.js"
+        }
+      }
+    },
+    {
+      "id": "tarification-publique",
+      "title": "Tarification et offres",
+      "ask": "des offres lisibles, une licence de données explicite, un prix qui reflète la valeur de la réponse",
+      "pillar": "économie",
+      "source": "prompt maître §38.1",
+      "note": "les plans existent dans le code de facturation, aucun prix public n’est affiché ni testé"
+    },
+    {
+      "id": "accessibilite",
+      "title": "Accessibilité",
+      "ask": "contraste, clavier, lecteurs d’écran, réduction de mouvement, alternative textuelle aux cartes",
+      "pillar": "universalité",
+      "source": "prompt maître §36.9",
+      "note": "jamais audité : aucun test d’accessibilité n’a été lancé, donc rien à affirmer"
+    },
+    {
+      "id": "internationalisation",
+      "title": "Français et anglais natifs",
+      "ask": "les deux langues au même niveau, formats de date, monnaie et adresse compris",
+      "pillar": "universalité",
+      "source": "prompt maître §36.10",
+      "proof": { "file": "scripts/i18n.mjs" }
+    },
+    {
+      "id": "packs-hors-ligne-verifies",
+      "title": "Packs hors-ligne utilisables",
+      "ask": "un pack pays se télécharge et s’ouvre sans réseau, avec ses questions types",
+      "pillar": "local-first",
+      "source": "prompt maître §46.6",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/packs-hors-ligne-verifies.js"
+        }
+      }
+    },
+    {
+      "id": "salle-de-crise",
+      "title": "Salle de crise",
+      "ask": "sources temps réel, chronologie, journal des décisions, avertissement sur les données non vérifiées",
+      "pillar": "intelligence",
+      "source": "prompt maître §46.7",
+      "blocked": "les calques temps réel existent, mais ni chronologie ni journal des décisions : ouvrir une « salle de crise » sans eux serait un habillage"
+    },
+    {
+      "id": "pages-preuve-publiques",
+      "title": "Pages preuve indexables",
+      "ask": "une page publique par question géo, avec ses sources et sa date",
+      "pillar": "adoption",
+      "source": "prompt maître §46.14",
+      "blocked": "demande une origine publique et le moteur de réponse avec preuve : les deux manquent"
+    },
+    {
+      "id": "place-de-marche",
+      "title": "Place de marché vérifiée",
+      "ask": "connecteurs et données tierces, avec passeport, licence et audit",
+      "pillar": "plateforme",
+      "source": "prompt maître §46.19",
+      "blocked": "vendre de la donnée sans matrice des droits est un passif : la matrice doit venir avant"
+    },
+    {
+      "id": "gouvernance-contributions",
+      "title": "Gouvernance des contributions",
+      "ask": "licence claire, crédit amont intact, revue des contributions, roadmap publique",
+      "pillar": "communauté",
+      "source": "prompt maître §44.6",
+      "proof": { "file": "CONTRIBUTING.md" }
+    },
+    {
+      "id": "modele-economique-cout",
+      "title": "Coût par réponse mesuré",
+      "ask": "calcul + données + modèle + bande passante, mesurés par appel, pas estimés",
+      "pillar": "économie",
+      "source": "prompt maître §38.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/modele-economique-cout.js"
+        }
+      }
+    },
+    {
+      "id": "observatoire-public-agents",
+      "title": "Observatoire public des agents",
+      "ask": "une page qui montre ce que les agents ont fait, trouvé, échoué — la transparence comme avantage",
+      "pillar": "confiance",
+      "source": "prompt maître §46.4",
+      "note": "l’atelier montre déjà l’état et les actions, mais il est réservé au propriétaire : rien de public"
+    }
+  ]
+}

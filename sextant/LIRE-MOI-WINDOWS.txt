@@ -1,0 +1,49 @@
+SEXTANT — TEST LOCAL SUR WINDOWS
+===============================
+
+1. Installer Node.js 24 LTS : https://nodejs.org/
+   (Node 24.14+ ou 26 ; éviter Node 25)
+
+2. Extraire ce dossier dans C:\sextant
+   Le fichier start-sextant.cmd doit être à la racine de C:\sextant.
+
+3. Double-cliquer sur start-sextant.cmd.
+   La première fois, il installe les dépendances (quelques minutes).
+   Le navigateur s'ouvre ensuite sur http://localhost:4173
+
+4. Garder la fenêtre noire ouverte pendant le test.
+   Ctrl+C dans cette fenêtre arrête l'application.
+
+En local, il n'y a pas d'écran de login : le serveur te considère comme
+propriétaire. Le bouton ADMIN · CONNEXIONS est en bas à gauche.
+
+L'agent MCP de fond démarre environ 20 secondes après le lancement.
+Il ajoute les serveurs au même catalogue global, sans bouton ni compteur
+France. Le bouton SCANNER 3 PAGES force seulement une passe du même agent.
+
+Si Windows refuse d'écrire dans C:\, utilise C:\Users\TonNom\sextant.
+
+
+MODE 24/7 (les agents tournent sans navigateur)
+===============================================
+
+    npm run serve
+
+Cette commande lance le superviseur (scripts/watchdog.mjs) : il garde Vite
+sur le port 4173, le relance s'il s'arrête, et le relance aussi s'il ne
+répond plus au bout de trois sondes d'affilée sur /api/businesses/status.
+Les agents de collecte (moisson, enrichissement, exploration des pays)
+démarrent avec le serveur, pas avec la première page ouverte.
+
+Le journal des démarrages, sorties et sondes :
+
+    .gev/watchdog.log
+
+Pour redémarrer à la main : Ctrl+C dans la fenêtre, puis relancer npm run serve.
+Pour que ce mode démarre à l'ouverture de ta session Windows, crée une tâche
+planifiée (Planificateur de tâches → « Au démarrage de la session ») dont
+l'action est :
+
+    C:\Program Files\nodejs\node.exe scripts\watchdog.mjs
+
+avec C:\sextant comme dossier de travail.

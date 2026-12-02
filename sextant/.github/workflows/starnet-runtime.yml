@@ -1,0 +1,32 @@
+name: starnet-runtime
+
+# Le plan de contrôle de StarNet : mémoire partagée, registre de skills, boucle
+# d'évolution. Aucune donnée métier n'est touchée par ce gate.
+on:
+  push:
+    paths:
+      - 'services/starnet/runtime/**'
+      - 'scripts/starnet/**'
+      - '.agents/skills/**'
+      - 'docs/DATASET-COVERAGE.md'
+      - '.github/workflows/starnet-runtime.yml'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Tests du runtime StarNet
+        run: npm run test:starnet
+      - name: Inventaire des skills (F3)
+        run: npm run starnet:skills
+      - name: Cycle d'évolution, à blanc
+        run: npm run starnet:cycle -- --dry-run
