@@ -54,8 +54,13 @@
  * La source reste ouverte en lecture seule. Un second passage sans `--reset`
  * voit la table « déjà complète » et n'insère rien ; `--force` recopie.
  *
- * Run réel mesuré : 59 454 896 lignes, table UNLOGGED de 52 Go dans le
- * tablespace `gros_volume` (D:), ~13 min, 0 doublon, second passage 0 inséré.
+ * Run réel mesuré : 59 454 896 lignes, table de 52 Go dans le tablespace
+ * `gros_volume` (D:), ~13 min, 0 doublon, second passage 0 inséré.
+ *
+ * Version durable : même commande avec `--drop` et sans `--unlogged`, table
+ * créée et remplie dans la même transaction sous `wal_level=minimal` (les pages
+ * d'une relation neuve ne sont pas journalisées). Résultat : `relpersistence =
+ * 'p'`, 52 Go, `companies_pkey`, 59 454 896 lignes, 0 doublon.
  */
 
 import { resolve } from 'node:path';
@@ -74,6 +79,7 @@ const USAGE = `Usage : node scripts/db-migrate.mjs --from <fichier.sqlite> [opti
   --unlogged          crée la table cible en UNLOGGED (pas de WAL pour les données)
   --tablespace <nom>  place la table cible dans un tablespace (ex. gros volume)
   --bulk              copie par COPY … FROM STDIN (grosses tables)
+  --drop              supprime la table cible avant de la recréer (change UNLOGGED → durable)
   --force             recopie même si la cible a déjà le bon nombre de lignes
   --dry-run           lit la source et n'écrit rien
   --help              affiche cette aide
@@ -90,6 +96,7 @@ const { values } = parseArgs({
     unlogged: { type: 'boolean' },
     tablespace: { type: 'string' },
     bulk: { type: 'boolean' },
+    drop: { type: 'boolean' },
     force: { type: 'boolean' },
     'dry-run': { type: 'boolean' },
     help: { type: 'boolean' },
@@ -146,6 +153,7 @@ try {
     unlogged: Boolean(values.unlogged),
     tablespace: values.tablespace || null,
     bulk: Boolean(values.bulk),
+    drop: Boolean(values.drop),
     force: Boolean(values.force),
     copyImpl,
     only: values.only?.length ? values.only : null,

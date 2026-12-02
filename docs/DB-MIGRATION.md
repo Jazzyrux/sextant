@@ -130,6 +130,30 @@ Un second passage (sans `--reset`) ne recopie rien : une table cible qui porte
 déjà exactement le compte de la source est reconnue complète (`déjà complète`,
 0 ligne insérée), et `--force` permet de la recopier volontairement.
 
+### Passer la table en durable (loggée)
+
+UNLOGGED va vite mais n'est pas survécu à un crash. `ALTER TABLE companies SET
+LOGGED` réécrit la table entière *et journalise la réécriture* : 52 Go de heap
+plus ~50 Go de WAL, ce qui ne tient pas sur le disque système. La recopie est
+bien plus économe : sous `wal_level=minimal`, une table **créée et remplie dans
+la même transaction** n'écrit pas de WAL pour ses pages (optimisation PostgreSQL
+des relations neuves). On jette donc l'UNLOGGED et on refait le même run sans
+`--unlogged`, avec `--drop` :
+
+```bash
+DATABASE_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated npm run db:migrate -- --from D:/sextant-db/business.sqlite --only companies --bulk --tablespace gros_volume --drop
+```
+
+Le résultat est une table loggée (`pg_class.relpersistence = 'p'`), complète et
+vérifiée par les mêmes comptes ; `--drop` est aussi ce qui permet de changer de
+persistance sans `ALTER TABLE`.
+
+État final mesuré sur le serveur : `companies` **loggée**, 59 454 896 lignes,
+52 Go, index `companies_pkey` présent, `count(*) − count(distinct id) = 0`, et
+relance `--only companies` : « déjà complète », 0 ligne insérée, code 0. Le
+WAL est resté sous contrôle (~5 Go au pic, recyclés), le disque système n'a
+jamais manqué.
+
 Une fois la copie vérifiée, le hub lit la base distante sans changer de code :
 il sait déjà interroger PostgreSQL et MySQL (`connections.json`). C’est le seul
 chemin qui supprime réellement l’écriture locale — le verrou, lui, la sérialise

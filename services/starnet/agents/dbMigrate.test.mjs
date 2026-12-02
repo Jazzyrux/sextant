@@ -23,6 +23,7 @@ function fakeClient({ lie = null, failTable = null, insertRowCount = null, exist
     queries: [],
     counts,
     truncates,
+    drops: [],
     async query(textOrConfig, values = []) {
       // `pg` accepts both `query(sql, values)` and `query({ text, values })`.
       const text = typeof textOrConfig === 'string' ? textOrConfig : textOrConfig.text;
@@ -32,6 +33,13 @@ function fakeClient({ lie = null, failTable = null, insertRowCount = null, exist
       const trimmed = text.trim();
       if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(trimmed)) return { rows: [] };
 
+      const dropped = /^DROP TABLE IF EXISTS "public"\."([^"]+)"/.exec(text);
+      if (dropped) {
+        counts.delete(dropped[1]);
+        maxIds.delete(dropped[1]);
+        client.drops.push(dropped[1]);
+        return { rows: [] };
+      }
       if (text.startsWith('SELECT to_regclass(')) {
         const name = String(params[0]).split('.')[1];
         return { rows: [{ oid: existing.includes(name) ? name : null }] };
@@ -310,6 +318,21 @@ test('--force recopies a complete table', async (t) => {
   });
   assert.equal(report.tables[0].skipped, undefined);
   assert.equal(report.tables[0].inserted, rows);
+});
+
+test('--drop recreates the target, which is how UNLOGGED becomes durable', async (t) => {
+  const { file, rows } = book(t);
+  const client = fakeClient({ existing: ['companies'] });
+  client.counts.set('companies', rows);
+  const report = await migrateSqliteToPostgres({
+    from: file,
+    client,
+    only: ['companies'],
+    drop: true,
+  });
+  assert.deepEqual(client.drops, ['companies']);
+  assert.equal(report.tables[0].inserted, rows);
+  assert.equal(report.tables[0].ok, true);
 });
 
 test('the bulk path streams rows through the injected COPY implementation', async (t) => {

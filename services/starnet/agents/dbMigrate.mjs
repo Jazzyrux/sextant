@@ -221,6 +221,7 @@ export async function migrateSqliteToPostgres({
   tablespace = null,
   bulk = false,
   force = false,
+  drop = false,
   copyImpl = null,
   onProgress = null,
   log = () => {},
@@ -271,6 +272,7 @@ export async function migrateSqliteToPostgres({
         !dryRun &&
         !force &&
         !reset &&
+        !drop &&
         sourceRows > 0 &&
         (await tableExists(client, schema, entry.name)) &&
         (await countPostgres(client, schema, entry.name)) === sourceRows;
@@ -288,6 +290,9 @@ export async function migrateSqliteToPostgres({
         continue;
       }
       if (!dryRun) {
+        // `drop` is how a table changes persistence (UNLOGGED → logged): the
+        // target is recreated from the source instead of being rewritten.
+        if (drop) await client.query(`DROP TABLE IF EXISTS ${target}`);
         await client.query(createSql);
         if (reset) await client.query(`TRUNCATE TABLE ${target}`);
         // One transaction per table: a failed table leaves no half-copy.
