@@ -182,17 +182,30 @@ function closeGlobeCard() {
 
 function openGlobeCard(model, position, active) {
   const rect = active.scene.canvas.getBoundingClientRect();
-  const width = 300;
+  const viewportWidth = globalThis.innerWidth || 1600;
+  const viewportHeight = globalThis.innerHeight || 1000;
+  const width = Math.min(300, viewportWidth - 24);
   const height = 300;
-  const x = Math.min(
-    Math.max(16, rect.left + position.x + 14),
-    globalThis.innerWidth - width - 16,
-  );
-  const y = Math.min(
-    Math.max(16, rect.top + position.y - height / 2),
-    globalThis.innerHeight - height - 16,
-  );
-  pointAnchor.value = { x, y };
+  // A phone gets a sheet above the dock instead of a card pinned to the
+  // clicked pixel, where it would run off-screen and cover the controls.
+  if (viewportWidth <= 720) {
+    pointAnchor.value = {
+      x: 12,
+      y: Math.max(12, viewportHeight - height - 130),
+      width,
+      mobile: true,
+    };
+  } else {
+    const x = Math.min(
+      Math.max(16, rect.left + position.x + 14),
+      viewportWidth - width - 16,
+    );
+    const y = Math.min(
+      Math.max(16, rect.top + position.y - height / 2),
+      viewportHeight - height - 16,
+    );
+    pointAnchor.value = { x, y, width, mobile: false };
+  }
   pointCard.value = model;
 }
 
@@ -713,7 +726,7 @@ const layerOf = (entry) => entry.group || entry.id;
 
     <Teleport to="body">
       <aside
-        v-if="heatLegend.visible"
+        v-if="heatLegend.visible && !(pointCard && pointAnchor.mobile)"
         class="ls-heat-legend"
         data-testid="live-heat-legend"
         :style="{ '--ls-heat': heatLegend.accent }"
@@ -728,13 +741,23 @@ const layerOf = (entry) => entry.group || entry.id;
           <span>Faible</span>
           <span>Forte</span>
         </div>
-        <p v-if="heatLegend.families.length === 1">
-          {{ heatLegend.families[0].glyph }}
-          {{ heatLegend.families[0].family }}
-        </p>
-        <p v-else-if="heatLegend.families.length">
-          {{ heatLegend.families.length }} familles superposées
-        </p>
+        <ul v-if="heatLegend.families.length" class="ls-heat-families">
+          <li
+            v-for="family in heatLegend.families.slice(0, 4)"
+            :key="family.family"
+            :title="`${family.family} · ${formatLiveCount(family.points)} points`"
+          >
+            <span
+              class="ls-heat-dot"
+              :style="{ background: family.accent }"
+              aria-hidden="true"
+            ></span>
+            <span class="ls-heat-name">{{ family.family }}</span>
+          </li>
+          <li v-if="heatLegend.families.length > 4" class="ls-heat-more">
+            +{{ heatLegend.families.length - 4 }}
+          </li>
+        </ul>
         <p v-else>Aucun point tracé pour l'instant</p>
       </aside>
     </Teleport>
@@ -746,7 +769,11 @@ const layerOf = (entry) => entry.group || entry.id;
         data-testid="live-globe-card"
         role="dialog"
         :aria-label="`${pointCard.title} — fiche de source live`"
-        :style="{ left: `${pointAnchor.x}px`, top: `${pointAnchor.y}px` }"
+        :style="{
+          left: `${pointAnchor.x}px`,
+          top: `${pointAnchor.y}px`,
+          width: `${pointAnchor.width || 300}px`,
+        }"
       >
         <button
           type="button"
@@ -1096,11 +1123,12 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-card-facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.3rem;
 }
 .ls-fact {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 0.08rem;
   padding: 0.36rem 0.45rem;
@@ -1127,6 +1155,7 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-measure {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 0.1rem;
   padding: 0.34rem 0.42rem;
@@ -1431,19 +1460,53 @@ const layerOf = (entry) => entry.group || entry.id;
   font-size: 0.56rem;
   color: rgba(255, 255, 255, 0.55);
 }
-.ls-heat-legend p {
+.ls-heat-families {
+  display: flex;
+  max-height: 3.1rem;
+  flex-wrap: wrap;
+  gap: 0.18rem 0.3rem;
   margin: 0;
+  padding: 0;
   overflow: hidden;
-  font-size: 0.6rem;
-  color: rgba(255, 255, 255, 0.66);
+  list-style: none;
+}
+.ls-heat-families li {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.58rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+.ls-heat-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+}
+.ls-heat-name {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ls-heat-more {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.ls-heat-legend p {
+  margin: 0;
+  font-size: 0.6rem;
+  color: rgba(255, 255, 255, 0.66);
 }
 
 /* --------------------------------------------------------- globe card */
 
 .ls-globe-card {
   --ls-line: rgba(255, 255, 255, 0.14);
+  max-height: min(72vh, 460px);
+  overflow-y: auto;
   --ls-surface: rgba(255, 255, 255, 0.06);
   --ls-muted: rgba(255, 255, 255, 0.58);
   position: fixed;
@@ -1466,7 +1529,7 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-globe-card .ls-card-facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.3rem;
 }
 .ls-globe-close {
@@ -1491,11 +1554,18 @@ const layerOf = (entry) => entry.group || entry.id;
 @media (max-width: 720px) {
   .ls-heat-legend {
     right: 12px;
-    bottom: 88px;
-    width: 176px;
+    bottom: 150px;
+    width: min(200px, calc(100vw - 24px));
+    max-height: 148px;
+    overflow: hidden;
+  }
+  .ls-heat-legend .ls-heat-families {
+    max-height: 2.2rem;
   }
   .ls-globe-card {
-    width: min(300px, calc(100vw - 24px));
+    max-height: 58vh;
+    overflow-y: auto;
+    padding-bottom: 0.9rem;
   }
 }
 </style>

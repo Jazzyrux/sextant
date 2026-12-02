@@ -112,6 +112,17 @@ boîte openSenseMap, actions « Voir sur le globe » et activer la couche). Les
 compteurs du haut suivent le registre et le globe en direct : sources,
 couches, couches actives et points tracés.
 
+La légende liste jusqu'à quatre familles (pastille de couleur, nom tronqué
+proprement, effectif en infobulle) et se limite en hauteur ; au-delà, un
+compteur « +N ». Sur mobile elle remonte au-dessus du dock et s'efface quand
+la fiche de clic est ouverte, pour ne jamais se superposer aux contrôles.
+
+La fiche de clic fonctionne aussi pour une couche groupée (Vélos en
+libre-service, capteurs citoyens, GTFS-RT) : l'identité du point vient du
+membre qui l'a publié, la couche, la famille, la région et la cadence du
+groupe. Sur un écran étroit elle devient une feuille ancrée en bas, largeur
+bornée, contenu défilant, sans débordement horizontal.
+
 La vue chaleur affiche sa propre légende (échelle transparent → couleur,
 « Faible » à « Forte », nombre de points et familles superposées) en bas à
 droite du globe, au-dessus du dock : elle n'apparaît qu'en mode chaleur et

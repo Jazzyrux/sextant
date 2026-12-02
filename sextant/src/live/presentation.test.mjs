@@ -172,6 +172,10 @@ test('the heat legend follows the layers that actually draw', () => {
     legend.families.map((family) => family.family),
     ['Météo et aléas', 'Mobilité terrestre'],
   );
+  assert.deepEqual(
+    legend.families.map((family) => family.points),
+    [12, 8],
+  );
   assert.equal(legend.accent, '#ffb46b');
   assert.equal(
     liveHeatLegend([heat[0]]).accent,
@@ -216,4 +220,30 @@ test('freshness is the freshest datum of every active family', () => {
   assert.equal(freshness[0].layers, 2);
   assert.equal(freshness[0].points, 5);
   assert.equal(liveFamilyFreshness([], 1).length, 0);
+});
+
+test('three families keep their own counts in the heat key', () => {
+  const families = [
+    'Météo et aléas',
+    'Mobilité terrestre',
+    'Observation terrestre',
+  ];
+  const rows = families.map((family, index) => ({
+    ...liveLayerRow(
+      { id: `layer-${index}`, name: `L${index}`, family },
+      {
+        rendered: (index + 1) * 10,
+        displayMode: 'heat',
+      },
+    ),
+    family,
+  }));
+  const legend = liveHeatLegend(rows);
+  assert.equal(legend.families.length, 3);
+  assert.deepEqual(
+    legend.families.map((family) => family.points),
+    [10, 20, 30],
+  );
+  assert.equal(legend.points, 60);
+  assert.equal(legend.accent, '#ffb46b');
 });

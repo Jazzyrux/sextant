@@ -277,17 +277,24 @@ export function liveHeatLegend(rows = []) {
     0,
   );
   const families = [];
-  const seen = new Set();
+  const byFamily = new Map();
   for (const row of drawn) {
     const family = row.family || '';
-    if (!family || seen.has(family)) continue;
-    seen.add(family);
-    families.push({
+    if (!family) continue;
+    const existing = byFamily.get(family);
+    if (existing) {
+      existing.points += Number(row.count) || 0;
+      continue;
+    }
+    const entry = {
       family,
       glyph: row.glyph || liveGlyph(family),
       label: shortFamilyLabel(family),
       accent: row.accent || liveLayerColor({ family }),
-    });
+      points: Number(row.count) || 0,
+    };
+    byFamily.set(family, entry);
+    families.push(entry);
   }
   return {
     visible: heat.length > 0,
