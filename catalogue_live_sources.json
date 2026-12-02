@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01",
+ "generated": "2026-12-02",
  "count": 113,
  "sources": [
   {
@@ -17,7 +17,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "[{\"place_id\":98068787,\"licence\":\"Data © OpenStree"
+    "sample": "[{\"place_id\":98127969,\"licence\":\"Data © OpenStree"
    }
   },
   {
@@ -51,9 +51,8 @@
    "logic": "Densité d'objets > seuil → zone équipée",
    "license": "ODbL",
    "probe": {
-    "status": 502,
-    "ctype": "text/plain",
-    "error": "Bad Gateway"
+    "status": null,
+    "error": "TimeoutError: The read operation timed out"
    }
   },
   {
@@ -269,7 +268,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"meta\":{\"goldenCopy\":{\"publishDate\":\"2026-12-01T0"
+    "sample": "{\"meta\":{\"goldenCopy\":{\"publishDate\":\"2026-12-01T1"
    }
   },
   {
@@ -592,7 +591,7 @@
    "probe": {
     "status": 200,
     "ctype": "text/xml",
-    "sample": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000��]�r�F�����jk���\u0001q\u0007\u001a2��-Ɏg$�+*���Q5�\u0006�\u0004"
+    "sample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><WMS_Capabil"
    }
   },
   {
@@ -664,7 +663,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"time\":1796134559,\"states\":[[\"46b82b\",\"AEE2EG  \","
+    "sample": "{\"time\":1796186037,\"states\":[[\"3c4a0c\",\"DLH569  \","
    }
   },
   {
@@ -682,7 +681,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"ac\":[\n{\"hex\":\"4d2286\",\"type\":\"adsb_icao\",\"flight"
+    "sample": "{\"ac\":[\n{\"hex\":\"39d2a8\",\"type\":\"adsb_icao\",\"flight"
    }
   },
   {
@@ -700,7 +699,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"now\": 1796134570.000\n,\"aircraft\":[\n{\"hex\":\"4d228"
+    "sample": "{\"now\": 1796186038.000\n,\"aircraft\":[\n{\"hex\":\"39d2a"
    }
   },
   {
@@ -736,7 +735,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "[{\"icaoId\":\"KJFK\",\"receiptTime\":\"2026-12-01T13:56:"
+    "sample": "[{\"icaoId\":\"KJFK\",\"receiptTime\":\"2026-12-02T03:52:"
    }
   },
   {
@@ -916,7 +915,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"version\":\"2.0\",\"generated\":1796134520,\"host\":\"ht"
+    "sample": "{\"version\":\"2.0\",\"generated\":1796185821,\"host\":\"ht"
    }
   },
   {
@@ -968,9 +967,9 @@
    "logic": "Événement clos → retiré de la carte",
    "license": "Domaine public US",
    "probe": {
-    "status": 200,
-    "ctype": "application/rss+xml; charset=utf-8",
-    "sample": "{\n\t\"title\": \"EONET Events\",\n\t\"description\": \"Natur"
+    "status": 500,
+    "ctype": "application/json",
+    "error": "Internal Server Error"
    }
   },
   {
@@ -1096,7 +1095,7 @@
    "probe": {
     "status": 200,
     "ctype": "text/xml; charset=UTF-8",
-    "sample": "<Capabilities xmlns:gml='http://www.opengis.net/gm"
+    "sample": "<Capabilities xmlns:ows='http://www.opengis.net/ow"
    }
   },
   {
@@ -1222,7 +1221,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{ \r\n  \"data\":[{ \r\n    \"from\": \"2026-12-01T13:30Z\","
+    "sample": "{ \r\n  \"data\":[{ \r\n    \"from\": \"2026-12-02T04:00Z\","
    }
   },
   {
@@ -1330,7 +1329,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"lastUpdated\":\"2026-12-01 08:02:00-0600\",\"rtSppDa"
+    "sample": "{\"lastUpdated\":\"2026-12-01 22:32:00-0600\",\"rtSppDa"
    }
   },
   {
@@ -1346,9 +1345,9 @@
    "logic": "Prix > 2 × médiane locale → anomalie",
    "license": "OGL",
    "probe": {
-    "status": 415,
-    "ctype": "text/plain;charset=utf-8",
-    "error": "Unsupported Media Type"
+    "status": 429,
+    "ctype": "text/html",
+    "error": "Too Many Requests"
    }
   },
   {
@@ -1384,7 +1383,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json;charset=utf-8",
-    "sample": "[{\"id\":\"2521709\",\"permit_\":\"100519123\",\"permit_typ"
+    "sample": "[{\"id\":\"1959380\",\"permit_\":\"100257242\",\"permit_typ"
    }
   },
   {
@@ -1510,7 +1509,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "{\"data\":[{\"slug\":\"payload-flight-software-engineer"
+    "sample": "{\"data\":[{\"slug\":\"gtm-academy-ai-x-greentech-berli"
    }
   },
   {
@@ -1528,7 +1527,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json",
-    "sample": "[{\"last_updated\":1796133635,\"legal\":\"API Terms of "
+    "sample": "[{\"last_updated\":1796185247,\"legal\":\"API Terms of "
    }
   },
   {
@@ -1618,7 +1617,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "{\"elapsedTime\":\"0.37 secs\",\"count\":218,\"data\":[{\"t"
+    "sample": "{\"elapsedTime\":\"0.34 secs\",\"count\":218,\"data\":[{\"t"
    }
   },
   {
@@ -1816,7 +1815,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "{\"amount\":1.0,\"base\":\"EUR\",\"date\":\"2026-11-30\",\"ra"
+    "sample": "{\"amount\":1.0,\"base\":\"EUR\",\"date\":\"2026-12-01\",\"ra"
    }
   },
   {
@@ -1852,7 +1851,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "{\"bitcoin\":{\"usd\":60430}}"
+    "sample": "{\"bitcoin\":{\"usd\":60052}}"
    }
   },
   {
@@ -1960,7 +1959,7 @@
    "probe": {
     "status": 200,
     "ctype": "application/json; charset=utf-8",
-    "sample": "{\"total_count\": 1319909, \"results\": [{\"uid\": \"1241"
+    "sample": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0004\u0003�V[O\u001b9\u0014�+ּ�hI23�G,\u0012���J�\u0016�j��SE��Ibp�Y_"
    }
   },
   {
@@ -1976,9 +1975,9 @@
    "logic": "Dataset > 2 ans → obsolète",
    "license": "HDX ToS",
    "probe": {
-    "status": 202,
-    "ctype": "text/html; charset=UTF-8",
-    "sample": ""
+    "status": 200,
+    "ctype": "application/json;charset=utf-8",
+    "sample": "{\"help\": \"https://data.humdata.org/api/3/action/he"
    }
   },
   {

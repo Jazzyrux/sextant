@@ -51,10 +51,16 @@ out.append(
     "du dossier ATLAS/STARNET (vol. 02) et alignés sur la logique de Sextant : un point, une ligne, un polygone ou une série, "
     "un rythme, une règle vérifiable.\n")
 out.append(
-    f"**Méthode.** {total} endpoints ont été appelés une fois le **1er décembre 2026** depuis un réseau cloud. "
+    f"**Méthode.** {total} endpoints ont été appelés une fois le **2 décembre 2026** depuis un réseau cloud. "
     f"**{ok}** ont répondu en 2xx ; **{key}** sont en ligne mais exigent une clé ou un appel authentifié ; **{other}** n'ont pas "
     "répondu en succès pour une autre raison (502, quota, restriction géographique, appel incomplet). Une réponse HTTP prouve que l'endpoint existe, "
     "**pas** que la donnée est fraîche, complète, ni que ses droits autorisent l'usage prévu.\n")
+out.append(
+    "**Complément — couches live branchées dans le dépôt.** Le même travail a été poussé dans `sextant/` : "
+    "**1 135 couches live** confirmées par une collecte réelle le 2 décembre 2026 (424 flux GTFS-RT, 672 systèmes GBFS "
+    "sans compte, 39 autres flux), 1 174 entrées de registre et 1 235 couches au catalogue. Détail des lots, des refus "
+    "et des preuves : [`sextant/docs/LIVE-SOURCES.md`](sextant/docs/LIVE-SOURCES.md) et "
+    "[`sextant-live/BRANCHEMENT.md`](sextant-live/BRANCHEMENT.md).\n")
 out.append(
     "**Lecture des colonnes.** *Tracé* = ce que l'on peut dessiner ou mettre en série. *Règle logique* = un exemple de condition "
     "directement calculable sur le flux, pas une recommandation métier. *Sonde* = statut HTTP observé ; `clé` signifie que la "
