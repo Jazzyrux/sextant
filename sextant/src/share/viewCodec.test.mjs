@@ -508,6 +508,7 @@ test('the field registry is well formed and permanent', () => {
       [27, 'styleParams', BY_STYLE],
       [28, 'worldTime', null],
       [29, 'layerSet', null],
+      [30, 'layerDisplay', null],
     ],
   );
   assert.deepEqual(
@@ -1623,4 +1624,36 @@ test('a share link keeps every registered layer in a compact run-length set', ()
     hash,
     'the set re-encodes canonically',
   );
+});
+
+test('per-layer heat measures travel in the compact code, old codes stay density', () => {
+  const state = normalizeShareViewState({
+    lat: 10,
+    lon: 20,
+    layerState: {
+      enabledLayerIds: ['smhi-obs', 'imgw-hydro'],
+      layerDisplay: {
+        'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+        'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+      },
+    },
+  });
+  const decoded = decodeOk(encodeShareView(state)).state;
+  assert.deepEqual(decoded.layerState.layerDisplay, {
+    'imgw-hydro': { mode: 'heat', measure: 'stan_wody' },
+    'smhi-obs': { mode: 'heat', measure: 'cloud_cover' },
+  });
+
+  // A code authored before field 30 existed has no display: density everywhere.
+  const legacy = decodeOk(
+    encodeShareView(
+      normalizeShareViewState({
+        lat: 10,
+        lon: 20,
+        layerState: { enabledLayerIds: ['smhi-obs'] },
+      }),
+    ),
+  ).state;
+  assert.deepEqual(legacy.layerState.layerDisplay, {});
+  assert.deepEqual(legacy.layerState.enabledLayerIds, ['smhi-obs']);
 });

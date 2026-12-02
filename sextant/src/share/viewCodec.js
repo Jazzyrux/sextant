@@ -23,6 +23,7 @@ import {
   RETIRED_LAYER_STATE_TOKENS,
   SHARE_TRACKING_RESTORE_POLICIES,
   TRACKING_ID_GRAMMAR,
+  normalizeHeatMeasureKey,
   normalizeLayerState,
   optionSpecs,
 } from '../data/layerState.js';
@@ -396,6 +397,9 @@ export const SHARE_VIEW_FIELDS = freezeAll([
   // Compact layer set: run-length over sorted token numbers, for links that
   // enable far more layers than the legacy per-layer bitset can carry.
   { number: 29, key: 'layerSet', type: 'bytes', default: null },
+  // Per-layer representation and heat measure. Frozen: field numbers are
+  // permanent, and older readers skip what they do not know.
+  { number: 30, key: 'layerDisplay', type: 'bytes', default: null },
 ]);
 const FIELD_BY_KEY = new Map(SHARE_VIEW_FIELDS.map((f) => [f.key, f]));
 const fieldNumber = (key) => FIELD_BY_KEY.get(key).number;
@@ -447,7 +451,9 @@ export function createDefaultShareViewState(requested = 'normal') {
     if (
       field.key === 'thing' ||
       field.key === 'layerOptions' ||
-      field.key === 'layerSet'
+      field.key === 'layerSet' ||
+      // The display rides inside layerState, so it is never a top-level default.
+      field.key === 'layerDisplay'
     )
       continue;
     state[field.key] =
@@ -987,6 +993,30 @@ function encodeLayers(writer, layerState, impliedLayerId) {
     writer.bytesField(fieldNumber('layerOptions'), blob.finish());
 }
 
+/**
+ * One entry per layer that left the default: its token number, a mode byte
+ * (0 points, 1 heat) and its measure key. Layers on the default write nothing,
+ * so a link whose layers never touched the heat control keeps its old size.
+ */
+function encodeLayerDisplay(writer, layerState) {
+  const entries = [];
+  for (const entry of LAYER_STATE_REGISTRY) {
+    const display = layerState.layerDisplay?.[entry.id];
+    if (display) entries.push({ entry, display });
+  }
+  if (!entries.length) return;
+  const blob = new WireWriter();
+  blob.varint(entries.length);
+  for (const { entry, display } of entries) {
+    blob.varint(layerTokenNumber(entry.token));
+    blob.varint(display.mode === 'heat' ? 1 : 0);
+    const bytes = asciiBytes(display.measure || '');
+    blob.varint(bytes.length);
+    blob.bytes.push(...bytes);
+  }
+  writer.bytesField(fieldNumber('layerDisplay'), blob.finish());
+}
+
 const triState = (value) => (value === null ? 0 : value ? 2 : 1);
 
 function encodePanels(writer, panelState) {
@@ -1119,6 +1149,9 @@ export function encodeShareView(input) {
       case 'layerOptions':
       case 'layerSet':
         break; // both written together with layerState
+      case 'layerDisplay':
+        if (state.layerState) encodeLayerDisplay(writer, state.layerState);
+        break;
       case 'panelState':
         if (state.panelState) encodePanels(writer, state.panelState);
         break;
@@ -1234,6 +1267,38 @@ function readEnum(entry, field, unknown) {
 
 const MAX_LAYER_RUNS = 4_096;
 const MAX_LAYER_SET_ENTRIES = 65_535;
+
+/**
+ * The display entries of a share code. An unreadable key or an unknown layer
+ * token is logged and skipped: the rest of the share still applies, and the
+ * layer keeps its default representation.
+ */
+function decodeLayerDisplay(reader, unknown) {
+  const display = {};
+  const count = reader.varint();
+  if (count > LAYER_STATE_REGISTRY.length)
+    throw new ShareWireError('truncated', 'layer display');
+  for (let index = 0; index < count; index += 1) {
+    const number = reader.varint();
+    const mode = reader.varint();
+    const length = reader.varint();
+    if (length > MAX_OPTION_VALUE_CHARS || length > reader.end - reader.pos)
+      throw new ShareWireError('truncated', 'layer display');
+    const rawKey = asciiText(
+      reader.bytes.slice(reader.pos, reader.pos + length),
+    );
+    reader.pos += length;
+    const entry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(number));
+    const measure = rawKey ? normalizeHeatMeasureKey(rawKey) : '';
+    if (!entry || (rawKey && !measure) || (mode !== 0 && mode !== 1)) {
+      unknown.code('layer-display', String(number));
+      continue;
+    }
+    if (mode === 0 && !measure) continue;
+    display[entry.id] = { mode: mode === 1 ? 'heat' : 'points', measure };
+  }
+  return display;
+}
 
 function decodeLayers(bitsReader, optionsReader, unknown) {
   const enabledLayerIds = [];
@@ -1573,6 +1638,13 @@ export function decodeShareView(code, { nowMs = Date.now() } = {}) {
       );
     else if (get('layerOptions'))
       unknown.code('layer-option', 'without-layers');
+    if (get('layerDisplay')) {
+      const layerDisplay = decodeLayerDisplay(get('layerDisplay').len, unknown);
+      raw.layerState = normalizeLayerState({
+        ...(raw.layerState || {}),
+        layerDisplay,
+      });
+    }
     if (get('panelState'))
       raw.panelState = decodePanels(get('panelState').len, unknown);
     if (get('styleParams') && !retiredStyle)

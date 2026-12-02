@@ -147,6 +147,8 @@ probability of about 255 in 256 (many of them already fail as base64url).
 | 26  | `scopeTerminusPct`           | uint  | none        | 94–100; absent is the adaptive terminus                           |
 | 27  | `styleParams`                | LEN   | style       | packed `(token, value × 100)` pairs                               |
 | 28  | `worldTime`                  | epoch | none (live) | zigzag seconds since 2026-01-01T00:00:00Z                         |
+| 29  | `layerState.enabledLayerIds` | LEN   | none        | run-length spelling of field 10, see layers                       |
+| 30  | `layerState.layerDisplay`    | LEN   | none        | per-layer representation and heat measure, see layers             |
 
 Field 1 absent means `thing` when field 13 is present and `place` otherwise,
 so v1 never writes it; a later view kind writes its code.
@@ -248,6 +250,14 @@ are decoded by the layer-state codec's own option decoders.
 A followed aircraft, military aircraft or satellite is a thing view in the
 compact form, not a tracking option: the encoder moves it out of the layer
 options, and the converter moves it back for the long form.
+
+Field 30 carries what each layer is drawing when it is not the default: a
+varint entry count, then per entry the layer number (as in fields 10 and 11),
+a mode byte (0 points, 1 heat) and a length-prefixed ASCII measure key
+(`cloud_cover`, `stan_wody`…). A layer on the default writes nothing, so a view
+that never touched the heat control costs no byte. An unreadable key or an
+unknown layer number is skipped by the decoder: that layer keeps its default
+and the rest of the code still applies.
 
 ### Panels (field 12)
 
