@@ -37,6 +37,7 @@ import {
   gazetteerMap,
   placeMaps,
 } from './point-resolver.mjs';
+import { postgresRows } from './postgres.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(
@@ -131,6 +132,10 @@ const quoted = (name) => {
 };
 
 function runSql(connection, sql, params = []) {
+  if (connection?.kind === 'postgres')
+    throw new Error(
+      `connexion PostgreSQL ${connection.id} : utilise le chemin asynchrone (runRead) — aucun accès synchrone à PostgreSQL.`,
+    );
   if (!connection || connection.kind !== 'sqlite')
     throw new Error(`connexion SQL non disponible : ${connection?.id || '?'}`);
   assertReadOnly(sql);
@@ -376,6 +381,13 @@ async function ping(connection) {
       const db = openSqlite(connection);
       db.prepare('SELECT 1 AS ok').get();
       return { id: connection.id, kind: 'sqlite', ok: true, ms: Date.now() - started };
+    }
+    if (connection.kind === 'postgres') {
+      const rows = await postgresRows(connection, 'SELECT 1 AS ok', [], process.env, {
+        maxRows: 1,
+      });
+      if (!rows.length) throw new Error('PostgreSQL ne répond pas');
+      return { id: connection.id, kind: 'postgres', ok: true, ms: Date.now() - started };
     }
     if (connection.kind === 'http') {
       const response = await fetch(new URL(connection.health || '/health', connection.baseUrl), {
@@ -1257,7 +1269,16 @@ const server = http.createServer(async (req, res) => {
       const connection = connectionById(body.connection);
       if (!connection) return send(res, 400, { error: 'connexion requise' });
       const started = Date.now();
-      const rows = runSql(connection, body.sql, Array.isArray(body.params) ? body.params : []);
+      const rows =
+        connection.kind === 'postgres'
+          ? await postgresRows(
+              connection,
+              body.sql,
+              Array.isArray(body.params) ? body.params : [],
+              process.env,
+              { maxRows: MAX_ROWS },
+            )
+          : runSql(connection, body.sql, Array.isArray(body.params) ? body.params : []);
       return send(res, 200, {
         connection: connection.id,
         rows,
@@ -1270,7 +1291,9 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const targets = body.connection
         ? [connectionById(body.connection)].filter(Boolean)
-        : registry().connections.filter((connection) => connection.kind === 'sqlite');
+        : registry().connections.filter(
+            (connection) => connection.kind === 'sqlite' || connection.kind === 'postgres',
+          );
       const snapshots = await Promise.all(targets.map(buildSnapshot));
       return send(res, 202, {
         refreshed: snapshots.map((snapshot) => ({

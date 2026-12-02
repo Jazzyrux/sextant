@@ -154,6 +154,45 @@ relance `--only companies` : « déjà complète », 0 ligne insérée, code 0. 
 WAL est resté sous contrôle (~5 Go au pic, recyclés), le disque système n'a
 jamais manqué.
 
+## Le hub lit PostgreSQL
+
+Le carnet migré est déclaré comme connexion `kind: postgres` dans
+`connections.json` (dossier `HUB_DATA_DIR`, ici `D:/sextant-hub`) :
+
+```json
+{ "id": "business-pg", "kind": "postgres", "urlEnv": "HUB_POSTGRES_URL",
+  "entity": "companies", "sourceColumn": "source" }
+```
+
+L'URL vient de `url`, sinon de la variable nommée par `urlEnv`, sinon de
+`HUB_POSTGRES_URL` — rien n'est codé en dur. La couche `business-points` a été
+repointée de `business` (SQLite) vers `business-pg`, et plus aucun fichier du
+hub ne cite `D:/sextant-db/business.sqlite`.
+
+Relancer le cluster local et le hub :
+
+```bash
+npm run pg:local -- status        # ou init / start / stop
+HUB_DATA_DIR=D:/sextant-hub HUB_POSTGRES_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated npm run hub
+```
+
+Faits observés sur le hub en marche (`127.0.0.1:4310`) :
+
+| Chemin | Résultat |
+| --- | --- |
+| `GET /api/v1/connections` | `business-pg` : `kind: postgres`, `live.ok = true` |
+| `POST /api/v1/query` `SELECT COUNT(*) … FROM companies` | **59 454 896** |
+| `POST /api/v1/query` ligne réelle (`country = ?`) | `annuaire:05082296400016 · EXPLOITATION AGRICOLE · FR` |
+| `GET /api/v1/layers/business-points?limit=2` | `FeatureCollection`, lignes servies par PostgreSQL |
+| `POST /api/v1/refresh {connection: business-pg}` | total **59 454 896** en 42 s (comptage côté serveur) |
+
+Les comptes des 8 tables sont identiques à la source SQLite ouverte en lecture
+seule (500 / 682 / 680 / 2 253 / 7 858 / 67 / 28 / 59 454 896).
+
+Les couches `point`/monde (`entreprises-monde`) restent sur SQLite : leurs
+workers lisent encore par `node:sqlite`. Une couche `sql` simple, elle, passe
+par PostgreSQL sans changement de code.
+
 Une fois la copie vérifiée, le hub lit la base distante sans changer de code :
 il sait déjà interroger PostgreSQL et MySQL (`connections.json`). C’est le seul
 chemin qui supprime réellement l’écriture locale — le verrou, lui, la sérialise

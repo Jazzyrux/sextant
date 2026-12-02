@@ -5,11 +5,16 @@
  * sur un carnet de 60 millions de lignes bloquerait `/health` et toute lecture
  * tant qu'il tourne. Ce worker fait la mesure dans son propre fil et dépose
  * l'instantané sur disque ; le serveur ne lit qu'un fichier.
+ *
+ * Une connexion `kind: postgres` fait la même mesure en SQL côté serveur : le
+ * comptage ne rapatrie jamais les 59 millions de lignes.
  */
 
 import { statSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { parentPort, workerData } from 'node:worker_threads';
+
+import { postgresRows } from './postgres.mjs';
 
 const { connection, file } = workerData;
 const started = Date.now();
@@ -20,7 +25,33 @@ const quoted = (name) => {
   return `"${name}"`;
 };
 
-try {
+const table = quoted(connection.entity || 'companies');
+const column = quoted(connection.sourceColumn || 'source');
+
+async function measurePostgres() {
+  const [totalRows, groupedRows, sizeRows] = await Promise.all([
+    postgresRows(connection, `SELECT COUNT(*)::bigint AS rows FROM ${table}`, [], process.env, {
+      maxRows: 1,
+    }),
+    postgresRows(
+      connection,
+      `SELECT ${column} AS id, COUNT(*)::bigint AS rows FROM ${table} GROUP BY ${column} ORDER BY rows DESC`,
+      [],
+      process.env,
+      { maxRows: 10_000 },
+    ),
+    postgresRows(connection, 'SELECT pg_database_size(current_database()) AS bytes', [], process.env, {
+      maxRows: 1,
+    }),
+  ]);
+  return {
+    total: Number(totalRows[0]?.rows || 0),
+    bytes: sizeRows[0]?.bytes == null ? null : Number(sizeRows[0].bytes),
+    sources: groupedRows.map((row) => ({ id: String(row.id ?? ''), rows: Number(row.rows) })),
+  };
+}
+
+function measureSqlite() {
   const db = new DatabaseSync(connection.path, { readOnly: true, timeout: 15_000 });
   try {
     db.exec('PRAGMA query_only = 1');
@@ -29,15 +60,9 @@ try {
   }
   db.exec('PRAGMA busy_timeout = 60000');
 
-  const table = quoted(connection.entity || 'companies');
-  const column = quoted(connection.sourceColumn || 'source');
-
   /* Le planificateur de SQLite préfère parfois balayer les 60 millions de
    * lignes au lieu de lire l'index partiel des lignes géolocalisées. On le lui
    * impose quand cet index existe : 6 s au lieu de plusieurs minutes. */
-  /* Même chose pour le comptage par source : l'index (source, …) couvre la
-   * requête, alors qu'un balayage complet relit des dizaines de millions de
-   * lignes pour un simple GROUP BY. */
   const sourceIndex = (() => {
     try {
       const rows = db
@@ -66,17 +91,22 @@ try {
   } catch {
     bytes = null;
   }
+  db.close?.();
+  return { total, bytes, sources: grouped };
+}
 
+try {
+  const measured =
+    connection?.kind === 'postgres' ? await measurePostgres() : measureSqlite();
   const snapshot = {
     connection: connection.id,
     builtAt: new Date().toISOString(),
     durationMs: Date.now() - started,
-    total,
-    bytes,
-    sources: grouped,
+    total: measured.total,
+    bytes: measured.bytes,
+    sources: measured.sources,
   };
   writeFileSync(file, `${JSON.stringify(snapshot, null, 2)}\n`);
-  db.close?.();
   parentPort.postMessage({ ok: true, snapshot });
 } catch (error) {
   parentPort.postMessage({

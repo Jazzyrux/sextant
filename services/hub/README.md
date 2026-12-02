@@ -23,6 +23,36 @@ Aucun pays, aucun registre, aucun chiffre n'est écrit dans ce service. Ajouter
 un pays, une base ou une API se fait en éditant `connections.json`,
 `sources.json` ou `layers.json`. Le code ne change pas.
 
+## PostgreSQL comme connexion
+
+Une connexion `kind: postgres` lit une base migrée sans passer par SQLite :
+
+```json
+{
+  "id": "business-pg",
+  "kind": "postgres",
+  "urlEnv": "HUB_POSTGRES_URL",
+  "entity": "companies",
+  "sourceColumn": "source"
+}
+```
+
+L'URL n'est jamais codée en dur : `url` (dans le fichier), sinon la variable
+nommée par `urlEnv`, sinon `HUB_POSTGRES_URL`. Le SQL du hub écrit ses
+paramètres `?` ; ils deviennent `$1…$n` côté PostgreSQL, et les `?` en chaîne
+littérale restent des données.
+
+Les mêmes chemins qu'en SQLite servent Postgres : `/api/v1/query`, les couches
+`sql` (worker `query-worker`) et la mesure d'une connexion
+(`/api/v1/refresh`, worker `snapshot-worker`, comptage fait côté serveur).
+Les couches `point`/monde restent réservées à SQLite (voir
+[../docs/DB-MIGRATION.md](../docs/DB-MIGRATION.md)).
+
+```bash
+npm run pg:local -- status        # cluster local de migration
+HUB_POSTGRES_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated npm run hub
+```
+
 ## Lecture seule, un seul écrivain
 
 Le hub ouvre chaque base SQLite en lecture seule (`query_only = 1`) : il ne

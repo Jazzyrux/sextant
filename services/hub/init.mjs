@@ -32,7 +32,24 @@ const writeIfMissing = (name, value) => {
   return file;
 };
 
+// Le carnet migré vit dans PostgreSQL : sa connexion est déclarée quand son URL
+// est fournie, pour qu'une installation neuve n'ait pas à éditer le code.
+const postgresDatabases = process.env.HUB_POSTGRES_URL
+  ? [
+      {
+        id: 'business-pg',
+        label: 'Carnet — PostgreSQL (source de vérité)',
+        kind: 'postgres',
+        urlEnv: 'HUB_POSTGRES_URL',
+        entity: 'companies',
+        sourceColumn: 'source',
+        note: 'Carnet migré ; lu par le hub, jamais en écriture.',
+      },
+    ]
+  : [];
+
 const databases = [
+  ...postgresDatabases,
   {
     id: 'census',
     label: 'Recensement — chaque registre tel qu’importé',
