@@ -23,21 +23,19 @@ import {
 } from '../../../layers/liveSources/index.js';
 import { fetchOsem } from '../../../live/adapters.mjs';
 import {
-  filterLiveLayers,
   filterLiveSources,
   formatLiveCount,
   liveAgeText,
   liveDisplayModeLabel,
   liveFamilyCounts,
   liveFamilyFreshness,
-  liveHeatLegend,
   liveHeatMeasures,
   liveLayerCard,
+  liveLayerFilterView,
   liveLayerRow,
   livePointCard,
   liveProtocolCounts,
   liveSourceCard,
-  summarizeLiveLayers,
 } from '../../../live/presentation.mjs';
 import { findPlottedFeature } from '../../../live/render.mjs';
 
@@ -115,10 +113,6 @@ const layerRows = computed(() => {
   });
 });
 
-const counters = computed(() =>
-  summarizeLiveLayers(layerRows.value, { sources: LIVE_SOURCE_COUNT }),
-);
-
 const drawnLayers = computed(
   () => new Set(layerRows.value.filter((row) => row.count > 0).map((row) => row.id)),
 );
@@ -129,10 +123,41 @@ const heatActive = computed(() =>
 
 const heatMeasures = computed(() => liveHeatMeasures(layerRows.value));
 const heatMeasure = ref('');
-const heatLegend = computed(() =>
-  liveHeatLegend(layerRows.value, { measure: heatMeasure.value }),
+
+/* --------------------------------------------------------- layer filters */
+
+/**
+ * The layer filters are a pure view over layer state: they never call
+ * setEnabled, so a hidden layer keeps `enabled`, its params and its snapshot
+ * (the module only hides its data source). Counters, the heat key and the
+ * cards are computed from the visible rows, which makes a reset return to the
+ * pre-filter numbers in the same frame — nothing is refetched.
+ */
+const layerModeFilter = ref('');
+const layerMeasureFilter = ref('');
+const layerFamilyFilter = ref('');
+
+const filterView = computed(() =>
+  liveLayerFilterView(
+    layerRows.value,
+    {
+      mode: layerModeFilter.value,
+      measure: layerMeasureFilter.value,
+      family: layerFamilyFilter.value,
+    },
+    { sources: LIVE_SOURCE_COUNT, measure: heatMeasure.value },
+  ),
 );
-const familyFreshness = computed(() => liveFamilyFreshness(layerRows.value));
+
+const layerFilterActive = computed(() => filterView.value.active);
+const filteredLayerRows = computed(() => filterView.value.rows);
+const hiddenLayerCount = computed(() => filterView.value.hiddenIds.length);
+
+const counters = computed(() => filterView.value.counters);
+const heatLegend = computed(() => filterView.value.legend);
+const familyFreshness = computed(() =>
+  liveFamilyFreshness(filteredLayerRows.value),
+);
 
 /* --------------------------------------------------------------- filters */
 
@@ -148,36 +173,6 @@ const results = computed(() => {
     drawnLayers: drawnLayers.value,
   });
 });
-
-/* --------------------------------------------------------- layer filters */
-
-/**
- * The layer list had no filter of its own: family/protocol chips only narrowed
- * the source list. These three compose on the same rows the globe draws, and
- * hiding a layer is a real layer operation (setEnabled, non-explicit origin)
- * so the counters and the heat key recompute from what is actually on screen.
- * Only layers this filter switched off are remembered, and only those are put
- * back on reset — a layer the operator had already hidden stays hidden.
- */
-const layerModeFilter = ref('');
-const layerMeasureFilter = ref('');
-const layerFamilyFilter = ref('');
-const filterHidden = ref(new Set());
-
-const layerFilterActive = computed(
-  () =>
-    Boolean(layerModeFilter.value) ||
-    Boolean(layerMeasureFilter.value) ||
-    Boolean(layerFamilyFilter.value),
-);
-
-const filteredLayerRows = computed(() =>
-  filterLiveLayers(layerRows.value, {
-    mode: layerModeFilter.value,
-    measure: layerMeasureFilter.value,
-    family: layerFamilyFilter.value,
-  }),
-);
 
 const layerMeasureOptions = computed(() => liveHeatMeasures(layerRows.value));
 
@@ -195,8 +190,6 @@ const layerFamilyOptions = computed(() => {
     );
 });
 
-const hiddenLayerCount = computed(() => filterHidden.value.size);
-
 const infoCards = computed(() =>
   filteredLayerRows.value
     .filter((row) => row.enabled)
@@ -205,29 +198,34 @@ const infoCards = computed(() =>
 
 const heatMeasureCount = computed(() => heatLegend.value.measures.length);
 
-async function applyLayerFilter() {
+/**
+ * Hide or show a layer's data source only. No manager call: `enabled`, the
+ * params lane and the snapshot stay exactly as they were, so a capture taken
+ * under a filter writes the same layers a capture without a filter would.
+ */
+function applyLayerFilter() {
   const dataManager = manager();
   if (!dataManager) return;
   const active = layerFilterActive.value;
   const matching = new Set(filteredLayerRows.value.map((row) => row.id));
-  const nextHidden = new Set(filterHidden.value);
-  const jobs = [];
   for (const row of layerRows.value) {
-    const shouldShow = !active || matching.has(row.id);
-    if (shouldShow) {
-      if (!nextHidden.has(row.id)) continue;
-      nextHidden.delete(row.id);
-      jobs.push(dataManager.setEnabled(row.id, true, { origin: 'filter' }));
-      continue;
-    }
-    if (!row.enabled) continue;
-    nextHidden.add(row.id);
-    jobs.push(dataManager.setEnabled(row.id, false, { origin: 'filter' }));
+    const module = dataManager.layers?.get?.(row.id)?.module;
+    module?.setFilterHidden?.(active && !matching.has(row.id));
   }
-  filterHidden.value = nextHidden;
-  await Promise.allSettled(jobs);
   tick.value += 1;
 }
+
+// A scene LOAD or a control can change which representation/measure a layer
+// carries while a filter is active; re-evaluate the view then. The signature
+// ignores filter-only ticks, so this cannot loop.
+const layerSignature = computed(() =>
+  layerRows.value
+    .map((row) => `${row.id}:${row.enabled ? 1 : 0}:${row.mode}:${row.measure}`)
+    .join('|'),
+);
+watch(layerSignature, () => {
+  if (layerFilterActive.value) applyLayerFilter();
+});
 
 function resetLayerFilter() {
   layerModeFilter.value = '';

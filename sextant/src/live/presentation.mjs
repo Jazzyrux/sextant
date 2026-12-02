@@ -267,6 +267,45 @@ export function filterLiveLayers(
   });
 }
 
+/**
+ * The filtered view of the layer list, as data rather than as a mutation.
+ *
+ * A layer filter must not change layer state: hidden layers keep `enabled`,
+ * their params and their snapshot, and only their drawing is hidden by the
+ * module. Everything the panel shows while filtered (rows, counters, heat key,
+ * hidden count) is therefore derived here from the same rows in one place, and
+ * clearing the filters returns the pre-filter values in the same frame.
+ *
+ * `sources` is the registry count (the panel's Sources counter), `measure` the
+ * global heat selection whose scale the key describes.
+ */
+export function liveLayerFilterView(
+  rows,
+  { mode = '', measure = '', family = '' } = {},
+  { sources = 0, measure: selectedMeasure = '' } = {},
+) {
+  const list = Array.isArray(rows) ? rows : [];
+  const active = Boolean(mode || measure || family);
+  const visible = active ? filterLiveLayers(list, { mode, measure, family }) : list;
+  const matching = new Set(visible.map((row) => row.id));
+  return {
+    active,
+    rows: visible,
+    hiddenIds: active
+      ? list
+          .filter((row) => row.enabled === true && !matching.has(row.id))
+          .map((row) => row.id)
+      : [],
+    counters: {
+      // "Couches" is the registry total and never shrinks with a view filter;
+      // only what is actually drawn (actives, points, families) follows it.
+      ...summarizeLiveLayers(visible, { sources }),
+      layers: list.length,
+    },
+    legend: liveHeatLegend(visible, { measure: selectedMeasure }),
+  };
+}
+
 /** Families present in the registry with their source counts, for a picker. */
 export function liveFamilyCounts(entries = []) {
   const counts = new Map();

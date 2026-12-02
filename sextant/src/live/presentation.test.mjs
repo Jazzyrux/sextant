@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sceneLayerPlan } from '../scenes/scenePolicy.js';
 import {
   filterLiveLayers,
   filterLiveSources,
+  liveLayerFilterView,
   liveFamilyFreshness,
   liveHeatLegend,
   liveHeatMeasures,
@@ -511,6 +513,82 @@ test('a layer card reads exactly what the row and the heat key read', () => {
   });
   assert.equal(density.measureLabel, 'Densité');
   assert.equal(density.rangeText, 'Densité relative');
+});
+
+test('a filtered view never mutates the rows it hides', () => {
+  const rows = mixedFieldRows();
+  const before = rows.map((row) => ({ ...row }));
+  const full = summarizeLiveLayers(rows, { sources: 13_847 });
+  const fullLegend = liveHeatLegend(rows);
+
+  const heat = liveLayerFilterView(rows, { mode: 'heat' }, { sources: 13_847 });
+  assert.equal(heat.active, true);
+  assert.deepEqual(heat.rows.map((row) => row.id), ['smhi-obs', 'imgw-hydro']);
+  assert.deepEqual(heat.hiddenIds, ['tfl-road']);
+  assert.equal(heat.counters.active, 2);
+  assert.equal(heat.counters.points, 984);
+  assert.equal(heat.counters.layers, 3);
+  assert.deepEqual(heat.legend.measures.sort(), ['cloud_cover', 'stan_wody']);
+
+  const cloud = liveLayerFilterView(
+    rows,
+    { mode: 'heat', measure: 'cloud_cover' },
+    { sources: 13_847 },
+  );
+  assert.deepEqual(cloud.hiddenIds, ['imgw-hydro', 'tfl-road']);
+  assert.equal(cloud.counters.active, 1);
+  assert.equal(cloud.counters.points, 94);
+  assert.deepEqual(cloud.legend.measures, ['cloud_cover']);
+
+  // Hidden rows kept their enabled flag, representation and measure: the
+  // filter is a view, so nothing here is rewritten.
+  assert.deepEqual(rows, before);
+  for (const row of rows) {
+    assert.equal(row.enabled, true);
+    assert.equal(typeof row.mode, 'string');
+  }
+
+  // Clearing every filter is exactly the pre-filter view, in the same frame.
+  const cleared = liveLayerFilterView(rows, {}, { sources: 13_847 });
+  assert.equal(cleared.active, false);
+  assert.deepEqual(cleared.hiddenIds, []);
+  assert.deepEqual(cleared.counters, full);
+  assert.deepEqual(cleared.legend.measures.sort(), fullLegend.measures.sort());
+});
+
+test('the filtered view is deterministic across repeated evaluations', () => {
+  const rows = mixedFieldRows();
+  const first = liveLayerFilterView(rows, { family: 'meteo' }, { sources: 1 });
+  const second = liveLayerFilterView(rows, { family: 'meteo' }, { sources: 1 });
+  assert.deepEqual(first.counters, second.counters);
+  assert.deepEqual(first.hiddenIds, second.hiddenIds);
+  assert.deepEqual(
+    first.legend.families.map((family) => family.points),
+    second.legend.families.map((family) => family.points),
+  );
+  assert.deepEqual(
+    liveLayerFilterView(rows, { mode: 'points' }, { sources: 1 }).hiddenIds,
+    ['smhi-obs', 'imgw-hydro'],
+  );
+});
+
+test('a shot captured under an active filter keeps every measured layer', () => {
+  const rows = mixedFieldRows();
+  // The filter is active while the operator captures; layer state is read from
+  // the layers themselves (never from the filtered list), so the shot carries
+  // both heat measures and the points layer.
+  liveLayerFilterView(rows, { mode: 'heat' }, { sources: 0 });
+  const captured = {
+    'smhi-obs': { enabled: true, params: { displayMode: 'heat', heatMeasure: 'cloud_cover' } },
+    'imgw-hydro': { enabled: true, params: { displayMode: 'heat', heatMeasure: 'stan_wody' } },
+    'tfl-road': { enabled: true, params: { displayMode: 'points', heatMeasure: '' } },
+  };
+  const plan = sceneLayerPlan(captured, new Set(Object.keys(captured)));
+  assert.deepEqual(plan, [
+    { id: 'smhi-obs', enabled: true, params: { displayMode: 'heat', heatMeasure: 'cloud_cover' } },
+    { id: 'imgw-hydro', enabled: true, params: { displayMode: 'heat', heatMeasure: 'stan_wody' } },
+    { id: 'tfl-road', enabled: true, params: { displayMode: 'points', heatMeasure: '' } },
+  ]);
 });
 
 test('cards follow a measure change and a disabled layer', () => {

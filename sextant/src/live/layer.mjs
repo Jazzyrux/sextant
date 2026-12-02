@@ -90,6 +90,10 @@ export function createLiveLayer(
   let viewer = null;
   let dataSource = null;
   let enabled = false;
+  // View-only visibility. The layer filter hides the data source without
+  // touching `enabled`, params or the snapshot: restoring costs nothing and a
+  // scene captured under a filter still sees the layer exactly as authored.
+  let filterHidden = false;
   let snapshot = null;
   let lastUpdate = null;
   let lastError = null;
@@ -410,7 +414,7 @@ export function createLiveLayer(
         noteLiveLayerActive(1);
       }
       enabled = true;
-      if (dataSource) dataSource.show = true;
+      if (dataSource) dataSource.show = !filterHidden;
       paint();
       return true;
     },
@@ -445,6 +449,21 @@ export function createLiveLayer(
       return dataSource;
     },
 
+    /**
+     * Hide this layer's drawing as a pure view operation (layer filter).
+     * @param {boolean} hidden
+     * @returns {boolean}
+     */
+    setFilterHidden(hidden) {
+      filterHidden = hidden === true;
+      if (dataSource) dataSource.show = enabled && !filterHidden;
+      return filterHidden;
+    },
+
+    get filterHidden() {
+      return filterHidden;
+    },
+
     getStats() {
       return {
         // The row counts what the globe actually shows: a merged snapshot can
@@ -474,6 +493,7 @@ export function createLiveLayer(
         noteLiveLayerActive(-1);
       }
       enabled = false;
+      filterHidden = false;
       snapshot = null;
       clearEntities();
       if (dataSource) {
