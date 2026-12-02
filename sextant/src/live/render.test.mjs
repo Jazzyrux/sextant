@@ -7,6 +7,10 @@ import {
   featureTitle,
   findPlottedFeature,
   liveLayerColor,
+  measureCatalog,
+  measureRange,
+  measureUnit,
+  measureValue,
   plottableFeatures,
 } from './render.mjs';
 
@@ -86,4 +90,43 @@ test('a plotted entity key finds its feature back', () => {
   assert.equal(findPlottedFeature(snapshot, 'a').props.name, 'Paris');
   assert.equal(findPlottedFeature(snapshot, 'b'), null);
   assert.equal(findPlottedFeature(snapshot, ''), null);
+});
+
+test('weather and station fields become heat measures with units', () => {
+  const points = [
+    { props: { temperature: 4.2, precipitation: '0.4', clouds: 80 } },
+    { props: { temperature: 18, precipitation: 2.6, clouds: '35' } },
+    { props: { temperature: null, precipitation: 0, clouds: 12 } },
+    { props: { name: 'no reading' } },
+    { props: { lat: 48.8, lon: 2.3, id: 7, year: 2020 } },
+  ];
+  const catalog = measureCatalog(points);
+  const byKey = Object.fromEntries(catalog.map((entry) => [entry.key, entry]));
+  assert.equal(byKey.temperature.count, 2);
+  assert.equal(byKey.temperature.min, 4.2);
+  assert.equal(byKey.temperature.max, 18);
+  assert.equal(byKey.temperature.label, 'Température');
+  assert.equal(byKey.temperature.unit, '°C');
+  assert.equal(byKey.precipitation.count, 3);
+  assert.equal(byKey.precipitation.unit, 'mm');
+  assert.equal(byKey.clouds.label, 'Couverture nuageuse');
+  assert.equal(byKey.clouds.unit, '%');
+  assert.equal(byKey.name, undefined);
+  assert.equal(byKey.lat, undefined);
+  assert.equal(byKey.lon, undefined);
+  assert.equal(byKey.id, undefined);
+  assert.equal(byKey.year, undefined);
+
+  const range = measureRange(points, 'clouds');
+  assert.deepEqual(range, {
+    key: 'clouds',
+    label: 'Couverture nuageuse',
+    unit: '%',
+    count: 3,
+    min: 12,
+    max: 80,
+  });
+  assert.equal(measureRange(points, 'name'), null);
+  assert.equal(measureValue({ value: 28.9, unit: 'deg C' }, 'value'), 28.9);
+  assert.equal(measureUnit('value', { unit: 'deg C' }), 'deg C');
 });

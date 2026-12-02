@@ -4,6 +4,8 @@ import {
   filterLiveSources,
   liveFamilyFreshness,
   liveHeatLegend,
+  liveHeatMeasures,
+  formatMeasureValue,
   livePointCard,
   formatLiveCount,
   liveAgeText,
@@ -246,4 +248,65 @@ test('three families keep their own counts in the heat key', () => {
   );
   assert.equal(legend.points, 60);
   assert.equal(legend.accent, '#ffb46b');
+});
+
+test('a chosen measure drives the heat key, not the point count', () => {
+  const rows = [
+    {
+      ...liveLayerRow(
+        { id: 'bikes', name: 'Vélos', family: 'Capacités et disponibilités' },
+        {
+          rendered: 200,
+          displayMode: 'heat',
+          measure: 'capacity',
+          measures: [
+            {
+              key: 'capacity',
+              label: 'Capacité',
+              unit: 'places',
+              count: 200,
+              min: 3,
+              max: 64,
+            },
+            {
+              key: 'bikes',
+              label: 'Vélos disponibles',
+              unit: '',
+              count: 180,
+              min: 0,
+              max: 40,
+            },
+          ],
+          heatRange: {
+            key: 'capacity',
+            min: 3,
+            max: 64,
+            count: 200,
+            unit: 'places',
+          },
+        },
+      ),
+      family: 'Capacités et disponibilités',
+    },
+  ];
+  const options = liveHeatMeasures(rows);
+  assert.deepEqual(
+    options.map((entry) => entry.key),
+    ['capacity', 'bikes'],
+  );
+  const legend = liveHeatLegend(rows, { measure: 'capacity' });
+  assert.equal(legend.measure.label, 'Capacité');
+  assert.equal(legend.measure.count, 200);
+  assert.equal(legend.measure.minText, '3 places');
+  assert.equal(legend.measure.maxText, '64 places');
+  assert.match(legend.measure.caption, /200 valeurs publiées/);
+  assert.equal(liveHeatLegend(rows).measure, null);
+
+  const missing = liveHeatLegend(rows, { measure: 'precipitation' });
+  assert.equal(missing.measure.count, 0);
+  assert.equal(missing.measure.minText, '—');
+  assert.match(missing.measure.caption, /Aucune valeur/);
+
+  assert.equal(formatMeasureValue(0.4, 'mm'), '0.4 mm');
+  assert.equal(formatMeasureValue(35, '%'), '35%');
 });

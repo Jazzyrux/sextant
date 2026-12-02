@@ -112,6 +112,17 @@ boîte openSenseMap, actions « Voir sur le globe » et activer la couche). Les
 compteurs du haut suivent le registre et le globe en direct : sources,
 couches, couches actives et points tracés.
 
+La vue chaleur ne se limite pas à la densité : le sélecteur « Mesure de la
+chaleur » propose chaque champ numérique publié par les couches tracées
+(capacité et vélos disponibles d'un système de vélos, niveau d'eau d'une
+station hydrologique, couverture nuageuse ou précipitations d'une station
+météo, valeur et unité d'un capteur). Chaque point est alors dessiné selon sa
+valeur : halo plus petit et plus transparent pour les valeurs basses, plus
+large et plus dense pour les hautes, sur une échelle min–max calculée sur les
+points réellement tracés. Les stations qui ne publient pas la mesure choisie
+disparaissent du champ, et le compteur Points suit ce qui est dessiné. La
+légende prend le nom de la mesure, son effectif et ses bornes avec leur unité.
+
 La légende liste jusqu'à quatre familles (pastille de couleur, nom tronqué
 proprement, effectif en infobulle) et se limite en hauteur ; au-delà, un
 compteur « +N ». Sur mobile elle remonte au-dessus du dock et s'efface quand

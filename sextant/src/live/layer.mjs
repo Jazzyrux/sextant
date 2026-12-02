@@ -19,6 +19,9 @@ import {
   featureTitle,
   liveLayerColor,
   liveRenderLimit,
+  measureCatalog,
+  measureRange,
+  measureValue,
   noteLiveLayerActive,
   plottableFeatures,
 } from './render.mjs';
@@ -95,6 +98,11 @@ export function createLiveLayer(
   let inFlight = null;
   let counted = false;
   let displayMode = 'points';
+  // Heat can paint any numeric field of the snapshot: '' keeps the classic
+  // density field, a key paints that measure's values instead.
+  let heatMeasure = '';
+  let heatCatalog = [];
+  let heatRange = null;
   // Entity identity across polls: an unchanged point keeps its entity, so a
   // refresh updates positions instead of rebuilding ground-clamped geometry.
   const painted = new Map();
@@ -131,6 +139,37 @@ export function createLiveLayer(
       clearEntities();
       paintedMode = displayMode;
     }
+    const measure = displayMode === 'heat' ? heatMeasure : '';
+    // The metric catalog and its scale are read from the same points this layer
+    // draws, so the legend never advertises a field the globe is not showing.
+    heatCatalog = displayMode === 'heat' ? measureCatalog(plan.points) : [];
+    heatRange = measure ? measureRange(plan.points, measure) : null;
+    // A linear min–max ramp hides a field whose readings cluster near the low
+    // end (water levels, free bikes): almost every halo lands on the first
+    // step. Ranking the readings spreads the same values over the whole ramp,
+    // while the legend still publishes the true min and max.
+    let ranks = null;
+    if (measure && heatRange) {
+      const values = [];
+      for (const point of plan.points) {
+        const value = measureValue(point.props, measure);
+        if (value !== null) values.push(value);
+      }
+      values.sort((left, right) => left - right);
+      ranks = { values, size: values.length };
+      if (ranks.size < 2) ranks = null;
+    }
+    const rankOf = (value) => {
+      if (!ranks) return 0.6;
+      let low = 0;
+      let high = ranks.values.length - 1;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (ranks.values[mid] < value) low = mid + 1;
+        else high = mid;
+      }
+      return ranks.values.length > 1 ? low / (ranks.values.length - 1) : 0.6;
+    };
     const heat = displayMode === 'heat' ? heatImageDataUrl() : null;
     if (displayMode === 'heat' && !heat) {
       // No canvas (headless tests): the glow cannot be built, so the layer
@@ -143,14 +182,34 @@ export function createLiveLayer(
     try {
       const seen = new Set();
       for (const point of plan.points) {
+        const value = measure ? measureValue(point.props, measure) : null;
+        // A station that does not publish the chosen measure has no place on
+        // that field: leaving it in would paint a zero at its location.
+        if (measure && value === null) continue;
         const id = `${entry.id}:${point.key}`;
         seen.add(id);
         const position = Cesium.Cartesian3.fromDegrees(point.lon, point.lat);
         const title = featureTitle(entry, point);
         const details = featureDetails(entry, point);
+        // A value-driven halo keeps its colour and grows with the reading:
+        // the weakest point is a small glow, the strongest a wide one.
+        let alpha = 0.36;
+        let size = HEAT_PIXELS;
+        if (measure && heatRange) {
+          const t = rankOf(value);
+          // Low readings stay visible but clearly smaller than high ones:
+          // the field must read as a value ramp, not a uniform stipple.
+          alpha = 0.14 + 0.46 * t;
+          size = 14 + 34 * t;
+        }
         const existing = painted.get(id);
         if (existing) {
           existing.position = position;
+          if (effectiveMode === 'heat' && existing.billboard) {
+            existing.billboard.color = color.withAlpha(alpha);
+            existing.billboard.width = size;
+            existing.billboard.height = size;
+          }
           existing.gevLabelModel = { title, details, accent };
           continue;
         }
@@ -164,13 +223,13 @@ export function createLiveLayer(
                 properties: { gevLivePoint: true },
                 billboard: {
                   image: heat,
-                  color: color.withAlpha(0.36),
+                  color: color.withAlpha(alpha),
                   // A heat blur is a screen-space field: a fixed pixel
                   // radius keeps one station readable over a city and many
                   // stations additive from orbit. A distance curve here made a
                   // single halo cover the viewport at close range.
-                  width: HEAT_PIXELS,
-                  height: HEAT_PIXELS,
+                  width: size,
+                  height: size,
                   disableDepthTestDistance: Number.POSITIVE_INFINITY,
                 },
                 gevLabelModel: { title, details, accent },
@@ -279,6 +338,26 @@ export function createLiveLayer(
       return displayMode;
     },
 
+    /**
+     * Which numeric field the heat field paints. '' is the point density;
+     * a snapshot field key (capacity, precipitation, value…) paints that
+     * measure, skipping points that do not publish it.
+     * @param {string} key
+     * @returns {string}
+     */
+    setHeatMeasure(key) {
+      const next = typeof key === 'string' ? key.trim() : '';
+      if (next !== heatMeasure) {
+        heatMeasure = next;
+        if (enabled && displayMode === 'heat') paint();
+      }
+      return heatMeasure;
+    },
+
+    get heatMeasure() {
+      return heatMeasure;
+    },
+
     init(target) {
       if (viewer)
         throw new Error(`Live layer ${entry.id} is already initialized`);
@@ -343,6 +422,9 @@ export function createLiveLayer(
         rendered,
         truncated,
         displayMode,
+        measure: heatMeasure,
+        measures: heatCatalog,
+        heatRange,
         unit: 'points',
         lastUpdate,
         lastError,

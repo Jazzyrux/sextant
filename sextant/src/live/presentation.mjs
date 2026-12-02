@@ -123,6 +123,12 @@ export function liveLayerRow(entry, stats = {}) {
         : `${formatLiveCount(count)} tracés`,
     cadence: entry?.cadence || '',
     mode: normalizeLiveDisplayMode(stats.displayMode),
+    // Heat can paint a numeric field; the row carries the chosen measure, its
+    // catalog and its scale so the panel offers and describes the same field
+    // the globe is drawing.
+    measure: typeof stats.measure === 'string' ? stats.measure : '',
+    measures: Array.isArray(stats.measures) ? stats.measures : [],
+    heatRange: stats.heatRange || null,
     truncated: stats.truncated === true,
     error: stats.lastError ? String(stats.lastError) : '',
   };
@@ -262,12 +268,61 @@ export function livePointCard(entry, feature) {
   };
 }
 
+/** A reading with its unit, formatted for a legend or a caption. */
+export function formatMeasureValue(value, unit = '') {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '—';
+  const text =
+    Math.abs(number) < 10 && !Number.isInteger(number)
+      ? String(Math.round(number * 10) / 10)
+      : formatLiveCount(number);
+  if (!unit) return text;
+  // Tight units read as part of the number (37 % is wrong, 37 % is only a
+  // typographic rule for long units): keep °C and % glued, separate the rest.
+  if (unit === '%' || unit === '°C' || unit.startsWith('°'))
+    return `${text}${unit}`;
+  return `${text} ${unit}`;
+}
+
 /**
- * The density key shown while at least one layer draws as heat. Its colour is
+ * The numeric fields the heat field can paint, merged across every drawn heat
+ * layer: one option per field, with the coverage and range the panel shows.
+ */
+export function liveHeatMeasures(rows = []) {
+  const merged = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row?.mode !== 'heat' || !(Number(row.count) > 0)) continue;
+    for (const measure of Array.isArray(row.measures) ? row.measures : []) {
+      if (!measure?.key || !(Number(measure.count) > 0)) continue;
+      const existing = merged.get(measure.key);
+      if (existing) {
+        existing.count += Number(measure.count) || 0;
+        existing.min = Math.min(existing.min, Number(measure.min));
+        existing.max = Math.max(existing.max, Number(measure.max));
+        continue;
+      }
+      merged.set(measure.key, {
+        key: measure.key,
+        label: measure.label || measure.key,
+        unit: measure.unit || '',
+        count: Number(measure.count) || 0,
+        min: Number(measure.min),
+        max: Number(measure.max),
+      });
+    }
+  }
+  return [...merged.values()].sort(
+    (left, right) =>
+      right.count - left.count || left.label.localeCompare(right.label),
+  );
+}
+
+/**
+ * The heat key shown while at least one layer draws as heat. Its colour is
  * the family's accent when a single family is on, and a neutral warm tone
  * when several families share the field.
  */
-export function liveHeatLegend(rows = []) {
+export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
   const heat = (Array.isArray(rows) ? rows : []).filter(
     (row) => row?.mode === 'heat',
   );
@@ -296,11 +351,56 @@ export function liveHeatLegend(rows = []) {
     byFamily.set(family, entry);
     families.push(entry);
   }
+  // The measure is aggregated over the layers that actually painted it: the
+  // legend's range and coverage always describe the visible field.
+  let measure = null;
+  if (measureKey) {
+    const ranges = drawn
+      .map((row) => row.heatRange)
+      .filter((range) => range?.key === measureKey && Number(range.count) > 0);
+    if (ranges.length) {
+      const label =
+        drawn
+          .flatMap((row) => (Array.isArray(row.measures) ? row.measures : []))
+          .find((entry) => entry.key === measureKey)?.label || measureKey;
+      const unit = ranges.find((range) => range.unit)?.unit || '';
+      const min = Math.min(...ranges.map((range) => Number(range.min)));
+      const max = Math.max(...ranges.map((range) => Number(range.max)));
+      const count = ranges.reduce(
+        (total, range) => total + (Number(range.count) || 0),
+        0,
+      );
+      measure = {
+        key: measureKey,
+        label,
+        unit,
+        count,
+        min,
+        max,
+        minText: formatMeasureValue(min, unit),
+        maxText: formatMeasureValue(max, unit),
+        caption: `${formatLiveCount(count)} valeurs publiées`,
+      };
+    } else {
+      measure = {
+        key: measureKey,
+        label: measureKey,
+        unit: '',
+        count: 0,
+        min: null,
+        max: null,
+        minText: '—',
+        maxText: '—',
+        caption: 'Aucune valeur publiée pour cette mesure',
+      };
+    }
+  }
   return {
     visible: heat.length > 0,
     layers: heat.length,
     points,
     families,
+    measure,
     accent: families.length === 1 ? families[0].accent : '#ffb46b',
   };
 }

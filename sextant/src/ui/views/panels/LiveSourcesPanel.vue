@@ -8,7 +8,7 @@
  * (exact points or a density field), two filters compose with the text search,
  * and every action is a click away from the data it acts on.
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import * as Cesium from 'cesium';
 import RailPanel from '../../rail/RailPanel.vue';
 import {
@@ -30,6 +30,7 @@ import {
   liveFamilyCounts,
   liveFamilyFreshness,
   liveHeatLegend,
+  liveHeatMeasures,
   liveLayerRow,
   livePointCard,
   liveProtocolCounts,
@@ -124,7 +125,11 @@ const heatActive = computed(() =>
   layerRows.value.some((row) => row.mode === 'heat'),
 );
 
-const heatLegend = computed(() => liveHeatLegend(layerRows.value));
+const heatMeasures = computed(() => liveHeatMeasures(layerRows.value));
+const heatMeasure = ref('');
+const heatLegend = computed(() =>
+  liveHeatLegend(layerRows.value, { measure: heatMeasure.value }),
+);
 const familyFreshness = computed(() => liveFamilyFreshness(layerRows.value));
 
 /* --------------------------------------------------------------- filters */
@@ -173,11 +178,33 @@ const card = computed(() =>
 
 const pointCard = ref(null);
 const pointAnchor = ref({ x: 0, y: 0 });
+const cardElement = ref(null);
+const closeButton = ref(null);
+let lastFocused = null;
 let pickHandler = null;
 let viewerWait = null;
 
 function closeGlobeCard() {
+  const wasOpen = Boolean(pointCard.value);
   pointCard.value = null;
+  if (wasOpen) nextTick(() => lastFocused?.focus?.());
+}
+
+/** Keep Tab inside the open card, wrapping like a native dialog. */
+function trapCardFocus(event) {
+  const nodes = [
+    ...(cardElement.value?.querySelectorAll('button:not([disabled])') || []),
+  ];
+  if (!nodes.length) return;
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function openGlobeCard(model, position, active) {
@@ -206,7 +233,9 @@ function openGlobeCard(model, position, active) {
     );
     pointAnchor.value = { x, y, width, mobile: false };
   }
+  lastFocused = document.activeElement;
   pointCard.value = model;
+  nextTick(() => closeButton.value?.focus?.());
 }
 
 /**
@@ -341,6 +370,7 @@ function toggleLayerMode(row) {
   const module = manager()?.layers?.get?.(row.id)?.module;
   if (typeof module?.setDisplayMode !== 'function') return;
   module.setDisplayMode(row.mode === 'heat' ? 'points' : 'heat');
+  module.setHeatMeasure?.(module.displayMode === 'heat' ? heatMeasure.value : '');
   tick.value += 1;
 }
 
@@ -349,6 +379,16 @@ function setEveryMode(mode) {
   for (const id of LIVE_LAYER_IDS) {
     const module = dataManager?.layers?.get?.(id)?.module;
     module?.setDisplayMode?.(mode);
+    module?.setHeatMeasure?.(mode === 'heat' ? heatMeasure.value : '');
+  }
+  tick.value += 1;
+}
+
+/** Paint every layer with the chosen numeric field ('' keeps the density). */
+function applyHeatMeasure() {
+  const dataManager = manager();
+  for (const id of LIVE_LAYER_IDS) {
+    dataManager?.layers?.get?.(id)?.module?.setHeatMeasure?.(heatMeasure.value);
   }
   tick.value += 1;
 }
@@ -417,6 +457,14 @@ function toggleAll() {
     activeLayers.value = countActive();
     tick.value += 1;
   });
+}
+
+function resetFilters() {
+  query.value = '';
+  familyFilter.value = '';
+  protocolFilter.value = '';
+  drawingOnly.value = false;
+  scrollTop.value = 0;
 }
 
 const familyOf = (entry) => entry.family || '';
@@ -499,6 +547,25 @@ const layerOf = (entry) => entry.group || entry.id;
         </button>
       </div>
 
+      <div
+        v-if="heatActive"
+        class="ls-measure-row"
+        data-testid="live-heat-measure"
+      >
+        <label for="ls-heat-measure">Mesure de la chaleur</label>
+        <select
+          id="ls-heat-measure"
+          v-model="heatMeasure"
+          @change="applyHeatMeasure"
+        >
+          <option value="">Densité de points</option>
+          <option v-for="entry in heatMeasures" :key="entry.key" :value="entry.key">
+            {{ entry.label }}<template v-if="entry.unit"> ({{ entry.unit }})</template>
+            · {{ formatLiveCount(entry.count) }}
+          </option>
+        </select>
+      </div>
+
       <div class="ls-tabs" role="tablist">
         <button
           type="button"
@@ -571,7 +638,21 @@ const layerOf = (entry) => entry.group || entry.id;
           {{ formatLiveCount(results.length) }} / {{ formatLiveCount(LIVE_SOURCE_COUNT) }}
         </p>
 
+        <div v-if="!results.length" class="ls-empty" data-testid="live-sources-empty">
+          <span class="ls-empty-glyph" aria-hidden="true">🔍</span>
+          <strong>Aucune source ne correspond</strong>
+          <p>
+            <template v-if="query">« {{ query }} »</template>
+            <template v-else>Aucun résultat</template>
+            avec ces filtres. Essayez un autre nom, une famille ou un
+            protocole.
+          </p>
+          <button type="button" class="ls-empty-reset" @click="resetFilters">
+            Réinitialiser la recherche et les filtres
+          </button>
+        </div>
         <div
+          v-else
           class="live-sources-window"
           data-testid="live-sources-list"
           @scroll="onScroll"
@@ -733,17 +814,30 @@ const layerOf = (entry) => entry.group || entry.id;
         aria-hidden="true"
       >
         <header>
-          <span>Densité de points</span>
-          <strong>{{ formatLiveCount(heatLegend.points) }}</strong>
+          <span>{{
+            heatLegend.measure ? heatLegend.measure.label : 'Densité de points'
+          }}</span>
+          <strong>{{
+            formatLiveCount(
+              heatLegend.measure ? heatLegend.measure.count : heatLegend.points,
+            )
+          }}</strong>
         </header>
         <div class="ls-heat-scale"></div>
         <div class="ls-heat-labels">
-          <span>Faible</span>
-          <span>Forte</span>
+          <span>{{
+            heatLegend.measure ? heatLegend.measure.minText : 'Faible'
+          }}</span>
+          <span>{{
+            heatLegend.measure ? heatLegend.measure.maxText : 'Forte'
+          }}</span>
         </div>
+        <p v-if="heatLegend.measure" class="ls-heat-caption">
+          {{ heatLegend.measure.caption }}
+        </p>
         <ul v-if="heatLegend.families.length" class="ls-heat-families">
           <li
-            v-for="family in heatLegend.families.slice(0, 4)"
+            v-for="family in heatLegend.families.slice(0, 3)"
             :key="family.family"
             :title="`${family.family} · ${formatLiveCount(family.points)} points`"
           >
@@ -752,10 +846,21 @@ const layerOf = (entry) => entry.group || entry.id;
               :style="{ background: family.accent }"
               aria-hidden="true"
             ></span>
+            <span class="ls-heat-glyph" aria-hidden="true">{{
+              family.glyph
+            }}</span>
             <span class="ls-heat-name">{{ family.family }}</span>
+            <span class="ls-heat-count">{{ formatLiveCount(family.points) }}</span>
           </li>
-          <li v-if="heatLegend.families.length > 4" class="ls-heat-more">
-            +{{ heatLegend.families.length - 4 }}
+          <li
+            v-if="heatLegend.families.length > 3"
+            class="ls-heat-more"
+            :title="heatLegend.families
+              .slice(3)
+              .map((family) => `${family.family} (${family.points})`)
+              .join(' · ')"
+          >
+            +{{ heatLegend.families.length - 3 }} familles
           </li>
         </ul>
         <p v-else>Aucun point tracé pour l'instant</p>
@@ -765,8 +870,10 @@ const layerOf = (entry) => entry.group || entry.id;
     <Teleport to="body">
       <section
         v-if="pointCard"
+        ref="cardElement"
         class="ls-globe-card"
         data-testid="live-globe-card"
+        @keydown.tab="trapCardFocus"
         role="dialog"
         :aria-label="`${pointCard.title} — fiche de source live`"
         :style="{
@@ -776,6 +883,7 @@ const layerOf = (entry) => entry.group || entry.id;
         }"
       >
         <button
+          ref="closeButton"
           type="button"
           class="ls-globe-close"
           aria-label="Fermer la fiche"
@@ -941,6 +1049,34 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 
 /* ---------------------------------------------------------------- tabs */
+
+.ls-measure-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+  padding: 0.28rem 0.35rem 0.28rem 0.55rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.ls-measure-row label {
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-measure-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 0.68rem;
+}
 
 .ls-tabs {
   display: flex;
@@ -1344,6 +1480,62 @@ const layerOf = (entry) => entry.group || entry.id;
   transform: translateX(12px);
 }
 
+/* ------------------------------------------------------------ empty state */
+
+.ls-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: flex-start;
+  padding: 0.9rem 0.8rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
+    rgba(10, 14, 20, 0.55);
+}
+.ls-empty-glyph {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1rem;
+}
+.ls-empty strong {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.ls-empty p {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  color: var(--ls-muted);
+}
+.ls-empty-reset {
+  align-self: stretch;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+.ls-empty-reset:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* --------------------------------------------------------- focus states */
+
+.live-sources :focus-visible,
+.ls-globe-card :focus-visible {
+  outline: 2px solid #e9eef6;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 /* ------------------------------------------------------------- freshness */
 
 .ls-freshness {
@@ -1462,9 +1654,9 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-heat-families {
   display: flex;
-  max-height: 3.1rem;
-  flex-wrap: wrap;
-  gap: 0.18rem 0.3rem;
+  max-height: 3.6rem;
+  flex-direction: column;
+  gap: 0.12rem;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -1478,6 +1670,16 @@ const layerOf = (entry) => entry.group || entry.id;
   gap: 0.25rem;
   font-size: 0.58rem;
   color: rgba(255, 255, 255, 0.72);
+}
+.ls-heat-glyph {
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+}
+.ls-heat-count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
 }
 .ls-heat-dot {
   flex: 0 0 auto;
@@ -1493,7 +1695,8 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-heat-more {
   font-variant-numeric: tabular-nums;
-  opacity: 0.7;
+  opacity: 0.75;
+  padding-top: 0.05rem;
 }
 .ls-heat-legend p {
   margin: 0;
@@ -1560,7 +1763,7 @@ const layerOf = (entry) => entry.group || entry.id;
     overflow: hidden;
   }
   .ls-heat-legend .ls-heat-families {
-    max-height: 2.2rem;
+    max-height: 3.6rem;
   }
   .ls-globe-card {
     max-height: 58vh;
