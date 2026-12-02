@@ -104,6 +104,16 @@ est borné à 4 000 points par couche (`LIVE_RENDER_LIMIT`) ; au-delà, `truncat
 le signale et `count` reste le nombre de points réellement tracés, `features` le
 total collecté.
 
+Le panneau `SOURCES LIVE` liste l'intégralité du registre — 13 847 sources,
+capteurs citoyens compris — avec une recherche sur le nom, l'identifiant, la
+famille, la couche ou l'URL. Le bouton « Tout afficher sur le globe » active
+les 42 couches live d'un coup, par petits lots pour ne pas saturer le réseau ;
+pendant cette vue d'ensemble la cadence de rafraîchissement est abaissée à
+5 min par couche (la cadence du catalogue revient au masquage), sans quoi
+42 collecteurs simultanés font chuter la boucle de rendu. Le plafond de points
+par couche suit aussi le nombre de couches visibles (4 000 seul, 1 000 au-delà
+de 8, 400 au-delà de 20).
+
 Les formes de coordonnées publiées par les portails sont lues par l'adaptateur
 partagé, pas par des cas par couche : `lat`/`latitude`, colonnes préfixées
 (`station_latitude`), objets imbriqués (`location`, `position`), géométries

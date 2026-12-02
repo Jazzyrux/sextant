@@ -1,22 +1,25 @@
 <script setup>
 /**
- * Catalogue browser for the ten thousand citizen sensors.
+ * Catalogue browser for every live source.
  *
  * The list is windowed: only the rows in view exist in the DOM, so opening the
- * panel at ten thousand entries stays instant. Search runs over the whole
- * catalogue in memory (not over the rendered slice) and the detail card fetches
- * the selected box, which is the preview the player shows.
+ * panel at thirteen thousand entries stays instant. Search runs over the whole
+ * registry in memory (not over the rendered slice), the detail card shows the
+ * live measurements of an openSenseMap box and the catalogue metadata of every
+ * other feed, and one action turns every live layer on (or off) at once.
  */
 import { computed, ref } from 'vue';
 import RailPanel from '../../rail/RailPanel.vue';
 import {
-  CITIZEN_SENSOR_COUNT,
-  searchCitizenSensors,
+  LIVE_LAYER_COUNT,
+  LIVE_SOURCE_COUNT,
+  searchLiveSources,
 } from '../../../live/registry.mjs';
+import { LIVE_LAYER_IDS } from '../../../layers/liveSources/index.js';
 import { fetchOsem } from '../../../live/adapters.mjs';
 
 // The explorer must count every generated sensor, not a round cap.
-const QUERY_LIMIT = CITIZEN_SENSOR_COUNT;
+const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
 const VISIBLE_ROWS = 24;
 const OVERSCAN = 6;
@@ -24,7 +27,7 @@ const OVERSCAN = 6;
 const query = ref('');
 const scrollTop = ref(0);
 const results = computed(() =>
-  searchCitizenSensors(query.value, { limit: QUERY_LIMIT }),
+  searchLiveSources(query.value, { limit: QUERY_LIMIT }),
 );
 const start = computed(() =>
   Math.max(0, Math.floor(scrollTop.value / ROW_HEIGHT) - OVERSCAN),
@@ -49,9 +52,13 @@ function onScroll(event) {
 
 async function select(entry) {
   selected.value = entry;
-  state.value = 'loading';
-  preview.value = null;
   failure.value = '';
+  preview.value = null;
+  if (entry.protocol !== 'osem') {
+    state.value = 'identity';
+    return;
+  }
+  state.value = 'loading';
   try {
     const snapshot = await fetchOsem(entry.url, { fetchImpl: globalThis.fetch });
     const feature = snapshot.features?.[0];
@@ -64,6 +71,86 @@ async function select(entry) {
     state.value = 'error';
   }
 }
+
+/* ------------------------------------------------------- all live layers */
+
+const showAll = ref(false);
+const activeLayers = ref(0);
+const pending = ref(0);
+// An overview with every live layer on polls 42 feeds at once. The first load
+// still fills every layer, but the periodic refresh is slowed while the view is
+// on; hiding restores each layer's catalogue cadence before the next enable.
+const OVERVIEW_REFRESH_MS = 300_000;
+const savedCadence = new Map();
+
+const manager = () => globalThis.window?.__godsEyeView?.dataManager ?? null;
+
+function liveLayerIds() {
+  const dataManager = manager();
+  if (!dataManager?.layers) return [];
+  // Stand-alone live ids are not prefixed (`pegelonline`, `tfl-road`), so the
+  // catalogue's own list is the only complete answer.
+  return LIVE_LAYER_IDS.filter((id) => dataManager.layers.has(id));
+}
+
+function countActive() {
+  const dataManager = manager();
+  if (!dataManager?.layers) return 0;
+  return liveLayerIds().filter((id) => dataManager.layers.get(id)?.enabled)
+    .length;
+}
+
+/**
+ * Turn every live layer on (or off) in one action.
+ *
+ * The world groups poll hundreds of members, so the click never waits for one
+ * slow layer: a small pool walks the catalogue, the counter follows what has
+ * settled, and a second click supersedes the pending transitions (the manager
+ * already serializes an absolute request per layer).
+ */
+function toggleAll() {
+  const dataManager = manager();
+  if (!dataManager) return;
+  const next = !showAll.value;
+  const ids = liveLayerIds();
+  showAll.value = next;
+  pending.value = ids.length;
+  activeLayers.value = countActive();
+  let cursor = 0;
+  const tick = setInterval(() => {
+    activeLayers.value = countActive();
+  }, 600);
+  const worker = async () => {
+    while (cursor < ids.length) {
+      const id = ids[cursor];
+      cursor += 1;
+      const module = dataManager.layers.get(id)?.module;
+      try {
+        if (next && module) {
+          if (!savedCadence.has(id)) savedCadence.set(id, module.refreshInterval);
+          module.refreshInterval = OVERVIEW_REFRESH_MS;
+        }
+        await dataManager.setEnabled(id, next, { origin: 'user' });
+      } catch {
+        // One unreachable feed must not stop the rest of the sweep.
+      } finally {
+        if (!next && module && savedCadence.has(id)) {
+          module.refreshInterval = savedCadence.get(id);
+          savedCadence.delete(id);
+        }
+        pending.value = Math.max(0, pending.value - 1);
+      }
+    }
+  };
+  Promise.all(Array.from({ length: 4 }, worker)).finally(() => {
+    clearInterval(tick);
+    pending.value = 0;
+    activeLayers.value = countActive();
+  });
+}
+
+const familyOf = (entry) => entry.family || '';
+const layerOf = (entry) => entry.group || entry.id;
 </script>
 
 <template>
@@ -72,7 +159,7 @@ async function select(entry) {
     start-collapsed
     class="active"
     title="SOURCES LIVE"
-    :hint="`${CITIZEN_SENSOR_COUNT} capteurs citoyens · catalogue unique`"
+    :hint="`${LIVE_SOURCE_COUNT} sources · ${LIVE_LAYER_COUNT} couches live`"
     scroll
   >
     <div class="live-sources">
@@ -80,15 +167,31 @@ async function select(entry) {
         <input
           v-model="query"
           type="search"
-          placeholder="Nom, identifiant ou URL…"
+          placeholder="Nom, identifiant, famille ou URL…"
           aria-label="Rechercher une source live"
           data-testid="live-sources-search"
         />
       </label>
       <p class="live-sources-count" data-testid="live-sources-count">
-        {{ results.length }} / {{ CITIZEN_SENSOR_COUNT }}
+        {{ results.length }} / {{ LIVE_SOURCE_COUNT }}
       </p>
-      <div class="live-sources-window" data-testid="live-sources-list" @scroll="onScroll">
+      <button
+        type="button"
+        class="live-sources-all"
+        data-testid="live-sources-show-all"
+        @click="toggleAll"
+      >
+        {{
+          showAll ? 'Tout masquer sur le globe' : 'Tout afficher sur le globe'
+        }}
+        <span v-if="activeLayers">{{ activeLayers }} actives</span>
+        <span v-if="pending">{{ pending }} en attente</span>
+      </button>
+      <div
+        class="live-sources-window"
+        data-testid="live-sources-list"
+        @scroll="onScroll"
+      >
         <div
           class="live-sources-space"
           :style="{ height: `${results.length * ROW_HEIGHT}px` }"
@@ -108,9 +211,20 @@ async function select(entry) {
           </button>
         </div>
       </div>
-      <div v-if="selected" class="live-sources-preview" data-testid="live-sources-preview">
+      <div
+        v-if="selected"
+        class="live-sources-preview"
+        data-testid="live-sources-preview"
+      >
         <strong>{{ selected.name }}</strong>
-        <p>{{ selected.lat }}, {{ selected.lon }} · {{ selected.protocol }}</p>
+        <p>
+          {{ layerOf(selected) }} · {{ familyOf(selected) }} ·
+          {{ selected.protocol }}
+        </p>
+        <p>
+          {{ selected.region }} · {{ selected.cadence || 'cadence inconnue' }}
+        </p>
+        <p v-if="selected.license">{{ selected.license }}</p>
         <p v-if="state === 'loading'">Lecture de la source…</p>
         <ul v-else-if="state === 'ready'">
           <li v-for="(value, name) in preview.props" :key="name">
@@ -118,7 +232,9 @@ async function select(entry) {
           </li>
         </ul>
         <p v-else-if="state === 'empty'">Cette source ne publie aucune mesure.</p>
-        <p v-else class="live-sources-error">{{ failure }}</p>
+        <p v-else-if="state === 'error'" class="live-sources-error">
+          {{ failure }}
+        </p>
       </div>
     </div>
   </RailPanel>
@@ -137,6 +253,21 @@ async function select(entry) {
   margin: 0;
   font-size: 0.72rem;
   opacity: 0.7;
+}
+.live-sources-all {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.live-sources-all:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 .live-sources-window {
   position: relative;
@@ -178,6 +309,9 @@ async function select(entry) {
   font-size: 0.72rem;
   max-height: 180px;
   overflow-y: auto;
+}
+.live-sources-preview p {
+  margin: 0.15rem 0;
 }
 .live-sources-preview ul {
   margin: 0.2rem 0 0;

@@ -157,6 +157,34 @@ export function liveSource(id) {
   return entry;
 }
 
+/**
+ * The explorer lists the whole live registry, not only the citizen sensors:
+ * catalogue feeds and generated sensors share one folded index, so typing a
+ * family, a layer id or an operator name finds every row in one pass.
+ */
+const LIVE_SEARCH_INDEX = LIVE_SOURCES.map((entry) => ({
+  entry,
+  haystack: FOLD(
+    `${entry.name} ${entry.id} ${entry.url} ${entry.family} ${entry.group || ''}`,
+  ),
+}));
+
+export const LIVE_SOURCE_COUNT = LIVE_SOURCES.length;
+
+/** Search every live source: sensors, grouped feeds and stand-alone layers. */
+export function searchLiveSources(query, { limit = 500 } = {}) {
+  const tokens = FOLD(query).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return LIVE_SOURCES.slice(0, limit);
+  const found = [];
+  for (const { entry, haystack } of LIVE_SEARCH_INDEX) {
+    if (tokens.every((token) => haystack.includes(token))) {
+      found.push(entry);
+      if (found.length >= limit) break;
+    }
+  }
+  return found;
+}
+
 /** The rows a layer may actually poll: an observed HTTP/WS success. */
 export const confirmedLiveSources = (entries = LIVE_SOURCES) =>
   entries.filter((entry) => entry.probe?.ok === true);
@@ -260,6 +288,10 @@ export const STANDALONE_LIVE_SOURCES = Object.freeze(
 export function liveLayerEntries() {
   return [...STANDALONE_LIVE_SOURCES, ...LIVE_LAYER_GROUPS];
 }
+
+/** How many live layers the catalogue publishes (stand-alone rows + groups). */
+export const LIVE_LAYER_COUNT =
+  STANDALONE_LIVE_SOURCES.length + LIVE_LAYER_GROUPS.length;
 
 /** Structural errors across the grouped layers too. */
 export function validateLiveLayerGroups() {

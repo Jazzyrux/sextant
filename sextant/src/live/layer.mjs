@@ -18,6 +18,8 @@ import {
   featureDetails,
   featureTitle,
   liveLayerColor,
+  liveRenderLimit,
+  noteLiveLayerActive,
   plottableFeatures,
 } from './render.mjs';
 
@@ -74,11 +76,20 @@ export function createLiveLayer(
   let rendered = 0;
   let truncated = false;
   let inFlight = null;
+  let counted = false;
+  // Entity identity across polls: an unchanged point keeps its entity, so a
+  // refresh updates positions instead of rebuilding ground-clamped geometry.
+  const painted = new Map();
 
   const accent = liveLayerColor(entry);
 
   function clearEntities() {
-    dataSource?.entities.removeAll();
+    if (dataSource) {
+      dataSource.entities.suspendEvents();
+      for (const id of painted.keys()) dataSource.entities.removeById(id);
+      dataSource.entities.resumeEvents();
+    }
+    painted.clear();
     rendered = 0;
   }
 
@@ -89,7 +100,7 @@ export function createLiveLayer(
    */
   function paint() {
     if (!dataSource) return;
-    const plan = plottableFeatures(snapshot);
+    const plan = plottableFeatures(snapshot, { limit: liveRenderLimit() });
     truncated = plan.truncated;
     if (!enabled) {
       clearEntities();
@@ -97,12 +108,22 @@ export function createLiveLayer(
     }
     dataSource.entities.suspendEvents();
     try {
-      clearEntities();
+      const seen = new Set();
       for (const point of plan.points) {
+        const id = `${entry.id}:${point.key}`;
+        seen.add(id);
+        const position = Cesium.Cartesian3.fromDegrees(point.lon, point.lat);
         const title = featureTitle(entry, point);
-        dataSource.entities.add({
-          id: `${entry.id}:${point.key}`,
-          position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        const details = featureDetails(entry, point);
+        const existing = painted.get(id);
+        if (existing) {
+          existing.position = position;
+          existing.gevLabelModel = { title, details, accent };
+          continue;
+        }
+        const entity = dataSource.entities.add({
+          id,
+          position,
           point: {
             pixelSize: POINT_PIXELS,
             color: Cesium.Color.fromCssColorString(accent),
@@ -111,14 +132,16 @@ export function createLiveLayer(
             heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
           },
-          gevLabelModel: {
-            title,
-            details: featureDetails(entry, point),
-            accent,
-          },
+          gevLabelModel: { title, details, accent },
         });
-        rendered += 1;
+        painted.set(id, entity);
       }
+      for (const [id, entity] of painted) {
+        if (seen.has(id)) continue;
+        dataSource.entities.remove(entity);
+        painted.delete(id);
+      }
+      rendered = painted.size;
     } finally {
       dataSource.entities.resumeEvents();
     }
@@ -192,6 +215,10 @@ export function createLiveLayer(
     },
 
     enable() {
+      if (!enabled && !counted) {
+        counted = true;
+        noteLiveLayerActive(1);
+      }
       enabled = true;
       if (dataSource) dataSource.show = true;
       paint();
@@ -199,6 +226,10 @@ export function createLiveLayer(
     },
 
     disable() {
+      if (counted) {
+        counted = false;
+        noteLiveLayerActive(-1);
+      }
       enabled = false;
       if (dataSource) dataSource.show = false;
       clearEntities();
@@ -243,6 +274,10 @@ export function createLiveLayer(
     },
 
     async destroy() {
+      if (counted) {
+        counted = false;
+        noteLiveLayerActive(-1);
+      }
       enabled = false;
       snapshot = null;
       clearEntities();

@@ -39,6 +39,29 @@ export function liveLayerColor(entry) {
 /** Every snapshot the panel can draw is bounded: a poll may return a lot. */
 export const LIVE_RENDER_LIMIT = 4_000;
 
+/**
+ * With many live layers on at once (the "show everything" view), a per-layer
+ * cap of 4 000 would put tens of thousands of clamped points on the globe. The
+ * budget shrinks as more layers become visible: a single layer keeps all the
+ * detail, a world view stays readable and fluid.
+ */
+let activeLiveLayers = 0;
+
+export function noteLiveLayerActive(delta) {
+  activeLiveLayers = Math.max(0, activeLiveLayers + delta);
+  return activeLiveLayers;
+}
+
+export function activeLiveLayerCount() {
+  return activeLiveLayers;
+}
+
+export function liveRenderLimit() {
+  if (activeLiveLayers > 20) return 400;
+  if (activeLiveLayers > 8) return 1_000;
+  return LIVE_RENDER_LIMIT;
+}
+
 /** A feature is drawable when its point is a real coordinate. */
 export function featureCoordinates(feature) {
   // Number(null) is 0: a missing coordinate must not become the Gulf of Guinea.

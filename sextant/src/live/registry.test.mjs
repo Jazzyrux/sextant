@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LIVE_FAMILIES,
+  LIVE_LAYER_COUNT,
+  LIVE_SOURCE_COUNT,
   LIVE_SOURCES,
   confirmedLiveSources,
   keylessLiveSources,
   liveSource,
   plottableLiveSources,
+  searchLiveSources,
   summarizeLiveSources,
   validateLiveSources,
 } from './registry.mjs';
@@ -65,4 +68,16 @@ test('plottable rows exclude pure series and the summary counts agree', () => {
     summary.total,
   );
   assert.equal(summary.confirmed, confirmedLiveSources().length);
+});
+
+test('the explorer searches every live source, not only the sensors', () => {
+  assert.equal(LIVE_SOURCE_COUNT, LIVE_SOURCES.length);
+  assert.ok(LIVE_LAYER_COUNT >= 40, `layers: ${LIVE_LAYER_COUNT}`);
+  const feed = searchLiveSources('pegelonline');
+  assert.equal(feed[0].id, 'pegelonline');
+  const late = searchLiveSources('6b0ebe995110600009c593bb');
+  assert.equal(late.length, 1);
+  assert.equal(late[0].id, 'osem-6b0ebe995110600009c593bb');
+  assert.equal(searchLiveSources('', { limit: 5 }).length, 5);
+  assert.equal(searchLiveSources('jma', { limit: 3 }).length, 3);
 });
