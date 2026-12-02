@@ -46,9 +46,9 @@ export function createDefibrillatorLayer({
     const key = `${defibrillatorColor(point)}|${alpha}`;
     let color = colorCache.get(key);
     if (!color) {
-      color = Cesium.Color.fromCssColorString(defibrillatorColor(point)).withAlpha(
-        alpha,
-      );
+      color = Cesium.Color.fromCssColorString(
+        defibrillatorColor(point),
+      ).withAlpha(alpha);
       colorCache.set(key, color);
     }
     return color;

@@ -16,10 +16,10 @@ export class FileStore {
 
   async _loadQueue(name) {
     if (this.queues.has(name)) return this.queues.get(name);
-    
+
     const queuePath = path.join(this.basePath, `${name}.jsonl`);
     const items = [];
-    
+
     try {
       const data = await fs.promises.readFile(queuePath, 'utf8');
       for (const line of data.trim().split('\n')) {
@@ -28,31 +28,31 @@ export class FileStore {
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
     }
-    
+
     this.queues.set(name, items);
     return items;
   }
 
   async _loadCursor(name) {
     if (this.cursors.has(name)) return this.cursors.get(name);
-    
+
     const cursorPath = path.join(this.basePath, `${name}.cursor`);
     let cursor = 0;
-    
+
     try {
       const data = await fs.promises.readFile(cursorPath, 'utf8');
       cursor = parseInt(data.trim(), 10) || 0;
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
     }
-    
+
     this.cursors.set(name, cursor);
     return cursor;
   }
 
   async _saveQueue(name, items) {
     const queuePath = path.join(this.basePath, `${name}.jsonl`);
-    const lines = items.map(item => JSON.stringify(item)).join('\n');
+    const lines = items.map((item) => JSON.stringify(item)).join('\n');
     await fs.promises.writeFile(queuePath, lines + (lines ? '\n' : ''));
   }
 
@@ -71,9 +71,9 @@ export class FileStore {
   async dequeue(name) {
     const items = await this._loadQueue(name);
     const cursor = await this._loadCursor(name);
-    
+
     if (cursor >= items.length) return null;
-    
+
     return items[cursor];
   }
 

@@ -1491,17 +1491,12 @@ export function createDungeonScene(
       // The hands JARVIS put on this role stand in its room, on the far row:
       // the chamber visibly holds more crew as the faction sends more.
       for (let hand = 0; hand < (room.crew || 0); hand += 1)
-        drawCrewSprite(
-          role,
-          room.x - 1.7 + hand * 1.7,
-          room.z - side * 1.45,
-          {
-            color: '#ffd75e',
-            lamp: '#ffe9a8',
-            phase: phase + hand * 1.3,
-            visor: 'rgba(255, 215, 94, 0.9)',
-          },
-        );
+        drawCrewSprite(role, room.x - 1.7 + hand * 1.7, room.z - side * 1.45, {
+          color: '#ffd75e',
+          lamp: '#ffe9a8',
+          phase: phase + hand * 1.3,
+          visor: 'rgba(255, 215, 94, 0.9)',
+        });
       drawWorldLabel(
         room.x,
         room.z,
@@ -1618,7 +1613,9 @@ export function createDungeonScene(
         `Salle à ${Math.round(room.growth * 100)} % · ${formatNumber(scene.faction?.fiches)} fiche(s) du pays · ${formatNumber(role.attempts)} passage(s) de ce rôle`,
       );
     if (room.crew)
-      lines.push(`Équipe dans la salle : 1 poste + ${room.crew} main(s) JARVIS`);
+      lines.push(
+        `Équipe dans la salle : 1 poste + ${room.crew} main(s) JARVIS`,
+      );
     if (role.busy)
       lines.push('Tâche en cours : elle finit avant toute relance.');
     const next = formatSoon(role.nextAttemptAt);

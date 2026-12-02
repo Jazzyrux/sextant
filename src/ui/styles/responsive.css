@@ -34,7 +34,8 @@ dialog[data-panel-surface] {
     scrollbar-width: thin;
   }
 
-  #left-panel-stack > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed),
+  #left-panel-stack
+    > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed),
   #right-context-rail
     > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed) {
     max-height: 75dvh;

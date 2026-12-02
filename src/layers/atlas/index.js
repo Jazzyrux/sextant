@@ -99,7 +99,9 @@ export function createAtlasLayer({
       });
     }
     const sorted = shown
-      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon))
+      .filter(
+        (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
+      )
       .slice()
       .sort((left, right) =>
         String(atlasLabel(left)).localeCompare(String(atlasLabel(right)), 'fr'),

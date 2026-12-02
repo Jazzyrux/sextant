@@ -545,7 +545,7 @@ export function panelRuntime(config) {
         notice.id = 'status';
         notice.textContent =
           // i18n-ignore: host-panel script, no app catalogs
-          "This panel lost its 3D graphics, likely because other Sextant " +
+          'This panel lost its 3D graphics, likely because other Sextant ' +
           "View panels in this conversation hold them. Use Open in God's " +
           'Eye View above, or show it in a new conversation.';
         document.body.appendChild(notice);
@@ -586,7 +586,7 @@ export function panelRuntime(config) {
     if (started) return;
     started = true;
     // i18n-ignore: host-panel script, no app catalogs
-    say("Loading Sextant…");
+    say('Loading Sextant…');
     startApp(url, view, fresh).catch((error) =>
       // i18n-ignore: host-panel script, no app catalogs
       say(`Sextant could not load here: ${error?.message || error}.`),
@@ -595,9 +595,9 @@ export function panelRuntime(config) {
       if (!ready)
         say(
           // i18n-ignore: see above
-          "Sextant did not load here" +
+          'Sextant did not load here' +
             (blocked ? ` (${blocked})` : '') +
-            ". Use Open in Sextant above.",
+            '. Use Open in Sextant above.',
         );
     }, config.loadTimeoutMs);
   }
@@ -662,7 +662,7 @@ export function panelRuntime(config) {
     appInfo: {
       name: 'sextant',
       // i18n-ignore: product name sent to the MCP host
-      title: "Sextant",
+      title: 'Sextant',
       version: '1.0.0',
     },
     protocolVersion: config.protocolVersion,
@@ -678,7 +678,7 @@ export function panelRuntime(config) {
     (error) =>
       say(
         // i18n-ignore: host-panel script, no app catalogs
-        "This client did not accept the Sextant panel" +
+        'This client did not accept the Sextant panel' +
           (error?.message ? `: ${error.message}` : '.'),
       ),
   );

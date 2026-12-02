@@ -470,6 +470,7 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   // The agents' company book is driven by the Business Intelligence chat, which
   // cross-references sectors rather than counting records; the Realtime prompt
   // has no room for a second commercial surface.
+  'companies-world': 'hub world layer; no room in the prompt budget',
   'business-intel':
     'agent-collected companies; the business intelligence chat answers about them',
   'market-cells':

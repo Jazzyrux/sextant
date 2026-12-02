@@ -41,7 +41,8 @@ function unavailable(res, service) {
       service === 'starnet'
         ? 'StarNet est indisponible : les bureaux ne répondent pas.'
         : 'Le pipeline de données est indisponible.',
-    code: service === 'starnet' ? 'STARNET_UNAVAILABLE' : 'PIPELINE_UNAVAILABLE',
+    code:
+      service === 'starnet' ? 'STARNET_UNAVAILABLE' : 'PIPELINE_UNAVAILABLE',
     service,
   });
   res.writeHead(503, {

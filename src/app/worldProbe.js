@@ -49,7 +49,9 @@ function formatValue(value) {
   if (typeof value === 'boolean') return value ? 'oui' : 'non';
   const string = clean(value);
   if (!string) return '';
-  return string.length > MAX_TEXT ? `${string.slice(0, MAX_TEXT - 1)}…` : string;
+  return string.length > MAX_TEXT
+    ? `${string.slice(0, MAX_TEXT - 1)}…`
+    : string;
 }
 
 function usable(value) {
@@ -131,7 +133,9 @@ function recordDescriptor(record) {
       clean(record?.internationalName) ||
       clean(record?.id) ||
       '',
-    subtitle: [findFact('city'), findFact('country')].filter(Boolean).join(' · '),
+    subtitle: [findFact('city'), findFact('country')]
+      .filter(Boolean)
+      .join(' · '),
     facts,
     lat: Number.isFinite(record?.lat) ? record.lat : null,
     lon: Number.isFinite(record?.lon) ? record.lon : null,
@@ -299,10 +303,16 @@ function placeCard(element, position, canvas) {
   if (top + height > window.innerHeight - CARD_MARGIN)
     top = pointerY - CARD_GAP - height;
   element.style.left = `${Math.round(
-    Math.max(CARD_MARGIN, Math.min(left, window.innerWidth - width - CARD_MARGIN)),
+    Math.max(
+      CARD_MARGIN,
+      Math.min(left, window.innerWidth - width - CARD_MARGIN),
+    ),
   )}px`;
   element.style.top = `${Math.round(
-    Math.max(CARD_MARGIN, Math.min(top, window.innerHeight - height - CARD_MARGIN)),
+    Math.max(
+      CARD_MARGIN,
+      Math.min(top, window.innerHeight - height - CARD_MARGIN),
+    ),
   )}px`;
 }
 
@@ -389,9 +399,7 @@ export function installWorldProbe(viewer) {
     const scene = viewer.scene;
     if (!position || typeof scene?.pick !== 'function') return null;
     try {
-      const picked = scene.pick(
-        new Cesium.Cartesian2(position.x, position.y),
-      );
+      const picked = scene.pick(new Cesium.Cartesian2(position.x, position.y));
       return describePicked(picked, time);
     } catch {
       return null;

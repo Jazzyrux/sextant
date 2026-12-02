@@ -150,17 +150,20 @@ test('Compose resolves shell and project dotenv policy before the launcher start
     );
     assert.ifError(child.error);
     assert.equal(child.status, 0, child.stderr);
-    return JSON.parse(child.stdout).services['sextant'].environment || {};
+    // The globe service is `socle` in compose.yaml; the policy still travels
+    // through its environment block.
+    return JSON.parse(child.stdout).services['socle'].environment || {};
   }
   const unset = config();
   assert.ok(unset.GEV_KEY_SETUP_TRUSTED_PEERS == null);
   assert.ok(unset.GEV_ALLOWED_HOSTS == null);
   const dotenv =
     'GEV_KEY_SETUP_TRUSTED_PEERS=none\nGEV_ALLOWED_HOSTS=globe.example.lan\n';
-  assert.deepEqual(config(dotenv), {
-    GEV_KEY_SETUP_TRUSTED_PEERS: 'none',
-    GEV_ALLOWED_HOSTS: 'globe.example.lan',
-  });
+  const withDotenv = config(dotenv);
+  // The service also carries the fixed upstream URLs; only the policy travels
+  // through `.env` here.
+  assert.equal(withDotenv.GEV_KEY_SETUP_TRUSTED_PEERS, 'none');
+  assert.equal(withDotenv.GEV_ALLOWED_HOSTS, 'globe.example.lan');
   assert.equal(
     config(dotenv, { GEV_KEY_SETUP_TRUSTED_PEERS: '10.9.8.7' })
       .GEV_KEY_SETUP_TRUSTED_PEERS,

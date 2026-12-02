@@ -24,7 +24,9 @@
  * blog said so: `verified` records the audit date and what was actually seen.
  */
 
-export const BULK_AUDIT_DATE = '2026-11-12';
+// The date of the last full catalogue audit: individual directories may be
+// re-verified later, and the newest of those dates is the catalogue's.
+export const BULK_AUDIT_DATE = '2026-11-30';
 
 const directory = (entry) => Object.freeze({ ...entry });
 

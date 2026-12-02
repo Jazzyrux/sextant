@@ -28,13 +28,22 @@ test('every bulk directory is https, unique and carries its licence', () => {
     assert.ok(entry.fields.length >= 3, `${entry.id} fields`);
     assert.ok(entry.licence.length > 2, `${entry.id} licence`);
     assert.ok(entry.note.length > 40, `${entry.id} note`);
-    assert.equal(entry.verified.date, BULK_AUDIT_DATE, `${entry.id} audit`);
+    assert.match(entry.verified.date, /^\d{4}-\d{2}-\d{2}$/, `${entry.id} audit`);
+    assert.ok(
+      entry.verified.date <= BULK_AUDIT_DATE,
+      `${entry.id} audit date is after the catalogue audit`,
+    );
     assert.ok(
       entry.country === 'world' || /^[A-Z]{2}$/.test(entry.country),
       `${entry.id} country`,
     );
   }
   assert.ok(BULK_DIRECTORIES.length >= 20);
+  assert.equal(
+    BULK_DIRECTORIES.map((entry) => entry.verified.date).sort().at(-1),
+    BULK_AUDIT_DATE,
+    'the catalogue audit date is the most recent per-entry audit',
+  );
 });
 
 test('coverage counts countries and access routes without inflating', () => {

@@ -19,8 +19,7 @@ export function admitSameSite(req, res) {
   // requests may carry that proxy's forwarding headers; the gate is what makes
   // those headers trustworthy here. Without an authenticated session the
   // original proxy refusal stays in place.
-  const authenticated =
-    req[PUBLIC_ACCESS_AUTHENTICATED]?.enabled === true;
+  const authenticated = req[PUBLIC_ACCESS_AUTHENTICATED]?.enabled === true;
   const verdict = admitSameSiteRequest({
     hostHeader: req.headers?.host,
     protocol: authenticated

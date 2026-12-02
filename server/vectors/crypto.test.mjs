@@ -22,7 +22,20 @@ test('a local key is created once with mode 600 and reused', () => {
   const second = resolveDataKey({ env: {}, keyFile });
   assert.equal(first.length, 32);
   assert.deepEqual(first, second);
-  assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+  if (process.platform === 'win32') {
+    // Windows ACLs carry no POSIX mode: Node maps chmod to the read-only bit
+    // only, so 0o600 cannot be observed here. Prove the contract instead — the
+    // file is written with 0600 — and that the owner keeps write access, which
+    // a later key rotation needs.
+    assert.match(
+      readFileSync(new URL('./crypto.js', import.meta.url), 'utf8'),
+      /openSync\(keyFile, 'wx', 0o600\)/,
+      'the key file is opened with mode 0600',
+    );
+    assert.equal(statSync(keyFile).mode & 0o200, 0o200);
+  } else {
+    assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+  }
   assert.match(readFileSync(keyFile, 'utf8').trim(), /^[A-Za-z0-9+/]+=*$/);
 });
 

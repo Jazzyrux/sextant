@@ -50,8 +50,7 @@ export function defibrillatorLabel(point) {
 
 export function defibrillatorAccessCounts(points = []) {
   const counts = { public: 0, restricted: 0, unknown: 0 };
-  for (const point of points)
-    counts[defibrillatorAccess(point)] += 1;
+  for (const point of points) counts[defibrillatorAccess(point)] += 1;
   return counts;
 }
 
