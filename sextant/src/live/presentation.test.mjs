@@ -556,6 +556,42 @@ test('a filtered view never mutates the rows it hides', () => {
   assert.deepEqual(cleared.legend.measures.sort(), fullLegend.measures.sort());
 });
 
+test('a preset captured under a filter equals the control without one', () => {
+  const rows = mixedFieldRows();
+  const shotLayers = (source) =>
+    Object.fromEntries(
+      source.map((row) => [
+        row.id,
+        {
+          enabled: row.enabled,
+          params: { displayMode: row.mode, heatMeasure: row.measure },
+        },
+      ]),
+    );
+
+  // Capture reads layer state (all rows). A live filter only changes what is
+  // drawn and listed; it must not change what the shot records.
+  const control = shotLayers(rows);
+  const view = liveLayerFilterView(
+    rows,
+    { mode: 'heat', measure: 'cloud_cover' },
+    { sources: 0 },
+  );
+  const underFilter = shotLayers(rows);
+
+  assert.deepEqual(underFilter, control);
+  assert.equal(Object.keys(underFilter).length, 3);
+  assert.deepEqual(view.hiddenIds, ['imgw-hydro', 'tfl-road']);
+  assert.equal(view.counters.active, 1);
+
+  // The failure this pins: capturing from the filtered view instead of layer
+  // state would write one layer and silently drop two, filter or not.
+  const broken = shotLayers(view.rows);
+  assert.notDeepEqual(broken, control);
+  assert.equal(Object.keys(broken).length, 1);
+  assert.equal(control['imgw-hydro'].params.heatMeasure, 'stan_wody');
+});
+
 test('the filtered view is deterministic across repeated evaluations', () => {
   const rows = mixedFieldRows();
   const first = liveLayerFilterView(rows, { family: 'meteo' }, { sources: 1 });
