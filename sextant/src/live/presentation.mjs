@@ -135,6 +135,59 @@ export function liveLayerRow(entry, stats = {}) {
   };
 }
 
+/**
+ * One layer's Apple-style information card: representation, chosen heat
+ * measure, point volume and — for a measured heat field — the exact range the
+ * heat key draws. Every value is read from the same row the layer select and
+ * the legend read, so a card can never disagree with the controls beside it.
+ */
+export function liveLayerCard(row) {
+  const heat = normalizeLiveDisplayMode(row?.mode) === 'heat';
+  const measures = Array.isArray(row?.measures) ? row.measures : [];
+  const chosen = measures.find((measure) => measure.key === row?.measure) || null;
+  const range =
+    heat && row?.measure && row?.heatRange?.key === row.measure
+      ? row.heatRange
+      : null;
+  const unit = range?.unit || chosen?.unit || '';
+  return {
+    id: String(row?.id || ''),
+    name: String(row?.name || row?.id || ''),
+    family: String(row?.family || ''),
+    glyph: row?.glyph || liveGlyph(row?.family),
+    accent: row?.accent || liveLayerColor({ family: row?.family }),
+    enabled: row?.enabled === true,
+    mode: heat ? 'heat' : 'points',
+    modeLabel: liveDisplayModeLabel(heat ? 'heat' : 'points'),
+    volume: Number(row?.count) || 0,
+    volumeText: formatLiveCount(row?.count),
+    measureKey: heat ? String(row?.measure || '') : '',
+    measureLabel: heat
+      ? chosen?.label || (row?.measure ? measureLabel(row.measure) : 'Densité')
+      : '—',
+    measures: heat ? measures : [],
+    unit,
+    range: range
+      ? {
+          key: range.key,
+          count: Number(range.count) || 0,
+          min: Number(range.min),
+          max: Number(range.max),
+          unit,
+          minText: formatMeasureValue(range.min, unit),
+          maxText: formatMeasureValue(range.max, unit),
+        }
+      : null,
+    rangeText: range
+      ? `${formatMeasureValue(range.min, unit)} – ${formatMeasureValue(range.max, unit)}`
+      : heat
+        ? 'Densité relative'
+        : '—',
+    cadence: String(row?.cadence || ''),
+    age: String(row?.age || ''),
+  };
+}
+
 /** Counter strip shared by the panel header. */
 export function summarizeLiveLayers(rows = [], { sources = 0 } = {}) {
   let active = 0;
@@ -184,6 +237,31 @@ export function filterLiveSources(
     if (drawingOnly) {
       const layerId = entry.group || entry.id;
       if (!drawnLayers.has(layerId)) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * The layer-list filters: representation, chosen heat measure and family.
+ * They act on the same rows the panel renders and the globe draws, so hiding a
+ * layer here removes it from the counters and the heat key too. A measure
+ * filter matches only a heat layer that explicitly chose that field — the one
+ * the row select shows — never a density layer that happens to publish it.
+ */
+export function filterLiveLayers(
+  rows,
+  { mode = '', measure = '', family = '' } = {},
+) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!mode && !measure && !family) return list;
+  const wantedFamily = FOLD(family);
+  return list.filter((row) => {
+    if (mode && normalizeLiveDisplayMode(row?.mode) !== mode) return false;
+    if (wantedFamily && !FOLD(row?.family).includes(wantedFamily)) return false;
+    if (measure) {
+      if (normalizeLiveDisplayMode(row?.mode) !== 'heat') return false;
+      if (String(row?.measure || '') !== measure) return false;
     }
     return true;
   });

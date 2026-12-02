@@ -23,6 +23,7 @@ import {
 } from '../../../layers/liveSources/index.js';
 import { fetchOsem } from '../../../live/adapters.mjs';
 import {
+  filterLiveLayers,
   filterLiveSources,
   formatLiveCount,
   liveAgeText,
@@ -31,6 +32,7 @@ import {
   liveFamilyFreshness,
   liveHeatLegend,
   liveHeatMeasures,
+  liveLayerCard,
   liveLayerRow,
   livePointCard,
   liveProtocolCounts,
@@ -146,6 +148,93 @@ const results = computed(() => {
     drawnLayers: drawnLayers.value,
   });
 });
+
+/* --------------------------------------------------------- layer filters */
+
+/**
+ * The layer list had no filter of its own: family/protocol chips only narrowed
+ * the source list. These three compose on the same rows the globe draws, and
+ * hiding a layer is a real layer operation (setEnabled, non-explicit origin)
+ * so the counters and the heat key recompute from what is actually on screen.
+ * Only layers this filter switched off are remembered, and only those are put
+ * back on reset — a layer the operator had already hidden stays hidden.
+ */
+const layerModeFilter = ref('');
+const layerMeasureFilter = ref('');
+const layerFamilyFilter = ref('');
+const filterHidden = ref(new Set());
+
+const layerFilterActive = computed(
+  () =>
+    Boolean(layerModeFilter.value) ||
+    Boolean(layerMeasureFilter.value) ||
+    Boolean(layerFamilyFilter.value),
+);
+
+const filteredLayerRows = computed(() =>
+  filterLiveLayers(layerRows.value, {
+    mode: layerModeFilter.value,
+    measure: layerMeasureFilter.value,
+    family: layerFamilyFilter.value,
+  }),
+);
+
+const layerMeasureOptions = computed(() => liveHeatMeasures(layerRows.value));
+
+const layerFamilyOptions = computed(() => {
+  const counts = new Map();
+  for (const row of layerRows.value) {
+    if (!row.family) continue;
+    counts.set(row.family, (counts.get(row.family) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([family, count]) => ({ family, count }))
+    .sort(
+      (left, right) =>
+        right.count - left.count || left.family.localeCompare(right.family),
+    );
+});
+
+const hiddenLayerCount = computed(() => filterHidden.value.size);
+
+const infoCards = computed(() =>
+  filteredLayerRows.value
+    .filter((row) => row.enabled)
+    .map((row) => liveLayerCard(row)),
+);
+
+const heatMeasureCount = computed(() => heatLegend.value.measures.length);
+
+async function applyLayerFilter() {
+  const dataManager = manager();
+  if (!dataManager) return;
+  const active = layerFilterActive.value;
+  const matching = new Set(filteredLayerRows.value.map((row) => row.id));
+  const nextHidden = new Set(filterHidden.value);
+  const jobs = [];
+  for (const row of layerRows.value) {
+    const shouldShow = !active || matching.has(row.id);
+    if (shouldShow) {
+      if (!nextHidden.has(row.id)) continue;
+      nextHidden.delete(row.id);
+      jobs.push(dataManager.setEnabled(row.id, true, { origin: 'filter' }));
+      continue;
+    }
+    if (!row.enabled) continue;
+    nextHidden.add(row.id);
+    jobs.push(dataManager.setEnabled(row.id, false, { origin: 'filter' }));
+  }
+  filterHidden.value = nextHidden;
+  await Promise.allSettled(jobs);
+  tick.value += 1;
+}
+
+function resetLayerFilter() {
+  layerModeFilter.value = '';
+  layerMeasureFilter.value = '';
+  layerFamilyFilter.value = '';
+  applyLayerFilter();
+}
 
 const start = computed(() =>
   Math.max(0, Math.floor(scrollTop.value / ROW_HEIGHT) - OVERSCAN),
@@ -372,9 +461,12 @@ async function toggleLayer(row) {
  * module's own setParams/setHeatMeasure and records the intent in the layer
  * state, so a reload and a share link carry the same measure back.
  */
-function setLayerDisplay(id, params) {
+function setLayerDisplay(id, params, { refilter = true } = {}) {
   const applied = manager()?.setLayerParams?.(id, params, { origin: 'user' });
   tick.value += 1;
+  // A representation change can cross the active filter (heat → points while
+  // "Chaleur" is selected); re-apply so the row and the globe agree.
+  if (refilter && layerFilterActive.value) applyLayerFilter();
   return applied !== false;
 }
 
@@ -384,14 +476,28 @@ function toggleLayerMode(row) {
   });
 }
 
+function toggleCardMode(card) {
+  setLayerDisplay(card.id, {
+    displayMode: card.mode === 'heat' ? 'points' : 'heat',
+  });
+}
+
 function setLayerMeasure(row, key) {
   setLayerDisplay(row.id, {
     heatMeasure: typeof key === 'string' ? key : '',
   });
 }
 
+function setCardMeasure(card, key) {
+  setLayerDisplay(card.id, {
+    heatMeasure: typeof key === 'string' ? key : '',
+  });
+}
+
 function setEveryMode(mode) {
-  for (const id of LIVE_LAYER_IDS) setLayerDisplay(id, { displayMode: mode });
+  for (const id of LIVE_LAYER_IDS)
+    setLayerDisplay(id, { displayMode: mode }, { refilter: false });
+  if (layerFilterActive.value) applyLayerFilter();
 }
 
 /**
@@ -410,7 +516,8 @@ watch(heatMeasures, (list) => {
 /** Paint every layer with the chosen numeric field ('' keeps the density). */
 function applyHeatMeasure() {
   for (const id of LIVE_LAYER_IDS)
-    setLayerDisplay(id, { heatMeasure: heatMeasure.value });
+    setLayerDisplay(id, { heatMeasure: heatMeasure.value }, { refilter: false });
+  if (layerFilterActive.value) applyLayerFilter();
 }
 
 /* ------------------------------------------------------- all live layers */
@@ -517,6 +624,14 @@ const layerOf = (entry) => entry.group || entry.id;
         <div class="ls-counter" :class="{ live: counters.points > 0 }">
           <span>Points</span>
           <strong>{{ formatLiveCount(counters.points) }}</strong>
+        </div>
+        <div
+          class="ls-counter wide"
+          :class="{ live: heatMeasureCount > 0 }"
+          data-testid="live-heat-measure-count"
+        >
+          <span>Mesures en chaleur</span>
+          <strong>{{ heatMeasureCount }}</strong>
         </div>
       </div>
 
@@ -775,9 +890,121 @@ const layerOf = (entry) => entry.group || entry.id;
           glyphe, le même compteur. Le mode bascule la couche entre points
           exacts et champ de densité.
         </p>
+
+        <div class="ls-layer-filters" data-testid="live-layer-filters">
+          <select
+            v-model="layerModeFilter"
+            aria-label="Filtrer les couches par représentation"
+            data-testid="live-layer-filter-mode"
+            @change="applyLayerFilter"
+          >
+            <option value="">Points et chaleur</option>
+            <option value="points">Points seulement</option>
+            <option value="heat">Chaleur seulement</option>
+          </select>
+          <select
+            v-model="layerMeasureFilter"
+            aria-label="Filtrer les couches par mesure de chaleur"
+            data-testid="live-layer-filter-measure"
+            @change="applyLayerFilter"
+          >
+            <option value="">Toutes les mesures</option>
+            <option v-for="measure in layerMeasureOptions" :key="measure.key" :value="measure.key">
+              {{ measure.label }}
+            </option>
+          </select>
+          <select
+            v-model="layerFamilyFilter"
+            aria-label="Filtrer les couches par domaine"
+            data-testid="live-layer-filter-family"
+            @change="applyLayerFilter"
+          >
+            <option value="">Tous les domaines</option>
+            <option v-for="family in layerFamilyOptions" :key="family.family" :value="family.family">
+              {{ family.family }} ({{ family.count }})
+            </option>
+          </select>
+        </div>
+        <div v-if="layerFilterActive" class="ls-filter-state" data-testid="live-layer-filter-status">
+          <span>
+            Filtre actif ·
+            {{ hiddenLayerCount }}
+            {{ hiddenLayerCount > 1 ? 'couches masquées' : 'couche masquée' }}
+          </span>
+          <button type="button" data-testid="live-layer-filter-reset" @click="resetLayerFilter">
+            Réinitialiser
+          </button>
+        </div>
+
+        <section
+          v-if="infoCards.length"
+          class="ls-info-cards"
+          data-testid="live-layer-cards"
+          aria-label="Fiches des couches affichées"
+        >
+          <article
+            v-for="card in infoCards"
+            :key="card.id"
+            class="ls-info-card"
+            data-testid="live-layer-card"
+            :data-layer-id="card.id"
+            :style="{ '--ls-accent': card.accent }"
+          >
+            <header class="ls-info-head">
+              <span class="ls-info-glyph" aria-hidden="true">{{ card.glyph }}</span>
+              <div class="ls-info-title">
+                <h4>{{ card.name }}</h4>
+                <p>{{ card.family }}</p>
+              </div>
+              <span class="ls-info-volume">
+                <strong>{{ card.volumeText }}</strong>
+                <span>points</span>
+              </span>
+            </header>
+            <dl class="ls-info-facts">
+              <div>
+                <dt>Représentation</dt>
+                <dd>
+                  <button
+                    type="button"
+                    class="ls-info-mode"
+                    :class="{ heat: card.mode === 'heat' }"
+                    :aria-label="`${card.name} : ${card.modeLabel}`"
+                    @click="toggleCardMode(card)"
+                  >
+                    {{ card.modeLabel }}
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Mesure</dt>
+                <dd>
+                  <select
+                    v-if="card.mode === 'heat' && card.measures.length"
+                    class="ls-info-measure"
+                    :value="card.measureKey"
+                    :aria-label="`${card.name} : mesure de la chaleur`"
+                    @change="setCardMeasure(card, $event.target.value)"
+                  >
+                    <option value="">Densité</option>
+                    <option v-for="measure in card.measures" :key="measure.key" :value="measure.key">
+                      {{ measure.label }}
+                    </option>
+                  </select>
+                  <span v-else class="ls-info-value">{{ card.measureLabel }}</span>
+                </dd>
+              </div>
+              <div class="wide">
+                <dt>Plage</dt>
+                <dd class="ls-info-range">{{ card.rangeText }}</dd>
+              </div>
+            </dl>
+          </article>
+        </section>
+
         <ul class="ls-layers" data-testid="live-sources-layers">
           <li
-            v-for="row in layerRows"
+            v-for="row in filteredLayerRows"
             :key="row.id"
             class="ls-layer"
             :class="{ on: row.enabled }"
@@ -1049,6 +1276,12 @@ const layerOf = (entry) => entry.group || entry.id;
 }
 .ls-counter.live strong {
   color: #7ee7c4;
+}
+.ls-counter.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 /* -------------------------------------------------------------- actions */
@@ -1545,6 +1778,201 @@ const layerOf = (entry) => entry.group || entry.id;
   transform: translateX(12px);
 }
 
+/* --------------------------------------------------------- layer filters */
+
+.ls-layer-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+}
+.ls-layer-filters select {
+  min-width: 0;
+  padding: 0.32rem 0.4rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 10px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.64rem;
+  text-overflow: ellipsis;
+}
+.ls-layer-filters select:last-child {
+  grid-column: 1 / -1;
+}
+.ls-filter-state {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.55rem;
+  border: 1px solid rgba(126, 231, 196, 0.35);
+  border-radius: 999px;
+  background: rgba(126, 231, 196, 0.1);
+  font-size: 0.58rem;
+  color: #a9f0db;
+}
+.ls-filter-state span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-filter-state button {
+  flex: 0 0 auto;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid rgba(126, 231, 196, 0.4);
+  border-radius: 999px;
+  background: rgba(126, 231, 196, 0.12);
+  color: inherit;
+  font-size: 0.58rem;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------- info cards */
+
+.ls-info-cards {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ls-info-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025)),
+    rgba(12, 17, 24, 0.5);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  font-variant-numeric: tabular-nums;
+}
+.ls-info-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ls-info-glyph {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ls-accent) 20%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-accent) 40%, transparent);
+  font-size: 0.95rem;
+}
+.ls-info-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ls-info-title h4 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-title p {
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-volume {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.05rem;
+}
+.ls-info-volume strong {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--ls-accent);
+}
+.ls-info-volume span {
+  font-size: 0.54rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-info-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+  margin: 0;
+}
+.ls-info-facts > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.34rem 0.42rem;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+}
+.ls-info-facts > div.wide {
+  grid-column: 1 / -1;
+}
+.ls-info-facts dt {
+  font-size: 0.53rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-info-facts dd {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+.ls-info-mode {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.ls-info-mode.heat {
+  border-color: #ffb46b;
+  color: #ffb46b;
+  background: rgba(255, 180, 107, 0.12);
+}
+.ls-info-measure {
+  width: 100%;
+  min-width: 0;
+  padding: 0.14rem 0.25rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.6rem;
+}
+.ls-info-range,
+.ls-info-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------ empty state */
 
 .ls-empty {
@@ -1833,6 +2261,34 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
 }
 
 @media (max-width: 720px) {
+  /* Fingers, not cursors: the filter selects, the reset pill and the card
+     controls were sized for a desktop rail. Rows keep their density. */
+  .ls-layer-filters select {
+    min-height: 40px;
+    font-size: 0.72rem;
+  }
+  .ls-filter-state {
+    min-height: 36px;
+  }
+  .ls-filter-state button {
+    min-height: 30px;
+    padding: 0.2rem 0.65rem;
+  }
+  .ls-info-mode {
+    min-height: 32px;
+    padding: 0.28rem 0.65rem;
+    font-size: 0.66rem;
+  }
+  .ls-info-measure {
+    min-height: 34px;
+    font-size: 0.68rem;
+  }
+  .ls-layer-measure {
+    min-height: 30px;
+  }
+  .ls-mode-chip {
+    min-height: 30px;
+  }
   .ls-heat-legend {
     right: 12px;
     bottom: 150px;

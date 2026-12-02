@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  filterLiveLayers,
   filterLiveSources,
   liveFamilyFreshness,
   liveHeatLegend,
@@ -12,6 +13,7 @@ import {
   liveDisplayModeLabel,
   liveFamilyCounts,
   liveGlyph,
+  liveLayerCard,
   liveLayerRow,
   liveProtocolLabel,
   liveSourceCard,
@@ -389,4 +391,142 @@ test('two pure layers keep their own measure in a mixed heat key', () => {
   assert.equal(single.measure.count, 890);
   assert.equal(single.measure.minText, '4 cm');
   assert.equal(single.measure.maxText, '905 cm');
+});
+
+/** The mixed field the panel filters must narrow: two measured heat layers, one points layer. */
+function mixedFieldRows() {
+  return [
+    {
+      ...liveLayerRow(
+        { id: 'smhi-obs', name: 'SMHI', family: 'Météo et aléas' },
+        {
+          rendered: 94,
+          displayMode: 'heat',
+          measure: 'cloud_cover',
+          measures: [
+            { key: 'cloud_cover', label: 'Couverture nuageuse', unit: '%', count: 94, min: 0, max: 100 },
+          ],
+          heatRange: { key: 'cloud_cover', min: 0, max: 100, count: 94, unit: '%' },
+        },
+      ),
+      family: 'Météo et aléas',
+      enabled: true,
+    },
+    {
+      ...liveLayerRow(
+        { id: 'imgw-hydro', name: 'IMGW', family: 'Météo et aléas' },
+        {
+          rendered: 890,
+          displayMode: 'heat',
+          measure: 'stan_wody',
+          measures: [
+            { key: 'stan_wody', label: "Niveau d'eau", unit: 'cm', count: 890, min: 4, max: 905 },
+          ],
+          heatRange: { key: 'stan_wody', min: 4, max: 905, count: 890, unit: 'cm' },
+        },
+      ),
+      family: 'Météo et aléas',
+      enabled: true,
+    },
+    {
+      ...liveLayerRow(
+        { id: 'tfl-road', name: 'TfL Road', family: 'Mobilité terrestre' },
+        { rendered: 108, displayMode: 'points' },
+      ),
+      family: 'Mobilité terrestre',
+      enabled: true,
+    },
+  ];
+}
+
+test('layer filters narrow by representation, measure and domain', () => {
+  const rows = mixedFieldRows();
+  assert.equal(filterLiveLayers(rows).length, 3);
+  assert.deepEqual(
+    filterLiveLayers(rows, { mode: 'heat' }).map((row) => row.id),
+    ['smhi-obs', 'imgw-hydro'],
+  );
+  assert.deepEqual(
+    filterLiveLayers(rows, { mode: 'points' }).map((row) => row.id),
+    ['tfl-road'],
+  );
+  assert.deepEqual(
+    filterLiveLayers(rows, { measure: 'stan_wody' }).map((row) => row.id),
+    ['imgw-hydro'],
+  );
+  assert.deepEqual(
+    filterLiveLayers(rows, { family: 'mobilite' }).map((row) => row.id),
+    ['tfl-road'],
+  );
+  assert.deepEqual(
+    filterLiveLayers(rows, { mode: 'heat', family: 'meteo' }).length,
+    2,
+  );
+  // A density heat layer carries no chosen measure: a measure filter hides it
+  // rather than pretending density paints that field.
+  const density = [
+    {
+      ...liveLayerRow(
+        { id: 'density', name: 'Densité', family: 'Météo et aléas' },
+        { rendered: 10, displayMode: 'heat', measure: '' },
+      ),
+      family: 'Météo et aléas',
+      enabled: true,
+    },
+  ];
+  assert.equal(filterLiveLayers(density, { measure: 'smhi' }).length, 0);
+});
+
+test('a layer card reads exactly what the row and the heat key read', () => {
+  const rows = mixedFieldRows();
+  const smhi = liveLayerCard(rows[0]);
+  const legend = liveHeatLegend(rows, { measure: 'cloud_cover' });
+
+  assert.equal(smhi.modeLabel, liveDisplayModeLabel(rows[0].mode));
+  assert.equal(smhi.volume, rows[0].count);
+  assert.equal(smhi.volumeText, rows[0].countText);
+  assert.equal(smhi.measureKey, rows[0].measure);
+  assert.equal(smhi.measureLabel, 'Couverture nuageuse');
+  assert.equal(smhi.range.minText, legend.measure.minText);
+  assert.equal(smhi.range.maxText, legend.measure.maxText);
+  assert.equal(smhi.rangeText, '0% – 100%');
+  assert.deepEqual(
+    smhi.measures.map((measure) => measure.key),
+    ['cloud_cover'],
+  );
+
+  const tfl = liveLayerCard(rows[2]);
+  assert.equal(tfl.mode, 'points');
+  assert.equal(tfl.measureLabel, '—');
+  assert.equal(tfl.range, null);
+  assert.equal(tfl.rangeText, '—');
+
+  const density = liveLayerCard({
+    ...liveLayerRow(
+      { id: 'density', name: 'Densité', family: 'Météo et aléas' },
+      { rendered: 10, displayMode: 'heat', measure: '' },
+    ),
+    family: 'Météo et aléas',
+    enabled: true,
+  });
+  assert.equal(density.measureLabel, 'Densité');
+  assert.equal(density.rangeText, 'Densité relative');
+});
+
+test('cards follow a measure change and a disabled layer', () => {
+  const rows = mixedFieldRows();
+  const imgw = rows[1];
+  const switched = liveLayerCard({
+    ...imgw,
+    mode: 'points',
+    measure: '',
+    measures: imgw.measures,
+    heatRange: null,
+  });
+  assert.equal(switched.modeLabel, 'Points');
+  assert.equal(switched.rangeText, '—');
+
+  const off = liveLayerCard({ ...rows[0], enabled: false });
+  assert.equal(off.enabled, false);
+  assert.equal(off.volumeText, rows[0].countText);
 });
