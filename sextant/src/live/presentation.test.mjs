@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneLayerPlan } from '../scenes/scenePolicy.js';
+import { bivariateDensityBins, bivariateDensityIndex } from './render.mjs';
 import {
   filterLiveLayers,
   filterLiveSources,
@@ -313,6 +314,8 @@ test('a chosen measure drives the heat key, not the point count', () => {
 
   assert.equal(formatMeasureValue(0.4, 'mm'), '0.4 mm');
   assert.equal(formatMeasureValue(35, '%'), '35%');
+  assert.equal(formatMeasureValue(-13.8, '°C'), '-13.8°C');
+  assert.equal(formatMeasureValue(-14, '°C'), '-14°C');
 });
 
 test('two pure layers keep their own measure in a mixed heat key', () => {
@@ -752,8 +755,24 @@ test('cards follow a measure change and a disabled layer', () => {
   assert.equal(off.volumeText, rows[0].countText);
 });
 
+test('density bins split the real range into six equal explicit bins', () => {
+  const bins = bivariateDensityBins(-14, 8, 6);
+  assert.equal(bins.length, 6);
+  assert.equal(bins[0].from, -14);
+  assert.equal(bins[5].to, 8);
+  assert.equal(bins[1].from, bins[0].to);
+  assert.equal(bivariateDensityIndex(-14, -14, 8), 0);
+  assert.equal(bivariateDensityIndex(8, -14, 8), 5);
+  assert.equal(bivariateDensityIndex(0, -14, 8), 3);
+  assert.equal(bivariateDensityIndex(null, -14, 8), -1);
+});
+
 test('a crossing legend sums the real cells and follows the filter', () => {
   const counts = [1, 2, 3, 0, 0, 0, 4, 5, 6];
+  const densityCounts = Array.from({ length: 36 }, () => 0);
+  counts.forEach((count, index) => {
+    densityCounts[index] = count;
+  });
   const bivariate = {
     keyA: 'gdp',
     keyB: 'businesses',
@@ -769,6 +788,12 @@ test('a crossing legend sums the real cells and follows the filter', () => {
     breaksB: [3, 6],
     counts,
     total: counts.reduce((total, count) => total + count, 0),
+    density: {
+      size: 6,
+      counts: densityCounts,
+      binsA: bivariateDensityBins(0, 100, 6),
+      binsB: bivariateDensityBins(0, 10, 6),
+    },
   };
   const row = {
     ...liveLayerRow(pegel, {
@@ -817,6 +842,17 @@ test('a crossing legend sums the real cells and follows the filter', () => {
   );
   assert.match(legend.bivariate.cells[0].aLabel, /Faible/);
   assert.equal(legend.bivariate.cells[8].color, legend.bivariate.colors[8]);
+  assert.equal(legend.bivariate.density.size, 6);
+  assert.equal(legend.bivariate.density.cells.length, 36);
+  assert.equal(legend.bivariate.density.total, 21);
+  assert.equal(legend.bivariate.density.reconciles, true);
+  assert.equal(
+    legend.bivariate.density.counts.reduce((sum, count) => sum + count, 0),
+    legend.bivariate.total,
+  );
+  assert.equal(legend.bivariate.density.cells[0].count, 1);
+  assert.equal(legend.bivariate.density.cells[8].count, 6);
+  assert.match(legend.bivariate.density.cells[0].label, /PIB 0 €–16.7 €/);
 
   // A filter that excludes the layer leaves no crossing: the legend falls back
   // to the plain mono-measure key instead of keeping stale cell counts.

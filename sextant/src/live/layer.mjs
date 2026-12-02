@@ -16,8 +16,11 @@ import * as Cesium from 'cesium';
 import { collectSnapshot } from './adapters.mjs';
 import {
   BIVARIATE_COLORS,
+  BIVARIATE_DENSITY_SIZE,
   bivariateCell,
   bivariateClass,
+  bivariateDensityBins,
+  bivariateDensityIndex,
   featureDetails,
   featureTitle,
   liveLayerColor,
@@ -227,6 +230,18 @@ export function createLiveLayer(
           breaksB: quantileBreaks(valuesB),
           counts: Array.from({ length: 9 }, () => 0),
           total: 0,
+          // The same readings, on a finer equal-width grid. Every point that
+          // lands in a 3×3 cell also lands in exactly one density cell, so the
+          // two totals reconcile by construction.
+          density: {
+            size: BIVARIATE_DENSITY_SIZE,
+            counts: Array.from(
+              { length: BIVARIATE_DENSITY_SIZE * BIVARIATE_DENSITY_SIZE },
+              () => 0,
+            ),
+            binsA: bivariateDensityBins(heatRange.min, heatRange.max),
+            binsB: bivariateDensityBins(heatRangeB.min, heatRangeB.max),
+          },
         };
       }
     }
@@ -289,6 +304,25 @@ export function createLiveLayer(
           );
           bivariate.counts[cell] += 1;
           bivariate.total += 1;
+          if (bivariate.density) {
+            const row = bivariateDensityIndex(
+              value,
+              bivariate.minA,
+              bivariate.maxA,
+              bivariate.density.size,
+            );
+            const column = bivariateDensityIndex(
+              valueB,
+              bivariate.minB,
+              bivariate.maxB,
+              bivariate.density.size,
+            );
+            if (row >= 0 && column >= 0) {
+              bivariate.density.counts[
+                row * bivariate.density.size + column
+              ] += 1;
+            }
+          }
         }
         const id = `${entry.id}:${point.key}`;
         seen.add(id);

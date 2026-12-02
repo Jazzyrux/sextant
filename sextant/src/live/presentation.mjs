@@ -457,10 +457,13 @@ export function livePointCard(entry, feature) {
 export function formatMeasureValue(value, unit = '') {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  const text =
-    Math.abs(number) < 10 && !Number.isInteger(number)
-      ? String(Math.round(number * 10) / 10)
-      : formatLiveCount(number);
+  // Measurements can be negative (temperature, altitude): count formatting
+  // clamps at zero, which used to print every negative reading and bin edge
+  // as 0. Keep one decimal for non-integers and the sign throughout.
+  const rounded = Math.round(number * 10) / 10;
+  const text = Number.isInteger(rounded)
+    ? String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')
+    : rounded.toFixed(1);
   if (!unit) return text;
   // Tight units read as part of the number (37 % is wrong, 37 % is only a
   // typographic rule for long units): keep °C and % glued, separate the rest.
@@ -583,6 +586,69 @@ export function liveHeatLegend(
         total += Number(entry.total) || 0;
       }
       const first = crossed[0];
+      // The density grid is summed cell by cell from the layers that drew the
+      // crossing. Its total must equal the 3×3 total: same points, same edges.
+      const densitySize = Number(first.density?.size) || 0;
+      let density = null;
+      if (densitySize) {
+        const densityCounts = Array.from(
+          { length: densitySize * densitySize },
+          () => 0,
+        );
+        for (const entry of crossed) {
+          if (Number(entry.density?.size) !== densitySize) continue;
+          for (let index = 0; index < densityCounts.length; index += 1)
+            densityCounts[index] += Number(entry.density?.counts?.[index]) || 0;
+        }
+        const densityTotal = densityCounts.reduce(
+          (sum, count) => sum + count,
+          0,
+        );
+        const densityMax = densityCounts.reduce(
+          (top, count) => Math.max(top, count),
+          0,
+        );
+        const binsA = first.density?.binsA || [];
+        const binsB = first.density?.binsB || [];
+        const densityCells = densityCounts.map((count, index) => {
+          const row = Math.floor(index / densitySize);
+          const column = index % densitySize;
+          const a = binsA[row] || { from: first.minA, to: first.maxA };
+          const b = binsB[column] || { from: first.minB, to: first.maxB };
+          const share = densityMax
+            ? Math.round((count / densityMax) * 100)
+            : 0;
+          return {
+            index,
+            row,
+            column,
+            count,
+            share,
+            ink: share >= 62 ? '#111820' : '#f6f9fd',
+            aText: `${formatMeasureValue(a.from, first.unitA)}–${formatMeasureValue(a.to, first.unitA)}`,
+            bText: `${formatMeasureValue(b.from, first.unitB)}–${formatMeasureValue(b.to, first.unitB)}`,
+            label: `${first.labelA} ${formatMeasureValue(a.from, first.unitA)}–${formatMeasureValue(a.to, first.unitA)} · ${first.labelB} ${formatMeasureValue(b.from, first.unitB)}–${formatMeasureValue(b.to, first.unitB)} : ${formatLiveCount(count)} points`,
+          };
+        });
+        density = {
+          size: densitySize,
+          counts: densityCounts,
+          cells: densityCells,
+          total: densityTotal,
+          max: densityMax,
+          binsA,
+          binsB,
+          minAText: formatMeasureValue(first.minA, first.unitA),
+          maxAText: formatMeasureValue(first.maxA, first.unitA),
+          minBText: formatMeasureValue(first.minB, first.unitB),
+          maxBText: formatMeasureValue(first.maxB, first.unitB),
+          labelA: first.labelA,
+          labelB: first.labelB,
+          // Stated in the legend so the cell colours have an explicit scale.
+          caption: `${formatLiveCount(densityTotal)} points · ${densitySize} × ${densitySize} · cases de ${formatMeasureValue((first.maxA - first.minA) / densitySize, first.unitA)} × ${formatMeasureValue((first.maxB - first.minB) / densitySize, first.unitB)}`,
+          reconciles: densityTotal === total,
+        };
+      }
       const words = ['Faible', 'Moyen', 'Élevé'];
       const bounds = (index, breaks, min, max) => {
         const from = index === 0 ? min : breaks[index - 1];
@@ -625,6 +691,7 @@ export function liveHeatLegend(
         breaksB: first.breaksB,
         counts,
         cells,
+        density,
         total,
         colors: BIVARIATE_COLORS,
         words,

@@ -382,6 +382,48 @@ export function bivariateClass(value, breaks) {
   return Math.min(BIVARIATE_CLASSES - 1, Math.max(0, index));
 }
 
+/**
+ * A finer density grid than the 3×3 crossing: equal-width bins over the real
+ * min–max of each field. Six by six is small enough to read in the legend and
+ * fine enough to show structure the nine classes hide.
+ */
+export const BIVARIATE_DENSITY_SIZE = 6;
+
+/** Row/column of one reading in the density grid, clamped to the last bin. */
+export function bivariateDensityIndex(
+  value,
+  min,
+  max,
+  size = BIVARIATE_DENSITY_SIZE,
+) {
+  if (value === null || value === undefined || value === '') return -1;
+  const number = Number(value);
+  const low = Number(min);
+  const high = Number(max);
+  if (!Number.isFinite(number) || !Number.isFinite(low) || !Number.isFinite(high))
+    return -1;
+  if (!(high > low)) return 0;
+  const bin = Math.floor(((number - low) / (high - low)) * size);
+  return Math.min(size - 1, Math.max(0, bin));
+}
+
+/** Explicit edges and labels for one axis of the density grid. */
+export function bivariateDensityBins(
+  min,
+  max,
+  size = BIVARIATE_DENSITY_SIZE,
+) {
+  const low = Number(min);
+  const high = Number(max);
+  const count = Math.max(1, Number(size) | 0);
+  const span = Number.isFinite(low) && Number.isFinite(high) ? high - low : 0;
+  return Array.from({ length: count }, (_, index) => ({
+    index,
+    from: span ? low + (span * index) / count : low,
+    to: span ? low + (span * (index + 1)) / count : high,
+  }));
+}
+
 /** Cell index of a class pair, row-major: A low → high, B low → high. */
 export function bivariateCell(aClass, bClass) {
   const row = Math.min(BIVARIATE_CLASSES - 1, Math.max(0, Number(aClass) | 0));

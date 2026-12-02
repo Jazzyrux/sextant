@@ -244,6 +244,24 @@ function clearBinFocus(id, index) {
     binFocus.value = null;
 }
 
+// The density grid is read cell by cell: hover, focus or tap pins one exact
+// bin pair and its count, so a 6×6 matrix stays legible without labels on all
+// 36 squares.
+const densityFocus = ref(null);
+const activeDensity = computed(() => {
+  const density = heatLegend.value.bivariate?.density;
+  if (!density || densityFocus.value === null) return null;
+  return density.cells[densityFocus.value] || null;
+});
+
+function setDensityFocus(index) {
+  densityFocus.value = index;
+}
+
+function clearDensityFocus(index) {
+  if (densityFocus.value === index) densityFocus.value = null;
+}
+
 function isActiveBin(card, index) {
   const focused = binFocus.value;
   return Boolean(focused && focused.id === card.id && focused.index === index);
@@ -1273,6 +1291,63 @@ const layerOf = (entry) => entry.group || entry.id;
             {{ heatLegend.bivariate.labelA }} ×
             {{ heatLegend.bivariate.labelB }}
           </p>
+          <div
+            v-if="heatLegend.bivariate.density"
+            class="ls-density"
+            data-testid="live-bivariate-density"
+          >
+            <div class="ls-density-head">
+              <span>
+                Densité {{ heatLegend.bivariate.density.size }} ×
+                {{ heatLegend.bivariate.density.size }}
+              </span>
+              <strong>{{ formatLiveCount(heatLegend.bivariate.density.total) }}</strong>
+            </div>
+            <p class="ls-density-axis">
+              <span>
+                Lignes · {{ heatLegend.bivariate.density.labelA }} {{
+                  heatLegend.bivariate.density.minAText
+                }} → {{ heatLegend.bivariate.density.maxAText }}
+              </span>
+              <span>
+                Colonnes · {{ heatLegend.bivariate.density.labelB }} {{
+                  heatLegend.bivariate.density.minBText
+                }} → {{ heatLegend.bivariate.density.maxBText }}
+              </span>
+            </p>
+            <div
+              class="ls-density-grid"
+              role="group"
+              :aria-label="`Densité ${heatLegend.bivariate.density.size} par ${heatLegend.bivariate.density.size} du croisement : ${heatLegend.bivariate.density.total} points`"
+            >
+              <button
+                v-for="cell in heatLegend.bivariate.density.cells"
+                :key="cell.index"
+                type="button"
+                class="ls-density-cell"
+                :style="{ '--share': `${cell.share}%`, '--ink': cell.ink }"
+                :data-testid="`live-density-cell-${cell.row}-${cell.column}`"
+                :title="cell.label"
+                :aria-label="cell.label"
+                @mouseenter="setDensityFocus(cell.index)"
+                @mouseleave="clearDensityFocus(cell.index)"
+                @focus="setDensityFocus(cell.index)"
+                @blur="clearDensityFocus(cell.index)"
+                @click="setDensityFocus(cell.index)"
+              >
+                <span v-if="cell.count">{{ cell.count }}</span>
+              </button>
+            </div>
+            <p class="ls-density-readout" data-testid="live-density-readout">
+              <template v-if="activeDensity">
+                {{ activeDensity.aText }} · {{ activeDensity.bText }} ·
+                <strong>{{ activeDensity.count }} points</strong>
+              </template>
+              <template v-else>
+                Survolez une case pour les bornes exactes
+              </template>
+            </p>
+          </div>
         </template>
         <template v-else>
           <header>
@@ -2539,6 +2614,91 @@ const layerOf = (entry) => entry.group || entry.id;
   opacity: 0.82;
 }
 
+/* Density below the 3×3: the same crossing, six equal-width bins per axis.
+   The legend ignores pointer events, so the interactive block re-enables them. */
+.ls-density {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  margin-top: 0.1rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  pointer-events: auto;
+}
+.ls-density-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.53rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+.ls-density-head strong {
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: #fff;
+}
+.ls-density-axis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  font-size: 0.49rem;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.5);
+}
+.ls-density-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-density-grid {
+  display: grid;
+  width: 174px;
+  margin: 0.1rem auto 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+}
+.ls-density-cell {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  background: color-mix(
+    in srgb,
+    var(--ls-heat) var(--share, 0%),
+    rgba(255, 255, 255, 0.04)
+  );
+  color: var(--ink, #f6f9fd);
+  font: inherit;
+  font-size: 0.49rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: crosshair;
+}
+.ls-density-cell:hover,
+.ls-density-cell:focus-visible {
+  position: relative;
+  z-index: 1;
+  border-color: rgba(255, 255, 255, 0.85);
+  outline: 1px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 1px;
+}
+.ls-density-readout {
+  min-height: 1.9em;
+  font-size: 0.51rem;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.72);
+}
+.ls-density-readout strong {
+  font-weight: 600;
+  color: #fff;
+}
+
 /* A phone sheet covers the bottom two thirds of the globe: the key moves under
    the title bar instead of sitting on the panel controls it describes. */
 body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
@@ -2686,6 +2846,7 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
   /* The crossing grid must stay whole: three rows and a caption do not fit the
      mono-measure height cap, and clipping a cell would hide real counts. */
   .ls-heat-legend.bivariate {
+    bottom: 164px;
     max-height: none;
     overflow: visible;
   }
