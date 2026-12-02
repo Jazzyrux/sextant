@@ -9,6 +9,8 @@ import {
   normalizeGeoJson,
   normalizeJmaQuakes,
   normalizeRecords,
+  normalizeStationReadings,
+  normalizeStationSeries,
   protobufFields,
   readSse,
 } from './adapters.mjs';
@@ -214,6 +216,87 @@ test('an openSenseMap box becomes one point with its last sensor values', async 
   assert.equal(snapshot.features[0].props.Temperatur, 12.5);
   assert.equal(snapshot.features[0].props.sensors, 2);
   assert.equal(snapshot.meta.protocol, 'osem');
+});
+
+test('nested, prefixed and string coordinates are all read', () => {
+  const rows = normalizeRecords([
+    { id: 'a', location: { latitude: '49.956', longitude: '8.636' } },
+    { id: 'b', point: '[-0.214323,51.465613]' },
+    { id: 'c', station_latitude: '50.947', station_longitude: '2.716' },
+    { id: 'd', geometry: { type: 'Point', coordinates: [4.35, 50.85] } },
+    { id: 'e', name: 'no point', latitude: null, longitude: null },
+  ]);
+  assert.deepEqual(
+    rows.map((row) => [row.lat, row.lon]),
+    [
+      [49.956, 8.636],
+      [51.465613, -0.214323],
+      [50.947, 2.716],
+      [50.85, 4.35],
+      [null, null],
+    ],
+  );
+});
+
+test('a tabular payload with a header row is read as records', () => {
+  const rows = normalizeRecords([
+    ['station_name', 'station_latitude', 'station_longitude'],
+    ['Alveringem', '50.9470143731168', '2.71632534672038'],
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].props.station_name, 'Alveringem');
+  assert.equal(rows[0].lat, 50.9470143731168);
+  assert.equal(rows[0].lon, 2.71632534672038);
+});
+
+test('NEA readings are joined to their station catalogue', () => {
+  const features = normalizeStationReadings({
+    metadata: {
+      reading_unit: 'deg C',
+      stations: [
+        {
+          id: 'S106',
+          name: 'Jalan Noordin (Pulau Ubin)',
+          location: { latitude: 1.4168, longitude: 103.9673 },
+        },
+        { id: 'S80', location: { latitude: 1.35, longitude: 103.7 } },
+      ],
+    },
+    items: [
+      {
+        timestamp: '2026-12-02T17:50:00+08:00',
+        readings: [
+          { station_id: 'S106', value: 31 },
+          { station_id: 'S80', value: 32 },
+        ],
+      },
+    ],
+  });
+  assert.equal(features.length, 2);
+  assert.equal(features[0].props.value, 31);
+  assert.equal(features[0].props.unit, 'deg C');
+  assert.equal(features[0].lat, 1.4168);
+});
+
+test('a USGS geomagnetic series collapses to its observatory', () => {
+  const features = normalizeStationSeries({
+    metadata: {
+      intermagnet: {
+        imo: {
+          iaga_code: 'BOU',
+          name: 'Boulder',
+          coordinates: [-105.237, 40.137, 1682],
+        },
+      },
+      generated: '2026-12-02T09:53:29Z',
+    },
+    values: [{ id: 'X' }, { id: 'Y' }, { id: 'Z' }],
+  });
+  assert.equal(features.length, 1);
+  assert.equal(features[0].lat, 40.137);
+  assert.equal(features[0].lon, -105.237);
+  assert.equal(features[0].props.name, 'Boulder');
+  assert.equal(features[0].props.elements, 'X · Y · Z');
 });
 
 test('JMA quakes publish their epicentre through cod', () => {

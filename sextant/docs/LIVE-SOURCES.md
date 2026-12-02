@@ -85,12 +85,45 @@ couche vide n'est créée pour elles.
 | `init(viewer, { signal })` | une seule initialisation, refusée ensuite |
 | `enable()` / `disable()` | visibilité ; une couche désactivée ne fait aucune requête |
 | `update(viewer, { signal })` | rafraîchissement piloté par le manager, jamais par un timer interne |
-| `getStats()` | `count`, `lastUpdate`, `lastError`, `source`, `protocol` |
+| `getStats()` | `count` (points tracés), `features` (total collecté), `rendered`, `truncated`, `lastUpdate`, `lastError`, `source`, `protocol` |
 | `destroy()` | libère l'instantané et le viewer |
 
 Un échec réseau ne rejette pas `update` : il est conservé dans `lastError` et
 visible dans `getStats()`, pour qu'un flux indisponible ne fasse pas tomber la
 voie de rafraîchissement des autres couches.
+
+## Rendu sur le globe
+
+Chaque couche live possède son `CustomDataSource` (`viewer.dataSources.getByName(id)`).
+À l'activation, les features collectées deviennent des points ancrés au sol,
+colorés selon la famille de catalogue (`src/live/render.mjs`) ; chaque point
+porte un `gevLabelModel` (titre et jusqu'à quatre détails) pour le readout.
+`disable()` masque la source et vide ses entités, `destroy()` la retire : une
+réactivation repart d'une source vide, sans accumulation ni doublon. Le rendu
+est borné à 4 000 points par couche (`LIVE_RENDER_LIMIT`) ; au-delà, `truncated`
+le signale et `count` reste le nombre de points réellement tracés, `features` le
+total collecté.
+
+Les formes de coordonnées publiées par les portails sont lues par l'adaptateur
+partagé, pas par des cas par couche : `lat`/`latitude`, colonnes préfixées
+(`station_latitude`), objets imbriqués (`location`, `position`), géométries
+`coordinates`, chaîne `point` au format `[lon,lat]` (TfL), tableaux à ligne
+d'en-tête (KiWIS), et les deux dialectes documentés des API NEA Singapour
+(`metadata.stations` + `items[].readings`) et USGS géomagnétique
+(`metadata.intermagnet.imo.coordinates` + séries).
+
+Cinq flux collectent des enregistrements mais ne publient aucune coordonnée ;
+ils restent des couches honnêtes à 0 point, et la raison est explicite :
+
+| Couche | Pourquoi aucun point |
+|---|---|
+| `cbp-border-wait` | files d'attente par port (`port_number`), aucune latitude/longitude dans `bwtnew` |
+| `cdec-reservoirs` | séries de stocks par station (`stationId`), les coordonnées vivent dans une fiche station séparée |
+| `celestrak` | éléments orbitaux TLE, pas de point au sol (la couche satellites propage les orbites) |
+| `noaa-swpc-l1` | séries temporelles du vent solaire, sans géolocalisation |
+| `uk-ea-flood` | zones inondables décrites par une URL de polygone, pas par un point |
+
+`live-wis2` reste vide pour une autre raison : le client MQTT n'est pas branché.
 
 ## Protocoles
 
@@ -150,5 +183,7 @@ un travail de localisation ouvert.
 - Les protocoles poussés sont échantillonnés, pas consommés en continu : la
   reconnexion longue et le dédoublonnage restent à écrire si un flux devient
   critique.
-- Aucun rendu Cesium spécifique n'est ajouté : les couches publient un instantané
-  normalisé, le rendu reste la décision du projet hôte.
+- Le rendu est volontairement générique : points colorés par famille, sans
+  sélection ni carte de détail propre à chaque couche. Les flux sans coordonnée
+  (tableau ci-dessus) restent à 0 point tant qu'un adaptateur ne rejoint pas leur
+  catalogue de géolocalisation.

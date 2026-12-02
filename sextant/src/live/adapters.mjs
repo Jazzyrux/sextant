@@ -64,27 +64,174 @@ export function normalizeGeoJson(payload, { idPrefix = 'f' } = {}) {
   });
 }
 
+const LAT_KEY = /(^|_)(lat|latitude)$/i;
+const LON_KEY = /(^|_)(lon|lng|longitude)$/i;
+const NESTED_COORDINATE_KEYS = Object.freeze([
+  'location',
+  'position',
+  'point',
+  'coordinates',
+  'geometry',
+  'geom',
+  'centroid',
+]);
+
+function numeric(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * Coordinates from any published dialect: a GeoJSON-ish `[lon, lat]` array, a
+ * `{coordinates: [...]}` geometry, a `{lat, lon}` object, or TfL's `point`
+ * string `"[-0.21,51.46]"`. Kept here rather than per source because every open
+ * data portal picks one of these shapes.
+ */
+function coordinatePair(value, depth = 0) {
+  if (value === null || value === undefined || depth > 3) return null;
+  if (Array.isArray(value)) {
+    if (value.length < 2) return null;
+    const lon = numeric(value[0]);
+    const lat = numeric(value[1]);
+    return lon === null || lat === null ? null : { lat, lon };
+  }
+  if (typeof value === 'string') {
+    if (!value.trim().startsWith('[')) return null;
+    try {
+      return coordinatePair(JSON.parse(value), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value !== 'object') return null;
+  if (Array.isArray(value.coordinates))
+    return coordinatePair(value.coordinates, depth + 1);
+  const lat = numeric(value.lat ?? value.latitude);
+  const lon = numeric(value.lon ?? value.lng ?? value.longitude);
+  return lat === null || lon === null ? null : { lat, lon };
+}
+
+/**
+ * KiWIS and several CKAN exports answer an array of arrays whose first row is
+ * the header. Reading it as records keeps the coordinates the header names
+ * (`station_latitude`, `station_longitude`) usable by the same projection.
+ */
+function tabularRecords(rows) {
+  if (!Array.isArray(rows) || rows.length < 2) return rows;
+  const [header, ...rest] = rows;
+  if (
+    !Array.isArray(header) ||
+    !header.every((cell) => typeof cell === 'string')
+  )
+    return rows;
+  if (!Array.isArray(rest[0])) return rows;
+  return rest.map((cells) =>
+    Object.fromEntries(header.map((key, index) => [key, cells[index]])),
+  );
+}
+
 /** Normalise an array of records carrying latitude/longitude-ish fields. */
 export function normalizeRecords(
   rows,
   { latKeys = ['lat', 'latitude'], lonKeys = ['lon', 'lng', 'longitude'] } = {},
 ) {
   if (!Array.isArray(rows)) return [];
-  return rows.map((row, index) => {
-    const lat = latKeys
-      .map((key) => row?.[key])
-      .find((value) => Number.isFinite(Number(value)));
-    const lon = lonKeys
-      .map((key) => row?.[key])
-      .find((value) => Number.isFinite(Number(value)));
+  return tabularRecords(rows).map((row, index) => {
+    let lat = latKeys.map((key) => numeric(row?.[key])).find((v) => v !== null);
+    let lon = lonKeys.map((key) => numeric(row?.[key])).find((v) => v !== null);
+    if (lat === undefined || lon === undefined) {
+      for (const key of NESTED_COORDINATE_KEYS) {
+        const pair = coordinatePair(row?.[key]);
+        if (!pair) continue;
+        if (lat === undefined) lat = pair.lat;
+        if (lon === undefined) lon = pair.lon;
+        if (lat !== undefined && lon !== undefined) break;
+      }
+    }
+    if (lat === undefined || lon === undefined) {
+      // Flattened or prefixed columns (`station_latitude`), still selected by
+      // what the name means rather than by a per-source list.
+      for (const [key, value] of Object.entries(row || {})) {
+        if (value !== null && typeof value === 'object') continue;
+        if (lat === undefined && LAT_KEY.test(key)) lat = numeric(value) ?? lat;
+        if (lon === undefined && LON_KEY.test(key)) lon = numeric(value) ?? lon;
+      }
+    }
     return {
-      id: String(row?.id ?? row?.stationId ?? index),
-      lat: lat === undefined ? null : Number(lat),
-      lon: lon === undefined ? null : Number(lon),
+      id: String(
+        row?.id ??
+          row?.stationId ??
+          row?.station_id ??
+          row?.station_no ??
+          index,
+      ),
+      lat: lat === undefined ? null : lat,
+      lon: lon === undefined ? null : lon,
       at: row?.timestamp || row?.time || null,
       props: row || {},
     };
   });
+}
+
+/**
+ * NEA (Singapore) environment endpoints separate the catalogue from the
+ * readings: `metadata.stations` carries each station's point, `items[].readings`
+ * the values. Joining them here is one shared dialect for all four NEA feeds.
+ */
+export function normalizeStationReadings(payload) {
+  const catalogue = payload?.metadata?.stations;
+  const stations = Array.isArray(catalogue)
+    ? catalogue
+    : Object.values(catalogue || {});
+  const latest = Array.isArray(payload?.items) ? payload.items.at(-1) : null;
+  const readings = Array.isArray(latest?.readings) ? latest.readings : [];
+  const byStation = new Map(readings.map((row) => [row?.station_id, row]));
+  return stations
+    .map((station) => {
+      const pair = coordinatePair(station?.location || station);
+      if (!pair) return null;
+      const reading = byStation.get(station?.id);
+      return {
+        id: String(station?.id ?? station?.device_id ?? ''),
+        lat: pair.lat,
+        lon: pair.lon,
+        at: latest?.timestamp || null,
+        props: {
+          name: station?.name || station?.id || '',
+          value: reading?.value ?? null,
+          unit: payload?.metadata?.reading_unit || '',
+        },
+      };
+    })
+    .filter(Boolean);
+}
+
+/**
+ * USGS geomagnetic data publishes one series per element at a shared station
+ * point (`metadata.intermagnet.imo.coordinates` = [lon, lat, altitude]).
+ * Collapsing the series to its station keeps the observatory on the globe.
+ */
+export function normalizeStationSeries(payload) {
+  const imo = payload?.metadata?.intermagnet?.imo;
+  const pair = coordinatePair(imo?.coordinates);
+  if (!pair) return [];
+  const elements = (payload?.values || [])
+    .map((series) => series?.metadata?.element || series?.id)
+    .filter(Boolean);
+  return [
+    {
+      id: String(imo.iaga_code || imo.code || imo.name || 'station'),
+      lat: pair.lat,
+      lon: pair.lon,
+      at: payload?.metadata?.generated || null,
+      props: {
+        name: imo.name || imo.iaga_code || '',
+        code: imo.iaga_code || '',
+        elements: elements.join(' · '),
+      },
+    },
+  ];
 }
 
 /**
@@ -637,6 +784,16 @@ export async function collectSnapshot(entry, options = {}) {
         return {
           features: normalizeJmaQuakes(payload),
           meta: { protocol: 'http-json', shape: 'jma-quake' },
+        };
+      if (payload?.metadata?.stations)
+        return {
+          features: normalizeStationReadings(payload),
+          meta: { protocol: 'http-json', shape: 'station-readings' },
+        };
+      if (payload?.metadata?.intermagnet?.imo)
+        return {
+          features: normalizeStationSeries(payload),
+          meta: { protocol: 'http-json', shape: 'station-series' },
         };
       const rows = Array.isArray(payload)
         ? payload

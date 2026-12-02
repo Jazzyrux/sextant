@@ -34929,7 +34929,7 @@
       "id": "waterinfo-vmm",
       "family": "Météo et aléas",
       "name": "Waterinfo Vlaanderen (VMM)",
-      "url": "https://waterinfo.vlaanderen.be/",
+      "url": "https://download.waterinfo.be/tsmdownload/KiWIS/KiWIS?service=kisters&type=queryServices&request=getStationList&datasource=0&format=json",
       "protocol": "http-json",
       "auth": "Libre",
       "auth_env": null,
@@ -34940,15 +34940,13 @@
       "license": "Open data Vlaanderen",
       "region": "BE",
       "docs": "https://waterinfo.vlaanderen.be/",
-      "probe_url": "https://waterinfo.vlaanderen.be/",
+      "probe_url": "https://download.waterinfo.be/tsmdownload/KiWIS/KiWIS?service=kisters&type=queryServices&request=getStationList&datasource=0&format=json",
       "probe": {
         "ok": true,
         "status": 200,
-        "ms": 566,
-        "ctype": "text/html; charset=utf-8",
-        "bytes": 16213,
-        "sample": "<!DOCTYPE html> <html> <head><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /><title> WATERINFO - Welkom bij Waterinfo </t",
-        "checked_at": "2026-12-02T01:26:13.658Z"
+        "ctype": "application/json",
+        "note": "station list (2 011 stations)",
+        "checked_at": "2026-12-02T10:05:00.000Z"
       },
       "group": null
     },
