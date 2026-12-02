@@ -15,7 +15,7 @@ import {
 } from './dbMigrate.mjs';
 
 /** A `pg` client stand-in: it records SQL and keeps a row count per table. */
-function fakeClient({ lie = null, failTable = null, insertRowCount = null } = {}) {
+function fakeClient({ lie = null, failTable = null, insertRowCount = null, existing = [] } = {}) {
   const counts = new Map();
   const maxIds = new Map();
   const truncates = [];
@@ -32,6 +32,10 @@ function fakeClient({ lie = null, failTable = null, insertRowCount = null } = {}
       const trimmed = text.trim();
       if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(trimmed)) return { rows: [] };
 
+      if (text.startsWith('SELECT to_regclass(')) {
+        const name = String(params[0]).split('.')[1];
+        return { rows: [{ oid: existing.includes(name) ? name : null }] };
+      }
       const truncated = /^TRUNCATE TABLE "public"\."([^"]+)"/.exec(text);
       if (truncated) {
         counts.set(truncated[1], 0);
@@ -266,6 +270,72 @@ test('a keyless table receives a synthetic __rowid key, so a re-run cannot dupli
     [insert.values[0], insert.values[3], insert.values[6]],
     [1, 2, 3],
   );
+});
+
+test('UNLOGGED and a tablespace are part of the target DDL', () => {
+  const sql = createTableSql({
+    table: 'companies',
+    columns: [{ name: 'id', type: 'TEXT', pk: 1 }],
+    unlogged: true,
+    tablespace: 'gros_volume',
+  });
+  assert.equal(
+    sql,
+    'CREATE UNLOGGED TABLE IF NOT EXISTS "public"."companies" ("id" text PRIMARY KEY) TABLESPACE "gros_volume"',
+  );
+});
+
+test('a table already holding the source count is skipped, not recopied', async (t) => {
+  const { file, rows } = book(t);
+  const client = fakeClient({ existing: ['companies'] });
+  client.counts.set('companies', rows);
+  const report = await migrateSqliteToPostgres({ from: file, client, only: ['companies'] });
+  const companies = report.tables[0];
+  assert.equal(companies.skipped, 'déjà complète');
+  assert.equal(companies.inserted, 0);
+  assert.equal(companies.ok, true);
+  assert.equal(client.queries.some((query) => /^INSERT/.test(query.text)), false);
+  assert.equal(client.queries.some((query) => query.text === 'BEGIN'), false);
+});
+
+test('--force recopies a complete table', async (t) => {
+  const { file, rows } = book(t);
+  const client = fakeClient({ existing: ['companies'] });
+  client.counts.set('companies', rows);
+  const report = await migrateSqliteToPostgres({
+    from: file,
+    client,
+    only: ['companies'],
+    force: true,
+  });
+  assert.equal(report.tables[0].skipped, undefined);
+  assert.equal(report.tables[0].inserted, rows);
+});
+
+test('the bulk path streams rows through the injected COPY implementation', async (t) => {
+  const { file, rows } = book(t);
+  const client = fakeClient();
+  let seen = null;
+  const report = await migrateSqliteToPostgres({
+    from: file,
+    client,
+    only: ['companies'],
+    bulk: true,
+    copyImpl: async ({ columns, rows: source }) => {
+      let count = 0;
+      for await (const row of source) {
+        assert.ok(row.id > 0);
+        count += 1;
+      }
+      seen = columns.map((column) => `${column.name}:${column.pgType}`);
+      return { rows: count };
+    },
+  });
+  // The fake client never sees an INSERT on the bulk path.
+  assert.equal(client.queries.some((query) => /^INSERT/.test(query.text)), false);
+  assert.equal(seen.includes('id:bigint'), true);
+  assert.equal(report.tables[0].inserted, rows);
+  assert.ok(client.queries.some((query) => query.text === 'COMMIT'));
 });
 
 test('a failing table rolls back and names itself', async (t) => {

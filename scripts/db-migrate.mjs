@@ -36,13 +36,26 @@
  *     -c 'select count(*) from data_loads'
  *   "$PGBIN/pg_ctl" -D .gev/pgdata stop
  *
- * `companies` (59 454 896 lignes, 63 Go dans le carnet réel) n'est pas dans ce
- * run : la copie réclame la source (63 Go) plus le tas PostgreSQL et son WAL,
- * au-delà des 88 Go libres du poste, et plusieurs heures. Sur une instance
- * distante, la même commande suffit :
+ * ## `companies` (59 454 896 lignes) : la stratégie disque
  *
- *   DATABASE_URL=… npm run db:migrate -- \
- *     --from D:/sextant-db/business.sqlite --only companies
+ * Heap journalisé + WAL ne tenait pas dans les 88 Go libres du disque système.
+ * Le run réel combine donc : table cible UNLOGGED (les pages de données ne
+ * partent pas dans le WAL), `wal_level=minimal` + `max_wal_senders=0` au
+ * démarrage, tablespace sur le volume libre (D:), aucun index pendant la
+ * copie, et `COPY … FROM STDIN` (`--bulk`) au lieu d'un INSERT par lot.
+ *
+ *   mkdir -p /d/sextant-pg/gros_volume
+ *   "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U postgres -d sextant_migrated
+ *     -c "CREATE TABLESPACE gros_volume LOCATION 'D:/sextant-pg/gros_volume'"
+ *   DATABASE_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated
+ *     npm run db:migrate -- --from D:/sextant-db/business.sqlite
+ *       --only companies --bulk --unlogged --tablespace gros_volume --reset
+ *
+ * La source reste ouverte en lecture seule. Un second passage sans `--reset`
+ * voit la table « déjà complète » et n'insère rien ; `--force` recopie.
+ *
+ * Run réel mesuré : 59 454 896 lignes, table UNLOGGED de 52 Go dans le
+ * tablespace `gros_volume` (D:), ~13 min, 0 doublon, second passage 0 inséré.
  */
 
 import { resolve } from 'node:path';
@@ -58,6 +71,10 @@ const USAGE = `Usage : node scripts/db-migrate.mjs --from <fichier.sqlite> [opti
   --batch-size <n>    lignes par INSERT (défaut : 500)
   --only <table>      ne migre que cette table (répétable)
   --reset             vide (TRUNCATE) la table cible avant la copie
+  --unlogged          crée la table cible en UNLOGGED (pas de WAL pour les données)
+  --tablespace <nom>  place la table cible dans un tablespace (ex. gros volume)
+  --bulk              copie par COPY … FROM STDIN (grosses tables)
+  --force             recopie même si la cible a déjà le bon nombre de lignes
   --dry-run           lit la source et n'écrit rien
   --help              affiche cette aide
 `;
@@ -70,6 +87,10 @@ const { values } = parseArgs({
     'batch-size': { type: 'string' },
     only: { type: 'string', multiple: true },
     reset: { type: 'boolean' },
+    unlogged: { type: 'boolean' },
+    tablespace: { type: 'string' },
+    bulk: { type: 'boolean' },
+    force: { type: 'boolean' },
     'dry-run': { type: 'boolean' },
     help: { type: 'boolean' },
   },
@@ -99,7 +120,20 @@ if (/^mysql:/i.test(target)) {
 
 const { default: pg } = await import('pg');
 const client = dryRun ? null : new pg.Client({ connectionString: target });
-if (client) await client.connect();
+if (client) {
+  await client.connect();
+  // A one-shot copy does not need a durable commit per batch, and the bulk
+  // path should not wait on the WAL: the source stays the reference until the
+  // counts match.
+  await client.query("SET synchronous_commit = off");
+  await client.query("SET maintenance_work_mem = '1GB'");
+}
+const copyImpl = values.bulk
+  ? (options) =>
+      import('../services/starnet/agents/dbCopy.mjs').then((module) =>
+        module.copyRows(options),
+      )
+  : null;
 
 try {
   const report = await migrateSqliteToPostgres({
@@ -109,7 +143,16 @@ try {
     batchSize: Math.max(1, Number(values['batch-size']) || 500),
     dryRun,
     reset: Boolean(values.reset),
+    unlogged: Boolean(values.unlogged),
+    tablespace: values.tablespace || null,
+    bulk: Boolean(values.bulk),
+    force: Boolean(values.force),
+    copyImpl,
     only: values.only?.length ? values.only : null,
+    onProgress: ({ table, rows, total }) => {
+      if (rows % 5_000_000 < 1000 || rows === total)
+        console.log(`  ${table}: ${rows}/${total} lignes copiées`);
+    },
     log: (line) => console.log(`  ${line}`),
   });
   console.log(
@@ -119,6 +162,9 @@ try {
         schema: report.schema,
         dryRun: report.dryRun,
         reset: report.reset,
+        unlogged: Boolean(values.unlogged),
+        tablespace: values.tablespace || null,
+        bulk: Boolean(values.bulk),
         tables: report.tables.length,
         rows: report.tables.reduce((total, table) => total + table.rows, 0),
         mismatches: report.mismatches,

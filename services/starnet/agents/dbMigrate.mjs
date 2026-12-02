@@ -83,6 +83,8 @@ export function createTableSql({
   schema = 'public',
   serialColumn = null,
   rowidColumn = null,
+  unlogged = false,
+  tablespace = null,
 }) {
   const primaryKeys = columns.filter((column) => Number(column.pk) === 1);
   const parts = columns.map((column) => {
@@ -94,7 +96,9 @@ export function createTableSql({
   if (rowidColumn) parts.push(`${quoteIdent(rowidColumn)} bigint PRIMARY KEY`);
   else if (primaryKeys.length > 1)
     parts.push(`PRIMARY KEY (${primaryKeys.map((column) => quoteIdent(column.name)).join(', ')})`);
-  return `CREATE TABLE IF NOT EXISTS ${quoteIdent(schema)}.${quoteIdent(table)} (${parts.join(', ')})`;
+  const head = unlogged ? 'CREATE UNLOGGED TABLE IF NOT EXISTS' : 'CREATE TABLE IF NOT EXISTS';
+  const space = tablespace ? ` TABLESPACE ${quoteIdent(tablespace)}` : '';
+  return `${head} ${quoteIdent(schema)}.${quoteIdent(table)} (${parts.join(', ')})${space}`;
 }
 
 /**
@@ -148,6 +152,11 @@ export function serialColumnOf(db, table, columns) {
 function countSqlite(db, table) {
   const row = db.prepare(`SELECT COUNT(*) AS n FROM ${quoteIdent(table)}`).get();
   return Number(row?.n || 0);
+}
+
+async function tableExists(client, schema, table) {
+  const result = await client.query('SELECT to_regclass($1) AS oid', [`${schema}.${table}`]);
+  return Boolean(result?.rows?.[0]?.oid);
 }
 
 async function countPostgres(client, schema, table) {
@@ -208,6 +217,12 @@ export async function migrateSqliteToPostgres({
   dryRun = false,
   reset = false,
   only = null,
+  unlogged = false,
+  tablespace = null,
+  bulk = false,
+  force = false,
+  copyImpl = null,
+  onProgress = null,
   log = () => {},
   Database,
 } = {}) {
@@ -227,6 +242,8 @@ export async function migrateSqliteToPostgres({
         schema,
         serialColumn,
         rowidColumn,
+        unlogged,
+        tablespace,
       });
       const insertColumns = rowidColumn
         ? [{ name: rowidColumn, type: 'INTEGER' }, ...columns]
@@ -245,33 +262,75 @@ export async function migrateSqliteToPostgres({
         ok: false,
       };
       const target = `${quoteIdent(schema)}.${quoteIdent(entry.name)}`;
+      const sourceRows = countSqlite(db, entry.name);
+      let copied = 0;
+      let inserted = 0;
+      // A target that already holds exactly the source count is complete: copying
+      // it again would scan millions of rows to insert nothing.
+      const complete =
+        !dryRun &&
+        !force &&
+        !reset &&
+        sourceRows > 0 &&
+        (await tableExists(client, schema, entry.name)) &&
+        (await countPostgres(client, schema, entry.name)) === sourceRows;
+      if (complete) {
+        report.rows = sourceRows;
+        report.inserted = 0;
+        report.sqliteRows = sourceRows;
+        report.pgRows = sourceRows;
+        report.skipped = 'déjà complète';
+        report.ok = true;
+        tables.push(report);
+        log(
+          `${entry.name}: déjà complète (${sourceRows}/${sourceRows}), 0 ligne insérée`,
+        );
+        continue;
+      }
       if (!dryRun) {
         await client.query(createSql);
         if (reset) await client.query(`TRUNCATE TABLE ${target}`);
         // One transaction per table: a failed table leaves no half-copy.
         await client.query('BEGIN');
       }
-      let copied = 0;
-      let inserted = 0;
       try {
-        const batch = [];
-        const flush = async () => {
-          if (!batch.length) return;
-          if (!dryRun) {
-            const result = await client.query(
-              insertSql(schema, entry.name, insertColumns, batch),
-            );
-            // `rowCount` is what ON CONFLICT actually wrote: a re-run inserts 0.
-            inserted += Number(result?.rowCount ?? batch.length);
+        if (bulk && !dryRun && copyImpl) {
+          const copyColumns = insertColumns.map((column) => ({
+            name: column.name,
+            pgType: postgresType(column.type),
+          }));
+          const result = await copyImpl({
+            client,
+            schema,
+            table: entry.name,
+            columns: copyColumns,
+            rows: db.prepare(selectSql).iterate(),
+            onProgress: onProgress
+              ? (count) => onProgress({ table: entry.name, rows: count, total: sourceRows })
+              : null,
+          });
+          copied = result.rows;
+          inserted = result.rows;
+        } else {
+          const batch = [];
+          const flush = async () => {
+            if (!batch.length) return;
+            if (!dryRun) {
+              const result = await client.query(
+                insertSql(schema, entry.name, insertColumns, batch),
+              );
+              // `rowCount` is what ON CONFLICT actually wrote: a re-run inserts 0.
+              inserted += Number(result?.rowCount ?? batch.length);
+            }
+            copied += batch.length;
+            batch.length = 0;
+          };
+          for (const row of db.prepare(selectSql).iterate()) {
+            batch.push(row);
+            if (batch.length >= batchSize) await flush();
           }
-          copied += batch.length;
-          batch.length = 0;
-        };
-        for (const row of db.prepare(selectSql).iterate()) {
-          batch.push(row);
-          if (batch.length >= batchSize) await flush();
+          await flush();
         }
-        await flush();
         if (!dryRun) {
           if (serialColumn) await alignSequence(client, schema, entry.name, serialColumn);
           await client.query('COMMIT');
@@ -282,7 +341,7 @@ export async function migrateSqliteToPostgres({
       }
       report.rows = copied;
       report.inserted = inserted;
-      report.sqliteRows = countSqlite(db, entry.name);
+      report.sqliteRows = sourceRows;
       if (!dryRun) {
         report.pgRows = await countPostgres(client, schema, entry.name);
         report.ok = report.pgRows === report.sqliteRows;

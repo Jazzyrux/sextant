@@ -82,18 +82,53 @@ Deux cas réels ont été corrigés par le run lui-même :
 | `harvest_tasks`       | 7 858         | 7 858      | —                                 |
 | `register_probes`     | 67            | 67         | `country text`                    |
 | `source_coverage`     | 28            | 28         | `source text`                     |
+| `companies`           | 59 454 896    | 59 454 896 | `id text` (clé du registre)       |
 
-12 068 lignes, **0 écart**, 0 doublon (`count(*) - count(distinct clé) = 0`),
-second passage : **0 ligne insérée**, code 0.
+59 466 964 lignes, **0 écart**, 0 doublon (`count(*) - count(distinct clé) = 0`,
+y compris sur `companies`), second passage : **0 ligne insérée**, code 0 — en
+global comme avec `--only companies`.
 
-`companies` (59 454 896 lignes, 63 Go) n'a pas été copié ici : la source plus le
-tas PostgreSQL et son WAL dépassent les 88 Go libres du poste, pour plusieurs
-heures de copie. La commande est la même sur une instance distante :
+`companies.id` est un `TEXT PRIMARY KEY` dans la source (identifiant du
+registre, pas un compteur) : il reste `text`, sans séquence, donc sans risque de
+collision à l'insertion applicative. La règle `bigserial` s'applique là où la
+source a un `INTEGER PRIMARY KEY AUTOINCREMENT` (`agent_log`, séquence 161 308).
+
+### La grosse table : 59 454 896 lignes sans saturer le disque
+
+Une copie classique (heap journalisé + WAL) de `companies` ne tenait pas sur
+les 88 Go libres du disque système. La stratégie retenue, toute en leviers
+PostgreSQL :
+
+1. **table cible UNLOGGED** (`--unlogged`) : les pages de données ne partent
+   pas dans le WAL, seul le fork d'initialisation est journalisé ;
+2. **`wal_level=minimal`** au démarrage du cluster (avec `max_wal_senders=0`,
+   sinon PostgreSQL refuse de démarrer), `max_wal_size=8GB`,
+   `maintenance_work_mem=1GB` ;
+3. **tablespace sur le volume libre** (`--tablespace gros_volume`, ici
+   `D:/sextant-pg/gros_volume` : 280 Go libres) pour que la table ne mange pas
+   le disque du système ;
+4. **aucun index pendant la copie** — la clé primaire est déclarée dans le
+   `CREATE TABLE`, donc son index se construit une fois, à la fin, quand les
+   lignes sont déjà en place ;
+5. **`COPY … FROM STDIN`** (`--bulk`) au lieu d'un `INSERT` par lot : un seul
+   passage, un flux CSV, pas de cache de statements côté client.
+
+Le run réel, cluster inclus :
 
 ```bash
-DATABASE_URL=postgres://user:pass@host:5432/sextant \
-  npm run db:migrate -- --from D:/sextant-db/business.sqlite --only companies
+PGBIN="/c/Program Files/PostgreSQL/16/bin"
+"$PGBIN/pg_ctl" -D .gev/pgdata -l .gev/pg.log -o "-p 55432 -c listen_addresses=127.0.0.1 -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=8GB -c maintenance_work_mem=1GB" start
+mkdir -p /d/sextant-pg/gros_volume
+"$PGBIN/psql" -h 127.0.0.1 -p 55432 -U postgres -d sextant_migrated -c "CREATE TABLESPACE gros_volume LOCATION 'D:/sextant-pg/gros_volume'"
+DATABASE_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated npm run db:migrate -- --from D:/sextant-db/business.sqlite --only companies --bulk --unlogged --tablespace gros_volume --reset
 ```
+
+La source est ouverte en lecture seule : aucun octet n'est écrit dans
+`D:/sextant-db/business.sqlite`.
+
+Un second passage (sans `--reset`) ne recopie rien : une table cible qui porte
+déjà exactement le compte de la source est reconnue complète (`déjà complète`,
+0 ligne insérée), et `--force` permet de la recopier volontairement.
 
 Une fois la copie vérifiée, le hub lit la base distante sans changer de code :
 il sait déjà interroger PostgreSQL et MySQL (`connections.json`). C’est le seul
