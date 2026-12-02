@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BIVARIATE_COLORS,
   LIVE_FAMILY_COLORS,
   LIVE_RENDER_LIMIT,
+  bivariateCell,
+  bivariateClass,
   featureDetails,
   featureTitle,
   findPlottedFeature,
@@ -13,6 +16,7 @@ import {
   measureUnit,
   measureValue,
   plottableFeatures,
+  quantileBreaks,
 } from './render.mjs';
 
 const entry = {
@@ -136,6 +140,24 @@ test('weather and station fields become heat measures with units', () => {
   assert.equal(measureRange(points, 'name'), null);
   assert.equal(measureValue({ value: 28.9, unit: 'deg C' }, 'value'), 28.9);
   assert.equal(measureUnit('value', { unit: 'deg C' }), 'deg C');
+});
+
+test('bivariate classes split readings at their own quantiles', () => {
+  const breaks = quantileBreaks([1, 2, 3, 4, 5, 6, 7, 8, 9], 3);
+  assert.deepEqual(breaks, [4, 7]);
+  assert.equal(bivariateClass(4, breaks), 0);
+  assert.equal(bivariateClass(5, breaks), 1);
+  assert.equal(bivariateClass(8, breaks), 2);
+  assert.equal(bivariateCell(0, 2), 2);
+  assert.equal(bivariateCell(1, 1), 4);
+  assert.equal(bivariateCell(2, 0), 6);
+  assert.equal(bivariateCell(2, 2), 8);
+  assert.equal(BIVARIATE_COLORS.length, 9);
+  // A flat field has no spread: every reading falls in the first class, which
+  // is honest — no invented threshold splits equal values.
+  const flat = quantileBreaks([5, 5, 5], 3);
+  assert.deepEqual(flat, [5, 5]);
+  assert.equal(bivariateClass(5, flat), 0);
 });
 
 test('the measure catalog ships the distribution of every numeric field', () => {

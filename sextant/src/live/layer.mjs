@@ -15,6 +15,9 @@
 import * as Cesium from 'cesium';
 import { collectSnapshot } from './adapters.mjs';
 import {
+  BIVARIATE_COLORS,
+  bivariateCell,
+  bivariateClass,
   featureDetails,
   featureTitle,
   liveLayerColor,
@@ -24,6 +27,7 @@ import {
   measureValue,
   noteLiveLayerActive,
   plottableFeatures,
+  quantileBreaks,
 } from './render.mjs';
 import { liveGlyph, normalizeLiveDisplayMode } from './presentation.mjs';
 
@@ -105,8 +109,14 @@ export function createLiveLayer(
   // Heat can paint any numeric field of the snapshot: '' keeps the classic
   // density field, a key paints that measure's values instead.
   let heatMeasure = '';
+  // The second field of a bivariate crossing. '' keeps the single-measure
+  // rendering; both keys are snapshot fields of the catalog, never a preset
+  // pair, so any two numeric fields a source publishes can be crossed.
+  let heatMeasureB = '';
   let heatCatalog = [];
   let heatRange = null;
+  let heatRangeB = null;
+  let bivariate = null;
   // Entity identity across polls: an unchanged point keeps its entity, so a
   // refresh updates positions instead of rebuilding ground-clamped geometry.
   const painted = new Map();
@@ -137,6 +147,8 @@ export function createLiveLayer(
     truncated = plan.truncated;
     if (!enabled) {
       clearEntities();
+      bivariate = null;
+      heatRangeB = null;
       return;
     }
     if (paintedMode !== displayMode) {
@@ -144,6 +156,7 @@ export function createLiveLayer(
       paintedMode = displayMode;
     }
     let measure = displayMode === 'heat' ? heatMeasure : '';
+    let measureB = displayMode === 'heat' ? heatMeasureB : '';
     // The metric catalog is read from the same points this layer draws, so the
     // legend never advertises a field the globe is not showing. It is kept in
     // every representation, not only heat: a points or density layer's card
@@ -163,13 +176,63 @@ export function createLiveLayer(
       // source publishes, with the default selected, so the fallback is visible
       // and reversible instead of hiding the control until the next poll.
     }
+    if (
+      measureB &&
+      (measureB === measure ||
+        !heatCatalog.some((entry) => entry.key === measureB))
+    ) {
+      // A crossing needs a second, distinct field this source publishes;
+      // otherwise the layer stays honestly mono-measure.
+      heatMeasureB = '';
+      measureB = '';
+    }
     heatRange = measure ? measureRange(plan.points, measure) : null;
+    heatRangeB = measureB ? measureRange(plan.points, measureB) : null;
+    // The crossing classes come from the quantiles of the readings this layer
+    // draws: real data values, no invented cut points. Cells count the same
+    // points that get painted, so the legend and the globe agree.
+    bivariate = null;
+    if (
+      measure &&
+      measureB &&
+      measure !== measureB &&
+      heatRange &&
+      heatRangeB
+    ) {
+      const valuesA = [];
+      const valuesB = [];
+      for (const point of plan.points) {
+        const valueA = measureValue(point.props, measure);
+        const valueB = measureValue(point.props, measureB);
+        if (valueA === null || valueB === null) continue;
+        valuesA.push(valueA);
+        valuesB.push(valueB);
+      }
+      if (valuesA.length) {
+        bivariate = {
+          keyA: measure,
+          keyB: measureB,
+          labelA: heatRange.label,
+          labelB: heatRangeB.label,
+          unitA: heatRange.unit,
+          unitB: heatRangeB.unit,
+          minA: heatRange.min,
+          maxA: heatRange.max,
+          minB: heatRangeB.min,
+          maxB: heatRangeB.max,
+          breaksA: quantileBreaks(valuesA),
+          breaksB: quantileBreaks(valuesB),
+          counts: Array.from({ length: 9 }, () => 0),
+          total: 0,
+        };
+      }
+    }
     // A linear min–max ramp hides a field whose readings cluster near the low
     // end (water levels, free bikes): almost every halo lands on the first
     // step. Ranking the readings spreads the same values over the whole ramp,
     // while the legend still publishes the true min and max.
     let ranks = null;
-    if (measure && heatRange) {
+    if (measure && heatRange && !bivariate) {
       const values = [];
       for (const point of plan.points) {
         const value = measureValue(point.props, measure);
@@ -198,6 +261,11 @@ export function createLiveLayer(
     }
     const effectiveMode = displayMode === 'heat' && heat ? 'heat' : 'points';
     const color = Cesium.Color.fromCssColorString(accent);
+    const cellColors = bivariate
+      ? BIVARIATE_COLORS.map((value) =>
+          Cesium.Color.fromCssColorString(value).withAlpha(0.8),
+        )
+      : null;
     dataSource.entities.suspendEvents();
     try {
       const seen = new Set();
@@ -206,6 +274,19 @@ export function createLiveLayer(
         // A station that does not publish the chosen measure has no place on
         // that field: leaving it in would paint a zero at its location.
         if (measure && value === null) continue;
+        let cell = -1;
+        if (bivariate) {
+          const valueB = measureValue(point.props, measureB);
+          // A crossing only paints points carrying BOTH readings: a point
+          // missing one axis has no class pair and must not invent one.
+          if (valueB === null) continue;
+          cell = bivariateCell(
+            bivariateClass(value, bivariate.breaksA),
+            bivariateClass(valueB, bivariate.breaksB),
+          );
+          bivariate.counts[cell] += 1;
+          bivariate.total += 1;
+        }
         const id = `${entry.id}:${point.key}`;
         seen.add(id);
         const position = Cesium.Cartesian3.fromDegrees(point.lon, point.lat);
@@ -215,7 +296,14 @@ export function createLiveLayer(
         // the weakest point is a small glow, the strongest a wide one.
         let alpha = 0.36;
         let size = HEAT_PIXELS;
-        if (measure && heatRange) {
+        let pointColor = color;
+        if (bivariate && cell >= 0) {
+          // The cell owns the hue; a fixed size keeps the 3×3 reading legible
+          // instead of mixing it with a per-value intensity ramp.
+          alpha = 0.8;
+          size = 30;
+          pointColor = cellColors[cell];
+        } else if (measure && heatRange) {
           const t = rankOf(value);
           // Low readings stay visible but clearly smaller than high ones:
           // the field must read as a value ramp, not a uniform stipple.
@@ -226,7 +314,7 @@ export function createLiveLayer(
         if (existing) {
           existing.position = position;
           if (effectiveMode === 'heat' && existing.billboard) {
-            existing.billboard.color = color.withAlpha(alpha);
+            existing.billboard.color = pointColor.withAlpha(alpha);
             existing.billboard.width = size;
             existing.billboard.height = size;
           }
@@ -243,7 +331,7 @@ export function createLiveLayer(
                 properties: { gevLivePoint: true },
                 billboard: {
                   image: heat,
-                  color: color.withAlpha(alpha),
+                  color: pointColor.withAlpha(alpha),
                   // A heat blur is a screen-space field: a fixed pixel
                   // radius keeps one station readable over a city and many
                   // stations additive from orbit. A distance curve here made a
@@ -379,10 +467,31 @@ export function createLiveLayer(
     },
 
     /**
+     * The second field of a bivariate crossing, or '' for the single-measure
+     * rendering. The two fields are ordinary catalog keys: the crossing is a
+     * generic capability, not a preset pair.
+     * @param {string} key
+     * @returns {string}
+     */
+    setHeatMeasureB(key) {
+      const next = typeof key === 'string' ? key.trim() : '';
+      const applied = next && next !== heatMeasure ? next : '';
+      if (applied !== heatMeasureB) {
+        heatMeasureB = applied;
+        if (enabled && displayMode === 'heat') paint();
+      }
+      return heatMeasureB;
+    },
+
+    get heatMeasureB() {
+      return heatMeasureB;
+    },
+
+    /**
      * Runtime parameters, the same channel every other layer uses for restores
      * and share links. A measure from a link and a measure from the row control
      * both land here, so there is one write path into `setHeatMeasure`.
-     * @param {{displayMode?: string, heatMeasure?: string}} params
+     * @param {{displayMode?: string, heatMeasure?: string, heatMeasureB?: string}} params
      * @returns {boolean|undefined}
      */
     setParams(params = {}) {
@@ -391,6 +500,8 @@ export function createLiveLayer(
         this.setDisplayMode(params.displayMode);
       if (Object.hasOwn(params, 'heatMeasure'))
         this.setHeatMeasure(params.heatMeasure);
+      if (Object.hasOwn(params, 'heatMeasureB'))
+        this.setHeatMeasureB(params.heatMeasureB);
       return true;
     },
 
@@ -478,8 +589,11 @@ export function createLiveLayer(
         truncated,
         displayMode,
         measure: heatMeasure,
+        measureB: heatMeasureB,
         measures: heatCatalog,
         heatRange,
+        heatRangeB,
+        bivariate,
         unit: 'points',
         lastUpdate,
         lastError,

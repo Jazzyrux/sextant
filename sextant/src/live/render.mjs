@@ -335,6 +335,64 @@ export function measureCatalog(features = []) {
 }
 
 /**
+ * Bivariate crossing: three classes per measure, taken from the quantiles of
+ * the very readings the layer draws. No thresholds are invented: the class
+ * breaks are actual data values, so a skewed field still fills its three
+ * classes with points.
+ */
+export const BIVARIATE_CLASSES = 3;
+
+/** Row = class of measure A (low→high), column = class of measure B. */
+export const BIVARIATE_COLORS = Object.freeze([
+  '#e6e6e6',
+  '#b8d4e9',
+  '#5f9fd0',
+  '#e7b8d0',
+  '#a8a9cc',
+  '#5c6f9c',
+  '#c9659f',
+  '#8b5790',
+  '#3d3d78',
+]);
+
+export function quantileBreaks(values, classes = BIVARIATE_CLASSES) {
+  const numbers = (Array.isArray(values) ? values : [])
+    .map(Number)
+    .filter((value) => Number.isFinite(value))
+    .sort((left, right) => left - right);
+  const count = Math.max(2, Math.min(9, Math.floor(classes) || 3));
+  if (!numbers.length) return [];
+  const breaks = [];
+  for (let index = 1; index < count; index += 1) {
+    const at = Math.min(
+      numbers.length - 1,
+      Math.floor((index * numbers.length) / count),
+    );
+    breaks.push(numbers[at]);
+  }
+  return breaks;
+}
+
+/** Class index (0…classes-1) of one reading against real quantile breaks. */
+export function bivariateClass(value, breaks) {
+  let index = 0;
+  for (const edge of Array.isArray(breaks) ? breaks : []) {
+    if (Number(value) > edge) index += 1;
+  }
+  return Math.min(BIVARIATE_CLASSES - 1, Math.max(0, index));
+}
+
+/** Cell index of a class pair, row-major: A low → high, B low → high. */
+export function bivariateCell(aClass, bClass) {
+  const row = Math.min(BIVARIATE_CLASSES - 1, Math.max(0, Number(aClass) | 0));
+  const column = Math.min(
+    BIVARIATE_CLASSES - 1,
+    Math.max(0, Number(bClass) | 0),
+  );
+  return row * BIVARIATE_CLASSES + column;
+}
+
+/**
  * The distribution of a measure over equal-width bins, from the same readings
  * the range is built from. `bins` is the count per bin, left to right; a flat
  * field (min === max) is one bin holding every reading.

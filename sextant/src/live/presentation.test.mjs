@@ -748,3 +748,88 @@ test('cards follow a measure change and a disabled layer', () => {
   assert.equal(off.enabled, false);
   assert.equal(off.volumeText, rows[0].countText);
 });
+
+test('a crossing legend sums the real cells and follows the filter', () => {
+  const counts = [1, 2, 3, 0, 0, 0, 4, 5, 6];
+  const bivariate = {
+    keyA: 'gdp',
+    keyB: 'businesses',
+    labelA: 'PIB',
+    labelB: 'Entreprises',
+    unitA: '€',
+    unitB: '',
+    minA: 0,
+    maxA: 100,
+    minB: 0,
+    maxB: 10,
+    breaksA: [33, 66],
+    breaksB: [3, 6],
+    counts,
+    total: counts.reduce((total, count) => total + count, 0),
+  };
+  const row = {
+    ...liveLayerRow(pegel, {
+      rendered: bivariate.total,
+      displayMode: 'heat',
+      measure: 'gdp',
+      measureB: 'businesses',
+      measures: [
+        { key: 'gdp', label: 'PIB', unit: '€', count: 21, min: 0, max: 100 },
+        {
+          key: 'businesses',
+          label: 'Entreprises',
+          unit: '',
+          count: 21,
+          min: 0,
+          max: 10,
+        },
+      ],
+      heatRange: { key: 'gdp', label: 'PIB', unit: '€', count: 21, min: 0, max: 100 },
+      heatRangeB: {
+        key: 'businesses',
+        label: 'Entreprises',
+        unit: '',
+        count: 21,
+        min: 0,
+        max: 10,
+      },
+      bivariate,
+    }),
+    enabled: true,
+  };
+  const legend = liveLayerFilterView(
+    [row],
+    {},
+    { measure: 'gdp', measureB: 'businesses' },
+  ).legend;
+  assert.equal(legend.bivariate.total, 21);
+  assert.deepEqual(legend.bivariate.counts, counts);
+  assert.deepEqual(
+    legend.bivariate.corners.map((cell) => cell.count),
+    [1, 3, 4, 6],
+  );
+  assert.equal(
+    legend.bivariate.cells[8].label,
+    'PIB (élevé) · Entreprises (élevé)',
+  );
+  assert.match(legend.bivariate.cells[0].aLabel, /Faible/);
+  assert.equal(legend.bivariate.cells[8].color, legend.bivariate.colors[8]);
+
+  // A filter that excludes the layer leaves no crossing: the legend falls back
+  // to the plain mono-measure key instead of keeping stale cell counts.
+  const filtered = liveLayerFilterView(
+    [row],
+    { measure: 'cloud_cover' },
+    { measure: 'gdp', measureB: 'businesses' },
+  ).legend;
+  assert.equal(filtered.bivariate, null);
+
+  // One measure only restores the gradient key.
+  const mono = liveLayerFilterView(
+    [row],
+    {},
+    { measure: 'gdp', measureB: '' },
+  ).legend;
+  assert.equal(mono.bivariate, null);
+  assert.equal(mono.measure.key, 'gdp');
+});

@@ -123,6 +123,11 @@ const heatActive = computed(() =>
 
 const heatMeasures = computed(() => liveHeatMeasures(layerRows.value));
 const heatMeasure = ref('');
+// Second field of a bivariate crossing; '' keeps the single-measure field.
+const heatMeasureB = ref('');
+const heatMeasureBOptions = computed(() =>
+  heatMeasures.value.filter((entry) => entry.key !== heatMeasure.value),
+);
 
 /* --------------------------------------------------------- layer filters */
 
@@ -145,7 +150,11 @@ const filterView = computed(() =>
       measure: layerMeasureFilter.value,
       family: layerFamilyFilter.value,
     },
-    { sources: LIVE_SOURCE_COUNT, measure: heatMeasure.value },
+    {
+      sources: LIVE_SOURCE_COUNT,
+      measure: heatMeasure.value,
+      measureB: heatMeasureB.value,
+    },
   ),
 );
 
@@ -253,7 +262,10 @@ function applyLayerFilter() {
 // ignores filter-only ticks, so this cannot loop.
 const layerSignature = computed(() =>
   layerRows.value
-    .map((row) => `${row.id}:${row.enabled ? 1 : 0}:${row.mode}:${row.measure}`)
+    .map(
+      (row) =>
+        `${row.id}:${row.enabled ? 1 : 0}:${row.mode}:${row.measure}:${row.measureB}`,
+    )
     .join('|'),
 );
 watch(layerSignature, () => {
@@ -537,17 +549,40 @@ function setEveryMode(mode) {
  * keeping a value no option offers.
  */
 watch(heatMeasures, (list) => {
-  if (!heatMeasure.value) return;
-  if (list.some((entry) => entry.key === heatMeasure.value)) return;
-  // Only the bulk selection becomes stale; each row keeps the measure the user
+  // Only the bulk selections become stale; each row keeps the measure the user
   // chose on it, which is what the row select still shows.
-  heatMeasure.value = '';
+  if (
+    heatMeasure.value &&
+    !list.some((entry) => entry.key === heatMeasure.value)
+  ) {
+    heatMeasure.value = '';
+  }
+  if (
+    heatMeasureB.value &&
+    (heatMeasureB.value === heatMeasure.value ||
+      !list.some((entry) => entry.key === heatMeasureB.value))
+  ) {
+    heatMeasureB.value = '';
+  }
 });
 
-/** Paint every layer with the chosen numeric field ('' keeps the density). */
-function applyHeatMeasure() {
+/**
+ * Paint every layer with the chosen pair of numeric fields. '' on the second
+ * field keeps the single-measure rendering; the layer itself also refuses a
+ * pair it cannot publish, so the globe never shows an invented crossing.
+ */
+function applyHeatPair() {
+  if (heatMeasureB.value && heatMeasureB.value === heatMeasure.value)
+    heatMeasureB.value = '';
   for (const id of LIVE_LAYER_IDS)
-    setLayerDisplay(id, { heatMeasure: heatMeasure.value }, { refilter: false });
+    setLayerDisplay(
+      id,
+      {
+        heatMeasure: heatMeasure.value,
+        heatMeasureB: heatMeasureB.value,
+      },
+      { refilter: false },
+    );
   if (layerFilterActive.value) applyLayerFilter();
 }
 
@@ -718,20 +753,42 @@ const layerOf = (entry) => entry.group || entry.id;
         class="ls-measure-row"
         data-testid="live-heat-measure"
       >
-        <label for="ls-heat-measure">Mesure de la chaleur</label>
-        <select
-          id="ls-heat-measure"
-          v-model="heatMeasure"
-          @change="applyHeatMeasure"
-        >
+        <div class="ls-measure-field">
+          <label for="ls-heat-measure">Mesure de la chaleur</label>
+          <select
+            id="ls-heat-measure"
+            v-model="heatMeasure"
+            @change="applyHeatPair"
+          >
           <option value="">{{
             heatLegend.measured ? 'Par couche' : 'Densité de points'
           }}</option>
-          <option v-for="entry in heatMeasures" :key="entry.key" :value="entry.key">
-            {{ entry.label }}<template v-if="entry.unit"> ({{ entry.unit }})</template>
-            · {{ formatLiveCount(entry.count) }}
-          </option>
-        </select>
+            <option v-for="entry in heatMeasures" :key="entry.key" :value="entry.key">
+              {{ entry.label }}<template v-if="entry.unit"> ({{ entry.unit }})</template>
+              · {{ formatLiveCount(entry.count) }}
+            </option>
+          </select>
+        </div>
+        <div class="ls-measure-field">
+          <label for="ls-heat-measure-b">Croiser avec</label>
+          <select
+            id="ls-heat-measure-b"
+            v-model="heatMeasureB"
+            :disabled="!heatMeasure"
+            data-testid="live-heat-measure-b"
+            @change="applyHeatPair"
+          >
+          <option value="">Aucune · mono-mesure</option>
+            <option
+              v-for="entry in heatMeasureBOptions"
+              :key="entry.key"
+              :value="entry.key"
+            >
+              {{ entry.label }}<template v-if="entry.unit"> ({{ entry.unit }})</template>
+              · {{ formatLiveCount(entry.count) }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <div class="ls-tabs" role="tablist">
@@ -1155,42 +1212,77 @@ const layerOf = (entry) => entry.group || entry.id;
       <aside
         v-if="heatLegend.visible && !(pointCard && pointAnchor.mobile)"
         class="ls-heat-legend"
+        :class="{ bivariate: heatLegend.bivariate }"
         data-testid="live-heat-legend"
         :style="{ '--ls-heat': heatLegend.accent }"
-        aria-hidden="true"
+        :aria-hidden="heatLegend.bivariate ? 'false' : 'true'"
       >
-        <header>
-          <span>{{
-            heatLegend.measure
-              ? heatLegend.measure.label
-              : heatLegend.measured
-                ? 'Chaleur par mesure'
-                : 'Densité de points'
-          }}</span>
-          <strong>{{
-            formatLiveCount(
-              heatLegend.measure ? heatLegend.measure.count : heatLegend.points,
-            )
-          }}</strong>
-        </header>
-        <div class="ls-heat-scale"></div>
-        <div class="ls-heat-labels">
-          <span>{{
-            heatLegend.measure ? heatLegend.measure.minText : 'Faible'
-          }}</span>
-          <span>{{
-            heatLegend.measure ? heatLegend.measure.maxText : 'Forte'
-          }}</span>
-        </div>
-        <p v-if="heatLegend.measure" class="ls-heat-caption">
-          {{ heatLegend.measure.caption }}
-        </p>
-        <p v-else-if="heatLegend.measured" class="ls-heat-caption">
-          {{ formatLiveCount(heatLegend.points) }} points en chaleur sur
-          {{ formatLiveCount(counters.points) }} dessinés ·
-          {{ heatLegend.measures.length }}
-          {{ heatLegend.measures.length > 1 ? 'mesures' : 'mesure' }}
-        </p>
+        <template v-if="heatLegend.bivariate">
+          <header>
+            <span>Croisement</span>
+            <strong>{{ formatLiveCount(heatLegend.bivariate.total) }}</strong>
+          </header>
+          <p class="ls-bivariate-axis">
+            <span>Lignes · {{ heatLegend.bivariate.labelA }}</span>
+            <span>Colonnes · {{ heatLegend.bivariate.labelB }}</span>
+          </p>
+          <div
+            class="ls-bivariate-grid"
+            data-testid="live-heat-bivariate-legend"
+          >
+            <span
+              v-for="cell in heatLegend.bivariate.cells"
+              :key="cell.index"
+              class="ls-bivariate-cell"
+              :style="{ '--cell': cell.color, '--ink': cell.ink }"
+              :data-testid="`live-bivariate-cell-${cell.aClass}-${cell.bClass}`"
+              :title="`${cell.label} : ${formatLiveCount(cell.count)} points`"
+              :aria-label="`${cell.label} : ${formatLiveCount(cell.count)} points`"
+            >
+              <strong>{{ formatLiveCount(cell.count) }}</strong>
+              <small>{{ cell.shortLabel }}</small>
+            </span>
+          </div>
+          <p class="ls-heat-caption">
+            {{ heatLegend.bivariate.caption }} ·
+            {{ heatLegend.bivariate.labelA }} ×
+            {{ heatLegend.bivariate.labelB }}
+          </p>
+        </template>
+        <template v-else>
+          <header>
+            <span>{{
+              heatLegend.measure
+                ? heatLegend.measure.label
+                : heatLegend.measured
+                  ? 'Chaleur par mesure'
+                  : 'Densité de points'
+            }}</span>
+            <strong>{{
+              formatLiveCount(
+                heatLegend.measure ? heatLegend.measure.count : heatLegend.points,
+              )
+            }}</strong>
+          </header>
+          <div class="ls-heat-scale"></div>
+          <div class="ls-heat-labels">
+            <span>{{
+              heatLegend.measure ? heatLegend.measure.minText : 'Faible'
+            }}</span>
+            <span>{{
+              heatLegend.measure ? heatLegend.measure.maxText : 'Forte'
+            }}</span>
+          </div>
+          <p v-if="heatLegend.measure" class="ls-heat-caption">
+            {{ heatLegend.measure.caption }}
+          </p>
+          <p v-else-if="heatLegend.measured" class="ls-heat-caption">
+            {{ formatLiveCount(heatLegend.points) }} points en chaleur sur
+            {{ formatLiveCount(counters.points) }} dessinés ·
+            {{ heatLegend.measures.length }}
+            {{ heatLegend.measures.length > 1 ? 'mesures' : 'mesure' }}
+          </p>
+        </template>
         <ul v-if="heatLegend.families.length" class="ls-heat-families">
           <li
             v-for="family in heatLegend.families.slice(0, 4)"
@@ -1417,31 +1509,36 @@ const layerOf = (entry) => entry.group || entry.id;
 /* ---------------------------------------------------------------- tabs */
 
 .ls-measure-row {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
   margin-top: 0.4rem;
-  padding: 0.28rem 0.35rem 0.28rem 0.55rem;
+  padding: 0.35rem 0.4rem;
   border: 1px solid var(--ls-line);
   border-radius: 11px;
   background: rgba(0, 0, 0, 0.14);
 }
+.ls-measure-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
 .ls-measure-row label {
-  flex: 0 0 auto;
-  font-size: 0.62rem;
+  font-size: 0.56rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ls-muted);
 }
 .ls-measure-row select {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   padding: 0.2rem 0.3rem;
   border: 0;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
   color: inherit;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
 }
 
 .ls-tabs {
@@ -2328,6 +2425,57 @@ const layerOf = (entry) => entry.group || entry.id;
   font-size: 0.55rem;
   line-height: 1.3;
   color: rgba(255, 255, 255, 0.55);
+}
+
+/* A crossing replaces the gradient with a 3×3 grid of class pairs: each cell
+   names both classes and carries its real point count. */
+.ls-heat-legend.bivariate {
+  width: min(312px, calc(100vw - 24px));
+}
+.ls-bivariate-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.53rem;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.6);
+}
+.ls-bivariate-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-bivariate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.ls-bivariate-cell {
+  display: flex;
+  min-height: 42px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 6px;
+  background: var(--cell);
+  color: var(--ink, #111820);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+.ls-bivariate-cell strong {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.ls-bivariate-cell small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.46rem;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.82;
 }
 
 /* A phone sheet covers the bottom two thirds of the globe: the key moves under

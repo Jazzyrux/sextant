@@ -7,6 +7,7 @@
  * accent, count, freshness, filter) is testable without a viewer or a DOM.
  */
 import {
+  BIVARIATE_COLORS,
   LIVE_FAMILY_COLORS,
   featureDetails,
   featureTitle,
@@ -128,8 +129,13 @@ export function liveLayerRow(entry, stats = {}) {
     // catalog and its scale so the panel offers and describes the same field
     // the globe is drawing.
     measure: typeof stats.measure === 'string' ? stats.measure : '',
+    measureB: typeof stats.measureB === 'string' ? stats.measureB : '',
     measures: Array.isArray(stats.measures) ? stats.measures : [],
     heatRange: stats.heatRange || null,
+    heatRangeB: stats.heatRangeB || null,
+    // The cell counts of a bivariate crossing, computed by the layer from the
+    // same points it painted. Null while the layer draws one measure.
+    bivariate: stats.bivariate || null,
     truncated: stats.truncated === true,
     error: stats.lastError ? String(stats.lastError) : '',
   };
@@ -329,7 +335,7 @@ export function filterLiveLayers(
 export function liveLayerFilterView(
   rows,
   { mode = '', measure = '', family = '' } = {},
-  { sources = 0, measure: selectedMeasure = '' } = {},
+  { sources = 0, measure: selectedMeasure = '', measureB = '' } = {},
 ) {
   const list = Array.isArray(rows) ? rows : [];
   const active = Boolean(mode || measure || family);
@@ -349,7 +355,10 @@ export function liveLayerFilterView(
       ...summarizeLiveLayers(visible, { sources }),
       layers: list.length,
     },
-    legend: liveHeatLegend(visible, { measure: selectedMeasure }),
+    legend: liveHeatLegend(visible, {
+      measure: selectedMeasure,
+      measureB,
+    }),
   };
 }
 
@@ -487,7 +496,10 @@ export function liveHeatMeasures(rows = []) {
  * the family's accent when a single family is on, and a neutral warm tone
  * when several families share the field.
  */
-export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
+export function liveHeatLegend(
+  rows = [],
+  { measure: measureKey = '', measureB: measureBKey = '' } = {},
+) {
   const heat = (Array.isArray(rows) ? rows : []).filter(
     (row) => row?.mode === 'heat',
   );
@@ -540,6 +552,78 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
   }
   // The measure is aggregated over the layers that actually painted it: the
   // legend's range and coverage always describe the visible field.
+  // A crossing is described only when both selected fields were painted by at
+  // least one visible layer, and its counts are the ones those layers
+  // accumulated: summing them is summing points, not estimating anything.
+  let crossing = null;
+  if (measureKey && measureBKey && measureBKey !== measureKey) {
+    const crossed = drawn
+      .map((row) => row.bivariate)
+      .filter(
+        (entry) =>
+          entry && entry.keyA === measureKey && entry.keyB === measureBKey,
+      );
+    if (crossed.length) {
+      const counts = Array.from({ length: 9 }, () => 0);
+      let total = 0;
+      for (const entry of crossed) {
+        for (let index = 0; index < 9; index += 1)
+          counts[index] += Number(entry.counts?.[index]) || 0;
+        total += Number(entry.total) || 0;
+      }
+      const first = crossed[0];
+      const words = ['Faible', 'Moyen', 'Élevé'];
+      const bounds = (index, breaks, min, max) => {
+        const from = index === 0 ? min : breaks[index - 1];
+        const to = index === 2 ? max : breaks[index];
+        return { from, to };
+      };
+      const cells = counts.map((count, index) => {
+        const aClass = Math.floor(index / 3);
+        const bClass = index % 3;
+        const a = bounds(aClass, first.breaksA, first.minA, first.maxA);
+        const b = bounds(bClass, first.breaksB, first.minB, first.maxB);
+        return {
+          index,
+          aClass,
+          bClass,
+          count,
+          color: BIVARIATE_COLORS[index],
+          // Ink that stays readable on both the pale and the deep cells.
+          ink: index === 0 || index === 1 || index === 3 ? '#111820' : '#f6f9fd',
+          aWord: words[aClass],
+          bWord: words[bClass],
+          shortLabel: `${words[aClass]} · ${words[bClass]}`,
+          aLabel: `${words[aClass]} (${formatMeasureValue(a.from, first.unitA)}–${formatMeasureValue(a.to, first.unitA)})`,
+          bLabel: `${words[bClass]} (${formatMeasureValue(b.from, first.unitB)}–${formatMeasureValue(b.to, first.unitB)})`,
+          label: `${first.labelA} (${words[aClass].toLowerCase()}) · ${first.labelB} (${words[bClass].toLowerCase()})`,
+        };
+      });
+      crossing = {
+        keyA: measureKey,
+        keyB: measureBKey,
+        labelA: first.labelA,
+        labelB: first.labelB,
+        unitA: first.unitA,
+        unitB: first.unitB,
+        minA: first.minA,
+        maxA: first.maxA,
+        minB: first.minB,
+        maxB: first.maxB,
+        breaksA: first.breaksA,
+        breaksB: first.breaksB,
+        counts,
+        cells,
+        total,
+        colors: BIVARIATE_COLORS,
+        words,
+        // The four corners the user reads first: both low, A high/B low,
+        // A low/B high, both high.
+        corners: [cells[0], cells[2], cells[6], cells[8]],
+        caption: `${formatLiveCount(total)} points croisés`,
+      };
+    }
+  }
   let measure = null;
   if (measureKey) {
     const ranges = drawn
@@ -588,6 +672,7 @@ export function liveHeatLegend(rows = [], { measure: measureKey = '' } = {}) {
     points,
     families,
     measure,
+    bivariate: crossing,
     // More than one numeric field painted at once: the key names each family's
     // measure rather than one header that would be false for half the field.
     mixed: measureKeys.size > 1,
