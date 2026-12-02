@@ -37,7 +37,14 @@ import {
   liveProtocolCounts,
   liveSourceCard,
 } from '../../../live/presentation.mjs';
-import { findPlottedFeature } from '../../../live/render.mjs';
+import { findPlottedFeature, measureLabel } from '../../../live/render.mjs';
+import {
+  PLURIVARIATE_MAX_DIMENSIONS,
+  backtestField,
+  crossDensity,
+  forecastField,
+  plurivariateFields,
+} from '../../../live/plurivariate.mjs';
 
 const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
@@ -698,6 +705,147 @@ function resetFilters() {
 
 const familyOf = (entry) => entry.family || '';
 const layerOf = (entry) => entry.group || entry.id;
+
+/* ---------------------------------------------------------- plurivariate */
+
+/** Enabled layers' loaded features, history included. */
+function pluriFeatures() {
+  const dataManager = manager();
+  if (!dataManager?.layers) return [];
+  const output = [];
+  for (const [id, layer] of dataManager.layers) {
+    const module = layer?.module;
+    const stats = module?.getStats?.();
+    if (stats && stats.enabled === false) continue;
+    const snapshot = module?.getSnapshot?.();
+    if (!Array.isArray(snapshot?.features)) continue;
+    for (const feature of snapshot.features) output.push({ ...feature, layer: id });
+  }
+  return output;
+}
+
+const pluriFields = computed(() => {
+  tick.value;
+  return plurivariateFields(pluriFeatures());
+});
+const pluriSelected = ref([]);
+const pluriTarget = ref('');
+const pluriResult = ref(null);
+const pluriError = ref('');
+const pluriBusy = ref(false);
+
+watch(
+  pluriFields,
+  (fields) => {
+    const valid = pluriSelected.value.filter((key) => fields.includes(key));
+    if (!valid.length && fields.length) valid.push(...fields.slice(0, 3));
+    const unchanged =
+      valid.length === pluriSelected.value.length &&
+      valid.every((key, index) => key === pluriSelected.value[index]);
+    if (!unchanged) pluriSelected.value = valid;
+    if (!fields.includes(pluriTarget.value)) pluriTarget.value = valid[0] || '';
+  },
+  { immediate: true },
+);
+
+function pluriLabel(key) {
+  return measureLabel(key);
+}
+
+const PLURI_SHORT = Object.freeze({
+  temperature: 'Temp.',
+  humidity: 'Humid.',
+  pressure: 'Press.',
+  wind: 'Vent',
+  cloud_cover: 'Nuages',
+  precipitation: 'Précip.',
+});
+
+function pluriShortLabel(key) {
+  return PLURI_SHORT[key] || pluriLabel(key);
+}
+
+function togglePluriField(key) {
+  const selectedFields = pluriSelected.value;
+  if (selectedFields.includes(key)) {
+    pluriSelected.value = selectedFields.filter((entry) => entry !== key);
+    if (pluriTarget.value === key) pluriTarget.value = pluriSelected.value[0] || '';
+    return;
+  }
+  if (selectedFields.length >= PLURIVARIATE_MAX_DIMENSIONS) return;
+  pluriSelected.value = [...selectedFields, key];
+  if (!pluriTarget.value) pluriTarget.value = key;
+}
+
+function setPluriTarget(key) {
+  pluriTarget.value = key;
+  if (!pluriSelected.value.includes(key)) {
+    pluriSelected.value = [...pluriSelected.value, key].slice(
+      0,
+      PLURIVARIATE_MAX_DIMENSIONS,
+    );
+  }
+}
+
+function runPlurivariate(mode) {
+  pluriError.value = '';
+  if (pluriSelected.value.length < 3) {
+    pluriError.value = 'Sélectionnez au moins 3 champs.';
+    return;
+  }
+  if (!pluriSelected.value.includes(pluriTarget.value)) {
+    pluriError.value = 'Le champ cible doit être sélectionné.';
+    return;
+  }
+  const features = pluriFeatures();
+  if (!features.length) {
+    pluriError.value = 'Aucune série chargée : activez une couche live.';
+    return;
+  }
+  pluriBusy.value = true;
+  try {
+    const fields = pluriSelected.value;
+    const target = pluriTarget.value;
+    if (mode === 'cross') pluriResult.value = crossDensity(features, fields);
+    if (mode === 'forecast')
+      pluriResult.value = forecastField(features, { fields, target, horizon: 6 });
+    if (mode === 'backtest')
+      pluriResult.value = backtestField(features, { fields, target });
+  } catch (error) {
+    pluriResult.value = null;
+    pluriError.value = error?.message || String(error);
+  } finally {
+    pluriBusy.value = false;
+  }
+}
+
+const plurivarateSummary = computed(() => {
+  const fields = pluriFields.value;
+  if (!fields.length) return 'aucun historique chargé';
+  return `${pluriSelected.value.length}/${fields.length} champs · ${fields.length} disponibles`;
+});
+
+const pluriMetric = computed(() => {
+  const result = pluriResult.value;
+  if (!result) return null;
+  if (result.kind === 'cross')
+    return {
+      kind: 'cross',
+      main: result.total,
+      caption: `${result.dimensions} champs · ${result.cells.length} classes comptées`,
+      cells: result.cells,
+      projections: result.projections,
+    };
+  return {
+    kind: result.kind,
+    main: result.points.length,
+    caption: result.caption,
+    mae: result.mae,
+    rmse: result.rmse,
+    points: result.points,
+    target: result.target,
+  };
+});
 </script>
 
 <template>
@@ -828,6 +976,148 @@ const layerOf = (entry) => entry.group || entry.id;
           </select>
         </div>
       </div>
+
+      <details
+        class="ls-pluri"
+        open
+        data-testid="live-plurivariate"
+      >
+        <summary>
+          <span>Plurivarié</span>
+          <span class="ls-pluri-count">
+            {{ plurivarateSummary }}
+          </span>
+        </summary>
+        <p v-if="!pluriFields.length" class="ls-pluri-empty">
+          Activez une couche live publiant un historique (Open-Meteo Cities)
+          pour croiser plus de deux champs.
+        </p>
+        <template v-else>
+          <div class="ls-pluri-fields">
+            <button
+              v-for="key in pluriFields"
+              :key="key"
+              type="button"
+              class="ls-pluri-field"
+              :class="{ on: pluriSelected.includes(key) }"
+              :aria-pressed="String(pluriSelected.includes(key))"
+              :title="pluriLabel(key)"
+              @click="togglePluriField(key)"
+            >
+              {{ pluriLabel(key) }}
+            </button>
+          </div>
+          <div class="ls-pluri-controls">
+            <label class="ls-pluri-target">
+              Champ cible
+              <select
+                :value="pluriTarget"
+                data-testid="live-pluri-target"
+                @change="setPluriTarget($event.target.value)"
+              >
+                <option
+                  v-for="key in pluriFields"
+                  :key="key"
+                  :value="key"
+                >
+                  {{ pluriLabel(key) }}
+                </option>
+              </select>
+            </label>
+            <div class="ls-pluri-actions">
+              <button
+                type="button"
+                data-testid="live-pluri-cross"
+                :disabled="pluriSelected.length < 3 || pluriBusy"
+                @click="runPlurivariate('cross')"
+              >
+                Croiser {{ pluriSelected.length }} champs
+              </button>
+              <button
+                type="button"
+                data-testid="live-pluri-forecast"
+                :disabled="pluriSelected.length < 3 || pluriBusy"
+                @click="runPlurivariate('forecast')"
+              >
+                Prévoir +6 h
+              </button>
+              <button
+                type="button"
+                data-testid="live-pluri-backtest"
+                :disabled="pluriSelected.length < 3 || pluriBusy"
+                @click="runPlurivariate('backtest')"
+              >
+                Backtest
+              </button>
+            </div>
+          </div>
+          <p v-if="pluriError" class="ls-pluri-error">{{ pluriError }}</p>
+          <div
+            v-if="pluriMetric"
+            class="ls-pluri-result"
+            data-testid="live-pluri-result"
+          >
+            <div class="ls-pluri-headline">
+              <strong>
+                {{ pluriMetric.kind === 'cross' ? pluriMetric.main : pluriMetric.main }}
+                {{ pluriMetric.kind === 'cross' ? 'points croisés' : 'points' }}
+              </strong>
+              <span>{{ pluriMetric.caption }}</span>
+            </div>
+            <div v-if="pluriMetric.kind === 'cross'" class="ls-pluri-cells">
+              <span
+                v-for="cell in pluriMetric.cells"
+                :key="cell.index"
+                :title="cell.label"
+                :class="{ empty: !cell.count }"
+              >
+                {{ cell.shortLabel }}<b>{{ cell.count }}</b>
+              </span>
+            </div>
+            <div v-if="pluriMetric.kind === 'cross'" class="ls-pluri-projections">
+              <div v-for="projection in pluriMetric.projections" :key="`${projection.a}-${projection.b}`">
+                <span>
+                  {{ pluriShortLabel(projection.a) }} ×
+                  {{ pluriShortLabel(projection.b) }}
+                </span>
+                <div>
+                  <b v-for="cell in projection.cells" :key="cell.index" :title="cell.label">{{ cell.count }}</b>
+                </div>
+              </div>
+            </div>
+            <p v-if="pluriMetric.kind === 'cross'" class="ls-pluri-legend">
+              F = faible · É = élevé pour chaque champ, seuil à la médiane des
+              points ; les paires se lisent faible/faible → élevé/élevé.
+            </p>
+            <div v-else class="ls-pluri-forecast">
+              <div class="ls-pluri-metrics">
+                <span>MAE <b>{{ pluriMetric.mae?.toFixed(2) }}</b></span>
+                <span>RMSE <b>{{ pluriMetric.rmse?.toFixed(2) }}</b></span>
+              </div>
+              <div class="ls-pluri-points">
+                <div class="ls-pluri-point head">
+                  <span>Ville</span><span>Prédit</span><span>Observé</span><span>|erreur|</span>
+                </div>
+                <div
+                  v-for="point in pluriMetric.points.slice(0, 4)"
+                  :key="point.id"
+                  class="ls-pluri-point"
+                >
+                  <span>{{ point.name }}</span>
+                  <span>{{ point.predicted.toFixed(1) }}</span>
+                  <span>{{ point.actual.toFixed(1) }}</span>
+                  <span>{{ point.error.toFixed(1) }}</span>
+                </div>
+                <span class="ls-pluri-more">
+                  {{ Math.min(4, pluriMetric.points.length) }} sur
+                  {{ pluriMetric.points.length }} · cible
+                  {{ pluriLabel(pluriMetric.target) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </details>
 
       <div class="ls-tabs" role="tablist">
         <button
@@ -1643,6 +1933,234 @@ const layerOf = (entry) => entry.group || entry.id;
   background: rgba(255, 255, 255, 0.08);
   color: inherit;
   font-size: 0.66rem;
+}
+
+/* ------------------------------------------------------ plurivariate */
+
+.ls-pluri {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.4rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.ls-pluri summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  list-style: none;
+}
+.ls-pluri summary::-webkit-details-marker { display: none; }
+.ls-pluri summary::before {
+  content: '▸';
+  margin-right: 0.35rem;
+  color: var(--ls-muted);
+}
+.ls-pluri[open] summary::before { content: '▾'; }
+.ls-pluri-count {
+  margin-left: auto;
+  font-size: 0.54rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ls-muted);
+}
+.ls-pluri-empty {
+  margin: 0.4rem 0 0;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-pluri-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+.ls-pluri-field {
+  max-width: 100%;
+  padding: 0.2rem 0.4rem;
+  overflow: hidden;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ls-muted);
+  font-size: 0.58rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ls-pluri-field.on {
+  border-color: #7ee7c4;
+  color: #7ee7c4;
+  background: rgba(126, 231, 196, 0.12);
+}
+.ls-pluri-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.ls-pluri-target {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-target select {
+  min-width: 0;
+  flex: 1;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 0.62rem;
+}
+.ls-pluri-actions {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.3rem;
+}
+.ls-pluri-actions button {
+  min-width: 0;
+  flex: 1;
+  padding: 0.3rem 0.25rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 9px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ls-pluri-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ls-pluri-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.6rem;
+  color: #ffb0a3;
+}
+.ls-pluri-result {
+  margin-top: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--ls-line);
+}
+.ls-pluri-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.6rem;
+}
+.ls-pluri-headline strong { font-size: 0.72rem; color: #7ee7c4; }
+.ls-pluri-headline span { color: var(--ls-muted); text-align: right; }
+.ls-pluri-cells {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.18rem;
+  margin-top: 0.35rem;
+}
+.ls-pluri-cells span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  padding: 0.2rem 0.1rem;
+  border-radius: 7px;
+  background: rgba(126, 231, 196, 0.12);
+  font-size: 0.55rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-cells span.empty { background: rgba(255, 255, 255, 0.04); opacity: 0.5; }
+.ls-pluri-cells b { font-size: 0.64rem; color: inherit; }
+.ls-pluri-projections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+.ls-pluri-projections > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.52rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-projections > div > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ls-pluri-projections > div > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.12rem;
+}
+.ls-pluri-legend {
+  margin: 0.3rem 0 0;
+  font-size: 0.52rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-pluri-projections b {
+  padding: 0.16rem 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 0.56rem;
+  text-align: center;
+}
+.ls-pluri-forecast { margin-top: 0.35rem; }
+.ls-pluri-metrics {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-metrics b { color: inherit; font-variant-numeric: tabular-nums; }
+.ls-pluri-points {
+  margin-top: 0.25rem;
+  font-size: 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+.ls-pluri-point {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
+  gap: 0.25rem;
+  padding: 0.14rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.ls-pluri-point span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ls-pluri-point.head { color: var(--ls-muted); }
+.ls-pluri-more {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.53rem;
+  color: var(--ls-muted);
+}
+
+@media (max-width: 520px) {
+  .ls-pluri-cells { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ls-pluri-projections { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 }
 
 .ls-tabs {

@@ -569,7 +569,23 @@ const OPEN_METEO_CURRENT = Object.freeze([
   'wind_speed_10m',
   'surface_pressure',
 ]);
-const OPEN_METEO_HOURLY = Object.freeze(['temperature_2m', 'precipitation']);
+const OPEN_METEO_HOURLY = Object.freeze([
+  'temperature_2m',
+  'relative_humidity_2m',
+  'precipitation',
+  'cloud_cover',
+  'wind_speed_10m',
+  'surface_pressure',
+]);
+const OPEN_METEO_HISTORY = Object.freeze({
+  temperature_2m: 'temperature',
+  relative_humidity_2m: 'humidity',
+  precipitation: 'precipitation',
+  cloud_cover: 'cloud_cover',
+  wind_speed_10m: 'wind',
+  surface_pressure: 'pressure',
+});
+const OPEN_METEO_PAST_DAYS = 4;
 const OPEN_METEO_HORIZON_HOURS = 6;
 
 /**
@@ -586,6 +602,7 @@ export async function fetchOpenMeteo(entry, options = {}) {
     longitude: points.map((point) => point.lon).join(','),
     current: OPEN_METEO_CURRENT.join(','),
     hourly: OPEN_METEO_HOURLY.join(','),
+    past_days: String(OPEN_METEO_PAST_DAYS),
     forecast_days: '2',
     timezone: 'GMT',
   });
@@ -617,13 +634,23 @@ export async function fetchOpenMeteo(entry, options = {}) {
         pressure: numeric(current.surface_pressure),
       };
       const times = Array.isArray(row?.hourly?.time) ? row.hourly.time : [];
+      const stamps = times.map((time) => Date.parse(`${time}Z`));
       const base = Date.parse(currentTime || '');
       if (times.length && Number.isFinite(base)) {
+        let currentIndex = 0;
+        let currentBest = Infinity;
+        stamps.forEach((stamp, position) => {
+          if (!Number.isFinite(stamp)) return;
+          const distance = Math.abs(stamp - base);
+          if (distance < currentBest) {
+            currentBest = distance;
+            currentIndex = position;
+          }
+        });
         const target = base + OPEN_METEO_HORIZON_HOURS * 3_600_000;
         let index = -1;
         let best = Infinity;
-        times.forEach((time, position) => {
-          const stamp = Date.parse(`${time}Z`);
+        stamps.forEach((stamp, position) => {
           if (!Number.isFinite(stamp)) return;
           const distance = Math.abs(stamp - target);
           if (distance < best) {
@@ -631,9 +658,17 @@ export async function fetchOpenMeteo(entry, options = {}) {
             index = position;
           }
         });
+        const history = { time: times, currentIndex };
+        for (const [field, prop] of Object.entries(OPEN_METEO_HISTORY)) {
+          history[prop] = times.map((_, position) =>
+            numeric(row.hourly?.[field]?.[position]),
+          );
+        }
+        props.history = history;
         if (index >= 0) {
-          props.temperature_6h = numeric(row.hourly.temperature_2m?.[index]);
-          props.precipitation_6h = numeric(row.hourly.precipitation?.[index]);
+          for (const [field, prop] of Object.entries(OPEN_METEO_HISTORY)) {
+            props[`${prop}_6h`] = numeric(row.hourly?.[field]?.[index]);
+          }
         }
       }
       for (const key of Object.keys(props)) {
