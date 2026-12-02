@@ -4,7 +4,9 @@ import {
   collectGroupSnapshot,
   collectSnapshot,
   decodeGtfsRt,
+  fetchOpenMeteo,
   fetchOsem,
+  fetchSensorCommunity,
   gtfsRtFeatures,
   normalizeGeoJson,
   normalizeJmaQuakes,
@@ -21,6 +23,118 @@ import {
   refreshIntervalMs,
   requiresKey,
 } from './protocols.mjs';
+
+/* --------------------------- citizen + forecast -------------------------- */
+
+test('Sensor.Community merges hardware rows by location and converts Pa', async () => {
+  const payload = [
+    {
+      timestamp: '2026-12-02 22:45:00',
+      sensor: { id: 1, sensor_type: { name: 'BME280' } },
+      location: { id: 61317, latitude: '52.4998', longitude: '13.3046', country: 'DE' },
+      sensordatavalues: [
+        { value_type: 'temperature', value: '4.07' },
+        { value_type: 'humidity', value: '90.00' },
+        { value_type: 'pressure', value: '102490.31' },
+      ],
+    },
+    {
+      timestamp: '2026-12-02 22:50:00',
+      sensor: { id: 2, sensor_type: { name: 'SDS011' } },
+      location: { id: 61317, latitude: '52.4998', longitude: '13.3046', country: 'DE' },
+      sensordatavalues: [
+        { value_type: 'P1', value: '17.63' },
+        { value_type: 'P2', value: '6.90' },
+      ],
+    },
+    {
+      timestamp: '2026-12-02 22:50:00',
+      sensor: { id: 3, sensor_type: { name: 'SDS011' } },
+      location: { id: 42, latitude: '52.51', longitude: '13.32', country: 'DE' },
+      sensordatavalues: [{ value_type: 'P1', value: '9.5' }],
+    },
+    {
+      sensor: { id: 4 },
+      location: { id: 99, latitude: null, longitude: '13.3' },
+      sensordatavalues: [],
+    },
+  ];
+  const snapshot = await fetchSensorCommunity('https://sensor.test/box', {
+    fetchImpl: async () => ({ ok: true, json: async () => payload }),
+  });
+  assert.equal(snapshot.features.length, 2);
+  assert.equal(snapshot.meta.rows, 4);
+  assert.equal(snapshot.meta.locations, 2);
+  const [first, second] = snapshot.features;
+  assert.equal(first.id, 'sc-42');
+  assert.equal(second.id, 'sc-61317');
+  assert.equal(second.props.temperature, 4.07);
+  assert.equal(second.props.humidity, 90);
+  assert.equal(second.props.pressure, 1024.9);
+  assert.equal(second.props.pm10, 17.63);
+  assert.equal(second.props.pm25, 6.9);
+  assert.equal(second.at, '2026-12-02T22:50:00Z');
+  assert.match(second.props.hardware, /BME280/);
+  assert.match(second.props.hardware, /SDS011/);
+});
+
+test('Open-Meteo reads current fields and the +6 h hourly step', async () => {
+  const start = Date.parse('2026-12-02T00:00:00Z');
+  const times = Array.from({ length: 48 }, (_, index) =>
+    new Date(start + index * 3_600_000).toISOString().slice(0, 16),
+  );
+  const hourly = times.map(() => 0);
+  hourly[29] = 12.3;
+  const rain = times.map(() => 0);
+  rain[29] = 0.4;
+  const payload = [
+    {
+      latitude: 52.5126,
+      longitude: 13.4195,
+      current: {
+        time: '2026-12-02T22:45',
+        temperature_2m: 4.5,
+        relative_humidity_2m: 82,
+        precipitation: 0,
+        cloud_cover: 100,
+        wind_speed_10m: 7.9,
+        surface_pressure: 1025.3,
+      },
+      hourly: { time: times, temperature_2m: hourly, precipitation: rain },
+    },
+    {
+      latitude: 48.85,
+      longitude: 2.35,
+      current: { time: '2026-12-02T22:45', temperature_2m: 7 },
+    },
+  ];
+  const urls = [];
+  const snapshot = await fetchOpenMeteo(
+    {
+      points: [
+        { id: 'berlin', name: 'Berlin', lat: 52.52, lon: 13.405 },
+        { id: 'paris', name: 'Paris', lat: 48.8566, lon: 2.3522 },
+      ],
+    },
+    {
+      fetchImpl: async (url) => {
+        urls.push(url);
+        return { ok: true, json: async () => payload };
+      },
+    },
+  );
+  assert.match(urls[0], /latitude=52.52%2C48.8566/);
+  assert.equal(snapshot.features.length, 2);
+  assert.equal(snapshot.meta.horizonHours, 6);
+  const [berlin, paris] = snapshot.features;
+  assert.equal(berlin.id, 'open-meteo-berlin');
+  assert.equal(berlin.props.temperature, 4.5);
+  assert.equal(berlin.props.pressure, 1025.3);
+  assert.equal(berlin.props.temperature_6h, 12.3);
+  assert.equal(berlin.props.precipitation_6h, 0.4);
+  assert.equal(paris.props.temperature, 7);
+  assert.equal(paris.props.temperature_6h, undefined);
+});
 
 /* --------------------------- protobuf helpers --------------------------- */
 

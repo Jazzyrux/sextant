@@ -465,6 +465,199 @@ export async function fetchOsem(url, options = {}) {
   };
 }
 
+/* -------------------------------------------------- Sensor.Community (citizen) */
+
+/**
+ * Sensor.Community publishes one row per hardware sensor, so a single box can
+ * appear several times (BME280 + SDS011). The layer needs one point per
+ * location with all its readings: merge by location id, keep the latest
+ * timestamp, and translate the published value types into the panel's measure
+ * vocabulary (P1 = PM10, P2 = PM2.5, P0 = PM1, pressure in Pa → hPa).
+ */
+export async function fetchSensorCommunity(entry, options = {}) {
+  const url = typeof entry === 'string' ? entry : entry.url;
+  const rows = await fetchJson(url, options);
+  const byLocation = new Map();
+  const valueKeys = Object.freeze({
+    P0: 'pm1',
+    P1: 'pm10',
+    P2: 'pm25',
+    temperature: 'temperature',
+    humidity: 'humidity',
+    pressure: 'pressure',
+  });
+  // Volunteer hardware occasionally publishes a disconnected probe's sentinel
+  // (-146 °C, 475 hPa). Those readings are not measurements of the place; keep
+  // them out of the layer's ranges instead of painting them as extremes.
+  const plausible = (key, value) => {
+    if (key === 'temperature') return value >= -90 && value <= 80;
+    if (key === 'humidity') return value >= 0 && value <= 100;
+    if (key === 'pressure') return value >= 800 && value <= 1100;
+    if (key === 'pm1' || key === 'pm10' || key === 'pm25')
+      return value >= 0 && value <= 2000;
+    return true;
+  };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const location = row?.location || {};
+    const lat = numeric(location.latitude);
+    const lon = numeric(location.longitude);
+    if (lat === null || lon === null) continue;
+    const id = String(location.id ?? row?.sensor?.id ?? row?.id ?? '');
+    if (!id) continue;
+    let bucket = byLocation.get(id);
+    if (!bucket) {
+      bucket = {
+        id,
+        lat,
+        lon,
+        at: null,
+        country: location.country || '',
+        hardware: new Set(),
+        values: {},
+      };
+      byLocation.set(id, bucket);
+    }
+    const sensor = row?.sensor?.sensor_type?.name;
+    if (sensor) bucket.hardware.add(sensor);
+    if (row?.timestamp) {
+      const at = String(row.timestamp).replace(' ', 'T');
+      const iso = at.endsWith('Z') ? at : `${at}Z`;
+      if (!bucket.at || iso > bucket.at) bucket.at = iso;
+    }
+    for (const value of row?.sensordatavalues || []) {
+      const key = valueKeys[value?.value_type];
+      if (!key) continue;
+      const number = numeric(value.value);
+      if (number === null) continue;
+      const converted = key === 'pressure' && number > 2000
+        ? Math.round((number / 100) * 10) / 10
+        : number;
+      if (plausible(key, converted)) bucket.values[key] = converted;
+    }
+  }
+  const features = [...byLocation.values()]
+    .map((bucket) => ({
+      id: `sc-${bucket.id}`,
+      lat: bucket.lat,
+      lon: bucket.lon,
+      at: bucket.at,
+      props: {
+        name: `Capteur ${bucket.id}`,
+        country: bucket.country,
+        hardware: [...bucket.hardware].join(' · '),
+        ...bucket.values,
+      },
+    }))
+    .sort((left, right) => left.id.localeCompare(right.id));
+  return {
+    features,
+    meta: {
+      protocol: 'sensor-community',
+      rows: Array.isArray(rows) ? rows.length : 0,
+      locations: features.length,
+    },
+  };
+}
+
+/* ------------------------------------------------------- Open-Meteo forecast */
+
+const OPEN_METEO_CURRENT = Object.freeze([
+  'temperature_2m',
+  'relative_humidity_2m',
+  'precipitation',
+  'cloud_cover',
+  'wind_speed_10m',
+  'surface_pressure',
+]);
+const OPEN_METEO_HOURLY = Object.freeze(['temperature_2m', 'precipitation']);
+const OPEN_METEO_HORIZON_HOURS = 6;
+
+/**
+ * Open-Meteo answers one object per requested coordinate. The layer asks for
+ * today's current conditions plus the same fields at +6 h, so a forecast can be
+ * crossed with the present in the bivariate view. Coordinates live in the
+ * registry row (`points`), not in code.
+ */
+export async function fetchOpenMeteo(entry, options = {}) {
+  const points = Array.isArray(entry?.points) ? entry.points : [];
+  if (!points.length) throw new Error('Open-Meteo needs at least one point');
+  const params = new URLSearchParams({
+    latitude: points.map((point) => point.lat).join(','),
+    longitude: points.map((point) => point.lon).join(','),
+    current: OPEN_METEO_CURRENT.join(','),
+    hourly: OPEN_METEO_HOURLY.join(','),
+    forecast_days: '2',
+    timezone: 'GMT',
+  });
+  const payload = await fetchJson(
+    `https://api.open-meteo.com/v1/forecast?${params}`,
+    options,
+  );
+  const rows = Array.isArray(payload) ? payload : [payload];
+  const features = rows
+    .map((row, index) => {
+      const point = points[index] || {};
+      const lat = numeric(row?.latitude) ?? numeric(point.lat);
+      const lon = numeric(row?.longitude) ?? numeric(point.lon);
+      if (lat === null || lon === null) return null;
+      const current = row?.current || {};
+      const currentTime =
+        typeof current.time === 'string'
+          ? current.time.length === 16
+            ? `${current.time}:00Z`
+            : `${current.time}Z`
+          : null;
+      const props = {
+        name: point.name || point.id || `Point ${index + 1}`,
+        temperature: numeric(current.temperature_2m),
+        humidity: numeric(current.relative_humidity_2m),
+        precipitation: numeric(current.precipitation),
+        cloud_cover: numeric(current.cloud_cover),
+        wind: numeric(current.wind_speed_10m),
+        pressure: numeric(current.surface_pressure),
+      };
+      const times = Array.isArray(row?.hourly?.time) ? row.hourly.time : [];
+      const base = Date.parse(currentTime || '');
+      if (times.length && Number.isFinite(base)) {
+        const target = base + OPEN_METEO_HORIZON_HOURS * 3_600_000;
+        let index = -1;
+        let best = Infinity;
+        times.forEach((time, position) => {
+          const stamp = Date.parse(`${time}Z`);
+          if (!Number.isFinite(stamp)) return;
+          const distance = Math.abs(stamp - target);
+          if (distance < best) {
+            best = distance;
+            index = position;
+          }
+        });
+        if (index >= 0) {
+          props.temperature_6h = numeric(row.hourly.temperature_2m?.[index]);
+          props.precipitation_6h = numeric(row.hourly.precipitation?.[index]);
+        }
+      }
+      for (const key of Object.keys(props)) {
+        if (props[key] === null) delete props[key];
+      }
+      return {
+        id: `open-meteo-${point.id || index}`,
+        lat,
+        lon,
+        at: currentTime,
+        props,
+      };
+    })
+    .filter(Boolean);
+  return {
+    features,
+    meta: {
+      protocol: 'open-meteo',
+      points: features.length,
+      horizonHours: OPEN_METEO_HORIZON_HOURS,
+    },
+  };
+}
+
 /* ------------------------------------------------------------------- GBFS  */
 
 /**
@@ -831,6 +1024,14 @@ async function fetchSmhiStations(baseUrl, options = {}) {
 export async function collectSnapshot(entry, options = {}) {
   if (Array.isArray(entry.urls) && entry.urls.length) {
     return collectGroupSnapshot(entry, options);
+  }
+  // Sources whose published JSON is not a flat record list use a named
+  // adapter while staying ordinary HTTP JSON in the registry.
+  if (entry.adapter === 'sensor-community') {
+    return fetchSensorCommunity(entry, options);
+  }
+  if (entry.adapter === 'open-meteo') {
+    return fetchOpenMeteo(entry, options);
   }
   if (entry.adapter === 'smhi-stations') {
     return fetchSmhiStations(entry.url, options);

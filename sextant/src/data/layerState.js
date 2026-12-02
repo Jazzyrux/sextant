@@ -1968,6 +1968,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({
+    id: 'open-meteo-cities',
+    token: 't5',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
     id: 'paris-bike-counters',
     token: '0q',
     disposition: 'enabled-only',

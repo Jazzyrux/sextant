@@ -1,0 +1,49 @@
+{
+  "note": "Live sources added after the generated catalogue audit. Probed by hand against the live endpoint on 2026-12-02; the adapter is declared because the payload is not a flat record list.",
+  "sources": [
+    {
+      "id": "open-meteo-cities",
+      "family": "Météo et aléas",
+      "name": "Open-Meteo — conditions et prévision à 6 h (villes)",
+      "url": "https://api.open-meteo.com/v1/forecast",
+      "protocol": "http-json",
+      "adapter": "open-meteo",
+      "auth": "Libre (sans clé)",
+      "auth_env": null,
+      "cadence": "15 min (modèle)",
+      "geom": "points",
+      "tracks": "Température, humidité, pluie, nuages, vent et pression de 16 villes européennes, avec température et pluie prévues à 6 h",
+      "logic": "Écart entre la mesure du moment et la prévision à 6 h → anticiper une rupture de conditions sur la zone",
+      "license": "CC BY 4.0 (Open-Meteo, sorties de modèles)",
+      "region": "Europe",
+      "docs": "https://open-meteo.com/en/docs",
+      "points": [
+        { "id": "berlin", "name": "Berlin", "lat": 52.52, "lon": 13.405 },
+        { "id": "paris", "name": "Paris", "lat": 48.8566, "lon": 2.3522 },
+        { "id": "madrid", "name": "Madrid", "lat": 40.4168, "lon": -3.7038 },
+        { "id": "rome", "name": "Rome", "lat": 41.9028, "lon": 12.4964 },
+        { "id": "london", "name": "Londres", "lat": 51.5072, "lon": -0.1276 },
+        { "id": "amsterdam", "name": "Amsterdam", "lat": 52.3676, "lon": 4.9041 },
+        { "id": "brussels", "name": "Bruxelles", "lat": 50.8503, "lon": 4.3517 },
+        { "id": "vienna", "name": "Vienne", "lat": 48.2082, "lon": 16.3738 },
+        { "id": "warsaw", "name": "Varsovie", "lat": 52.2297, "lon": 21.0122 },
+        { "id": "stockholm", "name": "Stockholm", "lat": 59.3293, "lon": 18.0686 },
+        { "id": "oslo", "name": "Oslo", "lat": 59.9139, "lon": 10.7522 },
+        { "id": "helsinki", "name": "Helsinki", "lat": 60.1699, "lon": 24.9384 },
+        { "id": "lisbon", "name": "Lisbonne", "lat": 38.7223, "lon": -9.1393 },
+        { "id": "dublin", "name": "Dublin", "lat": 53.3498, "lon": -6.2603 },
+        { "id": "prague", "name": "Prague", "lat": 50.0755, "lon": 14.4378 },
+        { "id": "copenhagen", "name": "Copenhague", "lat": 55.6761, "lon": 12.5683 }
+      ],
+      "probe": {
+        "ok": true,
+        "status": 200,
+        "ms": 420,
+        "ctype": "application/json",
+        "bytes": null,
+        "checked_at": "2026-12-02T22:50:00.000Z"
+      },
+      "group": null
+    }
+  ]
+}

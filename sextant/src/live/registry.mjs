@@ -9,6 +9,7 @@
  * handshake was observed.
  */
 import citizenSeed from './citizenSensors.json' with { type: 'json' };
+import extraRows from './extraSources.json' with { type: 'json' };
 import groupRows from './sourceGroups.json' with { type: 'json' };
 import sourceRows from './sources.json' with { type: 'json' };
 import {
@@ -48,6 +49,8 @@ function project(entry) {
     name: entry.name,
     url: entry.url,
     protocol: inferProtocol(entry),
+    // A named collector for payloads that are not a flat record list.
+    adapter: entry.adapter || null,
     auth: entry.auth || 'Libre',
     auth_env: entry.auth_env || null,
     cadence: entry.cadence || '',
@@ -64,6 +67,13 @@ function project(entry) {
     probe: entry.probe || null,
     ...(Number.isFinite(entry.lat) && Number.isFinite(entry.lon)
       ? { lat: entry.lat, lon: entry.lon }
+      : {}),
+    ...(Array.isArray(entry.points) && entry.points.length
+      ? {
+          points: Object.freeze(
+            entry.points.map((point) => Object.freeze({ ...point })),
+          ),
+        }
       : {}),
   });
 }
@@ -153,7 +163,11 @@ const SOURCE_OVERRIDES = Object.freeze({
 });
 
 export const LIVE_SOURCES = Object.freeze(
-  [...(sourceRows.sources || []), ...CITIZEN_SENSOR_ROWS]
+  [
+    ...(sourceRows.sources || []),
+    ...(extraRows.sources || []),
+    ...CITIZEN_SENSOR_ROWS,
+  ]
     .map(project)
     .map((entry) =>
       SOURCE_OVERRIDES[entry.id]

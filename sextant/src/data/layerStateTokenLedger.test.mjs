@@ -164,7 +164,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1181);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1182);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -203,6 +203,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       'nifc-wildfires': '0n',
       'nina-bbk': '0o',
       'noaa-swpc-l1': '0p',
+      'open-meteo-cities': 't5',
       'paris-bike-counters': '0q',
       pegelonline: '0r',
       'ptwc-tsunami': '0s',
@@ -1586,7 +1587,7 @@ test('checker reads a complete future base ledger and rejects retired-token reus
     },
     (cwd) => {
       const published = readPublishedLayerStateReservations('HEAD', cwd);
-      assert.equal(Object.keys(published).length, 1182);
+      assert.equal(Object.keys(published).length, 1183);
       assert.equal(published['retired-layer'], 'zzz');
       assert.throws(
         () =>
