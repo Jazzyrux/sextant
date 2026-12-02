@@ -138,6 +138,26 @@ Collecte réelle du 2 décembre 2026 avec le code du dépôt :
 - `live-transit-vehicles` : **5 959 véhicules géolocalisés** en 12,7 s ;
 - `live-transit-alerts` : **6 195 alertes** et 2 915 mises à jour de courses en 3,8 s.
 
+### Cadence des couches-monde
+
+Une passe lit tous les membres avec un pool de 8 requêtes : la cadence suit le
+temps de collecte mesuré, pas la fréquence d'un flux unique.
+
+| Couche | Cadence |
+| --- | --- |
+| `live-transit-vehicles` | 1 min (190 flux, ~13 s par passe) |
+| `live-transit-delays` | 2 min (141 flux) |
+| `live-bikeshare-stations` | 5 min (672 systèmes, ~57 s par passe) |
+| `live-transit-alerts` | 5 min (93 flux) |
+
+### Jetons retirés
+
+Les 1 096 jetons par opérateur restent dans le ledger — jamais réattribués — et
+`RETIRED_LAYER_STATE_TOKENS` les fait pointer vers la couche-monde qui porte
+désormais leurs données : un ancien lien `l=5h.ot…` ouvre
+`live-transit-vehicles` + `live-bikeshare-stations`, une seule fois chacune. Un
+jeton inconnu reste refusé en bloc.
+
 ## Ce que l'écran montre
 
 Le panneau de couches range les 43 couches live sous les huit familles du

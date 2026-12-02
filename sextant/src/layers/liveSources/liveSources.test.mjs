@@ -37,6 +37,21 @@ test('every confirmed live source is a catalog layer with an allocated token', (
   }
 });
 
+test('world layers poll on a cadence their member count can honour', () => {
+  const groups = LIVE_LAYER_ENTRIES.filter((entry) => entry.urls?.length);
+  assert.equal(groups.length, 4);
+  for (const entry of groups) {
+    assert.ok(entry.members > 1, entry.id);
+    // One snapshot walks every member with a small pool, so a minute is the
+    // floor and five minutes the ceiling for the largest layer.
+    assert.ok(
+      entry.updateIntervalMs >= 60_000,
+      `${entry.id} polls every ${entry.updateIntervalMs} ms`,
+    );
+    assert.ok(entry.updateIntervalMs <= 300_000, entry.id);
+  }
+});
+
 test('every layer exposes the manager contract', async () => {
   for (const layer of createLiveSourceLayers()) {
     assert.equal(typeof layer.id, 'string');

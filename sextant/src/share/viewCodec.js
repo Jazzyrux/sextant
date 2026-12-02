@@ -20,6 +20,7 @@ import {
   LAYER_STATE_REGISTRY,
   LAYER_STATE_TOKEN_ALPHABET,
   REGISTRY_BY_ID,
+  RETIRED_LAYER_STATE_TOKENS,
   SHARE_TRACKING_RESTORE_POLICIES,
   TRACKING_ID_GRAMMAR,
   normalizeLayerState,
@@ -840,6 +841,16 @@ export function layerTokenFromNumber(number) {
 const REGISTRY_BY_TOKEN = new Map(
   LAYER_STATE_REGISTRY.map((entry) => [entry.token, entry]),
 );
+/**
+ * A layer number resolves to its registry entry, or — for a token retired by the
+ * world-layer merge — to the layer that now carries the same feeds.
+ */
+function layerForToken(token) {
+  const entry = REGISTRY_BY_TOKEN.get(token);
+  if (entry) return entry;
+  const merged = RETIRED_LAYER_STATE_TOKENS[token];
+  return merged ? { id: merged } : null;
+}
 const charNumber = (char) => LAYER_STATE_TOKEN_ALPHABET.indexOf(char);
 const CANONICAL_INTEGER = /^(0|-?[1-9]\d{0,14})$/;
 
@@ -1231,7 +1242,7 @@ function decodeLayers(bitsReader, optionsReader, unknown) {
     for (let bit = 0; bit < 8; bit += 1) {
       if (!(bits[byte] & (1 << bit))) continue;
       const number = byte * 8 + bit;
-      const entry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(number));
+      const entry = layerForToken(layerTokenFromNumber(number));
       if (entry) enabledLayerIds.push(entry.id);
       else unknown.code('layer', number);
     }
@@ -1260,7 +1271,7 @@ function decodeCompactLayers(reader, optionsReader, unknown) {
     if (total > MAX_LAYER_SET_ENTRIES)
       throw new ShareWireError('truncated', 'layer set');
     for (let number = start; number <= end; number += 1) {
-      const entry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(number));
+      const entry = layerForToken(layerTokenFromNumber(number));
       if (entry) enabledLayerIds.push(entry.id);
       else unknown.code('layer', number);
     }

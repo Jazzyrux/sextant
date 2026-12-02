@@ -14,6 +14,7 @@ import {
   LAYER_STATE_TOKEN_ALPHABET,
   LAYER_STATE_TOKEN_RESERVATIONS,
   REGISTERED_LAYER_IDS,
+  RETIRED_LAYER_STATE_TOKENS,
   SHARE_TRACKING_RESTORE_POLICIES,
   createDefaultLayerState,
   decodeLayerStateParams,
@@ -3290,6 +3291,28 @@ test('a run-length link carries the whole catalogue in a short field', () => {
       .enabledLayerIds.length,
     3,
   );
+});
+
+test('a retired per-operator token opens the world layer that carries its feed', () => {
+  // 5h was New York Waterway's GTFS-RT feed; ot was Vélib' Métropole's GBFS.
+  const vehicles = RETIRED_LAYER_STATE_TOKENS['5h'];
+  const bikes = RETIRED_LAYER_STATE_TOKENS.ot;
+  assert.equal(vehicles, 'live-transit-vehicles');
+  assert.equal(bikes, 'live-bikeshare-stations');
+  assert.equal(RETIRED_LAYER_STATE_TOKENS['zz'], undefined);
+  const anotherVehicleToken = Object.keys(RETIRED_LAYER_STATE_TOKENS).find(
+    (token) => token !== '5h' && RETIRED_LAYER_STATE_TOKENS[token] === vehicles,
+  );
+  // Old links, one token per retired layer, land on the merged layers once.
+  const link = decodeLayerStateParams(
+    new URLSearchParams(`v=2&l=5h.ot.${anotherVehicleToken}`),
+  );
+  assert.deepEqual([...link.enabledLayerIds].sort(), [
+    'live-bikeshare-stations',
+    'live-transit-vehicles',
+  ]);
+  // An unknown token still rejects the whole payload.
+  assert.equal(decodeLayerStateParams(new URLSearchParams('v=2&l=zz9')), null);
 });
 
 test('token allocation runs past the two-character space without exhausting', () => {
