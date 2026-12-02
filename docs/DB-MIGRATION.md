@@ -189,9 +189,58 @@ Faits observés sur le hub en marche (`127.0.0.1:4310`) :
 Les comptes des 8 tables sont identiques à la source SQLite ouverte en lecture
 seule (500 / 682 / 680 / 2 253 / 7 858 / 67 / 28 / 59 454 896).
 
-Les couches `point`/monde (`entreprises-monde`) restent sur SQLite : leurs
-workers lisent encore par `node:sqlite`. Une couche `sql` simple, elle, passe
-par PostgreSQL sans changement de code.
+Les couches `point`/monde passent aussi par PostgreSQL : `world-worker` lit la
+table par pages ordonnées par clé (`postgresRowPages`, 50 000 lignes), et
+`places-worker` fait faire les deux `GROUP BY` au serveur. Une couche déclarée
+sur `business-pg` (par exemple `carnet-monde`) rend donc une `FeatureCollection`
+dont les points urbains viennent de la mesure PostgreSQL (`places/business-pg.json`).
+
+## Les écritures passent par PostgreSQL
+
+Le chemin d'import (`scripts/ingest-register.mjs`, `scripts/directories.mjs` →
+`bulkImport`) écrit désormais dans la base migrée dès que son URL est
+configurée :
+
+```bash
+GEV_WRITE_DB_URL=postgres://postgres@127.0.0.1:55432/sextant_migrated \
+  node scripts/ingest-register.mjs --input registre.jsonl.gz --limit 1000
+```
+
+`openWriteStore()` choisit PostgreSQL quand `GEV_WRITE_DB_URL`,
+`HUB_POSTGRES_URL` ou `DATABASE_URL` est présent ; `GEV_WRITE_STORE=sqlite`
+permet encore d'écrire une base de travail distincte. `openBusinessStore()` sur
+le carnet par défaut refuse d'ouvrir le fichier SQLite tant que PostgreSQL est
+configuré (`GEV_ALLOW_SQLITE_WRITES=1` pour une base de travail volontaire) :
+plus de double écriture silencieuse.
+
+Deux limites assumées : l'upsert PostgreSQL remplit les colonnes fournies et
+remplace celles qui changent sur `id` (le rapprochement fin champ par champ, les
+alias et le `name_key` restent dans le store SQLite) ; et les scripts de rapport
+en lecture seule gardent leur défaut SQLite local, explicitement listé dans
+`docs/DB-MIGRATION.md` plus bas.
+
+Le verrou « un seul écrivain » suit la base : avec PostgreSQL, un
+verrou consultatif (`pg_try_advisory_lock`) est pris pour la durée de l'import.
+Un second import est refusé immédiatement (`ImportLockedError`) au lieu de
+mélanger ses lots ; le verrou fichier SQLite reste utilisé quand la cible est un
+SQLite local.
+
+### Ce qui reste sur un fichier SQLite, et pourquoi
+
+- **Scripts de rapport en lecture seule** (`business-coverage-report.mjs`,
+  `census-watch.mjs`, `build-agent-training-corpus.mjs`) : leur défaut est un
+  fichier SQLite local ; ils ne sont pas sur le chemin de l'application et ne
+  créent donc aucune divergence. À repasser sur PostgreSQL quand leur tour
+  viendra.
+- **Scripts d'écriture historiques** (`promote-census.mjs`,
+  `consolidate-business.mjs`, `rollback-merges.mjs`, `repair-source-loads.mjs`,
+  `mcp.mjs`, `atlas.mjs`) : ils ouvrent le carnet SQLite pour le réécrire. Sous
+  PostgreSQL, le garde d'`openBusinessStore()` les arrête explicitement (erreur
+  claire) au lieu de les laisser écrire à côté : c'est la neutralisation
+  demandée, en attendant leur portage sur `openWriteStore()`.
+- **Migration** (`services/starnet/agents/dbMigrate.mjs`, `dbCopy.mjs`,
+  `scripts/db-migrate.mjs`) : seule partie qui cite encore le fichier source,
+  par construction.
 
 Une fois la copie vérifiée, le hub lit la base distante sans changer de code :
 il sait déjà interroger PostgreSQL et MySQL (`connections.json`). C’est le seul

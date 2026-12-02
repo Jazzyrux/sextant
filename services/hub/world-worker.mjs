@@ -27,6 +27,7 @@ import {
   gazetteerMap,
   placeMaps,
 } from './point-resolver.mjs';
+import { postgresRowPages } from './postgres.mjs';
 
 const { connection, layer, dataDir, layerId } = workerData;
 const started = Date.now();
@@ -125,23 +126,31 @@ try {
    */
   const memo = new Map();
 
-  const db = new DatabaseSync(connection.path, { readOnly: true, timeout: 15_000 });
-  try {
-    db.exec('PRAGMA query_only = 1');
-  } catch {
-    /* handle déjà en lecture seule */
+  const entity = connection.entity || 'companies';
+  const sql = `SELECT ${wanted.map(quoted).join(', ')} FROM ${quoted(entity)}`;
+  /* Le carnet vit dans PostgreSQL : on lit par pages ordonnées par clé plutôt
+   * que d'ouvrir le fichier SQLite, qui n'est plus la source du hub. */
+  let db = null;
+  let rowSource;
+  if (connection.kind === 'postgres') {
+    rowSource = postgresRowPages(connection, { columns: wanted, entity });
+  } else {
+    db = new DatabaseSync(connection.path, { readOnly: true, timeout: 15_000 });
+    try {
+      db.exec('PRAGMA query_only = 1');
+    } catch {
+      /* handle déjà en lecture seule */
+    }
+    db.exec('PRAGMA busy_timeout = 60000');
+    rowSource = db.prepare(sql).iterate();
   }
-  db.exec('PRAGMA busy_timeout = 60000');
-
-  const sql = `SELECT ${wanted.map(quoted).join(', ')} FROM ${quoted(connection.entity || 'companies')}`;
-  const statement = db.prepare(sql);
   const hasCoordinates = (row) =>
     row[latColumn] !== null &&
     row[latColumn] !== undefined &&
     row[lonColumn] !== null &&
     row[lonColumn] !== undefined;
 
-  for (const row of statement.iterate()) {
+  for await (const row of rowSource) {
     rows += 1;
     const country = row[countryColumn] ? String(row[countryColumn]).toUpperCase() : null;
     if (country) countries.set(country, (countries.get(country) || 0) + 1);
@@ -172,7 +181,7 @@ try {
       parentPort?.postMessage({ type: 'progress', rows, count, unplotted });
   }
   flush();
-  db.close?.();
+  db?.close?.();
 
   /* La texture est rectangulaire : on complète en zéros jusqu'à la dernière
    * ligne. Un texel de remplissage ne porte ni point ni précision. */

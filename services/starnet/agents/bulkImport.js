@@ -162,7 +162,7 @@ export async function importArchive({
   const total = parsed.reduce((sum, table) => sum + table.rows.length, 0);
   if (!total) return { ok: false, reason: 'aucune ligne de données' };
 
-  store.startLoad({
+  await store.startLoad({
     id: loadId,
     source,
     label: label || `Import · ${String(file).split(/[\\/]/).pop()}`,
@@ -208,9 +208,9 @@ export async function importArchive({
         } else if (sample.length < 25)
           sample.push({ ...company, id: companyKey(source, company) });
       }
-      written += store.upsertMany(companies);
+      written += await store.upsertMany(companies);
       extracted += chunk.length;
-      store.addLoad(loadId, {
+      await store.addLoad(loadId, {
         extracted: chunk.length,
         written: companies.length,
         total,
@@ -218,7 +218,7 @@ export async function importArchive({
       });
     }
   }
-  store.addLoad(loadId, { total, unit: 'lignes', status: 'done' });
+  await store.addLoad(loadId, { total, unit: 'lignes', status: 'done' });
   return {
     ok: true,
     total,

@@ -28,11 +28,13 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
+import { businessDbFile } from '../services/starnet/agents/store.js';
 import {
-  businessDbFile,
-  openBusinessStore,
-} from '../services/starnet/agents/store.js';
-import { withWriteLock } from '../services/starnet/agents/writeLock.mjs';
+  openWriteStore,
+  postgresWriteUrl,
+  writeStoreKind,
+} from '../services/starnet/agents/pgStore.mjs';
+import { withWriteLock, withPostgresWriteLock } from '../services/starnet/agents/writeLock.mjs';
 import {
   isReusable,
   openDownloadStore,
@@ -115,10 +117,13 @@ function saveManifest(data) {
   writeFileSync(manifestPath, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-/** The local book, opened for progress only: a failure must not stop a download. */
-function progressStore() {
+/**
+ * The book the run writes to: PostgreSQL when it is the configured target,
+ * SQLite otherwise. A failure to open must not stop a download.
+ */
+async function progressStore() {
   try {
-    return openBusinessStore();
+    return await openWriteStore();
   } catch {
     return null;
   }
@@ -314,7 +319,7 @@ async function download() {
       `${entry.id}: declared ${humanBytes(declared)} exceeds the ${humanBytes(maxBytes)} cap (raise --max-bytes)`,
     );
   const hash = createHash('sha256');
-  const progress = progressStore();
+  const progress = await progressStore();
   const loadId = `file:${entry.id}:dl`;
   progress?.startLoad({
     id: loadId,
@@ -498,7 +503,7 @@ async function autoImport(id, data) {
     console.log(`${id}: import automatique désactivé (--no-import)`);
     return;
   }
-  const store = progressStore();
+  const store = await progressStore();
   if (!store) return;
   try {
     const result = await importOne(store, data, id);
@@ -525,19 +530,28 @@ async function importOne(store, data, id) {
   // One writer per book: a census import or another directory import already
   // running must fail here with a readable reason, not interleave its batches.
   let result;
+  const runImport = () =>
+    importArchive({
+      file: record.path,
+      store,
+      loadId,
+      source: id,
+      country: record.country || null,
+      label: `${record.label || id} · import`,
+    });
   try {
-    result = await withWriteLock(
-      { dbFile: businessDbFile(), label: `import ${id}` },
-      () =>
-        importArchive({
-          file: record.path,
-          store,
-          loadId,
-          source: id,
-          country: record.country || null,
-          label: `${record.label || id} · import`,
-        }),
-    );
+    // One writer per book, whichever book it is: the SQLite file lock or the
+    // PostgreSQL advisory lock. A second import is refused, never interleaved.
+    result =
+      writeStoreKind() === 'postgres'
+        ? await withPostgresWriteLock(
+            { url: postgresWriteUrl(), label: 'sextant:business-import' },
+            runImport,
+          )
+        : await withWriteLock(
+            { dbFile: businessDbFile(), label: `import ${id}` },
+            runImport,
+          );
   } catch (error) {
     if (error?.name === 'ImportLockedError')
       return { id, ok: false, reason: error.message };
@@ -588,7 +602,7 @@ async function importBulk() {
     targetId && targetId !== 'all' ? [targetId] : Object.keys(data.files || {});
   if (!ids.length)
     return fail('aucun fichier téléchargé — lance `download <id>` d’abord');
-  const store = progressStore();
+  const store = await progressStore();
   if (!store) return fail('base locale indisponible');
   try {
     const results = [];
@@ -622,7 +636,7 @@ async function importBulk() {
 
 async function classifyIndustries() {
   if (!targetId) return fail('classify needs a source id (see `status`)');
-  const store = progressStore();
+  const store = await progressStore();
   if (!store) return fail('base locale indisponible');
   try {
     if (values['dry-run']) {

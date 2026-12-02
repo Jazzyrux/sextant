@@ -334,7 +334,8 @@ function buildPlaces(connection) {
 
 /** Centres disponibles ; une mesure est lancée en fond s'ils manquent. */
 function ensurePlaces(connection) {
-  if (!connection || connection.kind !== 'sqlite') return null;
+  if (!connection || (connection.kind !== 'sqlite' && connection.kind !== 'postgres'))
+    return null;
   const cached = cachedPlaces(connection.id);
   const fresh = cached && Date.now() - Date.parse(cached.builtAt) < PLACES_TTL_MS;
   if (!fresh && !buildingPlaces.has(connection.id)) buildPlaces(connection).catch(() => {});

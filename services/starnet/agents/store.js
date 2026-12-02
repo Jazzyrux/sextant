@@ -478,6 +478,20 @@ export function openBusinessStore({ file } = {}) {
   // `:memory:` is a database, not a filename: resolving it would create one
   // file per test run that every in-memory test then shares.
   const path = requested === ':memory:' ? requested : resolve(requested);
+  // PostgreSQL is the living book: writing this file while it is the target is
+  // exactly the silent divergence the migration removes. Explicit per-book
+  // scripts can still opt out with GEV_ALLOW_SQLITE_WRITES=1.
+  if (
+    path !== ':memory:' &&
+    process.env.GEV_ALLOW_SQLITE_WRITES !== '1' &&
+    path === resolve(process.env.GEV_BUSINESS_DB || '.gev/business.sqlite') &&
+    (process.env.GEV_WRITE_STORE === 'postgres' ||
+      Boolean(process.env.HUB_POSTGRES_URL || process.env.GEV_WRITE_DB_URL))
+  )
+    throw new Error(
+      'Écritures SQLite refusées : le carnet vit dans PostgreSQL (GEV_WRITE_STORE=postgres). ' +
+        'Utilise openWriteStore(), ou GEV_ALLOW_SQLITE_WRITES=1 pour une base de travail distincte.',
+    );
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL');

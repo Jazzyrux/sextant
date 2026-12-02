@@ -33,7 +33,7 @@ export class ImportLockedError extends Error {
     const minutes = Number.isFinite(ageMs) ? `, ${Math.round(ageMs / 60000)} min` : '';
     super(
       `Un import tient déjà le verrou (${who}${minutes}, ${holder?.label || 'sans libellé'}). ` +
-        'Un seul écrivain par base SQLite : relance quand il aura fini, ou supprime le verrou s’il est mort.',
+        'Un seul écrivain par base SQLite : relance quand il aura fini, ou supprime le verrou s’il est mort.'
     );
     this.name = 'ImportLockedError';
     this.holder = holder;
@@ -150,6 +150,48 @@ export function acquireWriteLock({
     }
   }
   throw new ImportLockedError(readWriteLock(path), { path });
+}
+
+/**
+ * The same "one writer" rule when the book lives in PostgreSQL.
+ * A session advisory lock is held for the whole import: a second process gets
+ * `false` immediately instead of interleaving its batches.
+ *
+ * @param {{url: string, label?: string, key?: number}} options
+ * @param {() => Promise<any>} task
+ */
+export async function acquirePostgresWriteLock({ url, label = 'import', key } = {}) {
+  if (!url) throw new Error('acquirePostgresWriteLock: une URL PostgreSQL est requise.');
+  const { createHash } = await import('node:crypto');
+  const lockKey =
+    Number(key) || createHash('sha256').update(`sextant:${label}`).digest().readInt32BE(0);
+  const { default: pg } = await import('pg');
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const acquired = await client.query('SELECT pg_try_advisory_lock($1) AS ok', [lockKey]);
+    if (!acquired.rows?.[0]?.ok)
+      throw new ImportLockedError(
+        { label: 'un autre import PostgreSQL', pid: null },
+        { path: 'pg_advisory_lock' },
+      );
+  } catch (error) {
+    await client.end().catch(() => {});
+    throw error;
+  }
+  return async function release() {
+    await client.query('SELECT pg_advisory_unlock($1)', [lockKey]).catch(() => {});
+    await client.end().catch(() => {});
+  };
+}
+
+export async function withPostgresWriteLock({ url, label = 'import', key }, task) {
+  const release = await acquirePostgresWriteLock({ url, label, key });
+  try {
+    return await task();
+  } finally {
+    await release();
+  }
 }
 
 /**

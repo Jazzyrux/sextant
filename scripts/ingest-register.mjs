@@ -17,7 +17,8 @@ import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { openBusinessStore } from '../services/starnet/agents/store.js';
+import { openWriteStore, postgresWriteUrl, writeStoreKind } from '../services/starnet/agents/pgStore.mjs';
+import { acquirePostgresWriteLock } from '../services/starnet/agents/writeLock.mjs';
 import {
   classifyCompanyName,
   sectorForNace,
@@ -43,7 +44,16 @@ if (!existsSync(input)) {
 mkdirSync(dirname(dbPath), { recursive: true });
 const limit = Math.max(0, Number(values.limit) || 0);
 const batchSize = Math.max(100, Number(values.batch) || 1000);
-const store = openBusinessStore({ file: dbPath });
+// PostgreSQL quand c'est le carnet configuré : le SQLite local n'est plus lu
+// par le hub, y écrire créerait une divergence silencieuse.
+const store = await openWriteStore({ file: dbPath });
+const releaseLock =
+  writeStoreKind() === 'postgres'
+    ? await acquirePostgresWriteLock({
+        url: postgresWriteUrl(),
+        label: 'sextant:business-import',
+      })
+    : async () => {};
 const started = Date.now();
 let read = 0;
 let written = 0;
@@ -127,7 +137,7 @@ function toCompany(record) {
 
 async function flush() {
   if (!batch.length) return;
-  written += store.upsertMany(batch);
+  written += await store.upsertMany(batch);
   batch = [];
 }
 
@@ -156,7 +166,8 @@ for await (const line of lines) {
   }
 }
 await flush();
-store.close();
+await store.close();
+await releaseLock();
 console.log(
-  `${written.toLocaleString('fr-FR')} fiches dans ${dbPath} · ${skipped} ignorées · ${modelFilled.toLocaleString('fr-FR')} secteurs remplis par le modèle · ${Math.round((Date.now() - started) / 1000)} s`,
+  `${written.toLocaleString('fr-FR')} fiches dans ${store.kind === 'postgres' ? `PostgreSQL (${postgresWriteUrl()?.replace(/:[^:@/]+@/, ':***@')})` : dbPath} · ${skipped} ignorées · ${modelFilled.toLocaleString('fr-FR')} secteurs remplis par le modèle · ${Math.round((Date.now() - started) / 1000)} s`,
 );

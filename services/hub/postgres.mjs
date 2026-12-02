@@ -106,6 +106,41 @@ export async function postgresRows(
   return (result.rows || []).slice(0, maxRows);
 }
 
+/**
+ * Stream every row of a table without loading it all: pages of `batchSize`
+ * ordered by the primary key, which is what keeps a 59 M-row book inside a
+ * worker's memory.
+ */
+export async function* postgresRowPages(
+  connection,
+  { columns = [], entity = 'companies', batchSize = 50_000, env = process.env } = {},
+) {
+  const pool = await postgresPool(connection, env);
+  const quote = (name) => {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(name || '')))
+      throw new Error(`identifiant refusé : ${name}`);
+    return `"${name}"`;
+  };
+  const table = quote(entity);
+  const fields = [...new Set(['id', ...columns])].map(quote).join(', ');
+  let cursor = null;
+  for (;;) {
+    const result = cursor
+      ? await pool.query(
+          `SELECT ${fields} FROM ${table} WHERE "id" > $1 ORDER BY "id" LIMIT $2`,
+          [cursor, batchSize],
+        )
+      : await pool.query(`SELECT ${fields} FROM ${table} ORDER BY "id" LIMIT $1`, [
+          batchSize,
+        ]);
+    const rows = result.rows || [];
+    if (!rows.length) return;
+    yield* rows;
+    if (rows.length < batchSize) return;
+    cursor = rows[rows.length - 1].id;
+  }
+}
+
 /** Close every pool (tests, graceful shutdown). */
 export async function closePostgres() {
   const open = [...pools.values()];
