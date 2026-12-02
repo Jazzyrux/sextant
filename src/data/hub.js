@@ -13,7 +13,8 @@ const DEFAULT_HUB = 'http://127.0.0.1:4310';
 export function hubBase() {
   if (typeof window !== 'undefined') {
     const injected = window.__SEXTANT_HUB__;
-    if (typeof injected === 'string' && injected) return injected.replace(/\/+$/, '');
+    if (typeof injected === 'string' && injected)
+      return injected.replace(/\/+$/, '');
     try {
       const override = new URLSearchParams(window.location.search).get('hub');
       if (override) {
@@ -48,10 +49,14 @@ async function request(path, options = {}) {
     response = await fetch(url, {
       ...options,
       headers: { Accept: 'application/json', ...(options.headers || {}) },
-      signal: options.signal || AbortSignal.timeout(options.timeoutMs || 30_000),
+      signal:
+        options.signal || AbortSignal.timeout(options.timeoutMs || 30_000),
     });
   } catch (error) {
-    throw new HubError(`hub injoignable (${url}) : ${error?.message || error}`, { url });
+    throw new HubError(
+      `hub injoignable (${url}) : ${error?.message || error}`,
+      { url },
+    );
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok && response.status !== 202)
@@ -64,11 +69,13 @@ async function request(path, options = {}) {
 
 export const getDatasets = () => request('/api/v1/datasets');
 export const getSources = () => request('/api/v1/sources');
-export const getSource = (id) => request(`/api/v1/sources/${encodeURIComponent(id)}`);
+export const getSource = (id) =>
+  request(`/api/v1/sources/${encodeURIComponent(id)}`);
 export const getConnections = () => request('/api/v1/connections');
 export const getAggregates = () => request('/api/v1/aggregates');
 export const getLayers = () => request('/api/v1/layers');
-export const getLayer = (id) => request(`/api/v1/layers/${encodeURIComponent(id)}`);
+export const getLayer = (id) =>
+  request(`/api/v1/layers/${encodeURIComponent(id)}`);
 export const getHealth = () => request('/health');
 
 export const queryHub = (connection, sql, params = []) =>
@@ -86,7 +93,10 @@ export const refreshHub = (connection) =>
   });
 
 /** Attend un instantané prêt : 202 signifie « mesure en cours ». */
-export async function waitForDatasets({ intervalMs = 2500, timeoutMs = 180_000 } = {}) {
+export async function waitForDatasets({
+  intervalMs = 2500,
+  timeoutMs = 180_000,
+} = {}) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const { status, payload } = await getDatasets();

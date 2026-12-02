@@ -30,6 +30,7 @@ import { createApplicationPharmacies } from './layers/pharmacies.js';
 import { createApplicationAtlas } from './layers/atlas.js';
 import { atlasMetadata } from '../layers/atlas/registry.js';
 import { createApplicationRegisterCoverage } from './layers/registerCoverage.js';
+import { createApplicationCompaniesWorld } from './layers/companiesWorld.js';
 import { createApplicationTransit } from './layers/transit.js';
 import { createApplicationRail } from './layers/rail.js';
 import { createApplicationInstallations } from './layers/militaryInstallations.js';
@@ -86,6 +87,9 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   // The register directory is shared knowledge, but the coverage it draws
   // depends on this machine's book, so the layer stays local.
   Object.freeze({ id: 'register-coverage', disposition: 'local-only' }),
+  // The world companies layer is read from this machine's hub, whose coverage
+  // depends on what that hub has measured: a share link cannot promise it.
+  Object.freeze({ id: 'companies-world', disposition: 'local-only' }),
 ]);
 
 /** Serialization metadata for every layer the application catalog constructs. */
@@ -217,6 +221,7 @@ export function createApplicationCatalog({
         createApplicationPharmacies(),
         ...createApplicationAtlas(),
         createApplicationRegisterCoverage(),
+        createApplicationCompaniesWorld(),
         vessels,
         installations,
         createApplicationAwareness({

@@ -31,10 +31,31 @@ try {
 
   const table = quoted(connection.entity || 'companies');
   const column = quoted(connection.sourceColumn || 'source');
+
+  /* Le planificateur de SQLite préfère parfois balayer les 60 millions de
+   * lignes au lieu de lire l'index partiel des lignes géolocalisées. On le lui
+   * impose quand cet index existe : 6 s au lieu de plusieurs minutes. */
+  /* Même chose pour le comptage par source : l'index (source, …) couvre la
+   * requête, alors qu'un balayage complet relit des dizaines de millions de
+   * lignes pour un simple GROUP BY. */
+  const sourceIndex = (() => {
+    try {
+      const rows = db
+        .prepare(
+          "SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ?",
+        )
+        .all(String(connection.entity || 'companies'));
+      const match = rows.find((row) => /\(\s*source\b/i.test(row.sql || ''));
+      return match ? quoted(match.name) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const bySource = sourceIndex ? `${table} INDEXED BY ${sourceIndex}` : table;
   const total = Number(db.prepare(`SELECT COUNT(*) AS rows FROM ${table}`).get().rows);
   const grouped = db
     .prepare(
-      `SELECT ${column} AS id, COUNT(*) AS rows FROM ${table} GROUP BY ${column} ORDER BY rows DESC`,
+      `SELECT ${column} AS id, COUNT(*) AS rows FROM ${bySource} GROUP BY ${column} ORDER BY rows DESC`,
     )
     .all()
     .map((row) => ({ id: String(row.id ?? ''), rows: Number(row.rows) }));

@@ -109,6 +109,21 @@ writeIfMissing('layers.json', {
       licence: 'selon sources',
       note: 'Couche déclarée en SQL : aucun code ne connaît son contenu.',
     },
+    {
+      id: 'entreprises-monde',
+      label: 'Entreprises — tous les pays présents en base',
+      kind: 'sql',
+      connection: 'census',
+      format: 'geojson',
+      point: { lat: 'lat', lon: 'lon', address: 'address', city: 'city', country: 'country' },
+      filters: ['country', 'source', 'sector', 'status'],
+      search: ['name'],
+      pageSize: 2000,
+      maxPageSize: 20000,
+      sql: 'SELECT id, source, source_id, name, legal_name, country, region, city, postal_code, address, sector, subsector, status, website, employees, revenue, revenue_currency, lat, lon FROM companies',
+      licence: 'selon sources',
+      note: 'Couche mondiale : chaque ligne est posée à sa coordonnée, sinon au centre mesuré de sa ville, sinon à celui de son pays ; le point porte sa précision. `?format=rows` rend le même extrait en tableau. Aucune liste de pays n’est écrite ici.',
+    },
   ],
 });
 
