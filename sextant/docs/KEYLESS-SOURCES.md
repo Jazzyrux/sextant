@@ -127,7 +127,7 @@ l'audit a observé un succès (`probe.ok`) entre ici. Elles sont tenues hors de
 mais exposées par la même doctrine sous `LIVE_KEYLESS_SOURCES`, avec leur jeton
 de couche et leur licence.
 
-**1 135 couches branchées**, collecte réelle du 2026-12-02 ; deux lignes
+**43 couches branchées** (1 135 flux), collecte réelle du 2026-12-02 ; deux lignes
 restent documentées non branchées parce qu'elles refusent l'accès sans compte
 (`aisstream`, `openaq`). Chaque couche a non seulement répondu, mais rendu au
 moins un objet via `collectSnapshot` du dépôt : 424 flux GTFS-RT, 672 systèmes

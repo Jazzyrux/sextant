@@ -24,7 +24,7 @@ const DEFAULT_SAMPLE = [
   'pegelonline',
   'hubeau-hydrometrie',
   'nifc-wildfires',
-  'sncf-gtfsrt',
+  'live-transit-vehicles',
 ];
 const ids = (requested.length ? requested : DEFAULT_SAMPLE).filter(Boolean);
 

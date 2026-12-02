@@ -1172,5 +1172,9 @@
   ["gtfsrt-zarzad-transportu-publicznego-w-kr-2600", "vs"],
   ["gtfsrt-zarzad-transportu-publicznego-w-kr-2601", "vt"],
   ["gtfsrt-area-metropolitana-de-barcelona-am-2369", "vu"],
-  ["gtfsrt-ile-de-france-mobilites-3472", "vv"]
+  ["gtfsrt-ile-de-france-mobilites-3472", "vv"],
+  ["live-bikeshare-stations", "rk"],
+  ["live-transit-vehicles", "rl"],
+  ["live-transit-delays", "rp"],
+  ["live-transit-alerts", "rq"]
 ]

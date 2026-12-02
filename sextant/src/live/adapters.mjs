@@ -231,6 +231,9 @@ export async function sampleWebSocket(
   return messages;
 }
 
+/** The optional MQTT package name, opaque to the bundler on purpose. */
+const MQTT_PACKAGE = 'mqtt';
+
 /**
  * MQTT over WebSocket. The `mqtt` package is optional: the catalogue must stay
  * installable without it, but a broker source is honest about what it needs.
@@ -247,7 +250,9 @@ export async function mqttSample(
 ) {
   let mqtt;
   try {
-    mqtt = await import('mqtt');
+    // Kept out of Vite's static analysis: the package is optional, so a build
+    // must not fail when it is absent. The error below is the designed path.
+    mqtt = await import(/* @vite-ignore */ MQTT_PACKAGE);
   } catch {
     throw new Error('MQTT requiert le paquet « mqtt » : npm install mqtt');
   }
@@ -453,8 +458,62 @@ export const gtfsRtFeatures = (decoded) => ({
   },
 });
 
+/**
+ * A grouped layer reads many member endpoints and merges what they return.
+ *
+ * Members are polled with a small pool and a per-request deadline: one operator
+ * answering 500 must not cost the whole world layer its snapshot. The meta
+ * reports how many members answered, so the panel can show partial coverage
+ * instead of pretending the layer is complete.
+ */
+export async function collectGroupSnapshot(entry, options = {}) {
+  const urls = Array.isArray(entry.urls) ? entry.urls : [];
+  const members = [];
+  let cursor = 0;
+  let ok = 0;
+  let failed = 0;
+  let tripUpdates = 0;
+  let alerts = 0;
+  const timeoutMs = Math.min(options.timeoutMs ?? 15_000, 15_000);
+  async function worker() {
+    while (cursor < urls.length) {
+      const url = urls[cursor];
+      cursor += 1;
+      try {
+        const snapshot = await collectSnapshot(
+          { ...entry, urls: undefined, url },
+          { ...options, timeoutMs },
+        );
+        ok += 1;
+        members.push(...(snapshot?.features || []));
+        tripUpdates += snapshot?.meta?.tripUpdates || 0;
+        alerts += snapshot?.meta?.alerts || 0;
+      } catch {
+        failed += 1;
+      }
+    }
+  }
+  const pool = Math.min(8, Math.max(1, urls.length));
+  await Promise.all(Array.from({ length: pool }, worker));
+  return {
+    features: members,
+    meta: {
+      protocol: entry.protocol,
+      grouped: true,
+      members: urls.length,
+      answered: ok,
+      failed,
+      tripUpdates,
+      alerts,
+    },
+  };
+}
+
 /** Collect one snapshot for an entry, whatever its protocol. */
 export async function collectSnapshot(entry, options = {}) {
+  if (Array.isArray(entry.urls) && entry.urls.length) {
+    return collectGroupSnapshot(entry, options);
+  }
   switch (entry.protocol) {
     case 'geojson':
       return fetchGeoJson(entry.url, options);

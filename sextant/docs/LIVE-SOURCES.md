@@ -14,12 +14,12 @@ enregistrés dans `LAYER_STATE_REGISTRY` et construits par
 | Protocoles, cadence, clé | `src/live/protocols.mjs` |
 | Collecte HTTP / GeoJSON / SSE / WS / MQTT / GTFS-RT / GBFS | `src/live/adapters.mjs` |
 | Couche conforme au cycle de vie | `src/live/layer.mjs` |
-| Construction des 1 135 couches confirmées | `src/layers/liveSources/index.js` |
+| Construction des 43 couches (1 135 flux) | `src/layers/liveSources/index.js` |
 | Jetons permanents | `src/data/layerStateTokenReservations.json` + `LAYER_STATE_REGISTRY` |
 | Audit réel | `scripts/live-sources-audit.mjs` (`npm run live:audit`) |
 | Démonstration réelle | `scripts/live-sources-demo.mjs` (`npm run live:demo`) |
 
-**1 135 couches confirmées** : chacune a répondu en 2xx, en `101 Switching
+**1 135 flux confirmés** : chacun a répondu en 2xx, en `101 Switching
 Protocols` (WebSocket ou MQTT-over-WSS) et, pour les lots 2 et 3, a rendu au
 moins un objet lors d'une collecte réelle passée par `collectSnapshot` du dépôt
 le 2 décembre 2026 (`probe.items` et `probe.located` datent cette collecte).
@@ -28,10 +28,12 @@ Chaque ligne porte un jeton alloué dans l'ordre de l'allocateur du dépôt, de
 géolocalisés ont été ramenés par la sonde de collecte.
 
 Les compteurs se déduisent l'un de l'autre : `src/live/sources.json` porte
-**1 137 lignes** = 1 135 sources confirmées + 2 refus documentés ; les 1 135
-couches confirmées donnent 1 135 jetons, donc **1 174 entrées** dans
-`LAYER_STATE_REGISTRY` (39 couches historiques + 1 135 live) et **1 235 couches**
-au catalogue (100 de base + 1 135 live).
+**1 137 lignes** = 1 135 flux confirmés + 2 refus documentés. Les flux sont
+regroupés par nature : **43 couches** au catalogue (39 autonomes + 4 couches-monde
+que sont le vélo en libre-service, les positions, les retards et les alertes),
+sur **143 couches** au total (100 de base + 43 live). Le registre porte **82
+entrées** ; le ledger garde **1 178 jetons**, dont les 1 096 jetons par opérateur
+désormais retirés du panneau mais jamais réattribués.
 
 Trois lots :
 
@@ -87,7 +89,7 @@ voie de rafraîchissement des autres couches.
 
 ## Sources sans clé
 
-Les 1 135 couches branchées sont toutes accessibles sans compte, à l'exception des
+Les 43 couches branchées sont toutes accessibles sans compte, à l'exception des
 deux brokers WMO qui utilisent le compte public `everyone` / `everyone`.
 `LIVE_KEYLESS_SOURCES` (dans `services/starnet/agents/keylessSources.js`) expose
 cette liste sous la même règle que les registres d'entreprises : une entrée

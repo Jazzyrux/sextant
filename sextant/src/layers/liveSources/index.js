@@ -8,10 +8,16 @@
  * registration without a serialization disposition.
  */
 import { createLiveLayer } from '../../live/layer.mjs';
-import { confirmedLiveSources } from '../../live/registry.mjs';
+import { liveLayerEntries } from '../../live/registry.mjs';
 
+/**
+ * The catalog publishes one layer per dataset kind: stand-alone feeds, then the
+ * four grouped layers that read every member endpoint (672 GBFS systems, 424
+ * GTFS-RT feeds). The per-source rows stay in `src/live/sources.json` as the
+ * evidence ledger, so nothing is lost and the panel is not 1 096 near-copies.
+ */
 export const LIVE_LAYER_ENTRIES = Object.freeze(
-  confirmedLiveSources()
+  liveLayerEntries()
     .slice()
     .sort((left, right) => left.id.localeCompare(right.id)),
 );
@@ -24,6 +30,15 @@ export const LIVE_LAYER_IDS = Object.freeze(
 export function createLiveSourceLayer(id, options) {
   const entry = LIVE_LAYER_ENTRIES.find((candidate) => candidate.id === id);
   if (!entry) throw new Error(`Live source is not confirmed: ${id}`);
+  return createLiveLayer(entry, options);
+}
+
+/** A grouped layer, or a throw naming the missing group. */
+export function createGroupedLiveLayer(id, options) {
+  const entry = LIVE_LAYER_ENTRIES.find(
+    (candidate) => candidate.id === id && candidate.grouped !== false,
+  );
+  if (!entry) throw new Error(`Unknown live layer group: ${id}`);
   return createLiveLayer(entry, options);
 }
 

@@ -4,7 +4,7 @@
 
 **Méthode.** 113 endpoints ont été appelés une fois le **2 décembre 2026** depuis un réseau cloud. **85** ont répondu en 2xx ; **17** sont en ligne mais exigent une clé ou un appel authentifié ; **11** n'ont pas répondu en succès pour une autre raison (502, quota, restriction géographique, appel incomplet). Une réponse HTTP prouve que l'endpoint existe, **pas** que la donnée est fraîche, complète, ni que ses droits autorisent l'usage prévu.
 
-**Complément — couches live branchées dans le dépôt.** Le même travail a été poussé dans `sextant/` : **1 135 couches live** confirmées par une collecte réelle le 2 décembre 2026 (424 flux GTFS-RT, 672 systèmes GBFS sans compte, 39 autres flux), 1 174 entrées de registre et 1 235 couches au catalogue. Détail des lots, des refus et des preuves : [`sextant/docs/LIVE-SOURCES.md`](sextant/docs/LIVE-SOURCES.md) et [`sextant-live/BRANCHEMENT.md`](sextant-live/BRANCHEMENT.md).
+**Complément — couches live branchées dans le dépôt.** Le même travail a été poussé dans `sextant/` : **1 135 flux live** confirmés par une collecte réelle le 2 décembre 2026, regroupés en **43 couches** (39 autonomes + 4 couches-monde : vélo en libre-service, positions, retards, alertes), 82 entrées de registre et 143 couches au catalogue. Détail des lots, des refus et des preuves : [`sextant/docs/LIVE-SOURCES.md`](sextant/docs/LIVE-SOURCES.md) et [`sextant-live/BRANCHEMENT.md`](sextant-live/BRANCHEMENT.md).
 
 **Lecture des colonnes.** *Tracé* = ce que l'on peut dessiner ou mettre en série. *Règle logique* = un exemple de condition directement calculable sur le flux, pas une recommandation métier. *Sonde* = statut HTTP observé ; `clé` signifie que la source est vivante mais requiert un compte gratuit ou payant.
 

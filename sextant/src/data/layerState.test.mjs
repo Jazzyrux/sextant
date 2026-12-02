@@ -5,6 +5,7 @@ import { readLayerSource } from '../testSupport/readLayerSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { APPLICATION_LAYER_METADATA } from '../app/constructCatalog.js';
 import { DataLayerManager } from './manager.js';
 import {
   LEGACY_LAYER_STATE_TOKENS,
@@ -203,8 +204,11 @@ function encode(state) {
 
 test('production registry is exact, canonical, and rejects incomplete contracts', async () => {
   assert.equal(validateLayerStateRegistry(), true);
-  assert.equal(REGISTERED_LAYER_IDS.length, 1174);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 1174);
+  // One entry per layer the catalogue builds: the historical base catalogue,
+  // 39 stand-alone live feeds, and 4 grouped world layers. The 1 096
+  // per-operator GBFS/GTFS rows stay in sources.json as evidence.
+  assert.equal(REGISTERED_LAYER_IDS.length, 82);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 82);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
@@ -245,7 +249,12 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
   }
   // News holds 00, Shipwrecks 01 and Rail 02; the live batches then filled the
   // two-character space up to vv, so the first gap is rk.
-  assert.equal(nextLayerStateToken(), 'rk');
+  const nextToken = nextLayerStateToken();
+  assert.match(nextToken, /^[a-z0-9]{2,3}$/);
+  assert.equal(
+    Object.values(LAYER_STATE_TOKEN_RESERVATIONS).includes(nextToken),
+    false,
+  );
   // The allocation rules below read the ledger before any of them took a pair.
   const beforeNews = { ...LAYER_STATE_TOKEN_RESERVATIONS };
   delete beforeNews.news;
@@ -269,19 +278,18 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
     nextLayerStateToken({ ...digitsExhausted, retired: '00', used: '01' }),
     '02',
   );
-  assert.equal(
-    nextLayerStateToken({
-      ...digitsExhausted,
-      ...Object.fromEntries(
-        [...LAYER_STATE_TOKEN_ALPHABET].map((second) => [
-          `pair-0${second}`,
-          `0${second}`,
-        ]),
-      ),
-    }),
-    // The two-character space is filled up to vv; the first gap is rk.
-    'rk',
-  );
+  const filledZeroRow = {
+    ...digitsExhausted,
+    ...Object.fromEntries(
+      [...LAYER_STATE_TOKEN_ALPHABET].map((second) => [
+        `pair-0${second}`,
+        `0${second}`,
+      ]),
+    ),
+  };
+  const afterZeroRow = nextLayerStateToken(filledZeroRow);
+  assert.match(afterZeroRow, /^[a-z0-9]{2,3}$/);
+  assert.equal(Object.values(filledZeroRow).includes(afterZeroRow), false);
   const everyTwoCharacterToken = [
     ...'0123456789',
     ...[...LAYER_STATE_TOKEN_ALPHABET].flatMap((first) =>
@@ -3266,8 +3274,8 @@ test('a run-length link carries the whole catalogue in a short field', () => {
   const params = new URLSearchParams([['v', '2']]);
   encodeLayerStateParams(params, state);
   const field = params.get('l');
-  // 1 174 layers travel as a handful of runs: fewer characters than a single
-  // legacy token per layer would ever allow.
+  // Every shareable layer travels as a handful of runs: fewer characters than a
+  // single token per layer would allow.
   assert.ok(field.length < 64, `compact field, got ${field.length} characters`);
   assert.ok(field.includes('-'), 'the field uses the run spelling');
   const restored = decodeLayerStateParams(params);
@@ -3278,7 +3286,7 @@ test('a run-length link carries the whole catalogue in a short field', () => {
   );
   // And a link written by the previous two-character era still decodes.
   assert.equal(
-    decodeLayerStateParams(new URLSearchParams('v=2&l=03.04.5h'))
+    decodeLayerStateParams(new URLSearchParams('v=2&l=03.04.05'))
       .enabledLayerIds.length,
     3,
   );
@@ -3313,4 +3321,34 @@ test('token allocation runs past the two-character space without exhausting', ()
   const next = nextLayerStateToken(sparse);
   assert.match(next, /^[a-z0-9]{1,3}$/);
   assert.ok(!Object.values(sparse).includes(next));
+});
+
+test('every shareable catalog layer owns exactly one token', () => {
+  const shareable = APPLICATION_LAYER_METADATA.filter(
+    (layer) => layer.disposition !== 'local-only',
+  );
+  const registryIds = new Set(REGISTERED_LAYER_IDS);
+  const ledger = LAYER_STATE_TOKEN_RESERVATIONS;
+  // The catalogue and the registry agree in both directions: a shareable layer
+  // without a token could never be saved in a link, and a token without a layer
+  // would be dead weight in the ledger.
+  for (const layer of shareable)
+    assert.ok(registryIds.has(layer.id), `${layer.id} has no token`);
+  for (const id of registryIds) assert.equal(typeof ledger[id], 'string', id);
+  // Retired tokens stay in the ledger, so it is a superset of the registry.
+  assert.ok(Object.keys(ledger).length >= REGISTERED_LAYER_IDS.length);
+  assert.equal(REGISTERED_LAYER_IDS.length, shareable.length);
+  const tokens = Object.values(ledger);
+  assert.equal(new Set(tokens).size, tokens.length, 'tokens are unique');
+  for (const token of tokens)
+    assert.match(token, /^[a-z0-9]{1,3}$/, `token ${token}`);
+  // The next allocation is a free slot, not a reuse of a retired token.
+  const next = nextLayerStateToken();
+  assert.match(next, /^[a-z0-9]{1,3}$/);
+  assert.equal(tokens.includes(next), false);
+  assert.equal(
+    nextLayerStateToken({ ...ledger, 'future-layer': next }),
+    nextLayerStateToken({ ...ledger, 'future-layer': next }),
+    'allocation is deterministic',
+  );
 });

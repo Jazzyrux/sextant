@@ -8,6 +8,7 @@
  * confirmed only because an HTTP status, a WebSocket upgrade or a broker
  * handshake was observed.
  */
+import groupRows from './sourceGroups.json' with { type: 'json' };
 import sourceRows from './sources.json' with { type: 'json' };
 import {
   PROTOCOLS,
@@ -57,6 +58,7 @@ function project(entry) {
     realtime: isRealtime(entry),
     updateIntervalMs: refreshIntervalMs(entry),
     needsKey: requiresKey(entry),
+    group: entry.group || null,
     probe: entry.probe || null,
   });
 }
@@ -128,4 +130,73 @@ export function summarizeLiveSources(entries = LIVE_SOURCES) {
     byFamily,
     byProtocol,
   };
+}
+
+/* ------------------------------------------------------------------ layers */
+
+/**
+ * One layer per dataset kind, not one per operator.
+ *
+ * 672 GBFS systems and 424 GTFS-RT feeds describe the same thing in different
+ * cities; exposing them as 1 096 rows puts 1 096 near-identical layers in the
+ * panel. The catalogue therefore publishes four grouped layers whose collector
+ * reads every member endpoint, and keeps the per-source rows in `sources.json`
+ * as the evidence ledger (probe, licence, region).
+ */
+export const LIVE_LAYER_GROUPS = Object.freeze(
+  (groupRows.groups || []).map((entry) => {
+    const members = confirmedLiveSources().filter(
+      (source) => source.group === entry.group,
+    );
+    return Object.freeze({
+      ...entry,
+      id: entry.id,
+      url: members[0]?.url || entry.docs,
+      urls: Object.freeze(members.map((source) => source.url)),
+      members: members.length,
+      protocol: entry.protocol,
+      auth: 'Libre',
+      auth_env: null,
+      realtime: isRealtime(entry),
+      updateIntervalMs: refreshIntervalMs(entry),
+      needsKey: false,
+      group: entry.group,
+      probe: Object.freeze({
+        ok: members.length > 0,
+        members: members.length,
+        checked_at: LIVE_SOURCE_AUDIT_DATE,
+      }),
+    });
+  }),
+);
+
+/** The confirmed sources that stand alone as their own layer. */
+export const STANDALONE_LIVE_SOURCES = Object.freeze(
+  confirmedLiveSources().filter((entry) => !entry.group),
+);
+
+/** Every layer the application builds: stand-alone sources, then groups. */
+export function liveLayerEntries() {
+  return [...STANDALONE_LIVE_SOURCES, ...LIVE_LAYER_GROUPS];
+}
+
+/** Structural errors across the grouped layers too. */
+export function validateLiveLayerGroups() {
+  const errors = [];
+  const ids = new Set();
+  for (const entry of LIVE_LAYER_GROUPS) {
+    if (ids.has(entry.id)) errors.push(`${entry.id}: duplicate group id`);
+    ids.add(entry.id);
+    if (!LIVE_FAMILIES.includes(entry.family))
+      errors.push(`${entry.id}: unknown family ${entry.family}`);
+    if (!PROTOCOLS.includes(entry.protocol))
+      errors.push(`${entry.id}: unknown protocol`);
+    if (!entry.members) errors.push(`${entry.id}: no confirmed member`);
+    if (!entry.logic || entry.logic.length < 12)
+      errors.push(`${entry.id}: missing logic rule`);
+    if (!entry.tracks) errors.push(`${entry.id}: missing track description`);
+    if (!/^(https|wss|mqtts):\/\//.test(entry.url))
+      errors.push(`${entry.id}: insecure member url`);
+  }
+  return errors;
 }

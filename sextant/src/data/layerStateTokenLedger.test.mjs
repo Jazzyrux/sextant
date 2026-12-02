@@ -157,7 +157,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1174);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1178);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -1308,6 +1308,10 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       'gtfsrt-zarzad-transportu-publicznego-w-kr-2601': 'vt',
       'gtfsrt-area-metropolitana-de-barcelona-am-2369': 'vu',
       'gtfsrt-ile-de-france-mobilites-3472': 'vv',
+      'live-bikeshare-stations': 'rk',
+      'live-transit-vehicles': 'rl',
+      'live-transit-delays': 'rp',
+      'live-transit-alerts': 'rq',
     },
   );
   assert.throws(
@@ -1333,9 +1337,9 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     /Duplicate layer-state token reservation/,
   );
   assert.equal(
-    parseLayerStateTokenReservations([...reservationRows, ['future', 'rk']])
+    parseLayerStateTokenReservations([...reservationRows, ['future', 'zzz']])
       .future,
-    'rk',
+    'zzz',
   );
   assert.throws(
     () =>
@@ -1456,7 +1460,7 @@ test('PR B manually replaces provisional 9 with 00 after PR A publishes 9', () =
       );
       const corrected = runCheck();
       assert.equal(corrected.status, 0, corrected.stderr);
-      assert.match(corrected.stdout, /36 published, 1 new/);
+      assert.match(corrected.stdout, /40 published, 1 new/);
     },
   );
 });
@@ -1511,37 +1515,21 @@ test('allocation batches cross the last digit and base-36 pair boundaries in ord
   );
 });
 
-test('an isolated valid two-character fixture round-trips an l field beyond the old 64-character cap', async () => {
+test('an isolated fixture round-trips an l field beyond the old 64-character cap', async () => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'gev-layer-token-width-'));
   try {
-    const priorDigits = [...'9'].map((digit) => [
-      `qa-prior-digit-${digit}`,
-      digit,
+    // A fixture ledger that reserves exactly the registry: the codec copy keeps
+    // every entry it needs (option owners included) and nothing it does not.
+    const fixtureRows = LAYER_STATE_REGISTRY.map(({ id }) => [
+      id,
+      LAYER_STATE_TOKEN_RESERVATIONS[id],
     ]);
-    const fixtureLayers = ['00', '01', '02', '03'].map((token) => ({
-      id: `qa-layer-${token}`,
-      token,
-    }));
-    const fixtureRows = [
-      ...beforeLastDigitRows,
-      ...priorDigits,
-      ...fixtureLayers.map(({ id, token }) => [id, token]),
-    ];
-    const fixtureModule = writeCodecFixture(cwd, fixtureRows, fixtureLayers);
+    const fixtureModule = writeCodecFixture(cwd, fixtureRows, []);
     const codec = await import(pathToFileURL(fixtureModule));
     assert.equal(codec.validateLayerStateRegistry(), true);
     assert.equal(
-      nextLayerStateToken(
-        parseLayerStateTokenReservations([
-          ...beforeLastDigitRows,
-          ...priorDigits,
-        ]),
-      ),
-      '00',
-    );
-    assert.equal(
       validateLayerStateAllocations(
-        parseLayerStateTokenReservations(beforeLastDigitRows),
+        parseLayerStateTokenReservations(fixtureRows),
         codec.LAYER_STATE_TOKEN_RESERVATIONS,
       ),
       true,
@@ -1553,8 +1541,9 @@ test('an isolated valid two-character fixture round-trips an l field beyond the 
     });
     const params = new URLSearchParams([['v', '2']]);
     codec.encodeLayerStateParams(params, state);
-    // Consecutive tokens collapse into runs, so this fixture is short; a v2
-    // payload longer than the old 64-character cap must still decode.
+    // Consecutive tokens collapse into runs, so the compact payload is short; a
+    // one-token-per-layer spelling of the same state must still cross the old
+    // cap and decode.
     const literal = new URLSearchParams([
       ['v', '2'],
       [
@@ -1581,19 +1570,19 @@ test('an isolated valid two-character fixture round-trips an l field beyond the 
 test('checker reads a complete future base ledger and rejects retired-token reuse', () => {
   withPublishedBase(
     {
-      rows: [...reservationRows, ['retired-layer', 'rk']],
+      rows: [...reservationRows, ['retired-layer', 'zzz']],
       source:
         'export const LAYER_STATE_TOKEN_RESERVATIONS = Object.freeze({ ["retired-layer"]: "19" });\n',
     },
     (cwd) => {
       const published = readPublishedLayerStateReservations('HEAD', cwd);
-      assert.equal(Object.keys(published).length, 1175);
-      assert.equal(published['retired-layer'], 'rk');
+      assert.equal(Object.keys(published).length, 1179);
+      assert.equal(published['retired-layer'], 'zzz');
       assert.throws(
         () =>
           validateLayerStateAllocations(published, {
             ...LAYER_STATE_TOKEN_RESERVATIONS,
-            newcomer: 'rk',
+            newcomer: 'zzz',
           }),
         /changed or removed/,
       );

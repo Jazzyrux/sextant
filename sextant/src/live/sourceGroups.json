@@ -1,0 +1,61 @@
+{
+  "generated": "2026-12-02",
+  "groups": [
+    {
+      "id": "live-bikeshare-stations",
+      "group": "live-bikeshare-stations",
+      "name": "Vélos en libre-service — stations (monde)",
+      "family": "Capacités et disponibilités",
+      "protocol": "gbfs",
+      "cadence": "temps réel (statut des stations, collecte par lots)",
+      "geom": "points",
+      "tracks": "Une couche unique pour tous les systèmes GBFS : stations, vélos et bornes disponibles, capacité",
+      "logic": "Station sans vélo disponible pendant 30 min → rééquilibrage à planifier",
+      "license": "GBFS, données ouvertes de chaque opérateur",
+      "region": "Monde",
+      "docs": "https://gbfs.org/"
+    },
+    {
+      "id": "live-transit-vehicles",
+      "group": "live-transit-vehicles",
+      "name": "Transports — positions des véhicules (monde)",
+      "family": "Mobilité terrestre",
+      "protocol": "gtfs-rt",
+      "cadence": "temps réel (positions, collecte par lots)",
+      "geom": "points",
+      "tracks": "Une couche unique pour tous les flux GTFS-RT VehiclePosition : un point par véhicule",
+      "logic": "Véhicule sans nouvelle position pendant deux passages → hors service à vérifier",
+      "license": "GTFS-RT, données ouvertes de chaque opérateur",
+      "region": "Monde",
+      "docs": "https://gtfs.org/documentation/realtime/reference/"
+    },
+    {
+      "id": "live-transit-delays",
+      "group": "live-transit-delays",
+      "name": "Transports — retards et suppressions (monde)",
+      "family": "Mobilité terrestre",
+      "protocol": "gtfs-rt",
+      "cadence": "temps réel (retards, collecte par lots)",
+      "geom": "points, lignes, séries",
+      "tracks": "Une couche unique pour tous les flux GTFS-RT TripUpdate : retards et suppressions de courses",
+      "logic": "Retard supérieur à 15 min sur une correspondance → itinéraire de repli",
+      "license": "GTFS-RT, données ouvertes de chaque opérateur",
+      "region": "Monde",
+      "docs": "https://gtfs.org/documentation/realtime/reference/"
+    },
+    {
+      "id": "live-transit-alerts",
+      "group": "live-transit-alerts",
+      "name": "Transports — alertes de service (monde)",
+      "family": "Mobilité terrestre",
+      "protocol": "gtfs-rt",
+      "cadence": "temps réel (alertes, collecte par lots)",
+      "geom": "lignes, points",
+      "tracks": "Une couche unique pour tous les flux GTFS-RT Alert : perturbations et travaux par réseau",
+      "logic": "Alerte active sur une ligne empruntée → itinéraire à requalifier",
+      "license": "GTFS-RT, données ouvertes de chaque opérateur",
+      "region": "Monde",
+      "docs": "https://gtfs.org/documentation/realtime/reference/"
+    }
+  ]
+}

@@ -11,10 +11,11 @@ catalogue Mobility Database (jetons `19`–`7g`).
 **Troisième lot (même journée)** : 878 flux validés par collecte réelle —
 672 systèmes GBFS sans compte (`systems.csv` de MobilityData : découverte
 `gbfs.json`, stations géolocalisées avec vélos et bornes disponibles) et
-206 flux GTFS-RT supplémentaires. Total : **1 135 couches live** vérifiées,
-1 174 entrées de registre, jetons `03`–`vv`, premier libre `rk`. Les deux
+206 flux GTFS-RT supplémentaires. Total : **1 135 flux vérifiés**, regroupés en
+**43 couches live** (39 autonomes + 4 couches-monde), 82 entrées de registre,
+jetons `03`–`rq`, premier libre `t4`. Les deux
 plafonds internes (1 332 jetons, URL de partage) sont tombés : espace de
-47 988 jetons et champ `l=` compressé en runs (1 174 couches = 34 caractères).
+47 988 jetons et champ `l=` compressé en runs (82 couches = 34 caractères).
 Méthode, refus et chiffres : `BRANCHEMENT.md`. Le tableau ci-dessous ne couvre
 que le premier lot de 44 lignes.
 

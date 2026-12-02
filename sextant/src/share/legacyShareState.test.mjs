@@ -340,8 +340,8 @@ const sorted = (ids) => [...ids].sort();
 
 test('a share link with the whole registry round-trips, and legacy links still decode', () => {
   const ids = [...REGISTERED_LAYER_IDS];
-  // The measured registry, not a fixture: every live layer the depot knows.
-  assert.ok(ids.length >= 1_000, `registry holds ${ids.length} layers`);
+  // The measured registry, not a fixture: every layer the depot builds.
+  assert.ok(ids.length >= 40, `registry holds ${ids.length} layers`);
 
   const all = createDefaultLayerState();
   all.enabledLayerIds = ids;
@@ -355,23 +355,16 @@ test('a share link with the whole registry round-trips, and legacy links still d
     sorted(ids),
   );
 
-  // The 257 original layers (tokens `03`..`7g`) stay individually addressable.
-  const original = ids.filter((id) => {
-    const token = LAYER_STATE_TOKEN_RESERVATIONS[id];
-    return token.length === 2 && token >= '03' && token <= '7g';
-  });
+  // The oldest live tokens stay addressable by name.
+  for (const id of ['blitzortung', 'canada-wateroffice', 'cbp-border-wait']) {
+    assert.ok(ids.includes(id), `${id} left the registry`);
+  }
   assert.ok(
-    original.length >= 257,
-    `original batch is ${original.length} layers`,
-  );
-  const originalState = createDefaultLayerState();
-  originalState.enabledLayerIds = original;
-  const originalLink = decodeShareView(
-    encodeShareView({ layerState: originalState }),
-  );
-  assert.deepEqual(
-    sorted(originalLink.state.layerState.enabledLayerIds),
-    sorted(original),
+    ids.includes('live-bikeshare-stations') &&
+      ids.includes('live-transit-vehicles') &&
+      ids.includes('live-transit-delays') &&
+      ids.includes('live-transit-alerts'),
+    'the grouped world layers are registered',
   );
 
   // Long form, one token per layer: the spelling every published link uses.
@@ -393,10 +386,10 @@ test('a share link with the whole registry round-trips, and legacy links still d
   );
 
   // And the two-token spelling of a published link.
-  const short = fromLegacyShareState(parseLegacy('v=2&lat=0&lon=0&l=03.04.5h'));
+  const short = fromLegacyShareState(parseLegacy('v=2&lat=0&lon=0&l=03.04.05'));
   assert.deepEqual(
     short.layerState.enabledLayerIds,
-    ['03', '04', '5h'].map(
+    ['03', '04', '05'].map(
       (token) =>
         Object.entries(LAYER_STATE_TOKEN_RESERVATIONS).find(
           ([, value]) => value === token,

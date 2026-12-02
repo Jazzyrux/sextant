@@ -28,6 +28,23 @@ const ICONS = Object.freeze({
   'Missions et résultats': '🎯',
 });
 
+/**
+ * Panel order per family: the layer panel groups rows under the family heading
+ * the catalog publishes, so 1 135 live layers arrive sorted instead of in one
+ * "Other layers" heap. The numbers sit after the hand-ordered groups (which end
+ * at 70) and before the unpositioned bucket (90).
+ */
+const FAMILY_PANEL_ORDER = Object.freeze({
+  'Mobilité terrestre': 10,
+  'Maritime et ports': 11,
+  'Aviation et logistique': 12,
+  'Météo et aléas': 13,
+  'Événements et contraintes': 14,
+  'Observation terrestre': 15,
+  'Énergie et réseaux': 16,
+  'Capacités et disponibilités': 17,
+});
+
 export function createLiveLayer(
   entry,
   { fetchImpl, onSnapshot, onError, now = () => Date.now() } = {},
@@ -73,6 +90,10 @@ export function createLiveLayer(
     icon: ICONS[entry.family] || '🛰️',
     source: entry.name,
     family: entry.family,
+    // The panel renders one heading per family; the manager copies both fields
+    // into its row so the sort stays stable between repaints.
+    panelGroup: entry.family,
+    panelGroupOrder: FAMILY_PANEL_ORDER[entry.family] ?? 90,
     protocol: entry.protocol,
     requiresKey: entry.needsKey,
     updateInterval: entry.updateIntervalMs,

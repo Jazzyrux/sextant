@@ -6,14 +6,31 @@ import {
   createLiveSourceLayer,
   createLiveSourceLayers,
 } from './index.js';
-import { LAYER_STATE_REGISTRY, LAYER_STATE_TOKEN_RESERVATIONS } from '../../data/layerState.js';
-import { confirmedLiveSources } from '../../live/registry.mjs';
+import {
+  LAYER_STATE_REGISTRY,
+  LAYER_STATE_TOKEN_RESERVATIONS,
+} from '../../data/layerState.js';
+import {
+  confirmedLiveSources,
+  liveLayerEntries,
+} from '../../live/registry.mjs';
 
-const tokens = new Map(LAYER_STATE_REGISTRY.map((entry) => [entry.id, entry.token]));
+const tokens = new Map(
+  LAYER_STATE_REGISTRY.map((entry) => [entry.id, entry.token]),
+);
 
 test('every confirmed live source is a catalog layer with an allocated token', () => {
-  assert.equal(LIVE_LAYER_IDS.length, confirmedLiveSources().length);
+  assert.equal(LIVE_LAYER_IDS.length, liveLayerEntries().length);
   assert.ok(LIVE_LAYER_IDS.length >= 40);
+  // 39 stand-alone feeds plus the four grouped world layers, whose members are
+  // the 1 096 per-operator rows kept in sources.json.
+  assert.equal(
+    liveLayerEntries().reduce(
+      (total, entry) => total + (entry.urls?.length || 1),
+      0,
+    ),
+    confirmedLiveSources().length,
+  );
   for (const id of LIVE_LAYER_IDS) {
     assert.ok(tokens.has(id), `${id} has no layer-state entry`);
     assert.equal(LAYER_STATE_TOKEN_RESERVATIONS[id], tokens.get(id), id);
@@ -27,7 +44,14 @@ test('every layer exposes the manager contract', async () => {
     assert.ok(layer.icon.length > 0, layer.id);
     assert.equal(typeof layer.source, 'string');
     assert.ok(Number.isFinite(layer.updateInterval), layer.id);
-    for (const method of ['init', 'enable', 'disable', 'update', 'getStats', 'destroy'])
+    for (const method of [
+      'init',
+      'enable',
+      'disable',
+      'update',
+      'getStats',
+      'destroy',
+    ])
       assert.equal(typeof layer[method], 'function', `${layer.id}.${method}`);
     const stats = layer.getStats();
     assert.equal(stats.count, 0);
@@ -53,4 +77,29 @@ test('a disabled layer performs no request and stays enable-able', async () => {
 test('an unconfirmed id is refused instead of producing an empty layer', () => {
   assert.throws(() => createLiveSourceLayer('openaq'), /not confirmed/);
   assert.throws(() => createLiveSourceLayer('aisstream'), /not confirmed/);
+});
+
+test('every live layer reaches the panel under its family heading', () => {
+  const layers = createLiveSourceLayers();
+  const groups = new Map();
+  for (const layer of layers) {
+    // The panel skips a row only when a module opts out explicitly.
+    assert.notEqual(layer.showInTogglePanel, false, layer.id);
+    // Heading and order come from the catalog family, so 1 135 rows group into
+    // the families the catalogue publishes instead of one anonymous heap.
+    assert.equal(layer.panelGroup, layer.family, layer.id);
+    assert.ok(Number.isFinite(layer.panelGroupOrder), layer.id);
+    groups.set(layer.panelGroup, (groups.get(layer.panelGroup) ?? 0) + 1);
+  }
+  assert.ok(groups.size >= 5, `families on screen: ${groups.size}`);
+  assert.equal(
+    [...groups.values()].reduce((sum, count) => sum + count, 0),
+    layers.length,
+  );
+  // Every family heading is a real catalog family, never a placeholder.
+  for (const group of groups.keys())
+    assert.ok(
+      layers.some((layer) => layer.family === group),
+      group,
+    );
 });
