@@ -87,6 +87,41 @@ export function normalizeRecords(
   });
 }
 
+/**
+ * JMA Bosai quakes carry the epicentre in `cod` (`+40.9+142.1-50000/`: degrees
+ * and metres of depth) instead of lat/lon fields, so the flat-record reader
+ * would produce points-less rows. Parsing that one published field is what
+ * makes the Japanese layer drawable.
+ */
+export function normalizeJmaQuakes(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row, index) => {
+    const match =
+      /^\s*([+-]\d+(?:\.\d+)?)\s*([+-]\d+(?:\.\d+)?)\s*([+-]\d+)?/.exec(
+        String(row?.cod || ''),
+      );
+    const lat = match ? Number(match[1]) : null;
+    const lon = match ? Number(match[2]) : null;
+    const depthM = match?.[3] === undefined ? null : Number(match[3]);
+    return {
+      id: String(row?.eid ?? row?.json ?? `jma-quake-${index}`),
+      lat,
+      lon,
+      at: row?.at || row?.rdt || null,
+      props: {
+        name: row?.en_anm || row?.anm || row?.en_ttl || row?.ttl || '',
+        magnitude: Number.isFinite(Number(row?.mag)) ? Number(row.mag) : null,
+        // JMA publishes depth below sea level as a negative metre count.
+        depthKm: depthM === null ? null : Math.abs(depthM) / 1000,
+        maxIntensity: row?.maxi ?? null,
+        at: row?.at || null,
+      },
+    };
+  });
+}
+
+const JMA_QUAKE_URL = /jma\.go\.jp\/bosai\/quake/i;
+
 export async function fetchJson(
   url,
   { fetchImpl = globalThis.fetch, timeoutMs = 12_000, signal, headers } = {},
@@ -597,6 +632,11 @@ export async function collectSnapshot(entry, options = {}) {
         return {
           features: normalizeGeoJson(payload),
           meta: { protocol: 'http-json', shape: 'geojson' },
+        };
+      if (JMA_QUAKE_URL.test(entry.url))
+        return {
+          features: normalizeJmaQuakes(payload),
+          meta: { protocol: 'http-json', shape: 'jma-quake' },
         };
       const rows = Array.isArray(payload)
         ? payload

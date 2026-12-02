@@ -132,6 +132,56 @@ test('a disabled layer performs no request and stays enable-able', async () => {
   assert.equal(await layer.destroy(), true);
 });
 
+test('an enabled live layer draws its points and clears them when disabled', async () => {
+  const added = [];
+  const viewer = {
+    dataSources: {
+      add(dataSource) {
+        added.push(dataSource);
+        return Promise.resolve(dataSource);
+      },
+      remove() {
+        return true;
+      },
+    },
+  };
+  const layer = createLiveSourceLayer('pegelonline', {
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => [
+        {
+          uuid: 'b475386c',
+          longname: 'CELLE',
+          latitude: 52.6,
+          longitude: 10.06,
+        },
+      ],
+    }),
+  });
+  layer.init(viewer);
+  assert.equal(added.length, 1);
+  assert.equal(layer.getStats().rendered, 0);
+
+  layer.enable();
+  await layer.update(viewer, {});
+  assert.equal(layer.getStats().count, 1);
+  assert.equal(layer.getStats().rendered, 1);
+  assert.equal(layer.dataSource.show, true);
+  const [entity] = layer.dataSource.entities.values;
+  assert.match(entity.id, /^pegelonline:/);
+  assert.equal(entity.gevLabelModel.title, 'CELLE');
+  assert.ok(entity.gevLabelModel.details.length > 0);
+  assert.ok(!entity.gevLabelModel.details.join(' ').includes('latitude'));
+
+  layer.disable();
+  assert.equal(layer.dataSource.show, false);
+  assert.equal(layer.dataSource.entities.values.length, 0);
+  assert.equal(layer.getStats().rendered, 0);
+
+  await layer.destroy();
+  assert.equal(layer.dataSource, null);
+});
+
 test('an unconfirmed id is refused instead of producing an empty layer', () => {
   assert.throws(() => createLiveSourceLayer('openaq'), /not confirmed/);
   assert.throws(() => createLiveSourceLayer('aisstream'), /not confirmed/);

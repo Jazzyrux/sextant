@@ -6,8 +6,20 @@
  * `getStats()` and `destroy()`. The manager also owns the refresh interval, so
  * this module never arms a timer of its own: a second poll loop would double the
  * request rate against sources that rate-limit.
+ *
+ * The layer draws its own snapshot: collected features become ground-clamped
+ * points in a data source named after the layer, so enabling a live layer shows
+ * data on the globe instead of only filling a counter. The presentation rules
+ * (colour, drawable features, render bound) live in `./render.mjs`.
  */
+import * as Cesium from 'cesium';
 import { collectSnapshot } from './adapters.mjs';
+import {
+  featureDetails,
+  featureTitle,
+  liveLayerColor,
+  plottableFeatures,
+} from './render.mjs';
 
 const ICONS = Object.freeze({
   'Géographie de référence': '🗺️',
@@ -45,17 +57,72 @@ const FAMILY_PANEL_ORDER = Object.freeze({
   'Capacités et disponibilités': 17,
 });
 
+/** Points are small discs so a dense layer stays readable at world zoom. */
+const POINT_PIXELS = 7;
+
 export function createLiveLayer(
   entry,
   { fetchImpl, onSnapshot, onError, now = () => Date.now() } = {},
 ) {
   if (!entry?.id) throw new TypeError('A live layer requires a registry entry');
   let viewer = null;
+  let dataSource = null;
   let enabled = false;
   let snapshot = null;
   let lastUpdate = null;
   let lastError = null;
+  let rendered = 0;
+  let truncated = false;
   let inFlight = null;
+
+  const accent = liveLayerColor(entry);
+
+  function clearEntities() {
+    dataSource?.entities.removeAll();
+    rendered = 0;
+  }
+
+  /**
+   * Draw the current snapshot. Called after each successful collection and on
+   * enable, so a snapshot collected while disabled still appears when the layer
+   * is switched on.
+   */
+  function paint() {
+    if (!dataSource) return;
+    const plan = plottableFeatures(snapshot);
+    truncated = plan.truncated;
+    if (!enabled) {
+      clearEntities();
+      return;
+    }
+    dataSource.entities.suspendEvents();
+    try {
+      clearEntities();
+      for (const point of plan.points) {
+        const title = featureTitle(entry, point);
+        dataSource.entities.add({
+          id: `${entry.id}:${point.key}`,
+          position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+          point: {
+            pixelSize: POINT_PIXELS,
+            color: Cesium.Color.fromCssColorString(accent),
+            outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
+            outlineWidth: 1,
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+          gevLabelModel: {
+            title,
+            details: featureDetails(entry, point),
+            accent,
+          },
+        });
+        rendered += 1;
+      }
+    } finally {
+      dataSource.entities.resumeEvents();
+    }
+  }
 
   async function collect({ signal } = {}) {
     if (inFlight) return inFlight;
@@ -71,6 +138,7 @@ export function createLiveLayer(
         // the shared snapshot helpers expect a number, not an ISO string.
         lastUpdate = now();
         lastError = null;
+        paint();
         onSnapshot?.(snapshot);
         return true;
       } catch (error) {
@@ -100,6 +168,8 @@ export function createLiveLayer(
     requiresKey: entry.needsKey,
     updateInterval: entry.updateIntervalMs,
     refreshInterval: entry.updateIntervalMs,
+    accent,
+    dataSourceName: entry.id,
 
     get enabled() {
       return enabled;
@@ -113,15 +183,25 @@ export function createLiveLayer(
       if (viewer)
         throw new Error(`Live layer ${entry.id} is already initialized`);
       viewer = target;
+      // A headless viewer (scripts, tests) has no data-source collection: the
+      // layer still collects and reports stats, it simply has nothing to draw.
+      if (typeof viewer?.dataSources?.add !== 'function') return;
+      dataSource = new Cesium.CustomDataSource(entry.id);
+      dataSource.show = false;
+      viewer.dataSources.add(dataSource);
     },
 
     enable() {
       enabled = true;
+      if (dataSource) dataSource.show = true;
+      paint();
       return true;
     },
 
     disable() {
       enabled = false;
+      if (dataSource) dataSource.show = false;
+      clearEntities();
       return true;
     },
 
@@ -140,9 +220,20 @@ export function createLiveLayer(
       return snapshot;
     },
 
+    get dataSource() {
+      return dataSource;
+    },
+
     getStats() {
       return {
-        count: snapshot?.features?.length ?? 0,
+        // The row counts what the globe actually shows: a merged snapshot can
+        // repeat an id (several JMA reports for one quake), and the panel must
+        // not promise more points than were drawn. `features` keeps the raw
+        // collected total for diagnostics.
+        count: rendered,
+        features: snapshot?.features?.length ?? 0,
+        rendered,
+        truncated,
         lastUpdate,
         lastError,
         source: entry.id,
@@ -154,6 +245,11 @@ export function createLiveLayer(
     async destroy() {
       enabled = false;
       snapshot = null;
+      clearEntities();
+      if (dataSource) {
+        viewer?.dataSources.remove(dataSource, true);
+        dataSource = null;
+      }
       viewer = null;
       return true;
     },

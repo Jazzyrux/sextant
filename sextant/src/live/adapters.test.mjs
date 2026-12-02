@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectGroupSnapshot,
+  collectSnapshot,
   decodeGtfsRt,
   fetchOsem,
   gtfsRtFeatures,
   normalizeGeoJson,
+  normalizeJmaQuakes,
   normalizeRecords,
   protobufFields,
   readSse,
@@ -214,6 +216,55 @@ test('an openSenseMap box becomes one point with its last sensor values', async 
   assert.equal(snapshot.meta.protocol, 'osem');
 });
 
+test('JMA quakes publish their epicentre through cod', () => {
+  const features = normalizeJmaQuakes([
+    {
+      eid: '20261202030627',
+      cod: '+40.9+142.1-50000/',
+      anm: '青森県東方沖',
+      en_anm: 'Off the east Coast of Aomori Prefecture',
+      mag: '3.5',
+      maxi: '1',
+      at: '2026-12-02T03:06:00+09:00',
+    },
+    { eid: 'no-extremity', cod: '' },
+  ]);
+  assert.equal(features.length, 2);
+  assert.equal(features[0].lat, 40.9);
+  assert.equal(features[0].lon, 142.1);
+  assert.equal(
+    features[0].props.name,
+    'Off the east Coast of Aomori Prefecture',
+  );
+  assert.equal(features[0].props.magnitude, 3.5);
+  assert.equal(features[0].props.depthKm, 50);
+  assert.equal(features[0].props.maxIntensity, '1');
+  assert.equal(features[1].lat, null);
+});
+
+test('the JMA layer collects drawable points through the shared adapter', async () => {
+  const snapshot = await collectSnapshot(
+    {
+      id: 'jma-quake',
+      family: 'Météo et aléas',
+      protocol: 'http-json',
+      url: 'https://www.jma.go.jp/bosai/quake/data/list.json',
+    },
+    {
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => [
+          { eid: 'a', cod: '+35.0+139.0-10000/', mag: '4.1', anm: 'Test' },
+        ],
+      }),
+    },
+  );
+  assert.equal(snapshot.features.length, 1);
+  assert.equal(snapshot.features[0].lat, 35);
+  assert.equal(snapshot.features[0].lon, 139);
+  assert.equal(snapshot.meta.shape, 'jma-quake');
+});
+
 test('a grouped layer polls only its sampled window, not every member', async () => {
   const seen = [];
   const snapshot = await collectGroupSnapshot(
@@ -221,7 +272,10 @@ test('a grouped layer polls only its sampled window, not every member', async ()
       protocol: 'osem',
       sample: 3,
       updateIntervalMs: 300_000,
-      urls: Array.from({ length: 10 }, (_, index) => `https://example.test/${index}`),
+      urls: Array.from(
+        { length: 10 },
+        (_, index) => `https://example.test/${index}`,
+      ),
     },
     {
       fetchImpl: async (url) => {
