@@ -34302,7 +34302,7 @@
         "sample": "[{\"ctt\": \"20261202030914\", \"eid\": \"20261202030627\", \"rdt\": \"2026-12-02T03:09:00+09:00\", \"ttl\": \"\\u9707\\u6e90\\u30fb\\u9707\\u5ea6\\u60c5\\u5831\", \"ift\": \"\\u767a\\u8868\", \"ser\": \"1\", \"at\": \"2026-12-02T03:06:",
         "checked_at": "2026-12-02T01:26:11.460Z"
       },
-      "group": null
+      "group": "live-jma"
     },
     {
       "id": "jma-warning",
@@ -34329,7 +34329,7 @@
         "sample": "[{\"reportDatetime\":\"2026-05-28T09:48:00+09:00\",\"areaTypes\":[{\"areas\":[{\"code\":\"011000\",\"warnings\":[{\"code\":\"14\",\"status\":\"発表\"},{\"code\":\"15\",\"status\":\"継続\"},{\"code\":\"20\",\"status\":\"継続\"}]}]},{\"areas\":[{\"c",
         "checked_at": "2026-12-02T01:26:11.478Z"
       },
-      "group": null
+      "group": "live-jma"
     },
     {
       "id": "madrid-traffic",
@@ -35002,7 +35002,7 @@
         "ms": 515,
         "checked_at": "2026-12-02T01:26:10.973Z"
       },
-      "group": null
+      "group": "live-wis2"
     },
     {
       "id": "wis2-noaa",
@@ -35027,7 +35027,7 @@
         "ms": 165,
         "checked_at": "2026-12-02T01:26:10.624Z"
       },
-      "group": null
+      "group": "live-wis2"
     }
   ]
 }

@@ -15,7 +15,8 @@ import {
 } from '../../../live/registry.mjs';
 import { fetchOsem } from '../../../live/adapters.mjs';
 
-const QUERY_LIMIT = 10_000;
+// The explorer must count every generated sensor, not a round cap.
+const QUERY_LIMIT = CITIZEN_SENSOR_COUNT;
 const ROW_HEIGHT = 34;
 const VISIBLE_ROWS = 24;
 const OVERSCAN = 6;

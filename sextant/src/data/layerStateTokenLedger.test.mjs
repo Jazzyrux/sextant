@@ -164,7 +164,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1179);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1181);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -1316,6 +1316,8 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       'gtfsrt-area-metropolitana-de-barcelona-am-2369': 'vu',
       'gtfsrt-ile-de-france-mobilites-3472': 'vv',
       'live-air-sensors': 't4',
+      'live-jma': 'tu',
+      'live-wis2': 'tv',
       'live-bikeshare-stations': 'rk',
       'live-transit-vehicles': 'rl',
       'live-transit-delays': 'rp',
@@ -1468,7 +1470,7 @@ test('PR B manually replaces provisional 9 with 00 after PR A publishes 9', () =
       );
       const corrected = runCheck();
       assert.equal(corrected.status, 0, corrected.stderr);
-      assert.match(corrected.stdout, /40 published, 1 new/);
+      assert.match(corrected.stdout, /42 published, 1 new/);
     },
   );
 });
@@ -1584,7 +1586,7 @@ test('checker reads a complete future base ledger and rejects retired-token reus
     },
     (cwd) => {
       const published = readPublishedLayerStateReservations('HEAD', cwd);
-      assert.equal(Object.keys(published).length, 1180);
+      assert.equal(Object.keys(published).length, 1182);
       assert.equal(published['retired-layer'], 'zzz');
       assert.throws(
         () =>

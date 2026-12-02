@@ -64,13 +64,41 @@
       "family": "Qualité de l'air et des capteurs citoyens",
       "protocol": "osem",
       "sample": 60,
-      "cadence": "5 min (échantillon tournant de 60 des 10 000 capteurs)",
+      "cadence": "5 min (échantillon tournant de 60 capteurs)",
       "geom": "points",
       "tracks": "Une couche unique pour les 10 000 capteurs citoyens openSenseMap : température, humidité, pression, particules fines",
       "logic": "Capteur muet depuis 24 h → mesure non représentative à écarter",
       "license": "CC BY-SA 4.0 (openSenseMap)",
       "region": "Monde",
       "docs": "https://opensensemap.org/"
+    },
+    {
+      "id": "live-jma",
+      "group": "live-jma",
+      "name": "Japon — séismes et alertes (monde)",
+      "family": "Météo et aléas",
+      "protocol": "http-json",
+      "cadence": "1 min (séismes et alertes JMA)",
+      "geom": "points, séries",
+      "tracks": "Une couche unique pour les flux JMA Bosai : séismes récents et alertes/tsunami",
+      "logic": "Alerte JMA active dans une préfecture → vérifier les infrastructures exposées",
+      "license": "JMA, données ouvertes du Japon",
+      "region": "JP",
+      "docs": "https://www.jma.go.jp/bosai/"
+    },
+    {
+      "id": "live-wis2",
+      "group": "live-wis2",
+      "name": "WIS2 — notifications météo (monde)",
+      "family": "Météo et aléas",
+      "protocol": "mqtt",
+      "cadence": "1 min (MQTT/WSS, brokers Météo-France et NOAA)",
+      "geom": "séries",
+      "tracks": "Une couche unique pour le réseau WIS2 : notifications des brokers Météo-France et NOAA",
+      "logic": "Notification WIS2 muette depuis 24 h → broker à vérifier",
+      "license": "WMO WIS2, données ouvertes",
+      "region": "Monde",
+      "docs": "https://wmo.int/activities/wis-2"
     }
   ]
 }

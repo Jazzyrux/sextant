@@ -10,13 +10,13 @@ enregistrés dans `LAYER_STATE_REGISTRY` et construits par
 | Élément | Fichier |
 |---|---|
 | Registre des flux (1 135 lignes) | `src/live/sources.json` |
-| Capteurs citoyens (10 000 boîtes, graine compacte) | `src/live/citizenSensors.json` |
+| Capteurs citoyens (12 712 boîtes, graine compacte) | `src/live/citizenSensors.json` |
 | Import reproductible de la graine | `scripts/ingest-opensensemap.mjs` |
 | Projection et validation | `src/live/registry.mjs` |
 | Protocoles, cadence, clé | `src/live/protocols.mjs` |
 | Collecte HTTP / GeoJSON / SSE / WS / MQTT / GTFS-RT / GBFS / openSenseMap | `src/live/adapters.mjs` |
 | Couche conforme au cycle de vie | `src/live/layer.mjs` |
-| Construction des 44 couches (11 135 sources) | `src/layers/liveSources/index.js` |
+| Construction des 42 couches (13 847 sources) | `src/layers/liveSources/index.js` |
 | Jetons permanents | `src/data/layerStateTokenReservations.json` + `LAYER_STATE_REGISTRY` |
 | Audit réel | `scripts/live-sources-audit.mjs` (`npm run live:audit`) |
 | Démonstration réelle | `scripts/live-sources-demo.mjs` (`npm run live:demo`) |
@@ -34,21 +34,22 @@ Les compteurs se déduisent l'un de l'autre : `src/live/sources.json` porte
 Mobility Database décrivaient le même endpoint Community Transit et ont été
 fusionnées sur la ligne jumelle (leurs jetons restent résolus vers la couche).
 Les flux sont
-regroupés par nature : **44 couches** au catalogue (39 autonomes + 5 couches-monde
-que sont le vélo en libre-service, les positions, les retards, les alertes et les
-capteurs citoyens), sur **144 couches** au total (100 de base + 44 live). Le
-registre porte **83 entrées** ; le ledger garde **1 179 jetons**, dont les 1 096
+regroupés par nature : **42 couches** au catalogue (35 autonomes + 7 couches-monde
+que sont le vélo en libre-service, les positions, les retards, les alertes, les
+capteurs citoyens, les séismes/alertes JMA et le réseau WIS2), sur **142 couches**
+au total (100 de base + 42 live). Le registre porte **81 entrées** ; le ledger
+garde **1 181 jetons**, dont les 1 096
 jetons par opérateur désormais retirés du panneau mais jamais réattribués.
 
-**10 000 capteurs citoyens** s'ajoutent à ce catalogue : les boîtes publiques
+**12 712 capteurs citoyens** s'ajoutent à ce catalogue : les boîtes publiques
 openSenseMap (API sans clé) sont importées une fois par
 `scripts/ingest-opensensemap.mjs` dans la graine compacte
 `src/live/citizenSensors.json` (identifiant, nom, latitude, longitude). Tous les
 autres champs (id `osem-<boxId>`, URL, famille, protocole, groupe, sonde) sont
 dérivés par `src/live/registry.mjs` ; aucun identifiant n'est écrit en dur. Ils
 forment la couche monde `live-air-sensors` (échantillon tournant de 60 boîtes,
-cadence 5 min) et portent le total servi par l'application à **11 135 sources
-live** (`LIVE_SOURCES.length`). L'explorateur « SOURCES LIVE » liste les 10 000
+cadence 5 min) et portent le total servi par l'application à **13 847 sources
+live** (`LIVE_SOURCES.length`). L'explorateur « SOURCES LIVE » liste les 12 712
 capteurs, cherche sur l'ensemble du jeu en mémoire et charge la boîte
 sélectionnée via `fetchOsem`.
 
@@ -106,7 +107,7 @@ voie de rafraîchissement des autres couches.
 
 ## Sources sans clé
 
-Les 44 couches branchées sont toutes accessibles sans compte, à l'exception des
+Les 42 couches branchées sont toutes accessibles sans compte, à l'exception des
 deux brokers WMO qui utilisent le compte public `everyone` / `everyone`.
 `LIVE_KEYLESS_SOURCES` (dans `services/starnet/agents/keylessSources.js`) expose
 cette liste sous la même règle que les registres d'entreprises : une entrée

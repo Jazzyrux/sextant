@@ -466,6 +466,8 @@ const LIVE_SOURCE_REASON =
 export const VOICE_OFF_LAYERS = Object.freeze({
   // Grouped world layers aggregate hundreds of operator feeds; the voice dock
   // addresses the layer as a whole, not each city's feed.
+  'live-jma': LIVE_SOURCE_REASON,
+  'live-wis2': LIVE_SOURCE_REASON,
   'live-air-sensors':
     'grouped openSenseMap world layer; the sensors it aggregates are not separately named',
   'live-bikeshare-stations':
@@ -572,8 +574,6 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   'inpe-deter': LIVE_SOURCE_REASON,
   irail: LIVE_SOURCE_REASON,
   'jma-amedas': LIVE_SOURCE_REASON,
-  'jma-quake': LIVE_SOURCE_REASON,
-  'jma-warning': LIVE_SOURCE_REASON,
   'madrid-traffic': LIVE_SOURCE_REASON,
   meteoalarm: LIVE_SOURCE_REASON,
   'ndw-road-traffic': LIVE_SOURCE_REASON,
@@ -595,8 +595,6 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   vatsim: LIVE_SOURCE_REASON,
   'waterinfo-vmm': LIVE_SOURCE_REASON,
   'wikimedia-eventstreams': LIVE_SOURCE_REASON,
-  'wis2-meteofrance': LIVE_SOURCE_REASON,
-  'wis2-noaa': LIVE_SOURCE_REASON,
 });
 
 const TYPE_NAMES = Object.freeze({

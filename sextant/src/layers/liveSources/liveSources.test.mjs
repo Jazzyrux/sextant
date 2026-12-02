@@ -67,7 +67,7 @@ test('each live source belongs to exactly one layer', () => {
 
 test('world layers poll on a cadence their member count can honour', () => {
   const groups = LIVE_LAYER_ENTRIES.filter((entry) => entry.urls?.length);
-  assert.equal(groups.length, 5);
+  assert.equal(groups.length, 7);
   for (const entry of groups) {
     assert.ok(entry.members > 1, entry.id);
     // One snapshot walks every member with a small pool, so a minute is the
@@ -81,7 +81,9 @@ test('world layers poll on a cadence their member count can honour', () => {
 });
 
 test('the citizen-sensor world layer samples a bounded window of its members', () => {
-  const air = LIVE_LAYER_ENTRIES.find((entry) => entry.id === 'live-air-sensors');
+  const air = LIVE_LAYER_ENTRIES.find(
+    (entry) => entry.id === 'live-air-sensors',
+  );
   assert.ok(air, 'live-air-sensors is missing from the catalogue');
   assert.ok(air.members >= 10_000, `only ${air.members} sensors`);
   assert.equal(air.urls.length, air.members);

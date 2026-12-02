@@ -1,9 +1,9 @@
 # Branchement des sources live dans Sextant — état réel
 
 Les 1 135 lignes sondées (1 133 flux uniques après fusion de deux doublons,
-auxquelles s'ajoutent 10 000 capteurs citoyens openSenseMap dérivés d'une graine compacte
+auxquelles s'ajoutent 12 712 capteurs citoyens openSenseMap dérivés d'une graine compacte
 d'endpoint) ne sont plus un paquet à copier : elles sont regroupées
-en 44 couches branchées (39 autonomes + 5 couches-monde)
+en 42 couches branchées (35 autonomes + 7 couches-monde)
 dans l'arbre de travail `sextant/` (archive `main`, commit `8104033`), avec
 jetons alloués, couches construites par le catalogue et tests du dépôt au vert.
 Aucun commit, aucun push.
@@ -21,19 +21,19 @@ retiré. L'implémentation vit uniquement dans `sextant/src/live/` et
 | Fichier | Changement |
 |---|---|
 | `src/live/sources.json` | 1 135 lignes (1 133 flux confirmés uniques, 2 refus documentés), champ `group` par ligne |
-| `src/live/citizenSensors.json` | graine compacte des 10 000 boîtes openSenseMap `[boxId, name, lat, lon]` |
+| `src/live/citizenSensors.json` | graine compacte des 12 712 boîtes openSenseMap `[boxId, name, lat, lon]` |
 | `src/live/sourceGroups.json` | 4 couches-monde : vélo en libre-service, positions, retards, alertes |
 | `src/live/registry.mjs` | projection + validation, import JSON bundlable |
 | `src/live/protocols.mjs` | protocole, cadence, temps réel, besoin de clé |
 | `src/live/adapters.mjs` | HTTP/GeoJSON/texte/SSE/WS/MQTT + décodeur GTFS-RT + GBFS, sans dépendance |
 | `src/live/layer.mjs` | couche conforme à `init/enable/disable/update/getStats/destroy` |
-| `src/layers/liveSources/index.js` | `createLiveSourceLayer(s)` pour les 44 couches |
-| `src/data/layerStateTokenReservations.json` | 1 140 jetons ajoutés (39 → 1 179 ; les 1 096 jetons par opérateur restent réservés) |
-| `src/data/layerState.js` | `LAYER_STATE_REGISTRY` trié, 83 entrées (39 historiques + 39 live autonomes + 5 groupes) |
+| `src/layers/liveSources/index.js` | `createLiveSourceLayer(s)` pour les 42 couches |
+| `src/data/layerStateTokenReservations.json` | 1 142 jetons ajoutés (39 → 1 181 ; les 1 096 jetons par opérateur restent réservés) |
+| `src/data/layerState.js` | `LAYER_STATE_REGISTRY` trié, 81 entrées (39 historiques + 35 live autonomes + 7 groupes) |
 | `src/app/constructCatalog.js` | `...createLiveSourceLayers()` dans le catalogue (100 de base + 43 live = 143) |
 | `src/ui/layerNames.js` | 43 libellés de couche (les 1 096 lignes sources gardent le leur) |
 | `src/voice/layerManifest.js` | 43 entrées `VOICE_OFF_LAYERS` (pas de toggle vocal) |
-| `services/starnet/agents/keylessSources.js` | `LIVE_KEYLESS_SOURCES` (11 135 sources, dérivé de `registry.mjs`) |
+| `services/starnet/agents/keylessSources.js` | `LIVE_KEYLESS_SOURCES` (13 847 sources, dérivé de `registry.mjs`) |
 | `scripts/live-sources-audit.mjs` | sonde (`npm run live:audit`) |
 | `scripts/live-sources-demo.mjs` | collecte réelle (`npm run live:demo`) |
 | `scripts/live-sources-ingest.mjs` | collecte de masse (`node scripts/live-sources-ingest.mjs candidats.json`) |
@@ -90,7 +90,7 @@ couche vide n'est créée.
 
 1. **Namespace de jetons** — `nextLayerStateToken` essaie désormais 1, 2 puis 3
    caractères (`00` → `zz` → `000` → `zzz`), soit **47 988 jetons** : 36 + 1 296
-   + 46 656. Les 1 179 entrées du registre vont de `00` à `rq`, le premier libre
+   + 46 656. Les 1 181 entrées du registre vont de `00` à `tv`, le premier libre
    est `rk` (les jetons des couches retirées restent réservés). Un test alloue
    6 000 jetons synthétiques puis 40 000 avec des trous sans lever.
 2. **Longueur de partage** — le champ `l=` regroupe les jetons consécutifs en
@@ -108,7 +108,7 @@ couche vide n'est créée.
 
 ## Jetons alloués
 
-`03` à `rq` pour les 44 couches (1 179 réservations au total dans
+`03` à `rq` pour les 42 couches (1 181 réservations au total dans
 le ledger, les couches retirées gardant leur jeton). Premier jeton libre : `rk`.
 L'espace à trois caractères (`000`…`zzz`) est libre au-delà de 1 331.
 
@@ -170,12 +170,12 @@ jeton inconnu reste refusé en bloc.
 
 ## Ce que l'écran montre
 
-Le panneau de couches range les 44 couches live sous les huit familles du
+Le panneau de couches range les 42 couches live sous les huit familles du
 catalogue (`Mobilité terrestre`, `Maritime et ports`, `Aviation et logistique`,
 `Météo et aléas`, `Événements et contraintes`, `Observation terrestre`,
 `Énergie et réseaux`, `Capacités et disponibilités`) au lieu du seul groupe
 « Other layers ». Vérifié dans l'application servie par `vite` : **1 229 lignes**
-dans le panneau (144 couches catalogue moins 6 modules qui s'excluent
+dans le panneau (142 couches catalogue moins 6 modules qui s'excluent
 explicitement du panneau), dont **672 lignes GBFS** et **421 GTFS-RT**, et 24
 en-têtes de groupe dont les 8 familles live.
 
@@ -232,7 +232,7 @@ moins un objet.
 
 ## Libellés et i18n
 
-Les 44 couches ont un libellé dans `src/ui/layerNames.js` (le test du dépôt
+Les 42 couches ont un libellé dans `src/ui/layerNames.js` (le test du dépôt
 exige que toute couche du catalogue y figure). Ces libellés sont les noms publiés
 par les flux ; ils sont donc déclarés dans les 13 catalogues de locale et listés
 sous chaque langue dans `src/i18n/same-as-english.json`, le mécanisme prévu pour

@@ -1826,12 +1826,6 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({ id: 'inpe-deter', token: '0f', disposition: 'enabled-only' }),
   Object.freeze({ id: 'irail', token: '0g', disposition: 'enabled-only' }),
   Object.freeze({ id: 'jma-amedas', token: '0h', disposition: 'enabled-only' }),
-  Object.freeze({ id: 'jma-quake', token: '0i', disposition: 'enabled-only' }),
-  Object.freeze({
-    id: 'jma-warning',
-    token: '0j',
-    disposition: 'enabled-only',
-  }),
   Object.freeze({
     id: 'live-air-sensors',
     token: 't4',
@@ -1840,6 +1834,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({
     id: 'live-bikeshare-stations',
     token: 'rk',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
+    id: 'live-jma',
+    token: 'tu',
     disposition: 'enabled-only',
   }),
   Object.freeze({
@@ -1855,6 +1854,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({
     id: 'live-transit-vehicles',
     token: 'rl',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
+    id: 'live-wis2',
+    token: 'tv',
     disposition: 'enabled-only',
   }),
   Object.freeze({ id: 'local-dams', token: 'q', disposition: 'enabled-only' }),
@@ -2053,12 +2057,6 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled+options',
     optionOwner: 'wind',
   }),
-  Object.freeze({
-    id: 'wis2-meteofrance',
-    token: '17',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({ id: 'wis2-noaa', token: '18', disposition: 'enabled-only' }),
 ]);
 
 export const REGISTERED_LAYER_IDS = Object.freeze(

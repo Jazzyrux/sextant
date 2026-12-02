@@ -1177,5 +1177,7 @@
   ["live-transit-vehicles", "rl"],
   ["live-transit-delays", "rp"],
   ["live-transit-alerts", "rq"],
-  ["live-air-sensors", "t4"]
+  ["live-air-sensors", "t4"],
+  ["live-jma", "tu"],
+  ["live-wis2", "tv"]
 ]

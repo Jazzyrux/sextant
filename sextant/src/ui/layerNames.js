@@ -116,6 +116,8 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'tree-canopy': msg('Couverture arborée'),
   'statistical-observations': msg('Observations statistiques localisées'),
   // Live sources wired by src/layers/liveSources.
+  'live-jma': msg('Japon — séismes et alertes (monde)'),
+  'live-wis2': msg('WIS2 — notifications météo (monde)'),
   'live-air-sensors': msg("Qualité de l'air — capteurs citoyens (monde)"),
   'live-bikeshare-stations': msg('Vélos en libre-service — stations (monde)'),
   'live-transit-vehicles': msg('Transports — positions des véhicules (monde)'),
@@ -135,8 +137,6 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'inpe-deter': msg('Amazon Fire Alerts'),
   irail: msg('Belgian Rail Departures'),
   'jma-amedas': msg('Japan AMeDAS'),
-  'jma-quake': msg('Japan Earthquakes'),
-  'jma-warning': msg('Japan Warnings'),
   'madrid-traffic': msg('Madrid Traffic'),
   meteoalarm: msg('European Weather Warnings'),
   'ndw-road-traffic': msg('Netherlands Traffic'),
@@ -158,8 +158,6 @@ export const LAYER_NAME_KEYS = Object.freeze({
   vatsim: msg('VATSIM Traffic'),
   'waterinfo-vmm': msg('Flanders Water Levels'),
   'wikimedia-eventstreams': msg('Wikimedia Live Edits'),
-  'wis2-meteofrance': msg('WIS2 Weather Notifications'),
-  'wis2-noaa': msg('WIS2 NOAA Notifications'),
 });
 
 /** The layer panel's own English names, where they differ from the module's. */

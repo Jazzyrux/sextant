@@ -71,7 +71,7 @@ function project(entry) {
 /* ------------------------------------------------------- citizen sensors */
 
 /**
- * The ten thousand openSenseMap boxes are not ten thousand catalogue rows: the
+ * Every openSenseMap box is not its own catalogue row: the
  * seed keeps id, name and point, and every catalogue field is derived here.
  * The explorer, the registry and the collector all read this one projection.
  */

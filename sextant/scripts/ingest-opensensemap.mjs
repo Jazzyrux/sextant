@@ -13,7 +13,11 @@
  * sampled box fails. Ten thousand individual handshakes would outlive the
  * freshness they certify.
  *
- * Usage: node scripts/ingest-opensensemap.mjs [--limit 10000] [--sample 150]
+ * Usage: node scripts/ingest-opensensemap.mjs [--limit N] [--sample 150]
+ *
+ * Without `--limit` the seed keeps every eligible box the catalogue publishes,
+ * so the live set grows with openSenseMap instead of being pinned to a round
+ * number. `--limit` stays available to freeze a smaller sample.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -28,7 +32,7 @@ function option(name, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-const limit = option('limit', 10_000);
+const limit = option('limit', Number.POSITIVE_INFINITY);
 const sampleSize = option('sample', 150);
 
 async function getJson(url, { timeoutMs = 20_000 } = {}) {
@@ -100,10 +104,11 @@ const selected = catalogue
   .filter(eligible)
   .sort((a, b) => (a._id < b._id ? -1 : 1))
   .slice(0, limit);
-if (selected.length < limit)
+if (Number.isFinite(limit) && selected.length < limit)
   throw new Error(
     `openSenseMap: ${selected.length} eligible boxes, ${limit} requested`,
   );
+if (!selected.length) throw new Error('openSenseMap: no eligible box');
 
 const probe = await probeSample(sampleOf(selected, sampleSize));
 const failed = probe.filter((result) => !result.ok);
