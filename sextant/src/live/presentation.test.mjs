@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   filterLiveSources,
+  liveFamilyFreshness,
+  liveHeatLegend,
+  livePointCard,
   formatLiveCount,
   liveAgeText,
   liveDisplayModeLabel,
@@ -111,4 +114,106 @@ test('family and protocol pickers count the registry', () => {
   assert.equal(liveProtocolLabel('gtfs-rt'), 'GTFS-RT');
   assert.equal(liveProtocolLabel('mqtt'), 'MQTT');
   assert.equal(liveProtocolLabel('autre'), 'autre');
+});
+
+test('a clicked point opens the same card as the panel', () => {
+  const entry = {
+    ...pegel,
+    region: 'DE',
+    cadence: '15 min',
+  };
+  const card = livePointCard(entry, {
+    key: 'b475386c',
+    lat: 52.6,
+    lon: 10.06,
+    props: { longname: 'CELLE', W: '120', Q: '4.2' },
+  });
+  assert.equal(card.title, 'CELLE');
+  assert.equal(card.id, 'pegelonline:b475386c');
+  assert.equal(card.glyph, liveGlyph('Météo et aléas'));
+  assert.deepEqual(
+    card.facts.map((fact) => fact.label),
+    ['Couche', 'Famille', 'Région', 'Cadence'],
+  );
+  assert.deepEqual(card.measures, [
+    { label: 'W', value: '120' },
+    { label: 'Q', value: '4.2' },
+  ]);
+  assert.deepEqual(card.coordinates, { lat: 52.6, lon: 10.06 });
+  const blank = livePointCard(entry, { key: 'x', props: {} });
+  assert.equal(blank.coordinates, null);
+  assert.equal(blank.title, 'PegelOnline');
+});
+
+test('the heat legend follows the layers that actually draw', () => {
+  assert.equal(liveHeatLegend([]).visible, false);
+  const points = [
+    { ...liveLayerRow(pegel, { rendered: 4 }), family: pegel.family },
+  ];
+  assert.equal(liveHeatLegend(points).visible, false);
+  const heat = [
+    {
+      ...liveLayerRow(pegel, { rendered: 12, displayMode: 'heat' }),
+      family: pegel.family,
+    },
+    {
+      ...liveLayerRow(
+        { ...pegel, id: 'tfl-cycles', family: 'Mobilité terrestre' },
+        { rendered: 8, displayMode: 'heat' },
+      ),
+      family: 'Mobilité terrestre',
+    },
+  ];
+  const legend = liveHeatLegend(heat);
+  assert.equal(legend.visible, true);
+  assert.equal(legend.points, 20);
+  assert.equal(legend.layers, 2);
+  assert.deepEqual(
+    legend.families.map((family) => family.family),
+    ['Météo et aléas', 'Mobilité terrestre'],
+  );
+  assert.equal(legend.accent, '#ffb46b');
+  assert.equal(
+    liveHeatLegend([heat[0]]).accent,
+    liveLayerRow(pegel, {}).accent,
+  );
+});
+
+test('freshness is the freshest datum of every active family', () => {
+  const rows = [
+    {
+      ...liveLayerRow(pegel, { rendered: 3 }),
+      family: 'Météo et aléas',
+      enabled: true,
+      lastUpdate: 1_000,
+    },
+    {
+      ...liveLayerRow({ ...pegel, id: 'b' }, { rendered: 2 }),
+      family: 'Météo et aléas',
+      enabled: true,
+      lastUpdate: 40_000,
+    },
+    {
+      ...liveLayerRow({ ...pegel, id: 'c' }, { rendered: 9 }),
+      family: 'Mobilité terrestre',
+      enabled: true,
+      lastUpdate: 5_000,
+    },
+    {
+      ...liveLayerRow({ ...pegel, id: 'd' }, { rendered: 1 }),
+      family: 'Inactive',
+      enabled: false,
+      lastUpdate: 1,
+    },
+  ];
+  const freshness = liveFamilyFreshness(rows, 100_000);
+  assert.deepEqual(
+    freshness.map((entry) => entry.family),
+    ['Météo et aléas', 'Mobilité terrestre'],
+  );
+  assert.equal(freshness[0].age, 'il y a 1 min');
+  assert.equal(freshness[0].label, 'Météo');
+  assert.equal(freshness[0].layers, 2);
+  assert.equal(freshness[0].points, 5);
+  assert.equal(liveFamilyFreshness([], 1).length, 0);
 });

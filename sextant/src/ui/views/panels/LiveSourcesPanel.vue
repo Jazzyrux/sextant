@@ -9,6 +9,7 @@
  * and every action is a click away from the data it acts on.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import * as Cesium from 'cesium';
 import RailPanel from '../../rail/RailPanel.vue';
 import {
   LIVE_LAYER_COUNT,
@@ -27,11 +28,15 @@ import {
   liveAgeText,
   liveDisplayModeLabel,
   liveFamilyCounts,
+  liveFamilyFreshness,
+  liveHeatLegend,
   liveLayerRow,
+  livePointCard,
   liveProtocolCounts,
   liveSourceCard,
   summarizeLiveLayers,
 } from '../../../live/presentation.mjs';
+import { findPlottedFeature } from '../../../live/render.mjs';
 
 const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
@@ -57,11 +62,32 @@ onMounted(() => {
   ticker = setInterval(() => {
     tick.value += 1;
   }, 1500);
+  window.addEventListener('pointerdown', onDocumentPointerDown, true);
+  window.addEventListener('keydown', onDocumentKeyDown);
+  // The viewer initializes after the panel; bind the picker once it exists.
+  viewerWait = setInterval(() => {
+    const active = viewer();
+    if (!active?.scene?.canvas) return;
+    pickHandler?.destroy?.();
+    pickHandler = new Cesium.ScreenSpaceEventHandler(active.scene.canvas);
+    pickHandler.setInputAction(
+      (movement) => handleGlobeClick(movement.position),
+      Cesium.ScreenSpaceEventType.LEFT_CLICK,
+    );
+    clearInterval(viewerWait);
+    viewerWait = null;
+  }, 800);
 });
 
 onUnmounted(() => {
   if (ticker) clearInterval(ticker);
   ticker = null;
+  if (viewerWait) clearInterval(viewerWait);
+  viewerWait = null;
+  pickHandler?.destroy?.();
+  pickHandler = null;
+  window.removeEventListener('pointerdown', onDocumentPointerDown, true);
+  window.removeEventListener('keydown', onDocumentKeyDown);
 });
 
 const layerRows = computed(() => {
@@ -72,11 +98,15 @@ const layerRows = computed(() => {
   const dataManager = manager();
   return LIVE_LAYER_ENTRIES.map((entry) => {
     const live = dataManager?.layers?.get?.(entry.id);
-    const stats = live?.stats || live?.module?.getStats?.() || {};
+    // Read the module first: the manager's cached stats snapshot is refreshed
+    // on the layer's own cadence, and a representation change must show up in
+    // the same frame as the click.
+    const stats = live?.module?.getStats?.() || live?.stats || {};
     return {
       ...liveLayerRow(entry, stats),
       family: entry.family,
       enabled: live?.enabled === true,
+      lastUpdate: Number(stats.lastUpdate) || 0,
       age: liveAgeText(stats.lastUpdate),
     };
   });
@@ -93,6 +123,9 @@ const drawnLayers = computed(
 const heatActive = computed(() =>
   layerRows.value.some((row) => row.mode === 'heat'),
 );
+
+const heatLegend = computed(() => liveHeatLegend(layerRows.value));
+const familyFreshness = computed(() => liveFamilyFreshness(layerRows.value));
 
 /* --------------------------------------------------------------- filters */
 
@@ -135,6 +168,87 @@ const failure = ref('');
 const card = computed(() =>
   selected.value ? liveSourceCard(selected.value) : null,
 );
+
+/* ------------------------------------------------------- globe selection */
+
+const pointCard = ref(null);
+const pointAnchor = ref({ x: 0, y: 0 });
+let pickHandler = null;
+let viewerWait = null;
+
+function closeGlobeCard() {
+  pointCard.value = null;
+}
+
+function openGlobeCard(model, position, active) {
+  const rect = active.scene.canvas.getBoundingClientRect();
+  const width = 300;
+  const height = 300;
+  const x = Math.min(
+    Math.max(16, rect.left + position.x + 14),
+    globalThis.innerWidth - width - 16,
+  );
+  const y = Math.min(
+    Math.max(16, rect.top + position.y - height / 2),
+    globalThis.innerHeight - height - 16,
+  );
+  pointAnchor.value = { x, y };
+  pointCard.value = model;
+}
+
+/**
+ * A click on the globe opens the same card as the panel for the picked live
+ * point. `drillPick` returns the stacked entities front to back, so two points
+ * under the cursor always resolve to the one drawn on top — a click never
+ * picks a hidden neighbour at random. Cesium only emits LEFT_CLICK for a click,
+ * never for a drag, so orbiting and hover keep their own behaviour.
+ */
+function handleGlobeClick(position) {
+  const active = viewer();
+  if (!active || !position) return;
+  const picked = active.scene.drillPick(position, 12) || [];
+  for (const item of picked) {
+    const entityId = String(item?.id?.id ?? item?.id ?? '');
+    const cut = entityId.indexOf(':');
+    if (cut <= 0) continue;
+    const layerId = entityId.slice(0, cut);
+    const module = manager()?.layers?.get(layerId)?.module;
+    if (!module || typeof module.getSnapshot !== 'function') continue;
+    const feature = findPlottedFeature(
+      module.getSnapshot(),
+      entityId.slice(cut + 1),
+    );
+    if (!feature) continue;
+    openGlobeCard(livePointCard(module, feature), position, active);
+    return;
+  }
+  closeGlobeCard();
+}
+
+function flyToPoint() {
+  const active = viewer();
+  const coordinates = pointCard.value?.coordinates;
+  if (!active || !coordinates) return;
+  active.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(
+      coordinates.lon,
+      coordinates.lat,
+      90_000,
+    ),
+    duration: 1.1,
+  });
+  closeGlobeCard();
+}
+
+function onDocumentPointerDown(event) {
+  if (!pointCard.value) return;
+  if (event.target?.closest?.('.ls-globe-card')) return;
+  closeGlobeCard();
+}
+
+function onDocumentKeyDown(event) {
+  if (event.key === 'Escape' && pointCard.value) closeGlobeCard();
+}
 
 const selectedLayer = computed(() => {
   const id = card.value?.layerId;
@@ -325,6 +439,28 @@ const layerOf = (entry) => entry.group || entry.id;
         </div>
       </div>
 
+      <div class="ls-freshness" data-testid="live-family-freshness">
+        <div class="ls-freshness-head">
+          <span>Fraîcheur par famille</span>
+          <span v-if="!familyFreshness.length">aucune donnée</span>
+        </div>
+        <ul v-if="familyFreshness.length">
+          <li
+            v-for="entry in familyFreshness"
+            :key="entry.family"
+            :style="{ '--ls-accent': entry.accent }"
+            :title="`${entry.family} · ${entry.layers} couche(s) · ${formatLiveCount(entry.points)} points`"
+          >
+            <span class="ls-freshness-dot" aria-hidden="true"></span>
+            <span class="ls-freshness-glyph" aria-hidden="true">{{
+              entry.glyph
+            }}</span>
+            <span class="ls-freshness-name">{{ entry.label }}</span>
+            <span class="ls-freshness-age">{{ entry.age }}</span>
+          </li>
+        </ul>
+      </div>
+
       <div class="ls-actions">
         <button
           type="button"
@@ -484,7 +620,7 @@ const layerOf = (entry) => entry.group || entry.id;
               class="ls-measure"
             >
               <span>{{ name }}</span>
-              <strong>{{ value }}</strong>
+              <strong :title="String(value)">{{ value }}</strong>
             </div>
           </div>
           <p v-else-if="state === 'loading'" class="ls-card-note">
@@ -574,6 +710,96 @@ const layerOf = (entry) => entry.group || entry.id;
         </p>
       </template>
     </div>
+
+    <Teleport to="body">
+      <aside
+        v-if="heatLegend.visible"
+        class="ls-heat-legend"
+        data-testid="live-heat-legend"
+        :style="{ '--ls-heat': heatLegend.accent }"
+        aria-hidden="true"
+      >
+        <header>
+          <span>Densité de points</span>
+          <strong>{{ formatLiveCount(heatLegend.points) }}</strong>
+        </header>
+        <div class="ls-heat-scale"></div>
+        <div class="ls-heat-labels">
+          <span>Faible</span>
+          <span>Forte</span>
+        </div>
+        <p v-if="heatLegend.families.length === 1">
+          {{ heatLegend.families[0].glyph }}
+          {{ heatLegend.families[0].family }}
+        </p>
+        <p v-else-if="heatLegend.families.length">
+          {{ heatLegend.families.length }} familles superposées
+        </p>
+        <p v-else>Aucun point tracé pour l'instant</p>
+      </aside>
+    </Teleport>
+
+    <Teleport to="body">
+      <section
+        v-if="pointCard"
+        class="ls-globe-card"
+        data-testid="live-globe-card"
+        role="dialog"
+        :aria-label="`${pointCard.title} — fiche de source live`"
+        :style="{ left: `${pointAnchor.x}px`, top: `${pointAnchor.y}px` }"
+      >
+        <button
+          type="button"
+          class="ls-globe-close"
+          aria-label="Fermer la fiche"
+          @click="closeGlobeCard"
+        >
+          ×
+        </button>
+        <header class="ls-card-head">
+          <span
+            class="ls-card-glyph"
+            :style="{ '--ls-accent': pointCard.accent }"
+            aria-hidden="true"
+            >{{ pointCard.glyph }}</span
+          >
+          <div class="ls-card-title">
+            <h4>{{ pointCard.title }}</h4>
+            <p>{{ pointCard.subtitle }}</p>
+          </div>
+        </header>
+        <div class="ls-card-facts">
+          <div v-for="fact in pointCard.facts" :key="fact.label" class="ls-fact">
+            <span>{{ fact.label }}</span>
+            <strong>{{ fact.value }}</strong>
+          </div>
+        </div>
+        <div v-if="pointCard.measures.length" class="ls-measures">
+          <div
+            v-for="measure in pointCard.measures"
+            :key="measure.label"
+            class="ls-measure"
+          >
+            <span>{{ measure.label }}</span>
+            <strong :title="measure.value">{{ measure.value }}</strong>
+          </div>
+        </div>
+        <p v-else class="ls-card-note">
+          Aucune mesure publiée pour ce point.
+        </p>
+        <footer class="ls-card-actions">
+          <button
+            type="button"
+            class="primary"
+            :disabled="!pointCard.coordinates"
+            @click="flyToPoint"
+          >
+            Centrer
+          </button>
+          <button type="button" @click="closeGlobeCard">Fermer</button>
+        </footer>
+      </section>
+    </Teleport>
   </RailPanel>
 </template>
 
@@ -914,8 +1140,11 @@ const layerOf = (entry) => entry.group || entry.id;
   letter-spacing: 0.05em;
 }
 .ls-measure strong {
+  overflow: hidden;
   font-size: 0.78rem;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ls-card-note {
   margin: 0;
@@ -1084,5 +1313,189 @@ const layerOf = (entry) => entry.group || entry.id;
 .ls-switch.on span {
   background: #0b1016;
   transform: translateX(12px);
+}
+
+/* ------------------------------------------------------------- freshness */
+
+.ls-freshness {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 12px;
+  background: var(--ls-surface);
+}
+.ls-freshness-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-freshness ul {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0 0.05rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.ls-freshness li {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.6rem;
+  white-space: nowrap;
+}
+.ls-freshness-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ls-accent);
+  box-shadow: 0 0 6px var(--ls-accent);
+}
+.ls-freshness-glyph {
+  font-size: 0.62rem;
+}
+.ls-freshness-name {
+  color: rgba(255, 255, 255, 0.78);
+}
+.ls-freshness-age {
+  color: var(--ls-muted);
+}
+
+/* ---------------------------------------------------------- heat legend */
+
+.ls-heat-legend {
+  --ls-heat: #ffb46b;
+  position: fixed;
+  right: 24px;
+  bottom: 132px;
+  z-index: 5200;
+  display: flex;
+  width: 208px;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 15, 22, 0.92),
+    rgba(8, 12, 18, 0.82)
+  );
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px) saturate(130%);
+  pointer-events: none;
+}
+.ls-heat-legend header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.ls-heat-legend header strong {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.ls-heat-scale {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ls-heat) 8%, transparent),
+    color-mix(in srgb, var(--ls-heat) 45%, transparent),
+    var(--ls-heat)
+  );
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+.ls-heat-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.56rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+.ls-heat-legend p {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.6rem;
+  color: rgba(255, 255, 255, 0.66);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------- globe card */
+
+.ls-globe-card {
+  --ls-line: rgba(255, 255, 255, 0.14);
+  --ls-surface: rgba(255, 255, 255, 0.06);
+  --ls-muted: rgba(255, 255, 255, 0.58);
+  position: fixed;
+  z-index: 5600;
+  display: flex;
+  width: 300px;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(10, 14, 20, 0.82);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(18px) saturate(140%);
+  font-variant-numeric: tabular-nums;
+}
+.ls-globe-card .ls-card-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+}
+.ls-globe-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ls-line);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ls-globe-card .ls-card-title {
+  padding-right: 1.4rem;
+}
+
+@media (max-width: 720px) {
+  .ls-heat-legend {
+    right: 12px;
+    bottom: 88px;
+    width: 176px;
+  }
+  .ls-globe-card {
+    width: min(300px, calc(100vw - 24px));
+  }
 }
 </style>

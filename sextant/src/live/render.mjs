@@ -162,3 +162,18 @@ export function plottableFeatures(
   }
   return { points, total, truncated: total > points.length };
 }
+
+/**
+ * The plotted feature behind an entity id, so a globe click can open the same
+ * card the panel would. Keys are the ones `plottableFeatures` assigned, which
+ * makes the lookup exact even when a merged snapshot repeats an id.
+ * @param {{features?: Array<object>}} snapshot Collected snapshot.
+ * @param {string} key Entity key (`<layerId>:<key>` suffix).
+ * @returns {object|null}
+ */
+export function findPlottedFeature(snapshot, key) {
+  const wanted = String(key ?? '');
+  if (!wanted) return null;
+  const plan = plottableFeatures(snapshot, { limit: Number.POSITIVE_INFINITY });
+  return plan.points.find((point) => point.key === wanted) || null;
+}

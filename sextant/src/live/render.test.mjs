@@ -5,6 +5,7 @@ import {
   LIVE_RENDER_LIMIT,
   featureDetails,
   featureTitle,
+  findPlottedFeature,
   liveLayerColor,
   plottableFeatures,
 } from './render.mjs';
@@ -73,4 +74,16 @@ test('titles and details read the fields collectors publish', () => {
   ]);
   assert.equal(featureTitle(entry, { id: 'x', props: {} }), 'x');
   assert.deepEqual(featureDetails(entry, { id: 'x', props: {} }), []);
+});
+
+test('a plotted entity key finds its feature back', () => {
+  const snapshot = {
+    features: [
+      { id: 'a', lat: 48.86, lon: 2.35, props: { name: 'Paris' } },
+      { id: 'b', lat: null, lon: 2.35 },
+    ],
+  };
+  assert.equal(findPlottedFeature(snapshot, 'a').props.name, 'Paris');
+  assert.equal(findPlottedFeature(snapshot, 'b'), null);
+  assert.equal(findPlottedFeature(snapshot, ''), null);
 });

@@ -112,6 +112,25 @@ boîte openSenseMap, actions « Voir sur le globe » et activer la couche). Les
 compteurs du haut suivent le registre et le globe en direct : sources,
 couches, couches actives et points tracés.
 
+La vue chaleur affiche sa propre légende (échelle transparent → couleur,
+« Faible » à « Forte », nombre de points et familles superposées) en bas à
+droite du globe, au-dessus du dock : elle n'apparaît qu'en mode chaleur et
+disparaît dès le retour aux points. Les halos gardent un rayon fixe en pixels
+(même champ à l'échelle ville qu'à l'échelle pays) ; une courbe de distance
+les faisait couvrir tout l'écran au plus près.
+
+Un clic sur un point du globe ouvre la fiche de la source — la même
+grammaire que la carte du panneau : glyphe et couleur de famille, identité du
+point, couche, famille, région, cadence, mesures publiées, action « Centrer ».
+Elle se ferme avec Échap, avec le bouton ×, ou par un clic extérieur ; le
+sondage générique de l'application s'efface devant elle pour ne pas empiler
+deux cartes. La sélection prend le point du dessus (`drillPick`), donc deux
+points superposés donnent toujours la même fiche.
+
+Le bandeau de compteurs porte une fraîcheur par famille : âge de la donnée la
+plus récente de chaque famille active, avec son glyphe, son nom court et son
+effectif en infobulle.
+
 Deux représentations sont disponibles pour toutes les couches : les points
 exacts, ou un champ de densité (« Chaleur ») qui dessine des halos additifs à
 la place des disques — même jeu de données, même budget de points, aucune

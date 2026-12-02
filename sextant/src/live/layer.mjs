@@ -77,7 +77,7 @@ function heatImageDataUrl() {
 }
 
 /** The glow size a heat point paints with, in CSS pixels. */
-const HEAT_PIXELS = 52;
+const HEAT_PIXELS = 34;
 
 export function createLiveLayer(
   entry,
@@ -159,9 +159,16 @@ export function createLiveLayer(
             ? dataSource.entities.add({
                 id,
                 position,
+                // Marker read by the app's generic probe, which must not open
+                // its own card on top of the live infocard.
+                properties: { gevLivePoint: true },
                 billboard: {
                   image: heat,
-                  color: color.withAlpha(0.28),
+                  color: color.withAlpha(0.36),
+                  // A heat blur is a screen-space field: a fixed pixel
+                  // radius keeps one station readable over a city and many
+                  // stations additive from orbit. A distance curve here made a
+                  // single halo cover the viewport at close range.
                   width: HEAT_PIXELS,
                   height: HEAT_PIXELS,
                   disableDepthTestDistance: Number.POSITIVE_INFINITY,
@@ -171,6 +178,7 @@ export function createLiveLayer(
             : dataSource.entities.add({
                 id,
                 position,
+                properties: { gevLivePoint: true },
                 point: {
                   pixelSize: POINT_PIXELS,
                   color,
@@ -230,6 +238,8 @@ export function createLiveLayer(
     icon: liveGlyph(entry.family),
     source: entry.name,
     family: entry.family,
+    region: entry.region || 'Monde',
+    cadence: entry.cadence || '',
     // The panel renders one heading per family; the manager copies both fields
     // into its row so the sort stays stable between repaints.
     panelGroup: entry.family,

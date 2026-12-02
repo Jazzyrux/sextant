@@ -6,7 +6,12 @@
  * them the same way. These helpers are pure, so the uniform vocabulary (glyph,
  * accent, count, freshness, filter) is testable without a viewer or a DOM.
  */
-import { LIVE_FAMILY_COLORS, liveLayerColor } from './render.mjs';
+import {
+  LIVE_FAMILY_COLORS,
+  featureDetails,
+  featureTitle,
+  liveLayerColor,
+} from './render.mjs';
 
 /** One glyph per family, shared by layer rows and source cards. */
 export const LIVE_FAMILY_GLYPHS = Object.freeze({
@@ -166,7 +171,8 @@ export function filterLiveSources(
   if (!family && !protocol && !drawingOnly) return list;
   const wantedFamily = FOLD(family);
   return list.filter((entry) => {
-    if (wantedFamily && !FOLD(entry.family).includes(wantedFamily)) return false;
+    if (wantedFamily && !FOLD(entry.family).includes(wantedFamily))
+      return false;
     if (protocol && entry.protocol !== protocol) return false;
     if (drawingOnly) {
       const layerId = entry.group || entry.id;
@@ -221,4 +227,114 @@ export function liveAgeText(timestamp, nowMs = Date.now()) {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `il y a ${minutes} min`;
   return `il y a ${Math.floor(minutes / 60)} h`;
+}
+
+/**
+ * What a globe click opens: the same card as the panel, built from the picked
+ * feature and the layer's own catalogue identity.
+ */
+export function livePointCard(entry, feature) {
+  const accent = liveLayerColor(entry);
+  const measures = featureDetails(entry, feature, { limit: 6 }).map((line) => {
+    const cut = line.indexOf(': ');
+    return cut > 0
+      ? { label: line.slice(0, cut), value: line.slice(cut + 2) }
+      : { label: 'Mesure', value: line };
+  });
+  return {
+    id: `${entry?.id || ''}:${feature?.key || ''}`,
+    title: featureTitle(entry, feature) || String(entry?.name || ''),
+    subtitle: [entry?.name, entry?.family].filter(Boolean).join(' · '),
+    glyph: liveGlyph(entry?.family),
+    accent,
+    facts: [
+      { label: 'Couche', value: String(entry?.name || entry?.id || '—') },
+      { label: 'Famille', value: entry?.family || '—' },
+      { label: 'Région', value: entry?.region || 'Monde' },
+      { label: 'Cadence', value: entry?.cadence || 'inconnue' },
+    ],
+    measures,
+    coordinates:
+      Number.isFinite(Number(feature?.lat)) &&
+      Number.isFinite(Number(feature?.lon))
+        ? { lat: Number(feature.lat), lon: Number(feature.lon) }
+        : null,
+  };
+}
+
+/**
+ * The density key shown while at least one layer draws as heat. Its colour is
+ * the family's accent when a single family is on, and a neutral warm tone
+ * when several families share the field.
+ */
+export function liveHeatLegend(rows = []) {
+  const heat = (Array.isArray(rows) ? rows : []).filter(
+    (row) => row?.mode === 'heat',
+  );
+  const drawn = heat.filter((row) => (Number(row.count) || 0) > 0);
+  const points = drawn.reduce(
+    (total, row) => total + (Number(row.count) || 0),
+    0,
+  );
+  const families = [];
+  const seen = new Set();
+  for (const row of drawn) {
+    const family = row.family || '';
+    if (!family || seen.has(family)) continue;
+    seen.add(family);
+    families.push({
+      family,
+      glyph: row.glyph || liveGlyph(family),
+      label: shortFamilyLabel(family),
+      accent: row.accent || liveLayerColor({ family }),
+    });
+  }
+  return {
+    visible: heat.length > 0,
+    layers: heat.length,
+    points,
+    families,
+    accent: families.length === 1 ? families[0].accent : '#ffb46b',
+  };
+}
+
+/**
+ * Age of the freshest datum per family, for the counter strip: one entry per
+ * active family, most recent first, with the layers and points it carries.
+ */
+/** The first word of a family name, for a chip that must stay compact. */
+export function shortFamilyLabel(family) {
+  const text = String(family || '').trim();
+  if (!text) return '';
+  return text.split(/\s+/)[0];
+}
+
+export function liveFamilyFreshness(rows = [], nowMs = Date.now()) {
+  const byFamily = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row?.enabled) continue;
+    const family = row.family || '';
+    if (!family) continue;
+    const at = Number(row.lastUpdate) || 0;
+    const entry = byFamily.get(family) || {
+      family,
+      glyph: row.glyph || liveGlyph(family),
+      label: shortFamilyLabel(family),
+      accent: row.accent || liveLayerColor({ family }),
+      layers: 0,
+      points: 0,
+      latest: 0,
+    };
+    entry.layers += 1;
+    entry.points += Number(row.count) || 0;
+    entry.latest = Math.max(entry.latest, at);
+    byFamily.set(family, entry);
+  }
+  return [...byFamily.values()]
+    .map((entry) => ({
+      ...entry,
+      age: liveAgeText(entry.latest, nowMs),
+      ageMs: entry.latest ? Math.max(0, nowMs - entry.latest) : Infinity,
+    }))
+    .sort((left, right) => left.ageMs - right.ageMs);
 }
