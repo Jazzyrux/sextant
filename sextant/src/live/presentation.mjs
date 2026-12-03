@@ -42,6 +42,176 @@ export function liveGlyph(family) {
   return LIVE_FAMILY_GLYPHS[family] || FALLBACK_GLYPH;
 }
 
+/**
+ * Source-aware map symbology. A live feature is not one undifferentiated dot:
+ * aircraft, ships, cloud masses, rain, quakes and fires each have a published
+ * shape. The glyph is deliberately a small, cached SVG rather than a Cesium
+ * point, so a layer keeps its source semantics at every zoom without adding a
+ * second overlay or a per-feature texture upload.
+ */
+export const LIVE_SYMBOL_KINDS = Object.freeze([
+  'aircraft',
+  'vessel',
+  'cloud',
+  'rain',
+  'earthquake',
+  'fire',
+  'energy',
+  'dot',
+]);
+
+const SYMBOL_IMAGE_CACHE = new Map();
+const SYMBOL_SOURCE = Object.freeze({
+  aircraft:
+    '<path d="M32 4 37 24 58 36v6L37 36l-1 16 8 5v3l-12-4-12 4v-3l8-5-1-16L6 42v-6l21-12Z" fill="#fff" stroke="rgba(4,18,24,.58)" stroke-width="1.4" stroke-linejoin="round"/>',
+  vessel:
+    '<path d="M32 4 40 17 56 23v11l-6 17c-11 6-25 6-36 0L8 34V23l16-6Z" fill="#fff" stroke="rgba(4,18,24,.58)" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 29h20v9H22zM28 20h8v8h-8z" fill="rgba(4,18,24,.42)"/>',
+  cloud:
+    '<g fill="#fff" stroke="rgba(4,18,24,.28)" stroke-width="1"><ellipse cx="21" cy="39" rx="15" ry="11" opacity=".92"/><ellipse cx="34" cy="28" rx="18" ry="15" opacity=".96"/><ellipse cx="47" cy="39" rx="12" ry="10" opacity=".9"/><rect x="12" y="36" width="42" height="13" rx="6.5" opacity=".94"/></g>',
+  rain: '<path d="M17 33a10 10 0 0 1 2-19 13 13 0 0 1 24-3 11 11 0 0 1 5 21Z" fill="#fff" stroke="rgba(4,18,24,.34)" stroke-width="1.2"/><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M22 39v9M33 39v12M44 39v8"/></g>',
+  earthquake:
+    '<g fill="none" stroke="#fff"><circle cx="32" cy="32" r="25" stroke-width="1.8" opacity=".95"/><circle cx="32" cy="32" r="17" stroke-width="1.5" opacity=".75"/><circle cx="32" cy="32" r="9" stroke-width="1.4" opacity=".55"/><circle cx="32" cy="32" r="3" fill="#fff" stroke="none"/></g>',
+  fire: '<path d="M32 4c3 12-8 16-4 27-5-2-7-8-6-13-9 8-11 20-4 28 4 5 9 7 14 7 11 0 19-8 19-19 0-12-8-20-19-30Z" fill="#fff" stroke="rgba(4,18,24,.38)" stroke-width="1.2"/><path d="M32 29c1 7-4 9-2 15 3 0 7-3 7-8 0-3-2-5-5-7Z" fill="rgba(4,18,24,.32)"/>',
+  energy:
+    '<path d="M36 3 13 35h14l-3 26 27-37H36Z" fill="#fff" stroke="rgba(4,18,24,.44)" stroke-width="1.4" stroke-linejoin="round"/>',
+  dot: '<circle cx="32" cy="32" r="21" fill="#fff" stroke="rgba(4,18,24,.55)" stroke-width="2"/><circle cx="32" cy="32" r="7" fill="rgba(4,18,24,.38)"/>',
+});
+
+function symbolImage(kind) {
+  if (SYMBOL_IMAGE_CACHE.has(kind)) return SYMBOL_IMAGE_CACHE.get(kind);
+  const viewBox = kind === 'cloud' ? '0 0 64 56' : '0 0 64 64';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="${viewBox}">${SYMBOL_SOURCE[kind] || SYMBOL_SOURCE.dot}</svg>`;
+  const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  SYMBOL_IMAGE_CACHE.set(kind, image);
+  return image;
+}
+
+function numericProp(props, keys) {
+  for (const key of keys) {
+    const value = Number(props?.[key]);
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function hasProp(props, keys) {
+  return keys.some((key) => {
+    const value = props?.[key];
+    return value !== null && value !== undefined && value !== '';
+  });
+}
+
+/**
+ * Which published shape a feature should wear. Detection first reads the
+ * feature's own fields (a ship has an MMSI, a quake a magnitude), then the
+ * source identity/family as a fallback. This keeps mixed feeds honest: a port
+ * layer with a `vessel` field draws hulls even when its family is logistics.
+ * @param {object} feature Normalized live feature.
+ * @param {object} entry Live registry entry.
+ * @returns {'aircraft'|'vessel'|'cloud'|'rain'|'earthquake'|'fire'|'energy'|'dot'}
+ */
+export function liveFeatureSymbol(feature, entry) {
+  const props = feature?.props || {};
+  const haystack =
+    `${entry?.id || ''} ${entry?.name || ''} ${entry?.family || ''} ${entry?.tracks || ''}`.toLowerCase();
+  const keyed = (...keys) => keys.some((key) => key in props);
+
+  if (
+    keyed('magnitude', 'mag', 'depthKm', 'maxIntensity') ||
+    /earthquake|seismic|quake|tremblement|sismique|jma-quake|usgs/.test(
+      haystack,
+    )
+  ) {
+    return 'earthquake';
+  }
+  if (
+    keyed('frp', 'fire_radiative_power', 'brightness', 'confidence') ||
+    /wildfire|incendie|fire|firms/.test(haystack)
+  ) {
+    return 'fire';
+  }
+  if (
+    keyed('mmsi', 'imo', 'vessel', 'ship_type', 'sog', 'cog') ||
+    /maritime|vessel|navire|ais|port|ferry|shipping/.test(haystack)
+  ) {
+    return 'vessel';
+  }
+  if (
+    keyed('icao24', 'callsign', 'altitude', 'baro_altitude', 'ground_speed') ||
+    /aviation|aircraft|flight|adsb|opensky|airport|aerien/.test(haystack)
+  ) {
+    return 'aircraft';
+  }
+  if (
+    keyed('cloud_cover', 'cloudCover', 'clouds') ||
+    /cloud|nuage|satellite cloud/.test(haystack)
+  ) {
+    const rain = numericProp(props, [
+      'precipitation',
+      'precipitation_rate',
+      'rain',
+      'rainfall',
+    ]);
+    return rain !== null && rain > 0 ? 'rain' : 'cloud';
+  }
+  if (
+    keyed('precipitation', 'precipitation_rate', 'rain', 'rainfall') ||
+    /rain|pluie|precipitation|meteo|weather/.test(haystack)
+  ) {
+    return 'rain';
+  }
+  if (
+    keyed('power', 'power_mw', 'capacity_mw', 'chargers', 'energy') ||
+    /energie|energy|electric|grid|reservoir|power/.test(haystack)
+  ) {
+    return 'energy';
+  }
+  return 'dot';
+}
+
+/**
+ * The cached image, footprint and ordering for a feature's symbol. Cloud cover
+ * and quake magnitude scale the mass/rings from their real readings; all other
+ * symbols stay at a legible, bounded screen size. No per-feature texture is
+ * created: every visual of one kind shares the same data URL.
+ * @param {object} feature Normalized live feature.
+ * @param {object} entry Live registry entry.
+ * @param {{measure?: string}} [options]
+ * @returns {{kind:string,image:string,width:number,height:number}}
+ */
+export function liveFeatureVisual(feature, entry, { measure = '' } = {}) {
+  const props = feature?.props || {};
+  const kind = liveFeatureSymbol(feature, entry);
+  let width = 16;
+  let height = 16;
+  if (kind === 'aircraft') width = height = 19;
+  else if (kind === 'vessel') width = height = 19;
+  else if (kind === 'cloud') {
+    const cover = numericProp(props, [
+      measure,
+      'cloud_cover',
+      'cloudCover',
+      'clouds',
+    ]);
+    const t =
+      cover === null
+        ? 0.45
+        : Math.max(0, Math.min(1, cover > 1 ? cover / 100 : cover));
+    width = 22 + Math.round(14 * t);
+    height = 16 + Math.round(10 * t);
+  } else if (kind === 'rain') {
+    width = 21;
+    height = 24;
+  } else if (kind === 'earthquake') {
+    const magnitude = numericProp(props, ['magnitude', 'mag']);
+    const t =
+      magnitude === null ? 0.4 : Math.max(0, Math.min(1, magnitude / 8));
+    width = height = 16 + Math.round(18 * t);
+  } else if (kind === 'fire') width = height = 21;
+  else if (kind === 'energy') width = height = 18;
+  return { kind, image: symbolImage(kind), width, height };
+}
+
 /** How a live layer draws: exact points, or a soft density field. */
 export const LIVE_DISPLAY_MODES = Object.freeze(['points', 'heat']);
 
@@ -150,7 +320,8 @@ export function liveLayerRow(entry, stats = {}) {
 export function liveLayerCard(row) {
   const heat = normalizeLiveDisplayMode(row?.mode) === 'heat';
   const measures = Array.isArray(row?.measures) ? row.measures : [];
-  const chosen = measures.find((measure) => measure.key === row?.measure) || null;
+  const chosen =
+    measures.find((measure) => measure.key === row?.measure) || null;
   const range =
     heat && row?.measure && row?.heatRange?.key === row.measure
       ? row.heatRange
@@ -159,13 +330,12 @@ export function liveLayerCard(row) {
   // uses the key's own range; points and density fall back to the layer's
   // best-covered numeric field, straight from the snapshot's features. A layer
   // with no usable numeric field gets no bars at all.
-  const fallback = !range && measures.length
-    ? measures.find(
-        (measure) => Number(measure.count) > 0 && measure.unit,
-      ) ||
-      measures.find((measure) => Number(measure.count) > 0) ||
-      null
-    : null;
+  const fallback =
+    !range && measures.length
+      ? measures.find((measure) => Number(measure.count) > 0 && measure.unit) ||
+        measures.find((measure) => Number(measure.count) > 0) ||
+        null
+      : null;
   const source = range || fallback;
   const unit = source?.unit || chosen?.unit || '';
   const bins = Array.isArray(source?.bins) ? source.bins : [];
@@ -188,13 +358,13 @@ export function liveLayerCard(row) {
           from: Number(bin.from),
           to: Number(bin.to),
           count: Number(bin.count) || 0,
-          share: maxBin ? Math.round(((Number(bin.count) || 0) / maxBin) * 100) : 0,
+          share: maxBin
+            ? Math.round(((Number(bin.count) || 0) / maxBin) * 100)
+            : 0,
           // A non-empty bin stays visible even when it is a sliver of the peak.
           height: Math.max(
             (Number(bin.count) || 0) > 0 ? 6 : 2,
-            maxBin
-              ? Math.round(((Number(bin.count) || 0) / maxBin) * 100)
-              : 0,
+            maxBin ? Math.round(((Number(bin.count) || 0) / maxBin) * 100) : 0,
           ),
           fromText: formatMeasureValue(bin.from, unit),
           toText: formatMeasureValue(bin.to, unit),
@@ -350,7 +520,9 @@ export function liveLayerFilterView(
 ) {
   const list = Array.isArray(rows) ? rows : [];
   const active = Boolean(mode || measure || family);
-  const visible = active ? filterLiveLayers(list, { mode, measure, family }) : list;
+  const visible = active
+    ? filterLiveLayers(list, { mode, measure, family })
+    : list;
   const matching = new Set(visible.map((row) => row.id));
   return {
     active,
@@ -615,9 +787,7 @@ export function liveHeatLegend(
           const column = index % densitySize;
           const a = binsA[row] || { from: first.minA, to: first.maxA };
           const b = binsB[column] || { from: first.minB, to: first.maxB };
-          const share = densityMax
-            ? Math.round((count / densityMax) * 100)
-            : 0;
+          const share = densityMax ? Math.round((count / densityMax) * 100) : 0;
           return {
             index,
             row,
@@ -667,7 +837,8 @@ export function liveHeatLegend(
           count,
           color: BIVARIATE_COLORS[index],
           // Ink that stays readable on both the pale and the deep cells.
-          ink: index === 0 || index === 1 || index === 3 ? '#111820' : '#f6f9fd',
+          ink:
+            index === 0 || index === 1 || index === 3 ? '#111820' : '#f6f9fd',
           aWord: words[aClass],
           bWord: words[bClass],
           shortLabel: `${words[aClass]} · ${words[bClass]}`,

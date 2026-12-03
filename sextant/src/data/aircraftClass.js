@@ -484,7 +484,10 @@ export const CLASS_SCALE_3D = {
   uav: 0.8,
 };
 
-/** Per-class glTF — all the shared airplane today; drop real assets in here.
+/** Legacy shared-GLB fallback. Every classified class now has an entry in
+ *  CLASS_MODEL_REAL, so this table only covers an unknown class arriving from
+ *  a future classifier. It stays a single asset so the existing model-scale
+ *  pins keep guarding the historical airplane.glb fallback.
  *  NOTE for future models: each asset may need its own heading offset (the
  *  shared GLB uses MODEL_HEADING_OFFSET_DEG = 180 in both layers). */
 export const CLASS_MODEL_URL = {
@@ -505,16 +508,26 @@ export const CLASS_MODEL_URL = {
  *  airplane.glb convention: Y-up, X = length, Z = span, nose −X (so the layers'
  *  MODEL_HEADING_OFFSET_DEG = 180 applies unchanged), origin at bbox centre,
  *  REAL-WORLD METERS (render at scale 1 — no MODEL_SCALE, no CLASS_SCALE_3D).
- *  bellyM = origin→lowest-vertex distance (grounded-model lift, replaces the
- *  airplane.glb MODEL_BELLY_OFFSET_NATIVE formula); radiusM = bounding-sphere
- *  radius in meters (pixel-size math). Values measured from the shipped GLBs —
- *  pinned by modelScale.test.mjs. Classes NOT listed (airliner, quadjet,
- *  glider, fastjet) still render the shared airplane.glb via CLASS_MODEL_URL. */
+ *  bellyM = origin→lowest-vertex distance (grounded-model lift); radiusM =
+ *  bounding-sphere radius in meters (pixel-size math). Values measured from
+ *  the shipped GLBs — pinned by modelScale.test.mjs.
+ *
+ *  A class reuses the closest shipped airframe until a type-specific asset is
+ *  added. Reusing the measured entry (rather than the 747 fallback) makes the
+ *  silhouette and the real-world size match the class at every zoom:
+ *  airliner → 787 (large commercial jet), quadjet → 747 (the only four-engine
+ *  mesh), glider → C172 (small high-wing light aircraft), fastjet → jet.glb
+ *  (the military layer's existing fast-jet mesh). No asset is invented; the
+ *  remaining gaps are a true narrowbody, a sailplane and a fighter. */
 export const CLASS_MODEL_REAL = {
   helicopter: { url: '/models/bell206.glb', bellyM: 1.66, radiusM: 8.24 },
   light: { url: '/models/c172.glb', bellyM: 1.36, radiusM: 7.0 },
+  glider: { url: '/models/c172.glb', bellyM: 1.36, radiusM: 7.0 },
   bizjet: { url: '/models/citation2.glb', bellyM: 2.86, radiusM: 11.24 },
   uav: { url: '/models/mq9.glb', bellyM: 2.02, radiusM: 12.0 },
   widebody: { url: '/models/b789.glb', bellyM: 7.81, radiusM: 44.08 },
+  airliner: { url: '/models/b789.glb', bellyM: 7.81, radiusM: 44.08 },
   turboprop: { url: '/models/atr72.glb', bellyM: 3.81, radiusM: 19.49 },
+  quadjet: { url: '/models/airplane.glb', bellyM: 6.719, radiusM: 34.41 },
+  fastjet: { url: '/models/jet.glb', bellyM: 5.631, radiusM: 29.83 },
 };

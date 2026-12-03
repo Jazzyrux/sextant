@@ -32,7 +32,11 @@ import {
   plottableFeatures,
   quantileBreaks,
 } from './render.mjs';
-import { liveGlyph, normalizeLiveDisplayMode } from './presentation.mjs';
+import {
+  liveFeatureVisual,
+  liveGlyph,
+  normalizeLiveDisplayMode,
+} from './presentation.mjs';
 
 /**
  * Panel order per family: the layer panel groups rows under the family heading
@@ -50,9 +54,6 @@ const FAMILY_PANEL_ORDER = Object.freeze({
   'Énergie et réseaux': 16,
   'Capacités et disponibilités': 17,
 });
-
-/** Points are small discs so a dense layer stays readable at world zoom. */
-const POINT_PIXELS = 7;
 
 /**
  * Heat mode paints soft radial glows instead of discs. The texture is built
@@ -318,9 +319,8 @@ export function createLiveLayer(
               bivariate.density.size,
             );
             if (row >= 0 && column >= 0) {
-              bivariate.density.counts[
-                row * bivariate.density.size + column
-              ] += 1;
+              bivariate.density.counts[row * bivariate.density.size + column] +=
+                1;
             }
           }
         }
@@ -347,6 +347,14 @@ export function createLiveLayer(
           alpha = 0.14 + 0.46 * t;
           size = 14 + 34 * t;
         }
+        // Point mode wears the source's published shape: a plane for an
+        // aircraft feed, a hull for AIS, a cloud mass for cloud cover, rings
+        // for quakes, and so on. The image is shared per symbol kind, so a
+        // dense layer adds no per-feature texture. Heat keeps its value halo.
+        const symbol =
+          effectiveMode === 'points'
+            ? liveFeatureVisual(point, entry, { measure })
+            : null;
         const existing = painted.get(id);
         if (existing) {
           existing.position = position;
@@ -354,6 +362,11 @@ export function createLiveLayer(
             existing.billboard.color = pointColor.withAlpha(alpha);
             existing.billboard.width = size;
             existing.billboard.height = size;
+          } else if (symbol && existing.billboard) {
+            existing.billboard.image = symbol.image;
+            existing.billboard.width = symbol.width;
+            existing.billboard.height = symbol.height;
+            existing.billboard.color = pointColor.withAlpha(0.96);
           }
           existing.gevLabelModel = { title, details, accent };
           continue;
@@ -383,11 +396,13 @@ export function createLiveLayer(
                 id,
                 position,
                 properties: { gevLivePoint: true },
-                point: {
-                  pixelSize: POINT_PIXELS,
-                  color,
-                  outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
-                  outlineWidth: 1,
+                billboard: {
+                  image: symbol.image,
+                  color: pointColor.withAlpha(0.96),
+                  width: symbol.width,
+                  height: symbol.height,
+                  horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
+                  verticalOrigin: Cesium.VerticalOrigin.CENTER,
                   heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
                   disableDepthTestDistance: Number.POSITIVE_INFINITY,
                 },

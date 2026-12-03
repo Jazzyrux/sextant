@@ -56,6 +56,16 @@ test('scale/url tables cover every class', () => {
   }
 });
 
+test('every class uses a class-appropriate measured GLB, never a shared 747 fallback', () => {
+  assert.equal(CLASS_MODEL_REAL.quadjet.url, '/models/airplane.glb');
+  assert.equal(CLASS_MODEL_REAL.airliner.url, '/models/b789.glb');
+  assert.equal(CLASS_MODEL_REAL.fastjet.url, '/models/jet.glb');
+  assert.equal(CLASS_MODEL_REAL.glider.url, '/models/c172.glb');
+  for (const kind of ['light','glider','turboprop','airliner','widebody','quadjet','helicopter','fastjet','bizjet','uav']) {
+    assert.ok(CLASS_MODEL_REAL[kind], `${kind} must have a measured model spec`);
+  }
+});
+
 test('CLASS_MODEL_REAL entries carry the fields the layers consume', () => {
   for (const [kind, spec] of Object.entries(CLASS_MODEL_REAL)) {
     assert.ok(spec.url.startsWith('/models/') && spec.url.endsWith('.glb'), kind);

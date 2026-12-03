@@ -12,6 +12,10 @@ import {
   screenProjectedRotation,
 } from '../../data/iconOrientation.js';
 import {
+  vesselSilhouetteDataUrl,
+  vesselSilhouetteKind,
+} from '../../data/vesselSilhouettes.js';
+import {
   VESSEL_LIFT_M,
   DEFAULT_RENDER_ROWS,
   DEFAULT_ACTIVE_LABELS,
@@ -177,28 +181,27 @@ export function createRendering({
   }
 
   /**
-   * Build (and cache) a chevron/delta-wing SVG data URL tinted for the vessel.
-   * The shape points north (up) so billboard rotation maps directly to heading.
-   * One icon is generated per color+variant and reused across all billboards.
-   * @param {Object} record - Vessel record (drives per-type tint).
+   * Build (and cache) the ship-shaped SVG data URL for this AIS family. The
+   * silhouette points north (bow up) so billboard rotation maps directly to
+   * the vessel heading. One icon is generated per kind + tint + variant and
+   * reused across every vessel of that family.
+   * @param {Object} record - Vessel record (drives the family and tint).
    * @param {boolean} selected - True for the white/brighter selected variant.
    * @returns {string} SVG data URL.
    */
 
   function shipIcon(record, selected) {
     const cssColor = selected ? '#ffffff' : vesselTypeCss(record.type);
-    const key = `${cssColor}:${selected ? 'selected' : 'normal'}`;
+    const kind = vesselSilhouetteKind(record.type);
+    const variant = selected ? 'selected' : 'normal';
+    const key = `${kind}:${cssColor}:${variant}`;
     if (vesselState.shipIconCache.has(key))
       return vesselState.shipIconCache.get(key);
 
-    const stroke = selected ? 'rgba(6,26,32,0.95)' : 'rgba(4,18,24,0.9)';
-    const strokeWidth = selected ? 1.1 : 0.7;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-    <g transform="translate(16,16)">
-      <path d="M0,-14 L11,10 L4,7 L0,14 L-4,7 L-11,10 Z" fill="${cssColor}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>
-    </g>
-  </svg>`;
-    const icon = 'data:image/svg+xml;base64,' + btoa(svg);
+    const icon = vesselSilhouetteDataUrl(record.type, {
+      color: cssColor,
+      selected,
+    });
     vesselState.shipIconCache.set(key, icon);
     return icon;
   }

@@ -41,8 +41,11 @@ export const GROUND_SCALE = 0.8;
 
 export const PLANE_MODEL_URL = '/models/airplane.glb';
 
-export const MODEL_ALT_CEIL_M = 800000;
-// m: below this camera altitude, draw 3D models (raised so it's easy to trigger)
+export const MODEL_ALT_CEIL_M = 1000000;
+// m: below this camera altitude, draw 3D models. Raised from 800 km to 1 Mm
+// so the regional zoom band keeps the real airframes; the nearest MODEL_MAX
+// in view still bound the draw-call cost, and MODEL_MIN_PX prevents far models
+// from ballooning.
 
 export const MODEL_MIN_PX = 24;
 // floor so distant models stay visible WITHOUT ballooning into a giant
@@ -61,11 +64,15 @@ export const MODEL_SCALE = 1;
 // airplane.glb is transform-applied and baked to real-world meters
 // Per-mode caps. Each model is its own draw call (no instancing yet), so these bound the frame cost.
 
-export const MODEL_MAX = 150;
-// 'proximity' cap (the planes immediately around you)
+export const MODEL_MAX = 180;
+// 'proximity' cap (the planes immediately around you). Raised with the wider
+// proximity band below; each model is still one draw call, so this remains a
+// bounded budget rather than an unbounded fleet render.
 
-export const MODEL_MAX_ALL = 350;
-// 'all' cap (everything out to ~the horizon)
+export const MODEL_MAX_ALL = 420;
+// 'all' cap (everything out to ~the horizon). The regional band below admits
+// more contacts, and the cap keeps the extra visibility from becoming an
+// unbounded draw-call spike.
 // Per-mode ADD / KEEP radii. The two modes differ by RADIUS, not just cap — otherwise they look
 // IDENTICAL whenever fewer than a cap's worth of planes are in range (field bug: Proximity and All
 // rendered the same). 'proximity' = a tight ring; 'all' = roughly to the horizon (state-scale). Each
@@ -74,20 +81,23 @@ export const MODEL_MAX_ALL = 350;
 // giant floating blob (the old 422 km airport-cluster bug), so far planes stay 2D dots; the cap +
 // on-screen priority then spend the model slots on planes you can actually see.
 
-export const MODEL_PROX_ADD_M = 150000;
-// proximity: model NEW planes within 150 km
+export const MODEL_PROX_ADD_M = 220000;
+// proximity: model NEW planes within 220 km. The old 150 km band left most of
+// a city's inbound traffic as flat glyphs even with 3D enabled; this keeps the
+// real class airframes through the terminal area.
 
-export const MODEL_PROX_KEEP_M = 185000;
-// proximity: KEEP modeled planes out to 185 km
+export const MODEL_PROX_KEEP_M = 260000;
+// proximity: KEEP modeled planes out to 260 km (hysteresis above ADD)
 
 export const COCKPIT_MODEL_MAX = 60;
 // max concurrent GLBs in cockpit (never raises the map cap)
 
-export const MODEL_ALL_ADD_M = 400000;
-// all: model NEW planes within 400 km (~to the horizon)
+export const MODEL_ALL_ADD_M = 600000;
+// all: model NEW planes within 600 km, so a regional view keeps the aircraft
+// silhouettes instead of collapsing the whole fleet back to points.
 
-export const MODEL_ALL_KEEP_M = 450000;
-// all: KEEP modeled planes out to 450 km
+export const MODEL_ALL_KEEP_M = 700000;
+// all: KEEP modeled planes out to 700 km (hysteresis above ADD)
 
 export const MODEL_HEADING_OFFSET_DEG = 180;
 // airplane.glb nose is opposite Cesium heading-0

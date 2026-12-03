@@ -201,7 +201,9 @@ const LAYERS = [
     driveFleetModel: flightsDriveFleetModel,
     ensureFleetModel: flightsEnsureFleetModel,
     trackedBillboardColor: flightsTrackedBillboardColor,
-    bellyM: 6.719,
+    // The seeded airliner now renders the measured 787 (CLASS_MODEL_REAL);
+    // grounded placement must use that asset's belly, not the old 747 fallback.
+    bellyM: 7.81,
     seed({ viewer, tracked = true, icao24 = ICAO, modelCollection = null, onGround = false, models = [] }) {
       const billboard = contactBillboard();
       _setTrackedFlightRefreshStateForTest({
@@ -226,7 +228,9 @@ const LAYERS = [
     driveFleetModel: militaryDriveFleetModel,
     ensureFleetModel: militaryEnsureFleetModel,
     trackedBillboardColor: militaryTrackedBillboardColor,
-    bellyM: 5.631 * 0.8,
+    // Military fastjets now render the measured jet.glb at scale 1 (the same
+    // asset was previously scaled by CLASS_SCALE_3D in the fallback path).
+    bellyM: 5.631,
     seed({ viewer, tracked = true, icao24 = ICAO, modelCollection = null, onGround = false, models = [] }) {
       const billboard = contactBillboard();
       _setTrackedMilitaryRefreshStateForTest({

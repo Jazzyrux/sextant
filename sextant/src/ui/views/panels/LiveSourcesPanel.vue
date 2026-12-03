@@ -45,6 +45,7 @@ import {
   forecastField,
   plurivariateFields,
 } from '../../../live/plurivariate.mjs';
+import { autoForecastScenario } from '../../../live/forecastScenario.mjs';
 
 const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
@@ -65,6 +66,7 @@ const viewer = () => globalThis.window?.__godsEyeView?.viewer ?? null;
 
 const tick = ref(0);
 let ticker = null;
+let autoForecastTimer = null;
 
 onMounted(() => {
   ticker = setInterval(() => {
@@ -90,6 +92,8 @@ onMounted(() => {
 onUnmounted(() => {
   if (ticker) clearInterval(ticker);
   ticker = null;
+  if (autoForecastTimer) clearTimeout(autoForecastTimer);
+  autoForecastTimer = null;
   if (viewerWait) clearInterval(viewerWait);
   viewerWait = null;
   pickHandler?.destroy?.();
@@ -731,8 +735,13 @@ const pluriFields = computed(() => {
 const pluriSelected = ref([]);
 const pluriTarget = ref('');
 const pluriResult = ref(null);
+const pluriScenario = ref(null);
 const pluriError = ref('');
+const pluriAutoError = ref('');
 const pluriBusy = ref(false);
+// Automatic is the default. A manual control pauses it so the operator's
+// crossing or backtest is not replaced by the next poll; the badge restores it.
+const pluriAuto = ref(true);
 
 watch(
   pluriFields,
@@ -766,6 +775,7 @@ function pluriShortLabel(key) {
 }
 
 function togglePluriField(key) {
+  pluriAuto.value = false;
   const selectedFields = pluriSelected.value;
   if (selectedFields.includes(key)) {
     pluriSelected.value = selectedFields.filter((entry) => entry !== key);
@@ -778,6 +788,7 @@ function togglePluriField(key) {
 }
 
 function setPluriTarget(key) {
+  pluriAuto.value = false;
   pluriTarget.value = key;
   if (!pluriSelected.value.includes(key)) {
     pluriSelected.value = [...pluriSelected.value, key].slice(
@@ -788,6 +799,9 @@ function setPluriTarget(key) {
 }
 
 function runPlurivariate(mode) {
+  pluriAuto.value = false;
+  pluriScenario.value = null;
+  pluriAutoError.value = '';
   pluriError.value = '';
   if (pluriSelected.value.length < 3) {
     pluriError.value = 'Sélectionnez au moins 3 champs.';
@@ -825,6 +839,81 @@ const plurivarateSummary = computed(() => {
   return `${pluriSelected.value.length}/${fields.length} champs · ${fields.length} disponibles`;
 });
 
+/**
+ * A stable revision of the enabled layers' snapshots. `tick` re-reads the
+ * manager, but the string only changes when a poll actually changes the data,
+ * so the automatic run is not repeated every 1.5 s on an unchanged snapshot.
+ */
+const pluriRevision = computed(() => {
+  tick.value;
+  const dataManager = manager();
+  if (!dataManager?.layers) return '';
+  const parts = [];
+  for (const [id, layer] of dataManager.layers) {
+    const module = layer?.module;
+    const stats = module?.getStats?.();
+    if (stats && stats.enabled === false) continue;
+    const features = module?.getSnapshot?.()?.features;
+    if (!Array.isArray(features) || !features.length) continue;
+    const history = features[0]?.props?.history;
+    parts.push(
+      `${id}:${features.length}:${stats?.lastUpdate || 0}:${
+        history?.currentTime || ''
+      }:${history?.currentIndex ?? ''}:${history?.time?.length ?? ''}`,
+    );
+  }
+  return parts.join('|');
+});
+
+const pluriFieldKey = computed(() => pluriFields.value.join('|'));
+
+function scheduleAutoForecast(delay = 300) {
+  if (autoForecastTimer) clearTimeout(autoForecastTimer);
+  autoForecastTimer = setTimeout(() => {
+    autoForecastTimer = null;
+    runAutoForecast();
+  }, delay);
+}
+
+/** Run the existing engine on the fields the data itself makes usable. */
+function runAutoForecast() {
+  if (!pluriAuto.value) return;
+  const features = pluriFeatures();
+  if (!features.length) {
+    pluriAutoError.value = 'Aucune série chargée : activez une couche live.';
+    return;
+  }
+  pluriBusy.value = true;
+  try {
+    const scenario = autoForecastScenario(features, { horizonHours: 6 });
+    pluriScenario.value = scenario;
+    pluriResult.value = { ...scenario.forecast, caption: scenario.caption };
+    pluriSelected.value = [...scenario.fields];
+    pluriTarget.value = scenario.target;
+    pluriError.value = '';
+    pluriAutoError.value = '';
+  } catch (error) {
+    // Keep a previously useful result on screen, but say why the automatic
+    // refresh could not replace it. The manual buttons remain available.
+    pluriAutoError.value = error?.message || String(error);
+  } finally {
+    pluriBusy.value = false;
+  }
+}
+
+function setPluriAuto(enabled) {
+  pluriAuto.value = Boolean(enabled);
+  if (pluriAuto.value) scheduleAutoForecast(0);
+}
+
+watch(
+  [pluriFieldKey, pluriRevision],
+  () => {
+    if (pluriAuto.value) scheduleAutoForecast();
+  },
+  { immediate: true },
+);
+
 const pluriMetric = computed(() => {
   const result = pluriResult.value;
   if (!result) return null;
@@ -844,6 +933,9 @@ const pluriMetric = computed(() => {
     rmse: result.rmse,
     points: result.points,
     target: result.target,
+    auto: Boolean(pluriScenario.value?.auto),
+    confidence: pluriScenario.value?.confidence ?? null,
+    validAt: pluriScenario.value?.validAt ?? null,
   };
 });
 </script>
@@ -987,6 +1079,17 @@ const pluriMetric = computed(() => {
           <span class="ls-pluri-count">
             {{ plurivarateSummary }}
           </span>
+          <button
+            type="button"
+            class="ls-chip"
+            :class="{ on: pluriAuto }"
+            :aria-pressed="String(pluriAuto)"
+            data-testid="live-pluri-auto"
+            :title="pluriAuto ? 'Prévision automatique active — cliquez pour passer en manuel' : 'Mode manuel — cliquez pour reprendre la prévision automatique'"
+            @click.prevent.stop="setPluriAuto(!pluriAuto)"
+          >
+            {{ pluriAuto ? 'AUTO' : 'MANUEL' }}
+          </button>
         </summary>
         <p v-if="!pluriFields.length" class="ls-pluri-empty">
           Activez une couche live publiant un historique (Open-Meteo Cities)
@@ -1052,6 +1155,13 @@ const pluriMetric = computed(() => {
             </div>
           </div>
           <p v-if="pluriError" class="ls-pluri-error">{{ pluriError }}</p>
+          <p
+            v-if="pluriAutoError"
+            class="ls-pluri-error"
+            data-testid="live-pluri-auto-error"
+          >
+            Auto : {{ pluriAutoError }}
+          </p>
           <div
             v-if="pluriMetric"
             class="ls-pluri-result"
@@ -1063,6 +1173,13 @@ const pluriMetric = computed(() => {
                 {{ pluriMetric.kind === 'cross' ? 'points croisés' : 'points' }}
               </strong>
               <span>{{ pluriMetric.caption }}</span>
+              <span
+                v-if="pluriMetric.auto && pluriMetric.confidence !== null"
+                class="ls-pluri-count"
+                data-testid="live-pluri-confidence"
+              >
+                Confiance {{ Math.round(pluriMetric.confidence * 100) }} %
+              </span>
             </div>
             <div v-if="pluriMetric.kind === 'cross'" class="ls-pluri-cells">
               <span

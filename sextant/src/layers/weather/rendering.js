@@ -6,6 +6,7 @@ import {
   createFrameTileProvider,
 } from './rasterTiles.js';
 import { createWeatherShell } from './shellRendering.js';
+import { createCloudMassRendering } from './cloudMassRendering.js';
 import { weatherDisplay, escapeCreditText } from './display.js';
 import { msg } from '../../i18n/index.js';
 import { readResponseBytesCapped } from '../../sources/httpBody.js';
@@ -44,6 +45,9 @@ function createGlobeRendering({
   const mosaics = new Map();
   let prefetchJob = null;
   let prefetchedKey = null;
+  // The cloud masses are a derived readability layer over the official
+  // infrared raster. They exist only on the globe host and only for `clouds`.
+  let cloudMasses = null;
 
   function profile(product) {
     return {
@@ -177,6 +181,33 @@ function createGlobeRendering({
     if (changed) viewer.scene.requestRender();
   }
 
+  function syncCloudMasses(frame) {
+    if (!frame?.cloudTexture) {
+      cloudMasses?.clear();
+      return;
+    }
+    try {
+      if (!cloudMasses)
+        cloudMasses = createCloudMassRendering({
+          viewer,
+          cesium,
+          createCanvas,
+        });
+      cloudMasses.setField(frame.cloudTexture, frame.snapshot.bounds);
+      cloudMasses.setAlpha(alpha);
+      cloudMasses.setHidden(frameHidden);
+    } catch {
+      // The derived mass layer is optional presentation: an unsupported host
+      // must never take the official raster down with it.
+      try {
+        cloudMasses?.destroy();
+      } catch {
+        // Best effort teardown of an optional visual.
+      }
+      cloudMasses = null;
+    }
+  }
+
   function remove(frame) {
     if (!frame) return;
     frame.closed = true;
@@ -193,6 +224,10 @@ function createGlobeRendering({
     for (const request of frame.requests) request.cancel?.();
     frame.requests.clear();
     frame.retries.clear();
+    if (frame.cloudTexture) {
+      if (current?.cloudTexture && current !== frame) syncCloudMasses(current);
+      else cloudMasses?.clear();
+    }
     if (!frame.layer) return;
     const collection = frame.collection;
     if (
@@ -367,6 +402,8 @@ function createGlobeRendering({
           frame.loadMs = now() - frame.startedAt;
           frame.layer.alpha = alpha;
           frame.layer.show = !frameHidden;
+          if (global) syncCloudMasses(frame);
+          else cloudMasses?.clear();
           viewer.scene.requestRender();
           if (previous) {
             retiring.add(previous);
@@ -522,6 +559,7 @@ function createGlobeRendering({
         frame.layer = collection.addImageryProvider(provider);
         frame.layer.alpha = 0;
         orderWeatherImagery(collection, frame.layer, frame.priority);
+        if (global) frame.cloudTexture = texture;
         let settled = 0;
         frame.offCamera = viewer.camera?.moveEnd?.addEventListener(() => {
           // Tiles abandoned by a previous viewport are no longer admission work.
@@ -594,11 +632,13 @@ function createGlobeRendering({
         for (const frame of retiring) remove(frame);
       }
       rehome();
+      cloudMasses?.setHidden(frameHidden);
       viewer.scene.requestRender();
     },
     setAlpha(value) {
       alpha = value;
       if (current && current.layer.show) current.layer.alpha = alpha;
+      cloudMasses?.setAlpha(alpha);
       viewer.scene.requestRender();
     },
     clear() {
@@ -609,6 +649,8 @@ function createGlobeRendering({
       current = null;
       frameHidden = false;
       lastError = null;
+      cloudMasses?.destroy();
+      cloudMasses = null;
       mosaics.clear();
       viewer.scene.requestRender();
     },
@@ -628,6 +670,11 @@ function createGlobeRendering({
         deferredTiles: incoming?.deferred.size ?? 0,
         loadedTiles: (incoming || current)?.loaded ?? 0,
         frameLoadMs: current?.loadMs ?? null,
+        cloudMasses: cloudMasses?.getDiagnostics() ?? {
+          puffs: 0,
+          visible: false,
+          derived: 'observed-infrared-raster',
+        },
         error: imageryHostStatus(getHost()) || lastError,
       };
     },

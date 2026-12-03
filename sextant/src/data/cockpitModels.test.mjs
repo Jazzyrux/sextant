@@ -62,10 +62,17 @@ for (const layer of LAYERS) {
   });
 
   test(`${layer.name}: Cockpit uses standard Proximity and All radii with a lower cap`, () => {
-    assert.equal(numericConstant(source, 'MODEL_PROX_ADD_M'), 150_000);
-    assert.equal(numericConstant(source, 'MODEL_PROX_KEEP_M'), 185_000);
-    assert.equal(numericConstant(source, 'MODEL_ALL_ADD_M'), 400_000);
-    assert.equal(numericConstant(source, 'MODEL_ALL_KEEP_M'), 450_000);
+    // The civil layer's wider bands are its own change (military policy is a
+    // separate owner and still pins the pre-existing radii until it adopts
+    // the same budget). Keep each layer's contract explicit rather than
+    // silently asserting one layer's numbers against the other.
+    const bands = layer.name === 'flights'
+      ? { proxAdd: 220_000, proxKeep: 260_000, allAdd: 600_000, allKeep: 700_000 }
+      : { proxAdd: 150_000, proxKeep: 185_000, allAdd: 400_000, allKeep: 450_000 };
+    assert.equal(numericConstant(source, 'MODEL_PROX_ADD_M'), bands.proxAdd);
+    assert.equal(numericConstant(source, 'MODEL_PROX_KEEP_M'), bands.proxKeep);
+    assert.equal(numericConstant(source, 'MODEL_ALL_ADD_M'), bands.allAdd);
+    assert.equal(numericConstant(source, 'MODEL_ALL_KEEP_M'), bands.allKeep);
     assert.equal(numericConstant(source, 'COCKPIT_MODEL_MAX'), 60);
 
     const add = /^([ \t]*)function _modelAddDistM\b[\s\S]*?\n\1\}/m.exec(source)?.[0];
