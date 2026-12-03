@@ -50,3 +50,5 @@
 @import './src/ui/styles/factions.css';
 @import './src/ui/styles/faction-theater.css';
 @import './src/ui/styles/cyber.css';
+/* Loaded last: the whole front end in Apple's visual language. */
+@import './src/ui/styles/apple.css';
