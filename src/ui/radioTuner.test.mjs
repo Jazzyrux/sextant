@@ -356,3 +356,30 @@ test('a dial first measured hidden draws its ticks in place once it has a width'
   await resize(0);
   assert.deepEqual(ticksShown(), ticksModelled(1, 3, 300));
 });
+
+test('the tuner steps one station with its +/− buttons', async (t) => {
+  const { $, calls, render } = fixture(t);
+  await render();
+  const next = $('radio-tuner-step-next');
+  const prev = $('radio-tuner-step-prev');
+  assert.equal(next.disabled, false);
+  assert.equal(prev.disabled, false);
+  next.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await nextTick();
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'commit'),
+    [['commit', 's3']],
+  );
+  prev.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await nextTick();
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'commit'),
+    [
+      ['commit', 's3'],
+      ['commit', 's2'],
+    ],
+  );
+  await render({ filteredCount: 0 });
+  assert.equal($('radio-tuner-step-next').disabled, true);
+  assert.equal($('radio-tuner-step-prev').disabled, true);
+});

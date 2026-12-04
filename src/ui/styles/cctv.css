@@ -342,3 +342,89 @@ html:not([lang='en']) #cctv-camera-select {
   flex: 1 1 100%;
   order: -1;
 }
+
+/* Camera search, source filter, match count and source health. The select
+   keeps every camera; the two fields only narrow what it lists. */
+.cctv-camera-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cctv-camera-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cctv-camera-search {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.cctv-camera-source {
+  flex: 0 1 132px;
+  min-width: 0;
+}
+
+.cctv-camera-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.cctv-camera-health {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.cctv-camera-health-ok {
+  color: #9dffb0;
+}
+
+.cctv-camera-health-failed {
+  color: #ffb0b0;
+}
+
+.cctv-camera-empty {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  color: var(--text-dim);
+}
+
+/* A failed frame names the camera it belongs to, not just the source state. */
+.cctv-frame-error {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.7px;
+  color: #ffb0b0;
+}
+
+/* Keyboard focus stays visible on the search field, source filter and the
+   camera select: the arrows/Home/End selection is otherwise invisible. */
+#cctv-panel :is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The frame shimmer and the pose chips' transitions are decoration; honour a
+   reduced-motion preference instead of animating them. */
+@media (prefers-reduced-motion: reduce) {
+  #cctv-panel *,
+  #cctv-panel *::before,
+  #cctv-panel *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

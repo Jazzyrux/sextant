@@ -68,13 +68,18 @@ const vTunerDragging = {
     <span id="radio-tuner-band-label">{{ tuner?.band ?? t('DIRECTORY BAND') }}</span>
     <output id="radio-tuner-value" for="radio-tuner-slider">{{ tuner?.value ?? t('DRAG TO TUNE') }}</output>
   </div>
+  <div class="radio-tuner-steps" role="group" :aria-label="t('Tune available internet radio stations')">
+    <button id="radio-tuner-step-prev" type="button" class="radio-tuner-step" :disabled="tuner ? !tuner.available : true" :aria-label="t('Previous filtered station')" @click="act('tunerStep', -1)"><span aria-hidden="true">−</span></button>
+    <span class="radio-tuner-step-rule" aria-hidden="true"></span>
+    <button id="radio-tuner-step-next" type="button" class="radio-tuner-step" :disabled="tuner ? !tuner.available : true" :aria-label="t('Next filtered station')" @click="act('tunerStep', 1)"><span aria-hidden="true">+</span></button>
+  </div>
   <div ref="dial" class="radio-tuner-dial">
     <div class="radio-tuner-scale" aria-hidden="true" :style="tape && { '--radio-tuner-tick-pitch': `${tape.pitchPx}px` }"><span v-for="(tick, index) in tape?.ticks ?? []" :key="index" class="radio-tuner-tick" :class="{ 'is-current': tick.current }" :style="{ left: `${tick.xPx}px` }" :data-station-index="tick.stationIndex">{{ tick.label }}</span></div>
     <div id="radio-tuner-needle" class="radio-tuner-needle" aria-hidden="true"></div>
     <input id="radio-tuner-slider" type="range" min="0" :max="tuner ? tuner.max : 0" step="1" value="0" v-range-value="tuner ? tuner.slot : 0"
       @pointerdown="act('tunerPointerDown', $event)" @pointermove="act('tunerPointerMove', $event)" @pointerup="act('tunerPointerUp', $event)" @pointercancel="act('tunerPointerCancel', $event)" @lostpointercapture="act('tunerLostPointerCapture', $event)"
       @keydown="act('tunerKeyDown', $event)" @keyup="act('tunerKeyUp', $event)" @input="act('tunerInput')" @change="act('tunerChange')" @blur="act('tunerBlur')"
-      :aria-label="t('Tune available internet radio stations')" :aria-valuetext="tuner?.valuetext ?? t('No station available')" :disabled="tuner ? !tuner.available : true" />
+      :aria-label="t('Tune available internet radio stations')" :aria-valuetext="tuner?.valuetext ?? t('No station available')" aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown" :disabled="tuner ? !tuner.available : true" />
   </div>
   <div class="radio-tuner-readout">
     <span id="radio-tuner-station">{{ tuner?.station ?? t('ALL · DRAG THE NEEDLE') }}</span>

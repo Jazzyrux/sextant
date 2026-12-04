@@ -1,6 +1,6 @@
 <script setup>
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { t } from '../../../i18n/index.js';
 import RailPanel from '../../rail/RailPanel.vue';
 import { vClassToggle } from '../../rail/classToggle.js';
@@ -10,6 +10,11 @@ import RadioTuner from './RadioTuner.vue';
 import SdrCard from './SdrCard.vue';
 import UiButton from '../../kit/UiButton.vue';
 import UiSelect from '../../kit/UiSelect.js';
+import {
+  clampRadioStationCursor,
+  filterRadioStations,
+  moveRadioStationCursor,
+} from '../../radioStationSearch.js';
 
 // The Radio panel inside Context. RadioControls presents the directory row,
 // station card, transport, volume and playback line and publishes them;
@@ -33,6 +38,70 @@ const radioWords = computed(() => ({
   expandTitle: t('Expand Radio'),
   collapseTitle: t('Collapse Radio'),
 }));
+
+// Station search: the panel searches the same bounded directory the tuner
+// tunes, and a row picks that station through RadioControls. The field is a
+// combobox driving a listbox, so the arrows move a cursor without leaving
+// the input and Enter chooses the highlighted row.
+const PRESET_LIMIT = 40;
+const query = ref('');
+const cursor = ref(0);
+const directory = computed(() => radio.value?.directory ?? []);
+const counts = computed(() => radio.value?.counts ?? { visible: 0, total: 0 });
+const presetsReady = computed(() => directory.value.length > 0);
+const presets = computed(() =>
+  filterRadioStations(directory.value, query.value, PRESET_LIMIT),
+);
+watch(presets, (list) => {
+  cursor.value = clampRadioStationCursor(cursor.value, list.length);
+});
+const onSearchInput = (event) => {
+  query.value = event.target.value;
+  cursor.value = 0;
+};
+const clearQuery = () => {
+  query.value = '';
+  cursor.value = 0;
+};
+const choosePreset = (station) => {
+  if (!station) return;
+  act('selectStation', station.id);
+};
+const onSearchKeyDown = (event) => {
+  if (event.key === 'Escape') {
+    if (!query.value) return;
+    event.preventDefault();
+    clearQuery();
+    return;
+  }
+  const list = presets.value;
+  if (!list.length) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    cursor.value = moveRadioStationCursor(
+      cursor.value,
+      event.key === 'ArrowDown' ? 1 : -1,
+      list.length,
+    );
+    return;
+  }
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    cursor.value = event.key === 'Home' ? 0 : list.length - 1;
+    return;
+  }
+  if (event.key === 'Enter') {
+    const station = list[cursor.value] ?? list[0];
+    if (!station) return;
+    event.preventDefault();
+    choosePreset(station);
+  }
+};
+const activePresetId = computed(() =>
+  presets.value.length && cursor.value >= 0
+    ? `radio-preset-${presets.value[cursor.value]?.id ?? ''}`
+    : undefined,
+);
 </script>
 
 <template>
@@ -45,11 +114,27 @@ const radioWords = computed(() => ({
         <option v-if="!radio?.filter.options" value="all">{{ t('All', { context: 'radio tag' }) }}</option><template v-else><option v-for="option in radio.filter.options" :key="option.id" :value="option.id" :data-radio-color="option.color" :style="{ color: option.color }" :aria-label="option.label">● {{ option.label }}</option></template>
       </UiSelect>
     </div>
-    <div id="radio-station-card" class="radio-station-card" aria-live="polite">
+    <div id="radio-station-card" class="radio-station-card" aria-live="polite" :data-station-state="radio ? (radio.playback.error ? 'error' : radio.station.empty ? 'empty' : 'ready') : 'idle'">
       <strong id="radio-station-name">{{ radio ? radio.station.name : t('NO STATION SELECTED') }}</strong>
       <span id="radio-station-meta">{{ radio ? radio.station.meta : t('Enable Radio, then choose a globe marker or use next.') }}</span>
+      <span id="radio-station-protocol" :hidden="!radio?.station.protocol">{{ radio?.station.protocol ?? '' }}</span>
       <span id="radio-station-tags">{{ radio?.station.tags ?? '' }}</span>
     </div>
+    <div class="radio-search-row">
+      <label class="radio-search-label" for="radio-station-search">{{ t('Search') }}</label>
+      <div class="radio-search-field">
+        <input id="radio-station-search" class="gev-field radio-search-input" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="radio-preset-list" :aria-expanded="String(presets.length > 0)" :aria-activedescendant="activePresetId" :placeholder="t('Search')" :aria-label="t('Search')" :value="query" :disabled="!presetsReady" @input="onSearchInput" @keydown="onSearchKeyDown" />
+        <button id="radio-search-clear" class="radio-search-clear" type="button" :hidden="!query" :aria-label="t('Clear')" @click="clearQuery">{{ t('Clear') }}</button>
+      </div>
+      <output id="radio-station-count" class="radio-station-count">{{ counts.visible }} / {{ counts.total }}</output>
+    </div>
+    <ul v-if="presets.length" id="radio-preset-list" class="radio-preset-list" role="listbox" :aria-label="t('Tune available internet radio stations')">
+      <li v-for="(station, index) in presets" :id="`radio-preset-${station.id}`" :key="station.id" class="radio-preset" :class="{ 'is-active': index === cursor }" role="option" :aria-selected="String(index === cursor)" @mousedown.prevent @mousemove="cursor = index" @click="choosePreset(station)">
+        <span class="radio-preset-name">{{ station.name }}</span>
+        <span class="radio-preset-meta">{{ [station.place, station.protocol].filter(Boolean).join(' · ') }}</span>
+      </li>
+    </ul>
+    <p v-else-if="query" id="radio-preset-empty" class="radio-preset-empty" role="status">{{ t('No station available') }}</p>
     <RadioTuner />
     <div class="radio-transport" role="group" :aria-label="t('Radio playback')">
       <button id="radio-prev-btn" @click="act('cycleRadio', -1)" type="button" :aria-label="t('Previous filtered station')" :disabled="radio ? radio.transport.stepDisabled : true">{{ t('PREV') }}</button>

@@ -513,3 +513,115 @@ test('the panel meta line reads a bearing that rounds to north as HDG 0°', () =
   assert.match(meta(359.4), /· HDG 359° ·/);
   assert.match(meta(359.6), /· HDG 0° ·/);
 });
+
+import { t as translate } from '../i18n/index.js';
+
+const PICKER_OPTIONS = Object.freeze([
+  { value: 'a', label: 'Austin · Congress Ave' },
+  { value: 'b', label: 'Austin · 6th Street' },
+  { value: 'c', label: 'Montréal · Rue Sainte-Catherine' },
+]);
+
+function pickerPanel(testContext, picker, state = { enabled: true, count: 3 }) {
+  document.body.replaceChildren();
+  const host = document.body.appendChild(document.createElement('div'));
+  const pinia = createPinia();
+  const store = useCctvStore(pinia);
+  store.publish(presentCctvPanel(state, true));
+  store.setPicker(picker);
+  const app = createApp(CctvPanel).use(pinia);
+  app.mount(host);
+  testContext.after(() => app.unmount());
+  return { store, byId: (id) => document.getElementById(id) };
+}
+
+test('the camera search narrows the picker, keeps the active camera and counts matches', async (t) => {
+  const { byId } = pickerPanel(t, {
+    options: PICKER_OPTIONS,
+    note: '',
+    disabled: false,
+    selection: { value: 'b' },
+  });
+  assert.equal(byId('cctv-camera-select').options.length, 3);
+  const input = byId('cctv-camera-search');
+  input.value = 'congress';
+  input.dispatchEvent(new Event('input'));
+  await nextTick();
+  assert.deepEqual(
+    [...byId('cctv-camera-select').options].map((option) => option.value),
+    ['b', 'a'],
+  );
+  assert.match(byId('cctv-camera-count').textContent, /2\s*\/\s*3/);
+  byId('cctv-camera-clear').click();
+  await nextTick();
+  assert.equal(byId('cctv-camera-search').value, '');
+  assert.equal(byId('cctv-camera-select').options.length, 3);
+});
+
+test('the camera search folds accents and keeps the selection', async (t) => {
+  const { byId } = pickerPanel(t, {
+    options: PICKER_OPTIONS,
+    note: '',
+    disabled: false,
+    selection: { value: 'a' },
+  });
+  const input = byId('cctv-camera-search');
+  input.value = 'montreal';
+  input.dispatchEvent(new Event('input'));
+  await nextTick();
+  assert.deepEqual(
+    [...byId('cctv-camera-select').options].map((option) => option.value),
+    ['a', 'c'],
+  );
+});
+
+test('an empty catalogue shows the explicit empty state and disables both controls', (t) => {
+  const { byId } = pickerPanel(t, {
+    options: [],
+    note: '',
+    disabled: false,
+    selection: null,
+  });
+  assert.equal(byId('cctv-camera-search').disabled, true);
+  assert.equal(byId('cctv-camera-select').disabled, true);
+  const empty = document.querySelector('#cctv-panel .cctv-camera-empty');
+  assert.equal(
+    empty.textContent.trim(),
+    translate('No cameras available in catalog.'),
+  );
+});
+
+test('the picker reads LOADING until the controls publish it', (t) => {
+  document.body.replaceChildren();
+  const host = document.body.appendChild(document.createElement('div'));
+  const pinia = createPinia();
+  const app = createApp(CctvPanel).use(pinia);
+  app.mount(host);
+  t.after(() => app.unmount());
+  const empty = document.querySelector('#cctv-panel .cctv-camera-empty');
+  assert.equal(empty.textContent.trim(), translate('LOADING'));
+});
+
+test('a failed frame names the active camera and its source state', async (t) => {
+  const { byId, store } = pickerPanel(t, {
+    options: PICKER_OPTIONS,
+    note: '',
+    disabled: false,
+    selection: { value: 'a' },
+  });
+  store.setFrame({
+    cameraId: 'a',
+    currentSrc: '',
+    src: '',
+    loading: false,
+    error: true,
+    hasFrame: false,
+    wrapLoading: false,
+  });
+  await nextTick();
+  const line = byId('cctv-frame-error');
+  assert.ok(line);
+  assert.equal(line.getAttribute('role'), 'alert');
+  assert.match(line.textContent, /Austin · Congress Ave/);
+  assert.match(line.textContent, /Source unavailable/);
+});

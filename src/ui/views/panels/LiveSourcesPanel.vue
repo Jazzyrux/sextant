@@ -37,6 +37,17 @@ import {
   liveProtocolCounts,
   liveSourceCard,
 } from '../../../live/presentation.mjs';
+import {
+  LIVE_SOURCE_SORTS,
+  layerIdOfSource,
+  liveSourceFilterState,
+  nextSourceIndex,
+  readSourceSort,
+  sortLiveSources,
+  sourceKeyAction,
+  sourceRowDomId,
+  writeSourceSort,
+} from '../../liveSourcesPanel/queryState.js';
 import { findPlottedFeature, measureLabel } from '../../../live/render.mjs';
 import {
   PLURIVARIATE_MAX_DIMENSIONS,
@@ -201,15 +212,50 @@ const familyFreshness = computed(() =>
 const familyOptions = computed(() => liveFamilyCounts(LIVE_SOURCES));
 const protocolOptions = computed(() => liveProtocolCounts(LIVE_SOURCES));
 
-const results = computed(() => {
-  const searched = searchLiveSources(query.value, { limit: QUERY_LIMIT });
-  return filterLiveSources(searched, {
+// Reading preference, remembered on this device only. The panel opens in the
+// catalogue order, which is also the search's relevance order.
+const sortMode = ref(readSourceSort(globalThis.localStorage));
+watch(sortMode, (value) => writeSourceSort(globalThis.localStorage, value));
+
+const layerFreshness = computed(
+  () =>
+    new Map(
+      layerRows.value.map((row) => [row.id, Number(row.lastUpdate) || 0]),
+    ),
+);
+
+const results = computed(() =>
+  sortLiveSources(
+    filterLiveSources(searchLiveSources(query.value, { limit: QUERY_LIMIT }), {
+      family: familyFilter.value,
+      protocol: protocolFilter.value,
+      drawingOnly: drawingOnly.value,
+      drawnLayers: drawnLayers.value,
+    }),
+    sortMode.value,
+    { freshness: layerFreshness.value },
+  ),
+);
+
+// The bar's counter and its clear control read one summary, so the button
+// appears exactly when a filter narrows the list and says how many do.
+const filterState = computed(() =>
+  liveSourceFilterState({
+    query: query.value,
     family: familyFilter.value,
     protocol: protocolFilter.value,
     drawingOnly: drawingOnly.value,
-    drawnLayers: drawnLayers.value,
-  });
-});
+  }),
+);
+
+const layerById = computed(
+  () => new Map(layerRows.value.map((row) => [row.id, row])),
+);
+
+/** A source's last collection failure, when its layer reports one. */
+function rowError(entry) {
+  return layerById.value.get(layerIdOfSource(entry))?.error || '';
+}
 
 const layerMeasureOptions = computed(() => liveHeatMeasures(layerRows.value));
 
@@ -333,6 +379,7 @@ const rows = computed(() => {
   const to = Math.min(results.value.length, from + VISIBLE_ROWS + OVERSCAN * 2);
   return results.value.slice(from, to).map((entry, index) => ({
     entry,
+    index: from + index,
     top: (from + index) * ROW_HEIGHT,
   }));
 });
@@ -340,6 +387,79 @@ const rows = computed(() => {
 function onScroll(event) {
   scrollTop.value = event.currentTarget.scrollTop;
 }
+
+/* --------------------------------------------------------- keyboard rows */
+
+const activeRow = ref(-1);
+const listWindow = ref(null);
+
+/**
+ * The row the listbox points at. Virtualisation keeps only a window of rows
+ * mounted, so the active row can be unrendered between two scroll ticks; the
+ * attribute is then absent rather than pointing at nothing.
+ */
+const activeDescendant = computed(() => {
+  const index = activeRow.value;
+  if (index < 0 || index >= results.value.length) return undefined;
+  const from = start.value;
+  if (index < from || index >= from + VISIBLE_ROWS + OVERSCAN * 2)
+    return undefined;
+  return sourceRowDomId(results.value[index].id);
+});
+
+/** Scroll the row window just enough for the active row to be rendered. */
+function revealRow(index) {
+  const element = listWindow.value;
+  if (!element) return;
+  const top = index * ROW_HEIGHT;
+  const bottom = top + ROW_HEIGHT;
+  const visibleTop = element.scrollTop;
+  const visibleBottom = visibleTop + (element.clientHeight || 0);
+  if (top < visibleTop) element.scrollTop = top;
+  else if (bottom > visibleBottom)
+    element.scrollTop = bottom - (element.clientHeight || 0);
+  scrollTop.value = element.scrollTop;
+}
+
+/**
+ * Arrow keys move inside the list, Enter opens the active row's card and
+ * Escape leaves the list. The handler lives on the listbox, so the search
+ * field keeps its own caret and arrow keys while it is focused.
+ */
+function onListKeyDown(event) {
+  const action = sourceKeyAction(event.key);
+  if (!action) return;
+  if (action === 'exit') {
+    event.preventDefault?.();
+    activeRow.value = -1;
+    listWindow.value?.blur?.();
+    return;
+  }
+  if (action === 'activate') {
+    const entry = results.value[activeRow.value];
+    if (!entry) return;
+    event.preventDefault?.();
+    select(entry);
+    return;
+  }
+  const next = nextSourceIndex(
+    event.key,
+    activeRow.value,
+    results.value.length,
+  );
+  if (next === null) return;
+  event.preventDefault?.();
+  activeRow.value = next;
+  revealRow(next);
+}
+
+// A new query, filter or order is a new list: the old active row would point
+// at another source, so the listbox forgets it and starts again from the top.
+watch([query, familyFilter, protocolFilter, drawingOnly, sortMode], () => {
+  activeRow.value = -1;
+  scrollTop.value = 0;
+  if (listWindow.value) listWindow.value.scrollTop = 0;
+});
 
 /* ----------------------------------------------------------- source card */
 
@@ -1261,6 +1381,7 @@ const pluriMetric = computed(() => {
       </div>
 
       <template v-if="tab === 'sources'">
+        <div class="ls-query-bar" data-testid="live-sources-query-bar">
         <label class="live-sources-search">
           <input
             v-model="query"
@@ -1304,9 +1425,42 @@ const pluriMetric = computed(() => {
           </button>
         </div>
 
-        <p class="live-sources-count" data-testid="live-sources-count">
-          {{ formatLiveCount(results.length) }} / {{ formatLiveCount(LIVE_SOURCE_COUNT) }}
-        </p>
+        <div class="ls-query-meta">
+          <p
+            class="live-sources-count"
+            data-testid="live-sources-count"
+            role="status"
+            aria-live="polite"
+          >
+            {{ formatLiveCount(results.length) }} / {{ formatLiveCount(LIVE_SOURCE_COUNT) }}
+          </p>
+          <label class="ls-sort">
+            <span>Trier</span>
+            <select
+              v-model="sortMode"
+              aria-label="Trier les sources"
+              data-testid="live-sources-sort"
+            >
+              <option
+                v-for="option in LIVE_SOURCE_SORTS"
+                :key="option.id"
+                :value="option.id"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <button
+            v-if="filterState.active"
+            type="button"
+            class="ls-filter-clear"
+            data-testid="live-sources-clear-filters"
+            @click="resetFilters"
+          >
+            Effacer les filtres ({{ filterState.count }})
+          </button>
+        </div>
+        </div>
 
         <div v-if="!results.length" class="ls-empty" data-testid="live-sources-empty">
           <span class="ls-empty-glyph" aria-hidden="true">🔍</span>
@@ -1323,22 +1477,38 @@ const pluriMetric = computed(() => {
         </div>
         <div
           v-else
+          ref="listWindow"
           class="live-sources-window"
           data-testid="live-sources-list"
+          role="listbox"
+          tabindex="0"
+          aria-label="Sources live"
+          :aria-activedescendant="activeDescendant"
           @scroll="onScroll"
+          @keydown="onListKeyDown"
         >
           <div
             class="live-sources-space"
+            role="presentation"
             :style="{ height: `${results.length * ROW_HEIGHT}px` }"
           >
-            <button
+            <div
               v-for="row in rows"
+              :id="sourceRowDomId(row.entry.id)"
               :key="row.entry.id"
-              type="button"
+              role="option"
               class="live-sources-row"
-              :class="{ selected: selected?.id === row.entry.id }"
+              :class="{
+                selected: selected?.id === row.entry.id,
+                active: row.index === activeRow,
+                failed: Boolean(rowError(row.entry)),
+              }"
               :style="{ top: `${row.top}px` }"
               :data-source-id="row.entry.id"
+              :aria-selected="String(selected?.id === row.entry.id)"
+              :aria-posinset="row.index + 1"
+              :aria-setsize="results.length"
+              :title="rowError(row.entry)"
               @click="select(row.entry)"
             >
               <span
@@ -1347,8 +1517,14 @@ const pluriMetric = computed(() => {
                 aria-hidden="true"
               ></span>
               <span class="live-sources-name">{{ row.entry.name }}</span>
+              <span
+                v-if="rowError(row.entry)"
+                class="ls-row-error"
+                aria-hidden="true"
+                >⚠</span
+              >
               <span class="live-sources-id">{{ row.entry.id }}</span>
-            </button>
+            </div>
           </div>
         </div>
 
@@ -1395,6 +1571,14 @@ const pluriMetric = computed(() => {
           </p>
           <p v-else-if="state === 'error'" class="ls-card-note error">
             {{ failure }}
+          </p>
+          <p
+            v-if="selectedLayer?.error"
+            class="ls-card-note error"
+            role="status"
+            data-testid="live-source-error"
+          >
+            Dernière erreur : {{ selectedLayer.error }}
           </p>
 
           <footer class="ls-card-actions">
@@ -3495,6 +3679,100 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
     max-height: 58vh;
     overflow-y: auto;
     padding-bottom: 0.9rem;
+  }
+}
+/* -------------------------------------------------- query bar and sorting */
+
+.ls-query-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.4rem 0.1rem 0.5rem;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 15, 22, 0.97),
+    rgba(10, 15, 22, 0.9)
+  );
+  backdrop-filter: blur(14px);
+}
+.ls-query-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ls-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  font-size: 0.62rem;
+  color: var(--ls-muted);
+}
+.ls-sort select {
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--ls-line);
+  border-radius: 9px;
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.66rem;
+}
+.ls-filter-clear {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #7ee7c4;
+  border-radius: 999px;
+  background: rgba(126, 231, 196, 0.12);
+  color: #7ee7c4;
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+.ls-filter-clear:hover {
+  background: rgba(126, 231, 196, 0.2);
+}
+.ls-filter-clear:focus-visible {
+  outline: 2px solid #7ee7c4;
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------- active row, errors */
+
+.live-sources-window:focus-visible {
+  outline: 2px solid #7ee7c4;
+  outline-offset: 2px;
+}
+.live-sources-row.active {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 2px 0 0 #7ee7c4;
+}
+.live-sources-row.failed .live-sources-name {
+  color: #ffb86b;
+}
+.ls-row-error {
+  flex: 0 0 auto;
+  color: #ffb86b;
+  font-size: 0.7rem;
+}
+.live-sources-row:focus-visible {
+  outline: 1px solid #7ee7c4;
+  outline-offset: -2px;
+}
+
+/* The panel is mostly reading: no transition may delay a row or a chip. */
+@media (prefers-reduced-motion: reduce) {
+  .live-sources,
+  .live-sources-row,
+  .ls-chip,
+  .ls-tabs button,
+  .ls-filter-clear,
+  .ls-sort select,
+  .ls-freshness li,
+  .ls-freshness-dot {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 </style>

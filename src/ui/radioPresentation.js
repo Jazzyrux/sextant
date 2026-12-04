@@ -6,6 +6,37 @@
  */
 import { t } from '../i18n/index.js';
 
+/** How many directory rows one presentation may hand to the panel. */
+export const RADIO_PANEL_DIRECTORY_LIMIT = 400;
+
+/**
+ * Copy the searchable directory the owner tunes over. The band stays the
+ * owner's; an unavailable layer reads as an empty directory, never an error.
+ * @param {object|null} radio The Radio layer interface.
+ * @returns {object[]} Bounded rows: id, name, place, protocol and tags.
+ */
+function readRadioDirectory(radio) {
+  let pool;
+  try {
+    pool = radio?.getTunerStations?.(RADIO_PANEL_DIRECTORY_LIMIT) ?? [];
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(pool)) return [];
+  return pool.slice(0, RADIO_PANEL_DIRECTORY_LIMIT).map((station) => ({
+    id: String(station?.id ?? ''),
+    name: String(station?.name ?? ''),
+    place: [station?.state, station?.countryCode].filter(Boolean).join(' · '),
+    protocol: [
+      station?.codec,
+      station?.bitrate ? `${station.bitrate} kbps` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    tags: Array.isArray(station?.tags) ? station.tags.slice(0, 3) : [],
+  }));
+}
+
 export function renderRadioState(state) {
   if (this.destroyed || !state || !this._radioPanel) return;
   const lifecycle = this.actions.getLifecycle() || null;
@@ -116,12 +147,13 @@ export function renderRadioState(state) {
         .join(' · ')
     : '';
   const stationMeta = selected
-    ? [place, signal].filter(Boolean).join('  /  ') ||
-      t('Directory metadata only')
+    ? place || t('Directory metadata only')
     : state.loading
       ? t('Loading station directory…')
       : t('Choose a globe marker or use next.');
   const tags = Array.isArray(selected?.tags) ? selected.tags.slice(0, 8) : [];
+  // The panel searches exactly the directory the tuner would tune.
+  const directory = interactive ? readRadioDirectory(this.radio) : [];
 
   const playbackAction = activePlayback
     ? t('Pause')
@@ -220,9 +252,17 @@ export function renderRadioState(state) {
       color: filterColor,
       disabled: !interactive || !state.stationCount,
     },
+    counts: {
+      visible: Number(state.filteredCount) || 0,
+      total: Number(state.stationCount) || 0,
+    },
+    directory,
     station: {
       name: selected?.name || t('NO STATION SELECTED'),
       meta: stationMeta,
+      place,
+      protocol: signal,
+      empty: !selected,
       tags: tags.length ? t('TAGS · {tags}', { tags: tags.join(' · ') }) : '',
       homepage: selected?.homepage || '',
     },

@@ -236,6 +236,29 @@ export function bindRadioControls() {
       }
     }
   };
+  // One station per explicit step: the panel's +/− buttons use the same
+  // preview and commit path as one keyboard press, so both stay in sync.
+  const stepTuner = (delta) => {
+    if (!this._radioTunerDragging && !beginTuner()) return false;
+    const max = Math.max(0, this._radioTunerStations.length - 1);
+    const current = radioTunerSlot(
+      this._radioTunerView.slot,
+      this._radioTunerStations.length,
+    ).slot;
+    const slot = radioTunerSlot(
+      Math.min(max, Math.max(0, current + (Number(delta) < 0 ? -1 : 1))),
+      this._radioTunerStations.length,
+    );
+    if (slot.slot > this._radioTunerLastSlot) this._radioTunerDragDirection = 1;
+    else if (slot.slot < this._radioTunerLastSlot)
+      this._radioTunerDragDirection = -1;
+    this._radioTunerLastSlot = slot.slot;
+    this._radioTunerCoordinate = slot.stationIndex;
+    showRadioTuner.call(this, { slot: slot.slot });
+    tunerPreview({ coordinate: this._radioTunerCoordinate });
+    finishTuner(true);
+    return true;
+  };
   const cycleRadio = (direction, { rotate = true } = {}) => {
     this._radioTunerBandPinnedForNavigation = true;
     const pool = this._radioTunerPool.length
@@ -460,6 +483,19 @@ export function bindRadioControls() {
       return filter;
     },
     cycleRadio,
+    /**
+     * Select one station from the panel's search results.
+     * @param {string} id
+     * @returns {boolean} Whether the layer accepted the selection.
+     */
+    selectStation: (id) => {
+      if (this._radioTunerDragging) finishTuner(false);
+      return Boolean(
+        this.radio.selectStation?.(String(id), { origin: 'user' }),
+      );
+    },
+    /** @param {number} delta One tuner slot up (+1) or down (-1). */
+    tunerStep: (delta) => stepTuner(delta),
     toggleRadioPlayback: () =>
       void this.radio.togglePlayback({ origin: 'user' }),
     stopRadio: () => this.radio.stopPlayback({ origin: 'user' }),
