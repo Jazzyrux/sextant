@@ -52,3 +52,5 @@
 @import './src/ui/styles/cyber.css';
 /* Loaded last: the whole front end in Apple's visual language. */
 @import './src/ui/styles/apple.css';
+/* Above every surface, after the Apple material it borrows. */
+@import './src/ui/styles/command-palette.css';

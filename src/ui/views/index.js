@@ -12,6 +12,7 @@ import ProviderSettingsView from './ProviderSettingsView.vue';
 import AdminConnectionsView from './AdminConnectionsView.vue';
 import IntelHudView from './IntelHudView.vue';
 import BusinessChatView from './BusinessChatView.vue';
+import CommandPalette from './panels/CommandPalette.vue';
 
 /**
  * Application views by name. A page places each one with a host element,
@@ -30,6 +31,7 @@ export const APPLICATION_VIEWS = Object.freeze({
   welcome: WelcomeView,
   'intel-hud': IntelHudView,
   'business-chat': BusinessChatView,
+  'command-palette': CommandPalette,
 });
 
 const mounted = new WeakMap();

@@ -26,6 +26,7 @@ test('the standalone document hosts every view once and keeps element ids unique
     'provider-settings',
     'admin-connections',
     'intel-hud',
+    'command-palette',
   ]);
   assert.deepEqual([...hosts].sort(), Object.keys(APPLICATION_VIEWS).sort());
   const html = await readApplicationHtml();
