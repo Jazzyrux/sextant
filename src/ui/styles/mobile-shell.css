@@ -53,6 +53,8 @@ body.mobile-shell .mobile-tab {
   justify-content: center;
   gap: 2px;
   min-width: 0;
+  /* A finger-sized target even when the bar is compressed in landscape. */
+  min-height: 44px;
   padding: 6px 0 4px;
   color: var(--text-secondary);
   background: none;
@@ -71,6 +73,25 @@ body.mobile-shell .mobile-tab[aria-expanded='true'] {
   color: var(--accent);
 }
 
+/* The count is drawn only when the shell publishes one; no count is inferred. */
+body.mobile-shell .mobile-tab-count {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: max(10px, calc(50% - 22px));
+  min-width: 16px;
+  padding: 0 4px;
+  color: var(--text-primary, #fff);
+  background: var(--accent);
+  border-radius: 999px;
+  font: 600 9px/16px var(--font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+
+body.mobile-shell .mobile-tab {
+  position: relative;
+}
+
 body.mobile-shell .mobile-tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
@@ -82,6 +103,70 @@ body.mobile-shell[data-mobile-sheet] #mobile-sheet-backdrop:not([hidden]) {
   z-index: 155;
   display: block;
   background: rgba(0, 0, 0, 0.18);
+}
+
+/* ── Sheet grabber: pointer drag closes the sheet (src/ui/mobileShell.js) ──
+   Only the handle opts out of native touch actions, so scrolling inside the
+   borrowed panels stays native. Its position follows the measured sheet top. */
+body.mobile-shell #mobile-sheet-handle {
+  position: fixed;
+  z-index: 171;
+  left: 50%;
+  bottom: calc(var(--mobile-sheet-cover, 0px) - 20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 44px;
+  margin-left: -32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.mobile-shell #mobile-sheet-handle::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--text-secondary);
+  opacity: 0.55;
+}
+
+body.mobile-shell.mobile-sheet-dragging #mobile-sheet-handle {
+  cursor: grabbing;
+}
+
+body.mobile-shell.mobile-sheet-dragging #mobile-sheet-handle::before {
+  opacity: 0.9;
+}
+
+body.mobile-shell.mobile-sheet-dragging #left-panel-stack,
+body.mobile-shell.mobile-sheet-dragging #right-context-rail,
+body.mobile-shell.mobile-sheet-dragging #command-dock {
+  /* The dock's :has() placements set transform: none !important. */
+  transform: translateY(var(--mobile-sheet-drag, 0px)) !important;
+}
+
+body.mobile-shell.mobile-sheet-dragging #mobile-sheet-backdrop:not([hidden]) {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.mobile-shell #mobile-sheet-backdrop {
+    transition: opacity 140ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.mobile-shell #mobile-sheet-backdrop,
+  body.mobile-shell #mobile-sheet-handle::before {
+    transition: none !important;
+  }
 }
 
 /* ── Top bar: logo at the start, globe actions at the end ──────────────── */
@@ -442,7 +527,10 @@ body.mobile-shell #corner-actions {
    playback keeps it: the Scenes panel (Layers tab) holds its STOP control. */
 body.mobile-shell.ui-clean-view #mobile-tab-bar,
 body.mobile-shell.recording-mode #mobile-tab-bar,
-body.mobile-shell.cockpit-mode #mobile-tab-bar {
+body.mobile-shell.cockpit-mode #mobile-tab-bar,
+body.mobile-shell.ui-clean-view #mobile-sheet-handle,
+body.mobile-shell.recording-mode #mobile-sheet-handle,
+body.mobile-shell.cockpit-mode #mobile-sheet-handle {
   display: none;
 }
 
@@ -464,4 +552,23 @@ body.mobile-shell[data-mobile-sheet]
   background: rgba(8, 12, 18, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* Landscape phones and small tablets: a shorter tab bar (labels give way to
+   icons, each still 44px) and taller sheets, since vertical space is scarce. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --mobile-tab-height: 50px;
+    --mobile-sheet-max-height: min(76dvh, calc(100dvh - 96px));
+    --mobile-dock-sheet-max-height: 54dvh;
+    --mobile-rail-under-dock-max-height: 46dvh;
+  }
+
+  body.mobile-shell .mobile-tab-label {
+    display: none;
+  }
+
+  body.mobile-shell .mobile-tab-icon {
+    font-size: 22px;
+  }
 }

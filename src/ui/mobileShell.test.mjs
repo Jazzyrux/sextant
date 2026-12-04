@@ -4,11 +4,16 @@ import test from 'node:test';
 import { StyleManager } from './applicationShell.js';
 import { ContextControls } from './contextControls.js';
 import {
+  MOBILE_SHEET_DRAG_THRESHOLD_PX,
+  MOBILE_SHEET_DRAG_VAR,
+  MOBILE_SHEET_DRAGGING_CLASS,
+  MOBILE_SHEET_HANDLE_ID,
   MOBILE_SHEET_PANELS,
   MOBILE_TABS,
   initMobileShell,
   nextSheet,
   sheetForPanelId,
+  tabCountBadge,
 } from './mobileShell.js';
 
 function element(tag, document) {
@@ -62,6 +67,8 @@ function element(tag, document) {
     },
     closest(selector) {
       for (let current = node; current; current = current.parent) {
+        if (selector === `#${MOBILE_SHEET_HANDLE_ID}` && current.id)
+          return current.id === MOBILE_SHEET_HANDLE_ID ? current : null;
         if (
           selector.startsWith('button, a') &&
           (['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL'].includes(
@@ -173,6 +180,10 @@ function fixture({
     tabBar.append(button);
   }
   document.body.append(backdrop, tabBar);
+  // PhoneTabBar draws this grabber beside the bar while a sheet is open.
+  const handle = element('div', document);
+  handle.id = MOBILE_SHEET_HANDLE_ID;
+  document.body.append(handle);
   const views = [];
   const publish = (view) => {
     views.push(view);
@@ -251,6 +262,7 @@ function fixture({
     shell,
     views,
     calls,
+    handle,
     runFrames,
     closedCount: () => closedCount,
     press,
@@ -586,7 +598,9 @@ test('the phone shell keeps the required attribution visible', () => {
   };
   const lift = (block) =>
     Number(
-      /bottom: calc\(var\(--mobile-tab-space\) \+ (\d+)px \+ var\(--world-timeline-lift, 0px\)\)/.exec(block)?.[1],
+      /bottom: calc\(var\(--mobile-tab-space\) \+ (\d+)px \+ var\(--world-timeline-lift, 0px\)\)/.exec(
+        block,
+      )?.[1],
     );
   const z = (block) => Number(/z-index: (\d+);/.exec(block)?.[1]);
   const idleCredit = rule(
@@ -993,4 +1007,183 @@ test('on phones the News panel shows in the Context sheet only, like Weather', (
     css,
     /body\.mobile-shell\[data-mobile-sheet='context'\]\s+#right-context-rail\s+> #news-panel:not\(\[hidden\]\),/,
   );
+});
+
+function pointerEvent(
+  document,
+  type,
+  target,
+  { y = 300, id = 7, cancelable = true } = {},
+) {
+  const event = new Event(type, { cancelable });
+  Object.defineProperty(event, 'target', { value: target });
+  event.pointerId = id;
+  event.pointerType = 'touch';
+  event.isPrimary = true;
+  event.button = 0;
+  event.clientY = y;
+  document.dispatchEvent(event);
+  return event;
+}
+
+test('the sheet grabber follows the finger and closes past the threshold', () => {
+  const phone = fixture();
+  const { document, shell, press, handle, tab } = phone;
+  press('layers');
+  pointerEvent(document, 'pointerdown', handle, { y: 300 });
+  const move = pointerEvent(document, 'pointermove', handle, {
+    y: 300 + MOBILE_SHEET_DRAG_THRESHOLD_PX + 16,
+  });
+  // The pull belongs to the handle, so the synthetic click is suppressed.
+  assert.equal(move.defaultPrevented, true);
+  assert.equal(
+    document.body.classList.contains(MOBILE_SHEET_DRAGGING_CLASS),
+    true,
+  );
+  assert.equal(
+    document.body.style.values.get(MOBILE_SHEET_DRAG_VAR),
+    `${MOBILE_SHEET_DRAG_THRESHOLD_PX + 16}px`,
+  );
+  assert.equal(shell.getSheet(), 'layers', 'waits until the finger lifts');
+  pointerEvent(document, 'pointerup', handle, {
+    y: 300 + MOBILE_SHEET_DRAG_THRESHOLD_PX + 16,
+  });
+  assert.equal(shell.getSheet(), null);
+  assert.equal(phone.closedCount(), 1);
+  assert.equal(document.activeElement, tab('layers'));
+  assert.equal(
+    document.body.classList.contains(MOBILE_SHEET_DRAGGING_CLASS),
+    false,
+  );
+  assert.equal(document.body.style.values.has(MOBILE_SHEET_DRAG_VAR), false);
+  for (const id of MOBILE_SHEET_PANELS.layers)
+    assert.equal(phone.collapsed(id), true);
+  assert.ok(
+    phone.calls.every(
+      (call) => call.persist === false && call.syncShare === false,
+    ),
+  );
+  shell.destroy();
+});
+
+test('a short or upward grabber pull never dismisses and clears its feedback', () => {
+  const short = fixture();
+  short.press('layers');
+  pointerEvent(short.document, 'pointerdown', short.handle, { y: 300 });
+  pointerEvent(short.document, 'pointermove', short.handle, { y: 330 });
+  assert.equal(
+    short.document.body.style.values.get(MOBILE_SHEET_DRAG_VAR),
+    '30px',
+  );
+  pointerEvent(short.document, 'pointerup', short.handle, { y: 330 });
+  assert.equal(short.shell.getSheet(), 'layers');
+  assert.equal(
+    short.document.body.classList.contains(MOBILE_SHEET_DRAGGING_CLASS),
+    false,
+  );
+  assert.equal(
+    short.document.body.style.values.has(MOBILE_SHEET_DRAG_VAR),
+    false,
+  );
+  short.shell.destroy();
+
+  const upward = fixture();
+  upward.press('layers');
+  pointerEvent(upward.document, 'pointerdown', upward.handle, { y: 300 });
+  pointerEvent(upward.document, 'pointermove', upward.handle, { y: 260 });
+  assert.equal(
+    upward.document.body.style.values.has(MOBILE_SHEET_DRAG_VAR),
+    false,
+    'an upward pull does not lift the sheet',
+  );
+  pointerEvent(upward.document, 'pointerup', upward.handle, { y: 260 });
+  assert.equal(upward.shell.getSheet(), 'layers');
+  upward.shell.destroy();
+});
+
+test('the grabber only drags an open sheet on the phone shell', () => {
+  const closed = fixture();
+  pointerEvent(closed.document, 'pointerdown', closed.handle, { y: 300 });
+  pointerEvent(closed.document, 'pointermove', closed.handle, { y: 420 });
+  assert.equal(
+    closed.document.body.classList.contains(MOBILE_SHEET_DRAGGING_CLASS),
+    false,
+  );
+  closed.shell.destroy();
+
+  const desktop = fixture({ mobile: false });
+  desktop.press('layers');
+  pointerEvent(desktop.document, 'pointerdown', desktop.handle, { y: 300 });
+  pointerEvent(desktop.document, 'pointermove', desktop.handle, { y: 420 });
+  pointerEvent(desktop.document, 'pointerup', desktop.handle, { y: 420 });
+  assert.equal(desktop.shell.getSheet(), null);
+  assert.equal(
+    desktop.document.body.classList.contains(MOBILE_SHEET_DRAGGING_CLASS),
+    false,
+  );
+  desktop.shell.destroy();
+});
+
+test('the content swipe leaves the grabber to the pointer gesture', () => {
+  const { document, shell, press, handle } = fixture();
+  press('layers');
+  touchEvent(document, 'touchstart', handle);
+  // Not claimed: the handle owns its own gesture, so the browser would not
+  // scroll and the content swipe must not dismiss the sheet mid-drag.
+  assert.equal(
+    touchEvent(document, 'touchmove', handle, { y: 120 }).defaultPrevented,
+    false,
+  );
+  touchEvent(document, 'touchend', handle, { y: 120 });
+  assert.equal(shell.getSheet(), 'layers');
+  shell.destroy();
+});
+
+test('a tab badge appears only for a count the shell already publishes', () => {
+  assert.equal(tabCountBadge(), '');
+  assert.equal(tabCountBadge({}), '');
+  assert.equal(tabCountBadge({ count: 0 }), '');
+  assert.equal(tabCountBadge({ count: -3 }), '');
+  assert.equal(tabCountBadge({ count: Number.NaN }), '');
+  assert.equal(tabCountBadge({ count: 1 }), '1');
+  assert.equal(tabCountBadge({ count: 12 }), '12');
+  assert.equal(tabCountBadge({ count: 99 }), '99');
+  assert.equal(tabCountBadge({ count: 120 }), '99+');
+  assert.equal(
+    MOBILE_TABS.some((tab) => 'count' in tab),
+    false,
+  );
+});
+
+test('the grabber, touch targets and motion contracts are in the stylesheet', () => {
+  const css = readFileSync(
+    new URL('./styles/mobile-shell.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  const block = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `missing rule ${selector}`);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  const tab = block('body.mobile-shell .mobile-tab');
+  assert.match(tab, /min-height: 44px;/);
+  const handle = block('body.mobile-shell #mobile-sheet-handle');
+  assert.match(handle, /height: 44px;/);
+  assert.match(handle, /touch-action: none;/);
+  assert.match(
+    handle,
+    /bottom: calc\(var\(--mobile-sheet-cover, 0px\) - 20px\);/,
+  );
+  // The sheet follows the drag, beating the dock's !important placement.
+  assert.match(
+    css,
+    /transform: translateY\(var\(--mobile-sheet-drag, 0px\)\) !important;/,
+  );
+  // Reduced motion and landscape phones have explicit rules.
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(
+    css,
+    /@media \(orientation: landscape\) and \(max-height: 520px\)/,
+  );
+  assert.match(css, /--mobile-sheet-max-height: min\(76dvh/);
 });

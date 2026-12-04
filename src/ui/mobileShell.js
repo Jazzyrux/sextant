@@ -21,6 +21,15 @@ import {
 export const MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)';
 export const MOBILE_SHELL_CLASS = 'mobile-shell';
 export const MOBILE_SHEET_ATTR = 'data-mobile-sheet';
+/** The grabber drawn at the top edge of the open sheet (PhoneTabBar). */
+export const MOBILE_SHEET_HANDLE_ID = 'mobile-sheet-handle';
+/** Drag distance, in CSS pixels, after which the sheet is dismissed. */
+export const MOBILE_SHEET_DRAG_THRESHOLD_PX = 64;
+/** Live drag offset, read by styles/mobile-shell.css while dragging. */
+export const MOBILE_SHEET_DRAG_VAR = '--mobile-sheet-drag';
+export const MOBILE_SHEET_DRAGGING_CLASS = 'mobile-sheet-dragging';
+/** Longest drag the sheet follows, so a hard pull cannot slide it away. */
+const MOBILE_SHEET_DRAG_MAX_PX = 240;
 
 /**
  * Panels each sheet expands. A sheet also shows its rail's other panels
@@ -29,7 +38,11 @@ export const MOBILE_SHEET_ATTR = 'data-mobile-sheet';
 export const MOBILE_SHEET_PANELS = Object.freeze({
   // The 24/7 agents panel lives in the same rail as the data layers: on a
   // phone it belongs to the Layers sheet, or the panel is unreachable.
-  layers: Object.freeze(['data-panel', 'live-sources-panel', 'agent-ops-panel']),
+  layers: Object.freeze([
+    'data-panel',
+    'live-sources-panel',
+    'agent-ops-panel',
+  ]),
   cameras: Object.freeze(['cctv-panel', 'street-level-panel']),
   context: Object.freeze(['global-context-panel']),
   search: Object.freeze(['location-bar']),
@@ -80,6 +93,19 @@ export function sheetForPanelId(panelId) {
 export function nextSheet(current, pressed) {
   if (!pressed || !Object.hasOwn(MOBILE_SHEET_PANELS, pressed)) return null;
   return current === pressed ? null : pressed;
+}
+
+/**
+ * A tab's count badge, drawn only from a count the shell already publishes.
+ * No count is derived here: an absent or non-positive count renders nothing.
+ * @param {{count?: number}} [tab]
+ * @returns {string} `""`, `"1"`…`"99"`, or `"99+"`.
+ */
+export function tabCountBadge(tab) {
+  const count = tab?.count;
+  if (typeof count !== 'number' || !Number.isFinite(count) || count < 1)
+    return '';
+  return count > 99 ? '99+' : String(Math.floor(count));
 }
 
 function sheetBlocked(body) {
@@ -156,12 +182,28 @@ export function initMobileShell({
   // Opening a sheet or destroying the shell cancels a pending focus return.
   let focusReturns = 0;
   let swipe = null;
+  // The grabber's pointer drag; null unless a finger is on the handle.
+  let drag = null;
   const written = new Map();
 
   const writeVar = (name, value) => {
     if (written.get(name) === value) return;
     written.set(name, value);
     body.style.setProperty(name, value);
+  };
+  const clearVar = (name) => {
+    written.delete(name);
+    body.style.removeProperty(name);
+  };
+
+  /**
+   * Ends a grabber drag and removes its visual feedback. Called before any
+   * sheet change so a drag cannot outlive the sheet it belongs to.
+   */
+  const endDrag = () => {
+    drag = null;
+    body.classList.remove(MOBILE_SHEET_DRAGGING_CLASS);
+    clearVar(MOBILE_SHEET_DRAG_VAR);
   };
 
   // The dock (Presets, Search) sits on top of whichever rail is the sheet,
@@ -255,6 +297,7 @@ export function initMobileShell({
 
   const setSheet = (requested) => {
     swipe = null;
+    endDrag();
     if (!body.classList.contains(MOBILE_SHELL_CLASS)) return;
     const sheet = sheetBlocked(body) ? null : requested;
     const previous = currentSheetOf(body);
@@ -381,6 +424,83 @@ export function initMobileShell({
     }
     return false;
   };
+  /**
+   * The grabber owns its own gesture (touch-action: none), so the content
+   * swipe below must leave it alone or both would dismiss the same pull.
+   */
+  const onHandle = (target) =>
+    Boolean(target?.closest?.(`#${MOBILE_SHEET_HANDLE_ID}`));
+
+  // Pointer events give the grabber a deterministic drag with feedback; the
+  // sheet follows the finger through MOBILE_SHEET_DRAG_VAR and closes once the
+  // pull passes the threshold. Scrolling inside the panel body is untouched:
+  // only the handle opts out of native touch actions (styles/mobile-shell.css).
+  listen(
+    documentRef,
+    'pointerdown',
+    (event) => {
+      if (event.isPrimary === false || (event.button ?? 0) > 0) return;
+      const sheet = currentSheetOf(body);
+      if (!sheet || !body.classList.contains(MOBILE_SHELL_CLASS)) return;
+      const handle = onHandle(event.target)
+        ? event.target.closest(`#${MOBILE_SHEET_HANDLE_ID}`)
+        : null;
+      if (!handle) return;
+      drag = { sheet, id: event.pointerId, y: event.clientY };
+      try {
+        handle.setPointerCapture?.(event.pointerId);
+      } catch {
+        // A synthetic event or a detached handle cannot capture; the document
+        // listeners below still receive the move and the release.
+      }
+    },
+    { passive: true },
+  );
+  listen(
+    documentRef,
+    'pointermove',
+    (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (currentSheetOf(body) !== drag.sheet) {
+        endDrag();
+        return;
+      }
+      const dy = event.clientY - drag.y;
+      if (dy <= 0) {
+        body.classList.remove(MOBILE_SHEET_DRAGGING_CLASS);
+        clearVar(MOBILE_SHEET_DRAG_VAR);
+        return;
+      }
+      // Non-passive: the pull is ours once the handle was grabbed, and the
+      // synthetic click at the end of a dismissal is suppressed.
+      if (event.cancelable) event.preventDefault();
+      body.classList.add(MOBILE_SHEET_DRAGGING_CLASS);
+      writeVar(
+        MOBILE_SHEET_DRAG_VAR,
+        `${Math.round(Math.min(dy, MOBILE_SHEET_DRAG_MAX_PX))}px`,
+      );
+    },
+    { passive: false },
+  );
+  const releaseDrag = (event) => {
+    const pull = drag;
+    if (!pull || event.pointerId !== pull.id) return;
+    const dy = event.clientY - pull.y;
+    endDrag();
+    if (currentSheetOf(body) !== pull.sheet) return;
+    if (dy < MOBILE_SHEET_DRAG_THRESHOLD_PX) return;
+    returnFocus = tabFor(pull.sheet) ?? returnFocus;
+    setSheet(null);
+  };
+  listen(documentRef, 'pointerup', releaseDrag, { passive: true });
+  listen(
+    documentRef,
+    'pointercancel',
+    (event) => {
+      if (drag && event.pointerId === drag.id) endDrag();
+    },
+    { passive: true },
+  );
   listen(
     documentRef,
     'touchstart',
@@ -393,6 +513,7 @@ export function initMobileShell({
         !body.classList.contains(MOBILE_SHELL_CLASS) ||
         event.defaultPrevented ||
         event.touches.length !== 1 ||
+        onHandle(target) ||
         target?.closest?.(
           'button, a, input, select, textarea, label, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="button"]',
         )
@@ -510,6 +631,7 @@ export function initMobileShell({
     },
     destroy() {
       setSheet(null);
+      endDrag();
       focusReturns += 1;
       for (const remove of removers.splice(0)) remove();
       body.classList.remove(MOBILE_SHELL_CLASS);
