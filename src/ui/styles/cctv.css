@@ -7,7 +7,9 @@
   right: auto;
   bottom: auto;
   z-index: 100;
-  width: var(--panel-expanded-width);
+  /* The panel keeps its declared width until the screen is narrower than it:
+     no breakpoint has to set the width back on a phone. */
+  width: min(var(--panel-expanded-width), calc(100vw - 24px));
   max-height: calc(100vh - 24px);
 }
 
@@ -550,12 +552,9 @@ html:not([lang='en']) #cctv-camera-select {
   text-overflow: ellipsis;
 }
 
-/* Phone: the surface keeps fitting the screen and its controls wrap. */
-@media (max-width: 720px) {
-  #cctv-panel {
-    --panel-expanded-width: 100%;
-  }
-
+/* Narrow panel (rail or phone): the surface keeps fitting its width and its
+   controls wrap. The width itself is clamped above, not branched on here. */
+@container panel (max-width: 30rem) {
   #cctv-panel .cctv-panel-inner {
     padding: 12px;
   }

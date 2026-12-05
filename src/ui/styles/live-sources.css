@@ -86,7 +86,9 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 420px) {
+/* Narrow panel: the notice gives its action the full width instead of asking
+   the viewport how wide the screen is. */
+@container panel (max-width: 26rem) {
   .live-sources .ls-server-notice {
     padding: 10px;
   }

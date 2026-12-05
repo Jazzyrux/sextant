@@ -1,7 +1,15 @@
 <script setup>
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { t } from '../../i18n/index.js';
+import { bind } from '../overlayRuntime.js';
 import { vClassToggle } from '../rail/classToggle.js';
 import { vFieldValue } from '../rail/fieldValue.js';
 import { vStatusText } from '../rail/statusText.js';
@@ -22,6 +30,28 @@ const dialog = computed(() => view.value?.dialog ?? { hidden: true, visible: fal
 // the corner row, beside the language picker.
 const cyber = shallowRef(false);
 let themeObserver = null;
+// The dialog is a `role=dialog` surface the store opens and closes; the modal
+// contract (focus, Tab, Escape, inert page, scroll lock, focus return) is bound
+// while it is visible and released as soon as it starts closing.
+const setupDialog = useTemplateRef('setupDialog');
+let dialogBinding = null;
+watch(
+  () => [dialog.value.hidden, dialog.value.visible],
+  ([hidden, visible]) => {
+    if (!hidden && visible) {
+      if (dialogBinding) return;
+      dialogBinding = bind(setupDialog.value, {
+        onClose: () => controls.value?.close(),
+        initialFocus:
+          setupDialog.value?.querySelector?.('[data-key-setup-close]') ?? null,
+      });
+      return;
+    }
+    dialogBinding?.destroy();
+    dialogBinding = null;
+  },
+  { immediate: true, flush: 'post' },
+);
 onMounted(() => {
   const theme = document.documentElement;
   const sync = () => {
@@ -33,7 +63,11 @@ onMounted(() => {
   themeObserver.observe(theme, { attributes: true, attributeFilter: ['data-ui-theme'] });
   sync();
 });
-onBeforeUnmount(() => themeObserver?.disconnect());
+onBeforeUnmount(() => {
+  themeObserver?.disconnect();
+  dialogBinding?.destroy();
+  dialogBinding = null;
+});
 
 // The status line is a live region; vStatusText re-announces repeats.
 const statusText = computed(() => ({
@@ -64,7 +98,7 @@ const removeTitle = (title) =>
     <LocalePicker v-if="picker" :key="picker.current" :current="picker.current" :on-select="picker.onSelect" :focus="picker.focus" />
   </div>
   <div v-if="available" id="key-setup-scrim" aria-hidden="true" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" @click="controls?.close()"></div>
-  <aside v-if="available" id="key-setup" role="dialog" aria-labelledby="key-setup-title" aria-describedby="key-setup-description" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" :data-ready="view?.ready ? 'true' : undefined" @transitionend="controls?.transitionEnd()">
+  <aside v-if="available" id="key-setup" ref="setupDialog" role="dialog" aria-modal="true" aria-labelledby="key-setup-title" aria-describedby="key-setup-description" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" :data-ready="view?.ready ? 'true' : undefined" @transitionend="controls?.transitionEnd()">
     <div class="key-setup-scanline" aria-hidden="true"></div>
     <header class="key-setup-header">
       <span class="key-setup-kicker">{{ t('GROUND STATION · PROVIDER SETTINGS') }}</span>

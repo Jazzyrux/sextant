@@ -1531,6 +1531,10 @@ html:not([lang='en']) .data-row-list-text {
   :is(#radio-panel, #military-awareness-panel) {
     --panel-target: 44px;
   }
+
+  :is(#radio-panel, #military-awareness-panel) :is(button, .radio-preset) {
+    min-height: var(--panel-target);
+  }
 }
 
 /* Header: mono uppercase title over a hairline, as in every other panel. */
@@ -1662,13 +1666,10 @@ html:not([lang='en']) .data-row-list-text {
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
 }
 
-@media (max-width: 720px) {
+/* Narrow panel: the body padding follows the panel width, not the screen. */
+@container panel (max-width: 30rem) {
   #radio-panel .radio-panel-inner {
     padding: 10px;
-  }
-
-  :is(#radio-panel, #military-awareness-panel) :is(button, .radio-preset) {
-    min-height: var(--panel-target);
   }
 }
 

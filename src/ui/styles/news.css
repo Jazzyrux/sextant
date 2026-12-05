@@ -526,8 +526,9 @@
   opacity: 0.6;
 }
 
-/* The rail is 260-320px wide: the thumbnail shrinks before the title does. */
-@media (max-width: 340px) {
+/* The panel is 260-320px wide in a rail: the thumbnail shrinks before the
+   title does, whichever host gives it that width. */
+@container panel (max-width: 21.25rem) {
   #news-panel .news-card__main {
     grid-template-columns: 64px minmax(0, 1fr);
   }
@@ -538,6 +539,8 @@
   }
 }
 
+/* Phone spacing of the header: a viewport condition (the surface is docked as a
+   sheet), so it stays a media query here rather than a container one. */
 @media (max-width: 720px) {
   #news-panel .panel-header {
     margin-bottom: 6px;

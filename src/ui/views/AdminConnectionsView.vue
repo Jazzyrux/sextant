@@ -1,5 +1,14 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
+import { bind } from '../overlayRuntime.js';
 
 /**
  * The owner's connection console.
@@ -21,6 +30,24 @@ const fault = ref(null);
 const search = ref('');
 const vault = ref(null);
 const tab = ref('connections');
+// The console is a `role=dialog` surface; the modal contract is bound while it
+// is open, so focus enters, Tab cycles inside and Escape dismisses it the way
+// the platform would.
+const consoleDialog = useTemplateRef('consoleDialog');
+let overlayBinding = null;
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen) {
+      if (overlayBinding) return;
+      overlayBinding = bind(consoleDialog.value, { onClose: closeConsole });
+      return;
+    }
+    overlayBinding?.destroy();
+    overlayBinding = null;
+  },
+  { flush: 'post' },
+);
 const report = ref(null);
 const reportLoading = ref(false);
 const reportError = ref(null);
@@ -375,10 +402,6 @@ function closeConsole() {
   open.value = false;
 }
 
-function onKeydown(event) {
-  if (event.key === 'Escape' && open.value) closeConsole();
-}
-
 async function save() {
   if (!selected.value || busy.value) return;
   const values = {};
@@ -463,11 +486,11 @@ async function revoke() {
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', onKeydown);
   refresh();
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown);
+  overlayBinding?.destroy();
+  overlayBinding = null;
   controller?.abort();
   reportController?.abort();
 });
@@ -500,6 +523,7 @@ onBeforeUnmount(() => {
       <span class="ui-overlay__scrim" aria-hidden="true" @click="closeConsole"></span>
       <section
         id="admin-connections"
+        ref="consoleDialog"
         class="admin-connections-dialog ui-overlay__panel"
         role="dialog"
         aria-modal="true"

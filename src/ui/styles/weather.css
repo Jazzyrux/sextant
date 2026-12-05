@@ -432,6 +432,10 @@ html:not([lang='en']) .rail-card-setting {
   :is(#weather-panel, .weather-panel-inner) {
     --panel-target: 44px;
   }
+
+  .rail-card-header {
+    min-height: var(--panel-target, 44px);
+  }
 }
 
 #weather-panel .panel-header {
@@ -531,11 +535,9 @@ html:not([lang='en']) .rail-card-setting {
   grid-template-columns: minmax(44px, max-content) minmax(0, 1fr);
 }
 
-@media (max-width: 720px) {
-  .rail-card-header {
-    min-height: var(--panel-target, 44px);
-  }
-
+/* Compact band: the rail cards tighten their action gaps when their panel is
+   narrow (rail or phone), not when the screen happens to be small. */
+@container panel (max-width: 24rem) {
   .rail-card :is(.rail-card-actions, .rail-card-chips) {
     gap: 8px;
   }

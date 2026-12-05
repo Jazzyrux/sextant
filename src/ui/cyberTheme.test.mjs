@@ -662,7 +662,17 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
   );
   assert.match(display, /id="cyber-sonar-sector"/);
   assert.deepEqual(setHud.parameters.properties.layout.enum, HUD_LAYOUTS);
-  assert.match(stylesheet, /@import '\.\/src\/ui\/styles\/cyber\.css';\s*$/);
+  // The entry declares cascade layers, so "last" now means last inside the
+  // theme layer: apple.css and cyber.css compete there, and the dark theme must
+  // come after the light one to keep winning.
+  const themeImports = [
+    ...stylesheet.matchAll(/@import '([^']+)' layer\(theme\);/g),
+  ].map((match) => match[1]);
+  assert.deepEqual(
+    themeImports.slice(-2),
+    ['./src/ui/styles/apple.css', './src/ui/styles/cyber.css'],
+    'cyber.css is imported last in the theme layer, so it still wins over apple.css',
+  );
   assert.match(cyberStyles, /:root\[data-ui-theme='cyber'\]/);
   assert.match(cyberStyles, /\.material-symbols-outlined/);
   assert.match(cyberStyles, /\.pp-label/);

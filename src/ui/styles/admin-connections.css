@@ -79,6 +79,33 @@
   --overlay-width: min(75rem, 100%);
   gap: 0;
   padding: 0;
+  /* The dialog is inserted by v-if, so its enter frame comes from
+     @starting-style (below); the surface then settles into this rule. */
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.admin-connections-backdrop .ui-overlay__scrim {
+  transition: opacity 180ms ease;
+}
+
+@starting-style {
+  .admin-connections-dialog {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+
+  .admin-connections-backdrop .ui-overlay__scrim {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-connections-dialog,
+  .admin-connections-backdrop .ui-overlay__scrim {
+    transition: none;
+  }
 }
 
 .admin-connections-dialog::before {

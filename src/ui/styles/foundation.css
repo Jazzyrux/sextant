@@ -4,6 +4,12 @@
    ═══════════════════════════════════════════════ */
 
 :root {
+  /* The base sheet is the dark chrome; apple.css remaps these tokens and
+     declares `color-scheme: light` for the light theme it installs. Keeping
+     the base honest means native controls (selects, scrollbars, form
+     widgets) match the surface they are painted on before the theme applies. */
+  color-scheme: dark;
+
   --bg-dark: #0a0a0f;
   --glass-bg: rgba(12, 12, 20, 0.72);
   --glass-border: rgba(255, 255, 255, 0.08);
@@ -111,6 +117,42 @@ body {
   font-family: var(--font-sans);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  /* Chrome is tapped, the globe is dragged: the highlight belongs to the
+     globe's own pointer handling, and double-tap zoom must not delay a
+     button. `touch-action` is set per control, never on the map container. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a[href], input, select, summary, [role='button']) {
+  touch-action: manipulation;
+}
+
+/* Text wrapping is a typographic decision, not a leftover: titles balance
+   their last line, prose avoids orphan words, and identifiers (coordinates,
+   ids, file names) break anywhere instead of pushing a panel wider. */
+:where(h1, h2, h3, h4, h5, h6, legend) {
+  text-wrap: balance;
+}
+
+:where(p, li, dd) {
+  text-wrap: pretty;
+}
+
+:where(
+  code,
+  kbd,
+  samp,
+  .panel-surface-title,
+  .ui-overlay__title,
+  [data-panel-header] .ui-panel__title
+) {
+  overflow-wrap: anywhere;
+}
+
+/* A scrollbar appearing mid-session shifts every row under the pointer; a
+   stable gutter reserves the space once, for the surfaces that scroll. */
+:where([data-panel-body], .ui-scroll, .live-sources-window, [role='listbox']) {
+  scrollbar-gutter: stable;
 }
 
 /* ── Cesium Container ─────────────────────────── */
@@ -246,7 +288,108 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   box-sizing: border-box;
   border: 0.8px solid rgba(151, 218, 232, 0.095);
   border-radius: 50%;
-  will-change: width, height;
+  /* No `will-change: width, height`: layout properties cannot be composited,
+     so the hint only pinned a layer for nothing. */
+}
+
+/* ═══════════════════════════════════════════════
+   Material preferences — why they live in this sheet
+   ═══════════════════════════════════════════════
+   This file is the `base` layer and the theme is a later layer. For normal
+   declarations the later layer wins; for `!important` the order is inverted,
+   so `base !important` beats `theme !important`. The theme declares its
+   materials with `!important` (66 of them), therefore a viewer's transparency
+   or perf preference only takes effect from here — `performance.css`
+   (`utilities`, after `theme`) keeps the non-important budget instead. */
+@media (prefers-reduced-transparency: reduce) {
+  :is(
+    [data-panel-surface]::before,
+    [data-panel-popup]::before,
+    .ui-overlay__panel,
+    .ui-overlay__scrim,
+    .ui-rail,
+    #command-dock,
+    .command-dock,
+    .live-sources .ls-card
+  ) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :is(
+    [data-panel-surface]::before,
+    [data-panel-popup]::before,
+    .ui-overlay__panel,
+    .live-sources .ls-card
+  ) {
+    background-color: var(--menu-bg) !important;
+  }
+
+  .ui-overlay__scrim {
+    background: rgba(4, 6, 12, 0.82) !important;
+  }
+}
+
+/* A phone composites a full-screen WebGL scene; the frosted material drops to
+   the compact blur token it can afford. Both conditions must hold: a viewer
+   who asked for less transparency outranks a perf optimisation. */
+@media (max-width: 720px) and (prefers-reduced-transparency: no-preference) {
+  :is(
+    [data-panel-surface]::before,
+    [data-panel-popup]::before,
+    .ui-overlay__panel,
+    .ui-rail,
+    #command-dock,
+    .command-dock
+  ) {
+    backdrop-filter: blur(var(--ui-material-blur-compact, 14px)) saturate(150%)
+      !important;
+    -webkit-backdrop-filter: blur(var(--ui-material-blur-compact, 14px))
+      saturate(150%) !important;
+  }
+}
+
+/* No backdrop-filter at all: the glass becomes a solid surface. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(
+    [data-panel-surface]::before,
+    [data-panel-popup]::before,
+    .ui-overlay__panel,
+    .ui-rail,
+    #command-dock,
+    .command-dock
+  ) {
+    background-color: var(--menu-bg);
+  }
+}
+
+/* Materials must survive a system that replaces them: forced-colors paints
+   Canvas/CanvasText and ignores translucent backgrounds, so every floating
+   surface asks for a real frame instead of an invisible glass box. */
+@media (forced-colors: active) {
+  /* `!important` here is not a specificity trick: the theme paints its
+     materials with `!important`, and a system colour mode must outrank a
+     decorative choice. */
+  :is(
+    [data-panel-surface]::before,
+    [data-panel-popup]::before,
+    .ui-overlay__panel,
+    .ui-rail
+  ) {
+    border: 1px solid CanvasText !important;
+    background-color: Canvas !important;
+    box-shadow: none !important;
+    /* A system colour mode paints an opaque surface: the blur would only
+       cost a compositor pass over something nobody can see through. */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .ui-overlay__scrim {
+    background: rgba(0, 0, 0, 0.6) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 .celestial-marker {

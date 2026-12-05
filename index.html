@@ -13,11 +13,17 @@
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#0a0a0f" />
+  <!-- The theme installs Apple's light materials; the browser chrome follows the
+       surface it sits under instead of the old dark base. -->
+  <meta name="theme-color" content="#f2f2f7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sextant" />
+  <!-- The loading screen's logo is the first image painted: fetch it with the
+       stylesheet instead of after the module graph boots. Same origin, no new
+       connection. -->
+  <link rel="preload" href="/logo.svg" as="image" fetchpriority="high" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,7 +53,7 @@
   <!-- Loading screen -->
   <div id="loading-screen">
     <div class="loader-content">
-      <span class="loader-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
+      <span class="loader-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" fetchpriority="high" decoding="async" /></span>
       <h2 translate="no">SEXTANT</h2>
       <p class="loader-status" data-i18n>Initializing photorealistic world...</p>
     </div>

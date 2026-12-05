@@ -18,6 +18,7 @@ import {
   watch,
 } from 'vue';
 import { msg, t } from '../../../i18n/index.js';
+import { bind } from '../../overlayRuntime.js';
 import { layerNameForId } from '../../layerNames.js';
 import { PANEL_RAIL_ITEMS } from '../../panelRailCatalog.js';
 import UiIcon from '../../kit/UiIcon.vue';
@@ -100,8 +101,9 @@ const query = ref('');
 const activeIndex = ref(0);
 const commands = ref([]);
 const input = useTemplateRef('input');
-/** Where focus goes back to when the palette closes. */
-let restoreTarget = null;
+const paletteRoot = useTemplateRef('paletteRoot');
+/** The modal contract currently bound to the open palette. */
+let overlayBinding = null;
 
 const ranked = computed(() =>
   rankCommands(commands.value, query.value, { limit: RESULT_LIMIT }),
@@ -188,22 +190,9 @@ function onDialogKey(event) {
     event.preventDefault();
     event.stopPropagation();
     close();
-  } else if (event.key === 'Tab') {
-    // The palette is modal: focus stays on the field and the close control
-    // instead of walking into the page behind the scrim.
-    const focusables = [...(event.currentTarget?.querySelectorAll?.('input, button') ?? [])]
-      .filter((node) => !node.disabled && node.offsetParent !== null);
-    if (!focusables.length) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    } else if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    }
   }
+  // Tab belongs to the overlay runtime: it cycles inside the panel and
+  // returns focus to the trigger on close.
 }
 
 function onInput(event) {
@@ -212,26 +201,28 @@ function onInput(event) {
 
 async function openPalette() {
   if (open.value) return;
-  const active = document.activeElement;
-  restoreTarget =
-    active && typeof active.focus === 'function' && active !== document.body
-      ? active
-      : null;
   commands.value = buildCommands();
   query.value = '';
   activeIndex.value = 0;
   open.value = true;
   await nextTick();
-  input.value?.focus?.({ preventScroll: true });
+  // One contract for focus, Tab, Escape, the inert page behind, the scroll lock
+  // and the focus return; the field is where the caret belongs.
+  overlayBinding?.destroy();
+  overlayBinding = bind(paletteRoot.value, {
+    onClose: close,
+    initialFocus: input.value,
+  });
   input.value?.select?.();
 }
 
 function close() {
   if (!open.value) return;
+  // Destroying the binding restores the page, the scroll position and the
+  // trigger focus while the panel is still mounted.
+  overlayBinding?.destroy();
+  overlayBinding = null;
   open.value = false;
-  const target = restoreTarget;
-  restoreTarget = null;
-  if (target?.isConnected !== false) target?.focus?.({ preventScroll: true });
 }
 
 // Capture phase: the palette key works while a field has focus, and Escape is
@@ -261,7 +252,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   globalThis.removeEventListener?.('keydown', onWindowKeyDown, true);
-  restoreTarget = null;
+  overlayBinding?.destroy();
+  overlayBinding = null;
 });
 </script>
 
@@ -270,6 +262,7 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       id="command-palette"
+      ref="paletteRoot"
       class="ui-overlay is-open command-palette"
       @pointerdown.self="close()"
     >

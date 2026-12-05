@@ -77,7 +77,10 @@
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100vh - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
-  display: flex;
+  /* Discrete contract: a closed dialog is display:none, and both frames are
+     animated. `allow-discrete` lets display/overlay wait for the fade instead
+     of yanking the surface out on the closing frame. */
+  display: none;
   flex-direction: column;
   padding: 1.15rem;
   overflow: hidden;
@@ -93,7 +96,9 @@
   transform: translate(-50%, calc(-50% + 0.8rem)) scale(0.985);
   transition:
     opacity 220ms ease,
-    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    display 220ms allow-discrete,
+    overlay 280ms allow-discrete;
   pointer-events: none;
 }
 
@@ -103,9 +108,19 @@
 }
 
 #key-setup.visible {
+  display: flex;
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
   pointer-events: auto;
+}
+
+/* The opening frame: the browser paints this first, then transitions to the
+   rule above, so the dialog rises instead of appearing. */
+@starting-style {
+  #key-setup.visible {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 0.8rem)) scale(0.985);
+  }
 }
 
 .key-setup-scanline {
@@ -451,6 +466,15 @@
 
   #key-setup.visible {
     transform: none;
+  }
+
+  /* The sheet rises from the bottom edge on its own axis, not from the
+     desktop's centred translate. */
+  @starting-style {
+    #key-setup.visible {
+      opacity: 0;
+      transform: translateY(16px) scale(1);
+    }
   }
 
   .key-setup-header {

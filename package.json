@@ -100,7 +100,12 @@
     "serve": "node scripts/watchdog.mjs",
     "test:starnet": "node --test \"services/starnet/runtime/*.test.mjs\"",
     "starnet:skills": "node scripts/starnet/skills-inventory.mjs",
-    "starnet:cycle": "node scripts/starnet/cycle.mjs"
+    "starnet:cycle": "node scripts/starnet/cycle.mjs",
+    "lint": "eslint src/ui/kit src/ui/commandPalette src/ui/liveSourcesPanel src/ui/stores src/layers/liveSources --max-warnings=0",
+    "lint:css": "stylelint \"src/ui/styles/{overlay-layer,live-sources,command-palette,first-run,provider-settings,admin-connections,locale-picker,panel-surfaces,responsive,mobile-shell,panel-containers}.css\" --allow-empty-input",
+    "lint:all": "npm run lint && npm run lint:css",
+    "lint:ui": "eslint src/ui src/live src/layers --max-warnings=0",
+    "lint:css:all": "stylelint \"src/ui/styles/*.css\" --allow-empty-input"
   },
   "dependencies": {
     "@jtarrio/signals": "^0.10.0",
@@ -122,14 +127,21 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@happy-dom/global-registrator": "^20.14.6",
     "@vitejs/plugin-vue": "^5.2.4",
     "@vue/test-utils": "^2.5.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
     "flag-icons": "7.5.0",
+    "globals": "17.15.0",
     "happy-dom": "^20.14.6",
+    "postcss-html": "2.0.1",
     "prettier": "3.9.6",
     "puppeteer": "^25.16.0",
     "sharp": "^0.35.4",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0",
     "vite": "^6.4.4",
     "vite-plugin-cesium": "^1.2.23",
     "ws": "^8.21.0"

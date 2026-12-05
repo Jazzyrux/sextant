@@ -135,7 +135,16 @@ test('the DISPLAY rail styles live in their current owner, not the shim', () => 
   const rules = shim
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .split('\n')
-    .filter((line) => line.trim() && !/^@import '[^']+';$/.test(line.trim()));
+    .filter(
+      (line) =>
+        line.trim() &&
+        // The entry declares cascade layers, so an import may carry a
+        // `layer(...)` (and optionally `supports(...)`) qualifier. Such a line
+        // is still an import, not a rule.
+        !/^@import '[^']+'(?:\s+layer\([^)]*\))?(?:\s+supports\([^)]*\))?;$/.test(
+          line.trim(),
+        ),
+    );
   assert.deepEqual(rules, [], 'style.css is an import shim, not a stylesheet');
   assert.doesNotMatch(
     shim,

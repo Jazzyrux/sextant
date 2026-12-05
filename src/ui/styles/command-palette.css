@@ -317,9 +317,40 @@
   }
 }
 
+/* Enter motion. The overlay is inserted by v-if, so the browser needs a
+   starting frame: `@starting-style` supplies it and the panel transitions to
+   its resting rule. A keyframe would restart on every keystroke; this does not.
+   Leaving has nothing to animate while the element is unmounted, so the close
+   is deliberately instant — the surface never lingers over the globe. */
+#command-palette.ui-overlay,
+#command-palette .ui-overlay__scrim {
+  transition: opacity 160ms ease;
+}
+
+#command-palette .command-palette__dialog {
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  #command-palette.ui-overlay,
+  #command-palette .ui-overlay__scrim {
+    opacity: 0;
+  }
+
+  #command-palette .command-palette__dialog {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .command-palette__option,
-  .command-palette__close {
+  .command-palette__close,
+  #command-palette.ui-overlay,
+  #command-palette .ui-overlay__scrim,
+  #command-palette .command-palette__dialog {
     transition: none;
   }
 }

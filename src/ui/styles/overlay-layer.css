@@ -50,9 +50,11 @@
   display: grid;
 }
 
+/* In the `overlays` layer, this outranks every component sheet, so the
+   concealment no longer needs `!important` to beat a legacy `display: flex`. */
 .ui-overlay[hidden],
 .ui-overlay:not([open]):not(.is-open) {
-  display: none !important;
+  display: none;
 }
 
 .ui-overlay__scrim {
