@@ -1,0 +1,159 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   APPLE STYLE — the whole front end
+   ═══════════════════════════════════════════════════════════════════════
+
+   Every existing control is re-presented with Apple's visual language:
+   system type (SF Pro / system sans), light translucent materials,
+   hairline separators, continuous rounded corners, restrained blue
+   accent, and quiet motion. Nothing is added or removed: this sheet
+   reskins the chrome already in src/ui. It is loaded after every
+   component sheet so the material, type and control rules win.
+
+   The satellite globe remains the content; the chrome floats above it
+   like Apple Maps in satellite mode. HUD readouts become small frosted
+   cards, never bare dark text over the globe. Decorative sci-fi marks
+   (glows, scanlines, corner brackets, sonar) are switched off.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root,
+:root[data-ui-theme='cyber'],
+:root[data-ui-theme='normal'],
+:root[data-ui-theme] {
+  color-scheme: light;
+
+  /* Materials ------------------------------------------------------- */
+  --apple-material: rgba(255, 255, 255, 0.78);
+  --apple-material-strong: rgba(255, 255, 255, 0.94);
+  --apple-material-quiet: rgba(255, 255, 255, 0.62);
+  --apple-material-fill: rgba(118, 118, 128, 0.12);
+  --apple-material-fill-hover: rgba(118, 118, 128, 0.2);
+  --apple-hairline: rgba(60, 60, 67, 0.16);
+  --apple-hairline-soft: rgba(60, 60, 67, 0.09);
+  --apple-shadow: 0 18px 50px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --apple-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* Existing token names, remapped globally --------------------------- */
+  --bg-dark: #f2f2f7;
+  --glass-bg: var(--apple-material);
+  --glass-border: var(--apple-hairline);
+  --glass-border-hover: rgba(60, 60, 67, 0.28);
+  --accent: #0071e3;
+  --accent-dim: rgba(0, 113, 227, 0.12);
+  --accent-glow: rgba(0, 113, 227, 0.22);
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-dim: #8e8e93;
+  --menu-bg: #ffffff;
+  --scroll-thumb: rgba(60, 60, 67, 0.3);
+  --scroll-track: transparent;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --panel-radius: var(--radius-dialog);
+  --btn-radius: var(--radius-control);
+  --dock-label-color: #6e6e73;
+  --dock-label-font-size: 0.68rem;
+  --dock-label-font-weight: 600;
+  --dock-label-letter-spacing: 0;
+  --transition-fast: 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  --transition-smooth: 320ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* ── HIG design tokens ───────────────────────────────────────────── */
+
+  /* Type ramp. SF Pro at the Human Interface sizes: a chrome label picks a
+     rung, it does not invent an intermediate size. The shorthand carries
+     weight and line-height so a family switch is one declaration. */
+  --type-large-title: 600 34px/41px var(--font-sans);
+  --type-title1: 600 28px/34px var(--font-sans);
+  --type-title2: 600 22px/28px var(--font-sans);
+  --type-title3: 600 20px/25px var(--font-sans);
+  --type-headline: 600 17px/22px var(--font-sans);
+  --type-body: 400 17px/22px var(--font-sans);
+  --type-callout: 400 16px/21px var(--font-sans);
+  --type-subhead: 400 15px/20px var(--font-sans);
+  --type-footnote: 400 13px/18px var(--font-sans);
+  --type-caption1: 400 12px/16px var(--font-sans);
+  --type-caption2: 500 11px/13px var(--font-sans);
+  /* Size-only rungs, for the legacy rules that set weight on their own. */
+  --font-size-title2: 22px;
+  --font-size-title3: 20px;
+  --font-size-headline: 17px;
+  --font-size-body: 17px;
+  --font-size-callout: 16px;
+  --font-size-subhead: 15px;
+  --font-size-footnote: 13px;
+  --font-size-caption1: 12px;
+  --font-size-caption2: 11px;
+  /* Optical tracking, tighter as the line grows. */
+  --tracking-large: -0.4px;
+  --tracking-title: -0.3px;
+  --tracking-body: 0;
+  --tracking-caption: 0.06em;
+
+  /* 8pt spacing scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+  --space-10: 72px;
+
+  /* Continuous radii: controls, rows, cards, dialogs. */
+  --radius-control: 12px;
+  --radius-row: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 22px;
+  --radius-pill: 999px;
+
+  /* One hairline, painted at half a device pixel. */
+  --hairline: 1px solid var(--apple-hairline);
+  --hairline-soft: 1px solid var(--apple-hairline-soft);
+
+  /* Materials, in the HIG hierarchy. */
+  --material-blur: blur(30px) saturate(180%);
+  --material-blur-thin: blur(20px) saturate(180%);
+  --material-ultra-thin: rgba(255, 255, 255, 0.48);
+
+  /* Targets and focus. */
+  --target-touch: 44px;
+  --target-fine: 32px;
+  --focus-ring: 3px solid rgba(0, 113, 227, 0.35);
+  --focus-ring-line: 1px solid rgba(0, 113, 227, 0.9);
+
+  /* The shared overlay layer (overlay-layer.css) reads these: every dialog
+     inherits Apple material, radius, shadow and ramp from here instead of
+     carrying its own overrides. */
+  --overlay-scrim: rgba(0, 0, 0, 0.24);
+  --overlay-scrim-blur: 24px;
+  --overlay-pad: 24px;
+  --overlay-gap: var(--space-3);
+  --overlay-width: min(680px, calc(100vw - 32px));
+  --overlay-shadow: var(--apple-shadow);
+  --overlay-max-height: calc(100dvh - 48px);
+  --overlay-title-size: 20px;
+  --overlay-title-tracking: -0.01em;
+  --overlay-target: var(--target-touch);
+  --overlay-enter: 320ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Side panel surfaces (panel-surfaces.css) ------------------------- */
+  --ls-line: var(--apple-hairline-soft);
+  --ls-surface: var(--apple-material-quiet);
+  --ls-surface-strong: var(--apple-material-strong);
+  --ls-muted: var(--text-secondary);
+  --panel-surface-font: var(--font-sans);
+  --panel-surface-detail: none;
+  --panel-surface-frame: none;
+  --panel-surface-shadow: var(--apple-shadow);
+  --panel-surface-title: var(--text-secondary);
+  --panel-surface-error: #ff3b30;
+  --panel-surface-width: 320px;
+  --gev-field-background: var(--apple-material-fill);
+  --gev-field-border-color: transparent;
+  --gev-field-color: var(--text-primary);
+  --gev-field-disabled-opacity: 0.38;
+}

@@ -4,6 +4,8 @@ import { computed, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
 import UiBadge from '../../kit/UiBadge.vue';
 import UiButton from '../../kit/UiButton.vue';
+import UiChip from '../../kit/UiChip.vue';
+import UiEmpty from '../../kit/UiEmpty.vue';
 import UiSelect from '../../kit/UiSelect.js';
 import RailPanel from '../../rail/RailPanel.vue';
 import CctvCalValue from '../../cctv/CctvCalValue.vue';
@@ -19,6 +21,17 @@ import { useCctvStore } from '../../stores/cctv.js';
 // The CCTV panel, rendered from what CctvControls presents and publishes;
 // until it renders, the panel shows its initial markup. The controls draw
 // the live video into its canvas.
+//
+// Composition (extend here, do not add selectors): RailPanel owns the panel
+// surface and its header; the body below stacks sections in this order —
+// stage (frame/video + badge + failure line), meta line, action rows,
+// camera toolbar (search, source filter, clear, picker, count), toggles,
+// calibration card (pose chips + save/reset), scene summary.
+// Kit primitives do the shared work: UiButton for every action, UiBadge for
+// the source/CAL readouts, UiChip for the health counters, UiEmpty for the
+// loading, empty and error states, UiSelect for the camera picker. This file
+// keeps only CCTV-specific structure; cctv.css keeps only what the kit cannot
+// know (the video stage, the pose chips, the CAL badge data states).
 const { view, frame, live, sourceBadge, summary, picker } = storeToRefs(
   useCctvStore(),
 );
@@ -106,7 +119,7 @@ const vPick = { mounted: applyPick, updated: applyPick };
       <canvas id="cctv-video" class="cctv-frame" :hidden="!live"></canvas>
     </div>
     <UiBadge id="cctv-source-badge" role="status" aria-live="polite" :data-frame-state="sourceBadge?.state">{{ sourceBadge?.label ?? t('SOURCE · UNKNOWN') }}</UiBadge>
-    <p v-if="frame?.error" id="cctv-frame-error" class="cctv-frame-error" role="alert"><span v-if="activeCameraLabel">{{ activeCameraLabel }} · </span>{{ t('Source unavailable') }}</p>
+    <UiEmpty v-if="frame?.error" id="cctv-frame-error" class="cctv-frame-error" role="alert" :title="activeCameraLabel ? `${activeCameraLabel} · ${t('Source unavailable')}` : t('Source unavailable')" />
     <div id="cctv-meta">{{ view?.meta ?? t('Enable CCTV to load camera intersections') }}</div>
     <div class="cctv-controls">
       <UiButton class="scene-btn" :pressed="Boolean(view?.enabled)" pressed-class="active" id="cctv-enable-btn">{{ view?.enabled ? t('CCTV ON') : t('CCTV OFF') }}</UiButton>
@@ -138,12 +151,12 @@ const vPick = { mounted: applyPick, updated: applyPick };
       <div id="cctv-camera-count" class="cctv-camera-count" role="status" aria-live="polite">
         <span class="cctv-camera-count-filtered" :title="t('Cameras')">{{ visibleCameraOptions.length }} / {{ cameraOptions.length }}</span>
         <span v-if="cameraHealth.total" class="cctv-camera-health">
-          <span class="cctv-camera-health-ok" :title="t('Source')">{{ cameraHealth.ok }}</span>
-          <span class="cctv-camera-health-failed" :title="t('Source unavailable')">{{ cameraHealth.failed }}</span>
+          <UiChip class="cctv-camera-health-ok" mono :title="t('Source')">{{ cameraHealth.ok }}</UiChip>
+          <UiChip class="cctv-camera-health-failed" mono :title="t('Source unavailable')">{{ cameraHealth.failed }}</UiChip>
         </span>
       </div>
-      <p v-if="!picker" class="cctv-camera-empty">{{ t('LOADING') }}</p>
-      <p v-else-if="!cameraOptions.length" class="cctv-camera-empty" role="status">{{ view?.enabled ? t('No cameras available in catalog.') : t('Enable CCTV to load camera intersections') }}</p>
+      <UiEmpty v-if="!picker" class="cctv-camera-empty" :title="t('LOADING')" />
+      <UiEmpty v-else-if="!cameraOptions.length" class="cctv-camera-empty" role="status" :title="view?.enabled ? t('No cameras available in catalog.') : t('Enable CCTV to load camera intersections')" />
     </div>
     <div class="cctv-controls">
       <UiButton id="cctv-focus-btn" type="button" class="gev-action-button scene-btn" :disabled="view?.focusDisabled">{{ t('FOCUS') }}</UiButton>

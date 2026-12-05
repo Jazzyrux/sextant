@@ -4,6 +4,9 @@
    only the layer it belongs to decides who wins across families. */
 @import './src/ui/styles/cascade.css';
 
+/* tokens — the semantic contract every new component reads. */
+@import './src/ui/styles/tokens.css' layer(tokens);
+
 /* base — tokens, resets, global element styles, the app-wide focus ring. */
 @import './src/ui/styles/foundation.css' layer(base);
 

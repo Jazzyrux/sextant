@@ -40,6 +40,7 @@
     "color-function-alias-notation": null,
     "color-hex-length": null,
     "at-rule-empty-line-before": null,
+    "import-notation": null,
     "value-keyword-case": null,
     "length-zero-no-unit": null,
     "font-family-name-quotes": null,
@@ -50,6 +51,22 @@
     {
       "files": ["**/*.vue"],
       "customSyntax": "postcss-html"
+    },
+    {
+      "files": ["src/ui/kit/**/*.vue", "src/ui/kit/**/*.css"],
+      "rules": {
+        "selector-max-id": 0,
+        "declaration-no-important": true,
+        "color-no-hex": true,
+        "custom-property-pattern": null
+      }
+    },
+    {
+      "files": ["src/ui/styles/tokens.css"],
+      "rules": {
+        "selector-max-id": 0,
+        "declaration-no-important": true
+      }
     }
   ]
 }

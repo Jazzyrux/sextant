@@ -1,4 +1,20 @@
-/* ── CCTV Panel ─────────────────────────────── */
+/* CCTV panel — only what the shared kit cannot know.
+ *
+ * The surface, its header, every button, badge, chip, empty state and the
+ * camera picker come from src/ui/kit and src/ui/styles/overlay-layer.css; this
+ * sheet keeps the CCTV-specific pieces: the video stage that holds a still
+ * frame and a live canvas, the click-to-type pose chips, the CAL badge's data
+ * states, and the narrow-panel layout. Everything else reads the semantic
+ * tokens in src/ui/styles/tokens.css, so a theme change never lands here.
+ *
+ * The panel is rendered by CctvPanel.vue; its composed sections are:
+ *   .cctv-stage      frame / video + badge + failure line
+ *   #cctv-meta       one line of camera facts
+ *   .cctv-row        an action or toggle row (wraps on narrow panels)
+ *   .cctv-camera-block  toolbar, picker, count
+ *   .cctv-calibration-block  the calibration card
+ */
+
 #cctv-panel {
   --panel-expanded-width: 360px;
   position: fixed;
@@ -6,191 +22,35 @@
   left: var(--left-stack-x);
   right: auto;
   bottom: auto;
-  z-index: 100;
-  /* The panel keeps its declared width until the screen is narrower than it:
-     no breakpoint has to set the width back on a phone. */
+  z-index: var(--z-sheet);
+  /* The panel keeps its declared width until the viewport is narrower than it,
+     so no breakpoint has to restore the width on a phone. */
   width: min(var(--panel-expanded-width), calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
 }
 
-#cctv-panel .panel-glow {
-  position: absolute;
-  inset: -18px;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 212, 255, 0.16) 0%,
-    transparent 65%
-  );
-  filter: blur(16px);
-  opacity: 0.25;
-  pointer-events: none;
-}
-
-.cctv-panel-inner {
-  position: relative;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--panel-radius);
-  padding: 14px;
+/* The body is the only scroller: the header stays put. It is the rail
+   scroller the template already marks, so the sheet needs no extra class. */
+#cctv-panel .cyber-panel-body[data-rail-scroller] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: calc(100vh - 24px);
-  overflow-y: auto;
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-    0 1px 0 rgba(255, 255, 255, 0.06) inset;
-}
-
-.cctv-controls {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 0;
-}
-
-/* Spanish labels overflow the nowrap .scene-btn row of the fixed-width
-   panel; wrap the row under es only, English stays as is. */
-html[lang='es'] .cctv-controls {
-  flex-wrap: wrap;
-}
-
-/* A label longer than its button wraps inside it, not past the panel edge. */
-html:not([lang='en']) .cctv-controls .scene-btn {
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-.cctv-calibration-block {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9px;
-  padding: 8px 9px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.cctv-calibration-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
-}
-
-.cctv-calibration-header .cctv-summary-label {
-  margin: 0;
-}
-
-/* Click-to-edit effective-pose readout (viewshed/gizmo design §3d): compact
-   value chips replace the seven offset sliders. */
-.cctv-cal-readout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.cctv-cal-input {
-  width: 58px;
-}
-
-.cctv-cal-value {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.7px;
-  color: #91edff;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 7px;
-  padding: 4px 7px;
-  cursor: text;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-
-.cctv-cal-value:hover:not(:disabled) {
-  border-color: rgba(0, 212, 255, 0.45);
-  background: rgba(0, 212, 255, 0.08);
-}
-
-.cctv-calibration-actions {
-  margin-top: 8px;
-}
-
-#cctv-panel input:disabled,
-#cctv-panel button:disabled,
-#cctv-panel select:disabled {
-  opacity: 0.45;
-}
-
-#cctv-camera-select {
-  flex: 1;
+  gap: var(--space-2);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-#cctv-enable-btn.active,
-#cctv-coverage-btn.active,
-#cctv-auto-hop-btn.active,
-#cctv-projection-btn.active {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: rgba(0, 212, 255, 0.14);
-}
+/* ── Stage: still frame + live canvas ───────────────────────────────────── */
 
-#cctv-quality-chip {
-  min-width: 90px;
-  --status-badge-border: rgba(0, 212, 255, 0.2);
-  --status-badge-color: #8fe7ff;
-  --status-badge-background: rgba(0, 212, 255, 0.08);
-}
-
-/* CAL badge states (cctv-v2 §3b, amended by LOCKED §9.2 — panel-only, no
-   in-world tint). Three visually distinct states: calibrated / curated /
-   raw-prior. */
-#cctv-quality-chip[data-cal-badge='calibrated'] {
-  --status-badge-color: #adffbf;
-  --status-badge-border: rgba(141, 255, 135, 0.42);
-  --status-badge-background: rgba(141, 255, 135, 0.12);
-}
-
-#cctv-quality-chip[data-cal-badge='curated'] {
-  --status-badge-color: #ffe6a2;
-  --status-badge-border: rgba(255, 217, 122, 0.35);
-  --status-badge-background: rgba(255, 217, 122, 0.1);
-}
-
-/* Unsaved live edits (save-gated persistence, viewshed design §3e). */
-#cctv-quality-chip[data-cal-badge='edited'] {
-  --status-badge-color: #ffd08a;
-  --status-badge-border: rgba(255, 176, 82, 0.5);
-  --status-badge-background: rgba(255, 176, 82, 0.14);
-}
-
+.cctv-stage,
 .cctv-frame-wrap {
   position: relative;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background:
-    radial-gradient(
-      circle at 20% 20%,
-      rgba(0, 244, 255, 0.09),
-      transparent 44%
-    ),
-    linear-gradient(180deg, rgba(8, 14, 19, 0.88), rgba(4, 7, 11, 0.96));
-  min-height: 150px;
-  /* .cctv-panel-inner is a scrolling column flex container, so the default
-     flex-shrink:1 squeezed this wrap down to its 150px floor while the 16:9
-     image inside is taller — and the wrap is overflow:hidden, which clipped
-     the bottom of the frame right back off. Never shrink the preview. */
   flex-shrink: 0;
+  min-height: 150px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  background: var(--surface-solid);
 }
 
-/* Lightweight loading shimmer while the active frame is fetching */
 .cctv-frame-wrap::after {
   content: '';
   position: absolute;
@@ -198,15 +58,15 @@ html:not([lang='en']) .cctv-controls .scene-btn {
   background: linear-gradient(
     100deg,
     transparent 24%,
-    rgba(0, 212, 255, 0.08) 44%,
-    rgba(170, 244, 255, 0.14) 50%,
-    rgba(0, 212, 255, 0.08) 56%,
+    color-mix(in srgb, var(--accent-ink) 8%, transparent) 44%,
+    color-mix(in srgb, var(--accent-ink) 16%, transparent) 50%,
+    color-mix(in srgb, var(--accent-ink) 8%, transparent) 56%,
     transparent 76%
   );
-  transform: translateX(-100%);
   opacity: 0;
+  transform: translateX(-100%);
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-fast) var(--motion-curve);
 }
 
 .cctv-frame-wrap.loading::after {
@@ -214,23 +74,50 @@ html:not([lang='en']) .cctv-controls .scene-btn {
   animation: cctv-frame-shimmer 1.4s linear infinite;
 }
 
-/* "Acquiring" caption only when no previous frame is showing underneath.
-   The text lives in the markup (data-i18n) so it is translated. */
 .cctv-frame-caption {
   display: none;
   position: absolute;
   inset: 0;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 2.2px;
-  color: rgba(145, 237, 255, 0.62);
+  color: var(--text-muted);
+  font: var(--type-weight-medium) var(--type-size-caption) /
+    var(--type-leading-tight) var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
   pointer-events: none;
 }
 
 .cctv-frame-wrap.loading:not(.has-frame) .cctv-frame-caption {
   display: flex;
+}
+
+/* Providers burn a timestamp into a corner and frames are not all 16:9:
+   `contain` is what guarantees nothing is cut, the ratio only keeps the panel
+   height stable while switching cameras. */
+#cctv-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-curve);
+}
+
+#cctv-frame.active {
+  opacity: 1;
+}
+
+#cctv-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#cctv-frame[hidden],
+#cctv-video[hidden] {
+  display: none;
 }
 
 @keyframes cctv-frame-shimmer {
@@ -239,125 +126,48 @@ html:not([lang='en']) .cctv-controls .scene-btn {
   }
 }
 
-#cctv-frame {
-  width: 100%;
-  /* A fixed 16:9 box with the frame CONTAINED inside it. Providers burn their
-     timestamp into a corner (TfL top-left, Austin bottom-left) and the old
-     150px-tall box was ~2.2:1, so object-fit: cover ate ~18px off the top and
-     bottom — exactly where those stamps live (owner field test 2026-07-31).
-     Sources are not all 16:9 either (a TfL frame measures 352x288), so
-     `contain` is what actually guarantees nothing is cut; the ratio just keeps
-     the panel height stable as you switch cameras. */
-  aspect-ratio: 16 / 9;
-  height: auto;
-  object-fit: contain;
-  display: block;
-  opacity: 0;
-  transition: opacity 180ms ease;
+/* ── Text: one meta voice, one value voice ──────────────────────────────── */
+
+#cctv-meta,
+.cctv-summary-label,
+.cctv-camera-count {
+  color: var(--text-muted);
+  font: var(--type-weight-regular) var(--type-size-caption) /
+    var(--type-leading-tight) var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  font-variant-numeric: tabular-nums;
 }
 
-#cctv-video {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
+.cctv-summary-label {
+  text-transform: uppercase;
 }
 
-#cctv-frame.active {
-  opacity: 1;
-}
-
-#cctv-video:not([hidden]) {
-  opacity: 1;
-}
-
-#cctv-frame[hidden],
-#cctv-video[hidden] {
-  display: none;
-}
-
-#cctv-meta {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: var(--text-secondary);
+#cctv-summary {
+  min-height: 38px;
+  color: var(--accent-ink);
+  font: var(--type-weight-regular) var(--type-size-footnote) /
+    var(--type-leading-body) var(--type-family-data);
 }
 
 #cctv-source-badge {
   align-self: flex-start;
 }
 
-#cctv-source-badge[data-frame-state='loading'] {
-  --status-badge-color: #ffe59b;
-  --status-badge-border: rgba(255, 205, 92, 0.45);
-  --status-badge-background: rgba(255, 205, 92, 0.1);
-}
+/* ── Rows and the camera toolbar ────────────────────────────────────────── */
 
-#cctv-source-badge[data-frame-state='error'] {
-  --status-badge-color: #ffb0b0;
-  --status-badge-border: rgba(255, 102, 102, 0.5);
-  --status-badge-background: rgba(255, 72, 72, 0.11);
-}
-
-.cctv-summary-label {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 1.7px;
-  color: var(--text-dim);
-}
-
-#cctv-summary {
-  min-height: 38px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.8px;
-  line-height: 1.45;
-  color: #a8f7ff;
-  text-shadow: 0 0 10px rgba(0, 212, 255, 0.18);
-}
-
-/* Tighter calibration chips keep the seven values to two rows, so
-   SAVE / RESET stay in view. */
-html:not([lang='en']) .cctv-cal-readout {
-  gap: 4px;
-}
-
-html:not([lang='en']) .cctv-cal-value {
-  flex: 1 1 auto;
-  white-space: nowrap;
-  letter-spacing: 0.3px;
-  padding: 4px;
-}
-
-html:not([lang='en']) #cctv-camera-select {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-
-/* The camera name gets its own row; PREV / NEXT share the row below it. */
-html:not([lang='en']) .cctv-controls:has(#cctv-camera-select) {
-  flex-wrap: wrap;
-}
-
-html:not([lang='en']) #cctv-camera-select {
-  flex: 1 1 100%;
-  order: -1;
-}
-
-/* Camera search, source filter, match count and source health. The select
-   keeps every camera; the two fields only narrow what it lists. */
-.cctv-camera-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
+.cctv-row,
+.cctv-controls,
 .cctv-camera-tools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
+}
+
+.cctv-camera-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .cctv-camera-search {
@@ -370,220 +180,235 @@ html:not([lang='en']) #cctv-camera-select {
   min-width: 0;
 }
 
-.cctv-camera-count {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: var(--text-dim);
-}
-
-.cctv-camera-health {
-  display: inline-flex;
-  gap: 8px;
-}
-
-.cctv-camera-health-ok {
-  color: #9dffb0;
-}
-
-.cctv-camera-health-failed {
-  color: #ffb0b0;
-}
-
-.cctv-camera-empty {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.8px;
-  color: var(--text-dim);
-}
-
-/* A failed frame names the camera it belongs to, not just the source state. */
-.cctv-frame-error {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.7px;
-  color: #ffb0b0;
-}
-
-/* Keyboard focus stays visible on the search field, source filter and the
-   camera select: the arrows/Home/End selection is otherwise invisible. */
-#cctv-panel :is(button, select, input):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* The frame shimmer and the pose chips' transitions are decoration; honour a
-   reduced-motion preference instead of animating them. */
-@media (prefers-reduced-motion: reduce) {
-  #cctv-panel *,
-  #cctv-panel *::before,
-  #cctv-panel *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ── Unified skin ──────────────────────────────────────────────────────────
-   One header, card, row, empty/error and button treatment, shared with the
-   radio, news, weather panels and the Quebec CCTV overlay. Every colour below
-   aliases a foundation token, so the apple and cyber themes repaint these
-   panels too; the only colours left per state are the CAL badge's, which are
-   data. */
-#cctv-panel {
-  --panel-card-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  --panel-card-bg-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
-  --panel-card-border: var(--glass-border);
-  --panel-card-radius: calc(var(--btn-radius) + 2px);
-  --panel-meta-color: var(--text-secondary);
-  --panel-error-color: var(--panel-surface-error);
-  --panel-title-font: 600 0.68rem/1.35 var(--font-mono);
-  --panel-target: 32px;
-}
-
-@media (pointer: coarse) {
-  #cctv-panel {
-    --panel-target: 44px;
-  }
-}
-
-/* Header: mono uppercase title over a hairline, pinned while the surface
-   itself scrolls. */
-#cctv-panel .panel-header {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0 0 8px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--panel-card-border);
-  background: var(--glass-bg);
-}
-
-#cctv-panel .panel-title {
+#cctv-camera-select {
+  flex: 1;
   min-width: 0;
-  color: var(--text-primary);
-  font: var(--panel-title-font);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-/* Card: one glass surface with a hairline, used by the calibration block. */
-#cctv-panel .cctv-calibration-block {
-  padding: 8px 9px;
-  border: 1px solid var(--panel-card-border);
-  border-radius: var(--panel-card-radius);
-  background: var(--panel-card-bg);
-}
-
-#cctv-panel .cctv-calibration-block:hover {
-  background: var(--panel-card-bg-hover);
-}
-
-#cctv-panel .cctv-frame-wrap {
-  border-color: var(--panel-card-border);
-  border-radius: var(--panel-card-radius);
-}
-
-/* Row: one gap rhythm and one label treatment. */
-#cctv-panel :is(.cctv-controls, .cctv-camera-tools) {
-  gap: 6px;
-}
-
-#cctv-panel :is(.cctv-summary-label, .cctv-camera-count) {
-  color: var(--panel-meta-color);
-  font: 9px/1.4 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
-}
-
-#cctv-panel .cctv-summary-label {
-  text-transform: uppercase;
-}
-
-/* Values read in the accent; failures in the shared error colour. */
-#cctv-panel #cctv-summary,
-#cctv-panel .cctv-cal-value {
-  color: var(--accent);
-}
-
-#cctv-panel :is(.cctv-camera-empty, .cctv-frame-error) {
-  margin: 0;
-  font: 10px/1.45 var(--font-mono);
-  color: var(--panel-meta-color);
-}
-
-#cctv-panel :is(.cctv-frame-error, .cctv-camera-health-failed) {
-  color: var(--panel-error-color);
-}
-
-#cctv-panel .cctv-camera-health-ok {
-  color: var(--accent);
-}
-
-/* Button: one shape and one target height, on every pointer. */
-#cctv-panel .scene-btn {
-  min-height: var(--panel-target);
-  border-radius: var(--btn-radius);
-}
-
+/* A camera names clamps instead of widening the rail. */
 #cctv-panel :is(button, select, input) {
   max-width: 100%;
 }
 
-/* A camera name clamps instead of widening the rail panel. */
-#cctv-panel #cctv-camera-select {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+#cctv-panel .scene-btn {
+  min-height: var(--target-fine);
+  border-radius: var(--radius-control);
 }
 
-/* Narrow panel (rail or phone): the surface keeps fitting its width and its
-   controls wrap. The width itself is clamped above, not branched on here. */
+@media (pointer: coarse) {
+  #cctv-panel .scene-btn {
+    min-height: var(--target-touch);
+  }
+}
+
+#cctv-panel :is(input, button, select):disabled {
+  opacity: 0.45;
+}
+
+.cctv-camera-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cctv-camera-health {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+/* The kit's chip carries the shape; the panel only gives the counters their
+   state colour. */
+.cctv-camera-health-ok {
+  color: var(--state-success);
+}
+
+.cctv-camera-health-failed {
+  color: var(--state-danger);
+}
+
+/* The kit's empty state carries the layout; the panel only sets its voice,
+   because kit.css does not style .ui-empty yet. */
+.cctv-camera-empty,
+.cctv-frame-error {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--type-weight-regular) var(--type-size-caption) /
+    var(--type-leading-body) var(--type-family-data);
+}
+
+.cctv-frame-error {
+  color: var(--state-danger);
+}
+
+/* ── Calibration card ───────────────────────────────────────────────────── */
+
+.cctv-calibration-block {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-fill);
+}
+
+.cctv-calibration-block:hover {
+  background: var(--surface-fill-hover);
+}
+
+.cctv-calibration-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.cctv-calibration-header .cctv-summary-label {
+  margin: 0;
+}
+
+.cctv-calibration-actions {
+  margin-top: var(--space-2);
+}
+
+.cctv-cal-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.cctv-cal-value {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-fill);
+  color: var(--accent-ink);
+  font: var(--type-weight-regular) var(--type-size-caption) /
+    var(--type-leading-tight) var(--type-family-data);
+  letter-spacing: 0.04em;
+  cursor: text;
+  transition: background var(--motion-fast) var(--motion-curve);
+}
+
+.cctv-cal-value:hover:not(:disabled) {
+  border-color: var(--hairline-strong);
+  background: var(--accent-fill);
+}
+
+.cctv-cal-input {
+  width: 58px;
+}
+
+/* ── CAL badge: the states are data, not decoration ────────────────────── */
+
+#cctv-quality-chip {
+  min-width: 90px;
+}
+
+#cctv-quality-chip[data-cal-badge='calibrated'] {
+  --status-badge-color: var(--state-success);
+  --status-badge-border: color-mix(
+    in srgb,
+    var(--state-success) 40%,
+    transparent
+  );
+  --status-badge-background: color-mix(
+    in srgb,
+    var(--state-success) 12%,
+    transparent
+  );
+}
+
+#cctv-quality-chip[data-cal-badge='curated'],
+#cctv-quality-chip[data-cal-badge='edited'] {
+  --status-badge-color: var(--accent-ink);
+  --status-badge-border: var(--hairline-strong);
+  --status-badge-background: var(--accent-fill);
+}
+
+/* ── Keyboard and long labels ──────────────────────────────────────────── */
+
+/* Keyboard focus stays visible on the search field, the source filter and the
+   camera select: arrow/Home/End selection is otherwise invisible. */
+#cctv-panel :is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+/* Spanish labels overflow the fixed-width panel; wrap the row under es only. */
+html[lang='es'] :is(.cctv-row, .cctv-controls) {
+  flex-wrap: wrap;
+}
+
+/* A label longer than its button wraps inside it, not past the panel edge. */
+html:not([lang='en']) .cctv-controls .scene-btn {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+html:not([lang='en']) .cctv-cal-readout {
+  gap: var(--space-1);
+}
+
+html:not([lang='en']) .cctv-cal-value {
+  flex: 1 1 auto;
+  padding: var(--space-1);
+  white-space: nowrap;
+}
+
+html:not([lang='en']) #cctv-camera-select {
+  flex: 1 1 100%;
+  order: -1;
+  font-family: var(--type-family-data);
+  font-size: var(--type-size-caption);
+}
+
+/* ── Narrow panel: rail or phone ───────────────────────────────────────── */
+
 @container panel (max-width: 30rem) {
-  #cctv-panel .cctv-panel-inner {
-    padding: 12px;
+  #cctv-panel .cyber-panel-body[data-rail-scroller] {
+    padding: var(--space-3);
+    gap: var(--space-2);
   }
 
-  #cctv-panel :is(.cctv-controls, .cctv-camera-tools) {
-    flex-wrap: wrap;
-  }
-
-  #cctv-panel :is(.cctv-camera-search, .cctv-camera-source) {
+  .cctv-camera-search,
+  .cctv-camera-source {
     flex: 1 1 100%;
   }
+}
 
-  #cctv-panel .scene-btn {
-    min-height: var(--panel-target);
+/* ── Reduced motion: decoration only ───────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .cctv-frame-wrap::after,
+  .cctv-frame-wrap.loading::after,
+  #cctv-frame,
+  .cctv-cal-value {
+    animation: none;
+    transition: none;
   }
 }
 
-/* Forced colours replaces the glass: keep the frame and the states legible. */
+/* ── Forced colours: keep the frame and the states legible ─────────────── */
+
 @media (forced-colors: active) {
-  #cctv-panel :is(.cctv-calibration-block, .cctv-frame-wrap, .panel-header) {
+  .cctv-stage,
+  .cctv-frame-wrap,
+  .cctv-calibration-block,
+  #cctv-panel .panel-header {
     border-color: CanvasText;
     background: Canvas;
   }
 
-  #cctv-panel :is(.cctv-frame-error, .cctv-camera-health-failed) {
+  .cctv-frame-error,
+  .cctv-camera-health-failed {
     color: LinkText;
   }
 
-  #cctv-panel :is(.cctv-cal-value, .cctv-camera-health-ok) {
+  .cctv-camera-health-ok,
+  .cctv-cal-value {
     color: CanvasText;
   }
 }

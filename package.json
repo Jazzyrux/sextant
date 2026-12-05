@@ -105,7 +105,8 @@
     "lint:css": "stylelint \"src/ui/styles/{overlay-layer,live-sources,command-palette,first-run,provider-settings,admin-connections,locale-picker,panel-surfaces,responsive,mobile-shell,panel-containers}.css\" --allow-empty-input",
     "lint:all": "npm run lint && npm run lint:css",
     "lint:ui": "eslint src/ui src/live src/layers --max-warnings=0",
-    "lint:css:all": "stylelint \"src/ui/styles/*.css\" --allow-empty-input"
+    "lint:css:all": "stylelint \"src/ui/styles/*.css\" --allow-empty-input",
+    "audit:frontend": "node scripts/frontend-audit.mjs"
   },
   "dependencies": {
     "@jtarrio/signals": "^0.10.0",

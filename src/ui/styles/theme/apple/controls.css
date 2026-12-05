@@ -1,0 +1,431 @@
+/* ── Buttons & controls --------------------------------------------- */
+
+.ui-button,
+.gev-action-button,
+.scene-btn,
+.panel-surface-control,
+.ls-all,
+.ls-mode,
+.ls-chip,
+.ls-tab,
+.style-btn,
+.ls-empty-reset,
+.ls-pluri-field,
+.ls-pluri-actions button,
+.ls-pluri-target select {
+  font-family: var(--font-sans);
+}
+
+.ui-button,
+.gev-action-button,
+.scene-btn,
+.panel-surface-control {
+  min-height: 30px;
+  padding: 6px 12px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--btn-radius);
+  background: var(--apple-material-quiet);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.ui-button:hover:not(:disabled),
+.gev-action-button:hover:not(:disabled),
+.scene-btn:hover:not(:disabled),
+.panel-surface-control:hover:not(:disabled) {
+  border-color: var(--apple-hairline);
+  background: var(--apple-material-strong);
+  color: var(--text-primary);
+}
+
+.ui-button:active:not(:disabled),
+.gev-action-button:active:not(:disabled),
+.scene-btn:active:not(:disabled),
+.panel-surface-control:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ui-button:disabled,
+.gev-action-button:disabled,
+.scene-btn:disabled,
+.panel-surface-control:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.ui-button--accent,
+.ui-button--primary,
+.ui-button[aria-pressed='true'],
+.gev-action-button--on,
+.scene-btn.active {
+  border-color: transparent;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.ui-button--accent:hover:not(:disabled),
+.ui-button--primary:hover:not(:disabled),
+.ui-button[aria-pressed='true']:hover:not(:disabled) {
+  background: #0077ed;
+  color: #ffffff;
+}
+
+.ui-button--danger,
+.gev-action-button--danger:hover:not(:disabled) {
+  border-color: rgba(255, 59, 48, 0.28);
+  color: #ff3b30;
+  background: rgba(255, 59, 48, 0.1);
+}
+
+/* Preset cards in the dock: quiet tiles, blue selected. */
+.style-btn {
+  min-width: 68px;
+  padding: 10px 12px 8px;
+  gap: 5px;
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: 14px;
+  background: var(--apple-material-quiet);
+  color: var(--text-primary);
+}
+
+.style-btn::before {
+  display: none;
+}
+
+.style-btn:hover {
+  border-color: var(--apple-hairline);
+  background: var(--apple-material-strong);
+  transform: none;
+}
+
+.style-btn.active {
+  border-color: transparent;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.style-btn.active .btn-icon,
+.style-btn.active .btn-label,
+.style-btn.active .btn-key {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.style-btn .btn-icon {
+  font-size: 18px;
+  color: var(--text-secondary);
+}
+
+.style-btn .btn-label {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-transform: none;
+}
+
+.style-btn .btn-key {
+  font-family: var(--font-sans);
+  font-size: 8px;
+  color: var(--text-dim);
+  background: var(--apple-material-fill);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+
+/* Fields. Every existing editor reads like an iOS grouped field. */
+.gev-field,
+[data-panel-surface]
+  :is(
+    select,
+    input[type='text'],
+    input[type='search'],
+    input[type='number'],
+    input[type='range'],
+    textarea
+  ),
+#command-dock :is(select, input[type='text'], input[type='search']),
+.live-sources-search input,
+.live-sources select,
+.ls-measure-row select {
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background-color: var(--apple-material-fill) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.74rem !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+.gev-field:focus-visible,
+[data-panel-surface] :is(select, input, textarea):focus-visible {
+  border-color: rgba(0, 113, 227, 0.5) !important;
+  outline: 2px solid rgba(0, 113, 227, 0.24) !important;
+  outline-offset: 0 !important;
+}
+
+select.gev-field,
+#command-dock select,
+[data-panel-surface] select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 10px 6px !important;
+  padding-inline-end: 24px !important;
+}
+
+/* Toggle switches read as iOS switches. */
+[role='switch'],
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+/* ── Business/BI command bar ----------------------------------------- */
+
+.bc-bar {
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: 20px;
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+}
+
+.bc-mark,
+.bc-wordmark {
+  color: var(--accent);
+  text-shadow: none;
+  font-family: var(--font-sans);
+  font-weight: 650;
+}
+
+.bc-wordmark {
+  letter-spacing: 0;
+}
+
+.bc-input {
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+
+.bc-input::placeholder {
+  color: var(--text-dim);
+}
+
+.bc-send,
+.bc-icon,
+.bc-mini,
+.bc-action,
+.bc-example,
+.bc-agents {
+  border: 1px solid transparent;
+  border-radius: var(--radius-menu);
+  background: var(--apple-material-fill);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.bc-send:hover:not(:disabled),
+.bc-icon:hover,
+.bc-mini:hover,
+.bc-action:hover,
+.bc-example:hover,
+.bc-agents:hover {
+  border-color: transparent;
+  background: var(--apple-material-fill-hover);
+  color: var(--text-primary);
+}
+
+.bc-agents.is-live {
+  border-color: transparent;
+  background: rgba(52, 199, 89, 0.12);
+  color: #248a3d;
+}
+
+.bc-agents.is-live .bc-dot {
+  background: #34c759;
+  box-shadow: none;
+}
+
+.bc-agents .bc-dot {
+  background: #8e8e93;
+}
+
+.bc-panel {
+  border: 1px solid var(--apple-hairline);
+  border-radius: 18px;
+  background: var(--apple-material-strong);
+  box-shadow: var(--apple-shadow);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.bc-panel h1,
+.bc-panel h2,
+.bc-panel h3,
+.bc-panel strong,
+.bc-message,
+.bc-busy {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+.bc-panel p,
+.bc-panel small,
+.bc-meta,
+.bc-busy {
+  color: var(--text-secondary);
+}
+
+.bc-example {
+  background: var(--apple-material-quiet);
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-row);
+}
+
+/* ── Agent Ops panel -------------------------------------------------- */
+
+#left-panel-stack > #agent-ops-panel .panel-header,
+#agent-ops-panel .panel-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--apple-hairline-soft);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#left-panel-stack > #agent-ops-panel > .agent-ops-panel-inner {
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--panel-radius);
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.pi-muted,
+.ao-muted,
+.muted,
+.text-muted,
+.panel-muted {
+  color: var(--text-secondary) !important;
+}
+
+/* ── Floating live heat legend --------------------------------------- */
+
+.ls-heat-legend {
+  bottom: 210px !important;
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 16px !important;
+  background: var(--apple-material) !important;
+  box-shadow: var(--apple-shadow) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.ls-heat-legend header {
+  color: #3c3c43 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.ls-heat-legend header strong {
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 650 !important;
+}
+
+.ls-heat-legend .ls-heat-scale-labels,
+.ls-heat-legend .ls-heat-caption,
+.ls-heat-legend .ls-density-axis,
+.ls-heat-legend .ls-heat-foot,
+.ls-heat-legend .ls-heat-family {
+  color: #3c3c43 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.66rem !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.ls-heat-legend .ls-heat-scale-labels span,
+.ls-heat-legend .ls-heat-caption span {
+  color: #3c3c43 !important;
+}
+
+.ls-heat-legend .ls-density-head,
+.ls-heat-legend .ls-bivariate-axis,
+.ls-heat-legend .ls-bivariate-axis span,
+.ls-heat-legend .ls-heat-foot span {
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.ls-heat-legend,
+.ls-heat-legend * {
+  color: #3c3c43 !important;
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.ls-heat-legend {
+  font-size: 12px !important;
+}
+
+.ls-heat-legend header,
+.ls-heat-legend header strong,
+.ls-heat-legend .ls-density-head strong,
+.ls-heat-legend strong,
+.ls-heat-legend b {
+  color: #1d1d1f !important;
+}
+
+.ls-heat-legend .ls-heat-scale-labels *,
+.ls-heat-legend .ls-heat-caption,
+.ls-heat-legend .ls-heat-foot,
+.ls-heat-legend .ls-heat-family,
+.ls-heat-legend .ls-density-axis * {
+  color: #3c3c43 !important;
+  font-size: 0.68rem !important;
+}
+
+.ls-heat-legend .ls-heat-caption {
+  border-top-color: var(--apple-hairline-soft) !important;
+}
+
+.ls-heat-legend .ls-bivariate-cell,
+.ls-heat-legend .ls-density-cell {
+  border-color: var(--apple-hairline-soft) !important;
+}
+
+.ls-heat-scale {
+  border-radius: 999px;
+}

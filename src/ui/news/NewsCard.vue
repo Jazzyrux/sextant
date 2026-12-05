@@ -52,15 +52,17 @@ const meta = () =>
 </script>
 
 <template>
+  <!-- A news story is a rail card: the frame, the open state and the target
+       size come from rail-card.css, the story-only content below adds to it. -->
   <article
-    class="news-card"
+    class="news-card rail-card"
     :class="{ 'is-open': open, 'is-unmapped': !item.mappable }"
     :data-report-id="item.id"
     :style="{ '--news-color': item.color }"
   >
     <button
       type="button"
-      class="news-card__main ui-focus"
+      class="news-card__main rail-card-header ui-focus"
       :aria-expanded="open ? 'true' : 'false'"
       @click="onChoose(item)"
     >
@@ -112,7 +114,7 @@ const meta = () =>
       >
       <span v-if="item.via" class="news-card__via ui-mono">{{ item.via }}</span>
     </button>
-    <div v-if="open" class="news-card__open">
+    <div v-if="open" class="news-card__open rail-card-body">
       <video
         v-if="item.picture?.video && !clipFailed"
         class="news-card__clip"

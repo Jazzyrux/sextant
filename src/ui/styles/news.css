@@ -1,7 +1,12 @@
 /* News rail panel (#news-panel): the last 24 hours as a doom-scroll of event
-   cards drawn with GEV's own tokens. Colour is
-   severity only (the layer sets --news-color per card); never a side. The
-   rail owns placement and height; only the body scrolls. */
+   cards. Colour is severity only (the layer sets --news-color per card), never
+   a side. The rail owns placement and height; only the body scrolls.
+
+   Composition: the panel is UiSelects + RailChips + UiEmpty + a list of
+   NewsCard. NewsCard is a rail card (rail-card.css owns its frame, radius, open
+   state and target size) with a story layout on top: a thumbnail grid, a
+   severity marker and attestation chips. Anything here that could apply to a
+   weather product too belongs in rail-card.css instead. */
 .news-panel-inner {
   position: relative;
   display: flex;
@@ -185,18 +190,12 @@
   gap: 8px;
 }
 
-.news-card {
-  border: 1px solid var(--glass-border);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-}
-.news-card:hover,
-.news-card.is-open {
-  border-color: var(--glass-border-hover);
-  background: rgba(0, 212, 255, 0.06);
-}
-.news-card.is-open {
-  border-color: rgba(0, 212, 255, 0.45);
+/* Frame, radius, open state and hover belong to the rail-card contract
+   (rail-card.css): a story and a weather product are the same kind of row. The
+   news sheet keeps only what is specific to a report. */
+.news-card:hover:not(.is-open) {
+  border-color: var(--hairline-strong);
+  background: var(--surface-fill);
 }
 .news-card.is-unmapped .news-card__title {
   color: var(--text-secondary);
@@ -272,22 +271,21 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
+  font: var(--type-weight-semibold) var(--type-size-footnote) /
+    var(--type-leading-tight) var(--type-family-body);
 }
 .news-card__note,
 .news-card__sides {
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--type-size-caption);
 }
 .news-card__meta {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  color: var(--text-secondary);
-  font: 10px var(--font-mono);
+  color: var(--text-muted);
+  font: var(--type-size-caption) var(--type-family-data);
 }
 /* The globe's marker in small: a dark disc, rim and icon in the severity
    colour (sprites.js). */
@@ -317,8 +315,8 @@
 }
 /* The service a report came through: credited, and kept quiet. */
 .news-card__via {
-  color: var(--text-dim);
-  font: 9px var(--font-mono);
+  color: var(--text-faint);
+  font: var(--type-size-caption) var(--type-family-data);
 }
 .news-card__severity {
   flex: none;
@@ -355,7 +353,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 8px 8px;
+  padding: 0 var(--space-2) var(--space-2);
 }
 .news-card__original,
 .news-card__snippet {
@@ -439,7 +437,11 @@
    arrives per card through --news-color, which is data. */
 #news-panel {
   --panel-card-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  --panel-card-bg-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --panel-card-bg-hover: color-mix(
+    in srgb,
+    var(--text-primary) 7%,
+    transparent
+  );
   --panel-card-border: var(--glass-border);
   --panel-card-radius: calc(var(--btn-radius) + 2px);
   --panel-meta-color: var(--text-secondary);
@@ -522,7 +524,9 @@
   font: 10px/1.45 var(--font-mono);
 }
 
-#news-panel .news-readout__list.is-stale :is(.news-readout__status, .news-card) {
+#news-panel
+  .news-readout__list.is-stale
+  :is(.news-readout__status, .news-card) {
   opacity: 0.6;
 }
 

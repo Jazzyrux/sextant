@@ -5,6 +5,10 @@ import RailTimeline from '../rail/RailTimeline.vue';
 
 // Active weather: forecast and event cards, then the observed products with
 // their shared history timeline. The owner computes every value shown.
+//
+// Composition: RailCards (each one a RailCard from rail-card.css) + RailTimeline
+// + the panel's own observed group. This component adds no card frame of its
+// own: a product card and a news story are the same kind of row.
 defineProps({
   view: { type: Object, required: true },
   onParams: { type: Function, default: () => {} },

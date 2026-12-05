@@ -1,0 +1,216 @@
+/* ── Locale menu ─────────────────────────────────────────────────────── */
+
+.locale-picker-popup {
+  padding: 8px !important;
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 18px !important;
+  background: var(--apple-material-strong) !important;
+  box-shadow: var(--apple-shadow) !important;
+  backdrop-filter: blur(36px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+}
+
+.locale-picker-heading {
+  padding: 3px 8px 7px !important;
+  color: var(--text-secondary) !important;
+  font: 600 10.5px/1.2 var(--font-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.locale-picker-search {
+  margin-bottom: 6px !important;
+  padding: 7px 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: var(--apple-material-fill) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+}
+
+.locale-picker-search:focus {
+  border-color: rgba(0, 113, 227, 0.45) !important;
+  outline: 2px solid rgba(0, 113, 227, 0.16) !important;
+  outline-offset: 0 !important;
+}
+
+.locale-picker-list {
+  padding: 2px !important;
+}
+
+.locale-picker-option {
+  min-height: 40px !important;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+
+.locale-picker-option.is-active {
+  border-color: transparent !important;
+  background: rgba(0, 113, 227, 0.1) !important;
+}
+
+.locale-picker-native {
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+}
+
+.locale-picker-option[aria-selected='true'] .locale-picker-native {
+  color: var(--accent) !important;
+}
+
+.locale-picker-meta {
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  letter-spacing: 0 !important;
+}
+
+.locale-picker-check {
+  color: var(--accent) !important;
+}
+
+.locale-picker-empty {
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+/* ── CCTV preview: a neutral media well, no radar glow ─────────────── */
+
+#cctv-panel .cctv-frame-wrap {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  background: #1c1c1e !important;
+}
+
+#cctv-panel .cctv-frame-wrap::after {
+  background: linear-gradient(
+    100deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(255, 255, 255, 0.2) 52%,
+    transparent 74%
+  ) !important;
+}
+
+#cctv-panel .cctv-frame-caption {
+  color: rgba(255, 255, 255, 0.66) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#cctv-panel .cctv-controls :is(button, .scene-btn) {
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: var(--apple-material-fill) !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#cctv-panel .cctv-controls :is(button.active, .scene-btn.active) {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+/* ── Dock labels, waveform and map-source chips ────────────────────── */
+
+#command-dock :is(.gev-mic-label, .gev-chat-label, .gev-voice-kicker) {
+  display: none !important;
+}
+
+#command-dock .gev-voice-visualizer {
+  display: none !important;
+}
+
+#command-dock .map-stack-chip {
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: var(--apple-material-fill) !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  font-weight: 550 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+#command-dock .map-stack-chip:hover {
+  background: var(--apple-material-fill-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+#command-dock .map-stack-chip.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+#command-dock .map-stack-chip.unavailable,
+#command-dock .map-stack-chip[aria-disabled='true'] {
+  opacity: 0.45 !important;
+}
+
+#command-dock .map-source-heading {
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#command-dock .map-stack-chip-req {
+  color: var(--text-dim) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 8px !important;
+  letter-spacing: 0 !important;
+}
+
+/* The expanded presets tray sits over the map on phones: give it its own
+   material rather than letting map pixels decide the contrast. */
+body.mobile-shell #command-dock > #control-panel:not(.collapsed) {
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 20px !important;
+  background: var(--apple-material-strong) !important;
+  box-shadow: var(--apple-shadow) !important;
+  backdrop-filter: blur(34px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(180%) !important;
+}
+
+body.mobile-shell #command-dock > #control-panel:not(.collapsed) .panel-inner {
+  background: transparent !important;
+}
+
+/* ── Phone sheets ───────────────────────────────────────────────────── */
+
+body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
+  display: none !important;
+}
+
+body.mobile-shell[data-mobile-sheet] #left-panel-stack,
+body.mobile-shell[data-mobile-sheet] #right-context-rail {
+  background: var(--apple-material-strong) !important;
+  backdrop-filter: blur(36px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+}
+
+/* Keep floating map legend behind every panel on desktop; panels are the
+   active surface and must not have controls overprinted by the legend. */
+@media (min-width: 769px) {
+  #left-panel-stack,
+  #right-context-rail {
+    position: fixed !important;
+    z-index: 30 !important;
+  }
+
+  .ls-heat-legend {
+    z-index: 5 !important;
+  }
+}

@@ -11,6 +11,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import * as Cesium from 'cesium';
 import RailPanel from '../../rail/RailPanel.vue';
+import UiBadge from '../../kit/UiBadge.vue';
+import UiButton from '../../kit/UiButton.vue';
 import {
   LIVE_LAYER_COUNT,
   LIVE_SOURCE_COUNT,
@@ -1181,15 +1183,14 @@ const pluriMetric = computed(() => {
             <p>{{ serverRequiredBody }}</p>
           </div>
         </div>
-        <button
-          type="button"
+        <UiButton
           class="ls-server-retry"
           data-testid="live-sources-server-retry"
           :disabled="serverChecking"
           @click="retryServer"
         >
           {{ serverChecking ? t('Checking…') : t('Check again') }}
-        </button>
+        </UiButton>
       </div>
 
       <div class="ls-freshness" data-testid="live-family-freshness">
@@ -1215,8 +1216,7 @@ const pluriMetric = computed(() => {
       </div>
 
       <div class="ls-actions">
-        <button
-          type="button"
+        <UiButton
           class="ls-all"
           data-testid="live-sources-show-all"
           @click="toggleAll"
@@ -1226,17 +1226,16 @@ const pluriMetric = computed(() => {
           }}
           <span v-if="activeLayers">{{ activeLayers }} actives</span>
           <span v-if="pending">{{ pending }} en attente</span>
-        </button>
-        <button
-          type="button"
+        </UiButton>
+        <UiButton
           class="ls-mode"
-          :class="{ on: heatActive }"
           data-testid="live-sources-heat"
-          :aria-pressed="String(heatActive)"
+          :pressed="heatActive"
+          pressed-class="on"
           @click="setEveryMode(heatActive ? 'points' : 'heat')"
         >
           {{ heatActive ? 'Chaleur' : 'Points' }}
-        </button>
+        </UiButton>
       </div>
 
       <div
@@ -1292,17 +1291,17 @@ const pluriMetric = computed(() => {
           <span class="ls-pluri-count">
             {{ plurivarateSummary }}
           </span>
-          <button
-            type="button"
+          <UiButton
             class="ls-chip"
-            :class="{ on: pluriAuto }"
-            :aria-pressed="String(pluriAuto)"
             data-testid="live-pluri-auto"
-            :title="pluriAuto ? 'Prévision automatique active — cliquez pour passer en manuel' : 'Mode manuel — cliquez pour reprendre la prévision automatique'"
+            :pressed="pluriAuto"
+            pressed-class="on"
+            :native-title="false"
+            :label="pluriAuto ? 'Prévision automatique active — cliquez pour passer en manuel' : 'Mode manuel — cliquez pour reprendre la prévision automatique'"
             @click.prevent.stop="setPluriAuto(!pluriAuto)"
           >
             {{ pluriAuto ? 'AUTO' : 'MANUEL' }}
-          </button>
+          </UiButton>
         </summary>
         <p v-if="!pluriFields.length" class="ls-pluri-empty">
           Activez une couche live publiant un historique (Open-Meteo Cities)
@@ -1469,7 +1468,9 @@ const pluriMetric = computed(() => {
           @click="tab = 'layers'"
         >
           Couches
-          <span class="ls-tab-badge">{{ LIVE_LAYER_COUNT }}</span>
+          <UiBadge class="ls-tab-badge" tone="accent">{{
+            LIVE_LAYER_COUNT
+          }}</UiBadge>
         </button>
       </div>
 
@@ -1506,16 +1507,17 @@ const pluriMetric = computed(() => {
               {{ protocol.label }} ({{ protocol.count }})
             </option>
           </select>
-          <button
-            type="button"
+          <UiButton
             class="ls-chip"
-            :class="{ on: drawingOnly }"
-            :aria-pressed="String(drawingOnly)"
             data-testid="live-sources-drawing-filter"
+            :pressed="drawingOnly"
+            pressed-class="on"
+            label="Dessinées"
+            :native-title="false"
             @click="drawingOnly = !drawingOnly"
           >
             Dessinées
-          </button>
+          </UiButton>
         </div>
 
         <div class="ls-query-meta">
@@ -1591,11 +1593,7 @@ const pluriMetric = computed(() => {
               :key="row.entry.id"
               role="option"
               class="live-sources-row"
-              :class="{
-                selected: selected?.id === row.entry.id,
-                active: row.index === activeRow,
-                failed: Boolean(rowError(row.entry)),
-              }"
+              :class="{ selected: selected?.id === row.entry.id, active: row.index === activeRow, failed: Boolean(rowError(row.entry)) }"
               :style="{ top: `${row.top}px` }"
               :data-source-id="row.entry.id"
               :aria-selected="String(selected?.id === row.entry.id)"
@@ -2186,27 +2184,31 @@ const pluriMetric = computed(() => {
 </template>
 
 <style scoped>
+/*
+ * Composition, in order of preference:
+ *   1. kit components (UiButton, UiBadge, UiEmpty, UiIcon) render the marks;
+ *   2. semantic tokens from styles/tokens.css paint everything chrome-like;
+ *   3. only what is truly this panel's lives here: the virtualised window,
+ *      the family freshness strip, the plurivariate block and the legend.
+ * Two panel-owned data tones (--ls-tone-live, --ls-tone-warm) are declared in
+ * styles/live-sources.css, not per use. Inline --ls-accent comes from the
+ * registry and stays data, never chrome.
+ */
 .live-sources {
-  --ls-line: rgba(255, 255, 255, 0.13);
-  --ls-surface: rgba(255, 255, 255, 0.055);
-  --ls-surface-strong: rgba(255, 255, 255, 0.09);
-  --ls-muted: rgba(255, 255, 255, 0.56);
+  --ls-line: var(--hairline);
+  --ls-surface: var(--surface-fill);
+  --ls-surface-strong: color-mix(in oklab, var(--surface-fill) 70%, var(--hairline));
+  --ls-muted: var(--text-muted);
   display: flex;
   min-width: 0;
   max-width: 100%;
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 15, 22, 0.9),
-    rgba(8, 12, 18, 0.78)
-  );
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  box-shadow: var(--elevation-card);
   backdrop-filter: blur(20px) saturate(130%);
   font-variant-numeric: tabular-nums;
 }
@@ -2225,7 +2227,7 @@ const pluriMetric = computed(() => {
   gap: 0.15rem;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--ls-line);
-  border-radius: 13px;
+  border-radius: var(--radius-row);
   background: var(--ls-surface);
 }
 .ls-counter span {
@@ -2243,7 +2245,7 @@ const pluriMetric = computed(() => {
   letter-spacing: -0.01em;
 }
 .ls-counter.live strong {
-  color: #7ee7c4;
+  color: var(--ls-tone-live);
 }
 .ls-counter.wide {
   grid-column: 1 / -1;
@@ -2268,7 +2270,7 @@ const pluriMetric = computed(() => {
   gap: 0.35rem;
   padding: 0.42rem 0.55rem;
   border: 1px solid var(--ls-line);
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.68rem;
@@ -2296,9 +2298,9 @@ const pluriMetric = computed(() => {
   white-space: nowrap;
 }
 .ls-mode.on {
-  border-color: #7ee7c4;
-  color: #7ee7c4;
-  background: rgba(126, 231, 196, 0.12);
+  border-color: var(--ls-tone-live);
+  color: var(--ls-tone-live);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
 }
 
 /* ---------------------------------------------------------------- tabs */
@@ -2310,8 +2312,8 @@ const pluriMetric = computed(() => {
   margin-top: 0.4rem;
   padding: 0.35rem 0.4rem;
   border: 1px solid var(--ls-line);
-  border-radius: 11px;
-  background: rgba(0, 0, 0, 0.14);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline-strong) 90%, transparent);
 }
 .ls-measure-field {
   display: flex;
@@ -2330,8 +2332,8 @@ const pluriMetric = computed(() => {
   min-width: 0;
   padding: 0.2rem 0.3rem;
   border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
   color: inherit;
   font-size: 0.66rem;
 }
@@ -2342,8 +2344,8 @@ const pluriMetric = computed(() => {
   margin-top: 0.4rem;
   padding: 0.35rem 0.4rem 0.45rem;
   border: 1px solid var(--ls-line);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.14);
+  border-radius: var(--radius-row);
+  background: color-mix(in oklab, var(--hairline-strong) 90%, transparent);
 }
 .ls-pluri summary {
   display: flex;
@@ -2387,7 +2389,7 @@ const pluriMetric = computed(() => {
   padding: 0.2rem 0.4rem;
   overflow: hidden;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ls-muted);
   font-size: 0.58rem;
@@ -2396,9 +2398,9 @@ const pluriMetric = computed(() => {
   cursor: pointer;
 }
 .ls-pluri-field.on {
-  border-color: #7ee7c4;
-  color: #7ee7c4;
-  background: rgba(126, 231, 196, 0.12);
+  border-color: var(--ls-tone-live);
+  color: var(--ls-tone-live);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
 }
 .ls-pluri-controls {
   display: flex;
@@ -2420,8 +2422,8 @@ const pluriMetric = computed(() => {
   flex: 1;
   padding: 0.2rem 0.3rem;
   border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
   color: inherit;
   font-size: 0.62rem;
 }
@@ -2435,7 +2437,7 @@ const pluriMetric = computed(() => {
   flex: 1;
   padding: 0.3rem 0.25rem;
   border: 1px solid var(--ls-line);
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.58rem;
@@ -2451,7 +2453,7 @@ const pluriMetric = computed(() => {
 .ls-pluri-error {
   margin: 0.35rem 0 0;
   font-size: 0.6rem;
-  color: #ffb0a3;
+  color: var(--state-danger);
 }
 .ls-pluri-result {
   margin-top: 0.4rem;
@@ -2465,7 +2467,7 @@ const pluriMetric = computed(() => {
   gap: 0.4rem;
   font-size: 0.6rem;
 }
-.ls-pluri-headline strong { font-size: 0.72rem; color: #7ee7c4; }
+.ls-pluri-headline strong { font-size: 0.72rem; color: var(--ls-tone-live); }
 .ls-pluri-headline span { color: var(--ls-muted); text-align: right; }
 .ls-pluri-cells {
   display: grid;
@@ -2480,12 +2482,12 @@ const pluriMetric = computed(() => {
   align-items: center;
   gap: 0.05rem;
   padding: 0.2rem 0.1rem;
-  border-radius: 7px;
-  background: rgba(126, 231, 196, 0.12);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
   font-size: 0.55rem;
   color: var(--ls-muted);
 }
-.ls-pluri-cells span.empty { background: rgba(255, 255, 255, 0.04); opacity: 0.5; }
+.ls-pluri-cells span.empty { background: color-mix(in oklab, var(--hairline) 50%, transparent); opacity: 0.5; }
 .ls-pluri-cells b { font-size: 0.64rem; color: inherit; }
 .ls-pluri-projections {
   display: grid;
@@ -2519,8 +2521,8 @@ const pluriMetric = computed(() => {
 }
 .ls-pluri-projections b {
   padding: 0.16rem 0;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
   color: inherit;
   font-size: 0.56rem;
   text-align: center;
@@ -2543,7 +2545,7 @@ const pluriMetric = computed(() => {
   grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
   gap: 0.25rem;
   padding: 0.14rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid color-mix(in oklab, var(--hairline) 62%, transparent);
 }
 .ls-pluri-point span {
   min-width: 0;
@@ -2569,14 +2571,14 @@ const pluriMetric = computed(() => {
   gap: 0.2rem;
   padding: 0.18rem;
   border: 1px solid var(--ls-line);
-  border-radius: 12px;
+  border-radius: var(--radius-row);
   background: rgba(0, 0, 0, 0.18);
 }
 .ls-tabs button {
   flex: 1;
   padding: 0.36rem 0.5rem;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ls-muted);
   font-size: 0.7rem;
@@ -2585,7 +2587,7 @@ const pluriMetric = computed(() => {
 .ls-tabs button.on {
   background: var(--ls-surface-strong);
   color: inherit;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--hairline) 75%, transparent) inset;
 }
 .ls-tab-badge {
   margin-left: 0.3rem;
@@ -2599,7 +2601,7 @@ const pluriMetric = computed(() => {
   width: 100%;
   padding: 0.42rem 0.55rem;
   border: 1px solid var(--ls-line);
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.72rem;
@@ -2613,7 +2615,7 @@ const pluriMetric = computed(() => {
   min-width: 0;
   padding: 0.32rem 0.4rem;
   border: 1px solid var(--ls-line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.66rem;
@@ -2622,16 +2624,16 @@ const pluriMetric = computed(() => {
   grid-column: 1 / -1;
   padding: 0.3rem 0.4rem;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: inherit;
   font-size: 0.66rem;
   cursor: pointer;
 }
 .ls-chip.on {
-  border-color: #7ee7c4;
-  color: #7ee7c4;
-  background: rgba(126, 231, 196, 0.12);
+  border-color: var(--ls-tone-live);
+  color: var(--ls-tone-live);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
 }
 .live-sources-count {
   margin: 0;
@@ -2647,8 +2649,8 @@ const pluriMetric = computed(() => {
   height: 268px;
   overflow-y: auto;
   border: 1px solid var(--ls-line);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.14);
+  border-radius: var(--radius-row);
+  background: color-mix(in oklab, var(--hairline-strong) 90%, transparent);
 }
 .live-sources-space {
   position: relative;
@@ -2669,10 +2671,10 @@ const pluriMetric = computed(() => {
   cursor: pointer;
 }
 .live-sources-row:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in oklab, var(--hairline) 62%, transparent);
 }
 .live-sources-row.selected {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--hairline-strong);
   box-shadow: inset 2px 0 0 currentColor;
 }
 .ls-dot {
@@ -2707,13 +2709,13 @@ const pluriMetric = computed(() => {
   gap: 0.55rem;
   padding: 0.7rem;
   border: 1px solid var(--ls-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
-    rgba(10, 14, 20, 0.55);
+    linear-gradient(180deg, var(--hairline-strong), color-mix(in oklab, var(--hairline) 38%, transparent)),
+    color-mix(in oklab, var(--surface-solid) 55%, transparent);
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.35),
-    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    0 1px 0 var(--hairline) inset;
   backdrop-filter: blur(16px) saturate(140%);
 }
 .ls-card-head {
@@ -2726,7 +2728,7 @@ const pluriMetric = computed(() => {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ls-accent) 22%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-accent) 45%, transparent);
   font-size: 1.05rem;
@@ -2754,8 +2756,8 @@ const pluriMetric = computed(() => {
   flex-direction: column;
   gap: 0.08rem;
   padding: 0.36rem 0.45rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 62%, transparent);
 }
 .ls-fact span {
   font-size: 0.56rem;
@@ -2781,8 +2783,8 @@ const pluriMetric = computed(() => {
   flex-direction: column;
   gap: 0.1rem;
   padding: 0.34rem 0.42rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
 }
 .ls-measure span {
   font-size: 0.56rem;
@@ -2803,7 +2805,7 @@ const pluriMetric = computed(() => {
   color: var(--ls-muted);
 }
 .ls-card-note.error {
-  color: #ff9c9c;
+  color: var(--state-danger);
 }
 .ls-card-actions {
   display: flex;
@@ -2813,7 +2815,7 @@ const pluriMetric = computed(() => {
   flex: 1;
   padding: 0.4rem 0.45rem;
   border: 1px solid var(--ls-line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.66rem;
@@ -2821,8 +2823,8 @@ const pluriMetric = computed(() => {
 }
 .ls-card-actions button.primary {
   border-color: transparent;
-  background: #e9eef6;
-  color: #0b1016;
+  background: var(--text-on-accent);
+  color: var(--surface-solid);
   font-weight: 600;
 }
 .ls-card-actions button:disabled {
@@ -2860,7 +2862,7 @@ const pluriMetric = computed(() => {
   gap: 0.45rem;
   padding: 0.4rem 0.45rem;
   border: 1px solid var(--ls-line);
-  border-radius: 12px;
+  border-radius: var(--radius-row);
   background: var(--ls-surface);
   opacity: 0.72;
   transition:
@@ -2878,8 +2880,8 @@ const pluriMetric = computed(() => {
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
   font-size: 0.82rem;
 }
 .ls-layer-body {
@@ -2928,8 +2930,8 @@ const pluriMetric = computed(() => {
   max-width: 96px;
   padding: 0.1rem 0.22rem;
   border: 1px solid var(--ls-line, rgba(255, 255, 255, 0.18));
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
   color: inherit;
   font: inherit;
   font-size: 0.58rem;
@@ -2938,16 +2940,16 @@ const pluriMetric = computed(() => {
 .ls-mode-chip {
   padding: 0.2rem 0.34rem;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ls-muted);
   font-size: 0.56rem;
   cursor: pointer;
 }
 .ls-mode-chip.heat {
-  border-color: #ffb46b;
-  color: #ffb46b;
-  background: rgba(255, 180, 107, 0.12);
+  border-color: var(--ls-tone-warm);
+  color: var(--ls-tone-warm);
+  background: color-mix(in oklab, var(--ls-tone-warm) 12%, transparent);
 }
 .ls-switch {
   position: relative;
@@ -2955,8 +2957,8 @@ const pluriMetric = computed(() => {
   height: 18px;
   padding: 0;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -2967,15 +2969,15 @@ const pluriMetric = computed(() => {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #d8dee8;
+  background: var(--text-on-accent);
   transition: transform 0.16s ease;
 }
 .ls-switch.on {
-  background: #7ee7c4;
-  border-color: #7ee7c4;
+  background: var(--ls-tone-live);
+  border-color: var(--ls-tone-live);
 }
 .ls-switch.on span {
-  background: #0b1016;
+  background: var(--surface-solid);
   transform: translateX(12px);
 }
 
@@ -2990,7 +2992,7 @@ const pluriMetric = computed(() => {
   min-width: 0;
   padding: 0.32rem 0.4rem;
   border: 1px solid var(--ls-line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.64rem;
@@ -3006,11 +3008,11 @@ const pluriMetric = computed(() => {
   justify-content: space-between;
   gap: 0.4rem;
   padding: 0.3rem 0.4rem 0.3rem 0.55rem;
-  border: 1px solid rgba(126, 231, 196, 0.35);
-  border-radius: 999px;
-  background: rgba(126, 231, 196, 0.1);
+  border: 1px solid color-mix(in oklab, var(--ls-tone-live) $1, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ls-tone-live) $1, transparent);
   font-size: 0.58rem;
-  color: #a9f0db;
+  color: var(--ls-tone-live);
 }
 .ls-filter-state span {
   min-width: 0;
@@ -3021,9 +3023,9 @@ const pluriMetric = computed(() => {
 .ls-filter-state button {
   flex: 0 0 auto;
   padding: 0.18rem 0.45rem;
-  border: 1px solid rgba(126, 231, 196, 0.4);
-  border-radius: 999px;
-  background: rgba(126, 231, 196, 0.12);
+  border: 1px solid color-mix(in oklab, var(--ls-tone-live) $1, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
   color: inherit;
   font-size: 0.58rem;
   cursor: pointer;
@@ -3051,7 +3053,7 @@ const pluriMetric = computed(() => {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: rgba(7, 12, 18, 0.94) !important;
+    background: color-mix(in oklab, var(--surface-solid) 94%, transparent) !important;
     backdrop-filter: blur(12px);
   }
 }
@@ -3069,11 +3071,11 @@ const pluriMetric = computed(() => {
   gap: 0.45rem;
   padding: 0.55rem 0.6rem;
   border: 1px solid var(--ls-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025)),
     rgba(12, 17, 24, 0.5);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--hairline) 75%, transparent) inset;
   font-variant-numeric: tabular-nums;
 }
 .ls-info-head {
@@ -3088,7 +3090,7 @@ const pluriMetric = computed(() => {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ls-accent) 20%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-accent) 40%, transparent);
   font-size: 0.95rem;
@@ -3146,8 +3148,8 @@ const pluriMetric = computed(() => {
   flex-direction: column;
   gap: 0.18rem;
   padding: 0.34rem 0.42rem;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.045);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 56%, transparent);
 }
 .ls-info-facts > div.wide {
   grid-column: 1 / -1;
@@ -3169,25 +3171,25 @@ const pluriMetric = computed(() => {
 .ls-info-mode {
   padding: 0.12rem 0.45rem;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
   color: inherit;
   font: inherit;
   font-size: 0.6rem;
   cursor: pointer;
 }
 .ls-info-mode.heat {
-  border-color: #ffb46b;
-  color: #ffb46b;
-  background: rgba(255, 180, 107, 0.12);
+  border-color: var(--ls-tone-warm);
+  color: var(--ls-tone-warm);
+  background: color-mix(in oklab, var(--ls-tone-warm) 12%, transparent);
 }
 .ls-info-measure {
   width: 100%;
   min-width: 0;
   padding: 0.14rem 0.25rem;
   border: 1px solid var(--ls-line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
   color: inherit;
   font: inherit;
   font-size: 0.6rem;
@@ -3212,8 +3214,8 @@ const pluriMetric = computed(() => {
 .ls-info-hidden {
   margin-left: 0.35rem;
   padding: 0.04rem 0.32rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
   font-size: 0.5rem;
   font-weight: 500;
   letter-spacing: 0.07em;
@@ -3227,8 +3229,8 @@ const pluriMetric = computed(() => {
   flex-direction: column;
   gap: 0.22rem;
   padding: 0.34rem 0.42rem 0.3rem;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.045);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 56%, transparent);
 }
 .ls-hist-caption {
   margin: 0 0 0.05rem;
@@ -3269,7 +3271,7 @@ const pluriMetric = computed(() => {
   );
 }
 .ls-hist-bar.empty {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--hairline-strong);
 }
 .ls-hist-bar.active {
   background: linear-gradient(
@@ -3279,7 +3281,7 @@ const pluriMetric = computed(() => {
   );
 }
 .ls-hist-bar:focus-visible {
-  outline: 2px solid #e9eef6;
+  outline: 2px solid var(--text-on-accent);
   outline-offset: 1px;
   border-radius: 4px;
 }
@@ -3312,18 +3314,18 @@ const pluriMetric = computed(() => {
   align-items: flex-start;
   padding: 0.9rem 0.8rem;
   border: 1px solid var(--ls-line);
-  border-radius: 14px;
+  border-radius: var(--radius-row);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
-    rgba(10, 14, 20, 0.55);
+    linear-gradient(180deg, var(--hairline), rgba(255, 255, 255, 0.02)),
+    color-mix(in oklab, var(--surface-solid) 55%, transparent);
 }
 .ls-empty-glyph {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
   font-size: 1rem;
 }
 .ls-empty strong {
@@ -3340,23 +3342,23 @@ const pluriMetric = computed(() => {
   align-self: stretch;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--ls-line);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-control);
+  background: var(--hairline);
   color: inherit;
   font-size: 0.66rem;
   cursor: pointer;
 }
 .ls-empty-reset:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--hairline-strong);
 }
 
 /* --------------------------------------------------------- focus states */
 
 .live-sources :focus-visible,
 .ls-globe-card :focus-visible {
-  outline: 2px solid #e9eef6;
+  outline: 2px solid var(--text-on-accent);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 /* ------------------------------------------------------------- freshness */
@@ -3367,7 +3369,7 @@ const pluriMetric = computed(() => {
   gap: 0.25rem;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--ls-line);
-  border-radius: 12px;
+  border-radius: var(--radius-row);
   background: var(--ls-surface);
 }
 .ls-freshness-head {
@@ -3395,8 +3397,8 @@ const pluriMetric = computed(() => {
   gap: 0.22rem;
   padding: 0.2rem 0.4rem;
   border: 1px solid var(--ls-line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--hairline) 50%, transparent);
   font-size: 0.6rem;
   white-space: nowrap;
 }
@@ -3411,7 +3413,7 @@ const pluriMetric = computed(() => {
   font-size: 0.62rem;
 }
 .ls-freshness-name {
-  color: rgba(255, 255, 255, 0.78);
+  color: color-mix(in oklab, var(--text-body) 78%, transparent);
 }
 .ls-freshness-age {
   color: var(--ls-muted);
@@ -3420,7 +3422,7 @@ const pluriMetric = computed(() => {
 /* ---------------------------------------------------------- heat legend */
 
 .ls-heat-legend {
-  --ls-heat: #ffb46b;
+  --ls-heat: var(--ls-tone-warm);
   position: fixed;
   right: 24px;
   bottom: 132px;
@@ -3430,12 +3432,12 @@ const pluriMetric = computed(() => {
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-row);
   background: linear-gradient(
     180deg,
     rgba(10, 15, 22, 0.92),
-    rgba(8, 12, 18, 0.82)
+    color-mix(in oklab, var(--surface-solid) 82%, transparent)
   );
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(18px) saturate(130%);
@@ -3449,37 +3451,37 @@ const pluriMetric = computed(() => {
   font-size: 0.58rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in oklab, var(--text-body) 60%, transparent);
 }
 .ls-heat-legend header strong {
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0;
-  color: #fff;
+  color: var(--text-on-accent);
   font-variant-numeric: tabular-nums;
 }
 .ls-heat-scale {
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--ls-heat) 8%, transparent),
     color-mix(in srgb, var(--ls-heat) 45%, transparent),
     var(--ls-heat)
   );
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  box-shadow: 0 0 0 1px var(--hairline-strong) inset;
 }
 .ls-heat-labels {
   display: flex;
   justify-content: space-between;
   font-size: 0.56rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in oklab, var(--text-body) 55%, transparent);
 }
 .ls-heat-caption {
   margin: 0.18rem 0 0;
   font-size: 0.55rem;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in oklab, var(--text-body) 55%, transparent);
 }
 
 /* A crossing replaces the gradient with a 3×3 grid of class pairs: each cell
@@ -3493,7 +3495,7 @@ const pluriMetric = computed(() => {
   gap: 0.4rem;
   font-size: 0.53rem;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in oklab, var(--text-body) 60%, transparent);
 }
 .ls-bivariate-axis span {
   overflow: hidden;
@@ -3512,10 +3514,10 @@ const pluriMetric = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--cell);
-  color: var(--ink, #111820);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  color: var(--ink, var(--surface-solid));
+  box-shadow: 0 0 0 1px var(--hairline) inset;
 }
 .ls-bivariate-cell strong {
   font-size: 0.72rem;
@@ -3541,7 +3543,7 @@ const pluriMetric = computed(() => {
   gap: 0.22rem;
   margin-top: 0.1rem;
   padding-top: 0.38rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--hairline-strong);
   pointer-events: auto;
 }
 .ls-density-head {
@@ -3558,7 +3560,7 @@ const pluriMetric = computed(() => {
   font-size: 0.64rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .ls-density-axis {
   display: flex;
@@ -3566,7 +3568,7 @@ const pluriMetric = computed(() => {
   gap: 0.08rem;
   font-size: 0.49rem;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in oklab, var(--text-body) 50%, transparent);
 }
 .ls-density-axis span {
   overflow: hidden;
@@ -3585,14 +3587,14 @@ const pluriMetric = computed(() => {
   aspect-ratio: 1;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--hairline);
   border-radius: 3px;
   background: color-mix(
     in srgb,
     var(--ls-heat) var(--share, 0%),
-    rgba(255, 255, 255, 0.04)
+    color-mix(in oklab, var(--hairline) 50%, transparent)
   );
-  color: var(--ink, #f6f9fd);
+  color: var(--ink, var(--text-on-accent));
   font: inherit;
   font-size: 0.49rem;
   font-variant-numeric: tabular-nums;
@@ -3603,7 +3605,7 @@ const pluriMetric = computed(() => {
 .ls-density-cell:focus-visible {
   position: relative;
   z-index: 1;
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: color-mix(in oklab, var(--text-body) 85%, transparent);
   outline: 1px solid rgba(255, 255, 255, 0.7);
   outline-offset: 1px;
 }
@@ -3611,11 +3613,11 @@ const pluriMetric = computed(() => {
   min-height: 1.9em;
   font-size: 0.51rem;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in oklab, var(--text-body) 72%, transparent);
 }
 .ls-density-readout strong {
   font-weight: 600;
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 /* A phone sheet covers the bottom two thirds of the globe: the key moves under
@@ -3641,7 +3643,7 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
   align-items: center;
   gap: 0.25rem;
   font-size: 0.58rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in oklab, var(--text-body) 72%, transparent);
 }
 .ls-heat-glyph {
   flex: 0 0 auto;
@@ -3650,7 +3652,7 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
 .ls-heat-count {
   flex: 0 0 auto;
   margin-left: auto;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in oklab, var(--text-body) 50%, transparent);
   font-variant-numeric: tabular-nums;
 }
 .ls-heat-dot {
@@ -3679,10 +3681,10 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
 /* --------------------------------------------------------- globe card */
 
 .ls-globe-card {
-  --ls-line: rgba(255, 255, 255, 0.14);
+  --ls-line: var(--hairline-strong);
   max-height: min(72vh, 460px);
   overflow-y: auto;
-  --ls-surface: rgba(255, 255, 255, 0.06);
+  --ls-surface: color-mix(in oklab, var(--hairline) 75%, transparent);
   --ls-muted: rgba(255, 255, 255, 0.58);
   position: fixed;
   z-index: 5600;
@@ -3692,13 +3694,13 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
   gap: 0.55rem;
   padding: 0.7rem;
   border: 1px solid var(--ls-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    linear-gradient(180deg, var(--hairline-strong), color-mix(in oklab, var(--hairline) 38%, transparent)),
     rgba(10, 14, 20, 0.82);
   box-shadow:
     0 22px 54px rgba(0, 0, 0, 0.5),
-    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    0 1px 0 var(--hairline) inset;
   backdrop-filter: blur(18px) saturate(140%);
   font-variant-numeric: tabular-nums;
 }
@@ -3815,48 +3817,48 @@ body.mobile-shell[data-mobile-sheet] .ls-heat-legend {
 .ls-sort select {
   padding: 0.25rem 0.35rem;
   border: 1px solid var(--ls-line);
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--ls-surface);
   color: inherit;
   font-size: 0.66rem;
 }
 .ls-filter-clear {
   padding: 0.3rem 0.55rem;
-  border: 1px solid #7ee7c4;
-  border-radius: 999px;
-  background: rgba(126, 231, 196, 0.12);
-  color: #7ee7c4;
+  border: 1px solid var(--ls-tone-live);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
+  color: var(--ls-tone-live);
   font-size: 0.64rem;
   cursor: pointer;
 }
 .ls-filter-clear:hover {
-  background: rgba(126, 231, 196, 0.2);
+  background: color-mix(in oklab, var(--ls-tone-live) $1, transparent);
 }
 .ls-filter-clear:focus-visible {
-  outline: 2px solid #7ee7c4;
+  outline: 2px solid var(--ls-tone-live);
   outline-offset: 2px;
 }
 
 /* ----------------------------------------------------- active row, errors */
 
 .live-sources-window:focus-visible {
-  outline: 2px solid #7ee7c4;
+  outline: 2px solid var(--ls-tone-live);
   outline-offset: 2px;
 }
 .live-sources-row.active {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 2px 0 0 #7ee7c4;
+  background: var(--hairline-strong);
+  box-shadow: inset 2px 0 0 var(--ls-tone-live);
 }
 .live-sources-row.failed .live-sources-name {
-  color: #ffb86b;
+  color: var(--ls-tone-warm);
 }
 .ls-row-error {
   flex: 0 0 auto;
-  color: #ffb86b;
+  color: var(--ls-tone-warm);
   font-size: 0.7rem;
 }
 .live-sources-row:focus-visible {
-  outline: 1px solid #7ee7c4;
+  outline: 1px solid var(--ls-tone-live);
   outline-offset: -2px;
 }
 
