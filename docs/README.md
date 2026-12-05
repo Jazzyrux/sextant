@@ -20,6 +20,7 @@ touching.
 | [INTELLIGENCE.md](INTELLIGENCE.md)                   | You are touching the entity graph, sectorisation, routes, or the reference comparison                                   |
 | [BUSINESS-INTELLIGENCE.md](BUSINESS-INTELLIGENCE.md) | You need the end-to-end story of the two agents and the book                                                            |
 | [COMMERCIAL.md](COMMERCIAL.md)                       | You are changing plans, quotas, Stripe, the marketing site or its deployment                                            |
+| [READ-API-S5-EXTRACTION.md](READ-API-S5-EXTRACTION.md) | You are moving agents, connectors, probes or billing out of the read path (S5) |
 | [DATA-PRODUCT.md](DATA-PRODUCT.md)                   | You are selling, exporting or licensing the Norwegian register dataset                                                  |
 | [INTELLIGENCES.md](INTELLIGENCES.md)                 | You are selling a vertical intelligence, a bundle, or changing the specialist catalogue                                 |
 | [AGENTS.md](AGENTS.md)                               | You are changing the platform census, account micro agents, scoping or agent limits                                     |
