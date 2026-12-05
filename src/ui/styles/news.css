@@ -432,3 +432,126 @@
       opacity var(--transition-fast);
   }
 }
+
+/* ── Unified skin ──────────────────────────────────────────────────────────
+   The same header, card, row, empty/error and button treatment as the other
+   source panels (cctv, radio, weather). Tokens only: the severity colour still
+   arrives per card through --news-color, which is data. */
+#news-panel {
+  --panel-card-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  --panel-card-bg-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --panel-card-border: var(--glass-border);
+  --panel-card-radius: calc(var(--btn-radius) + 2px);
+  --panel-meta-color: var(--text-secondary);
+  --panel-title-font: 600 0.68rem/1.35 var(--font-mono);
+  --panel-target: 32px;
+}
+
+@media (pointer: coarse) {
+  #news-panel {
+    --panel-target: 44px;
+  }
+}
+
+#news-panel .panel-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--panel-card-border);
+}
+
+#news-panel .panel-title {
+  min-width: 0;
+  color: var(--text-primary);
+  font: var(--panel-title-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#news-panel #news-panel-count {
+  color: var(--panel-meta-color);
+  font: 9px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+/* Card: one glass surface; opening a card is the only state change. */
+#news-panel .news-card {
+  border: 1px solid var(--panel-card-border);
+  border-radius: var(--panel-card-radius);
+  background: var(--panel-card-bg);
+}
+
+#news-panel :is(.news-card:hover, .news-card.is-open) {
+  border-color: var(--glass-border-hover);
+  background: var(--panel-card-bg-hover);
+}
+
+#news-panel .news-card.is-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+#news-panel .news-card__main {
+  min-height: var(--panel-target);
+  border-radius: inherit;
+}
+
+#news-panel .news-card__title {
+  min-width: 0;
+}
+
+#news-panel .news-card__meta,
+#news-panel .news-card__actions {
+  font-variant-numeric: tabular-nums;
+}
+
+#news-panel .news-card__link:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Empty and error states share one quiet, monospace voice. */
+#news-panel :is(.news-readout__status, .news-readout__empty) {
+  margin: 0;
+  color: var(--panel-meta-color);
+  font: 10px/1.45 var(--font-mono);
+}
+
+#news-panel .news-readout__list.is-stale :is(.news-readout__status, .news-card) {
+  opacity: 0.6;
+}
+
+/* The rail is 260-320px wide: the thumbnail shrinks before the title does. */
+@media (max-width: 340px) {
+  #news-panel .news-card__main {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  #news-panel .news-card__thumb {
+    width: 64px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 720px) {
+  #news-panel .panel-header {
+    margin-bottom: 6px;
+  }
+}
+
+@media (forced-colors: active) {
+  #news-panel :is(.news-card, .panel-header) {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  #news-panel .news-card__marker {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}

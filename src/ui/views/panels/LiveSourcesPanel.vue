@@ -42,6 +42,7 @@ import {
   layerIdOfSource,
   liveSourceFilterState,
   nextSourceIndex,
+  readableFeedError,
   readSourceSort,
   sortLiveSources,
   sourceKeyAction,
@@ -57,6 +58,15 @@ import {
   plurivariateFields,
 } from '../../../live/plurivariate.mjs';
 import { autoForecastScenario } from '../../../live/forecastScenario.mjs';
+import { t } from '../../../i18n/index.js';
+import { translateFeedError } from '../../statusText.js';
+import {
+  onServerPresenceChange,
+  probeServerPresence,
+  resetServerPresence,
+  serverAbsenceReason,
+  serverIsAbsent,
+} from '../../serverPresence.js';
 
 const QUERY_LIMIT = LIVE_SOURCE_COUNT;
 const ROW_HEIGHT = 34;
@@ -73,6 +83,42 @@ const scrollTop = ref(0);
 const manager = () => globalThis.window?.__godsEyeView?.dataManager ?? null;
 const viewer = () => globalThis.window?.__godsEyeView?.viewer ?? null;
 
+/* ------------------------------------------------------ server presence */
+
+// A host that only serves the built client answers every /api with 503
+// NO_SERVER. One probe says so, and the panel then explains it once instead of
+// letting fifteen layers each report the same refusal.
+const serverAbsent = ref(serverIsAbsent());
+const serverReason = ref(serverAbsenceReason());
+const serverChecking = ref(false);
+let offPresence = null;
+
+const serverRequiredBody = computed(() => {
+  const base = t(
+    'This page serves the client alone: live feeds, cameras and radio need the Sextant server. The catalogue stays readable; layers report no data until it answers.',
+  );
+  const reason = readableFeedError(serverReason.value, { maxLength: 220 });
+  return reason ? `${base} ${reason}` : base;
+});
+
+async function checkServer() {
+  serverChecking.value = true;
+  try {
+    await probeServerPresence({ fetchImpl: globalThis.fetch });
+    serverAbsent.value = serverIsAbsent();
+    serverReason.value = serverAbsenceReason();
+  } finally {
+    serverChecking.value = false;
+  }
+}
+
+async function retryServer() {
+  resetServerPresence();
+  serverAbsent.value = false;
+  await checkServer();
+  tick.value += 1;
+}
+
 /* ------------------------------------------------------------- counters */
 
 const tick = ref(0);
@@ -80,6 +126,11 @@ let ticker = null;
 let autoForecastTimer = null;
 
 onMounted(() => {
+  offPresence = onServerPresenceChange((presence) => {
+    serverAbsent.value = presence.absent;
+    serverReason.value = presence.reason;
+  });
+  void checkServer();
   ticker = setInterval(() => {
     tick.value += 1;
   }, 1500);
@@ -101,6 +152,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  offPresence?.();
+  offPresence = null;
   if (ticker) clearInterval(ticker);
   ticker = null;
   if (autoForecastTimer) clearTimeout(autoForecastTimer);
@@ -252,9 +305,20 @@ const layerById = computed(
   () => new Map(layerRows.value.map((row) => [row.id, row])),
 );
 
-/** A source's last collection failure, when its layer reports one. */
+/**
+ * A source's last collection failure, as one readable line. A client-only host
+ * reports `HTTP 503` on every layer; saying so on 13 847 rows is noise, so the
+ * panel keeps the rows clean and explains the whole situation once.
+ */
 function rowError(entry) {
-  return layerById.value.get(layerIdOfSource(entry))?.error || '';
+  const text = layerById.value.get(layerIdOfSource(entry))?.error || '';
+  if (!text || serverAbsent.value) return '';
+  return readableError(text);
+}
+
+/** One error line: translated when known, a single line, never a raw URL. */
+function readableError(text) {
+  return readableFeedError(translateFeedError(text));
 }
 
 const layerMeasureOptions = computed(() => liveHeatMeasures(layerRows.value));
@@ -602,6 +666,11 @@ async function select(entry) {
   preview.value = null;
   if (entry.protocol !== 'osem') {
     state.value = 'identity';
+    return;
+  }
+  if (serverAbsent.value) {
+    // Asking a host that serves the client alone can only fail; say why once.
+    state.value = 'server';
     return;
   }
   state.value = 'loading';
@@ -1099,6 +1168,30 @@ const pluriMetric = computed(() => {
         </div>
       </div>
 
+      <div
+        v-if="serverAbsent"
+        class="ls-server-notice"
+        role="status"
+        data-testid="live-sources-server-required"
+      >
+        <div class="ls-server-notice-head">
+          <span class="ls-server-notice-glyph" aria-hidden="true">⚡</span>
+          <div class="ls-server-notice-copy">
+            <strong>{{ t('Server required') }}</strong>
+            <p>{{ serverRequiredBody }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="ls-server-retry"
+          data-testid="live-sources-server-retry"
+          :disabled="serverChecking"
+          @click="retryServer"
+        >
+          {{ serverChecking ? t('Checking…') : t('Check again') }}
+        </button>
+      </div>
+
       <div class="ls-freshness" data-testid="live-family-freshness">
         <div class="ls-freshness-head">
           <span>Fraîcheur par famille</span>
@@ -1569,8 +1662,11 @@ const pluriMetric = computed(() => {
           <p v-else-if="state === 'empty'" class="ls-card-note">
             Cette source ne publie aucune mesure.
           </p>
+          <p v-else-if="state === 'server'" class="ls-card-note error">
+            {{ t('This source needs the Sextant server.') }}
+          </p>
           <p v-else-if="state === 'error'" class="ls-card-note error">
-            {{ failure }}
+            {{ readableError(failure) }}
           </p>
           <p
             v-if="selectedLayer?.error"
@@ -1578,7 +1674,11 @@ const pluriMetric = computed(() => {
             role="status"
             data-testid="live-source-error"
           >
-            Dernière erreur : {{ selectedLayer.error }}
+            {{
+              t('Last error: {error}', {
+                error: readableError(selectedLayer.error),
+              })
+            }}
           </p>
 
           <footer class="ls-card-actions">

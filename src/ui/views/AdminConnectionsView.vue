@@ -494,24 +494,25 @@ onBeforeUnmount(() => {
 
     <div
       v-if="open"
-      class="admin-connections-backdrop"
+      class="admin-connections-backdrop ui-overlay is-open"
       @click.self="closeConsole"
     >
+      <span class="ui-overlay__scrim" aria-hidden="true" @click="closeConsole"></span>
       <section
         id="admin-connections"
-        class="admin-connections-dialog"
+        class="admin-connections-dialog ui-overlay__panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-connections-title"
       >
-        <header class="admin-connections-header">
-          <div>
-            <p class="admin-connections-kicker">{{ tabKicker }}</p>
-            <h2 id="admin-connections-title">{{ tabTitle }}</h2>
+        <header class="admin-connections-header ui-overlay__header">
+          <div class="ui-overlay__heading">
+            <p class="admin-connections-kicker ui-overlay__kicker">{{ tabKicker }}</p>
+            <h2 id="admin-connections-title" class="ui-overlay__title">{{ tabTitle }}</h2>
           </div>
           <button
             type="button"
-            class="admin-connections-close"
+            class="admin-connections-close ui-overlay__close"
             aria-label="Fermer les connexions"
             @click="closeConsole"
           >

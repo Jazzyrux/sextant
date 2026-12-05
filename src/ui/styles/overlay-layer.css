@@ -1,0 +1,293 @@
+/* Shared overlay layer.
+   Every modal surface (first run, command palette, provider settings, admin
+   connections, scene dialog) draws its frame from these primitives instead of
+   re-declaring a backdrop, a radius and a close button. The tokens follow the
+   active theme because they alias the foundation ones; apple.css overrides
+   those, so nothing here hard-codes a palette. */
+
+:root {
+  --overlay-z: 12000;
+  --overlay-scrim: rgba(4, 6, 12, 0.62);
+  --overlay-scrim-blur: 16px;
+  --overlay-pad: 20px;
+  --overlay-gap: 12px;
+  --overlay-width: min(680px, calc(100vw - 32px));
+  --overlay-max-height: calc(100dvh - 32px);
+  --overlay-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --overlay-title-size: 0.72rem;
+  --overlay-title-tracking: 0.14em;
+  --overlay-target: 36px;
+  --overlay-enter: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A coarse pointer cannot hit a 36px target reliably; every overlay control
+   grows to the 44px guideline there. */
+@media (pointer: coarse) {
+  :root {
+    --overlay-target: 44px;
+  }
+}
+
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--overlay-z);
+  display: none;
+  place-items: center;
+  padding: var(--overlay-pad);
+  padding-top: max(var(--overlay-pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--overlay-pad), env(safe-area-inset-bottom));
+  padding-left: max(var(--overlay-pad), env(safe-area-inset-left));
+  padding-right: max(var(--overlay-pad), env(safe-area-inset-right));
+  color: var(--text-primary);
+  font: 13px/1.55 var(--font-sans);
+}
+
+/* Hidden overlays stay out of the tab order and out of hit-testing; the
+   component owns `open`/`hidden` and the ARIA relationship. */
+.ui-overlay:is([open], .is-open, :not([hidden]):has(.ui-overlay__panel)) {
+  display: grid;
+}
+
+.ui-overlay[hidden],
+.ui-overlay:not([open]):not(.is-open) {
+  display: none !important;
+}
+
+.ui-overlay__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-scrim);
+  backdrop-filter: blur(var(--overlay-scrim-blur));
+  -webkit-backdrop-filter: blur(var(--overlay-scrim-blur));
+  animation: ui-overlay-fade var(--overlay-enter) both;
+}
+
+.ui-overlay__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--overlay-gap);
+  width: var(--overlay-width);
+  max-width: 100%;
+  max-height: var(--overlay-max-height);
+  min-height: 0;
+  margin: auto;
+  padding: var(--overlay-pad);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  background: var(--glass-bg);
+  box-shadow: var(--overlay-shadow);
+  overflow: hidden;
+  animation: ui-overlay-rise var(--overlay-enter) both;
+}
+
+.ui-overlay__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--overlay-gap);
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.ui-overlay__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ui-overlay__kicker {
+  color: var(--text-secondary);
+  font: 500 0.58rem/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ui-overlay__title {
+  color: var(--text-primary);
+  font: 600 var(--overlay-title-size) / 1.35 var(--font-mono);
+  letter-spacing: var(--overlay-title-tracking);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.ui-overlay__subtitle {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.ui-overlay__close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--overlay-target);
+  height: var(--overlay-target);
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) + 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.ui-overlay__close:hover {
+  border-color: var(--glass-border-hover);
+  background: var(--accent-dim);
+  color: var(--text-primary);
+}
+
+.ui-overlay__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+.ui-overlay__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--overlay-gap);
+  flex: 0 0 auto;
+  padding-top: var(--overlay-gap);
+  border-top: 1px solid var(--glass-border);
+}
+
+/* Phone: the same panel becomes a bottom sheet. It keeps its header on screen
+   while the body scrolls, and its last row clears the home indicator. */
+@media (max-width: 720px) {
+  .ui-overlay {
+    place-items: end stretch;
+    padding: 0;
+  }
+
+  .ui-overlay__panel {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(
+      100dvh - max(12px, env(safe-area-inset-top)) - env(safe-area-inset-bottom)
+    );
+    margin: 0;
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+    animation-name: ui-overlay-sheet;
+  }
+
+  .ui-overlay__panel::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--glass-border-hover);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .ui-overlay__panel {
+    padding-top: 18px;
+  }
+
+  .ui-overlay__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 8px;
+    background: inherit;
+  }
+
+  .ui-overlay__footer {
+    justify-content: stretch;
+  }
+
+  .ui-overlay__footer > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--overlay-target);
+  }
+}
+
+/* A phone held sideways has almost no height: the sheet takes the whole
+   viewport and the header stops sticking, or it would eat the body. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ui-overlay__panel {
+    max-height: calc(100dvh - 8px);
+    padding: 12px;
+  }
+
+  .ui-overlay__header {
+    position: static;
+  }
+}
+
+@keyframes ui-overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-overlay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ui-overlay-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-overlay__scrim,
+  .ui-overlay__panel {
+    animation: none;
+  }
+}
+
+/* Forced colors replaces the glass with system colors: keep a visible frame
+   and readable text rather than an invisible translucent box. */
+@media (forced-colors: active) {
+  .ui-overlay__panel {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .ui-overlay__scrim {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: none;
+  }
+
+  .ui-overlay__close {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}

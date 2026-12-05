@@ -63,6 +63,7 @@ const removeTitle = (title) =>
     </Teleport>
     <LocalePicker v-if="picker" :key="picker.current" :current="picker.current" :on-select="picker.onSelect" :focus="picker.focus" />
   </div>
+  <div v-if="available" id="key-setup-scrim" aria-hidden="true" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" @click="controls?.close()"></div>
   <aside v-if="available" id="key-setup" role="dialog" aria-labelledby="key-setup-title" aria-describedby="key-setup-description" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" :data-ready="view?.ready ? 'true' : undefined" @transitionend="controls?.transitionEnd()">
     <div class="key-setup-scanline" aria-hidden="true"></div>
     <header class="key-setup-header">
@@ -85,7 +86,10 @@ const removeTitle = (title) =>
         </div>
         <p class="key-setup-unlocks">{{ key.unlocks }}</p>
         <div v-if="!key.external" class="key-setup-fields">
-          <input v-for="envVar in key.envVars" :key="envVar" type="password" autocomplete="off" spellcheck="false" :data-env-var="envVar" :aria-label="envVar" :placeholder="key.set ? t('{envVar} saved — paste to replace', { envVar }) : t('paste {envVar}', { envVar })" v-field-value="view.fields[envVar] ?? ''" @input="controls?.setField(envVar, $event.target.value)" />
+          <label v-for="envVar in key.envVars" :key="envVar" class="key-setup-field">
+            <span class="key-setup-field-label" translate="no">{{ envVar }}</span>
+            <input type="password" autocomplete="off" spellcheck="false" :data-env-var="envVar" :aria-label="envVar" :placeholder="key.set ? t('{envVar} saved — paste to replace', { envVar }) : t('paste {envVar}', { envVar })" v-field-value="view.fields[envVar] ?? ''" @input="controls?.setField(envVar, $event.target.value)" />
+          </label>
           <button v-if="key.managed === 'file'" type="button" class="key-setup-remove" :data-key-setup-remove="JSON.stringify(key.envVars)" :title="removeTitle(key.title)" @click="controls?.remove(key.envVars)">{{ t('REMOVE') }}</button>
         </div>
         <div v-if="key.id === 'openai'" class="key-setup-cloud-auth">

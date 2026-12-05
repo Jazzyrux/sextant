@@ -34,21 +34,16 @@
   gap: 0.35rem;
   margin: 0;
   padding: 0.45rem 0.6rem;
-  color: rgba(225, 244, 248, 0.92);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 0.6rem;
   letter-spacing: 0.09rem;
   line-height: 1;
-  background: linear-gradient(
-    145deg,
-    rgba(10, 27, 37, 0.92),
-    rgba(7, 13, 22, 0.9)
-  );
-  border: 1px solid rgba(54, 220, 255, 0.38);
-  border-radius: 0.42rem;
-  box-shadow:
-    0 0.4rem 1.6rem rgba(0, 0, 0, 0.5),
-    0 0 1.2rem rgba(0, 212, 255, 0.07);
+  min-height: var(--overlay-target);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--overlay-shadow);
   backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   cursor: pointer;
@@ -63,10 +58,10 @@
 .locale-picker.is-open .locale-picker-button {
   background: linear-gradient(
     145deg,
-    rgba(14, 38, 51, 0.95),
-    rgba(9, 18, 28, 0.93)
+    var(--accent-dim),
+    var(--glass-bg)
   );
-  border-color: rgba(54, 220, 255, 0.7);
+  border-color: var(--accent-glow);
   outline: none;
 }
 
@@ -79,7 +74,7 @@
   flex: none;
   width: 0.95rem;
   height: 0.95rem;
-  color: #55dff5;
+  color: var(--accent);
 }
 
 .locale-picker-caret {
@@ -110,15 +105,10 @@
   max-height: min(26rem, calc(100dvh - 4.5rem));
   padding: 0.45rem;
   color: var(--text-primary);
-  background:
-    linear-gradient(145deg, rgba(10, 27, 37, 0.97), rgba(7, 13, 22, 0.95)),
-    rgba(7, 17, 25, 0.96);
-  border: 1px solid rgba(54, 220, 255, 0.42);
-  border-radius: 0.55rem;
-  box-shadow:
-    0 1rem 3rem rgba(0, 0, 0, 0.65),
-    0 0 2rem rgba(0, 212, 255, 0.08),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--overlay-shadow);
   backdrop-filter: blur(24px) saturate(1.25);
   -webkit-backdrop-filter: blur(24px) saturate(1.25);
 }
@@ -129,10 +119,11 @@
 
 .locale-picker-heading {
   padding: 0.2rem 0.4rem 0.45rem;
-  color: rgba(85, 223, 245, 0.85);
+  color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.14rem;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -140,18 +131,19 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0 0 0.4rem;
+  min-height: var(--overlay-target);
   padding: 0.45rem 0.55rem;
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(54, 220, 255, 0.28);
-  border-radius: 0.35rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) - 2px);
   outline: none;
 }
 
 .locale-picker-search:focus {
-  border-color: rgba(54, 220, 255, 0.7);
+  border-color: var(--accent);
 }
 
 .locale-picker-list {
@@ -167,15 +159,16 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-height: calc(var(--overlay-target) + 2px);
   padding: 0.45rem 0.5rem;
   border: 1px solid transparent;
-  border-radius: 0.35rem;
+  border-radius: calc(var(--btn-radius) - 2px);
   cursor: pointer;
 }
 
 .locale-picker-option.is-active {
-  background: rgba(54, 220, 255, 0.09);
-  border-color: rgba(54, 220, 255, 0.28);
+  background: var(--accent-dim);
+  border-color: var(--accent-glow);
 }
 
 /* Keyboard focus lives on the list (aria-activedescendant): show it. */
@@ -183,7 +176,7 @@
 .locale-picker-search:focus
   ~ .locale-picker-list
   .locale-picker-option.is-active {
-  border-color: rgba(54, 220, 255, 0.75);
+  border-color: var(--accent-glow);
 }
 
 .locale-picker-text {
@@ -201,14 +194,14 @@
 }
 
 .locale-picker-option[aria-selected='true'] .locale-picker-native {
-  color: #55dff5;
+  color: var(--accent);
 }
 
 .locale-picker-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  color: rgba(199, 225, 231, 0.6);
+  color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 0.55rem;
   letter-spacing: 0.05rem;
@@ -219,13 +212,13 @@
   width: 0.95rem;
   height: 0.95rem;
   margin-inline-start: auto;
-  color: #55dff5;
+  color: var(--accent);
 }
 
 .locale-picker-empty {
   margin: 0;
   padding: 0.5rem;
-  color: rgba(199, 225, 231, 0.62);
+  color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 0.6rem;
 }
@@ -283,14 +276,16 @@ body.cockpit-mode .cockpit-position-readout {
   /* The list becomes a bottom sheet across the screen. */
   .locale-picker-popup {
     position: fixed;
-    inset-inline: 16px;
-    inset-block-end: 16px;
+    inset-inline: 8px;
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
     width: auto;
     min-width: 0;
     max-width: none;
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
+    max-height: calc(
+      100dvh - max(12px, env(safe-area-inset-top)) - env(safe-area-inset-bottom)
+    );
     padding: 0.6rem;
+    border-radius: var(--panel-radius);
   }
 
   .locale-picker-option {

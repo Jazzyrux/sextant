@@ -30,8 +30,16 @@ dialog[data-panel-surface] {
   #left-panel-stack {
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
+    /* A panel's glow is drawn at a negative inset: inside a scroll container
+       that is scrollable overflow, so the rail grows a horizontal band under
+       the expanded panel. Clip the decoration, keep the content. */
+    overflow-x: clip;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+  }
+
+  #right-context-rail {
+    overflow-x: clip;
   }
 
   #left-panel-stack > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed),
@@ -309,6 +317,156 @@ dialog[data-panel-surface] {
     top: 16px;
     max-width: calc(100vw - 24px);
     text-align: center;
+  }
+}
+
+/* ── Shared frame contract ─────────────────────
+   Whatever the band, a floating surface keeps its chrome at its intrinsic
+   height and gives the rest to the single scroller, so a long header can never
+   squeeze the body to zero and a footer stays reachable. */
+:where([data-panel-surface], [data-panel-popup], [data-panel-footer]) {
+  min-width: 0;
+}
+
+[data-panel-header],
+[data-panel-footer] {
+  flex: 0 0 auto;
+}
+
+[data-panel-body] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* A coarse pointer cannot reliably hit a 26–30px icon button; every control in
+   a panel's chrome reaches the 44px guideline while the body stays compact. */
+@media (pointer: coarse) {
+  [data-panel-header] :is(button, [role='button'], a[href], select),
+  .panel-header :is(button, [role='button']),
+  .panel-surface-control {
+    min-height: 44px;
+  }
+
+  [data-panel-header] :is(button, [role='button']),
+  .panel-header :is(button, [role='button']) {
+    min-width: 44px;
+  }
+}
+
+/* ── Tablet (721–1100px) ─────────────────────────────────────────────────
+   Between the phone shell and the desktop layout the default chrome assumed
+   room it does not have: the dock's three minimum columns exceed a 768px
+   viewport and two 300px rails meet in the middle of a 768–1024px screen.
+   This band narrows the panels and lets the dock shrink. `body` raises the
+   specificity above apple.css, which loads last. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  body #left-panel-stack,
+  body #right-context-rail {
+    /* A panel's decorative glow is ink overflow: clipping keeps an expanded
+       panel from growing a horizontal scrollbar band under the rail. */
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+
+  body #left-panel-stack {
+    /* Leaves the floor free for the dock (its own 90–100px band): an expanded
+       stack that reached the viewport edge sat on top of the voice bar. */
+    max-height: calc(100dvh - var(--left-stack-top, 26vh) - 120px);
+  }
+
+  body
+    :is(#left-panel-stack, #right-context-rail)
+    > [data-panel-id]:has(> [data-panel-surface]) {
+    width: min(100%, 268px);
+  }
+
+  body #command-dock {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    grid-template-columns: minmax(0, 1fr) minmax(158px, 200px) minmax(0, 1.2fr);
+  }
+
+  body #command-dock :is(input, textarea, #location-search) {
+    min-width: 0;
+  }
+
+  /* No tablet has the width to keep the rotated edge readouts clear of a panel. */
+  #intel-hud .hud-left-edge,
+  #intel-hud .hud-right-edge {
+    display: none;
+  }
+
+  #intel-hud .hud-top-left,
+  #intel-hud .hud-bottom-left {
+    left: 24px;
+  }
+
+  #intel-hud .hud-top-right,
+  #intel-hud .hud-bottom-right {
+    right: 24px;
+  }
+
+  body #title-bar {
+    inset-inline-start: 24px;
+  }
+
+  /* The search field keeps its own line instead of pushing the style chip and
+     the globe actions off the edge. */
+  body #top-center-actions {
+    max-width: min(46vw, 420px);
+  }
+
+  /* Legacy panels are fixed-positioned beside the rails and carry a fixed
+     280–360px width: on a tablet the wide ones reach the opposite rail. Cap
+     both their width and their height so they shrink with the screen instead
+     of hanging over the globe or past the bottom edge (`dvh`, not `vh`). */
+  body
+    :is(
+      #cctv-panel,
+      #data-panel,
+      #scene-panel,
+      #street-level-panel,
+      #global-context-panel,
+      #utilities-panel,
+      #radio-panel,
+      #weather-panel,
+      #news-panel,
+      #recent-imagery-panel
+    ) {
+    --panel-expanded-width: min(300px, 33vw);
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+/* Narrow tablets: 268px panels would still leave a 200px globe window. */
+@media (min-width: 721px) and (max-width: 860px) {
+  body
+    :is(#left-panel-stack, #right-context-rail)
+    > [data-panel-id]:has(> [data-panel-surface]) {
+    width: min(100%, 232px);
+  }
+
+  body #top-center-actions {
+    max-width: min(40vw, 320px);
+  }
+
+  body #command-dock {
+    grid-template-columns: minmax(0, 1fr) minmax(148px, 168px) minmax(0, 1fr);
+  }
+}
+
+/* Short viewports on a desktop or tablet (landscape tablets included): a panel
+   taller than the screen must scroll instead of hanging past the bottom edge.
+   The phone shell keeps its own sheet heights. */
+@media (max-height: 600px) and (min-width: 721px) {
+  body
+    :is(#left-panel-stack, #right-context-rail)
+    > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed) {
+    max-height: calc(100dvh - 112px);
+  }
+
+  body #left-panel-stack {
+    max-height: calc(100dvh - 96px);
   }
 }
 

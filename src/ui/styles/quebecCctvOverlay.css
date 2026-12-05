@@ -96,3 +96,136 @@
   width: max-content;
   max-width: 220px;
 }
+
+/* ── Unified skin ──────────────────────────────────────────────────────────
+   This popup and its globe marker were painted from a palette of their own.
+   They now use the same glass, hairline, radius and type tokens as the rail
+   panels, so the apple and cyber themes repaint them too. */
+.qci-panel {
+  width: min(360px, calc(100vw - 16px));
+  max-width: 100%;
+  max-height: min(70dvh, 560px);
+  overflow: auto;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  box-shadow: var(--overlay-shadow, none);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  font: 12px/1.45 var(--font-sans);
+}
+
+.qci-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.qci-panel button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font: 9px/1.1 var(--font-mono);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.qci-panel button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.qci-panel button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Numbers and credits read in the mono face; the coordinate line is data. */
+:is(.qci-coordinates, .qci-credit, .qci-note) {
+  margin: 0 12px 8px;
+  color: var(--text-secondary);
+  font: 10px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.qci-credit {
+  color: var(--text-dim);
+}
+
+.qci-panel a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.qci-panel a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.qci-live,
+.qci-marker-still {
+  background: var(--bg-dark);
+}
+
+/* Globe marker: same frame as the popup, sized by the map, not the palette. */
+.qci-marker {
+  max-width: min(160px, 44vw);
+  padding: 3px;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) - 2px);
+  background: var(--menu-bg);
+  color: var(--text-primary);
+  font: 10px/1.35 var(--font-mono);
+}
+
+.qci-marker-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Phone: the popup rises above the bottom bar instead of covering the globe
+   from the top, and its targets grow. */
+@media (max-width: 720px) {
+  .qci-panel {
+    top: auto;
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    max-height: 60dvh;
+  }
+}
+
+@media (pointer: coarse) {
+  .qci-panel button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qci-panel button {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .qci-panel,
+  .qci-marker {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .qci-panel a {
+    color: LinkText;
+  }
+}

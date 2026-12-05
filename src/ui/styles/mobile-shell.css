@@ -554,6 +554,16 @@ body.mobile-shell[data-mobile-sheet]
   -webkit-backdrop-filter: blur(12px);
 }
 
+/* Every panel a sheet borrows fills the sheet's width: the rail already spans
+   the screen, and a 300px surface inside it left a dead strip on the right. */
+body.mobile-shell[data-mobile-sheet]
+  :is(#left-panel-stack, #right-context-rail)
+  > [data-panel-id]
+  > [data-panel-surface] {
+  width: 100%;
+  max-width: none;
+}
+
 /* Landscape phones and small tablets: a shorter tab bar (labels give way to
    icons, each still 44px) and taller sheets, since vertical space is scarce. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -570,5 +580,27 @@ body.mobile-shell[data-mobile-sheet]
 
   body.mobile-shell .mobile-tab-icon {
     font-size: 22px;
+  }
+
+  /* A landscape sheet may use the whole height above the tab bar: with 320px
+     of usable height, a capped sheet hid the very rows it was opened for. */
+  body.mobile-shell[data-mobile-sheet] #left-panel-stack,
+  body.mobile-shell[data-mobile-sheet] #right-context-rail {
+    max-height: calc(100dvh - var(--mobile-tab-space) - 6px);
+    padding-top: 8px;
+  }
+
+  /* More: the dock sheet stays on top, so the rail below it gets the rest of
+     the height instead of the whole viewport. */
+  body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
+    max-height: calc(
+      100dvh - var(--mobile-tab-space) - var(--mobile-dock-sheet-max-height) -
+        6px
+    );
+  }
+
+  /* The compact readout under the top bar would sit on an open sheet. */
+  body.mobile-shell #intel-hud .hud-bottom-left {
+    display: none;
   }
 }

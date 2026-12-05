@@ -1,0 +1,123 @@
+/* Live sources panel: the server-presence notice and the few panel-wide
+   adjustments that belong to the shared sheet rather than the component's
+   scoped block. Every colour is an existing token, so the apple theme and the
+   cyber theme both keep their own palette. */
+
+.live-sources .ls-server-notice {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--panel-radius) - 4px);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.live-sources .ls-server-notice-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.live-sources .ls-server-notice-glyph {
+  flex: 0 0 auto;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.live-sources .ls-server-notice-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.live-sources .ls-server-notice-copy strong {
+  color: var(--text-primary);
+  font: 600 0.66rem/1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.live-sources .ls-server-notice-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 11px/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.live-sources .ls-server-retry {
+  justify-self: start;
+  min-height: var(--overlay-target, 36px);
+  padding: 0 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font: 500 0.6rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.live-sources .ls-server-retry:hover:not(:disabled) {
+  border-color: var(--glass-border-hover);
+  background: var(--accent-dim);
+}
+
+.live-sources .ls-server-retry:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* A catalogue of long registry ids must never widen the panel: the row wraps
+   its own text instead of pushing a horizontal scrollbar onto the sheet. */
+.live-sources {
+  min-width: 0;
+}
+
+.live-sources :is(.live-sources-name, .live-sources-id, .ls-card-title h4) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .live-sources .ls-server-notice {
+    padding: 10px;
+  }
+
+  .live-sources .ls-server-retry {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .live-sources .ls-server-retry {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-sources .ls-server-retry {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .live-sources .ls-server-notice {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .live-sources .ls-server-retry {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}

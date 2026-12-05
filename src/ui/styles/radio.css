@@ -1509,3 +1509,183 @@ html:not([lang='en']) .data-row-list-text {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Unified skin ──────────────────────────────────────────────────────────
+   Radio, the local SDR card and the military awareness list wear the same
+   frame as the other source panels. Tokens only: the amber SDR surface and the
+   cyan tuner were a palette of their own, and the needle keeps a single
+   semantic accent (--accent) instead. Status still comes from the feed state,
+   which is data. */
+:is(#radio-panel, #military-awareness-panel) {
+  --panel-card-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  --panel-card-bg-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --panel-card-border: var(--glass-border);
+  --panel-card-radius: calc(var(--btn-radius) + 2px);
+  --panel-meta-color: var(--text-secondary);
+  --panel-error-color: var(--panel-surface-error);
+  --panel-title-font: 600 0.68rem/1.35 var(--font-mono);
+  --panel-target: 30px;
+}
+
+@media (pointer: coarse) {
+  :is(#radio-panel, #military-awareness-panel) {
+    --panel-target: 44px;
+  }
+}
+
+/* Header: mono uppercase title over a hairline, as in every other panel. */
+#radio-panel .panel-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--panel-card-border);
+}
+
+#radio-panel .panel-title {
+  min-width: 0;
+  color: var(--text-primary);
+  font: var(--panel-title-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Card: the tuner, a station and the SDR block are one surface. */
+#radio-panel :is(.radio-panel-inner, .radio-station-card, .radio-tuner, .sdr-radio-card) {
+  border: 1px solid var(--panel-card-border);
+  border-radius: var(--panel-card-radius);
+  background: var(--panel-card-bg);
+  box-shadow: none;
+}
+
+#radio-panel :is(.radio-station-card, .sdr-radio-card):hover {
+  background: var(--panel-card-bg-hover);
+}
+
+#radio-panel .radio-tuner {
+  box-shadow: inset 0 0 18px var(--accent-dim);
+}
+
+/* Row: the same padding and hairline, with values in tabular mono. */
+#radio-panel :is(.radio-directory-row, .radio-volume-row) {
+  gap: 6px 8px;
+}
+
+:is(#radio-panel, #military-awareness-panel) :is(.radio-tuner-readout, .radio-tuner-header, .radio-playback-state, .radio-layer-state) {
+  color: var(--panel-meta-color);
+  font-variant-numeric: tabular-nums;
+}
+
+#radio-panel :is(#radio-tuner-value, #radio-tuner-station) {
+  color: var(--accent);
+}
+
+#military-awareness-panel {
+  max-width: 100%;
+  color: var(--text-primary);
+  font: 11px/1.45 var(--font-mono);
+}
+
+.military-awareness-row {
+  padding: 7px 0;
+  border-top: 1px solid var(--panel-card-border, var(--glass-border));
+}
+
+.military-awareness-row b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(#radio-panel, #military-awareness-panel) :is(.military-awareness-row small, .military-awareness-note, .military-awareness-names) {
+  color: var(--panel-meta-color);
+}
+
+/* Failed and empty readings share one quiet voice and one error colour. */
+:is(#radio-panel, #military-awareness-panel) :is(.radio-playback-state.error, .military-awareness-standby) {
+  color: var(--panel-error-color);
+}
+
+#radio-panel .radio-playback-state {
+  min-height: 0;
+}
+
+/* Button: one shape, one target, one hover. */
+:is(#radio-panel, #military-awareness-panel) :is(.radio-transport button, .military-awareness-controls button, .sdr-radio-card button, .radio-preset, .radio-search-clear) {
+  min-height: var(--panel-target);
+  border: 1px solid var(--panel-card-border, var(--glass-border));
+  border-radius: var(--btn-radius);
+  color: var(--text-primary);
+  background: transparent;
+  font: 9px/1.1 var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+:is(#radio-panel, #military-awareness-panel) :is(.radio-transport button, .military-awareness-controls button, .sdr-radio-card button, .radio-preset, .radio-search-clear):is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--accent-dim);
+}
+
+#radio-play-btn.active,
+.sdr-radio-card button.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* Long names and links clamp instead of widening the 260-320px rail. */
+#radio-panel .radio-station-card strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-primary);
+}
+
+#radio-panel :is(.radio-links a, .radio-privacy) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Intrinsic layout instead of viewport breakpoints: the panel is narrower
+   than the phone, so these rows fit by content, not by screen size. */
+#radio-panel .radio-transport {
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+}
+
+#military-awareness-panel .military-awareness-controls {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
+@media (max-width: 720px) {
+  #radio-panel .radio-panel-inner {
+    padding: 10px;
+  }
+
+  :is(#radio-panel, #military-awareness-panel) :is(button, .radio-preset) {
+    min-height: var(--panel-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-tuner-needle,
+  .radio-tuner-tick {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #radio-panel :is(.radio-panel-inner, .radio-station-card, .radio-tuner, .sdr-radio-card) {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  :is(#radio-panel, #military-awareness-panel) :is(.radio-playback-state.error, .military-awareness-standby) {
+    color: LinkText;
+  }
+}

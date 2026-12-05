@@ -217,6 +217,25 @@ dialog[data-panel-surface]:not([open]) {
   display: none !important;
 }
 
+/* ── Frame contract ─────────────────────────────
+   The surface is a column: every child that is not the scrolling body keeps
+   its intrinsic height, so an expanded header, a counter row or a footer can
+   never squeeze the body out of the frame on a short viewport. */
+[data-panel-surface] > :not([data-panel-body]):not([data-panel-popup]) {
+  flex: 0 0 auto;
+}
+
+/* A footer is the action row under the body; it scrolls with nothing. */
+[data-panel-footer] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border);
+}
+
 /* Conforming additions follow the same concealment policy as existing chrome.
    Cockpit continues to own rail/dock placement and exclusions in cockpit.css. */
 body:is(.ui-clean-view, .recording-mode)

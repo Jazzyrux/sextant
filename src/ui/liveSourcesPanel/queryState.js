@@ -125,6 +125,33 @@ export function sortLiveSources(entries, sort, { freshness = new Map() } = {}) {
   );
 }
 
+const ABSOLUTE_URL = /\bhttps?:\/\/([^\s/]+)([^\s]*)/g;
+
+/**
+ * One error as the panel shows it: a single line, no absolute URL, and never
+ * long enough to push the card's actions off screen.
+ *
+ * Adapters report `HTTP 503 http://host/api/...`; the host and the path say
+ * what failed, the protocol and the query string do not.
+ *
+ * @param {unknown} text
+ * @param {{maxLength?: number}} [options]
+ */
+export function readableFeedError(text, { maxLength = 140 } = {}) {
+  if (typeof text !== 'string') return '';
+  const collapsed = text.replace(/\s+/g, ' ').trim();
+  if (!collapsed) return '';
+  const withoutOrigin = collapsed.replace(
+    ABSOLUTE_URL,
+    (_, host, rest) => `${host}${String(rest || '').split('?')[0]}`,
+  );
+  const limit = Math.max(16, Math.trunc(Number(maxLength) || 140));
+  if (withoutOrigin.length <= limit) return withoutOrigin;
+  const head = withoutOrigin.slice(0, limit - 1);
+  const space = head.lastIndexOf(' ');
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+
 /** What a key press asks the list to do, if anything. */
 export const SOURCE_KEY_ACTIONS = Object.freeze({
   ArrowDown: 'move',

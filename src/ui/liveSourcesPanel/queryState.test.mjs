@@ -7,6 +7,7 @@ import {
   liveSourceFilterState,
   nextSourceIndex,
   normalizeSourceSort,
+  readableFeedError,
   readSourceSort,
   sortLiveSources,
   sourceKeyAction,
@@ -182,6 +183,25 @@ test('a row id is stable and safe for aria-activedescendant', () => {
   assert.equal(sourceRowId('  '), 'ls-source-row-source');
   assert.equal(sourceRowId(null), 'ls-source-row-source');
   assert.equal(sourceRowId('simple-id_2'), 'ls-source-row-simple-id_2');
+});
+
+test('an error line loses its origin, its query and its length', () => {
+  assert.equal(
+    readableFeedError('HTTP 503 http://localhost:3003/api/military?bbox=1'),
+    'HTTP 503 localhost:3003/api/military',
+  );
+  assert.equal(readableFeedError('  feed\n  stale  '), 'feed stale');
+  assert.equal(readableFeedError(''), '');
+  assert.equal(readableFeedError(null), '');
+  assert.equal(readableFeedError({ message: 'x' }), '');
+});
+
+test('an error line is cut at a word boundary with an ellipsis', () => {
+  const long = `HTTP 503 ${'segment '.repeat(40)}end`;
+  const shown = readableFeedError(long, { maxLength: 40 });
+  assert.ok(shown.length <= 40, shown.length.toString());
+  assert.ok(shown.endsWith('…'));
+  assert.ok(!shown.includes('  '));
 });
 
 function sourceRowId(id) {

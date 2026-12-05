@@ -114,6 +114,8 @@ const groups = computed(() =>
 );
 const flat = computed(() => groups.value.flatMap((group) => group.items));
 const activeCommand = computed(() => flat.value[activeIndex.value] ?? null);
+/** Whether the field holds a query: it decides which empty state is shown. */
+const hasQuery = computed(() => query.value.trim().length > 0);
 const activeDescendant = computed(() =>
   activeCommand.value ? optionId(activeCommand.value.id) : undefined,
 );
@@ -186,6 +188,21 @@ function onDialogKey(event) {
     event.preventDefault();
     event.stopPropagation();
     close();
+  } else if (event.key === 'Tab') {
+    // The palette is modal: focus stays on the field and the close control
+    // instead of walking into the page behind the scrim.
+    const focusables = [...(event.currentTarget?.querySelectorAll?.('input, button') ?? [])]
+      .filter((node) => !node.disabled && node.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    }
   }
 }
 
@@ -253,17 +270,22 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       id="command-palette"
-      class="command-palette"
+      class="ui-overlay is-open command-palette"
       @pointerdown.self="close()"
     >
       <div
-        class="command-palette__dialog"
+        class="ui-overlay__scrim"
+        aria-hidden="true"
+        @pointerdown="close()"
+      ></div>
+      <div
+        class="ui-overlay__panel command-palette__dialog"
         role="dialog"
         aria-modal="true"
         :aria-label="t('Command palette')"
         @keydown="onDialogKey"
       >
-        <div class="command-palette__field">
+        <div class="ui-overlay__header command-palette__field">
           <UiIcon class="command-palette__glyph" name="search" :size="18" />
           <input
             id="command-palette-input"
@@ -283,7 +305,7 @@ onBeforeUnmount(() => {
             @input="onInput"
           />
           <button
-            class="command-palette__close"
+            class="ui-overlay__close command-palette__close"
             type="button"
             :aria-label="t('Close')"
             @click="close()"
@@ -294,7 +316,7 @@ onBeforeUnmount(() => {
 
         <ul
           :id="LIST_ID"
-          class="ui-scroll command-palette__list"
+          class="ui-overlay__body ui-scroll command-palette__list"
           role="listbox"
           :aria-label="t('Commands')"
         >
@@ -324,11 +346,18 @@ onBeforeUnmount(() => {
           </template>
         </ul>
 
-        <p v-if="!flat.length" class="command-palette__empty" role="status">
-          {{ t('No matching command') }}
-        </p>
+        <div v-if="!flat.length" class="command-palette__empty" role="status">
+          <UiIcon class="command-palette__state-icon" name="search" :size="18" />
+          <p class="command-palette__state-title">
+            {{ hasQuery ? t('No matching command') : t('No commands available yet') }}
+          </p>
+          <p class="command-palette__state-kicker">{{ t('Commands') }}</p>
+        </div>
 
-        <footer class="command-palette__footer" aria-hidden="true">
+        <footer
+          class="ui-overlay__footer command-palette__footer"
+          aria-hidden="true"
+        >
           <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('Navigate') }}</span>
           <span><kbd>↵</kbd> {{ t('Run') }}</span>
           <span><kbd>esc</kbd> {{ t('Close') }}</span>
