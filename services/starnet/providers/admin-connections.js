@@ -360,6 +360,47 @@ export function adminConnectionsPlugin() {
 
   const install = (server) => {
     server.middlewares.use('/api/admin/connections', async (req, res, next) => {
+      // The console shell asks this one route before it can render anything: it
+      // says whether the screen may open here and whether the vault itself will
+      // answer, as booleans only — never a provider, never a value. The vault
+      // routes below keep their owner gate untouched.
+      if (req.method === 'GET') {
+        let probePath = null;
+        try {
+          probePath = decodeURIComponent(
+            new URL(req.url || '/', 'http://localhost').pathname,
+          ).replace(/\/+$/, '');
+        } catch {
+          probePath = null;
+        }
+        if (probePath === '/availability') {
+          let publicAccess = null;
+          try {
+            publicAccess = resolvePublicAccessConfig();
+          } catch {
+            publicAccess = null;
+          }
+          const enabled = process.env.GEV_ADMIN_CONNECTIONS !== '0';
+          const loopback = isLoopbackAddress(req.socket?.remoteAddress);
+          const proxied = hasProxySignals(req.headers || {});
+          const authenticated =
+            req[PUBLIC_ACCESS_AUTHENTICATED]?.enabled === true;
+          const canManage =
+            enabled &&
+            Boolean(publicAccess) &&
+            (publicAccess.enabled
+              ? authenticated
+              : loopback && !proxied);
+          return sendJson(res, 200, {
+            available: enabled,
+            canManage,
+            loopback,
+            proxied,
+            authenticated,
+            publicAccess: Boolean(publicAccess?.enabled),
+          });
+        }
+      }
       if (adminUnavailable(req, res)) return undefined;
       let route;
       try {

@@ -19,6 +19,7 @@ import { bind } from '../overlayRuntime.js';
  */
 
 const available = ref(null);
+const vaultFault = ref(null);
 const open = ref(false);
 const loading = ref(false);
 const busy = ref(null);
@@ -184,16 +185,53 @@ async function api(path, options = {}) {
   return payload;
 }
 
+/**
+ * Whether this console may run here at all — a different question from whether
+ * the vault answers. On a hosted origin behind a tunnel the screen opens, the
+ * connections tab says the vault is owner-only, and the ecosystem and MCP cards
+ * keep working. `null` means the server has no probe route: the vault fetch
+ * decides, as it always did.
+ */
+async function availability(signal) {
+  try {
+    const response = await fetch('/api/admin/connections/availability', {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
 async function refresh({ quiet = false } = {}) {
   if (controller) controller.abort();
   controller = new AbortController();
   if (!quiet) loading.value = true;
   try {
-    const payload = await api('', { signal: controller.signal });
-    connections.value = Array.isArray(payload.connections)
-      ? payload.connections
-      : [];
-    vault.value = payload.vault || null;
+    const probe = await availability(controller.signal);
+    if (probe?.available === false) {
+      available.value = false;
+      return;
+    }
+    try {
+      const payload = await api('', { signal: controller.signal });
+      connections.value = Array.isArray(payload.connections)
+        ? payload.connections
+        : [];
+      vault.value = payload.vault || null;
+      vaultFault.value = null;
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      // The shell runs, the vault does not: keep the reason for the tab that
+      // asked for credentials instead of hiding the whole console.
+      if (!probe?.available) throw error;
+      connections.value = [];
+      vault.value = null;
+      vaultFault.value = error.message;
+    }
     available.value = true;
     if (!selectedId.value && payment.value) selectedId.value = payment.value.id;
     const requested = new URLSearchParams(window.location.search).get(
@@ -953,7 +991,10 @@ onBeforeUnmount(() => {
 
           <section v-else class="admin-connections-detail admin-connections-detail-empty">
             <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-            <p>Sélectionnez un connecteur pour configurer ses accès.</p>
+            <p v-if="vaultFault" class="admin-connections-error" role="alert" data-admin-vault-fault>
+              Coffre de connexions : {{ vaultFault }}
+            </p>
+            <p v-else>Sélectionnez un connecteur pour configurer ses accès.</p>
           </section>
         </div>
 

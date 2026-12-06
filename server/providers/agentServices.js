@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { admitSameSite } from './common/same-site.js';
+import { admitSelfOrigin } from './common/same-site.js';
 
 /**
  * The socle's only door to the agents.
@@ -41,7 +41,8 @@ function unavailable(res, service) {
       service === 'starnet'
         ? 'StarNet est indisponible : les bureaux ne répondent pas.'
         : 'Le pipeline de données est indisponible.',
-    code: service === 'starnet' ? 'STARNET_UNAVAILABLE' : 'PIPELINE_UNAVAILABLE',
+    code:
+      service === 'starnet' ? 'STARNET_UNAVAILABLE' : 'PIPELINE_UNAVAILABLE',
     service,
   });
   res.writeHead(503, {
@@ -61,8 +62,11 @@ function forward(req, res, target, service) {
   delete headers['transfer-encoding'];
   // StarNet's same-site gate compares Origin with its own Host. This hop is
   // server-to-server and has already passed the socle's gate below, so the
-  // origin is rewritten to the target that will actually receive it.
+  // origin is rewritten to the target that will actually receive it. The
+  // browser's Referer names the public origin and would then contradict the
+  // rewritten Origin, so it does not travel with the hop.
   headers.origin = base.origin;
+  delete headers.referer;
   headers['sec-fetch-site'] = 'same-origin';
   const upstream = http.request(
     {
@@ -100,9 +104,12 @@ export function agentServicesProxy({
     server.middlewares.use((req, res, next) => {
       const target = targetFor(req.url, starnetUrl, pipelineUrl);
       if (!target) return next();
-      // Keep browsers honest: only a same-origin request from this app may
+      // Keep browsers honest: only a request the page of this app made may
       // reach the agents, exactly as when they were mounted in this process.
-      if (admitSameSite(req, res)) return undefined;
+      // Behind a tunnel that is the browser's `Sec-Fetch-Site: same-origin`
+      // testimony (the tunnel rewrites Host, so the origin cannot be compared
+      // with it); cross-site, originless and foreign-origin calls stay 403.
+      if (admitSelfOrigin(req, res)) return undefined;
       const service = target === pipelineUrl ? 'pipeline' : 'starnet';
       return forward(req, res, target, service);
     });

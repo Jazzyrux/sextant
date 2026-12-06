@@ -109,8 +109,9 @@ test('the console opens from its chip and exposes no stored value', async (t) =>
   assert.match(host.textContent, /Salesforce/);
   assert.doesNotMatch(host.textContent, /sk_live/);
   assert.ok(calls.length >= 1);
+  // The shell asks whether the console may run here, then reads the vault.
   for (const call of calls)
-    assert.match(call.url, /\/api\/admin\/connections$/);
+    assert.match(call.url, /\/api\/admin\/connections(\/availability)?$/);
 });
 
 const reportPayload = {
@@ -381,15 +382,41 @@ const pipelineMcp = {
 };
 
 /** One stub for the ecosystem tab: every route it reads, plus the MCP server. */
-function ecosystemFetch({ pipeline = 'ok', tool = 'ok' } = {}) {
+function ecosystemFetch({
+  pipeline = 'ok',
+  tool = 'ok',
+  vault = 'ok',
+  revit = 'needs-config',
+} = {}) {
   return async (url, options = {}) => {
     const target = String(url);
     const method = options.method || 'GET';
-    if (method === 'GET' && target.endsWith('/api/admin/connections'))
+    if (
+      method === 'GET' &&
+      target.endsWith('/api/admin/connections/availability')
+    )
       return json({
-        connections: [stripe],
-        vault: { keyConfigured: true, keySource: 'file' },
+        available: true,
+        canManage: vault !== 'refused',
+        loopback: false,
+        proxied: true,
+        authenticated: false,
+        publicAccess: false,
       });
+    if (method === 'GET' && target.endsWith('/api/admin/connections'))
+      return vault === 'refused'
+        ? json(
+            {
+              error:
+                'Le coffre de connexions est réservé au propriétaire. Utilisez une session loopback ou activez GEV_PUBLIC_ACCESS avec TLS et authentification.',
+              code: 'OWNER_ACCESS_REQUIRED',
+            },
+            403,
+          )
+        : json({
+            connections: [stripe],
+            vault: { keyConfigured: true, keySource: 'file' },
+          });
     if (target.endsWith('/api/businesses/platform'))
       return json({
         running: true,
@@ -414,8 +441,9 @@ function ecosystemFetch({ pipeline = 'ok', tool = 'ok' } = {}) {
           {
             id: 'revit:revit-mcp',
             label: 'Revit MCP',
-            status: 'needs-config',
+            status: revit,
             provider: 'Autodesk',
+            health: revit === 'ready' ? { ok: true, records: 9 } : null,
           },
         ],
       });
@@ -640,4 +668,28 @@ test('saving posts only typed values, then clears them from the form', async (t)
   assert.match(posted.options.body, /sk_test_from_the_form/);
   assert.equal(input.value, '');
   assert.match(host.textContent, /Valeurs chiffrées et enregistrées/);
+});
+
+test('a hosted console opens its ecosystem tab while the vault stays refused', async (t) => {
+  // The tunnel adds forwarding headers, so the vault refuses: the shell must
+  // still open, say why its credentials are closed, and render the ecosystem
+  // and MCP cards from what the server serves.
+  const { host } = await openEcosystem(t, { vault: 'refused', revit: 'ready' });
+
+  assert.match(host.textContent, /SURFACE MCP/);
+  assert.match(host.textContent, /sextant-pipeline/);
+  assert.match(host.textContent, /RECONNECTER TOUTES LES SOURCES/);
+
+  host.querySelector('[data-eco-reconnect]').click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await nextTick();
+
+  const notice = host.querySelector('[data-eco-resync-notice]');
+  assert.ok(notice);
+  assert.match(notice.textContent, /12 source\(s\) sondée\(s\)/);
+  assert.match(notice.textContent, /1 source\(s\) Revit\/BIM/);
+  const revitRow = host.querySelector('[data-eco-revit] li');
+  assert.ok(revitRow);
+  // The status is the one the inventory served, never a client-side constant.
+  assert.match(revitRow.textContent, /ready/);
 });

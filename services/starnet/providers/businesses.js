@@ -31,7 +31,10 @@ import {
   startSteward,
   stopSteward,
 } from '../agents/steward.js';
-import { sameSiteGated } from '../../../server/providers/common/same-site.js';
+import {
+  sameSiteGated,
+  selfOriginGated,
+} from '../../../server/providers/common/same-site.js';
 import { createBusinessAgents } from '../agents/runner.js';
 import { dossierPatch, researchCompany } from '../agents/dossier.js';
 import { createConnectorSmith, importRecipes } from '../agents/connectorSmith.js';
@@ -1658,7 +1661,11 @@ export function businessesProxy({ agents = businessAgents } = {}) {
         }
 
         if (req.method === 'POST' && route === '/sources/census/run') {
-          return sameSiteGated(async (_request, response) => {
+          // The source census is read-only network probing of public endpoints:
+          // it costs no credential and no spend. A hosted app drives it from its
+          // own page through the tunnel it is served behind, so that page is
+          // admitted; a foreign or cross-site caller is still refused.
+          return selfOriginGated(async (_request, response) => {
             let body = {};
             try {
               body = JSON.parse(

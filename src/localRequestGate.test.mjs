@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { admitSameSiteRequest } from './localRequestGate.mjs';
+import {
+  admitSameSiteRequest,
+  admitSelfOriginRequest,
+} from './localRequestGate.mjs';
 
 const same = {
   hostHeader: 'localhost:4173',
@@ -104,4 +107,116 @@ test('a missing Host with a present Origin is refused (no authority to match)', 
 
 test('a foreign Host is refused when an Origin is present', () => {
   assert.equal(admitSameSiteRequest({ ...same, hostHeader: 'evil.example:4173' }).ok, false, 'foreign Host does not match local Origin');
+});
+
+// The app's own page behind the tunnel it is served through, measured on the
+// real preview: the tunnel rewrites Host to the machine it forwards to, adds
+// its forwarding headers, and the page's own GET carries no Origin at all —
+// only Sec-Fetch-Site and a Referer on the preview origin.
+const tunneled = {
+  hostHeader: '10.90.0.7:3003',
+  protocol: 'https:',
+  referer: 'https://pv-sextant.example/?admin=connections',
+  secFetchSite: 'same-origin',
+  proxyHeaders: {
+    'x-forwarded-for': '203.0.113.7',
+    'x-forwarded-proto': 'https',
+    'cf-connecting-ip': '203.0.113.7',
+  },
+};
+
+test('the app own page through a tunnel is admitted', () => {
+  assert.equal(admitSelfOriginRequest(tunneled).ok, true);
+  assert.equal(
+    admitSelfOriginRequest({
+      ...tunneled,
+      origin: 'https://pv-sextant.example',
+    }).ok,
+    true,
+    'a write adds an Origin that agrees with the Referer',
+  );
+});
+
+test('the same tunneled call is refused without the browser testimony', () => {
+  // A cross-site page: the browser says so and cannot be overruled.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, secFetchSite: 'cross-site' }).ok,
+    false,
+  );
+  // A same-site sibling origin is not same-origin.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, secFetchSite: 'same-site' }).ok,
+    false,
+  );
+  // No Sec-Fetch-Site at all: a non-browser tool behind the tunnel.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, secFetchSite: undefined }).ok,
+    false,
+  );
+  // An opaque origin.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, origin: 'null' }).ok,
+    false,
+  );
+  // A malformed origin.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, origin: 'pas une origine' }).ok,
+    false,
+  );
+  // An Origin the Referer contradicts.
+  assert.equal(
+    admitSelfOriginRequest({ ...tunneled, origin: 'https://evil.example' }).ok,
+    false,
+  );
+});
+
+test('a plain same-origin request that was not proxied keeps the old rule', () => {
+  assert.equal(
+    admitSelfOriginRequest({ ...same, proxyHeaders: {} }).ok,
+    true,
+  );
+  // A loopback tool with no Origin still passes, as before.
+  assert.equal(
+    admitSelfOriginRequest({
+      hostHeader: '127.0.0.1:4180',
+      protocol: 'http:',
+      proxyHeaders: {},
+    }).ok,
+    true,
+  );
+  // Without forwarding headers a cross-site Origin is still refused.
+  assert.equal(
+    admitSelfOriginRequest({ ...same, origin: 'https://evil.example', proxyHeaders: {} })
+      .ok,
+    false,
+  );
+});
+
+test('an authenticated public-access session keeps admitting its own proxy', () => {
+  assert.equal(
+    admitSelfOriginRequest({
+      ...tunneled,
+      origin: 'https://pv-sextant.example',
+      authenticated: true,
+    }).ok,
+    true,
+  );
+  // Authenticated does not mean a cross-site page or a contradictory origin
+  // is fine.
+  assert.equal(
+    admitSelfOriginRequest({
+      ...tunneled,
+      origin: 'https://evil.example',
+      authenticated: true,
+    }).ok,
+    false,
+  );
+  assert.equal(
+    admitSelfOriginRequest({
+      ...tunneled,
+      secFetchSite: 'cross-site',
+      authenticated: true,
+    }).ok,
+    false,
+  );
 });

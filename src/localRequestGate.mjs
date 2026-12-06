@@ -155,3 +155,102 @@ export function admitSameSiteRequest({
   }
   return { ok: true };
 }
+
+/** The origin of an absolute http(s) URL, or null for anything else. */
+function webOrigin(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The app's own page, reached through the reverse proxy or hosted tunnel it is
+ * served behind.
+ *
+ * Forwarding headers mean "this request did not start on this machine", which
+ * `admitSameSiteRequest` refuses on purpose. A hosted deployment, however,
+ * serves its own page through that proxy, so every action the page takes
+ * carries those headers. A tunnel rewrites `Host` to the machine it forwards
+ * to, so the authority the browser reached cannot be recovered from the request
+ * — comparing `Origin` against `Host` would refuse the app's own calls.
+ *
+ * What remains is the browser's own testimony: `Sec-Fetch-Site: same-origin` is
+ * set by the browser, and only for a request the page of that exact origin made.
+ * A page on any other site cannot set it (it gets `cross-site`/`same-site`), and
+ * a request with no `Sec-Fetch-Site` at all did not come from a page. So a
+ * proxied request is admitted only when that testimony is present and any
+ * `Origin`/`Referer` it carries is a real web origin and the two agree.
+ *
+ * Refused: cross-site and same-site-cross-origin pages, opaque `null` origins,
+ * malformed or non-http origins, a `Referer` that contradicts the `Origin`, and
+ * any proxied request without the same-origin testimony (non-browser tools).
+ * Without forwarding headers the previous rule applies unchanged, and an
+ * authenticated public-access session keeps the wider rule as well.
+ *
+ * @param {{hostHeader?: string, protocol?: string, origin?: string,
+ *   referer?: string, secFetchSite?: string, proxyHeaders?: Record<string,string>,
+ *   authenticated?: boolean}} req
+ * @returns {{ok: true} | {ok: false, status: 403, error: string}}
+ */
+export function admitSelfOriginRequest({
+  hostHeader,
+  protocol = 'http:',
+  origin,
+  referer,
+  secFetchSite,
+  proxyHeaders = {},
+  authenticated = false,
+} = {}) {
+  if (!hasProxySignals(proxyHeaders))
+    return admitSameSiteRequest({
+      hostHeader,
+      protocol,
+      origin,
+      secFetchSite,
+      proxyHeaders,
+    });
+  const site = String(secFetchSite || '')
+    .trim()
+    .toLowerCase();
+  if (site !== 'same-origin') {
+    // A session the public-access gate already authenticated keeps the wider
+    // rule it had before; anyone else behind the proxy is refused.
+    if (authenticated)
+      return admitSameSiteRequest({
+        hostHeader,
+        protocol,
+        origin,
+        secFetchSite,
+        proxyHeaders: {},
+      });
+    return {
+      ok: false,
+      status: 403,
+      error: 'Proxied requests are not accepted',
+    };
+  }
+  const stated =
+    origin === undefined || origin === null ? null : webOrigin(origin);
+  if (
+    (origin !== undefined && origin !== null && !stated) ||
+    (referer !== undefined && referer !== null && !webOrigin(referer))
+  )
+    return {
+      ok: false,
+      status: 403,
+      error: 'Cross-origin requests are not accepted',
+    };
+  const page = webOrigin(referer);
+  if (stated && page && page !== stated)
+    return {
+      ok: false,
+      status: 403,
+      error: 'Cross-origin requests are not accepted',
+    };
+  return { ok: true };
+}
