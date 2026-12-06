@@ -39,6 +39,7 @@ import {
 </script>
 
 <template>
+  <div class="ls-entete bib-contrat">
   <div class="ls-counters" data-testid="live-sources-counters">
     <div class="ls-counter">
       <span>Sources</span>
@@ -189,5 +190,6 @@ import {
         </option>
       </select>
     </div>
+  </div>
   </div>
 </template>

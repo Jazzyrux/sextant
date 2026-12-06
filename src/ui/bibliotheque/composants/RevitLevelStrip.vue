@@ -36,7 +36,7 @@ function choisir(niveau) {
 <template>
   <div
     v-if="niveaux.length"
-    class="revit-niveaux"
+    class="revit-niveaux bib-contrat bib-rangee"
     role="group"
     aria-label="Niveaux du modèle"
   >

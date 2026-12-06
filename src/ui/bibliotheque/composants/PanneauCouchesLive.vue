@@ -33,6 +33,7 @@ import {
 </script>
 
 <template>
+  <div class="bib-contrat ls-couches">
   <p class="ls-layers-intro">
     Une ligne identique pour chaque couche : la même couleur, le même glyphe, le
     même compteur. Le mode bascule la couche entre points exacts et champ de
@@ -118,4 +119,5 @@ import {
     {{ formaterNombre(piedCouches.points) }} points sur le globe ·
     {{ piedCouches.familles }} familles
   </p>
+  </div>
 </template>

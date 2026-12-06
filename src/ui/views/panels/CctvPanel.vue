@@ -112,7 +112,7 @@ const vPick = { mounted: applyPick, updated: applyPick };
 
 <template>
 <RailPanel id="cctv-panel" start-collapsed :title="t('CCTV')" sideways scroll rail-scroller>
-    <div class="cyber-panel-body ui-scroll" data-rail-scroller>
+    <div class="cyber-panel-body ui-scroll bib-contrat" data-rail-scroller>
     <div id="cctv-frame-wrap" :class="['cctv-frame-wrap', { loading: frame?.wrapLoading, 'has-frame': frame?.hasFrame }]">
       <span class="cctv-frame-caption" aria-hidden="true">{{ t('ACQUIRING FRAME') }}</span>
       <img id="cctv-frame" alt="CCTV feed frame" :class="{ active: frame?.hasFrame }" :src="frame?.src || undefined" :hidden="live" v-bind="frameData" />
@@ -191,3 +191,32 @@ const vPick = { mounted: applyPick, updated: applyPick };
     </div>
 </RailPanel>
 </template>
+
+<style scoped>
+/* Le corps est un bloc du flux : il occupe la largeur du panneau et rien ne
+ * sort de son cadre. Les rangées d'actions se replient au lieu de déborder
+ * dans une colonne de 300px. */
+.cyber-panel-body {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.cctv-controls,
+.cctv-camera-tools {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+.cctv-camera-tools > *,
+.cctv-controls > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.cctv-frame-wrap {
+  max-inline-size: 100%;
+}
+.cctv-cal-readout {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+</style>

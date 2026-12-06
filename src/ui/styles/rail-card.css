@@ -17,6 +17,11 @@
 /* Card: one hairline surface, and the open card is the only state change. */
 .rail-card {
   padding: 0;
+  /* A card is bounded by its panel: a long name or value wraps inside the card
+     instead of widening the rail and painting over its neighbour. */
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   border: 1px solid var(--panel-card-border, var(--glass-border));
   border-radius: var(--panel-card-radius, calc(var(--btn-radius) + 2px));
   background: var(--panel-card-bg, transparent);
@@ -41,6 +46,7 @@
   align-items: baseline;
   gap: 2px 8px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .rail-card-heading {
@@ -49,6 +55,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .rail-card-heading .data-icon {
@@ -331,6 +338,9 @@
 
 .rail-card-body {
   padding: 0 5px 8px;
+  min-inline-size: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
 }
 
 .rail-card[data-open='true'] > .rail-card-header {

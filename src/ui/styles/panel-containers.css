@@ -23,7 +23,11 @@
      AGENTS, CONTEXT, SCENES, STREET LEVEL and DISPLAY panels were missing: their
      inner layout kept desktop widths inside a 360px rail, and a new panel was
      invisible to the queries until someone remembered to add its id. */
-  :where(.gev-panel-stack, .gev-context-rail) > [data-panel-id] {
+  :where(.gev-panel-stack, .gev-context-rail) > [data-panel-id],
+  /* The kit's own frame is a query container too: a component inside a panel
+     asks how wide its panel is, whether that panel is a rail card or a sheet
+     borrowed onto a phone. */
+  .ui-panel--frame {
     container-type: inline-size;
     container-name: panel;
   }

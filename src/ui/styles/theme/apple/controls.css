@@ -173,6 +173,7 @@
   ),
 #command-dock :is(select, input[type='text'], input[type='search']),
 .live-sources-search input,
+.bib-champ__saisie,
 .live-sources select,
 .ls-measure-row select {
   border: 1px solid transparent !important;

@@ -28,7 +28,7 @@ import {
     <section
       v-if="fichePoint"
       :ref="attacherCarte"
-      class="ls-globe-card"
+      class="ls-globe-card bib-contrat"
       data-testid="live-globe-card"
       role="dialog"
       :aria-label="`${fichePoint.title} — fiche de source live`"

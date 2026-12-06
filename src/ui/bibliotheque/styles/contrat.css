@@ -1,0 +1,80 @@
+/* ── Contrat de mise en page de la bibliothèque ─────────────────────────────
+ *
+ * Un composant de la bibliothèque est un bloc, pas une couche. Il ne se place
+ * jamais lui-même dans la page (aucun `position: fixed`), il ne se donne jamais
+ * une largeur en dur, et il ne peint jamais hors de son propre cadre :
+ *
+ *   1. sa racine est une grille d'une colonne, `min-inline-size: 0`, donc il
+ *      rétrécit au lieu de pousser ses voisins ;
+ *   2. sa racine est un conteneur de requête : il se met en page d'après *sa*
+ *      largeur, pas d'après celle de la fenêtre — le même composant tient dans
+ *      une colonne de 300px et dans une feuille de 390px ;
+ *   3. son contenu utile est centré dans cette colonne (`justify-items` +
+ *      `margin-inline: auto` sur les blocs de texte), jamais collé à un bord ;
+ *   4. ce qui doit défiler est une seule zone, nommée, et elle est bornée par la
+ *      grille : rien ne déborde sous le composant suivant.
+ *
+ * Les feuilles historiques qui posaient `position: absolute` et des largeurs en
+ * pixels sur ces mêmes éléments perdent : ce fichier est importé en dernier par
+ * `index.css`, hors couche, et ne dépend d'aucun `!important`.
+ */
+
+.bib-contrat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  /* Pas de `min-block-size: 0` ici : dans une colonne flex, cela rendait la
+   * contribution min-content de chaque carte nulle, les rangées de la grille se
+   * comprimaient à la hauteur disponible et le contenu recouvrait la carte
+   * suivante. Seule une zone qui doit défiler se donne cette borne. */
+  container-type: inline-size;
+  container-name: composant;
+}
+
+.bib-contrat > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Un texte de contenu se lit sur une mesure bornée et centrée ; un contrôle,
+ * lui, occupe la largeur de son conteneur. */
+.bib-contrat :is(p, .bib-texte) {
+  max-inline-size: 62ch;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+
+.bib-contrat :is(button, input, select, textarea) {
+  max-inline-size: 100%;
+}
+
+/* Une rangée de contrôles se replie avant de déborder. */
+.bib-rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.bib-rangee--centre {
+  justify-content: center;
+}
+
+@container composant (max-width: 24rem) {
+  .bib-rangee {
+    gap: 6px;
+  }
+
+  /* Sous 384px, un contrôle qui partage une rangée prend la ligne entière :
+   * deux demi-boutons tronqués valent moins qu'un bouton lisible. */
+  .bib-rangee--pleine-largeur > * {
+    flex: 1 1 100%;
+  }
+}

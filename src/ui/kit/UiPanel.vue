@@ -41,7 +41,7 @@ const emit = defineEmits(['update:collapsed']);
     v-class-toggle="{
       'ui-panel--collapsed': props.collapsible && props.collapsed,
     }"
-    class="ui-panel panel-collapsible"
+    class="ui-panel ui-panel--frame panel-collapsible"
   >
     <div v-if="props.glow" class="panel-glow"></div>
     <div

@@ -25,7 +25,7 @@ defineProps({
 
 <template>
   <li
-    class="ls-layer"
+    class="ls-layer bib-contrat"
     :class="{ on: row.enabled }"
     :data-layer-id="row.id"
     :style="{ '--ls-accent': row.accent }"

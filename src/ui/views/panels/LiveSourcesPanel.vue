@@ -2,8 +2,8 @@
 /**
  * Front end for every live source and every live layer.
  *
- * Ce panneau ne contient plus de mise en page : il assemble des composants de
- * la bibliothèque, résolus par leur nom (`resoudreComposant`), et tient le peu
+ * Ce panneau ne contient pas de mise en page : il assemble des composants de la
+ * bibliothèque, résolus par leur nom (`resoudreComposant`), et tient le peu
  * d'état qui leur est commun — l'onglet ouvert et la durée de vie de l'horloge,
  * de la sonde serveur et du sélecteur de globe.
  *
@@ -11,9 +11,8 @@
  * ouvert, son code n'est pas téléchargé. Les données vivent dans
  * `bibliotheque/etat/`, où chaque tranche est un magasin de module partagé.
  */
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import RailPanel from '../../rail/RailPanel.vue';
-import UiBadge from '../../kit/UiBadge.vue';
 import { LIVE_LAYER_COUNT, LIVE_SOURCE_COUNT } from '../../../live/registry.mjs';
 import '../../bibliotheque/styles/index.css';
 import { resoudreComposant } from '../../bibliotheque/registre.js';
@@ -30,14 +29,30 @@ import { arreterAuto } from '../../bibliotheque/etat/plurivarie.js';
 
 const EnTete = resoudreComposant('PanneauSourcesEnTete');
 const Plurivarie = resoudreComposant('PanneauPlurivarie');
+const Onglets = resoudreComposant('RangeeOnglets');
+const Section = resoudreComposant('PanneauBibliotheque');
 const ListeSources = resoudreComposant('ListeSourcesLive');
 const FicheSource = resoudreComposant('FicheSourceLive');
 const Couches = resoudreComposant('PanneauCouchesLive');
 const Legende = resoudreComposant('LegendeChaleur');
 const CarteGlobe = resoudreComposant('CarteGlobeLive');
-const Catalogue = resoudreComposant('ComposantCatalogue');
 
 const tab = ref('sources');
+
+const onglets = computed(() => [
+  {
+    id: 'sources',
+    libelle: 'Sources',
+    compteur: LIVE_SOURCE_COUNT,
+    testid: 'live-sources-tab-sources',
+  },
+  {
+    id: 'layers',
+    libelle: 'Couches',
+    compteur: LIVE_LAYER_COUNT,
+    testid: 'live-sources-tab-layers',
+  },
+]);
 
 let arreterSuivi = null;
 let arreterGlobe = null;
@@ -67,45 +82,24 @@ onUnmounted(() => {
     :hint="`${LIVE_SOURCE_COUNT} sources · ${LIVE_LAYER_COUNT} couches live`"
     scroll
   >
-    <div class="live-sources">
+    <div class="live-sources bib-contrat">
       <EnTete />
       <Plurivarie />
 
-      <div class="ls-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="String(tab === 'sources')"
-          :class="{ on: tab === 'sources' }"
-          data-testid="live-sources-tab-sources"
-          @click="tab = 'sources'"
-        >
-          Sources
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="String(tab === 'layers')"
-          :class="{ on: tab === 'layers' }"
-          data-testid="live-sources-tab-layers"
-          @click="tab = 'layers'"
-        >
-          Couches
-          <UiBadge class="ls-tab-badge" tone="accent">{{ LIVE_LAYER_COUNT }}</UiBadge>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="String(tab === 'biblio')"
-          :class="{ on: tab === 'biblio' }"
-          data-testid="live-sources-tab-biblio"
-          @click="tab = 'biblio'"
-        >
-          Biblio
-        </button>
-      </div>
+      <Onglets
+        :onglets="onglets"
+        :actif="tab"
+        etiquette="Sources et couches live"
+        @choisir="tab = $event"
+      />
 
-      <template v-if="tab === 'sources'">
+      <Section
+        v-if="tab === 'sources'"
+        titre="Sources"
+        :sous-titre="`${LIVE_SOURCE_COUNT} sources publiées · filtrez, triez puis ouvrez-en une`"
+        :defilant="false"
+        integre
+      >
         <ListeSources />
         <FicheSource
           v-if="fiche"
@@ -114,15 +108,17 @@ onUnmounted(() => {
           @voir="volerVersSelection"
           @basculer="basculerCoucheSelectionnee"
         />
-      </template>
+      </Section>
 
-      <template v-else-if="tab === 'layers'">
+      <Section
+        v-else
+        titre="Couches"
+        :sous-titre="`${LIVE_LAYER_COUNT} couches live · représentation point ou densité`"
+        :defilant="false"
+        integre
+      >
         <Couches />
-      </template>
-
-      <template v-else>
-        <Catalogue />
-      </template>
+      </Section>
     </div>
 
     <Legende />
@@ -136,7 +132,14 @@ onUnmounted(() => {
  * `bibliotheque/styles/`, importée ici dans l'ordre de la cascade d'origine. */
 .live-sources {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 10px;
   min-width: 0;
+  /* Le corps du panneau est une colonne flex : sans cela la pile se comprimait
+     à la hauteur visible, ses cartes débordaient de leur propre boîte et le
+     scroller mesurait 1060px pour un contenu de 1295px. Une pile de cartes ne
+     se comprime pas, elle définit la hauteur que le scroller parcourt. */
+  flex: 0 0 auto;
 }
 </style>

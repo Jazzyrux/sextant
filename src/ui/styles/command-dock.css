@@ -318,3 +318,205 @@ body.recording-mode #cesium-credits {
     bottom: calc(50vh + 8px);
   }
 }
+
+/* ── Rangées du dock ─────────────────────────────────────────────────────
+ *
+ * Le dock n'est pas un empilement de surfaces : c'est une pile de rangées dans
+ * le flux. La vue pose la classe `dock-rows` ; ce bloc la cible pour gagner sur
+ * les feuilles historiques du dock (compact, sliding, trays) sans un seul
+ * `!important` — deux identifiants et une classe suffisent.
+ *
+ * Invariants, vrais à toutes les largeurs :
+ *   - aucun enfant ne dépasse la largeur du dock (`min-inline-size: 0`) ;
+ *   - chaque grille de contrôles se replie (`auto-fit`) au lieu de couper sa
+ *     dernière pastille au bord ;
+ *   - le contenu d'un tiroir ouvert défile DANS le tiroir ;
+ *   - sur téléphone, le dock est une colonne pleine largeur, sans marge
+ *     négative, chaque rangée à sa place.
+ */
+#command-dock.dock-rows {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+
+#command-dock.dock-rows > * {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#command-dock.dock-rows .dock-popover-content {
+  max-block-size: min(56vh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Pastilles de style : une grille qui se replie, jamais une rangée coupée. */
+#command-dock.dock-rows #style-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+
+#command-dock.dock-rows #style-buttons .style-btn {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  margin: 0;
+}
+
+#command-dock.dock-rows .btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sources de carte : leur propre rangée, centrée, qui se replie. */
+#command-dock.dock-rows .map-source-section {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+#command-dock.dock-rows .map-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-inline-size: 0;
+}
+
+#command-dock.dock-rows .map-stack-chip-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+#command-dock.dock-rows .map-stack-chip {
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding-inline: 6px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Localisation : la recherche prend sa ligne, les villes défilent dessous. */
+#command-dock.dock-rows .location-city-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+#command-dock.dock-rows .location-search-wrap {
+  order: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: none;
+  flex: none;
+  padding-inline-end: 0;
+  border-inline-end: 0;
+}
+
+#command-dock.dock-rows .location-pills {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+@media (max-width: 720px) {
+  /* Téléphone : une colonne de rangées pleine largeur. `body` + la classe
+   * suffisent pour l'emporter sur les placements historiques, sans
+   * `!important` et sans toucher à mobile-shell.css (voir le rapport). */
+  body #command-dock.dock-rows.gev-command-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    align-items: stretch;
+    gap: 8px;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-block-size: 0;
+    padding: 0 2px;
+  }
+
+  body #command-dock.dock-rows > * {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    margin: 0;
+    flex: none;
+  }
+
+  body #command-dock.dock-rows > #gev-voice-control {
+    align-self: center;
+    inline-size: min(280px, 100%);
+    block-size: auto;
+    min-block-size: 4.75rem;
+    margin: 0;
+    padding: 8px 10px;
+  }
+
+  /* Dans la feuille téléphone, un tiroir ouvert redevient une rangée du dock :
+   * position statique, largeur du dock, défilement interne. Les sélecteurs
+   * nomment les deux identifiants du tiroir : `command-dock-sliding.css` portait
+   * `width: var(--dock-presets-open)` avec deux identifiants, et une règle plus
+   * faible laissait la feuille déborder de 544px sur un écran de 390px. */
+  body.mobile-shell #command-dock.dock-rows #control-panel-popover,
+  body.mobile-shell #command-dock.dock-rows #location-bar-popover {
+    position: static;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: min(46vh, 26rem);
+    margin: 0;
+    padding: 0;
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  body.mobile-shell #command-dock.dock-rows #control-panel .dock-pin-btn,
+  body.mobile-shell #command-dock.dock-rows #location-bar .dock-pin-btn {
+    position: static;
+    inset: auto;
+    align-self: flex-end;
+    margin: 0 0 4px;
+    transform: none;
+  }
+
+  /* Trois pastilles par ligne sur 390px : six contrôles lisibles, tous
+   * atteignables, sans défilement horizontal. */
+  #command-dock.dock-rows #style-buttons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #command-dock.dock-rows #style-buttons .style-btn {
+    min-block-size: 2.75rem;
+    padding: 6px 4px;
+  }
+
+  #command-dock.dock-rows .map-stack-chip-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #command-dock.dock-rows .panel-inner,
+  #command-dock.dock-rows .location-inner {
+    padding: 8px 10px;
+  }
+
+  /* Le pied du dock (s'il en reçoit un) et la barre d'onglets ne partagent
+   * jamais une bande : le dock réserve la hauteur de la barre. */
+  body #command-dock.dock-rows {
+    padding-block-end: 2px;
+  }
+}

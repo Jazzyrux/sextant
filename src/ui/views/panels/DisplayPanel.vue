@@ -202,3 +202,30 @@ const allocationOptions = computed(() => [
 </div>
 </div>
 </template>
+
+<style scoped>
+/* Chaque réglage est une ligne de grille : étiquette, contrôle, valeur. Le
+ * contrôle prend la place qui reste et ne pousse jamais la valeur dehors. */
+#pp-toggles {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.pp-panel-body,
+.pp-toggle-group {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.pp-slider-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.pp-toggle-btn {
+  min-inline-size: 0;
+  justify-content: center;
+}
+</style>

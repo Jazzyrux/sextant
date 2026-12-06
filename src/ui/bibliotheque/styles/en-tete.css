@@ -6,11 +6,15 @@
   --ls-surface: var(--surface-fill);
   --ls-surface-strong: color-mix(in oklab, var(--surface-fill) 70%, var(--hairline));
   --ls-muted: var(--text-muted);
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-  flex-direction: column;
+  /* Une colonne, pas une pile de boîtes posées : la grille donne à chaque
+     section exactement la largeur du panneau et rien ne peut la dépasser. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 0.55rem;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
   padding: 0.5rem;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
@@ -65,6 +69,7 @@
 
 .ls-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 .ls-all,
@@ -100,7 +105,7 @@
   text-overflow: ellipsis;
 }
 .ls-mode {
-  flex: 0 0 68px;
+  flex: 1 1 68px;
   justify-content: center;
   white-space: nowrap;
 }
@@ -143,6 +148,23 @@
   background: var(--hairline);
   color: inherit;
   font-size: 0.66rem;
+}
+
+/* Le panneau se juge sur sa largeur, pas sur celle de la fenêtre. */
+@container composant (max-width: 20rem) {
+  .ls-measure-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ls-actions > * {
+    flex: 1 1 100%;
+  }
+}
+
+@container composant (max-width: 16rem) {
+  .ls-counters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ------------------------------------------------------ plurivariate */

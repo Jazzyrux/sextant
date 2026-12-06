@@ -120,6 +120,15 @@
   visibility: visible;
 }
 
+/* Une feuille téléphone est ouverte : le HUD se retire. Ses quatre coins sont
+ * posés en absolu sur tout l'écran (« TOP SECRET », « REC / ORB ») et
+ * recouvraient les cartes du panneau. La règle est ici, avec la surface
+ * qu'elle masque ; dans un SFC scoped, ce harnais de build la réduisait au
+ * seul sélecteur `body[data-mobile-sheet]`. */
+body[data-mobile-sheet] #intel-hud {
+  display: none;
+}
+
 #intel-hud * {
   font-family: var(--font-mono);
   color: var(--hud-color);

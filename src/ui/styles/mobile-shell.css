@@ -9,16 +9,76 @@
   --mobile-tab-space: calc(
     var(--mobile-tab-height) + var(--mobile-bottom-inset)
   );
-  --mobile-sheet-max-height: min(62vh, calc(100vh - 168px));
+  /* One vertical budget for the phone, published by the shell and read by
+   * every surface below the chrome:
+   *
+   *   [ top chrome band ]  --mobile-chrome-bottom (measured: question bar,
+   *                        globe actions, corner chips)
+   *   [ sheet ]            between --mobile-sheet-top and --mobile-sheet-floor
+   *   [ dock row ]         --mobile-dock-height, always at the bottom
+   *   [ tab bar ]          --mobile-tab-space
+   *
+   * A sheet is capped by the room that is actually left, so it can never reach
+   * into the chrome above it or under the dock below it, and the floor keeps a
+   * usable sheet even in landscape, where the two bands eat most of 390px. */
+  --mobile-chrome-band: var(--mobile-chrome-bottom, 0px);
+  /* The dock's band comes from measurement (`--mobile-dock-cover`), not from
+   * the tab-bar height: a theme may pin the dock above the bar, and the sheet
+   * must clear the dock wherever it actually is. The fallback is the plain
+   * tab bar plus the dock's own height, for the frame before the shell has
+   * measured. */
+  --mobile-dock-band: var(
+    --mobile-dock-cover,
+    calc(var(--mobile-tab-space) + var(--mobile-dock-height, 0px))
+  );
+  --mobile-sheet-top: calc(var(--mobile-chrome-band) + 8px);
+  --mobile-sheet-floor: calc(var(--mobile-dock-band) + 8px);
+  --mobile-sheet-max-height: max(
+    9rem,
+    min(
+      64vh,
+      calc(100vh - var(--mobile-sheet-top) - var(--mobile-sheet-floor))
+    )
+  );
   --mobile-dock-sheet-max-height: 34vh;
   --mobile-rail-under-dock-max-height: 40vh;
+}
+
+/* The composed budget is declared on `body.mobile-shell` as well as `:root`.
+ * Custom properties resolve where they are declared: `:root` cannot see an
+ * inline `--mobile-chrome-bottom` / `--mobile-dock-cover` set on `body`, so it
+ * would freeze the fallback (0) and the sheet would ignore the measurement.
+ * On `body.mobile-shell` the same declarations resolve against the published
+ * values, and descendants inherit the computed result. */
+body.mobile-shell {
+  --mobile-chrome-band: var(--mobile-chrome-bottom, 0px);
+  --mobile-dock-band: var(
+    --mobile-dock-cover,
+    calc(var(--mobile-tab-space) + var(--mobile-dock-height, 0px))
+  );
+  --mobile-sheet-top: calc(var(--mobile-chrome-band) + 8px);
+  --mobile-sheet-floor: calc(var(--mobile-dock-band) + 8px);
+  --mobile-sheet-max-height: max(
+    9rem,
+    min(
+      64vh,
+      calc(100vh - var(--mobile-sheet-top) - var(--mobile-sheet-floor))
+    )
+  );
 }
 
 /* Dynamic viewport units keep sheets inside the area a mobile browser's
    toolbars leave visible. */
 @supports (height: 1dvh) {
-  :root {
-    --mobile-sheet-max-height: min(62dvh, calc(100dvh - 168px));
+  :root,
+  body.mobile-shell {
+    --mobile-sheet-max-height: max(
+      9rem,
+      min(
+        64dvh,
+        calc(100dvh - var(--mobile-sheet-top) - var(--mobile-sheet-floor))
+      )
+    );
     --mobile-dock-sheet-max-height: 34dvh;
     --mobile-rail-under-dock-max-height: 40dvh;
   }
@@ -220,6 +280,11 @@ body.mobile-shell #title-bar .subtitle {
    components-layer rule cannot beat it without `!important`, which the debt
    ceiling forbids. */
 body.mobile-shell #top-center-actions {
+  /* Le miroir RTL appartient à cette règle : la rangée se cale sur le bord de
+     fin de ligne, sans propriété physique `right`. `placeChrome()` ne publie
+     que `top` et la gouttière verticale, jamais l'axe horizontal. */
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
   flex-wrap: nowrap;
   max-width: calc(100vw - 20px);
 }
@@ -231,12 +296,19 @@ body.mobile-shell #intel-hud .hud-bottom-bar {
   display: none;
 }
 
+/* The readout starts under the measured chrome band instead of a fixed 62px
+   that landed inside the question bar, and it steps aside while a sheet is
+   open: it duplicated the chips over the sheet's first cards. */
 body.mobile-shell #intel-hud .hud-bottom-left {
-  top: calc(var(--mobile-top-inset) + 62px);
+  top: var(--mobile-chrome-bottom, calc(var(--mobile-top-inset) + 62px));
   bottom: auto;
   left: 16px;
   font-size: 9px;
   opacity: 0.8;
+}
+
+body.mobile-shell[data-mobile-sheet] #intel-hud .hud-bottom-left {
+  display: none;
 }
 
 /* ── Panels: hidden unless their tab's sheet is open ───────────────────── */
@@ -252,7 +324,9 @@ body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
   position: fixed;
   top: auto;
   right: 0;
-  bottom: var(--mobile-tab-space);
+  /* The sheet stops above the dock row, not on the tab bar: the dock keeps its
+     own band and nothing is painted under it. */
+  bottom: var(--mobile-sheet-floor);
   left: 0;
   z-index: var(--mobile-z-panel-sheet);
   display: flex;
@@ -344,7 +418,9 @@ body.mobile-shell[data-mobile-sheet]
   > .ui-panel:not(.collapsed) {
   flex: 0 1 auto;
   min-height: 0;
-  max-height: min(58dvh, 480px);
+  /* The sheet is the bound now; a card takes the sheet's height at most and
+     scrolls inside itself. */
+  max-height: min(100%, 480px);
   overflow: hidden;
 }
 
@@ -377,9 +453,9 @@ body.mobile-shell #command-dock {
   /* The dock's tray rules size voice by this basis; a column makes it a height. */
   --dock-voice-width: auto;
   top: auto;
-  bottom: calc(
-    var(--mobile-tab-space) + 10px + var(--world-timeline-lift, 0px)
-  );
+  /* The dock owns one row, directly above the tab bar. It never moves up over
+     a sheet and a sheet never floats over it. */
+  bottom: var(--mobile-tab-space);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -396,17 +472,15 @@ body.mobile-shell #command-dock {
   -webkit-backdrop-filter: none;
 }
 
-/* The desktop dock centres itself with left: 50% and a translate under
-   :has() selectors that outrank any phone selector; on phones it spans the
-   width, so these few geometry properties must win. */
-body.mobile-shell #command-dock {
-  right: 0 !important;
-  left: 0 !important;
-  width: auto !important;
-  max-width: none !important;
-  transform: none !important;
-  translate: none !important;
-}
+/* The dock's horizontal placement is not the shell's to own. On the Apple
+   theme, theme/apple/legacy.css pins it as a centred pill (`left: 50%`,
+   `width: auto`, `translateX(-50%)`, all `!important`) as a deliberate phone
+   design; on every other theme `#command-dock` centres itself with
+   `left: 50%` + `translateX(-50%)` in the components layer. The shell only
+   reserves the band the dock measures (`--mobile-dock-cover`), so it works
+   with either. A phone rule here that forced full width would have to beat a
+   theme declaration, and importance reverses layer order: it would win and
+   turn the Apple pill into a 390px runway. So there is no such rule. */
 
 body.mobile-shell #command-dock > * {
   pointer-events: auto;
@@ -419,7 +493,6 @@ body.mobile-shell #control-panel {
 
 body.mobile-shell[data-mobile-sheet] #command-dock {
   z-index: var(--mobile-z-dock-sheet);
-  bottom: calc(var(--mobile-tab-space) + var(--mobile-sheet-height, 0px) + 8px);
 }
 
 body.mobile-shell[data-mobile-sheet='search'] #command-dock > #location-bar,
@@ -438,7 +511,6 @@ body.mobile-shell[data-mobile-sheet='more'] #command-dock > #control-panel {
    sheet below it (More) or alone above the tab bar (Search). */
 body.mobile-shell[data-mobile-sheet='search'] #command-dock,
 body.mobile-shell[data-mobile-sheet='more'] #command-dock {
-  bottom: calc(var(--mobile-tab-space) + var(--mobile-sheet-height, 0px));
   align-items: stretch;
   max-height: var(--mobile-dock-sheet-max-height);
   padding: 14px 10px 8px;
@@ -451,8 +523,27 @@ body.mobile-shell[data-mobile-sheet='more'] #command-dock {
   border-radius: 18px 18px 0 0;
 }
 
+/* `More` is the one sheet the theme stacks the other way round: it pins the
+   expanded dock above the rail (theme/apple/legacy.css), so the rail sits on
+   the tab bar and the dock takes the space above it. Both together are bounded
+   by the chrome band, and the rail keeps a definite height so the panels' own
+   `max-height: 100%` resolves. */
 body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
-  max-height: var(--mobile-rail-under-dock-max-height);
+  bottom: var(--mobile-tab-space);
+  height: min(
+    var(--mobile-rail-under-dock-max-height),
+    calc(
+      100dvh - var(--mobile-sheet-top) - var(--mobile-tab-space) -
+        var(--mobile-dock-height, 0px) - 8px
+    )
+  );
+  max-height: min(
+    var(--mobile-rail-under-dock-max-height),
+    calc(
+      100dvh - var(--mobile-sheet-top) - var(--mobile-tab-space) -
+        var(--mobile-dock-height, 0px) - 8px
+    )
+  );
   padding-top: 4px;
   border-top: 0;
   border-radius: 0;
@@ -565,14 +656,19 @@ body.mobile-shell aside[role='dialog'] {
 }
 
 /* ── Credits and corner chips clear the tab bar ────────────────────────── */
-/* While the tab bar shows, the credit line sits above the voice bar. The
-   dock's placements (including the Minimal HUD's :has() variant) outrank any
-   phone selector, so the offset must win. Clean view keeps its own corner. */
+/* While the tab bar shows, the credit line sits above the dock row. The offset
+   is the published dock band, not a 106px guess. `bottom` must be `!important`:
+   theme/apple/phone.css anchors the credit at 76px in the `theme` layer, and a
+   theme-layer declaration outranks every components-layer rule whatever its
+   specificity. Importance reverses layer order, so this components rule wins
+   only as important — that is the proof, not a shortcut. The width is important
+   for the same reason plus command-dock-trays.css's `width: auto !important`.
+   Clean view keeps its own corner. */
 body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
   #cesium-credits {
   right: auto;
   bottom: calc(
-    var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px)
+    var(--mobile-dock-band) + 8px + var(--world-timeline-lift, 0px)
   ) !important;
   left: 10px;
   /* With the base rule's nowrap the credits run off the right edge, and a
@@ -588,7 +684,10 @@ body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
   scale: 0.8;
 }
 
-/* An open sheet lifts the required attribution above everything it covers. */
+/* An open sheet lifts the required attribution above everything it covers.
+   `bottom` is an `!important` for the same reason as the docked rule below: the
+   theme layer anchors the credit (theme/apple/phone.css), and importance is
+   the only lever that reverses layer order. */
 body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
     .cockpit-mode
   ):not(.ui-clean-view)
@@ -601,13 +700,15 @@ body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
 body.mobile-shell:not(.cockpit-mode) #view-switcher {
   right: 12px;
   bottom: calc(
-    var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px)
+    var(--mobile-dock-band) + 8px + var(--world-timeline-lift, 0px)
   );
 }
 
 /* Placed under the actions row by the same `placeChrome()` pass. */
 body.mobile-shell #corner-actions {
-  inset-inline-end: 10px;
+  /* The same gutter as the globe actions row above it: the two sit in one
+     column and a 2px difference read as a misaligned stack. */
+  inset-inline-end: 12px;
 }
 
 /* The sync chips sit under the globe actions row on a phone. The row is
@@ -692,9 +793,16 @@ body.mobile-shell[data-mobile-sheet]
 /* Landscape phones and small tablets: a shorter tab bar (labels give way to
    icons, each still 44px) and taller sheets, since vertical space is scarce. */
 @media (orientation: landscape) and (max-height: 520px) {
-  :root {
+  :root,
+  body.mobile-shell {
     --mobile-tab-height: 50px;
-    --mobile-sheet-max-height: min(76dvh, calc(100dvh - 96px));
+    --mobile-sheet-max-height: min(
+      76dvh,
+      max(
+        9rem,
+        calc(100dvh - var(--mobile-sheet-top) - var(--mobile-sheet-floor))
+      )
+    );
     --mobile-dock-sheet-max-height: 54dvh;
     --mobile-rail-under-dock-max-height: 46dvh;
   }

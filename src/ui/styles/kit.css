@@ -135,7 +135,18 @@
 .ui-rail {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  min-inline-size: var(--target-min, 34px);
   pointer-events: auto;
+}
+
+/* A rail is a column, never a floating pile: its items keep one target height
+   and one width, and a long fallback glyph is clipped inside its own item
+   rather than painted over the panel beside it. */
+.ui-rail__item {
+  min-inline-size: var(--target-min, 34px);
+  min-block-size: var(--target-min, 34px);
+  overflow: hidden;
 }
 
 .ui-rail__sep {
@@ -222,6 +233,10 @@
 }
 
 .ui-rail__badge {
+  /* Compact counters still fit inside the item: the badge is painted over the
+     item's own padding box, never outside it. */
+  overflow: hidden;
+  max-inline-size: calc(100% - 2px);
   position: absolute;
   top: 1px;
   inset-inline-end: 1px;

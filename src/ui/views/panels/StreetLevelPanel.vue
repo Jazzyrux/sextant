@@ -131,7 +131,7 @@ const vThumb = {
 <template>
 <RailPanel id="street-level-panel" start-collapsed :data-sl-enabled="view ? String(view.enabled) : undefined" :title="t('STREET LEVEL')" sideways scroll rail-scroller>
   <template #actions><UiButton id="sl-status" :class="`sl-status${status.tone ? ` is-${status.tone}` : ''}`" :pressed="Boolean(status.pressed)" :title="status.title">{{ status.text }}</UiButton></template>
-    <div id="sl-body" class="sl-body">
+    <div id="sl-body" class="sl-body bib-contrat">
       <div id="sl-viewer-wrap" class="sl-viewer-wrap" :hidden="!viewer.open">
         <div class="sl-viewer-bar">
           <div class="sl-viewer-tools">
@@ -184,3 +184,34 @@ const vThumb = {
     </div>
 </RailPanel>
 </template>
+
+<style scoped>
+/* La vue piétonne est un bloc du flux : le bandeau, les filtres et la ligne
+ * d'image se replient, et le lecteur ne dépasse jamais son panneau. */
+.sl-body {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.sl-viewer-bar,
+.sl-viewer-tools,
+.sl-filters,
+.sl-since,
+.sl-meta-row {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+.sl-viewer-tools > *,
+.sl-filters > *,
+.sl-since > *,
+.sl-meta-row > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.sl-viewer-stage,
+.sl-chips {
+  max-inline-size: 100%;
+}
+</style>

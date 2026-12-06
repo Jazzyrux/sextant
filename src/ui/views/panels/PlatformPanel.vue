@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pp-root ui-scroll">
+  <div class="pp-root ui-scroll bib-contrat">
     <p v-if="error" class="pp-error">{{ error }}</p>
 
     <section v-if="ai" class="pp-ai" :class="{ 'is-down': !ai.reachable }">
@@ -226,3 +226,36 @@ onBeforeUnmount(() => {
     </ul>
   </div>
 </template>
+
+<style scoped>
+/* Une fiche de capacité est une carte : nom et identifiant sur une ligne qui
+ * se replie, description et entrée sur toute la largeur. Le formulaire ne
+ * peut pas dépasser la colonne. */
+.pp-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.pp-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.pp-entry > .pp-desc,
+.pp-entry > .pp-input {
+  grid-column: 1 / -1;
+}
+.pp-form > * {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.pp-head,
+.pp-request-top {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+</style>

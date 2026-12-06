@@ -22,7 +22,7 @@ defineEmits(['action']);
 </script>
 
 <template>
-  <div class="cev" :data-testid="testid || undefined">
+  <div class="cev bib-contrat" :data-testid="testid || undefined">
     <span class="cev-glyph" aria-hidden="true">{{ glyphe }}</span>
     <strong>{{ titre }}</strong>
     <p v-if="texte">{{ texte }}</p>

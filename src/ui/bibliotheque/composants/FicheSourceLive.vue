@@ -29,7 +29,7 @@ defineEmits(['voir', 'basculer']);
 </script>
 
 <template>
-  <article class="ls-card" data-testid="live-sources-preview">
+  <article class="ls-card bib-contrat" data-testid="live-sources-preview">
     <ComposantFicheLive
       :titre="fiche.title"
       :sous-titre="fiche.subtitle"

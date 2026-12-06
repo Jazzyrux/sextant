@@ -483,6 +483,14 @@ dialog[data-panel-surface] {
   }
 }
 
+/* Le lanceur Revit ne flotte pas sur la coque téléphone : son entrée y
+ * appartient à une feuille, pas à un galet posé sur le contenu. La règle vit
+ * ici, hors du SFC, parce que le build y réduisait
+ * `:global(body.mobile-shell) .revit-lanceur` à `body.mobile-shell` seul. */
+body.mobile-shell .revit-lanceur {
+  display: none;
+}
+
 @media (max-width: 520px) {
   /* 16px keeps the Radio broadcast waves (15px above the logo) on-screen. */
   #title-bar {

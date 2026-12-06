@@ -22,6 +22,7 @@ defineProps({
 </script>
 
 <template>
+  <div class="bib-contrat ls-fiche">
   <header class="ls-card-head">
     <span
       class="ls-card-glyph"
@@ -49,4 +50,5 @@ defineProps({
     </div>
   </div>
   <slot />
+  </div>
 </template>

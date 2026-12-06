@@ -31,7 +31,7 @@ const visible = computed(
   <Teleport to="body">
     <aside
       v-if="visible"
-      class="ls-heat-legend"
+      class="ls-heat-legend bib-contrat"
       :class="{ bivariate: legende.bivariate }"
       data-testid="live-heat-legend"
       :style="{ '--ls-heat': legende.accent }"

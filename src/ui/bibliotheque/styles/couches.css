@@ -17,7 +17,11 @@
   list-style: none;
 }
 .ls-layer {
-  display: flex;
+  /* Trois colonnes fixes et une seule qui rétrécit : le glyphe et les
+     contrôles gardent leur taille, le nom de la couche ne pousse plus rien
+     hors de la ligne. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   min-width: 0;
   align-items: center;
   gap: 0.45rem;
@@ -162,6 +166,8 @@
 .ls-layer-filters select:last-child {
   grid-column: 1 / -1;
 }
+
+
 .ls-filter-state {
   display: flex;
   min-width: 0;
@@ -194,30 +200,9 @@
 
 /* ---------------------------------------------------------- info cards */
 
-/* The rail gives the panel a fixed 700 px lane. Without a height cap the card
-   stack grew past the viewport and the later cards could never be reached, so
-   the panel becomes a flex column and its own inner scroller. */
-@media (min-width: 768px) {
-  #live-sources-panel {
-    display: flex;
-    min-height: 0;
-    max-height: 100%;
-    flex-direction: column;
-  }
-  #live-sources-panel .live-sources-panel-inner {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  /* Cards scroll under the title instead of showing through it. */
-  #live-sources-panel .ui-panel__head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: color-mix(in oklab, var(--surface-solid) 94%, transparent) !important;
-    backdrop-filter: blur(12px);
-  }
-}
+/* Le cadre du panneau (hauteur, en-tête adhérent, scroller) appartient à
+   `styles/panel-surfaces.css` : cette feuille ne repeint plus le châssis
+   depuis une feuille de composant, et ne porte plus de `!important`. */
 
 .ls-info-cards {
   display: flex;
@@ -464,4 +449,39 @@
   flex: 0 0 auto;
   font-weight: 600;
   color: color-mix(in srgb, var(--ls-accent) 80%, white);
+}
+
+/* Sous 384px, une ligne de couche passe sur deux rangées : le nom au-dessus,
+   les contrôles alignés à droite en dessous. Déclaré en fin de feuille pour
+   que les règles de base ci-dessus ne le réécrivent pas. */
+@container composant (max-width: 24rem) {
+  .ls-layer {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ls-layer-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .ls-layer-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ls-layer-filters select:last-child {
+    grid-column: auto;
+  }
+
+  .ls-info-head {
+    flex-wrap: wrap;
+  }
+
+  .ls-info-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ls-info-facts > div.wide {
+    grid-column: auto;
+  }
 }

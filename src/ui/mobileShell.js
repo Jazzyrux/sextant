@@ -258,10 +258,54 @@ export function initMobileShell({
     }
   };
 
-  // The dock (Presets, Search) sits on top of whichever rail is the sheet,
-  // and the required map attribution sits above everything the sheet covers.
+  /**
+   * The bottom of the phone's top chrome: the question bar, then the globe
+   * actions row and the corner chips it places underneath. The shell is the
+   * only owner that can measure it, so it publishes the band bottom and every
+   * surface below (the sheet, the HUD readout, the credit) clears it instead of
+   * guessing an offset. Returns 0 when there is no chrome to reserve.
+   */
+  const measureChrome = () => {
+    if (!body.classList.contains(MOBILE_SHELL_CLASS)) return 0;
+    const nodes = [
+      documentRef.querySelector('#business-chat .bc-bar'),
+      documentRef.getElementById('top-center-actions'),
+      documentRef.getElementById('corner-actions'),
+      // The corner brand is the chrome of last resort: it is always mounted, so
+      // a page without the question bar still reserves a band instead of
+      // letting a sheet start at 8px under the logo.
+      documentRef.getElementById('title-bar'),
+    ].filter((node) => node && shown(node));
+    if (!nodes.length) return 0;
+    const bottom = Math.max(
+      ...nodes.map((node) => node.getBoundingClientRect().bottom),
+    );
+    const band = Math.round(bottom + 8);
+    writeVar('--mobile-chrome-bottom', `${band}px`);
+    return band;
+  };
+
+  // The dock keeps its own row at the bottom, above the tab bar. A sheet never
+  // floats over it and the dock never floats over a sheet: the shell publishes
+  // the measured dock height and the sheet stops above it. The required map
+  // attribution is placed from those same two vars, so it stays readable.
   const measureSheet = () => {
     if (!body.classList.contains(MOBILE_SHELL_CLASS)) return;
+    placeChrome();
+    measureChrome();
+    const viewportHeight = globalThis.innerHeight || 0;
+    const dockShown = Boolean(dock && shown(dock));
+    const dockHeight = dockShown ? dock.getBoundingClientRect().height : 0;
+    writeVar('--mobile-dock-height', `${Math.round(dockHeight)}px`);
+    // The space the dock actually takes from the bottom edge: its height plus
+    // whatever offset its owner gives it (the Apple theme pins it 78px up).
+    // `More` is the exception: there the dock sits above the rail, so a band
+    // measured from the bottom would depend on the rail it is placed against.
+    const dockBand =
+      dockShown && currentSheetOf(body) !== 'more'
+        ? Math.max(0, viewportHeight - dock.getBoundingClientRect().top)
+        : dockHeight;
+    writeVar('--mobile-dock-cover', `${Math.round(dockBand)}px`);
     const height = Math.max(
       0,
       ...rails.map((rail) =>
@@ -269,8 +313,6 @@ export function initMobileShell({
       ),
     );
     writeVar('--mobile-sheet-height', `${Math.round(height)}px`);
-    placeChrome();
-    const viewportHeight = globalThis.innerHeight || 0;
     const cover = Math.max(
       0,
       ...[...rails, currentSheetOf(body) ? dock : null]
@@ -424,7 +466,12 @@ export function initMobileShell({
           'content',
           `${viewportContent || ''}, viewport-fit=cover`,
         );
-      for (const node of [...rails, dock].filter(Boolean))
+      for (const node of [
+        ...rails,
+        dock,
+        documentRef.getElementById('top-center-actions'),
+        documentRef.getElementById('corner-actions'),
+      ].filter(Boolean))
         resize?.observe(node);
       attachBar();
       publishChrome();
@@ -708,6 +755,9 @@ export function initMobileShell({
       body.style.removeProperty('--mobile-sheet-height');
       body.style.removeProperty('--mobile-sheet-cover');
       body.style.removeProperty('--mobile-chrome-top');
+      body.style.removeProperty('--mobile-chrome-bottom');
+      body.style.removeProperty('--mobile-dock-height');
+      body.style.removeProperty('--mobile-dock-cover');
       if (viewport && viewportContent !== null)
         viewport.setAttribute('content', viewportContent);
       publish(null);

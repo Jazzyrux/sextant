@@ -28,7 +28,7 @@ defineProps({
 
 <template>
   <article
-    class="ls-info-card"
+    class="ls-info-card bib-contrat"
     :class="{ hidden: card.hidden }"
     data-testid="live-layer-card"
     :data-layer-id="card.id"

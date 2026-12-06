@@ -64,13 +64,68 @@
   display: none;
 }
 
+/* A panel is a bounded column, not a floating box: its head is a row, its body
+   is the only row that grows, and nothing it contains can paint outside it.
+   `box-sizing` and `max-width` are part of the frame because a theme that sets
+   a padding or a width on the panel must not push the card past its rail. */
 :is(#left-panel-stack, #right-context-rail) > [data-panel-id] {
   position: relative;
   inset: auto;
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   overflow: hidden;
   pointer-events: auto;
+}
+
+/* ── The kit's own frame ─────────────────────────────────────────────────
+   `UiPanel` marks its root `ui-panel--frame`. The root had no display at all
+   (a plain block), so its `.{id}-inner` child resolved `height: 100%` against
+   an indefinite height, grew to its content, and the panel's `overflow: hidden`
+   cut the last controls in half. This block gives the frame a display, makes
+   the inner the one scroller, and keeps the head out of that scroll. */
+.ui-panel--frame {
+  position: relative;
+  /* The glow and the sticky head stay inside the panel: a local stacking
+     context keeps `--z-local` local, and the frame is the containing block
+     for its own decorative glow. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* `data-panel-scroller` is the stable hook: a legacy theme may append its own
+   class after `-inner` in the class attribute, which `[class$='-inner']` alone
+   does not match. */
+.ui-panel--frame
+  > :is([data-panel-scroller], [class$='-inner']) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-panel--frame
+  > :is([data-panel-scroller], [class$='-inner'])
+  > :is([data-panel-header], .panel-header) {
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-local, 2);
 }
 
 /* The allocation is a floor and a ceiling at once: a shrinkable basis let the
@@ -155,7 +210,11 @@ body:not(.mobile-shell)
      positions its children absolutely and a flex column collapsed them).
      Direct child only: a nested `*-inner` would otherwise be given a height
      of 100% and clip a row of its own. */
-  height: 100%;
+  /* A definite box, not a growing one: the scroller takes the room the panel
+     has left after its head. `height: 100%` resolved against an auto-height
+     panel and made the inner taller than its own frame, so the panel cut it. */
+  flex: 1 1 auto;
+  height: auto;
   max-height: 100%;
   min-height: 0;
   overflow-x: hidden;
@@ -254,6 +313,15 @@ body.mobile-shell
   :is(.gev-panel-stack, .gev-context-rail)
   > [data-panel-id]
   > :is([data-panel-scroller], [data-rail-scroller], [class$='-inner']) {
+  /* Sheets stack panels in normal flow. A panel that kept a positioned box, a
+     fixed height or its own scrollport floated over its neighbour or opened a
+     second scroller inside the sheet: here every borrowed panel is a static,
+     auto-height block and the sheet around it does the scrolling. */
+  position: static;
+  inset: auto;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
   height: auto;
   max-height: none;
   overflow: visible;
@@ -298,6 +366,24 @@ button.panel-surface-control {
 .panel-surface-control[aria-invalid='true'] {
   color: var(--panel-surface-error);
   border-color: var(--panel-surface-error);
+}
+
+/* Dans une feuille téléphone, un panneau est une carte, pas un slab : borné à
+   la hauteur utilisable de la feuille et défilant à l'intérieur. Cette règle
+   vit ici, hors couche, parce que le cadre `.ui-panel--frame` l'est aussi :
+   la même règle dans mobile-shell.css (couche `components`) perdait contre lui,
+   et une feuille mesurée à 534px contenait un panneau de 1076px. */
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail)
+  > .ui-panel:not(.collapsed) {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: min(58dvh, 480px);
+  overflow: hidden;
+  /* Le panneau OFFRE déclare sa propre largeur sur le rail ; dans une feuille
+     il est une carte comme les autres et remplit la largeur. */
+  width: 100%;
+  max-inline-size: none;
 }
 
 /* Conforming additions follow the same concealment policy as existing chrome.

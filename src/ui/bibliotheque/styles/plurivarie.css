@@ -90,12 +90,13 @@
 }
 .ls-pluri-actions {
   display: flex;
+  flex-wrap: wrap;
   flex: 1 1 100%;
   gap: 0.3rem;
 }
 .ls-pluri-actions button {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 96px;
   padding: 0.3rem 0.25rem;
   border: 1px solid var(--ls-line);
   border-radius: var(--radius-control);
@@ -222,7 +223,7 @@
   color: var(--ls-muted);
 }
 
-@media (max-width: 520px) {
+@container composant (max-width: 26rem) {
   .ls-pluri-cells { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ls-pluri-projections { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 }

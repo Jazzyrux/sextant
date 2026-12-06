@@ -73,3 +73,13 @@ const entry = computed(() => cockpitEntryFace(cockpit.value?.entryKind));
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Le HUD est une lecture du globe, jamais du contenu de panneau. Dès qu'une
+ * feuille téléphone est ouverte, il s'efface : ses quatre coins sont posés en
+ * `position: absolute` par `overlays.css` et recouvraient les cartes du
+ * panneau (« TOP SECRET », « REC / ORB »). La garde vit dans `overlays.css`,
+ * aux côtés des règles qui posent ce HUD : ce harnais de build compile
+ * `:global(body[data-mobile-sheet]) #intel-hud` en `body[data-mobile-sheet]`
+ * seul, ce qui masquait la page au lieu du HUD. */
+</style>

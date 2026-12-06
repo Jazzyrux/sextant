@@ -11,6 +11,7 @@ export const meta = {
  * une fenêtre de 20 + marge, et une hauteur totale réservée pour que la barre
  * de défilement dise la vraie longueur du catalogue.
  */
+import ChampFiltre from './ChampFiltre.vue';
 import ComposantEtatVide from './ComposantEtatVide.vue';
 import UiButton from '../../kit/UiButton.vue';
 import { LIVE_SOURCE_COUNT } from '../../../live/registry.mjs';
@@ -45,16 +46,15 @@ import { sourceRowDomId } from '../../liveSourcesPanel/queryState.js';
 </script>
 
 <template>
+  <div class="bib-contrat ls-liste">
   <div class="ls-query-bar" data-testid="live-sources-query-bar">
-    <label class="live-sources-search">
-      <input
-        v-model="recherche"
-        type="search"
-        placeholder="Nom, identifiant, famille ou URL…"
-        aria-label="Rechercher une source live"
-        data-testid="live-sources-search"
-      />
-    </label>
+    <ChampFiltre
+      :modele-value="recherche"
+      etiquette="Rechercher une source live"
+      placeholder="Nom, identifiant, famille ou URL…"
+      testid="live-sources-search"
+      @update:modele-value="recherche = $event"
+    />
 
     <div class="ls-filters">
       <select v-model="filtreFamilleSources" aria-label="Filtrer par famille">
@@ -189,5 +189,6 @@ import { sourceRowDomId } from '../../liveSourcesPanel/queryState.js';
         <span class="live-sources-id">{{ row.entry.id }}</span>
       </div>
     </div>
+  </div>
   </div>
 </template>

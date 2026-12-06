@@ -5,6 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  min-width: 0;
   padding: 0.7rem;
   border: 1px solid var(--ls-line);
   border-radius: var(--radius-card);
@@ -107,10 +108,11 @@
 }
 .ls-card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.3rem;
 }
 .ls-card-actions button {
-  flex: 1;
+  flex: 1 1 120px;
   padding: 0.4rem 0.45rem;
   border: 1px solid var(--ls-line);
   border-radius: var(--radius-control);
@@ -148,14 +150,14 @@
 
 .ls-globe-card {
   --ls-line: var(--hairline-strong);
-  max-height: min(72vh, 460px);
-  overflow-y: auto;
   --ls-surface: color-mix(in oklab, var(--hairline) 75%, transparent);
   --ls-muted: rgba(255, 255, 255, 0.58);
   position: fixed;
   z-index: 5600;
   display: flex;
-  width: 300px;
+  width: min(300px, calc(100vw - 24px));
+  max-height: min(72vh, 460px);
+  overflow-y: auto;
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.7rem;
@@ -194,9 +196,10 @@
   padding-right: 1.4rem;
 }
 
-@media (max-width: 720px) {
-  /* Fingers, not cursors: the filter selects, the reset pill and the card
-     controls were sized for a desktop rail. Rows keep their density. */
+/* Fingers, not cursors: the filter selects, the reset pill and the card
+   controls were sized for a desktop rail. Rows keep their density. The
+   component's own width decides, not the window's. */
+@container composant (max-width: 26rem) {
   .ls-layer-filters select {
     min-height: 40px;
     font-size: 0.72rem;
@@ -223,6 +226,13 @@
   .ls-mode-chip {
     min-height: 30px;
   }
+
+  .ls-card-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
   .ls-heat-legend {
     right: 12px;
     bottom: 150px;

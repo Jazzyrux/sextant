@@ -158,8 +158,15 @@ function isOwnDirectory(directory) {
   }
 }
 
-/** Synchronous module hook (module.registerHooks): `.vue` loads compiled. */
+/**
+ * Synchronous module hook (module.registerHooks): `.vue` loads compiled, and a
+ * stylesheet imported by a component loads as an empty module. Node has no CSS
+ * loader, so without this a view that imports its own sheet (LiveSourcesPanel)
+ * made every test that mounts the views fail with ERR_UNKNOWN_FILE_EXTENSION.
+ */
 export function load(url, context, nextLoad) {
+  if (url.endsWith('.css') || url.endsWith('.scss'))
+    return { format: 'module', source: 'export default {};', shortCircuit: true };
   if (!url.endsWith('.vue')) return nextLoad(url, context);
   const filename = fileURLToPath(url);
   return {

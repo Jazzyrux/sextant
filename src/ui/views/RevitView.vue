@@ -348,7 +348,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .revit-lanceur {
   position: fixed;
-  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  /* Au-dessus de la ligne de crédit obligatoire (posée à ~90px du bas) : à
+     84px le lanceur peignait sur « Powered by Esri / Data attribution ». */
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 126px);
   inset-inline-start: var(--space-3);
   z-index: 60;
   display: inline-flex;
@@ -378,6 +380,13 @@ onBeforeUnmount(() => {
   background: var(--accent-fill);
   color: var(--text-on-accent);
   font-variant-numeric: tabular-nums;
+}
+
+/* Un <dialog> fermé ne peint pas. `display: flex` ci-dessous est une règle
+   d'auteur : elle bat le `display: none` du navigateur pour un dialogue sans
+   `open`, et le cadre 1180px restait peint sur l'application (mesuré 358×776). */
+.revit-dialogue:not([open]) {
+  display: none;
 }
 
 .revit-dialogue {
@@ -695,6 +704,17 @@ onBeforeUnmount(() => {
   font-size: 11px;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
+}
+
+/* Chrome, jamais contenu : sur un téléphone le lanceur flottait au-dessus des
+   panneaux et de la barre de commandes. La règle d'état `body.mobile-shell`
+   vit dans `styles/responsive.css` : ce harnais de build compile
+   `:global(body.mobile-shell) .revit-lanceur` en `body.mobile-shell` seul, ce
+   qui masquait la page entière. Une règle globale n'appartient pas à un SFC. */
+@media (max-width: 720px) {
+  .revit-lanceur {
+    display: none;
+  }
 }
 
 @media (max-width: 700px) {

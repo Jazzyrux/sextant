@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="fa-root">
+  <div class="fa-root bib-contrat">
     <header class="fa-head">
       <span class="fa-live" :class="{ on: payload?.running }">
         <i aria-hidden="true"></i>
@@ -428,3 +428,23 @@ onBeforeUnmount(() => {
     />
   </div>
 </template>
+
+<style scoped>
+/* La racine est un bloc du flux, borné par son panneau ; aucune ligne ne peut
+ * élargir la colonne au-delà de sa largeur. */
+.fa-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.fa-root > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.fa-head {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+</style>

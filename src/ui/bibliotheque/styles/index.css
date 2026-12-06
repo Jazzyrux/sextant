@@ -16,6 +16,10 @@
  * styles/live-sources.css, pas à chaque usage. L'inline --ls-accent vient du
  * registre de données et reste une donnée, jamais du chrome.
  */
+/* Le contrat de mise en page passe en premier : il fixe les boîtes, les
+ * anciennes feuilles ne font plus que les peindre. */
+@import './contrat.css';
+@import './primitives.css';
 @import './en-tete.css';
 @import './plurivarie.css';
 @import './liste.css';
@@ -28,7 +32,6 @@
   .live-sources,
   .live-sources-row,
   .ls-chip,
-  .ls-tabs button,
   .ls-filter-clear,
   .ls-sort select,
   .ls-freshness li,

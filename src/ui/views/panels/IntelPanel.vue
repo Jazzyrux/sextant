@@ -376,7 +376,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="pi-root ui-scroll">
+  <div class="pi-root ui-scroll bib-contrat">
     <div class="pi-tabs" role="tablist">
       <button
         v-for="tab in tabs"
@@ -886,3 +886,22 @@ onMounted(() => {
     </template>
   </div>
 </template>
+
+<style scoped>
+/* Les onglets du renseignement se replient : trois onglets ne doivent pas
+ * sortir d'une colonne de 300px. */
+.pi-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.pi-tabs {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+.pi-tab {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+</style>

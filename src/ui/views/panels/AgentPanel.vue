@@ -163,7 +163,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="pi-agent-console">
+  <div class="pi-agent-console bib-contrat">
     <p v-if="error" class="pi-error">{{ error }}</p>
 
     <section v-if="consoleData?.platform" class="pi-block">
@@ -403,3 +403,19 @@ onMounted(() => {
     </section>
   </div>
 </template>
+
+<style scoped>
+/* Le registre d'agents se lit dans la largeur de son panneau : une racine
+ * bornée, des blocs qui rétrécissent, aucune largeur de contenu imposée. */
+.pi-agent-console {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.pi-agent-console > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+</style>

@@ -596,21 +596,30 @@ test('the phone shell keeps the required attribution visible', () => {
     const open = css.indexOf('{', end);
     return css.slice(open, css.indexOf('}', open));
   };
+  /** The pixels the credit adds above the measured dock band. */
   const lift = (block) =>
     Number(
-      /bottom: calc\(var\(--mobile-tab-space\) \+ (\d+)px \+ var\(--world-timeline-lift, 0px\)\)/.exec(
+      /bottom: calc\(var\(--mobile-dock-band\) \+ (\d+)px \+ var\(--world-timeline-lift, 0px\)\)/.exec(
         block,
       )?.[1],
     );
-  const z = (block) => Number(/z-index: (\d+);/.exec(block)?.[1]);
+  /** A declared plane step: `--mobile-z-credit: calc(var(--z-sheet) - N)`. */
+  const plane = (name) =>
+    Number(
+      new RegExp(`--${name}: calc\\(var\\(--z-sheet\\) - (\\d+)\\)`).exec(css)?.[1],
+    );
   const idleCredit = rule(
     'body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
   );
   const dock = rule('body.mobile-shell #command-dock');
   const voice = rule('body.mobile-shell #command-dock #gev-voice-control');
   const voiceHeightPx = Number(/height: ([\d.]+)rem/.exec(voice)[1]) * 16;
-  // Idle: the credit line clears the voice bar, which clears the tab bar.
-  assert.ok(lift(idleCredit) > lift(dock) + voiceHeightPx);
+  // Idle: the credit clears the measured dock band, which contains the voice
+  // bar and the tab bar. The band is a variable, so the invariant is structural
+  // instead of a numeric offset copied from a sheet that may move.
+  assert.match(dock, /bottom: var\(--mobile-tab-space\);/);
+  assert.equal(lift(idleCredit), 8);
+  assert.ok(voiceHeightPx > 0);
   // It must beat the dock's :has() placements, so the offset is !important.
   assert.match(idleCredit, /\) !important;/);
   assert.doesNotMatch(
@@ -639,8 +648,15 @@ test('the phone shell keeps the required attribution visible', () => {
   const railSheet = rule(
     "body.mobile-shell[data-mobile-sheet='more'] #right-context-rail",
   );
-  assert.ok(z(sheetCredit) > z(openDock));
-  assert.ok(z(sheetCredit) > z(railSheet));
+  assert.equal(plane('mobile-z-credit'), 4);
+  assert.equal(plane('mobile-z-dock-sheet'), 5);
+  assert.match(sheetCredit, /z-index: var\(--mobile-z-credit\);/);
+  // `z - 4` paints above `z - 5`: the credit keeps its plane over the dock sheet.
+  assert.ok(
+    plane('mobile-z-credit') < plane('mobile-z-dock-sheet'),
+    'the credit plane sits above the dock sheet',
+  );
+  assert.match(railSheet, /max-height:/);
 });
 
 function touchEvent(
@@ -1170,9 +1186,11 @@ test('the grabber, touch targets and motion contracts are in the stylesheet', ()
   const handle = block('body.mobile-shell #mobile-sheet-handle');
   assert.match(handle, /height: 44px;/);
   assert.match(handle, /touch-action: none;/);
+  // La poignée se pose sur l'arête haute de la feuille, et le `clamp` la garde
+  // entière à l'écran quand la feuille monte très haut (paysage).
   assert.match(
     handle,
-    /bottom: calc\(var\(--mobile-sheet-cover, 0px\) - 20px\);/,
+    /bottom: clamp\(\s*0px,\s*calc\(var\(--mobile-sheet-cover, 0px\) - 20px\),\s*calc\(100dvh - 52px\)\s*\);/,
   );
   // The sheet follows the drag, beating the dock's !important placement.
   assert.match(
@@ -1185,5 +1203,5 @@ test('the grabber, touch targets and motion contracts are in the stylesheet', ()
     css,
     /@media \(orientation: landscape\) and \(max-height: 520px\)/,
   );
-  assert.match(css, /--mobile-sheet-max-height: min\(76dvh/);
+  assert.match(css, /--mobile-sheet-max-height: min\(\s*76dvh,/);
 });

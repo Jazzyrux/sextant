@@ -903,7 +903,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ao-root">
+  <div class="ao-root bib-contrat">
     <header class="ao-head">
       <span class="ao-live" :class="{ on: live }">
         <i aria-hidden="true"></i>
@@ -2046,3 +2046,22 @@ onBeforeUnmount(() => {
     </section>
   </div>
 </template>
+
+<style scoped>
+/* Le pupitre d'opérations est un bloc du flux, borné par son panneau. */
+.ao-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.ao-root > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ao-head {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+</style>

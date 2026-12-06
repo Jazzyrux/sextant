@@ -32,7 +32,7 @@ import {
 </script>
 
 <template>
-  <details class="ls-pluri" open data-testid="live-plurivariate">
+  <details class="ls-pluri bib-contrat" open data-testid="live-plurivariate">
     <summary>
       <span>Plurivarié</span>
       <span class="ls-pluri-count">{{ resumeChamps }}</span>

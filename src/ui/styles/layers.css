@@ -53,7 +53,12 @@
   transform: translateY(0);
 }
 
+/* CCTV hosts a UiPanel like Data Layers and Scene: its decorative halo was the
+   only one with no rule at all, so the frame painted nothing where its
+   siblings carry an accent glow. Same geometry and paint as Scene's, so the
+   narrow-screen pass that pins hosted glows to `inset: 0` covers it too. */
 #data-panel .panel-glow,
+#cctv-panel .panel-glow,
 #utilities-panel .panel-glow {
   position: absolute;
   inset: -20px;
@@ -1394,4 +1399,99 @@ body.recording-mode #right-context-rail > [data-panel-id] {
   border-radius: 0;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* ── The rail is a lane, not a cover ───────────────────────────────────────
+   The strip lives in the screen gutter beside its stack. These three rules
+   keep it there: it may not grow wider than the gutter while a panel is open,
+   it may not clip its own popovers, and the panels it commands may never be
+   wider than the column that hosts them. Nothing here needs `!important`:
+   the strip is outside the panel's box by construction, and a panel that is
+   wider than its rail would be the only way for the two to overlap. */
+.gev-panel-rail {
+  overflow: visible;
+}
+
+.gev-panel-rail:not(:has(.ui-rail--expanded)) {
+  max-inline-size: calc(var(--panel-rail-clearance) - 6px);
+}
+
+:is(#left-panel-stack, #right-context-rail) > [data-panel-id] {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}
+
+/* ── Layer rows never collide ─────────────────────────────────────────────
+   A row is `top` (a label on the left, a count and a button on the right),
+   then a meta line and the row's controls. None of those boxes had any layout:
+   `data-toggle-left` and `data-toggle-right` were plain blocks, so a long name
+   and its button kept their intrinsic widths and painted over one another.
+   The top line is now a two-column grid whose text column shrinks; the value
+   column may wrap under the label on the narrowest rail. */
+.data-toggle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.data-toggle-row > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.data-toggle-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-inline-size: 0;
+}
+
+.data-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.data-toggle-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 6px;
+  min-inline-size: 0;
+}
+
+.data-toggle-row :is(.data-name, .data-count, .data-toggle-meta) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@container panel (max-width: 22rem) {
+  .data-toggle-top {
+    column-gap: 6px;
+  }
+
+  .data-toggle-row {
+    padding-inline: 8px;
+  }
+
+  .data-layer-group-heading {
+    overflow-wrap: anywhere;
+  }
+}
+
+@container panel (max-width: 18rem) {
+  /* The narrowest rail: the count and the switch take their own line instead
+     of squeezing the name to two characters. */
+  .data-toggle-top {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .data-toggle-right {
+    justify-content: flex-start;
+  }
 }

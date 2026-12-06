@@ -278,7 +278,7 @@ const legende = computed(() => {
 </script>
 
 <template>
-  <section class="revit-scene" data-revit-scene>
+  <section class="revit-scene bib-contrat" data-revit-scene>
     <div
       v-if="!vide && moteur === 'cesium'"
       ref="conteneur"
@@ -357,8 +357,9 @@ const legende = computed(() => {
 
 <style scoped>
 .revit-scene {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -452,7 +453,7 @@ const legende = computed(() => {
   color: var(--text-faint);
 }
 
-@media (max-width: 700px) {
+@container composant (max-width: 26rem) {
   .revit-scene__canvas {
     min-height: 220px;
     height: clamp(220px, 38vh, 340px);
