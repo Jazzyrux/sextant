@@ -22,7 +22,8 @@
   left: var(--left-stack-x);
   right: auto;
   bottom: auto;
-  z-index: var(--z-sheet);
+  /* A rail panel, not a phone sheet: `--z-sheet` here lifted it over the dock. */
+  z-index: var(--z-panel);
   /* The panel keeps its declared width until the viewport is narrower than it,
      so no breakpoint has to restore the width on a phone. */
   width: min(var(--panel-expanded-width), calc(100vw - 24px));
@@ -230,8 +231,8 @@
   color: var(--state-danger);
 }
 
-/* The kit's empty state carries the layout; the panel only sets its voice,
-   because kit.css does not style .ui-empty yet. */
+/* The kit's empty state carries frame, spacing and hint; the panel only sets
+   the voice of its two CCTV-specific variants. */
 .cctv-camera-empty,
 .cctv-frame-error {
   margin: 0;

@@ -840,6 +840,9 @@ body.ui-embed .admin-connections-backdrop {
 
   .admin-connections-dialog {
     --overlay-width: 100%;
+    /* A sheet, not a page: it can never grow past the screen, so the panes
+       below it keep their own scroll instead of the sheet scrolling away. */
+    max-height: 100dvh;
     border-radius: var(--panel-radius) var(--panel-radius) 0 0;
   }
 
@@ -849,15 +852,24 @@ body.ui-embed .admin-connections-backdrop {
     padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
   }
 
+  /* One column, and the list takes only the height it needs: an empty
+     chooser leaves the whole pane to the detail instead of reserving a
+     third of the screen for nothing. The cap comes from the list, so the
+     detail keeps the rest and stays centred. */
   .admin-connections-body {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 38dvh) minmax(0, 1fr);
+    grid-template-rows: auto minmax(10rem, 1fr);
   }
 
   .admin-connections-list {
     min-height: 0;
+    max-height: min(36dvh, 20rem);
     border-right: 0;
     border-bottom: 1px solid var(--glass-border);
+  }
+
+  .admin-connections-scroll {
+    max-height: 100%;
   }
 
   .admin-connections-search {
@@ -866,6 +878,11 @@ body.ui-embed .admin-connections-backdrop {
 
   .admin-connections-detail {
     padding: 0.8rem;
+  }
+
+  .admin-connections-detail-empty {
+    padding: 1.4rem 1rem;
+    overflow-wrap: anywhere;
   }
 
   .admin-connections-detail-head {
@@ -914,6 +931,35 @@ body.ui-embed .admin-connections-backdrop {
 
   .admin-report-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Small phone: the summary becomes two rows instead of pushing its button
+   against the panel edge, and the tab labels keep their words whole. */
+@media (max-width: 30rem) {
+  .admin-connections-intro {
+    font-size: 0.74rem;
+  }
+
+  .admin-connections-summary {
+    align-items: flex-start;
+    gap: 0.5rem 0.65rem;
+  }
+
+  .admin-connections-summary .admin-connections-secondary {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .admin-connections-tabs button {
+    padding-inline: 0.5rem;
+    letter-spacing: 0.05rem;
+    white-space: nowrap;
+  }
+
+  .admin-connections-footer {
+    font-size: 0.5rem;
+    line-height: 1.4;
   }
 }
 
@@ -1031,10 +1077,16 @@ body.ui-embed .admin-connections-backdrop {
 
 .admin-eco-list li > span:last-child {
   flex: 0 0 auto;
+  /* A status word or an id can be long: it ellipsises on a phone instead of
+     widening the row past the card. */
+  max-width: 45%;
+  overflow: hidden;
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 0.55rem;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .admin-eco-link {
@@ -1185,6 +1237,9 @@ body.ui-embed .admin-connections-backdrop {
 }
 
 @media (max-width: 760px) {
+  /* Every stacked track keeps a 0 minimum: a `1fr` track floors at its
+     content's min-content width, and the tool/source rows are nowrap, so a
+     bare 1fr here pushed the card (and the sheet) wider than the screen. */
   .admin-eco-toolbar {
     flex-direction: column;
   }
@@ -1194,14 +1249,14 @@ body.ui-embed .admin-connections-backdrop {
   }
 
   .admin-eco-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-eco-manual-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-eco-bench {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

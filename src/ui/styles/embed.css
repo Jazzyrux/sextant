@@ -19,7 +19,8 @@ body.ui-embed #view-switcher {
 body.ui-embed .sl-viewer-wrap-embed {
   position: fixed;
   inset: 12px;
-  z-index: 1000;
+  /* The embed shell hides the rail, so the photo viewer takes the panel plane. */
+  z-index: var(--z-panel);
 }
 
 /* Cockpit, recording and scene playback own the screen, as they hide the

@@ -167,6 +167,25 @@ export class StyleManager extends ShellFacade {
     this._feedback = new ShellFeedback({
       readLayers: () => withPlacePacks(this._dataManager?.getAll?.() || []),
     });
+    // A stable debug surface. `window.__godsEyeView` is deleted after boot, so a
+    // console — and the stacking audit — had no way to raise a real toast while
+    // a dialog was open, and "toast over dialog" could only be inferred from
+    // two z-index values. This one is never deleted and raises the same toast
+    // any owner does; it adds no capability the app did not already expose.
+    if (!globalThis.__sextantDebug) {
+      globalThis.__sextantDebug = Object.freeze({
+        /**
+         * Raise a real toast. `hold` keeps it up until `toastHide()`: the
+         * default lifetime is short enough that a measuring client can miss
+         * it, and an audit that cannot see the surface proves nothing.
+         */
+        toast: (text, { hold = false } = {}) => {
+          if (hold) this._feedback.holdToast(String(text ?? ''));
+          else this._showToast(String(text ?? ''));
+        },
+        toastHide: () => this._feedback.hideToast(),
+      });
+    }
     // The satellite owner flags load with the app, not on the first ride.
     preloadOwnerFlags();
     // The place names under a Cockpit load on its first lookup: the loading

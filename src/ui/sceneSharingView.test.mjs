@@ -3,6 +3,7 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useSceneSharingStore } from './stores/sceneSharing.js';
@@ -222,7 +223,17 @@ test('a file field draws translated chooser text over a native input', async (t)
   assert.equal(pick.multiple, true);
   assert.equal(pick.hasAttribute('webkitdirectory'), false);
   assert.equal(folder.hasAttribute('webkitdirectory'), true);
-  assert.equal(pick.style.opacity, '0');
+  // The native input is invisible so the translated text shows through; that
+  // rule is the class's, in scenes.css, since the inline palette moved out.
+  assert.equal(
+    pick.classList.contains('director-sharing-dialog__file-input'),
+    true,
+  );
+  assert.match(
+    readFileSync(new URL('./styles/scenes.css', import.meta.url), 'utf8'),
+    /\.director-sharing-dialog__file-input\s*\{[^}]*opacity:\s*0;/,
+    'the file input stays transparent so its translated text is the visible one',
+  );
   const chosen = () =>
     pick.parentElement.querySelector('[aria-hidden] span:last-child')
       .textContent;
@@ -246,9 +257,9 @@ test('a file field draws translated chooser text over a native input', async (t)
   const chooser = pick.parentElement.querySelector('[aria-hidden] span');
   pick.dispatchEvent(new FocusEvent('focus'));
   await nextTick();
-  assert.notEqual(chooser.style.outline, '');
+  assert.equal(chooser.classList.contains('is-focused'), true);
   pick.dispatchEvent(new FocusEvent('blur'));
   await nextTick();
-  assert.equal(chooser.style.outline, '');
+  assert.equal(chooser.classList.contains('is-focused'), false);
   dialog.dispose();
 });

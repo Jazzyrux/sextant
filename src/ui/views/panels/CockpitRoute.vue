@@ -8,6 +8,12 @@ import { useCockpitStore } from '../../stores/cockpit.js';
 // The Cockpit flight plan card. The Cockpit controller presents the route's
 // endpoints and whether a destination direction exists; until it does, the
 // card stays hidden.
+//
+// The card keeps its own frame for now: the kit's anatomy sheet (kit.css) is
+// imported after cockpit.css, so an equal-specificity panel rule loses to it.
+// Adopting UiCard here means either raising this sheet's specificity or moving
+// cockpit.css after kit.css; both are cross-panel decisions, tracked in
+// docs/FRONTEND-ARCHITECTURE.md.
 const { route } = storeToRefs(useCockpitStore());
 const initial = createRouteState();
 const r = computed(() => route.value ?? initial);

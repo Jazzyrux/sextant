@@ -43,7 +43,7 @@
   --text-primary: #1d1d1f;
   --text-secondary: #6e6e73;
   --text-dim: #8e8e93;
-  --menu-bg: #ffffff;
+  --menu-bg: var(--text-on-accent);
   --scroll-thumb: rgba(60, 60, 67, 0.3);
   --scroll-track: transparent;
   --font-sans:
@@ -110,9 +110,15 @@
   --radius-dialog: 22px;
   --radius-pill: 999px;
 
-  /* One hairline, painted at half a device pixel. */
-  --hairline: 1px solid var(--apple-hairline);
-  --hairline-soft: 1px solid var(--apple-hairline-soft);
+  /* One hairline, painted at half a device pixel. These are *colours*: the
+     semantic contract in tokens.css defines `--hairline` as a colour, and every
+     consumer writes `border: 1px solid var(--hairline)`. Declaring a shorthand
+     here made every one of those declarations invalid at computed-value time,
+     so cards and rows silently lost their frame and the theme had to redraw it
+     by hand. Width belongs to the consumer, colour to the theme. */
+  --hairline: var(--apple-hairline);
+  --hairline-strong: rgba(60, 60, 67, 0.28);
+  --hairline-soft: var(--apple-hairline-soft);
 
   /* Materials, in the HIG hierarchy. */
   --material-blur: blur(30px) saturate(180%);
@@ -123,7 +129,10 @@
   --target-touch: 44px;
   --target-fine: 32px;
   --focus-ring: 3px solid rgba(0, 113, 227, 0.35);
-  --focus-ring-line: 1px solid rgba(0, 113, 227, 0.9);
+  /* A box-shadow, not a border: `1px solid …` is invalid here and computed to
+     `none`, which silently dropped the crisp line under the tint on every
+     focused control. */
+  --focus-ring-line: 0 0 0 1px rgba(0, 113, 227, 0.9);
 
   /* The shared overlay layer (overlay-layer.css) reads these: every dialog
      inherits Apple material, radius, shadow and ramp from here instead of

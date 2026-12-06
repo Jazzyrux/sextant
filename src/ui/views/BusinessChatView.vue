@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../i18n/index.js';
+import { UiBar, UiBarAction, UiBarInput } from '../kit/index.js';
 import PlatformPanel from './panels/PlatformPanel.vue';
 import IntelPanel from './panels/IntelPanel.vue';
 
@@ -32,6 +33,8 @@ const lastView = ref(null);
 const collapsed = ref(false);
 const registers = ref(null);
 let poll = null;
+let barObserver = null;
+const barEl = ref(null);
 
 const EXAMPLES = [
   'je cherche les chocolatiers de ma ville',
@@ -267,9 +270,26 @@ async function openDossier(company) {
   }
 }
 
+// The bar publishes its own bottom edge so the chrome under it (the globe
+// actions row) can hang beneath it: with a fixed offset the actions sat on the
+// bar's command sub-row as soon as the bar grew a second line.
+const publishBarBottom = () => {
+  const node = barEl.value;
+  if (!node) return;
+  document.documentElement.style.setProperty(
+    '--bc-bar-bottom',
+    `${Math.round(node.getBoundingClientRect().bottom)}px`,
+  );
+};
+
 onMounted(() => {
   void loadStatus();
   void loadRegisters();
+  publishBarBottom();
+  if (typeof ResizeObserver === 'function' && barEl.value) {
+    barObserver = new ResizeObserver(publishBarBottom);
+    barObserver.observe(barEl.value);
+  }
   poll = setInterval(() => {
     void loadStatus();
     void loadRegisters();
@@ -278,6 +298,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (poll) clearInterval(poll);
+  barObserver?.disconnect();
+  barObserver = null;
+  document.documentElement.style.removeProperty('--bc-bar-bottom');
 });
 </script>
 
@@ -286,68 +309,68 @@ onBeforeUnmount(() => {
   <section
     id="business-chat"
     :class="{
+      'business-chat': true,
       'business-chat--open': open,
       'business-chat--collapsed': collapsed,
     }"
     :aria-label="t('Business intelligence chat')"
   >
-    <form class="bc-bar" @submit.prevent="ask()">
-      <span class="bc-mark" aria-hidden="true">◆</span>
-      <span class="bc-wordmark" translate="no">BI</span>
-      <input
-        v-model="draft"
-        class="bc-input"
-        type="text"
-        :placeholder="t('Ask about a market, a sector or your targets…')"
-        :aria-label="t('Ask about a market, a sector or your targets')"
-        autocomplete="off"
-        maxlength="2000"
-      />
-      <button class="bc-send" type="submit" :disabled="busy || !draft.trim()">
-        {{ busy ? '···' : '↵' }}
-      </button>
-      <button
-        class="bc-agents"
-        type="button"
-        :class="{ 'is-live': agentsRunning }"
-        :title="agentsRunning ? t('Stop both agents') : t('Start both agents')"
-        @click="toggleAgents"
-      >
-        <span class="bc-dot" aria-hidden="true"></span>
-        <span class="bc-agents-text">{{ agentLine }}</span>
-      </button>
-      <button
-        class="bc-agents bc-intel"
-        type="button"
-        :class="{ 'is-live': intelOpen }"
-        :title="t('Intelligence: studies, sectorisation, routes, datasets')"
-        :aria-pressed="String(intelOpen)"
-        @click="intelOpen = !intelOpen; extensions = false; open = true"
-      >
-        <span aria-hidden="true">◈</span>
-        <span class="bc-agents-text">{{ t('Intelligence') }}</span>
-      </button>
-      <button
-        class="bc-agents bc-ext"
-        type="button"
-        :class="{ 'is-live': extensions }"
-        :title="t('Platform: layers, agents, connectors, skills and requests')"
-        :aria-pressed="String(extensions)"
-        @click="extensions = !extensions; intelOpen = false; open = true"
-      >
-        <span aria-hidden="true">◇</span>
-        <span class="bc-agents-text">{{ t('Extensions') }}</span>
-      </button>
-      <button
-        v-if="open"
-        class="bc-icon"
-        type="button"
-        :aria-label="collapsed ? t('Expand conversation') : t('Collapse conversation')"
-        @click="collapse"
-      >
-        {{ collapsed ? '▴' : '▾' }}
-      </button>
-      <button v-if="open" class="bc-icon" type="button" :aria-label="t('Close conversation')" @click="close">✕</button>
+    <form ref="barEl" class="bc-bar" @submit.prevent="ask()">
+      <UiBar :label="t('Business intelligence chat')">
+        <span class="bc-mark" aria-hidden="true">◆</span>
+        <span class="bc-wordmark" translate="no">BI</span>
+        <UiBarInput
+          v-model="draft"
+          class="bc-input"
+          :label="t('Ask about a market, a sector or your targets')"
+          :placeholder="t('Ask about a market, a sector or your targets…')"
+        />
+        <button class="bc-send" type="submit" :disabled="busy || !draft.trim()">
+          {{ busy ? '···' : '↵' }}
+        </button>
+        <button
+          v-if="open"
+          class="bc-icon"
+          type="button"
+          :aria-label="collapsed ? t('Expand conversation') : t('Collapse conversation')"
+          @click="collapse"
+        >
+          {{ collapsed ? '▴' : '▾' }}
+        </button>
+        <button v-if="open" class="bc-icon" type="button" :aria-label="t('Close conversation')" @click="close">✕</button>
+        <template #actions>
+          <UiBarAction
+            class="bc-agents"
+            icon="◉"
+            :label="agentLine"
+            :live="agentsRunning"
+            :hint="agentsRunning ? t('Stop both agents') : t('Start both agents')"
+            @click="toggleAgents"
+          >
+            <span class="bc-agents-text">{{ agentLine }}</span>
+          </UiBarAction>
+          <UiBarAction
+            class="bc-agents bc-intel"
+            icon="◈"
+            :label="t('Intelligence')"
+            :pressed="intelOpen"
+            :hint="t('Intelligence: studies, sectorisation, routes, datasets')"
+            @click="intelOpen = !intelOpen; extensions = false; open = true"
+          >
+            <span class="bc-agents-text">{{ t('Intelligence') }}</span>
+          </UiBarAction>
+          <UiBarAction
+            class="bc-agents bc-ext"
+            icon="◇"
+            :label="t('Extensions')"
+            :pressed="extensions"
+            :hint="t('Platform: layers, agents, connectors, skills and requests')"
+            @click="extensions = !extensions; intelOpen = false; open = true"
+          >
+            <span class="bc-agents-text">{{ t('Extensions') }}</span>
+          </UiBarAction>
+        </template>
+      </UiBar>
     </form>
 
     <div v-if="open" class="bc-panel" :hidden="collapsed">

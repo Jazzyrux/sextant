@@ -33,7 +33,9 @@ select optgroup {
   color: var(--text-primary);
 }
 
-.ui-scroll,
+/* The scrollbar of a kit surface is drawn by kit.css from the `--scroll-thumb`
+   and `--scroll-track` roles; the theme only supplies their values
+   (tokens.css). These two legacy scroll boxes still need the pair locally. */
 .cesium-credit-lightbox > ul,
 .weather-card [data-line-id='status'] {
   scrollbar-width: thin;

@@ -57,7 +57,16 @@
 
 /* Keyboard focus is an app-wide state and must survive selected/active button
    skins. Individual controls can choose an inset/outset offset, but no local
-   `outline: none` rule may erase the ring. */
+   `outline: none` rule may erase the ring.
+
+   The visible ring belongs to the theme (`*:focus-visible` in
+   theme/apple/base.css, the accent tint under a crisp line). This rule is the
+   guarantee underneath it, so it must not carry `!important`: in the `base`
+   layer an important declaration beats the theme's important one (for
+   important declarations the earlier layer wins), which is how a near-black
+   `--text-primary` rectangle ended up drawn across every focused field and
+   over the command palette's own hairline. It now names the accent role and
+   lets the theme paint the ring. */
 :where(
   button,
   a[href],
@@ -84,7 +93,7 @@
   [role='textbox'],
   [role='treeitem']
 ):focus-visible {
-  outline: 2px solid var(--text-primary) !important;
+  outline: var(--focus-ring-width) solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -171,7 +180,7 @@ body {
 #world-overlay-root {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: var(--z-scene-overlay);
   overflow: hidden;
   pointer-events: none;
 }
@@ -197,19 +206,20 @@ body {
   height: 100%;
   /* z1 like the celestial ring; the ring is appended LATER so DOM order
      keeps it ABOVE the mask — matching the old stacking, where the DOM
-     ring rode above the in-scene scope artifact. Detection (z5) and the
-     overlay root (z6) stay above both. */
-  z-index: 1;
+     ring rode above the in-scene scope artifact. Detection and the overlay
+     root stay above both. */
+  z-index: var(--z-scene);
   pointer-events: none;
 }
 
 /* The detection surface is host-owned but parented into #cesiumContainer
    (position:absolute, z-index:auto — NOT a stacking context) so its
-   `mix-blend-mode: screen` composites against the WebGL scene. z5 keeps it
-   under the z6 root that carries the shared card canvas; do not move this
-   surface inside #world-overlay-root, which would isolate the blend. */
+        `mix-blend-mode: screen` composites against the WebGL scene. One step
+     under the card canvas keeps it under the root that carries the shared
+     canvas; do not move this surface inside #world-overlay-root, which would
+     isolate the blend. */
 #world-overlay-detection-surface {
-  z-index: 5;
+  z-index: calc(var(--z-scene-overlay) - 1);
 }
 
 /* Canvas cards retain their spatial renderer; this parallel focusable list
@@ -231,7 +241,9 @@ body {
 #cockpit-cloud-effects {
   position: fixed;
   inset: 0;
-  z-index: 7;
+  /* One step above the card canvas: it is a weather pass over the scene, not
+     chrome, so it never reaches the panel plane. */
+  z-index: calc(var(--z-scene-overlay) + 1);
   display: none;
   width: 100vw;
   height: 100vh;
@@ -254,9 +266,8 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   inset: 0;
   /* Above the z1 scope mask regardless of DOM order (the ring is built by
      StyleManager before the scope installs) — the ring always rode above
-     the scope treatment. Detection (z5) and the overlay root (z6) stay on
-     top of both. */
-  z-index: 2;
+     the scope treatment. Detection and the overlay root stay on top of both. */
+  z-index: calc(var(--z-scene) + 1);
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
@@ -342,15 +353,16 @@ body.cockpit-mode #cockpit-cloud-effects.active {
     #command-dock,
     .command-dock
   ) {
-    backdrop-filter: blur(var(--ui-material-blur-compact, 14px)) saturate(150%)
-      !important;
+    backdrop-filter: blur(var(--ui-material-blur-compact, 14px)) saturate(150%) !important;
     -webkit-backdrop-filter: blur(var(--ui-material-blur-compact, 14px))
       saturate(150%) !important;
   }
 }
 
 /* No backdrop-filter at all: the glass becomes a solid surface. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   :is(
     [data-panel-surface]::before,
     [data-panel-popup]::before,
@@ -394,7 +406,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 
 .celestial-marker {
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-scene-hud);
   transform: translate(-50%, -50%);
   font-family: 'Material Symbols Outlined';
   font-size: 20px;
@@ -453,7 +465,8 @@ body.cockpit-mode #cockpit-cloud-effects.active {
      /Cesium attribution ToS). */
   bottom: 36px;
   left: 36px;
-  z-index: 90;
+  /* Required attribution: above the scene, below every chrome plane. */
+  z-index: var(--z-local);
   max-width: 90vw;
   /* Keep the Google logo + "Data attribution" link on ONE line — they were wrapping to a second
      row (looked like it was falling over). nowrap + a roomy max-width holds them inline. */
@@ -479,7 +492,10 @@ body.cockpit-mode #cockpit-cloud-effects.active {
    Keep the title and close affordance fixed while the complete, unabridged
    credit list wraps and scrolls inside a compact panel. */
 .cesium-credit-lightbox-overlay {
-  z-index: 200 !important;
+  /* Cesium's own sheet is unlayered, so this one rule must stay `!important`
+     to win; the plane is the critical-notice one, above panels and the dock
+     and below an application dialog. */
+  z-index: var(--z-critical) !important;
 }
 
 .cesium-credit-lightbox {
@@ -535,8 +551,8 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   position: fixed;
   right: 36px;
   bottom: 36px;
-  /* Z ladder: panels ~100, voice pill 150, toast 200, clean-view-exit 300 */
-  z-index: 150;
+  /* Floating chrome, above panels and the dock, below toasts. */
+  z-index: var(--z-floating);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -647,7 +663,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   position: fixed;
   top: 32px;
   inset-inline-start: 36px;
-  z-index: 100;
+  z-index: var(--z-panel);
   pointer-events: none;
   user-select: none;
 }
@@ -689,7 +705,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   --radio-broadcast-opacity: 0.28;
   content: '';
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-local);
   left: 50%;
   top: -9px;
   width: 13px;
@@ -781,7 +797,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   position: fixed;
   top: 32px;
   inset-inline-end: 36px;
-  z-index: 100;
+  z-index: var(--z-panel);
   pointer-events: none;
   user-select: none;
   text-align: end;

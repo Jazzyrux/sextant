@@ -18,17 +18,12 @@
    viewport, not about the panel's own width. */
 
 @supports (container-type: inline-size) {
-  :where(
-    #cctv-panel,
-    #radio-panel,
-    #military-awareness-panel,
-    #news-panel,
-    #weather-panel,
-    #live-sources-panel,
-    #data-panel,
-    #utilities-panel,
-    #recent-imagery-panel
-  ) {
+  /* Every panel a rail can present, so a sheet inside any of them can ask how
+     wide *it* is. The list used to name nine panels and the OFFRE, FACTIONS,
+     AGENTS, CONTEXT, SCENES, STREET LEVEL and DISPLAY panels were missing: their
+     inner layout kept desktop widths inside a 360px rail, and a new panel was
+     invisible to the queries until someone remembered to add its id. */
+  :where(.gev-panel-stack, .gev-context-rail) > [data-panel-id] {
     container-type: inline-size;
     container-name: panel;
   }

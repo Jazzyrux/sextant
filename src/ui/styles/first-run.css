@@ -16,21 +16,22 @@
 
 #first-run-launcher {
   position: fixed;
-  z-index: 175;
+  /* Floating chrome: above the dock, below every modal (--z-overlay). */
+  z-index: var(--z-floating);
   top: 50%;
   left: 50%;
   width: min(
     34rem,
-    calc(
-      100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
-    )
+    calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))
   );
   /* Five tiles do not fit a short landscape phone (667 x 390), where the card
      would otherwise render past BOTH ends of the viewport. Cap it to the
      viewport and let the mission list scroll inside — the heading, the checkbox
      and the status line must stay reachable at every height. */
   max-height: calc(100vh - 1.5rem);
-  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(
+    100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
   display: flex;
   flex-direction: column;
   padding: var(--overlay-pad);

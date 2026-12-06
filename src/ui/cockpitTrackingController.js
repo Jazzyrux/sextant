@@ -19,6 +19,8 @@ export function readAircraftInfo() {
   return resolveTrackedAircraftInfo({
     civilian: this.services.flightsLayer.getTrackedInfo?.() || null,
     military: this.services.militaryFlightsLayer.getTrackedInfo?.() || null,
+    // The app's own demo contact carries its record on the entity.
+    demo: trackedEntity?.gevDemoFlight || null,
     trackedId: trackedEntity?.gevTrackedId || '',
   });
 }
@@ -143,16 +145,21 @@ export function syncEntry() {
   else if (bridgeContact)
     entryKind = this.isBridgeEntryAllowed() ? 'vessel' : null;
   const available = entryKind !== null;
+  // With nothing to ride the panel offers the app's own demo contact, so the
+  // visor stays reachable on a machine with no live feed.
+  const demoOffered = !available;
   // Change-only publishes: this runs on a preUpdate cadence, and a fresh
   // presence every frame would re-render the views even when nothing
   // changed. (perf item 9)
   if (
     this.presence.entryAvailable === available &&
-    this.presence.entryKind === entryKind
+    this.presence.entryKind === entryKind &&
+    this.presence.demoOffered === demoOffered
   )
     return;
   this.presence.entryAvailable = available;
   this.presence.entryKind = entryKind;
+  this.presence.demoOffered = demoOffered;
   this.publishPresenceView();
 }
 
@@ -302,6 +309,8 @@ export function enter({ kind = null } = {}) {
     active: true,
     entryAvailable: false,
     entryKind: null,
+    // The visor is flying: the panel stops offering the demo.
+    demoOffered: false,
     subjectKind,
     tr3b: null,
   });

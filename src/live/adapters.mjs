@@ -529,9 +529,10 @@ export async function fetchSensorCommunity(entry, options = {}) {
       if (!key) continue;
       const number = numeric(value.value);
       if (number === null) continue;
-      const converted = key === 'pressure' && number > 2000
-        ? Math.round((number / 100) * 10) / 10
-        : number;
+      const converted =
+        key === 'pressure' && number > 2000
+          ? Math.round((number / 100) * 10) / 10
+          : number;
       if (plausible(key, converted)) bucket.values[key] = converted;
     }
   }

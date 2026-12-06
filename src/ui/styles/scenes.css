@@ -8,7 +8,7 @@
   left: var(--left-stack-x);
   right: auto;
   bottom: auto;
-  z-index: 100;
+  z-index: var(--z-panel);
   width: var(--panel-expanded-width);
   max-height: calc(100vh - 24px);
 }
@@ -101,7 +101,7 @@
 #left-panel-stack > [data-panel-id]:not(.collapsed) .panel-header {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-local);
   background: transparent;
 }
 
@@ -412,7 +412,7 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   top: 34px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 105;
+  z-index: var(--z-floating);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -502,6 +502,222 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   margin-bottom: 2px;
 }
 
+/* ── Director overlays ─────────────────────────────────────────────────
+   Scene sharing's dialog, the Scene actions panel and the data-pack cards are
+   drawn inside the viewer's container by small Vue components. Their frame
+   used to be an inline palette in the component (hex colours, px paddings);
+   it lives here now, on the semantic tokens, so the base, Apple and Cyber
+   themes all apply without the component knowing which one is active. The
+   components keep only their data hooks and the geometry a test pins. */
+
+.director-sharing-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - var(--space-7)));
+  max-height: calc(100dvh - var(--space-7));
+  margin: auto;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-dialog);
+  background: var(--surface-glass);
+  color: var(--text-body);
+  font: var(--type-size-footnote) / var(--type-leading-body)
+    var(--type-family-body);
+  box-shadow: var(--elevation-dialog);
+}
+
 .director-sharing-dialog::backdrop {
-  background: rgba(0, 8, 14, 0.65);
+  background: var(--surface-scrim);
+  backdrop-filter: blur(var(--overlay-scrim-blur, 16px));
+}
+
+.director-sharing-dialog__title {
+  margin-block-end: var(--space-3);
+  font: var(--type-weight-semibold) var(--type-size-title3) /
+    var(--type-leading-tight) var(--type-family-body);
+  letter-spacing: var(--type-tracking-title);
+}
+
+.director-sharing-dialog__body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.director-sharing-dialog__text {
+  margin-block: var(--space-2);
+  color: var(--text-muted);
+}
+
+.director-sharing-dialog__button {
+  margin: var(--space-1) var(--space-1) var(--space-1) 0;
+}
+
+.director-sharing-dialog__field {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-size-footnote);
+}
+
+.director-sharing-dialog__input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-fill);
+  color: var(--text-body);
+  font: inherit;
+}
+
+.director-sharing-dialog__input--multiline {
+  font: var(--type-size-caption) / 1.45 var(--type-family-data);
+}
+
+.director-sharing-dialog__file {
+  position: relative;
+  display: block;
+}
+
+.director-sharing-dialog__file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: var(--z-local);
+}
+
+.director-sharing-dialog__file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-fill);
+}
+
+.director-sharing-dialog__chooser {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  cursor: pointer;
+}
+
+.director-sharing-dialog__chooser.is-focused {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.director-sharing-dialog__status {
+  min-height: 1.5em;
+  margin-block: var(--space-2);
+  color: var(--text-muted);
+  font: var(--type-size-caption) / 1.4 var(--type-family-data);
+}
+
+.director-sharing-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* Scene actions panel: floats inside the viewer's container. */
+.director-interactions {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  bottom: 80px;
+  z-index: var(--z-panel);
+  max-width: 300px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  color: var(--text-body);
+  box-shadow: var(--elevation-card);
+  font: var(--type-size-footnote) / var(--type-leading-body)
+    var(--type-family-body);
+}
+
+.director-interactions strong {
+  display: block;
+  margin-block-end: var(--space-1);
+  font: var(--type-weight-semibold) var(--type-size-caption) / 1.3
+    var(--type-family-body);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.director-interactions [role='status'] {
+  margin-block: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font: var(--type-size-caption) / 1.4 var(--type-family-data);
+}
+
+.director-interactions__action {
+  display: block;
+  width: 100%;
+  margin-block: var(--space-1);
+  white-space: normal;
+  text-align: start;
+}
+
+.director-action-card {
+  margin-block-start: var(--space-2);
+  color: var(--text-muted);
+}
+
+.director-action-card__link {
+  color: var(--accent-ink);
+}
+
+/* Loaded data packs: attribution cards, bottom-right of the viewer. */
+.director-packs {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: 70px;
+  z-index: var(--z-panel);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.director-pack-card {
+  max-width: 240px;
+  margin: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  color: var(--text-body);
+  box-shadow: var(--elevation-raised);
+  font: var(--type-size-caption) / 1.4 var(--type-family-body);
+}
+
+.director-pack-card__title {
+  overflow-wrap: anywhere;
+}
+
+.director-pack-card__link {
+  display: inline-block;
+  margin-block-start: var(--space-1);
+  color: var(--accent-ink);
+}
+
+.director-pack-media {
+  width: 100%;
+  margin-block-start: var(--space-1);
+  border-radius: var(--radius-control);
 }

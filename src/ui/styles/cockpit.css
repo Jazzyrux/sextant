@@ -3,7 +3,7 @@
   position: fixed;
   left: calc(50% + 270px);
   bottom: 34px;
-  z-index: 151;
+  z-index: var(--z-floating);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -72,15 +72,50 @@
 }
 
 #cockpit-hud {
+  /* Cockpit planes.
+
+     `--cockpit-z-visor` is the HUD's own plane in the document: the dock's,
+     because the two never show together and both own the bottom band. Inside
+     the visor the instruments need an order of their own, so the four steps
+     below are derived from `--z-local` once, here, instead of four literals in
+     four rules. They are steps of this stacking context only: a visor
+     instrument can never outrank the dock, a panel or a sheet. */
+  --cockpit-z-visor: var(--z-dock);
+  /* The tapes read over an open rail panel (which docks on the floating plane
+     in cockpit mode): an instrument that a reachable panel could bury is not
+     an instrument. This is the HUD's own plane, raised, not a new literal. */
+  --cockpit-z-tape: calc(var(--z-floating) + 1);
+  --cockpit-z-cue: calc(var(--z-local) + 1);
+  --cockpit-z-window: calc(var(--z-local) + 2);
+  --cockpit-z-chrome: calc(var(--z-local) + 3);
+
   --cockpit-accent: #00dcff;
   /* Matches EMERGENCY_TINT_CSS in src/data/aircraftEmergency.js. */
   --cockpit-emergency: #ff4444;
-  --cockpit-side-panel-width: min(340px, 28vw);
+  /* One source for the side card's width and for the tape's, because the two
+     share the same gutter: the card sits *between* the tapes, in the window
+     the keyhole arc leaves free. */
+  /* The side cards live in the gutter *outside* the tapes (272px wide at
+     1440): a 320px card at the screen edge covered the altitude tape's ticks,
+     and a 320px card moved between the tapes covered the reticle. 228px is
+     what that gutter holds. */
+  --cockpit-side-panel-width: min(228px, 24vw);
+  --cockpit-tape-width: 230px;
+  /* The visor's arc: both tapes and every card inset derive from it, so it is
+     declared once here, not inside the tape rule (a card that anchors to the
+     arc needs it too). */
+  --cockpit-keyhole-radius: min(40vw, 52vh);
+  /* The instrument row plus the compass tape, measured under the visor: a card
+     anchored to the bottom right must clear it or it covers the readouts. */
+  --cockpit-compass-height: 200px;
+  /* Lift of the compass block above the bottom chrome (view switcher, reset
+     globe): they are centred like the tape and sat on its labels. */
+  --cockpit-compass-lift: 40px;
   /* HUD bottom offset + tallest scaled telemetry block + 20px clear border. */
   --cockpit-bottom-rail-safe: calc(clamp(84px, 11vh, 118px) + 100px);
   position: fixed;
   inset: 0;
-  z-index: 145;
+  z-index: var(--cockpit-z-visor);
   overflow: hidden;
   pointer-events: none;
   color: #f4fbff;
@@ -221,7 +256,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 .cockpit-route-direction {
   --route-angle: 0deg;
   position: absolute;
-  z-index: 3;
+  z-index: var(--cockpit-z-cue);
   /* Keep the cue in one predictable center slot. Its rotation communicates
      relative destination bearing; lateral movement made it look like a random
      scene arrow and allowed it to collide with the speed/heading readouts. */
@@ -271,13 +306,12 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   white-space: nowrap;
 }
 .cockpit-altitude-rim {
-  --cockpit-keyhole-radius: min(40vw, 52vh);
   position: absolute;
-  z-index: 2;
+  z-index: var(--cockpit-z-tape);
   top: calc(50vh - var(--cockpit-keyhole-radius) + 20px);
   right: calc(50vw - var(--cockpit-keyhole-radius) + 20px);
   bottom: auto;
-  width: 230px;
+  width: var(--cockpit-tape-width);
   height: calc((var(--cockpit-keyhole-radius) - 20px) * 2);
   overflow: hidden;
   color: var(--cockpit-accent);
@@ -341,28 +375,6 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   position: absolute;
   inset: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.03) 9%,
-    rgba(0, 0, 0, 0.22) 23%,
-    #000 41%,
-    #000 59%,
-    rgba(0, 0, 0, 0.22) 77%,
-    rgba(0, 0, 0, 0.03) 91%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.03) 9%,
-    rgba(0, 0, 0, 0.22) 23%,
-    #000 41%,
-    #000 59%,
-    rgba(0, 0, 0, 0.22) 77%,
-    rgba(0, 0, 0, 0.03) 91%,
-    transparent 100%
-  );
 }
 .cockpit-altitude-rim-scale > span {
   position: absolute;
@@ -371,7 +383,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(244, 251, 255, 0.68);
+  color: rgba(244, 251, 255, 0.94);
   transform: translateY(-50%) rotateZ(calc(var(--slot) * -1.7deg));
   transform-origin: right center;
   transition:
@@ -390,14 +402,16 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   min-width: 46px;
   padding: 1px 3px;
   border-radius: 2px;
-  background: rgba(0, 7, 12, 0.28);
-  font-size: 8px;
-  font-weight: 500;
+  background: rgba(0, 7, 12, 0.86);
+  /* 8px left no solid pixel in a glyph: the measured core was a blend of ink
+     and scene (1.72:1). 10px with an opaque plaque gives the digits a body. */
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-align: right;
 }
 .cockpit-altitude-rim-scale > span.major {
-  color: rgba(244, 251, 255, 0.9);
+  color: #f4fbff;
 }
 .cockpit-altitude-rim-scale > span.major i {
   width: 32px;
@@ -406,7 +420,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 .cockpit-altitude-rim-pointer {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 120px;
   display: flex;
   align-items: center;
   color: #fff;
@@ -415,6 +429,11 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 }
 .cockpit-altitude-rim-pointer strong {
   min-width: 48px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  /* The pointer rides the scene in both themes: its value needs the same plaque
+     as the ticks, or it measures 3.6-4.1:1 over a bright horizon. */
+  background: rgba(0, 7, 12, 0.86);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -422,6 +441,9 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 }
 .cockpit-altitude-rim-pointer .material-symbols-outlined {
   margin-left: 4px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: rgba(0, 7, 12, 0.62);
   color: var(--cockpit-accent);
   font-size: 24px;
   font-variation-settings:
@@ -435,8 +457,19 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
     filter: brightness(1.35);
   }
 }
+/* An unavailable tape stays readable: the state dims its rails and pointer,
+   never the numbers, which the opacity used to push under 2:1. */
 .cockpit-altitude-rim.unavailable {
-  opacity: 0.24;
+  opacity: 1;
+}
+/* Only the furniture fades: the rail, the tick lines and the pointer glyph.
+   Dimming the pointer or the scale took the numbers with them — "---" and
+   "03937" were painted at 30% and measured no ink at all. */
+.cockpit-altitude-rim.unavailable .cockpit-altitude-rim-rail {
+  opacity: 0.3;
+}
+.cockpit-altitude-rim.unavailable .cockpit-altitude-rim-scale > span i {
+  opacity: 0.3;
 }
 .cockpit-speed-rim {
   --speed-tape-inset: clamp(112px, 9vw, 148px);
@@ -502,7 +535,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 }
 .cockpit-topline {
   position: absolute;
-  z-index: 5;
+  z-index: var(--cockpit-z-chrome);
   top: clamp(18px, 3vh, 34px);
   left: clamp(22px, 4vw, 58px);
   right: clamp(22px, 4vw, 58px);
@@ -679,7 +712,7 @@ html:not([lang='en']) .cockpit-roll-token.is-separator {
 .cockpit-compass {
   position: absolute;
   left: 50%;
-  bottom: clamp(44px, 7vh, 72px);
+  bottom: calc(clamp(44px, 7vh, 72px) + var(--cockpit-compass-lift));
   width: min(760px, 72vw);
   transform: translateX(-50%) rotateX(7deg) translateZ(18px);
   transform-style: preserve-3d;
@@ -902,7 +935,7 @@ html:not([lang='en']) .cockpit-roll-token.is-separator {
 }
 #view-switcher {
   position: fixed;
-  z-index: 146;
+  z-index: var(--z-floating);
   right: 36px;
   bottom: calc(2vh + 4.5rem + var(--world-timeline-lift, 0px));
   display: grid;
@@ -958,9 +991,9 @@ body.cockpit-mode #view-switcher button {
 }
 .cockpit-context-window {
   position: absolute;
-  z-index: 4;
+  z-index: var(--cockpit-z-window);
   top: auto;
-  left: var(--cockpit-context-left, clamp(24px, 4vw, 58px));
+  left: var(--cockpit-context-left, clamp(10px, 1.6vw, 22px));
   bottom: var(--cockpit-bottom-rail-safe);
   display: grid;
   gap: 7px;
@@ -1279,12 +1312,21 @@ body.cockpit-mode #view-switcher button {
   opacity: 0.16;
   transition: opacity 180ms ease;
 }
+/* The signal card used to dock 32px from the screen edge, on top of the
+   altitude tape's band (938..1168 at 1440): its rows covered the 04000/04100/
+   04200 ticks. It now docks in the free window between the two tapes, and high
+   enough to clear the compass (measured: 13px each side, 12px above the
+   instrument row). */
 .cockpit-signal-window {
   position: absolute;
-  z-index: 3;
+  z-index: var(--cockpit-z-window);
   top: auto;
-  right: var(--cockpit-signal-right, clamp(24px, 4vw, 58px));
-  bottom: var(--cockpit-bottom-rail-safe);
+  right: var(--cockpit-signal-right, clamp(18px, 2.2vw, 32px));
+  left: auto;
+  bottom: calc(
+    clamp(44px, 7vh, 72px) + var(--cockpit-compass-lift) +
+      var(--cockpit-compass-height) + 12px
+  );
   display: grid;
   gap: 7px;
   width: var(--cockpit-side-panel-width);
@@ -1318,7 +1360,7 @@ body.cockpit-mode #view-switcher button {
 }
 .cockpit-utility-controls {
   position: absolute;
-  z-index: 5;
+  z-index: var(--cockpit-z-chrome);
   top: var(
     --cockpit-utility-top,
     var(--left-stack-safe-top, var(--left-stack-top))
@@ -1407,9 +1449,6 @@ body.cockpit-mode #view-switcher button {
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-.cockpit-utility-control.is-expanded .cockpit-utility-launcher {
-  width: 100%;
 }
 .cockpit-utility-control.is-expanded:has([data-cockpit-launcher='display'])
   .cockpit-utility-launcher {
@@ -1544,12 +1583,24 @@ body.cockpit-mode #view-switcher button {
 .cockpit-radio-volume input {
   width: 100%;
 }
+/* The briefing card is 228px wide and its action row needs 169px: with the
+   shared two-column frame the title column collapsed to 11px, so the subtitle
+   painted under the buttons (measured 1440x900 apple: subtitle 1175..1230,
+   first button 1196..1219). The brief stacks its actions on their own row and
+   lets the heading shrink, which holds at any width and in both themes. */
 .cockpit-signal-header {
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  row-gap: 4px;
+  column-gap: 0;
   padding: 0 4px 7px 8px;
 }
-html:not([lang='en']) .cockpit-signal-header > div {
+.cockpit-signal-header > div {
   min-width: 0;
+}
+.cockpit-signal-header .cockpit-brief-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
 }
 html:not([lang='en']) .cockpit-signal-kicker {
   overflow: hidden;
@@ -1591,9 +1642,11 @@ html:not([lang='en']) .cockpit-brief-actions > * {
   font-size: 14px;
 }
 #cockpit-brief-auto {
-  width: 50px;
+  width: 56px;
   color: rgba(244, 251, 255, 0.42);
-  font: 700 6px/1 var(--font-mono);
+  /* 6px mono caps are not readable at any contrast; the cycle label needs a
+     real x-height. */
+  font: 700 9px/1 var(--font-mono);
   letter-spacing: 0.05em;
 }
 html:not([lang='en']) #cockpit-brief-auto {
@@ -1641,12 +1694,10 @@ html:not([lang='en']) #cockpit-brief-auto {
   padding: 0;
   list-style: none;
 }
+/* The row's anatomy (leading readout, label, meta line, spacing) is the kit's
+   UiRow; this sheet owns only the cockpit's tone marks, its type scale and the
+   state colours the controller publishes on the row. */
 .cockpit-signal-list li {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 8px;
-  padding-block: 7px;
-  padding-inline: 9px 7px;
   border-inline-start: 1px solid rgba(244, 251, 255, 0.2);
   background: rgba(0, 7, 12, 0.3);
 }
@@ -1681,11 +1732,6 @@ html:not([lang='en']) #cockpit-brief-auto {
   color: rgba(244, 251, 255, 0.38);
   font-size: 6px;
   letter-spacing: 0.06em;
-}
-.cockpit-signal-list li > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .cockpit-signal-list strong {
   color: color-mix(in srgb, var(--cockpit-accent) 78%, white);
@@ -1755,7 +1801,7 @@ html:not([lang='en']) #cockpit-brief-auto {
 .cockpit-signal-list li.warning strong {
   color: #d5a863;
 }
-.cockpit-signal-list span {
+.cockpit-signal-list .ui-row__meta {
   overflow: hidden;
   color: rgba(244, 251, 255, 0.66);
   font-size: 8px;
@@ -1966,6 +2012,10 @@ html:not([lang='en']) #cockpit-brief-auto {
 }
 .cockpit-signal-footer {
   display: flex;
+  /* The card is 228px wide (it lives in the gutter outside the tape): source
+     and the four page tabs no longer share one line, and NEWS was clipped out
+     of the card. They wrap instead. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1982,7 +2032,9 @@ html:not([lang='en']) #cockpit-brief-auto {
 }
 .cockpit-brief-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
+  min-width: 0;
 }
 /* Translated tab names are longer: the tabs keep their words whole and the
    footer text beside them gives way. */
@@ -2087,17 +2139,15 @@ body.cockpit-mode
   ) {
   display: none !important;
 }
+/* First person is a focused mode: the rail columns carry the map chrome, and a
+   panel docked over the visor buried the left tape (the speed pointer at
+   300,445 painted no ink at all under SOURCES LIVE). The cockpit's own windows
+   and tapes are the instruments here; the panels come back with the map. */
 body.cockpit-mode #left-panel-stack {
-  z-index: 147;
-  display: flex;
-  top: var(--left-stack-safe-top, var(--left-stack-top));
-  bottom: var(--left-stack-safe-bottom, 24px);
-  height: auto;
-  max-height: none;
-  transition: none;
+  display: none;
 }
 body.cockpit-mode #left-panel-stack > #scene-panel {
-  display: none !important;
+  display: none;
 }
 /* Directions stays reachable in Cockpit, as in Data Layers; Draw and Import
    were never there (DISPLAY sits in the hidden right rail). */
@@ -2107,12 +2157,20 @@ body.cockpit-mode #utilities-panel .utilities-tools {
 body.cockpit-mode #right-context-rail {
   display: none !important;
 }
+/* The ambient ask bar keeps the top-centre of the map. In first person that
+   same strip is the heading tape and the vision-style switcher, and the bar
+   sat on top of them (z 150 over the visor's 145). The cockpit owns its own
+   controls; the bar comes back with the map. */
+body.cockpit-mode #business-chat {
+  display: none;
+}
 
 /* Keep the user's intelligence HUD text available in first person. It stays
    subordinate to the visor instruments and occupies the four peripheral
    corridors, leaving the optical center, context rails, and heading tape free. */
 body.cockpit-mode #intel-hud.active {
-  z-index: 146;
+  /* One step over the visor, under the cockpit panel column (--z-floating). */
+  z-index: calc(var(--z-dock) + 1);
   opacity: 0.72;
   visibility: visible;
 }
@@ -2182,7 +2240,12 @@ body.cockpit-mode #intel-hud .hud-right-edge {
   body.cockpit-mode .cockpit-utility-controls {
     top: auto;
     right: 12px;
-    bottom: 152px;
+    /* Above the compass block, not on the readout row it used to cover: the
+       row is anchored to the same bottom clamp and lift the compass uses. */
+    bottom: calc(
+      clamp(44px, 7vh, 72px) + var(--cockpit-compass-lift) +
+        var(--cockpit-compass-height) - 10px
+    );
     max-width: calc(100vw - 24px);
   }
   body.cockpit-mode .cockpit-utility-controls {
@@ -2222,11 +2285,14 @@ body.cockpit-mode #intel-hud .hud-right-edge {
     font-size: clamp(24px, 8vw, 34px);
   }
   .cockpit-readout-label {
-    font-size: 7px;
-    letter-spacing: 0.12em;
+    /* 7px glyphs have no solid core: the measured ink was the antialiased
+       fringe (4.39:1 on a light card), so the label was both tiny and
+       short of the ratio. 9px keeps the hierarchy and paints a real core. */
+    font-size: 9px;
+    letter-spacing: 0.1em;
   }
   .cockpit-readout-unit {
-    font-size: 8px;
+    font-size: 9px;
   }
   .cockpit-speed {
     transform: perspective(600px) rotateY(7deg);
@@ -2236,6 +2302,14 @@ body.cockpit-mode #intel-hud .hud-right-edge {
   }
   .cockpit-compass {
     width: 92vw;
+  }
+  /* The phone's bottom band is tighter: the centred view switcher and the reset
+     globe sat on the tape's 060/120 labels (measured at 726). The compass and
+     the utility row anchored to it rise together, so the gap between them
+     stays constant. */
+  body.cockpit-mode .cockpit-compass,
+  body.cockpit-mode .cockpit-utility-controls {
+    --cockpit-compass-lift: 84px;
   }
   .cockpit-instrument-row {
     grid-template-columns: minmax(76px, 1fr) auto minmax(76px, 1fr);
@@ -2321,4 +2395,11 @@ body.cockpit-mode #intel-hud .hud-right-edge {
   [data-cockpit-brief-page] {
     animation: none;
   }
+}
+
+/* A hidden tick is not laid out: `display: flex` on the row beat the UA's
+   `[hidden] { display: none }`, so off-window ticks stayed in the paint and in
+   the text measurements without ever showing a digit. */
+.cockpit-altitude-rim-scale > span[hidden] {
+  display: none;
 }

@@ -30,7 +30,7 @@ body.cockpit-mode #world-timeline {
   position: fixed;
   bottom: 2vh;
   left: 50%;
-  z-index: 146;
+  z-index: var(--z-floating);
   display: flex;
   align-items: center;
   gap: 10px;

@@ -134,10 +134,7 @@ export const ATLAS_INDICATORS = Object.freeze([
     theme: 'education',
     icon: '✎',
     color: '#fbbf24',
-    members: [
-      member('trafford-schools'),
-      member('fr-paris-schools'),
-    ],
+    members: [member('trafford-schools'), member('fr-paris-schools')],
     levels: ESTABLISHMENT,
   }),
   indicator({
@@ -193,7 +190,10 @@ export const ATLAS_INDICATORS = Object.freeze([
     theme: 'environnement',
     icon: '❦',
     color: '#86efac',
-    members: [member('trafford-green-access', 2), member('no-stavanger-outdoor-access', 2)],
+    members: [
+      member('trafford-green-access', 2),
+      member('no-stavanger-outdoor-access', 2),
+    ],
     levels: ZONE,
     description:
       'Deux mesures locales du même indicateur d’accès, conservées comme sources distinctes.',
@@ -204,10 +204,7 @@ export const ATLAS_INDICATORS = Object.freeze([
     theme: 'mobilite',
     icon: 'P',
     color: '#93c5fd',
-    members: [
-      member('basel-parking'),
-      member('fr-paris-public-parking'),
-    ],
+    members: [member('basel-parking'), member('fr-paris-public-parking')],
     levels: SITE,
   }),
   indicator({
@@ -341,10 +338,7 @@ export const ATLAS_INDICATORS = Object.freeze([
     theme: 'mobilite',
     icon: '🚲',
     color: '#60a5fa',
-    members: [
-      member('no-rogaland-bike-share'),
-      member('fr-paris-bike-share'),
-    ],
+    members: [member('no-rogaland-bike-share'), member('fr-paris-bike-share')],
     levels: SITE,
   }),
   indicator({
@@ -646,5 +640,7 @@ export const ATLAS_GLOBAL_LAYERS = Object.freeze(
 );
 
 export function globalLayerById(id) {
-  return ATLAS_GLOBAL_LAYERS.find((entry) => entry.id === String(id || '')) || null;
+  return (
+    ATLAS_GLOBAL_LAYERS.find((entry) => entry.id === String(id || '')) || null
+  );
 }

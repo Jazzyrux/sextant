@@ -178,11 +178,7 @@
   color: var(--text-dim);
   font: 10px var(--font-mono);
 }
-/* A missing key's next step, under what it holds back. */
-.news-readout__empty .ui-empty__hint {
-  display: block;
-  margin-top: 2px;
-}
+/* A missing key's next step is the kit's hint block; the panel only places it. */
 .news-readout__footer {
   display: flex;
   align-items: center;

@@ -2,12 +2,13 @@
    docked to the right of it. The bar never covers the command dock; the open
    panel stops above it. */
 
-#business-chat {
+.business-chat {
   position: fixed;
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1400;
+  /* Floating chrome pinned over the dock, under every modal. */
+  z-index: var(--z-floating);
   width: min(720px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
@@ -17,19 +18,16 @@
   pointer-events: none;
 }
 
-#business-chat > * {
+.business-chat > * {
   pointer-events: auto;
 }
 
+/* Material only: the two rows, their wrapping and the sub-bar's hairline are
+   the kit's anatomy (`.ui-bar`, src/ui/styles/kit.css). A caller may paint the
+   frame, never restate the layout. */
 .bc-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  /* The counts are long: the bar shrinks and wraps instead of pushing the
-     buttons past the right edge of a phone. */
+  display: block;
   min-width: 0;
-  flex-wrap: wrap;
-  row-gap: 4px;
   padding: 6px 8px 6px 12px;
   background: linear-gradient(
     180deg,
@@ -57,16 +55,10 @@
   opacity: 0.9;
 }
 
+/* Ink only: the field's box, floor and focus ring belong to `.ui-bar__input`. */
 .bc-input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
   color: #e8f4ff;
-  font: inherit;
   font-size: 12.5px;
-  padding: 6px 2px;
 }
 
 .bc-input::placeholder {
@@ -77,8 +69,7 @@
 .bc-icon,
 .bc-mini,
 .bc-action,
-.bc-example,
-.bc-agents {
+.bc-example {
   background: rgba(127, 227, 255, 0.08);
   border: 1px solid rgba(127, 227, 255, 0.3);
   color: #cfe9f7;
@@ -101,17 +92,13 @@
 .bc-icon:hover,
 .bc-mini:hover,
 .bc-action:hover,
-.bc-example:hover,
-.bc-agents:hover {
+.bc-example:hover {
   background: rgba(127, 227, 255, 0.18);
   border-color: rgba(127, 227, 255, 0.6);
 }
 
+/* A command chip's material: its frame and its pressed state are the kit's. */
 .bc-agents {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
@@ -132,20 +119,14 @@
   }
 }
 
-.bc-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5b6b78;
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-}
-
-.bc-agents.is-live {
+/* The kit marks a running command `ui-bar__action--live` (it draws the dot);
+   this is only the ink of that state. */
+.bc-agents.ui-bar__action--live {
   color: #a8f0c0;
   border-color: rgba(120, 240, 170, 0.5);
 }
 
-.bc-agents.is-live .bc-dot {
+.bc-agents.ui-bar__action--live .ui-bar__dot {
   background: #7df0a4;
   box-shadow: 0 0 8px rgba(125, 240, 164, 0.9);
   animation: bc-pulse 1.8s ease-in-out infinite;
@@ -360,7 +341,7 @@
 }
 
 /* A conversation moves the whole surface to the screen's right edge. */
-#business-chat.business-chat--open {
+.business-chat--open {
   top: 64px;
   left: auto;
   right: 14px;
@@ -368,22 +349,23 @@
   width: min(430px, calc(100vw - 28px));
 }
 
-#business-chat.business-chat--open .bc-panel {
+.business-chat--open .bc-panel {
   max-height: calc(100dvh - 200px);
 }
 
-#business-chat.business-chat--open .bc-bar {
+.business-chat--open .bc-bar {
   padding: 5px 6px 5px 10px;
 }
 
-#business-chat.business-chat--open .bc-wordmark,
-#business-chat.business-chat--open .bc-agents-text {
+
+.business-chat--open .bc-wordmark,
+.business-chat--open .bc-agents-text {
   display: none;
 }
 
 @media (max-width: 700px) {
-  #business-chat,
-  #business-chat.business-chat--open {
+  .business-chat,
+  .business-chat--open {
     top: 8px;
     left: 8px;
     right: 8px;
@@ -391,12 +373,12 @@
     transform: none;
   }
 
-  #business-chat.business-chat--open .bc-panel {
+  .business-chat--open .bc-panel {
     max-height: 52dvh;
   }
 
-  #business-chat.business-chat--open .bc-wordmark,
-  #business-chat.business-chat--open .bc-agents-text {
+  .business-chat--open .bc-wordmark,
+  .business-chat--open .bc-agents-text {
     display: inline;
   }
 }

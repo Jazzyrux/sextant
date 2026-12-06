@@ -44,7 +44,10 @@ export function plurivariateFields(features) {
     if (count >= 6) fields.push({ key, count });
   }
   return fields
-    .sort((left, right) => right.count - left.count || left.key.localeCompare(right.key))
+    .sort(
+      (left, right) =>
+        right.count - left.count || left.key.localeCompare(right.key),
+    )
     .map((entry) => entry.key);
 }
 
@@ -90,7 +93,10 @@ function solve(A, b) {
       if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column]))
         pivot = row;
     }
-    if (!Number.isFinite(matrix[pivot][column]) || Math.abs(matrix[pivot][column]) < 1e-12)
+    if (
+      !Number.isFinite(matrix[pivot][column]) ||
+      Math.abs(matrix[pivot][column]) < 1e-12
+    )
       return null;
     [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
     const scale = matrix[column][column];
@@ -150,7 +156,10 @@ export function fitLinearModel(rows, target, predictors) {
       }
     }
     const projected = Array.from({ length: size }, (_, row) =>
-      design.reduce((sum, vector, index) => sum + vector[row] * response[index], 0),
+      design.reduce(
+        (sum, vector, index) => sum + vector[row] * response[index],
+        0,
+      ),
     );
     weights = solve(normal, projected);
     if (weights) break;
@@ -167,7 +176,10 @@ export function fitLinearModel(rows, target, predictors) {
           (value, index) => (Number(value) - means[index]) / sigmas[index],
         ),
       ];
-      return vector.reduce((sum, value, index) => sum + value * weights[index], 0);
+      return vector.reduce(
+        (sum, value, index) => sum + value * weights[index],
+        0,
+      );
     },
   };
 }
@@ -196,8 +208,10 @@ function trainingRows(aligned, targetIndex, predictorIndices, upTo) {
  */
 export function forecastField(features, { fields, target, horizon = 6 } = {}) {
   const keys = [...new Set(Array.isArray(fields) ? fields : [])];
-  if (keys.length < 3) throw new Error('Le croisement demande au moins 3 champs');
-  if (!keys.includes(target)) throw new Error('Le champ cible doit être sélectionné');
+  if (keys.length < 3)
+    throw new Error('Le croisement demande au moins 3 champs');
+  if (!keys.includes(target))
+    throw new Error('Le champ cible doit être sélectionné');
   const predictors = keys.filter((key) => key !== target);
   const targetIndex = keys.indexOf(target);
   const predictorIndices = predictors.map((key) => keys.indexOf(key));
@@ -209,19 +223,32 @@ export function forecastField(features, { fields, target, horizon = 6 } = {}) {
     const history = historyOf(feature);
     const currentIndex = Number(history?.currentIndex);
     if (!Number.isFinite(currentIndex) || currentIndex < 0) continue;
-    const currentTime = Date.parse(history.currentTime || history.time[currentIndex]);
+    const currentTime = Date.parse(
+      history.currentTime || history.time[currentIndex],
+    );
     const targetTime = currentTime + horizon * 3_600_000;
     if (!Number.isFinite(targetTime)) continue;
     const future = aligned.find((row) => Date.parse(row.at) >= targetTime);
-    if (!future) { skipped += 1; continue; }
-    const futureValues = predictorIndices.map((index) => numeric(future.values?.[index]));
-    if (futureValues.some((value) => value === null)) { skipped += 1; continue; }
+    if (!future) {
+      skipped += 1;
+      continue;
+    }
+    const futureValues = predictorIndices.map((index) =>
+      numeric(future.values?.[index]),
+    );
+    if (futureValues.some((value) => value === null)) {
+      skipped += 1;
+      continue;
+    }
     const model = fitLinearModel(
       trainingRows(aligned, targetIndex, predictorIndices, currentIndex),
       target,
       predictors,
     );
-    if (!model) { skipped += 1; continue; }
+    if (!model) {
+      skipped += 1;
+      continue;
+    }
     const predicted = model.predict(futureValues);
     const actual = numeric(history[target]?.[future.index]);
     const point = {
@@ -260,7 +287,8 @@ export function forecastField(features, { fields, target, horizon = 6 } = {}) {
 export function backtestField(features, { fields, target } = {}) {
   const keys = [...new Set(Array.isArray(fields) ? fields : [])];
   if (keys.length < 3) throw new Error('Le backtest demande au moins 3 champs');
-  if (!keys.includes(target)) throw new Error('Le champ cible doit être sélectionné');
+  if (!keys.includes(target))
+    throw new Error('Le champ cible doit être sélectionné');
   const predictors = keys.filter((key) => key !== target);
   const targetIndex = keys.indexOf(target);
   const predictorIndices = predictors.map((key) => keys.indexOf(key));
@@ -273,17 +301,31 @@ export function backtestField(features, { fields, target } = {}) {
     const currentIndex = Number(history?.currentIndex);
     if (!Number.isFinite(currentIndex) || currentIndex < 1) continue;
     const held = aligned.find((row) => row.index === currentIndex);
-    if (!held) { skipped += 1; continue; }
+    if (!held) {
+      skipped += 1;
+      continue;
+    }
     const actual = numeric(held.values?.[targetIndex]);
-    if (actual === null) { skipped += 1; continue; }
+    if (actual === null) {
+      skipped += 1;
+      continue;
+    }
     const model = fitLinearModel(
       trainingRows(aligned, targetIndex, predictorIndices, currentIndex - 1),
       target,
       predictors,
     );
-    if (!model) { skipped += 1; continue; }
-    const values = predictorIndices.map((index) => numeric(held.values?.[index]));
-    if (values.some((value) => value === null)) { skipped += 1; continue; }
+    if (!model) {
+      skipped += 1;
+      continue;
+    }
+    const values = predictorIndices.map((index) =>
+      numeric(held.values?.[index]),
+    );
+    if (values.some((value) => value === null)) {
+      skipped += 1;
+      continue;
+    }
     const predicted = model.predict(values);
     points.push({
       id: String(feature.id || ''),
@@ -315,7 +357,8 @@ export function backtestField(features, { fields, target } = {}) {
 /** Joint N-way classes: one low/high median split per selected field. */
 export function crossDensity(features, fields) {
   const keys = [...new Set(Array.isArray(fields) ? fields : [])];
-  if (keys.length < 3) throw new Error('Le croisement demande au moins 3 champs');
+  if (keys.length < 3)
+    throw new Error('Le croisement demande au moins 3 champs');
   if (keys.length > MAX_DIMENSIONS)
     throw new Error(`Le croisement est borné à ${MAX_DIMENSIONS} champs`);
   const points = [];
@@ -347,7 +390,10 @@ export function crossDensity(features, fields) {
   }
   for (const cell of cells) {
     cell.label = keys
-      .map((key, dimension) => `${key} ${words[cell.classes[dimension]].toLowerCase()}`)
+      .map(
+        (key, dimension) =>
+          `${key} ${words[cell.classes[dimension]].toLowerCase()}`,
+      )
       .join(' · ');
     cell.shortLabel = cell.classes.map((value) => words[value][0]).join('');
   }
@@ -356,8 +402,16 @@ export function crossDensity(features, fields) {
     for (let right = left + 1; right < keys.length; right += 1) {
       const pairCounts = [0, 0, 0, 0];
       for (const point of points) {
-        const a = thresholds[left] !== null && Number(point.values[left]) > thresholds[left] ? 1 : 0;
-        const b = thresholds[right] !== null && Number(point.values[right]) > thresholds[right] ? 1 : 0;
+        const a =
+          thresholds[left] !== null &&
+          Number(point.values[left]) > thresholds[left]
+            ? 1
+            : 0;
+        const b =
+          thresholds[right] !== null &&
+          Number(point.values[right]) > thresholds[right]
+            ? 1
+            : 0;
         pairCounts[a * 2 + b] += 1;
       }
       projections.push({

@@ -71,8 +71,17 @@ export class PanelLayoutController {
   }) {
     this.readHud = readHud;
     this.scheduleCockpitLayout = scheduleCockpitLayout;
-    this._presentPanel = presentPanel;
     this.readDisplayScrollTop = readDisplayScrollTop;
+    // Remember the panel the user just opened. `settleSideAccordion` keeps one
+    // panel open per side and treats `preferredPanelId` as the owner; it was
+    // never assigned, so the owner stayed the first expanded panel in DOM order
+    // and every other rail icon opened a panel the next pass collapsed at once.
+    // Wrapping the injected presenter records the disclosure at its single
+    // source, whichever control asked for it (rail, chip, palette, shortcut).
+    this._presentPanel = (panelOrId, patch = {}) => {
+      if (patch?.collapsed === false) this.notePreferredPanel(panelOrId);
+      return presentPanel(panelOrId, patch);
+    };
     this.destroyed = false;
     this._adaptivePanelSettleTimer = null;
     this._commandDockTrayObserver = null;
@@ -401,6 +410,21 @@ export class PanelLayoutController {
     this._scheduleLeftPanelLayout();
   }
 
+  /**
+   * Run the left stack's allocation now instead of on the next frame. A panel
+   * that opens in a click must be bounded in that same task, or its
+   * `height: 100%` scroller resolves to `auto` for a frame and the body paints
+   * clipped but unscrollable.
+   */
+  flushLeftPanelLayout() {
+    if (this.destroyed) return;
+    if (this._leftStackLayoutFrame !== null) {
+      cancelAnimationFrame(this._leftStackLayoutFrame);
+      this._leftStackLayoutFrame = null;
+    }
+    this._syncLeftPanelAdaptiveLayout();
+  }
+
   _scheduleLeftPanelLayout({ reconsiderAutoCollapse = false } = {}) {
     if (this.destroyed) return;
     if (reconsiderAutoCollapse) this._leftStackReconsiderAutoCollapse = true;
@@ -418,6 +442,25 @@ export class PanelLayoutController {
       }
       this._syncLeftPanelAdaptiveLayout();
     });
+  }
+
+  /**
+   * Record that the user opened a panel, so the one-panel-per-side rule keeps
+   * this one and yields the previous. PanelChrome calls it for every disclosure
+   * it presents (rail icon, chip, shortcut, restored state).
+   * @param {Element|string} panelOrId The panel that was just opened.
+   */
+  notePreferredPanel(panelOrId) {
+    const panelEl =
+      typeof panelOrId === 'string'
+        ? document.getElementById(panelOrId)
+        : panelOrId;
+    if (!panelEl?.id) return;
+    if (this._leftPanelStack?.contains(panelEl)) {
+      this._leftStackPreferredPanelId = panelEl.id;
+    } else if (this._rightPanelStack?.contains(panelEl)) {
+      this._rightStackPreferredPanelId = panelEl.id;
+    }
   }
 
   _syncLeftPanelAdaptiveLayout() {

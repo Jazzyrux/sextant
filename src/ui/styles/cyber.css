@@ -1,5 +1,12 @@
 /* Cyber is selected from DISPLAY > HUD > Layout. It skins the application
-   shell while map imagery and source media retain their original colours. */
+   shell while map imagery and source media retain their original colours.
+
+   Like the Apple sheet, this theme paints MATERIAL only: it reads the one
+   plane scale declared in tokens.css (--z-scene / --z-scene-overlay /
+   --z-local / --z-panel / --z-dock / --z-overlay) and never owns a plane. The
+   only numbers left below are micro-steps inside a single widget (0 and 1,
+   under the --z-local floor) and the -1 backplate of a ::before/::after that
+   must paint behind its own parent. */
 
 /* Radio retains Context's nested player and disclosure geometry in Cyber. */
 :root[data-ui-theme='cyber'] #radio-panel.collapsed .radio-panel-inner {
@@ -92,6 +99,16 @@
   --cyber-panel-gap: 8px;
   --cyber-panel-control-size: 30px;
   --cyber-panel-surface: rgba(18, 24, 27, 0.92);
+  /* Every sheet loads in both themes, so Apple's material tokens were still
+     resolving under Cyber: its palette maps them onto Cyber's own matter
+     instead of leaving Apple's white glass in a dark theme. */
+  --apple-material: var(--cyber-panel-surface);
+  --apple-material-strong: var(--cyber-panel-surface);
+  --apple-material-quiet: rgba(18, 24, 27, 0.72);
+  --apple-material-fill: rgba(24, 32, 36, 0.9);
+  --apple-hairline: rgba(206, 222, 226, 0.16);
+  --apple-hairline-soft: rgba(206, 222, 226, 0.09);
+  --apple-shadow: var(--cyber-panel-shadow);
   --cyber-panel-surface-detail: linear-gradient(
     135deg,
     rgba(68, 88, 94, 0.16),
@@ -105,6 +122,9 @@
   --glass-border: rgba(206, 222, 226, 0.28);
   --glass-border-hover: rgba(196, 84, 84, 0.82);
   --accent: #e9f0f1;
+  /* The accent is near-white here, so accent-filled controls need dark ink:
+     the inherited white measured 1.15:1 on every active pill and rail item. */
+  --text-on-accent: #06100f;
   --accent-dim: rgba(196, 84, 84, 0.2);
   --accent-glow: rgba(196, 84, 84, 0.34);
   --text-primary: #f2f5f4;
@@ -138,7 +158,11 @@
   content: '';
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  /* A skin texture over the whole document, so it rides the last plane under
+     the modal band: above the panels and the dock (as it always did), below
+     every dialog. It was 9999, a number that outranked the sheets' ladder
+     while meaning nothing; `--z-overlay - 1` states that intent. */
+  z-index: calc(var(--z-overlay) - 1);
   pointer-events: none;
   opacity: 0.32;
   background-image:
@@ -193,6 +217,34 @@
 
 /* Carry the raised voice-module silhouette across the primary panel system.
    The six-pixel calibration bay is decorative and stays outside panel content. */
+/* The Apple sheet paints every panel inner white with `!important` and it is
+   loaded in both themes. Cyber only restyled the frame, so every panel stayed
+   white under Cyber's pale type: the theme was applied, and unreadable. Cyber
+   owns the material in its own theme, as its palette already declares. */
+:root[data-ui-theme='cyber']
+  :is(
+    .panel-inner,
+    .data-panel-inner,
+    .live-sources-panel-inner,
+    .agent-ops-panel-inner,
+    .factions-panel-inner,
+    .offer-panel-inner,
+    .cctv-panel-inner,
+    .weather-panel-inner,
+    .news-panel-inner,
+    .recent-imagery-panel-inner,
+    .street-level-panel-inner,
+    .scene-panel-inner,
+    .utilities-panel-inner,
+    .global-context-panel-inner,
+    .radio-panel-inner
+  ) {
+  background: var(--cyber-panel-surface) !important;
+  border-radius: 0;
+  clip-path: var(--cyber-panel-frame);
+  box-shadow: var(--cyber-panel-shadow);
+}
+
 :root[data-ui-theme='cyber']
   :is(
     .data-panel-inner,
@@ -400,7 +452,7 @@
 :root[data-ui-theme='cyber']
   .panel-collapsible:not(#location-bar):not(#control-panel)::after {
   position: absolute;
-  z-index: 4;
+  z-index: var(--z-local);
   top: 0;
   left: 50%;
   width: 36px;
@@ -2295,12 +2347,12 @@
 }
 
 /* The universal loading/status feed normally sits at 74px with the map shell.
-   That puts it underneath this cockpit's target-scan rail (z145). Give it the
-   narrow protected slot below the vision selector and promote only this live
-   status surface above the visor. */
+   That puts it underneath this cockpit's target-scan rail, which rides the
+   --z-dock plane. Give it the narrow protected slot below the vision selector
+   and promote only this live status surface one step above the visor. */
 :root[data-ui-theme='cyber'] body.cockpit-mode #global-loading-status {
   top: 60px;
-  z-index: 146;
+  z-index: calc(var(--z-dock) + 1);
   max-width: min(430px, calc(100vw - 40px));
   padding: 3px 10px;
   border-color: rgba(105, 203, 209, 0.46);
@@ -2320,6 +2372,66 @@
 
 :root[data-ui-theme='cyber'] body.cockpit-mode #global-loading-detail {
   color: var(--cockpit-accent);
+}
+
+/* Rail ink: the icon column must read on the cyber material from the first
+   paint. The Apple rule animates its colour from the system secondary, which
+   left the glyphs at the system primary (1.07:1 on this matter) until some
+   later restyle; the ink is set here and the transition no longer covers it. */
+:root[data-ui-theme='cyber'] .gev-panel-rail .ui-rail__item {
+  color: var(--text-primary);
+  transition-property: background-color, border-color, box-shadow;
+}
+
+/* The icon column is a surface like any other. On cyber the pill carried no
+   material at all, so the glyphs floated straight on the picture. */
+:root[data-ui-theme='cyber'] .gev-panel-rail {
+  background: var(--cyber-panel-surface);
+  border: 1px solid var(--apple-hairline);
+  border-radius: 14px;
+  box-shadow: var(--cyber-panel-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* The open tab wears the theme's own accent. The shared kit pair painted
+   Apple blue with a near-black glyph (3.8:1) inside a red-accent theme. */
+:root[data-ui-theme='cyber'] .gev-panel-rail .ui-rail__item--on,
+:root[data-ui-theme='cyber']
+  .gev-panel-rail
+  .ui-rail__item[aria-pressed='true'] {
+  /* The open tab is the theme's accent chip. Its fill and ink come from the
+     kit's own pair (`--accent` / `--text-on-accent`), so the theme sets the
+     pair on the item instead of fighting the rule that paints it: the Apple
+     theme's light accent with the "on accent" ink left a #06100f glyph on the
+     dark pill. */
+  --accent: var(--cyber-red);
+  --text-on-accent: var(--text-primary);
+}
+
+:root[data-ui-theme='cyber']
+  .gev-panel-rail
+  .ui-rail__item--on
+  :where(.ui-icon, .material-symbols-outlined),
+:root[data-ui-theme='cyber']
+  .gev-panel-rail
+  .ui-rail__item[aria-pressed='true']
+  :where(.ui-icon, .material-symbols-outlined) {
+  /* The icon follows the chip's ink, not the rail's idle colour. */
+  color: inherit;
+}
+
+/* The vision-style pill is the one cockpit control still painted with the
+   Apple material: white glyphs landed on a light plaque (1.15:1). On cyber it
+   takes the panel material and the theme's ink. */
+:root[data-ui-theme='cyber'] #cockpit-hud .cockpit-vision-controls {
+  background: var(--cyber-panel-surface) !important;
+}
+:root[data-ui-theme='cyber']
+  #cockpit-hud
+  .cockpit-vision-controls
+  :is(strong, small, button) {
+  color: var(--text-primary);
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-kicker,
@@ -2365,7 +2477,7 @@
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-reticle {
-  z-index: 6;
+  z-index: var(--z-scene-overlay);
   display: grid;
   width: 18px;
   height: 18px;
@@ -2460,7 +2572,9 @@
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-compass {
-  bottom: clamp(34px, 5vh, 52px);
+  /* Same lift as the base sheet: the centred view switcher sat on the tape's
+     labels (060 and 120 were covered at 822). */
+  bottom: calc(clamp(34px, 5vh, 52px) + var(--cockpit-compass-lift));
   width: min(650px, 56vw);
 }
 
@@ -2536,7 +2650,10 @@
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-signal-window {
   top: var(--cockpit-signal-top, clamp(255px, 28vh, 300px));
   max-height: min(44vh, 410px, var(--cockpit-signal-max-height, 410px));
+  /* 30px from the edge with the shared 228px width keeps it in the gutter
+     outside the altitude tape's band; a 320px card covered 52px of the tape. */
   right: 30px;
+  left: auto;
   transform: none;
   clip-path: polygon(
     14px 0,
@@ -2580,7 +2697,8 @@
   bottom: 80px;
   visibility: visible;
   pointer-events: auto;
-  z-index: 12;
+  /* The third cockpit instrument step: tape --z-local, cue + 1, window + 2. */
+  z-index: calc(var(--z-local) + 2);
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-utility-launcher {
@@ -2729,7 +2847,7 @@
   body.cockpit-mode
   .cockpit-utility-control.is-expanded::after {
   position: absolute;
-  z-index: 4;
+  z-index: var(--z-local);
   top: 0;
   left: 50%;
   width: 36px;
@@ -2913,4 +3031,10 @@
     min-height: 54px;
     padding: 10px 12px 18px 18px;
   }
+}
+
+/* Same hint row, dark material: the card's 54% ink was below 4.5:1 for 8px
+   text, so the hint glyphs take the theme's primary ink. */
+:root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-help bdi {
+  color: var(--text-primary);
 }

@@ -116,7 +116,7 @@
 
 #cctv-panel .cctv-controls :is(button.active, .scene-btn.active) {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 /* ── Dock labels, waveform and map-source chips ────────────────────── */
@@ -149,7 +149,7 @@
 
 #command-dock .map-stack-chip.active {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #command-dock .map-stack-chip.unavailable,
@@ -202,15 +202,18 @@ body.mobile-shell[data-mobile-sheet] #right-context-rail {
 }
 
 /* Keep floating map legend behind every panel on desktop; panels are the
-   active surface and must not have controls overprinted by the legend. */
-@media (min-width: 769px) {
-  #left-panel-stack,
-  #right-context-rail {
-    position: fixed !important;
-    z-index: 30 !important;
-  }
+   active surface and must not have controls overprinted by the legend.
 
+   The theme owns colour and material, never the plane. This block used to pin
+   both rails to `position: fixed` and `z-index: 30 !important`, which put the
+   whole panel column under the title bar (100), the dock (145) and the first
+   run card (175): the panels painted below the chrome and the Cesium canvas
+   received the clicks meant for their controls. The rail's position and plane
+   are the chrome sheet's business now (layers.css reads `--z-panel`); only the
+   legend's local step stays here, because it is relative to the panel column
+   it must stay behind. */
+@media (min-width: 769px) {
   .ls-heat-legend {
-    z-index: 5 !important;
+    z-index: var(--z-local);
   }
 }

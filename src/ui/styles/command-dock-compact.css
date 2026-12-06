@@ -221,7 +221,7 @@
 #command-dock > #gev-voice-control {
   position: relative;
   inset: auto;
-  z-index: 3;
+  z-index: calc(var(--z-local) + 1);
   display: grid;
   grid-template-columns: 3.2rem 1fr 3.6rem;
   grid-template-rows: 0.8rem 2.55rem 0.8rem;

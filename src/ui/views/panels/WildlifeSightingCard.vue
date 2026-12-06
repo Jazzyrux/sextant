@@ -3,6 +3,8 @@ import { computed, shallowRef, useTemplateRef, watch } from 'vue';
 import { formatDate, t, translateKnown } from '../../../i18n/index.js';
 import { photoCreator, formatAge } from '../../../layers/wildlifeSightings/photoText.js';
 import { ACARTIA_SITE, inatLicenceLabel, inatPhotoUrl, isOpenPhoto } from '../../../layers/wildlifeSightings/records.js';
+import UiCard from '../../kit/UiCard.vue';
+import UiBadge from '../../kit/UiBadge.vue';
 
 const props = defineProps({
   sighting: { type: Object, required: true },
@@ -70,7 +72,16 @@ watch([() => props.sighting.stableId, () => photo.value?.src], () => { loaded.va
 </script>
 
 <template>
-  <section class="wildlife-sighting-card" data-wildlife-sighting-card tabindex="-1" :aria-label="name" @keydown.stop @keyup.stop>
+  <UiCard
+    class="wildlife-sighting-card"
+    dense
+    role="group"
+    data-wildlife-sighting-card
+    tabindex="-1"
+    :aria-label="name"
+    @keydown.stop
+    @keyup.stop
+  >
     <button type="button" class="wildlife-sighting-card-close" :aria-label="t('Close sighting')" @click="emit('close')">×</button>
     <component :is="link ? 'a' : 'div'" class="wildlife-sighting-card-content" :href="link || undefined" :target="link ? '_blank' : undefined" :rel="link ? 'noopener noreferrer' : undefined" :aria-label="link ? actionLabel : undefined">
       <div v-if="photo" class="wildlife-sighting-card-photo" :aria-busy="!loaded && !failed">
@@ -87,34 +98,34 @@ watch([() => props.sighting.stableId, () => photo.value?.src], () => { loaded.va
         <p v-if="photo" class="wildlife-sighting-card-credit">© {{ photo.creator }} · {{ photo.licence }}</p>
         <p v-if="providerCredit" class="wildlife-sighting-card-credit">{{ providerCredit }}</p>
         <p v-if="acartia" class="wildlife-sighting-card-credit">{{ t('Acartia') }} · {{ t('CC BY 4.0') }} · {{ t('Salish Sea') }}</p>
-        <p v-if="link" class="wildlife-sighting-card-source">{{ acartia ? t('Acartia') : t('iNaturalist') }} ↗</p>
+        <p v-if="link" class="wildlife-sighting-card-source"><UiBadge tone="neutral">{{ acartia ? t('Acartia') : t('iNaturalist') }}</UiBadge> ↗</p>
       </div>
     </component>
     <p v-if="acartia || taxa === 'whales'" class="wildlife-sighting-card-guidance">
       <a href="https://www.bewhalewise.org" target="_blank" rel="noopener noreferrer">{{ t('Be Whale Wise') }}</a>
     </p>
-  </section>
+  </UiCard>
 </template>
 
 <style scoped>
+/* The card frame, padding, radius, material and shadow belong to UiCard; this
+   surface only says how the sighting card sits in its host. */
 .wildlife-sighting-card {
   position: relative;
   box-sizing: border-box;
   width: 100%;
   max-height: inherit;
   overflow: auto;
-  padding: 8px;
-  border: 1px solid var(--glass-border-hover);
-  border-radius: var(--btn-radius);
-  background: var(--menu-bg);
-  color: var(--text-primary);
-  font: 11px/1.4 var(--font-mono);
-  box-shadow: 0 3px 16px rgb(0 0 0 / 30%);
+  color: var(--text-body);
+  font: var(--type-size-caption) / var(--type-leading-body)
+    var(--type-family-data);
 }
 .wildlife-sighting-card-content { display: block; color: inherit; text-decoration: none; }
 .wildlife-sighting-card-content:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
 /* Script focus starts inside the card; tab focus still outlines its controls. */
-.wildlife-sighting-card:focus-visible { outline: none !important; }
+/* Script focus starts on the card itself; the ring is suppressed here and
+   every control inside keeps its own. */
+.wildlife-sighting-card:focus-visible { outline: 0; }
 .wildlife-sighting-card-close { position: absolute; z-index: 1; inset-block-start: 4px; inset-inline-end: 4px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--btn-radius); background: transparent; color: inherit; font: 20px/1 var(--font-sans); cursor: pointer; }
 .wildlife-sighting-card-close:hover { background: var(--menu-bg); }
 .wildlife-sighting-card-close:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }

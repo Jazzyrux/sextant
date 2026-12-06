@@ -24,6 +24,23 @@
   }
 }
 
+/* The phone stack: one document plane (`--z-sheet`) plus the steps the shell
+   needs around it, declared once. The tab bar, the sheet it opens, that
+   sheet's scrim and the grab handle used to carry six hand-numbered values
+   (155, 160, 165, 166, 170, 171) in four different rules, so a change to one
+   left the others behind and a sheet could paint over its own handle. A rule
+   below now names a step; none carries a number. */
+body.mobile-shell {
+  --mobile-z-scrim: calc(var(--z-sheet) - 15);
+  --mobile-z-panel-sheet: calc(var(--z-sheet) - 10);
+  --mobile-z-dock-sheet: calc(var(--z-sheet) - 5);
+  /* The required attribution clears an open sheet, but stays under the tabs. */
+  --mobile-z-credit: calc(var(--z-sheet) - 4);
+  --mobile-z-tab-bar: var(--z-sheet);
+  /* The handle rides on the sheet's top edge, so it is the only step above it. */
+  --mobile-z-handle: calc(var(--z-sheet) + 1);
+}
+
 #mobile-tab-bar,
 #mobile-sheet-backdrop {
   display: none;
@@ -34,7 +51,7 @@ body.mobile-shell #mobile-tab-bar {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 170;
+  z-index: var(--mobile-z-tab-bar);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   height: var(--mobile-tab-space);
@@ -56,7 +73,9 @@ body.mobile-shell .mobile-tab {
   /* A finger-sized target even when the bar is compressed in landscape. */
   min-height: 44px;
   padding: 6px 0 4px;
-  color: var(--text-secondary);
+  /* 10px labels on the bar's material measured 4.42:1; the thinned secondary
+     ink is for larger text. */
+  color: color-mix(in srgb, var(--text-primary) 82%, transparent);
   background: none;
   border: 0;
   font: 500 10px/1.2 var(--font-sans);
@@ -100,7 +119,7 @@ body.mobile-shell .mobile-tab:focus-visible {
 body.mobile-shell[data-mobile-sheet] #mobile-sheet-backdrop:not([hidden]) {
   position: fixed;
   inset: 0 0 var(--mobile-tab-space);
-  z-index: 155;
+  z-index: var(--mobile-z-scrim);
   display: block;
   background: rgba(0, 0, 0, 0.18);
 }
@@ -110,9 +129,16 @@ body.mobile-shell[data-mobile-sheet] #mobile-sheet-backdrop:not([hidden]) {
    borrowed panels stays native. Its position follows the measured sheet top. */
 body.mobile-shell #mobile-sheet-handle {
   position: fixed;
-  z-index: 171;
+  z-index: var(--mobile-z-handle);
   left: 50%;
-  bottom: calc(var(--mobile-sheet-cover, 0px) - 20px);
+  /* On the sheet's top edge, but never off the screen: a tall landscape sheet
+     (top at 6px) pushed the 44px grabber to -18px and only 26px of it stayed
+     visible. The clamp keeps the whole target on screen. */
+  bottom: clamp(
+    0px,
+    calc(var(--mobile-sheet-cover, 0px) - 20px),
+    calc(100dvh - 52px)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
@@ -169,7 +195,11 @@ body.mobile-shell.mobile-sheet-dragging #mobile-sheet-backdrop:not([hidden]) {
   }
 }
 
-/* ── Top bar: logo at the start, globe actions at the end ──────────────── */
+/* ── One owner for the phone top chrome ──────────────────────────────────
+   The question bar, the globe actions row and the corner chip row stack
+downward from the safe area. The bar publishes its own bottom as
+   `--mobile-chrome-top` (src/ui/mobileShell.js); nothing here guesses an
+   offset, and no row can end up inside the one above it. */
 body.mobile-shell #title-bar {
   top: calc(var(--mobile-top-inset) + 10px);
   inset-inline-start: 14px;
@@ -184,10 +214,14 @@ body.mobile-shell #title-bar .subtitle {
   display: none;
 }
 
+/* The globe actions row keeps one line on a phone. Its *placement* (top and
+   gutter) is set by the shell from measurement, in `placeChrome()`
+   (src/ui/mobileShell.js): the theme layer owns `top` for this row, and a
+   components-layer rule cannot beat it without `!important`, which the debt
+   ceiling forbids. */
 body.mobile-shell #top-center-actions {
-  top: calc(var(--mobile-top-inset) + 10px);
-  inset-inline-start: auto;
-  inset-inline-end: 12px;
+  flex-wrap: nowrap;
+  max-width: calc(100vw - 20px);
 }
 
 /* ── HUD: one compact readout under the top bar ────────────────────────── */
@@ -220,16 +254,20 @@ body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
   right: 0;
   bottom: var(--mobile-tab-space);
   left: 0;
-  z-index: 160;
+  z-index: var(--mobile-z-panel-sheet);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
   width: auto;
-  max-width: none;
+  /* A sheet spans the viewport and never scrolls sideways: a panel borrowed from
+     the desktop rail must not keep a 300-360px surface or a wide virtualised
+     row alive as a horizontal scroll box after the resize. */
+  max-width: 100dvw;
   max-height: var(--mobile-sheet-max-height);
   padding: 14px 10px 10px;
   overflow-y: auto;
+  overflow-x: clip;
   overscroll-behavior: contain;
   pointer-events: auto;
   background: rgba(8, 14, 22, 0.96);
@@ -296,6 +334,44 @@ body.mobile-shell #right-context-rail > #news-panel:not(.collapsed) {
   flex-shrink: 0;
 }
 
+/* A card lent to a sheet is a card, not the whole catalogue. Without a bound
+   each panel took its content's height — the Layers sheet measured 13 008px of
+   scroll for 522px visible, with the first card 11 264px tall — so the sheet
+   read as one endless slab instead of a stack of panels. The bound makes the
+   panel body the scroller (panel-surfaces.css owns that contract). */
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail)
+  > .ui-panel:not(.collapsed) {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(58dvh, 480px);
+  overflow: hidden;
+}
+
+/* The sheet owns its own bound instead of inheriting one: the panel frame
+   contract lives in another sheet, and a card that reaches the phone must be
+   capped and must scroll inside itself whatever that sheet says. */
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail)
+  > .ui-panel:not(.collapsed)
+  > :is([data-panel-scroller], [class$='-inner'], .ui-scroll) {
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The panel contract bounds a panel with `max-height: 100%`, which a
+   percentage ignores while its containing block has no definite height — the
+   sheet rail only carried a `max-height`, so every card took its content's
+   height (11 264px for Layers) and the sheet spanned 13 008px. Giving the rail
+   a definite height makes that percentage resolve: a card is at most one sheet
+   tall and the sheet scrolls card by card. */
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail) {
+  height: var(--mobile-sheet-max-height);
+}
+
 /* ── Dock: voice floats above the tab bar; search and presets are sheets ─ */
 body.mobile-shell #command-dock {
   /* The dock's tray rules size voice by this basis; a column makes it a height. */
@@ -342,7 +418,7 @@ body.mobile-shell #control-panel {
 }
 
 body.mobile-shell[data-mobile-sheet] #command-dock {
-  z-index: 165;
+  z-index: var(--mobile-z-dock-sheet);
   bottom: calc(var(--mobile-tab-space) + var(--mobile-sheet-height, 0px) + 8px);
 }
 
@@ -476,6 +552,18 @@ body.mobile-shell #command-dock #gev-voice-control {
   transform: none;
 }
 
+/* A dialog on a phone is bounded by the phone: the provider sheet measured
+   832px tall starting 28px down on an 844px screen, so its last rows and the
+   SAVE control hung 16px under the fold with no way to scroll. */
+body.mobile-shell aside[role='dialog'] {
+  inset-block-start: max(10px, var(--mobile-top-inset));
+  inset-block-end: auto;
+  max-height: calc(100dvh - 20px);
+  transform: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* ── Credits and corner chips clear the tab bar ────────────────────────── */
 /* While the tab bar shows, the credit line sits above the voice bar. The
    dock's placements (including the Minimal HUD's :has() variant) outrank any
@@ -506,7 +594,7 @@ body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
   ):not(.ui-clean-view)
   #cesium-credits {
   bottom: calc(var(--mobile-sheet-cover, 0px) + 6px) !important;
-  z-index: 166;
+  z-index: var(--mobile-z-credit);
 }
 
 /* The view switcher clears the tab bar and the voice bar, opposite the credit. */
@@ -517,10 +605,28 @@ body.mobile-shell:not(.cockpit-mode) #view-switcher {
   );
 }
 
+/* Placed under the actions row by the same `placeChrome()` pass. */
 body.mobile-shell #corner-actions {
-  top: calc(var(--mobile-top-inset) + 60px);
-  inset-inline-end: 12px;
-  bottom: auto;
+  inset-inline-end: 10px;
+}
+
+/* The sync chips sit under the globe actions row on a phone. The row is
+   placed from measurement (`placeChrome()`: under the question bar, 34px
+   tall) and the chips follow the bar's published bottom through the theme's
+   declaration (`calc(var(--bc-bar-bottom) + 56px)`), so no phone offset is
+   added here: a `translate` would stack on that declaration and push the
+   second chip past the fold. */
+
+/* Cesium's stock credit block is absolutely anchored to the bottom of this
+   chip (Widgets/widgets.css: `position: absolute; bottom: 0`), so the chip
+   stayed a 10px strip while the credit line spilled 18px above it: the
+   required attribution read as a cut label over a stray white bar. The chip's
+   height is declared once, in foundation.css. */
+
+/* The tab labels ended 5px from the screen edge; the bar keeps a real bottom
+   inset, with or without a safe area. */
+body.mobile-shell .mobile-tab {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
 
 /* Full-screen modes hide the phone chrome like the desktop chrome. Scene
@@ -562,6 +668,25 @@ body.mobile-shell[data-mobile-sheet]
   > [data-panel-surface] {
   width: 100%;
   max-width: none;
+}
+
+/* Legacy panels are not `[data-panel-surface]`: they carry their own width from
+   the rail. Inside a sheet they fill it, and their children may shrink, so a
+   long id or a positioned row cannot widen the sheet past the viewport. */
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail)
+  > .ui-panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.mobile-shell[data-mobile-sheet]
+  :is(.gev-panel-stack, .gev-context-rail)
+  > .ui-panel
+  > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Landscape phones and small tablets: a shorter tab bar (labels give way to

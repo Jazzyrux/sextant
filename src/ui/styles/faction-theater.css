@@ -5,7 +5,9 @@
 .ft-root {
   position: fixed;
   inset: 0;
-  z-index: 9000;
+  /* A full-app room, one step below the modal plane so a dialog opened from
+     the theater always lands on top of it. */
+  z-index: calc(var(--z-overlay) - 1);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1172,7 +1174,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  z-index: 3;
+  z-index: var(--z-local);
   display: inline-flex;
   gap: 2px;
   padding: 3px;

@@ -1,7 +1,17 @@
 /* ── Cockpit — the same Apple materials over the live picture ─────────
    The cockpit keeps its telemetry geometry and data, but its chrome is now
    the same frosted white system surface as the rest of the app. No cyan
-   glow, no scanline dark plates, no perspective-tilted cards. */
+   glow, no scanline dark plates, no perspective-tilted cards.
+
+   Where the plane lives: this sheet owns no `z-index` and must not gain one.
+   `cockpit.css` (the components layer) declares the visor plane through
+   `--cockpit-z-visor` and the four instrument steps inside it, so the HUD can
+   never outrank the dock, a panel or a sheet by accident. What this sheet
+   changes is material only, and its `!important` overrides win because
+   `theme` is the last cascade layer — not because they out-shout the kit. A
+   new cockpit rule should follow that split: anatomy and plane in
+   `cockpit.css`, colour and material here, and the kit (`kit.css`) is never
+   restated. */
 #cockpit-hud {
   --cockpit-accent: var(--accent);
   --cockpit-emergency: #ff3b30;
@@ -64,7 +74,10 @@
 
 #cockpit-hud
   :is(.cockpit-roll-arc, .cockpit-pitch-rail, .cockpit-visor-status) {
-  color: var(--text-secondary) !important;
+  /* These tapes are painted over the live picture, not over a material:
+     the light secondary ink reads on the visor's dark glass, where the
+     system secondary (tuned for white cards) measured 3.36:1. */
+  color: rgba(240, 244, 248, 0.88) !important;
 }
 
 #cockpit-hud .cockpit-roll-arc::after,
@@ -72,10 +85,9 @@
   border-color: rgba(60, 60, 67, 0.24) !important;
 }
 
-#cockpit-hud .cockpit-roll-arc span.active,
-#cockpit-hud .cockpit-pitch-rail span.active,
-#cockpit-hud .cockpit-horizon-guide {
-  color: var(--accent) !important;
+#cockpit-hud
+  :is(.cockpit-roll-arc span.active, .cockpit-pitch-rail span.active, .cockpit-horizon-guide) {
+  color: color-mix(in srgb, var(--accent) 52%, white) !important;
 }
 
 #cockpit-hud .cockpit-horizon-guide span {
@@ -84,7 +96,6 @@
 
 #cockpit-hud
   :is(
-    .cockpit-kicker,
     .cockpit-card-kicker,
     .cockpit-signal-kicker,
     .cockpit-route-kicker,
@@ -94,7 +105,13 @@
   letter-spacing: 0.08em !important;
 }
 
-#cockpit-hud #cockpit-callsign,
+/* The visor's own kicker sits on the picture, not on a card: the system blue
+   measured 3.62:1 there. */
+#cockpit-hud .cockpit-kicker {
+  color: color-mix(in srgb, var(--accent) 46%, white) !important;
+  letter-spacing: 0.08em !important;
+}
+
 #cockpit-hud .cockpit-readout strong,
 #cockpit-hud .cockpit-heading-value,
 #cockpit-hud .cockpit-context-cohorts strong,
@@ -111,7 +128,6 @@
 
 #cockpit-hud
   :is(
-    .cockpit-aircraft-meta,
     .cockpit-readout-label,
     .cockpit-readout-unit,
     .cockpit-position-readout,
@@ -120,7 +136,6 @@
     .cockpit-context-cohorts small,
     .cockpit-context-footer,
     .cockpit-signal-list time,
-    .cockpit-signal-list span,
     .cockpit-signal-footer,
     .cockpit-brief-status,
     .cockpit-ai-empty,
@@ -131,10 +146,25 @@
     .cockpit-weather-credit,
     .cockpit-route-heading small
   ) {
-  color: var(--text-secondary) !important;
+  /* Secondary ink measured on the card's real material (a translucent white
+     over the map) sat at 3.6-4.4:1 for 9-11px labels. The primary ink thinned
+     to 84% keeps the hierarchy and clears 4.5:1 on that matter. */
+  color: color-mix(in srgb, var(--text-primary) 84%, transparent) !important;
 }
 
-#cockpit-hud .cockpit-aircraft-meta {
+/* The utility pills are a light material at every size: the system secondary
+   label inside them measured 2.05:1 on the phone's frosted pill. */
+.cockpit-utility-launcher :is(span, small) {
+  color: var(--text-primary);
+}
+
+/* The topline (callsign + its meta line) rides the live picture, like the
+   tapes: system ink and secondary measured 1.01:1 and 3.36:1 on the visor. */
+body.cockpit-mode #cockpit-callsign {
+  color: rgba(246, 249, 251, 0.96);
+}
+.cockpit-aircraft-meta {
+  color: rgba(240, 244, 248, 0.92) !important;
   letter-spacing: 0.04em !important;
 }
 
@@ -164,13 +194,13 @@
 #cockpit-hud .cockpit-vision-controls .cockpit-vision-current {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #fff !important;
+  color: var(--text-on-accent) !important;
   box-shadow: none !important;
 }
 
 #cockpit-hud .cockpit-vision-current small,
 #cockpit-hud .cockpit-vision-current strong {
-  color: #fff !important;
+  color: var(--text-on-accent) !important;
   font-family: var(--font-sans) !important;
 }
 
@@ -246,10 +276,10 @@
 }
 
 #cockpit-hud .cockpit-altitude-rim {
-  color: var(--text-secondary) !important;
+  color: rgba(240, 244, 248, 0.72);
 }
 #cockpit-hud .cockpit-altitude-rim-label {
-  color: var(--text-secondary) !important;
+  color: rgba(246, 249, 252, 0.96) !important;
   letter-spacing: 0.1em !important;
 }
 #cockpit-hud .cockpit-altitude-rim-rail::before {
@@ -257,15 +287,26 @@
   box-shadow: none !important;
 }
 #cockpit-hud .cockpit-altitude-rim-scale > span {
-  color: var(--text-secondary) !important;
+  color: rgba(246, 249, 252, 0.94) !important;
 }
+
+/* The brief's own actions are labels on the same light card, not icons on the
+   visor: they inherited the HUD's light ink (3.63:1). */
+#cockpit-hud .cockpit-brief-actions button,
+#cockpit-hud .cockpit-brief-actions button .material-symbols-outlined,
+#cockpit-hud .cockpit-brief-actions :is(.material-symbols-outlined, .ui-icon) {
+  color: color-mix(in srgb, var(--text-primary) 88%, transparent) !important;
+}
+/* The tape's numbers and its pointer are separate inks from the ticks; left on
+   the system primary they were #1d1d1f on the dark visor (1.01:1). */
+/* The tape's numbers sit on their own light plaque, so their ink is dark in
+   both themes; the pointer rides the dark visor and stays light. */
 #cockpit-hud .cockpit-altitude-rim-scale > span b {
-  border-radius: 6px !important;
-  background: rgba(255, 255, 255, 0.62) !important;
-  color: var(--text-primary) !important;
+  color: #f6fafc;
+  background: #06121a;
 }
-#cockpit-hud .cockpit-altitude-rim-scale > span.major {
-  color: var(--text-primary) !important;
+#cockpit-hud .cockpit-altitude-rim-pointer strong {
+  color: #f6fafc;
 }
 #cockpit-hud .cockpit-altitude-rim-pointer {
   color: var(--text-primary) !important;
@@ -376,10 +417,30 @@
 #cockpit-hud .cockpit-signal-target:focus-visible {
   color: var(--accent) !important;
 }
-#cockpit-hud .cockpit-signal-list li.military .cockpit-signal-target,
-#cockpit-hud .cockpit-signal-list li.warning strong {
-  color: #b25000 !important;
+
+/* The signal rows are light cards in this theme: the base sheet's light
+   caption measured 1.11:1 on them, and the secondary time line 4.1:1. */
+.cockpit-signal-list
+  :is(.ui-row__meta, .ui-row__leading, .ui-row__leading small, .ui-row__leading time) {
+  color: rgba(29, 29, 31, 0.78) !important;
 }
+/* A 9-10px mono label on a light card needs the solid primary ink, not a
+   thinned one: the antialiased core is the whole glyph at that size. */
+body.cockpit-mode #cockpit-brief-auto,
+body.cockpit-mode
+  #cockpit-brief-auto
+  :is(.material-symbols-outlined, .ui-icon) {
+  color: var(--text-primary) !important;
+}
+
+body.cockpit-mode #cockpit-brief-auto {
+  font-size: 10px !important;
+}
+#cockpit-hud .cockpit-signal-list
+  :is(li.warning strong, li.military .cockpit-signal-target) {
+  color: color-mix(in srgb, #b25000 84%, var(--text-primary)) !important;
+}
+
 #cockpit-hud .cockpit-signal-target-rule {
   background: linear-gradient(90deg, currentColor, transparent) !important;
 }
@@ -405,10 +466,10 @@
 #cockpit-hud
   :is(
     .cockpit-brief-tabs button,
-    #cockpit-brief-auto,
     #cockpit-brief-position
   ) {
-  color: var(--text-secondary) !important;
+  /* 8px labels on the card: secondary ink measured 4.09:1. */
+  color: color-mix(in srgb, var(--text-primary) 94%, transparent) !important;
   font-family: var(--font-sans) !important;
   letter-spacing: 0.02em !important;
 }
@@ -499,4 +560,55 @@ body.cockpit-mode #view-switcher button:hover,
 body.cockpit-mode #view-switcher button:focus-visible {
   border-color: rgba(0, 113, 227, 0.4) !important;
   color: var(--accent) !important;
+}
+
+/* Cyber's cockpit cards are dark, so the signal rows and the brief toggle take
+   the theme's ink there instead of the light-card ink above. Scoped to the
+   theme on purpose: same specificity as the Apple rules above, so an unscoped
+   copy would win in both skins. */
+:root[data-ui-theme='cyber']
+  body.cockpit-mode
+  .cockpit-signal-list
+  :is(.ui-row__meta, .ui-row__leading, .ui-row__leading small, .ui-row__leading time) {
+  color: var(--text-secondary) !important;
+}
+:root[data-ui-theme='cyber'] body.cockpit-mode #cockpit-brief-auto {
+  color: var(--text-secondary) !important;
+}
+
+/* Ink measured on the card's own pixels, not on an ancestor composite: the
+   signal row's label was theme blue on a light card (2.76:1), the brief tabs
+   and the SIG/NEWS buttons sat at 3.6-4.1:1, the vision caption at 4.4:1.
+   Primary ink on the card; the accent stays for the *state*, not the label. */
+#cockpit-hud
+  .cockpit-signal-list
+  :is(.ui-row__label, .ui-row__label strong, .ui-row__label span) {
+  color: var(--text-primary) !important;
+}
+
+#cockpit-hud :is(.cockpit-brief-tabs button:not([aria-current='true']), #cockpit-brief-position),
+#cockpit-hud .cockpit-brief-actions button,
+#cockpit-hud .cockpit-brief-actions button .material-symbols-outlined {
+  color: var(--text-primary) !important;
+}
+
+/* The tape's numbers ride the dark visor, not a light plaque: the dark ink set
+   above measured 1.2-1.5:1 on the scene. */
+#cockpit-hud .cockpit-altitude-rim-scale > span b {
+  color: #f6fafc;
+  background: #06121a;
+}
+
+/* The signal window's footer and page tabs are labels on the card, not icons on
+   the visor: 6-9px secondary ink measured 4.09:1. */
+#cockpit-hud
+  :is(.cockpit-brief-tabs button, .cockpit-signal-footer, .cockpit-signal-footer button) {
+  color: color-mix(in srgb, var(--text-primary) 92%, transparent) !important;
+}
+
+
+/* The tape pointer's glyph reads on the visor: its own dark plaque carries a
+   near-white arrow (the theme accent measured 1.5-2.1:1 over the scene). */
+#cockpit-hud .cockpit-altitude-rim-pointer .material-symbols-outlined {
+  color: #eafcff !important;
 }

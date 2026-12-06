@@ -406,7 +406,11 @@ export function bivariateDensityIndex(
   const number = Number(value);
   const low = Number(min);
   const high = Number(max);
-  if (!Number.isFinite(number) || !Number.isFinite(low) || !Number.isFinite(high))
+  if (
+    !Number.isFinite(number) ||
+    !Number.isFinite(low) ||
+    !Number.isFinite(high)
+  )
     return -1;
   if (!(high > low)) return 0;
   const bin = Math.floor(((number - low) / (high - low)) * size);
@@ -414,11 +418,7 @@ export function bivariateDensityIndex(
 }
 
 /** Explicit edges and labels for one axis of the density grid. */
-export function bivariateDensityBins(
-  min,
-  max,
-  size = BIVARIATE_DENSITY_SIZE,
-) {
+export function bivariateDensityBins(min, max, size = BIVARIATE_DENSITY_SIZE) {
   const low = Number(min);
   const high = Number(max);
   const count = Math.max(1, Number(size) | 0);

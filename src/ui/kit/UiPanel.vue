@@ -46,9 +46,10 @@ const emit = defineEmits(['update:collapsed']);
     <div v-if="props.glow" class="panel-glow"></div>
     <div
       :class="[`${props.id}-inner`, { 'ui-scroll': props.scroll }]"
+      data-panel-scroller
       :data-rail-scroller="props.railScroller ? '' : undefined"
     >
-      <div class="ui-panel__head panel-header">
+      <div class="ui-panel__head panel-header" data-panel-header>
         <slot name="title">
           <span class="ui-panel__title panel-title" :title="props.hint">{{
             props.title

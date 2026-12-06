@@ -4,7 +4,7 @@
   top: var(--right-stack-safe-top, 26vh);
   right: var(--right-rail-x);
   bottom: auto;
-  z-index: 142;
+  z-index: var(--z-popup);
   width: min(330px, calc(100vw - 40px));
   max-height: calc(100vh - var(--right-stack-safe-top, 26vh) - 88px);
   overflow-y: auto;
@@ -34,7 +34,7 @@
 #bhote-koshi-embedded-media-root {
   position: absolute;
   inset: 0;
-  z-index: 7;
+  z-index: var(--z-local);
   overflow: hidden;
   pointer-events: none;
 }
@@ -67,7 +67,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 0;
+  z-index: var(--z-local);
   width: 1px;
   height: 1px;
   overflow: visible;
@@ -89,7 +89,7 @@
 
 .bhote-embedded-callout-body {
   position: relative;
-  z-index: 1;
+  z-index: calc(var(--z-local) + 1);
   overflow: hidden;
   background: rgba(5, 13, 19, 0.96);
   border: 1px solid rgba(107, 232, 255, 0.32);
@@ -655,7 +655,7 @@ html:not([lang='en']) .bhote-event-actions button {
   top: 0;
   bottom: 0;
   left: var(--bhote-koshi-split, 50%);
-  z-index: 8;
+  z-index: var(--z-popup);
   width: 1px;
   pointer-events: none;
   background: rgba(218, 241, 247, 0.76);

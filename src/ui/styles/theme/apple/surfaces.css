@@ -48,7 +48,7 @@
   * {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 :is(
@@ -72,7 +72,7 @@
     content: '';
     position: sticky;
     top: 6px;
-    z-index: 3;
+    z-index: var(--z-local);
     display: block;
     width: 36px;
     height: 5px;
@@ -111,7 +111,7 @@
 .intel-panel,
 .location-panel,
 .context-panel {
-  border: var(--hairline);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-dialog);
   background: var(--apple-material);
   color: var(--text-primary);
@@ -266,7 +266,7 @@ dialog h3,
 .ui-popover button:hover,
 .context-menu button:hover {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .notice,

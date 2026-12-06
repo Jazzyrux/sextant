@@ -74,9 +74,7 @@ function normalizeLayerDisplayState(candidate) {
     // Points with no measure is the default: carrying it would only grow every
     // link and every stored state without describing anything.
     if (mode === 'points' && !measure) continue;
-    display[id] = measureB
-      ? { mode, measure, measureB }
-      : { mode, measure };
+    display[id] = measureB ? { mode, measure, measureB } : { mode, measure };
   }
   return display;
 }
@@ -2559,7 +2557,9 @@ export function decodeLayerStateParams(params) {
     if (!layerId) continue;
     const mode = SHARE_MODE_TO_LAYER_DISPLAY[modeCode];
     if (!mode) continue;
-    const measure = encodedMeasure ? normalizeHeatMeasureKey(encodedMeasure) : '';
+    const measure = encodedMeasure
+      ? normalizeHeatMeasureKey(encodedMeasure)
+      : '';
     // A key the grammar cannot spell is the default, not a half state: the layer
     // restores its points map instead of "heat with no measure".
     if (encodedMeasure && !measure) continue;
@@ -2614,7 +2614,11 @@ export function decodeLayerStateParams(params) {
       rawOptions[ownerId][spec.key] = absentTokenValue(spec);
     }
   }
-  return normalizeLayerState({ enabledLayerIds, options: rawOptions, layerDisplay });
+  return normalizeLayerState({
+    enabledLayerIds,
+    options: rawOptions,
+    layerDisplay,
+  });
 }
 
 /** Options with share-link-only values reset to their defaults. */

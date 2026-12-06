@@ -35,7 +35,8 @@ export function decodeHeaderValue(value) {
 export function mimeMessage({ from, to, subject, date, body }) {
   if (!from) throw new Error('mimeMessage : expéditeur requis');
   const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
-  if (recipients.length === 0) throw new Error('mimeMessage : destinataire requis');
+  if (recipients.length === 0)
+    throw new Error('mimeMessage : destinataire requis');
   if (!date) throw new Error('mimeMessage : date requise');
   const message = [
     `From: ${from}`,

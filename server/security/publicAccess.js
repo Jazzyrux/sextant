@@ -259,11 +259,7 @@ export function createSessionToken(
   return `v1.${payload}.${sessionSignature(payload, config).toString('base64url')}`;
 }
 
-export function verifySessionToken(
-  token,
-  config,
-  { now = Date.now() } = {},
-) {
+export function verifySessionToken(token, config, { now = Date.now() } = {}) {
   const match = /^v1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(
     String(token || ''),
   );
@@ -285,9 +281,9 @@ export function verifySessionToken(
   }
   return Boolean(
     payload &&
-      equalText(payload.u, config.user) &&
-      Number.isFinite(payload.exp) &&
-      payload.exp > now,
+    equalText(payload.u, config.user) &&
+    Number.isFinite(payload.exp) &&
+    payload.exp > now,
   );
 }
 
@@ -434,10 +430,15 @@ async function handleLogin(
   const peer = authPeer(req, config);
   const timestamp = Date.now();
   if (blocked(peer, timestamp)) {
-    sendJson(res, 429, { 'Retry-After': '300' }, {
-      error: 'Trop de tentatives d’authentification.',
-      code: 'AUTH_RATE_LIMITED',
-    });
+    sendJson(
+      res,
+      429,
+      { 'Retry-After': '300' },
+      {
+        error: 'Trop de tentatives d’authentification.',
+        code: 'AUTH_RATE_LIMITED',
+      },
+    );
     return;
   }
   let form;
@@ -449,7 +450,10 @@ async function handleLogin(
   }
   const user = form.get('user') || '';
   const password = form.get('password') || '';
-  if (!equalText(user, config.user) || !verifyPassword(password, config.passwordHash)) {
+  if (
+    !equalText(user, config.user) ||
+    !verifyPassword(password, config.passwordHash)
+  ) {
     rememberFailure(peer, timestamp);
     sendLoginPage(res, { status: 401, error: true });
     return;

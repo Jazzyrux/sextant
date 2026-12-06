@@ -66,6 +66,10 @@ defineExpose({ close: requestClose });
 </script>
 
 <template>
+  <!-- A dialog must not be opened from inside a panel: a panel is an isolated
+       stacking context with its own overflow, and the modal plane would only
+       be local there. Render this component from the shell (next to the other
+       overlays), where it is a direct child of <body>. -->
   <div
     v-if="props.open"
     ref="root"

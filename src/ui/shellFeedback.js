@@ -346,6 +346,16 @@ export class ShellFeedback {
     if (this.destroyed) return;
     this._toast.show(message);
   }
+  /** Show a real toast and hold it: the debug hook's measuring mode. */
+  holdToast(message) {
+    if (this.destroyed) return;
+    this._toast.show(message);
+    this._toast.cancel();
+  }
+  hideToast() {
+    if (this.destroyed) return;
+    this._toast.hide();
+  }
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;

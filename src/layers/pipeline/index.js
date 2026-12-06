@@ -33,7 +33,8 @@ export function createPipelineLayer({
   overlayHost,
   fetchImpl = (...args) => fetch(...args),
 } = {}) {
-  if (!overlayHost) throw new TypeError('Pipeline Data requires an overlay host');
+  if (!overlayHost)
+    throw new TypeError('Pipeline Data requires an overlay host');
   let viewer = null;
   let collection = null;
   let enabled = false;
@@ -148,13 +149,18 @@ export function createPipelineLayer({
                 label: descriptor.label || descriptor.id,
                 total: null,
                 truncated: false,
-                error: String(sourceError?.message || sourceError).slice(0, 200),
+                error: String(sourceError?.message || sourceError).slice(
+                  0,
+                  200,
+                ),
                 points: [],
               };
             }
           }),
         );
-        points = results.flatMap((result) => result.points).slice(0, MAX_POINTS);
+        points = results
+          .flatMap((result) => result.points)
+          .slice(0, MAX_POINTS);
         meta = {
           layers: results.map(({ points: rows, ...rest }) => ({
             ...rest,

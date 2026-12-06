@@ -22,37 +22,50 @@ dialog[data-panel-surface] {
 }
 
 /* Short viewports: a rail taller than the screen would run past the edge, so
-   the rail itself becomes the scroll container. The height cap belongs to the
-   stacked left rail only: the context rail is the box whose `bottom` anchor the
-   credit clearance measures, and a capped height (top + bottom + height) drops
-   that anchor, so it scrolls inside the height its anchors give it. */
+   the panels it holds get a height cap and shrink inside it. The rail itself
+   must NOT become the scroll container: its icon strip is drawn in the screen
+   gutter, outside the rail's box (`inset-inline-*: -48px` in layers.css), so
+   `overflow-y: auto` clipped the strip and its buttons became unclickable at
+   any laptop height. The panel bodies already scroll (panel-surfaces.css), and
+   the lane engine allocates their heights, so the rail only needs the cap. */
 @media (max-height: 820px) {
   #left-panel-stack {
     max-height: calc(100dvh - 24px);
-    overflow-y: auto;
-    /* A panel's glow is drawn at a negative inset: inside a scroll container
-       that is scrollable overflow, so the rail grows a horizontal band under
-       the expanded panel. Clip the decoration, keep the content. */
-    overflow-x: clip;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
-  #right-context-rail {
-    overflow-x: clip;
-  }
-
-  #left-panel-stack > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed),
+  #left-panel-stack
+    > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed),
   #right-context-rail
     > [data-panel-id]:has(> [data-panel-surface]):not(.collapsed) {
     max-height: 75dvh;
   }
 }
 
-#right-context-rail {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+/* Phone, before the mobile shell class lands: the shell is applied by JS from a
+   matchMedia listener, so for a frame after a desktop-to-phone resize the fixed
+   chrome still carries its desktop geometry — a 1000px dock or a 360px stack
+   anchored at 100px keeps the document scrollWidth at the desktop width (the
+   measured 1050px at a 390px viewport). CSS media queries do not wait for JS, so
+   the clamp lives here: every fixed surface is capped to the viewport, which
+   keeps the same layout but cannot overflow it. */
+@media (max-width: 720px) {
+  /* The surfaces are addressed by their stable classes, not their ids: the id
+     belongs to the owner's contract, the class to the layout. */
+  .gev-command-dock {
+    max-inline-size: calc(100dvw - var(--space-4));
+  }
+
+  .gev-panel-stack {
+    max-inline-size: calc(100dvw - var(--left-stack-x) - var(--space-2));
+  }
+
+  .gev-context-rail {
+    max-inline-size: calc(100dvw - var(--right-rail-x) - var(--space-2));
+  }
+
+  :is(.gev-dock-panel, .gev-dock-location, .gev-title-bar, .gev-globe-actions) {
+    max-inline-size: calc(100dvw - var(--space-7));
+  }
 }
 
 /* Phone: panels dock as sheets above the bottom bar, the body scrolls, and the
@@ -66,7 +79,7 @@ dialog[data-panel-surface] {
   [data-panel-header] {
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: var(--z-local);
     background: var(--glass-bg);
   }
 
@@ -360,12 +373,12 @@ dialog[data-panel-surface] {
    This band narrows the panels and lets the dock shrink. `body` raises the
    specificity above apple.css, which loads last. */
 @media (min-width: 721px) and (max-width: 1100px) {
-  body #left-panel-stack,
-  body #right-context-rail {
-    /* A panel's decorative glow is ink overflow: clipping keeps an expanded
-       panel from growing a horizontal scrollbar band under the rail. */
-    overflow-x: clip;
-    overflow-y: auto;
+  /* The rails must stay non-clipping here too: their icon strip is drawn
+     outside their box, so `overflow` on the rail hid the navigation between
+     721 and 1100px. The decorative glow (when a theme paints one) is pinned
+     to the panel box instead, so it cannot become scrollable overflow. */
+  body :is(#left-panel-stack, #right-context-rail) .panel-glow {
+    inset: 0;
   }
 
   body #left-panel-stack {

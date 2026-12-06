@@ -65,8 +65,8 @@ test('a shot with actions shows its panel in the viewer container', async (t) =>
   const panel = $('[data-director-interactions]');
   assert.equal(panel.tagName, 'SECTION');
   assert.equal(panel.getAttribute('aria-label'), 'Scene actions');
-  assert.equal(panel.style.position, 'absolute');
-  assert.equal(panel.style.zIndex, '31');
+  // The frame is a class (tokens in scenes.css), no longer an inline palette.
+  assert.equal(panel.classList.contains('director-interactions'), true);
   assert.equal(panel.querySelector('strong').textContent, 'Scene actions');
   assert.equal(
     panel.querySelector('[role=status]').textContent,
@@ -107,17 +107,15 @@ test('an action reports its outcome and a card action shows its text and source'
   assert.equal($('[role=status]').textContent, 'Action complete');
   const card1 = $('[data-director-action="card"]');
   assert.equal(card1.getAttribute('aria-pressed'), 'true');
-  // happy-dom orders the shorthand its own way.
-  assert.deepEqual(card1.style.outline.split(' ').sort(), [
-    '#6eeaff',
-    '2px',
-    'solid',
-  ]);
+  assert.equal(card1.classList.contains('is-selected'), true);
   $('[data-director-action="fly"]').click();
   await settle();
   assert.deepEqual(executed, ['fly']);
   assert.equal(card.children.length, 0, 'another action clears the card');
-  assert.equal($('[data-director-action="card"]').style.outline, '');
+  assert.equal(
+    $('[data-director-action="card"]').classList.contains('is-selected'),
+    false,
+  );
 });
 
 test('buttons are disabled while an action runs, and clearing removes the panel', async (t) => {

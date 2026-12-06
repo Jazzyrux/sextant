@@ -5,7 +5,7 @@
   /* Above the world timeline while it shows (world-timeline.css). */
   bottom: calc(2vh + var(--world-timeline-lift, 0px));
   left: 50%;
-  z-index: 145;
+  z-index: var(--z-dock);
   display: grid;
   grid-template-areas: 'locations voice presets';
   grid-template-columns: minmax(300px, 1fr) minmax(230px, 270px) minmax(
@@ -55,7 +55,7 @@
 
 #command-dock > #gev-voice-control {
   grid-area: voice;
-  z-index: 2;
+  z-index: var(--z-local);
   align-self: stretch;
   justify-content: center;
   min-width: 0;
@@ -218,6 +218,13 @@
 /* Keep required map attribution clear of the full-width command surface. */
 body:not(.ui-clean-view):not(.recording-mode) #cesium-credits {
   bottom: calc(2vh + 7rem + var(--world-timeline-lift, 0px));
+  /* Cesium anchors its credit block to this chip's bottom (vendored
+     Widgets/widgets.css: `position: absolute; bottom: 0`), so the chip
+     measured only its own 14px line while the 28px credit line spilled above
+     it: the required attribution read as a cut label over a stray strip. A
+     floor — never a height — holds the whole line; it only ADDS clearance for
+     the measured 28px credit. */
+  min-height: 30px;
 }
 
 body:not(.ui-clean-view):not(.recording-mode):has(
@@ -242,6 +249,9 @@ body.recording-mode #cesium-credits {
   right: auto;
   bottom: 36px;
   left: 36px;
+  /* Same floor as the docked variant: full-screen modes keep the required
+     credit line whole, not cut by a 14px strip. */
+  min-height: 30px;
 }
 
 #intel-hud[data-variant='minimal'] .hud-bottom-left {

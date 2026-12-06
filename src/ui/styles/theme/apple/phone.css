@@ -9,7 +9,10 @@ body.mobile-shell #mobile-tab-bar {
 }
 
 body.mobile-shell .mobile-tab {
-  color: var(--text-secondary) !important;
+  /* A 10px label on the bar's material measured 4.42:1 with the thinned
+     secondary ink. The primary ink at 82% keeps the de-emphasised look and
+     clears 4.5:1; the active tab keeps its accent. */
+  color: color-mix(in srgb, var(--text-primary) 82%, transparent);
   font-family: var(--font-sans) !important;
   font-weight: 500 !important;
   font-size: 10px !important;
@@ -30,11 +33,12 @@ body.mobile-shell .mobile-tab[aria-expanded='true'] .mobile-tab-icon {
   background: rgba(0, 113, 227, 0.12);
 }
 
+/* The globe actions row is *placed* by the phone shell, from measurement
+   (placeChrome() in src/ui/mobileShell.js): it sits under the question bar,
+   which grows a command sub-row, so a fixed 72px put this row inside the bar.
+   The theme keeps the row's material only. */
 body.mobile-shell #top-center-actions {
-  top: 72px !important;
-  right: 12px !important;
-  left: auto !important;
-  transform: none !important;
+  transform: none;
 }
 
 body.mobile-shell #command-dock {
@@ -142,7 +146,8 @@ body.mobile-shell #mobile-sheet-backdrop:not([hidden]) {
   .bc-bar {
     gap: var(--space-1);
     padding: 4px 6px;
-    flex-wrap: nowrap;
+    /* The bar wraps: its command sub-bar is a full-width row, and nowrap left
+       the field 4px wide with the chips hanging off the right edge. */
   }
 
   .bc-wordmark {

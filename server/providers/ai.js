@@ -227,8 +227,7 @@ export async function probeModelServer(
   // A loopback model answers in milliseconds; a cloud catalogue needs a real
   // TLS handshake. Probing a remote provider on the local budget reported a
   // failure that was only our own impatience.
-  const budget =
-    timeoutMs || (isLocalEndpoint(config.baseUrl) ? 1500 : 8000);
+  const budget = timeoutMs || (isLocalEndpoint(config.baseUrl) ? 1500 : 8000);
   try {
     const response = await fetchImpl(`${config.baseUrl}/models`, {
       headers: config.key ? { Authorization: `Bearer ${config.key}` } : {},
@@ -313,7 +312,9 @@ export function aiProxy() {
             hint:
               probe && !probe.reachable
                 ? `Aucune réponse de ${config.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${config.model}`
-                : probe && probe.models.length && !probe.models.includes(config.model)
+                : probe &&
+                    probe.models.length &&
+                    !probe.models.includes(config.model)
                   ? `Le fournisseur répond mais ne sert pas ${config.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`
                   : null,
             providerError: probe?.error || null,

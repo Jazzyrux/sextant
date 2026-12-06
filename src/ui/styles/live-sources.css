@@ -11,9 +11,23 @@
    panel's body is a positioned virtualised viewport: without an explicit
    width the whole surface shrink-wraps to zero and paints nothing. Every
    panel owns its width; this one is wide because a source row carries a
-   name, an id and a value. */
-#live-sources-panel {
+   name, an id and a value.
+
+   The contract is class-based on purpose: an id here would outrank every
+   responsive override, so the phone rule below could not make the panel fill
+   its sheet. */
+.ui-panel:has(.live-sources) {
   width: min(100%, var(--panel-expanded-width, 340px));
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Inside the phone sheet the panel fills the sheet instead of keeping its rail
+   width: a 340px surface on a 390px screen with a sheet already spanning the
+   viewport leaves a dead strip and lets the scroll box outgrow the viewport. */
+body.mobile-shell .ui-panel:has(.live-sources) {
+  width: 100%;
+  max-width: 100%;
 }
 
 .live-sources {
@@ -31,6 +45,13 @@
 .live-sources :is(.live-sources-name, .live-sources-id, .ls-card-title h4) {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The list scrolls vertically; its rows are positioned by the virtualiser, so
+   the row box must never claim the width of an unbroken registry id. */
+.live-sources :is(.live-sources-list, .live-sources-row) {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* ── Server presence ────────────────────────────────────────────────────

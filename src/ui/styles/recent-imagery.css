@@ -456,13 +456,14 @@ body.gev-imagery-box .cesium-widget canvas {
 }
 
 /* ---- split line --------------------------------------------------------- */
-/* Above the right rail (z-index 110) so the handle can always be grabbed. */
+/* Above the panel column (--z-panel) so the handle can always be grabbed,
+   under the dock (--z-dock). */
 #recent-imagery-split-line {
   position: fixed;
   top: 0;
   bottom: 0;
   left: var(--recent-imagery-split, 50%);
-  z-index: 130;
+  z-index: var(--z-popup);
   width: 1px;
   pointer-events: none;
   background: rgba(218, 241, 247, 0.76);

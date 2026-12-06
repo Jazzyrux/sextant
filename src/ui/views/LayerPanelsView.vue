@@ -47,7 +47,7 @@ async function importChosen(event) {
 </script>
 
 <template>
-  <div id="left-panel-stack" class="ui-scroll">
+  <div id="left-panel-stack" class="ui-scroll gev-panel-stack">
   <!-- Data Layer Toggle Panel -->
   <RailPanel id="data-panel" start-collapsed class="active" :title="t('DATA LAYERS')">
     <div id="data-toggles" class="data-toggle-list ui-scroll"></div>

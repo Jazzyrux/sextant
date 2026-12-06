@@ -168,7 +168,7 @@
 }
 .radio-tuner-needle {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-local);
   top: 2px;
   bottom: 2px;
   left: calc(7px + (100% - 14px) * var(--radio-tuner-ratio, 0));
@@ -188,7 +188,7 @@
 }
 #radio-tuner-slider {
   position: absolute;
-  z-index: 2;
+  z-index: calc(var(--z-local) + 1);
   inset: 0;
   width: 100%;
   min-width: 0;
@@ -515,7 +515,7 @@ html:not([lang='en']) .radio-transport button {
 #military-awareness-direction-overlay {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: calc(var(--z-local) + 2);
   overflow: hidden;
   pointer-events: none;
 }
@@ -1518,7 +1518,11 @@ html:not([lang='en']) .data-row-list-text {
    which is data. */
 :is(#radio-panel, #military-awareness-panel) {
   --panel-card-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  --panel-card-bg-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --panel-card-bg-hover: color-mix(
+    in srgb,
+    var(--text-primary) 7%,
+    transparent
+  );
   --panel-card-border: var(--glass-border);
   --panel-card-radius: calc(var(--btn-radius) + 2px);
   --panel-meta-color: var(--text-secondary);
@@ -1560,7 +1564,8 @@ html:not([lang='en']) .data-row-list-text {
 }
 
 /* Card: the tuner, a station and the SDR block are one surface. */
-#radio-panel :is(.radio-panel-inner, .radio-station-card, .radio-tuner, .sdr-radio-card) {
+#radio-panel
+  :is(.radio-panel-inner, .radio-station-card, .radio-tuner, .sdr-radio-card) {
   border: 1px solid var(--panel-card-border);
   border-radius: var(--panel-card-radius);
   background: var(--panel-card-bg);
@@ -1580,7 +1585,13 @@ html:not([lang='en']) .data-row-list-text {
   gap: 6px 8px;
 }
 
-:is(#radio-panel, #military-awareness-panel) :is(.radio-tuner-readout, .radio-tuner-header, .radio-playback-state, .radio-layer-state) {
+:is(#radio-panel, #military-awareness-panel)
+  :is(
+    .radio-tuner-readout,
+    .radio-tuner-header,
+    .radio-playback-state,
+    .radio-layer-state
+  ) {
   color: var(--panel-meta-color);
   font-variant-numeric: tabular-nums;
 }
@@ -1605,12 +1616,18 @@ html:not([lang='en']) .data-row-list-text {
   font-variant-numeric: tabular-nums;
 }
 
-:is(#radio-panel, #military-awareness-panel) :is(.military-awareness-row small, .military-awareness-note, .military-awareness-names) {
+:is(#radio-panel, #military-awareness-panel)
+  :is(
+    .military-awareness-row small,
+    .military-awareness-note,
+    .military-awareness-names
+  ) {
   color: var(--panel-meta-color);
 }
 
 /* Failed and empty readings share one quiet voice and one error colour. */
-:is(#radio-panel, #military-awareness-panel) :is(.radio-playback-state.error, .military-awareness-standby) {
+:is(#radio-panel, #military-awareness-panel)
+  :is(.radio-playback-state.error, .military-awareness-standby) {
   color: var(--panel-error-color);
 }
 
@@ -1619,7 +1636,14 @@ html:not([lang='en']) .data-row-list-text {
 }
 
 /* Button: one shape, one target, one hover. */
-:is(#radio-panel, #military-awareness-panel) :is(.radio-transport button, .military-awareness-controls button, .sdr-radio-card button, .radio-preset, .radio-search-clear) {
+:is(#radio-panel, #military-awareness-panel)
+  :is(
+    .radio-transport button,
+    .military-awareness-controls button,
+    .sdr-radio-card button,
+    .radio-preset,
+    .radio-search-clear
+  ) {
   min-height: var(--panel-target);
   border: 1px solid var(--panel-card-border, var(--glass-border));
   border-radius: var(--btn-radius);
@@ -1629,7 +1653,14 @@ html:not([lang='en']) .data-row-list-text {
   letter-spacing: 0.06em;
 }
 
-:is(#radio-panel, #military-awareness-panel) :is(.radio-transport button, .military-awareness-controls button, .sdr-radio-card button, .radio-preset, .radio-search-clear):is(:hover, :focus-visible):not(:disabled) {
+:is(#radio-panel, #military-awareness-panel)
+  :is(
+    .radio-transport button,
+    .military-awareness-controls button,
+    .sdr-radio-card button,
+    .radio-preset,
+    .radio-search-clear
+  ):is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--accent);
   color: var(--text-primary);
   background: var(--accent-dim);
@@ -1681,12 +1712,19 @@ html:not([lang='en']) .data-row-list-text {
 }
 
 @media (forced-colors: active) {
-  #radio-panel :is(.radio-panel-inner, .radio-station-card, .radio-tuner, .sdr-radio-card) {
+  #radio-panel
+    :is(
+      .radio-panel-inner,
+      .radio-station-card,
+      .radio-tuner,
+      .sdr-radio-card
+    ) {
     border-color: CanvasText;
     background: Canvas;
   }
 
-  :is(#radio-panel, #military-awareness-panel) :is(.radio-playback-state.error, .military-awareness-standby) {
+  :is(#radio-panel, #military-awareness-panel)
+    :is(.radio-playback-state.error, .military-awareness-standby) {
     color: LinkText;
   }
 }

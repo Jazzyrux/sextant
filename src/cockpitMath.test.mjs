@@ -403,6 +403,32 @@ test('the tracked flight layer is resolved by normalized tracked identity', () =
   );
 });
 
+test('the app demo flight resolves as the tracked aircraft', () => {
+  const civilian = { icao24: 'aaa077', callsign: 'SWA1234' };
+  const demo = {
+    icao24: 'demo0001',
+    callsign: 'SX-DEMO',
+    layerId: 'flights',
+    altitudeM: 1200,
+  };
+  const info = resolveTrackedAircraftInfo({
+    civilian,
+    demo,
+    trackedId: 'flights:demo0001',
+  });
+  assert.equal(info.icao24, 'demo0001');
+  assert.equal(info.layerId, 'flights');
+  // A live contact tracked instead of the demo still wins its own identity.
+  assert.equal(
+    resolveTrackedAircraftInfo({
+      civilian,
+      demo: null,
+      trackedId: 'flights:aaa077',
+    }).icao24,
+    'aaa077',
+  );
+});
+
 test('tracked-identity resolution falls back to layer precedence', () => {
   const civilian = { icao24: 'aaa077' };
   const military = { icao24: 'ae01ce' };

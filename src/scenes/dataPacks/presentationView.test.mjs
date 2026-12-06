@@ -54,14 +54,12 @@ test('a loaded pack shows its attribution card in the viewer container', async (
   await settle();
   const panel = $('[data-director-packs]');
   assert.equal(panel.tagName, 'DIV');
-  assert.equal(panel.style.position, 'absolute');
-  assert.equal(panel.style.right, '10px');
-  assert.equal(panel.style.bottom, '70px');
-  assert.equal(panel.style.zIndex, '30');
+  // Position and stacking live in scenes.css, on tokens, not inline styles.
+  assert.equal(panel.classList.contains('director-packs'), true);
   const [card] = $$('[data-director-pack]');
   assert.equal(card.tagName, 'SECTION');
   assert.equal(card.dataset.directorPack, 'clip');
-  assert.equal(card.style.maxWidth, '260px');
+  assert.equal(card.classList.contains('director-pack-card'), true);
   assert.equal(
     card.querySelector('div').textContent,
     'clip · Synthetic · CC0-1.0',
@@ -70,7 +68,7 @@ test('a loaded pack shows its attribution card in the viewer container', async (
   const video = card.querySelector('video');
   assert.equal(video.controls, true);
   assert.equal(video.preload, 'none');
-  assert.equal(video.style.width, '240px');
+  assert.equal(video.classList.contains('director-pack-media'), true);
   assert.match(video.getAttribute('src'), /^blob:/);
   handle.dispose();
   await settle();

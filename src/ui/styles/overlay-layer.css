@@ -6,7 +6,9 @@
    those, so nothing here hard-codes a palette. */
 
 :root {
-  --overlay-z: 12000;
+  /* One plane for every modal in the app: the scale is declared once in
+     tokens.css and this is the only rank a dialog may read. */
+  --overlay-z: var(--z-overlay);
   --overlay-scrim: rgba(4, 6, 12, 0.62);
   --overlay-scrim-blur: 16px;
   --overlay-pad: 20px;
@@ -44,16 +46,17 @@
   font: 13px/1.55 var(--font-sans);
 }
 
-/* Hidden overlays stay out of the tab order and out of hit-testing; the
-   component owns `open`/`hidden` and the ARIA relationship. */
-.ui-overlay:is([open], .is-open, :not([hidden]):has(.ui-overlay__panel)) {
+/* One rule per state, and the state is the component's: `open` for a native
+   <dialog> (whose top layer also keeps it above the document), `.is-open` for
+   the shared <div> overlay. A `:has(.ui-overlay__panel)` fallback used to sit
+   here and was dead code — the concealment below always outranked it. */
+.ui-overlay:is([open], .is-open) {
   display: grid;
 }
 
-/* In the `overlays` layer, this outranks every component sheet, so the
-   concealment no longer needs `!important` to beat a legacy `display: flex`. */
-.ui-overlay[hidden],
-.ui-overlay:not([open]):not(.is-open) {
+/* Hidden overlays stay out of the tab order and out of hit-testing; this
+   follows the rule above so it wins at equal specificity. */
+.ui-overlay[hidden] {
   display: none;
 }
 
@@ -207,7 +210,7 @@
   .ui-overlay__header {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: var(--z-local);
     padding-bottom: 8px;
     background: inherit;
   }

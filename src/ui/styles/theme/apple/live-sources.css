@@ -20,11 +20,14 @@ body #live-sources-panel .live-sources-panel-inner {
   box-shadow: none !important;
 }
 
-body #live-sources-panel .live-sources-panel-inner > .ui-panel__head {
-  background: var(--apple-material-strong) !important;
-  border-bottom: 1px solid var(--apple-hairline-soft) !important;
-  backdrop-filter: blur(26px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+/* The sticky header keeps an opaque material over the scrolling catalogue. It
+   sits after panels.css in this layer, so source order already wins: the flag
+   was only ever a workaround for the pre-cascade sheet order. */
+body .live-sources-panel-inner > .ui-panel__head {
+  background: var(--apple-material-strong);
+  border-bottom: 1px solid var(--apple-hairline-soft);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
 }
 
 #live-sources-panel .ls-counters {
@@ -112,7 +115,7 @@ body #live-sources-panel .live-sources-panel-inner > .ui-panel__head {
 #live-sources-panel .ls-mode.on {
   border-color: transparent;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 #live-sources-panel .ls-measure-row {
@@ -166,7 +169,7 @@ body #live-sources-panel .live-sources-panel-inner > .ui-panel__head {
 #live-sources-panel .ls-pluri-field.on {
   border-color: transparent;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 #live-sources-panel .ls-pluri-target {
@@ -275,7 +278,7 @@ body #live-sources-panel .live-sources-panel-inner > .ui-panel__head {
 
 #live-sources-panel .ls-chip.on {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 #live-sources-panel .ls-card,

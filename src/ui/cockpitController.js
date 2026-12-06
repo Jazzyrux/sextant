@@ -40,6 +40,10 @@ import {
 } from './cockpitOrbitalSignals.js';
 import { rideOrbitalSatellite } from './cockpitOrbitalSatellites.js';
 import {
+  startDemoFlight as flyDemoContact,
+  stopDemoFlight,
+} from './cockpitDemoFlight.js';
+import {
   publishInstrumentsView,
   publishRouteView,
   updateHud,
@@ -246,6 +250,8 @@ export class CockpitViewController {
       entryAvailable: false,
       // Which subject the entry button would enter, and the active subject.
       entryKind: null,
+      // Nothing to ride: the panel offers the app's own demo contact.
+      demoOffered: false,
       subjectKind: null,
       tr3b: null,
       context: false,
@@ -318,6 +324,7 @@ export class CockpitViewController {
     // this controller; delegated like the radar's range button.
     this._listen(document, 'click', (event) => {
       if (event.target?.closest?.('#cockpit-entry-readout')) this.enter();
+      else if (event.target?.closest?.('#cockpit-demo')) this.startDemoFlight();
     });
     this._listen(this.tr3bToggle, 'click', () => this.toggleTrackedTr3b());
     this._listen(this.mapViewButton, 'click', () => this.exit());
@@ -528,6 +535,17 @@ export class CockpitViewController {
   }
   syncEntry() {
     return syncEntry.call(this);
+  }
+  /**
+   * Fly the app's demo contact: it is what makes the visor's entry available
+   * on a machine with no live feed. The user then presses COCKPIT.
+   * @returns {boolean} Whether the demo contact exists.
+   */
+  startDemoFlight() {
+    const entity = flyDemoContact({ viewer: this.viewer });
+    if (!entity) return false;
+    this.syncEntry();
+    return true;
   }
   navigateContext(direction, options) {
     return navigateContext.call(this, direction, options);
@@ -742,6 +760,9 @@ export class CockpitViewController {
   stop() {
     if (this.destroyed) return;
     this.destroyed = true;
+    // The demo contact is the app's, not the user's data: it leaves with the
+    // controller.
+    stopDemoFlight({ viewer: this.viewer });
     this.regionalBriefAbort?.abort();
     this.regionalBriefAbort = null;
     this.regionalBriefRequestToken += 1;

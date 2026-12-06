@@ -1,29 +1,42 @@
-/* ── Data Layer Toggle Panel ─────────────────── */
+/* ── Data Layer Toggle Panel ───────────────────
+   The two rails are the panel column: they hold the open panels AND the icon
+   strip that opens them. They therefore share the panel plane (--z-panel),
+   which is above the scene, below the dock, and NOT the theme's to override.
+   The strip is positioned in the screen gutter, outside the rail's own box
+   (`inset-inline-*: -48px`), so a rail must never become a clip container:
+   `overflow: hidden/auto` on it hides the navigation. */
 #left-panel-stack {
   position: fixed;
   top: var(--left-stack-safe-top, var(--left-stack-top));
-  bottom: var(--left-stack-safe-bottom, 4vh);
+  /* The rail is anchored at its top and grows with its panels, up to the
+     obstacle corridor. Pinning its bottom at the tail's current content height
+     (a stale 87px when a panel had just been opened) meant a taller panel — or
+     a second one — was clipped to that 87px box and painted outside it. */
+  bottom: auto;
+  height: auto;
+  max-height: var(--left-stack-max-height, calc(100vh - 14vh));
   inset-inline-start: var(--left-stack-x);
-  z-index: 100;
+  z-index: var(--z-panel);
   width: 360px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
   pointer-events: none;
-  transition:
-    top var(--transition-fast),
-    bottom var(--transition-fast);
+  /* No transition on the rail's own box: the layout pass measures this element
+     to decide how tall the panels may be, so an animated top/bottom fed the
+     measurement a box that was halfway to its destination. The panel grew to
+     the new allocation while the rail still reported the old corridor — the
+     panel then painted 200px below the viewport and stayed there. The panels
+     carry their own reveal; the rail snaps. */
 }
 
+/* Geometry belongs to the panel-surface contract (panel-surfaces.css): every
+   panel is a flex child of its rail, not a fixed box of its own. This block
+   used to re-declare top/left/z-index and fought that contract at every
+   viewport; only the width and the reveal animation remain here. */
 #data-panel {
   --panel-expanded-width: 280px;
-  position: fixed;
-  top: calc(var(--left-stack-top) + var(--left-stack-gap));
-  left: var(--left-stack-x);
-  right: auto;
-  bottom: auto;
-  z-index: 100;
   width: var(--panel-expanded-width);
   opacity: 0;
   visibility: hidden;
@@ -128,7 +141,7 @@
   --right-display-collapsed-width: var(--left-collapsed-width);
   --right-context-collapsed-width: var(--left-collapsed-width);
   position: fixed;
-  z-index: 110;
+  z-index: var(--z-panel);
   top: var(--right-stack-safe-top, 26vh);
   right: var(--right-rail-x);
   width: 330px;
@@ -138,9 +151,7 @@
   align-items: flex-end;
   gap: 8px;
   pointer-events: none;
-  transition:
-    top var(--transition-fast),
-    max-height var(--transition-fast);
+  /* Same reason as the left stack: this box is measured, never animated. */
 }
 #right-context-rail > #pp-toggles,
 #right-context-rail > #cctv-panel,
@@ -156,6 +167,15 @@
 #right-context-rail #global-context-panel {
   width: 100%;
   max-height: 100%;
+  pointer-events: auto;
+}
+
+/* The rail is pointer-transparent so the globe keeps the pointer between its
+   cards. Everything it carries must take it back: the strip's buttons, the
+   panel surfaces and any popover they open. Without this, a rail item is
+   painted but the canvas below receives the click (measured at 1440). */
+:is(#left-panel-stack, #right-context-rail)
+  :is([data-panel-id], .gev-panel-rail, .ui-rail, .ui-rail__item) {
   pointer-events: auto;
 }
 #right-context-rail #cctv-panel,
@@ -253,7 +273,8 @@
 .gev-panel-rail {
   position: absolute;
   top: var(--panel-rail-offset, 0px);
-  z-index: 1;
+  /* Above the panels of its own rail, below any popover they open. */
+  z-index: var(--z-local);
   pointer-events: auto;
   transition: top var(--transition-fast);
 }
@@ -475,7 +496,7 @@ body.recording-mode .gev-panel-rail {
   content: '';
   position: absolute;
   inset: 3px;
-  z-index: 1;
+  z-index: var(--z-local);
   opacity: 0;
   background:
     linear-gradient(#22e6e6, #22e6e6) left top / 9px 1px no-repeat,
@@ -503,7 +524,8 @@ body.recording-mode .gev-panel-rail {
 }
 #space-mission-panel-host .space-mission-roster-item > * {
   position: relative;
-  z-index: 2;
+  /* One step above the ::before frame inside this row only. */
+  z-index: calc(var(--z-local) + 1);
 }
 #space-mission-panel-host .space-mission-roster-marker {
   width: 5px;
@@ -864,7 +886,9 @@ body.recording-mode .gev-panel-rail {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 86;
+  /* A marker drawn in the scene, above the overlay canvas and below the
+     chrome: the scene-overlay plane, not a number of its own. */
+  z-index: var(--z-scene-overlay);
   width: 92px;
   height: 138px;
   pointer-events: none;

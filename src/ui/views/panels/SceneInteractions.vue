@@ -1,50 +1,55 @@
 <script setup>
 import { storeToRefs } from 'pinia';
+import { computed } from 'vue';
 import { t } from '../../../i18n/index.js';
+import UiButton from '../../kit/UiButton.vue';
 import { useSceneInteractionsStore } from '../../stores/sceneInteractions.js';
 
 // The active shot's Scene actions panel, inside the viewer's container, as
 // the scene interactions owner (src/scenes/interactions.js) presents it.
+//
+// Composition: the surface's frame, position and type come from
+// `.director-interactions` in scenes.css (semantic tokens, no inline palette);
+// every action is a kit button, which owns the pressed/disabled semantics and
+// the 44px touch target. Keep `data-director-*` hooks untouched: the
+// interactions owner and its tests address the panel through them.
 const { panel, controls } = storeToRefs(useSceneInteractionsStore());
 
-const panelStyle = {
-  position: 'absolute',
-  left: '12px',
-  bottom: '80px',
-  zIndex: '31',
-  maxWidth: '300px',
-  maxHeight: '40vh',
-  overflowY: 'auto',
-  background: '#08141eed',
-  color: '#e3faff',
-  border: '1px solid #2491a8',
-  padding: '10px',
-  font: '13px sans-serif',
-};
-const buttonStyle = {
-  display: 'block',
-  background: '#10242e',
-  color: '#e3faff',
-  border: '1px solid #397080',
-  borderRadius: '3px',
-  padding: '6px 10px',
-  cursor: 'pointer',
-  font: 'inherit',
-  margin: '6px 0',
-  maxWidth: '100%',
-  whiteSpace: 'normal',
-};
 // Each button keeps the panel it was rendered for, so one left over from an
-// earlier panel cannot run the current actions.
-const onClick = (owner, id) => () => controls.value?.dispatch(id, owner);
-const outline = (id) => ({
-  ...buttonStyle,
-  outline: panel.value.outlined.includes(id) ? '2px solid #6eeaff' : '',
-});
+// earlier panel cannot run the current actions. The owner is captured in the
+// item object at render time: a stale, detached button still carries the old
+// owner and is ignored by the store.
+const items = computed(() =>
+  (panel.value?.items ?? []).map((item) => ({
+    id: item.id,
+    label: item.label,
+    owner: panel.value.owner,
+  })),
+);
+const onAction = (item) => controls.value?.dispatch(item.id, item.owner);
 </script>
 
 <template>
   <Teleport v-if="panel" :to="panel.container">
-    <section :key="panel.id" data-director-interactions="" :aria-label="t('Scene actions')" :style="panelStyle"><strong>{{ t('Scene actions') }}</strong><p role="status">{{ panel.status }}</p><button v-for="item in panel.items" :key="item.id" type="button" :data-director-action="item.id" :disabled="panel.busy" :aria-pressed="String(panel.selected === item.id)" :style="outline(item.id)" :onClick="onClick(panel.owner, item.id)">{{ item.label }}</button><div data-director-action-card=""><template v-if="panel.card"><p>{{ panel.card.text }}</p><a v-if="panel.card.url" :href="panel.card.url" target="_blank" rel="noopener noreferrer" style="color: #6eeaff">{{ t('Source') }}</a></template></div></section>
+    <section
+      :key="panel.id"
+      data-director-interactions=""
+      class="director-interactions"
+      :aria-label="t('Scene actions')"
+    >
+      <strong>{{ t('Scene actions') }}</strong>
+      <p role="status">{{ panel.status }}</p>
+      <UiButton
+        v-for="item in items"
+        :key="item.id"
+        class="director-interactions__action"
+        :data-director-action="item.id"
+        :disabled="panel.busy"
+        :pressed="panel.selected === item.id"
+        pressed-class="is-selected"
+        @click="onAction(item)"
+      >{{ item.label }}</UiButton>
+      <div data-director-action-card="" class="director-action-card"><template v-if="panel.card"><p>{{ panel.card.text }}</p><a v-if="panel.card.url" :href="panel.card.url" target="_blank" rel="noopener noreferrer" class="director-action-card__link">{{ t('Source') }}</a></template></div>
+    </section>
   </Teleport>
 </template>

@@ -268,6 +268,17 @@ export function layoutLeftPanelRail({
     onRetry();
     return;
   }
+  // How much room the rail may use below its own top before it would cover a
+  // registered obstacle (the dock, a HUD card, Cesium's credits). The panels
+  // read it as their ceiling, so a panel taller than the corridor scrolls
+  // inside it instead of painting past the viewport.
+  const corridorMaxHeight = `${Math.max(0, obstacleSafeBottom - layoutTop).toFixed(1)}px`;
+  if (
+    stack.style.getPropertyValue('--left-stack-max-height') !==
+    corridorMaxHeight
+  ) {
+    stack.style.setProperty('--left-stack-max-height', corridorMaxHeight);
+  }
   if (stack.style.getPropertyValue('--left-stack-safe-top') !== topValue) {
     stack.style.setProperty('--left-stack-safe-top', topValue);
   }

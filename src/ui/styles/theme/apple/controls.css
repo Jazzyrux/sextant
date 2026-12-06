@@ -1,6 +1,24 @@
 /* ── Buttons & controls --------------------------------------------- */
 
-.ui-button,
+/* A kit button's box — height, padding, frame, radius, type — is anatomy and
+   lives in `kit.css` with every other primitive. This sheet paints the
+   surface, the states and the accent variant, and declares none of the
+   geometry: one owner per declaration, no two sheets racing at equal
+   specificity. The legacy buttons below still carry their own geometry until
+   they are migrated to the kit. */
+
+.ui-button {
+  background: var(--apple-material-quiet);
+  color: var(--text-primary);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
 .gev-action-button,
 .scene-btn,
 .panel-surface-control,
@@ -16,14 +34,13 @@
   font-family: var(--font-sans);
 }
 
-.ui-button,
 .gev-action-button,
 .scene-btn,
 .panel-surface-control {
   min-height: 30px;
   padding: 6px 12px;
   border: 1px solid var(--apple-hairline);
-  border-radius: var(--btn-radius);
+  border-radius: var(--btn-radius, var(--radius-control));
   background: var(--apple-material-quiet);
   color: var(--text-primary);
   font-size: 0.76rem;
@@ -69,14 +86,14 @@
 .scene-btn.active {
   border-color: transparent;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .ui-button--accent:hover:not(:disabled),
 .ui-button--primary:hover:not(:disabled),
 .ui-button[aria-pressed='true']:hover:not(:disabled) {
   background: #0077ed;
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .ui-button--danger,
@@ -116,7 +133,7 @@
 .style-btn.active .btn-icon,
 .style-btn.active .btn-label,
 .style-btn.active .btn-key {
-  color: #ffffff;
+  color: var(--text-on-accent);
   text-shadow: none;
 }
 

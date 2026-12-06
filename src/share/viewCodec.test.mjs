@@ -1697,7 +1697,9 @@ test('a bivariate crossing travels in a share code, old codes stay mono', () => 
       measureB: 'cloud_cover',
     },
   };
-  const invalidDecoded = decodeOk(encodeShareView({ layerState: invalid })).state;
+  const invalidDecoded = decodeOk(
+    encodeShareView({ layerState: invalid }),
+  ).state;
   assert.deepEqual(invalidDecoded.layerState.layerDisplay['smhi-obs'], {
     mode: 'heat',
     measure: 'cloud_cover',

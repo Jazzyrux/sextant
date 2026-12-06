@@ -48,7 +48,7 @@
   right: auto !important;
   bottom: auto !important;
   left: 50% !important;
-  z-index: 130 !important;
+  z-index: var(--z-floating) !important;
   width: min(420px, calc(100vw - 28px)) !important;
   max-height: calc(100vh - 160px) !important;
   overflow: auto !important;
@@ -58,11 +58,10 @@
 /* Panel collapse controls keep a white glyph on their blue fill. */
 #command-dock .panel-collapse-btn,
 .ui-panel .panel-collapse-btn,
-.ui-button.panel-collapse-btn,
 :is(#left-panel-stack, #right-context-rail) .panel-collapse-btn {
   border: 0 !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
   box-shadow: none !important;
   font-family: var(--font-sans) !important;
 }
@@ -74,7 +73,7 @@
   .ui-button.panel-collapse-btn:hover,
   :is(#left-panel-stack, #right-context-rail) .panel-collapse-btn:hover {
     background: #0077ed !important;
-    color: #ffffff !important;
+    color: var(--text-on-accent) !important;
   }
 }
 
@@ -88,10 +87,6 @@
     button[aria-pressed='true'],
     .scene-btn.active
   ),
-#cctv-panel .ui-button--accent {
-  color: #ffffff !important;
-}
-
 #cctv-panel .cctv-frame-caption {
   text-shadow: none !important;
 }
@@ -120,7 +115,7 @@
   *,
 #cctv-panel #cctv-adjust-btn,
 #cctv-panel #cctv-adjust-btn * {
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #cctv-panel button:disabled {
@@ -204,8 +199,8 @@
 :is(#left-panel-stack, #right-context-rail, #command-dock)
   .panel-collapse-btn
   * {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 #live-sources-panel
@@ -215,7 +210,7 @@
   * {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 /* Preset tiles and map-source chips are opaque materials over the map. */
@@ -227,7 +222,7 @@
 #command-dock .style-btn.active {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #command-dock .style-btn:not(.active) :is(.btn-label, .btn-icon, .btn-key) {
@@ -235,7 +230,7 @@
 }
 
 #command-dock .style-btn.active :is(.btn-label, .btn-icon, .btn-key) {
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #control-panel :is(.style-grid, .button-grid) {
@@ -251,20 +246,20 @@ body.mobile-shell #control-panel .map-stack-chip {
 
 body.mobile-shell #control-panel .map-stack-chip.active {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 /* Display's enabled group rows keep Apple's selected blue and a white glyph. */
 #pp-toggles .pp-toggle-btn.active {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #pp-toggles .pp-toggle-btn.active *,
 #pp-toggles .pp-toggle-btn.active .material-symbols-outlined {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 /* Phone dock: only the mic/chat cluster, not an empty full-width runway. */
@@ -446,11 +441,11 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 #agent-ops-panel .ao-unit[aria-pressed='true'] {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #agent-ops-panel .ao-unit[aria-pressed='true'] * {
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #agent-ops-panel .ao-unit b {
@@ -622,7 +617,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 
 .wp-card-tab[aria-selected='true'] {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 .wp-card-close {
@@ -662,14 +657,14 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
    same weight to keep their white glyph. */
 #left-panel-stack > :not(#live-sources-panel) .panel-collapse-btn,
 #left-panel-stack > :not(#live-sources-panel) .panel-collapse-btn * {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 #pp-toggles .pp-collapse-btn,
 #pp-toggles .pp-collapse-btn * {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 /* Street Level providers were full blue chips with dark labels. */
@@ -691,8 +686,8 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
   * {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 #street-level-panel button:disabled {
@@ -726,7 +721,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
   left: 6px !important;
   width: 6px !important;
   height: 11px !important;
-  border: solid #ffffff !important;
+  border: solid var(--text-on-accent) !important;
   border-width: 0 2px 2px 0 !important;
   transform: rotate(45deg) !important;
 }
@@ -747,8 +742,8 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 
 #live-sources-panel .panel-collapse-btn,
 #live-sources-panel .panel-collapse-btn * {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  fill: var(--text-on-accent) !important;
 }
 
 /* The chat affordance was the one dark tile left in the dock. */
@@ -892,7 +887,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 #factions-panel .fa-btn-primary {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #factions-panel .fa-chip {
@@ -907,7 +902,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 #factions-panel .fa-chip.on * {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #factions-panel .fa-global {
@@ -990,7 +985,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 .ft-btn-primary {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 .ft-chip {
@@ -1017,7 +1012,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 
 .ft-country {
   fill: #d1d1d6 !important;
-  stroke: #ffffff !important;
+  stroke: var(--text-on-accent) !important;
   stroke-width: 1 !important;
 }
 
@@ -1252,18 +1247,24 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 
 /* Phone sheet headers must stay opaque light while their body scrolls. */
 
-/* Opaque enough that the satellite imagery never turns a white panel beige. */
-#weather-panel .weather-panel-inner,
-#news-panel .news-panel-inner,
-#recent-imagery-panel .recent-imagery-panel-inner,
-#agent-ops-panel .agent-ops-panel-inner,
-#live-sources-panel .live-sources-panel-inner,
-#global-context-panel .global-context-panel-inner,
-#street-level-panel .street-level-panel-inner,
-#data-panel .data-panel-inner,
-#utilities-panel .utilities-panel-inner,
-#scene-panel .scene-panel-inner,
-#factions-panel .factions-panel-inner {
+/* Opaque enough that the satellite imagery never turns a white panel beige.
+   Guarded by the theme: every sheet loads in both themes, so an unguarded
+   Apple `!important` white painted Cyber's panels white under Cyber's pale
+   type. Apple paints its material only while it is the active theme. */
+:root:not([data-ui-theme='cyber'])
+  :is(
+    #weather-panel .weather-panel-inner,
+    #news-panel .news-panel-inner,
+    #recent-imagery-panel .recent-imagery-panel-inner,
+    #agent-ops-panel .agent-ops-panel-inner,
+    #live-sources-panel .live-sources-panel-inner,
+    #global-context-panel .global-context-panel-inner,
+    #street-level-panel .street-level-panel-inner,
+    #data-panel .data-panel-inner,
+    #utilities-panel .utilities-panel-inner,
+    #scene-panel .scene-panel-inner,
+    #factions-panel .factions-panel-inner
+  ) {
   background: rgba(255, 255, 255, 0.95) !important;
   backdrop-filter: blur(28px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
@@ -1272,7 +1273,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 /* The glyph colour is drawn through text-fill, not only `color`. */
 .panel-collapse-btn,
 #pp-toggles .pp-collapse-btn {
-  -webkit-text-fill-color: #ffffff !important;
+  -webkit-text-fill-color: var(--text-on-accent) !important;
   text-shadow: none !important;
 }
 
@@ -1294,8 +1295,8 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 #weather-panel .data-toggle-chip[aria-pressed='true'] {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  -webkit-text-fill-color: var(--text-on-accent) !important;
 }
 
 #weather-panel .rail-card {
@@ -1346,7 +1347,7 @@ body:has([role='dialog']:not([hidden])) .ls-heat-legend {
 #bhote-koshi-event-panel button:is(.active, [aria-pressed='true']) {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 /* Phone sheet headers must stay opaque light while their body scrolls. */
@@ -1384,12 +1385,12 @@ body.mobile-shell[data-mobile-sheet]
 
 .bc-bar .bc-send {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 .bc-bar .bc-send:hover {
   background: #0077ed !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 .bc-bar .bc-mark,
@@ -1460,13 +1461,16 @@ body.mobile-shell[data-mobile-sheet]
   }
 }
 
-/* Status chips are notifications, not toolbar buttons. */
+/* Status chips are notifications, not toolbar buttons. They sit under the
+   globe-actions row, whose top the bar publishes for itself (`--bc-bar-bottom`,
+   the same variable the row is placed with): a fixed 122px put them on top of
+   that row's buttons once the row moved below a two-row question bar. */
 #global-loading-status,
 #traffic-sync-chip,
 #cctv-sync-chip,
 .status-chip,
 [data-testid='status-chip'] {
-  top: 122px !important;
+  top: calc(var(--bc-bar-bottom, 56px) + 56px) !important;
   padding: 7px 12px !important;
   border: 1px solid var(--apple-hairline) !important;
   border-radius: 999px !important;
@@ -1482,7 +1486,7 @@ body.mobile-shell[data-mobile-sheet]
 }
 
 #cctv-sync-chip {
-  top: 158px !important;
+  top: calc(var(--bc-bar-bottom, 56px) + 92px) !important;
 }
 
 #global-loading-label,
@@ -1621,8 +1625,8 @@ body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
     .ui-button--pressed
   )
   * {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  color: var(--text-on-accent) !important;
+  -webkit-text-fill-color: var(--text-on-accent) !important;
 }
 
 :is(#left-panel-stack, #right-context-rail, #pp-toggles)
@@ -1651,13 +1655,13 @@ body.mobile-shell[data-mobile-sheet='more'] #right-context-rail {
 #global-context-panel .context-mode-button:is(.active, [aria-pressed='true']) {
   border-color: transparent !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #global-context-panel
   .context-mode-button:is(.active, [aria-pressed='true'])
   * {
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #global-context-panel .panel-layer-toggle {

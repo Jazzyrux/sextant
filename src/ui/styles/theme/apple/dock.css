@@ -127,7 +127,7 @@
 #command-dock .ls-mode.on {
   border-color: transparent;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 #command-dock .ls-measure-row {
@@ -159,7 +159,7 @@
   height: 40px;
   border-radius: var(--radius-card);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 #command-dock #gev-voice-detail {

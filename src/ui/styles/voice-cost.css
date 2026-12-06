@@ -158,7 +158,7 @@ html:not([lang='en'])
 .gev-voice-provider-field {
   position: absolute;
   bottom: calc(100% + var(--gev-provider-lift, 0px));
-  z-index: 9;
+  z-index: calc(var(--z-local) + 1);
   left: 0;
   right: 0;
   display: grid;
@@ -282,7 +282,7 @@ html:not([lang='en'])
   position: absolute;
   top: 1rem;
   right: 0.25rem;
-  z-index: 11;
+  z-index: calc(var(--z-local) + 3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -452,7 +452,7 @@ html:not([lang='en'])
         .gev-voice-panel[data-view='settings']:not([hidden])
       )
     ) {
-    z-index: 101;
+    z-index: var(--z-popup);
   }
 }
 @media (hover: none), (pointer: coarse) {
@@ -460,7 +460,7 @@ html:not([lang='en'])
     > #gev-voice-control[data-provider-choice='true']:has(
       > .gev-voice-settings-button
     ) {
-    z-index: 101;
+    z-index: var(--z-popup);
   }
 }
 

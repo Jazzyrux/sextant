@@ -119,7 +119,7 @@
   height: 30px !important;
   border-radius: 10px !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 #gev-chat-panel #gev-chat-attach {
@@ -467,7 +467,7 @@
   border: 0 !important;
   border-radius: 999px !important;
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
   font: 600 11px/1.2 var(--font-sans) !important;
   letter-spacing: 0 !important;
   text-decoration: none !important;

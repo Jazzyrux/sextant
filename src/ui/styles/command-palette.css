@@ -158,8 +158,11 @@
   white-space: nowrap;
 }
 
+/* The hint sits in an intrinsic (`auto`) grid track: a percentage max-width
+   there is circular, so the browser collapsed it and every keyword rendered as
+   three characters ("style v…"). A length is resolvable. */
 .command-palette__hint {
-  max-width: 45%;
+  max-width: 12rem;
   overflow: hidden;
   color: var(--text-dim);
   font-family: var(--font-mono);

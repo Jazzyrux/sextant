@@ -1,10 +1,32 @@
-/* Generic components in src/ui/kit. The surfaces use this application's
-   glass, accent and type tokens. */
+/* The component kit — one sheet, and the only place kit anatomy lives.
+ *
+ * A component in src/ui/kit carries markup and props, never a <style> block.
+ * Everything it paints is here, under the class names it emits, so:
+ *   - the repository's test loader can read it (it reads global sheets only);
+ *   - a panel can compose the same markup as classes;
+ *   - one `grep ui-card` finds every rule of a card.
+ *
+ * A panel may set LAYOUT for the region it owns (width, grid, sticky header) in
+ * its own sheet, and a theme may set COLOUR/MATERIAL for a kit class in the
+ * theme layer. Neither may restate anatomy: if a card needs padding, it comes
+ * from here.
+ *
+ * Values are the semantic tokens of src/ui/styles/tokens.css — no hex, no
+ * !important, no id selector (Stylelint enforces all three on this file).
+ *
+ * Sections: utilities · tooltip · rail · card · row · field · toolbar · bar.
+ * Dialog anatomy is the overlay layer (src/ui/styles/overlay-layer.css), which
+ * owns `.ui-overlay*` for every modal; it is not duplicated here.
+ */
 
-/* The thin themed scrollbar every scrolling surface wears (.ui-scroll). Without it a surface draws the platform's light scrollbar,
-   because the page declares no dark color-scheme. */
-/* Cesium builds its credit list and the rail card builder its lines, so
-   those two surfaces are named here instead of carrying the class. */
+/* ── Utilities ────────────────────────────────────────────────────────────
+   Classes that non-kit markup (panels, Cesium's own lists) also wears. They
+   are not components: keep them tiny. */
+
+/* The thin themed scrollbar every scrolling surface wears (.ui-scroll). Without
+   it a surface draws the platform's light scrollbar, because the page declares
+   no dark color-scheme. Cesium builds its credit list and the rail card builder
+   its lines, so those two surfaces are named here instead of carrying the class. */
 .ui-scroll,
 .cesium-credit-lightbox > ul,
 .weather-card [data-line-id='status'] {
@@ -20,7 +42,7 @@
 .ui-scroll::-webkit-scrollbar-thumb,
 .cesium-credit-lightbox > ul::-webkit-scrollbar-thumb,
 .weather-card [data-line-id='status']::-webkit-scrollbar-thumb {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--scroll-thumb);
 }
 .ui-scroll::-webkit-scrollbar-track,
@@ -40,142 +62,717 @@
   user-select: none;
 }
 
+/* Application view hosts (src/ui/views): the view's own elements lay out as
+   children of the page, as the static markup they replace did. */
+.gev-view {
+  display: contents;
+}
+
+/* ── Tooltip ──────────────────────────────────────────────────────────── */
+
 .ui-tooltip {
   position: relative;
   display: inline-flex;
 }
+
 .ui-tooltip__tip {
   position: absolute;
   top: 50%;
-  z-index: 1;
-  padding: 4px 8px;
-  border: 1px solid var(--glass-border);
-  border-radius: 6px;
-  background: var(--menu-bg);
-  color: var(--dock-label-color);
-  font: var(--dock-label-font-weight) var(--dock-label-font-size) / 1.4
-    var(--font-sans);
-  letter-spacing: var(--dock-label-letter-spacing);
+  z-index: var(--z-local);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--text-muted);
+  font: var(--type-weight-medium) var(--type-size-caption) / 1.4
+    var(--type-family-body);
   white-space: nowrap;
   pointer-events: none;
   transform: translateY(-50%);
 }
+
 /* Sides are for left-to-right; a right-to-left page mirrors them with the
    rails, so a tip still opens toward the middle of the screen. */
 .ui-tooltip__tip--right {
   inset-inline-start: calc(100% + 10px);
 }
+
 .ui-tooltip__tip--left {
   inset-inline-end: calc(100% + 10px);
 }
 
+/* ── Button ───────────────────────────────────────────────────────────── */
+
+/* Anatomy only: box, spacing, frame, radius and type, all read from roles.
+   The theme paints the surface, the states and the accent variant; it never
+   re-declares the geometry below (the front-end audit fails if it does).
+   `--btn-radius` is a role a dense surface may narrow, with the control radius
+   as the fallback, so a cockpit keeps its square corners without a new rule. */
+.ui-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--btn-radius, var(--radius-control));
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+/* ── Rail ─────────────────────────────────────────────────────────────── */
+
+/* The rail is floating chrome, not a content primitive: the kit declares how
+   its parts stack and how an item behaves, and the theme owns the frame — its
+   padding, radius, material and blur — because that frame *is* the material.
+   Declaring it in both sheets was the one place where two owners raced at the
+   same specificity; the theme now owns these declarations alone. */
 .ui-rail {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--glass-border);
-  border-radius: calc(var(--btn-radius) + 4px);
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   pointer-events: auto;
 }
+
 .ui-rail__sep {
   height: 1px;
   margin: 3px 6px;
-  background: var(--glass-border);
 }
+
 .ui-rail__item {
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
   border: 1px solid transparent;
-  border-radius: var(--btn-radius);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   cursor: pointer;
   transition:
-    color var(--transition-fast),
-    background var(--transition-fast),
-    border-color var(--transition-fast);
+    color var(--motion-fast) var(--motion-curve),
+    background var(--motion-fast) var(--motion-curve),
+    border-color var(--motion-fast) var(--motion-curve);
 }
+
 .ui-rail__item:hover:not(:disabled) {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-body);
+  background: var(--surface-fill);
 }
+
 .ui-rail__item--on,
 .ui-rail__item--on:hover:not(:disabled) {
-  border-color: var(--accent-dim);
-  background: var(--accent-dim);
-  color: var(--accent);
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
 }
+
 .ui-rail__item:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
 /* A collapsible rail shows each item as an icon and its label while no panel
-   is open, and folds the labels away once one is. The collapsed item keeps
-   the plain rail's 32px square. */
+   is open, and folds the labels away once one is. The collapsed item keeps the
+   plain rail's square. */
 .ui-rail--collapsible {
-  transition: border-radius var(--transition-fast);
+  transition: border-radius var(--motion-fast) var(--motion-curve);
 }
+
 .ui-rail--collapsible .ui-rail__item {
   display: flex;
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-width: 32px;
-  padding: 0 6px;
   transition:
-    color var(--transition-fast),
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    border-radius var(--transition-fast);
+    color var(--motion-fast) var(--motion-curve),
+    background var(--motion-fast) var(--motion-curve),
+    border-color var(--motion-fast) var(--motion-curve),
+    border-radius var(--motion-fast) var(--motion-curve);
 }
+
 .ui-rail__label {
   max-width: 0;
   overflow: hidden;
   opacity: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font: var(--dock-label-font-weight) var(--dock-label-font-size) / 1
-    var(--font-sans);
-  letter-spacing: var(--dock-label-letter-spacing);
+  font: var(--type-weight-medium) var(--type-size-caption) / 1
+    var(--type-family-body);
   transition:
-    max-width var(--transition-fast),
-    margin var(--transition-fast),
-    opacity var(--transition-fast);
+    max-width var(--motion-fast) var(--motion-curve),
+    margin var(--motion-fast) var(--motion-curve),
+    opacity var(--motion-fast) var(--motion-curve);
 }
+
 .ui-rail--expanded {
-  border-radius: 21px;
+  border-radius: var(--radius-dialog);
 }
+
 .ui-rail--expanded .ui-rail__item {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
 }
+
 .ui-rail--expanded .ui-rail__label {
   max-width: 220px;
-  margin-inline: 8px 8px;
+  margin-inline: var(--space-2);
   opacity: 1;
 }
+
 .ui-rail__badge {
   position: absolute;
   top: 1px;
   inset-inline-end: 1px;
   min-width: 14px;
   padding: 0 3px;
-  border-radius: 7px;
-  background: var(--accent);
-  color: var(--bg-dark);
-  font: 600 9px/14px var(--font-mono);
+  border-radius: var(--radius-pill);
+  background: var(--accent-ink);
+  color: var(--text-on-accent);
+  font: var(--type-weight-semibold) 9px/14px var(--type-family-data);
   text-align: center;
 }
 
-/* Application view hosts (src/ui/views): the view's own elements lay out as
-   children of the page, as the static markup they replace did. */
-.gev-view {
-  display: contents;
+/* ── Card ─────────────────────────────────────────────────────────────── */
+
+/* A card is a titled surface, never a container with its own colours: the panel
+   passes a kicker, a title, a meta line and its body; the card owns the frame. */
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  box-shadow: var(--elevation-card);
+  color: var(--text-body);
+  font: var(--type-weight-regular) var(--type-size-footnote) /
+    var(--type-leading-body) var(--type-family-body);
+}
+
+.ui-card--dense {
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+.ui-card--interactive {
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--motion-curve),
+    border-color var(--motion-fast) var(--motion-curve);
+}
+
+.ui-card--interactive:hover {
+  border-color: var(--hairline-strong);
+  background: var(--surface-fill-hover);
+}
+
+.ui-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-card__heading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-card__kicker {
+  color: var(--text-muted);
+  font: var(--type-weight-semibold) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.ui-card__title {
+  color: var(--text-body);
+  font: var(--type-weight-semibold) var(--type-size-footnote) / 1.35
+    var(--type-family-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-card__meta {
+  color: var(--text-muted);
+  font: var(--type-weight-regular) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ui-card__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-card__body {
+  min-width: 0;
+}
+
+.ui-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+
+@media (pointer: coarse) {
+  .ui-card--interactive {
+    min-height: var(--target-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-card--interactive {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-card {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+}
+
+/* ── Row ──────────────────────────────────────────────────────────────── */
+
+/* A row is a leading glyph, a label with an optional meta line, and a trailing
+   value or control. It replaces the hand-written `<div class="…-row">` a dozen
+   panels each rebuilt with slightly different heights and gaps. */
+.ui-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--target-fine);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-row);
+  color: var(--text-body);
+  font: var(--type-weight-regular) var(--type-size-footnote) /
+    var(--type-leading-body) var(--type-family-body);
+  transition: background var(--motion-fast) var(--motion-curve);
+}
+
+.ui-row + .ui-row {
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+
+.ui-row--interactive {
+  cursor: pointer;
+}
+
+.ui-row--interactive:hover {
+  background: var(--surface-fill);
+}
+
+.ui-row--selected {
+  background: var(--accent-fill);
+}
+
+.ui-row--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-row__leading,
+.ui-row__trailing {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.ui-row__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ui-row__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-row__meta {
+  color: var(--text-muted);
+  font: var(--type-weight-regular) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-row__value {
+  flex: 0 0 auto;
+  color: var(--text-body);
+  font: var(--type-weight-medium) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .ui-row {
+    min-height: var(--target-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-row {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-row--selected {
+    outline: 1px solid Highlight;
+  }
+}
+
+/* ── Field ────────────────────────────────────────────────────────────── */
+
+/* A labelled control: the label sits above the field, the hint and the error
+   under it, and the slot receives the ids that wire aria-describedby and
+   aria-invalid, so no panel rebuilds that wiring. */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-field__label {
+  color: var(--text-muted);
+  font: var(--type-weight-semibold) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.ui-field__required {
+  margin-inline-start: 2px;
+  color: var(--state-danger);
+}
+
+.ui-field__hint,
+.ui-field__error {
+  font: var(--type-weight-regular) var(--type-size-caption) / 1.35
+    var(--type-family-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-field__hint {
+  color: var(--text-muted);
+}
+
+.ui-field__error {
+  color: var(--state-danger);
+}
+
+@media (forced-colors: active) {
+  .ui-field__error {
+    color: LinkText;
+  }
+}
+
+/* ── Toolbar ──────────────────────────────────────────────────────────── */
+
+/* An action strip that wraps instead of overflowing: search and filters on the
+   left, actions on the right, one sticky variant for lists that scroll. */
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+
+.ui-toolbar--sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-local);
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.ui-toolbar__start {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-toolbar__actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .ui-toolbar__actions > * {
+    min-height: var(--target-touch);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ui-toolbar--sticky {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-solid);
+  }
+}
+
+/* ── Bar ──────────────────────────────────────────────────────────────── */
+
+/* A command bar is two rows: the field row, then its commands. The bar itself
+   owns no material — a caller (or its theme) paints the frame — so the same
+   anatomy works as a floating glass bar and as a dock's solid panel. */
+.ui-bar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.ui-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The field never disappears: a floor while the bar is wide, free to shrink
+   under it. `min-width: 0` alone let the row squeeze it to 4px. */
+.ui-bar__input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.ui-bar__input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.ui-bar__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--space-1);
+}
+
+/* The command row: its own line, behind a hairline, never inside the field's. */
+.ui-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-top: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--hairline);
+}
+
+.ui-bar__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--target-touch);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-fill);
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-bar__action:hover {
+  background: var(--surface-fill-hover);
+  color: var(--text-primary);
+}
+
+.ui-bar__action[aria-pressed='true'],
+.ui-bar__action--live {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.ui-bar__action-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-bar__action-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ui-bar__dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-bar__action {
+    transition:
+      background 120ms ease,
+      border-color 120ms ease;
+  }
+}
+
+/* ── Badge ────────────────────────────────────────────────────────────── */
+
+/* A compact state, counter or source label. The tone classes are the only
+   colour decision a caller makes; the frame and the type stay here. */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 18px;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-fill);
+  color: var(--text-muted);
+  font: var(--type-weight-semibold) var(--type-size-caption) / 1.3
+    var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ui-badge--accent,
+.ui-badge--live {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.ui-badge--warn {
+  border-color: color-mix(in oklab, var(--state-danger) 40%, transparent);
+  color: var(--state-danger);
+}
+
+.ui-badge--danger {
+  border-color: var(--state-danger);
+  color: var(--state-danger);
+}
+
+/* ── Chip ─────────────────────────────────────────────────────────────── */
+
+/* A filter or a mode: small, selectable, and never wider than its container. */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--target-fine);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: var(--type-weight-medium) var(--type-size-caption) / 1.3
+    var(--type-family-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--motion-curve),
+    background var(--motion-fast) var(--motion-curve),
+    border-color var(--motion-fast) var(--motion-curve);
+}
+
+.ui-chip--selected {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.ui-mono {
+  font-family: var(--type-family-data);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .ui-chip {
+    min-height: var(--target-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-chip {
+    transition: none;
+  }
+}
+
+/* ── Empty state ──────────────────────────────────────────────────────── */
+
+/* The one empty/error line every list reuses, so a panel never invents a
+   fourth shade of "nothing here". */
+.ui-empty {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-row);
+  color: var(--text-muted);
+  font: var(--type-weight-regular) var(--type-size-footnote) /
+    var(--type-leading-body) var(--type-family-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-empty__hint {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--text-faint);
+  font: var(--type-weight-regular) var(--type-size-caption) / 1.35
+    var(--type-family-body);
+}
+
+@media (forced-colors: active) {
+  .ui-badge,
+  .ui-chip,
+  .ui-empty {
+    border-color: CanvasText;
+    color: CanvasText;
+  }
 }

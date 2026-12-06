@@ -97,14 +97,34 @@
   --target-touch: 44px;
   --focus-ring-width: 3px;
 
-  /* ── Z-order: named planes instead of magic numbers ───────────────── */
+  /* ── Z-order: one plane per role, never a literal ───────────────────
+     The front end used to carry two unrelated ladders (0–300 in the chrome,
+     12000+ for dialogs) and the theme overrode the panel plane with
+     `z-index: 30 !important`, which put every panel below the title bar, the
+     dock and the corner actions. The order below is the only one: a sheet
+     reads a name, and a role that is missing gets one here instead of a new
+     number in the sheet.
+
+     Inside a surface, use `--z-local`: a panel body is `isolation: isolate`,
+     so a sticky header or a tooltip cannot escape its own panel (and must not
+     try to outrank the plane the panel lives on). */
   --z-globe: 0;
-  --z-chrome: 2;
-  --z-panel: 10;
-  --z-dock: 60;
-  --z-sheet: 95;
-  --z-overlay: 12000;
-  --z-toast: 13000;
+  --z-scene: 1; /* in-scene paint: scope mask, celestial ring */
+  --z-scene-hud: 2; /* readouts drawn over the scene */
+  --z-scene-overlay: 6; /* world card canvas above the detection pass */
+  --z-local: 10; /* stacking inside one surface */
+  --z-panel: 100; /* a panel surface and its header, and the rail that holds it */
+  --z-popup: 110; /* menu, popover or flyout opened from a panel */
+  --z-dock: 145; /* the command dock and its trays */
+  --z-floating: 150; /* voice pill, corner actions, floating handles */
+  --z-sheet: 170; /* phone tab bar and the sheet it opens */
+
+  /* Above the document band. A notice must be readable while a dialog is
+     open, so these three cannot stay in the 100–300 range: they form the
+     second band, declared after --z-overlay on purpose. */
+  --z-overlay: 12000; /* modal surfaces, above the whole document */
+  --z-toast: 13000; /* transient notice, above an open dialog */
+  --z-critical: 13100; /* the only control that must win: clean-view exit */
 }
 
 /* The legacy vocabulary (--glass-bg, --panel-radius, --btn-radius,

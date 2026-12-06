@@ -206,6 +206,58 @@ export function initMobileShell({
     clearVar(MOBILE_SHEET_DRAG_VAR);
   };
 
+  /**
+   * The phone top chrome stacks downward: the question bar, then the globe
+   * actions row, then the corner chips. The theme layer owns `top` for those
+   * two rows (theme/apple/chrome.css), and a components-layer rule cannot beat
+   * it without `!important` — which the debt ceiling forbids. The shell is the
+   * only owner that knows where the bar ends, so it places both rows from
+   * measurement, and the rows can never end up inside the one above them.
+   */
+  let placed = [];
+  const placeChrome = () => {
+    if (!body.classList.contains(MOBILE_SHELL_CLASS)) return;
+    const bar = documentRef.querySelector('#business-chat .bc-bar');
+    const actions = documentRef.getElementById('top-center-actions');
+    const corner = documentRef.getElementById('corner-actions');
+    if (!bar || !actions) return;
+    const top = Math.round(bar.getBoundingClientRect().bottom + 8);
+    actions.style.top = `${top}px`;
+    actions.style.right = '10px';
+    actions.style.left = 'auto';
+    placed = [actions];
+    if (corner) {
+      const height = Math.round(actions.getBoundingClientRect().height || 44);
+      corner.style.top = `${top + height + 8}px`;
+      corner.style.right = '10px';
+      corner.style.bottom = 'auto';
+      placed.push(corner);
+    }
+  };
+  // The question bar is a Vue surface that can mount after the media switch:
+  // observing it once at that instant missed it, so nothing re-measured after
+  // its two rows settled and the actions row kept its old offset.
+  let barFrames = 0;
+  const attachBar = () => {
+    if (!body.classList.contains(MOBILE_SHELL_CLASS)) return;
+    const bar = documentRef.querySelector('#business-chat .bc-bar');
+    if (bar) {
+      resize?.observe(bar);
+      measureSheet();
+      return;
+    }
+    barFrames += 1;
+    if (barFrames < 180 && typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(attachBar);
+  };
+
+  const unplaceChrome = () => {
+    for (const node of placed.splice(0)) {
+      for (const property of ['top', 'right', 'left', 'bottom'])
+        node.style.removeProperty(property);
+    }
+  };
+
   // The dock (Presets, Search) sits on top of whichever rail is the sheet,
   // and the required map attribution sits above everything the sheet covers.
   const measureSheet = () => {
@@ -217,6 +269,7 @@ export function initMobileShell({
       ),
     );
     writeVar('--mobile-sheet-height', `${Math.round(height)}px`);
+    placeChrome();
     const viewportHeight = globalThis.innerHeight || 0;
     const cover = Math.max(
       0,
@@ -272,6 +325,19 @@ export function initMobileShell({
   const present = (sheet) => {
     if (sheet) body.setAttribute(MOBILE_SHEET_ATTR, sheet);
     else body.removeAttribute(MOBILE_SHEET_ATTR);
+    // A sheet opens at its own top. The rails keep their scroll position
+    // between sheets, so reopening Layers landed mid-list (the first card sat
+    // 681px above the sheet's top edge) and the sheet looked like it had lost
+    // its first panels.
+    if (sheet) {
+      const resetScroll = () => {
+        for (const rail of rails) if (rail) rail.scrollTop = 0;
+      };
+      resetScroll();
+      // The rails were just made visible: the scroll offset is only applied
+      // once the sheet has a layout box, hence the second pass.
+      globalThis.requestAnimationFrame?.(resetScroll);
+    }
     publishChrome();
     measureSheet();
   };
@@ -360,6 +426,7 @@ export function initMobileShell({
         );
       for (const node of [...rails, dock].filter(Boolean))
         resize?.observe(node);
+      attachBar();
       publishChrome();
       measureSheet();
     } else {
@@ -368,6 +435,7 @@ export function initMobileShell({
       body.classList.remove(MOBILE_SHELL_CLASS);
       present(null);
       resize?.disconnect();
+      unplaceChrome();
       if (viewport && viewportContent !== null)
         viewport.setAttribute('content', viewportContent);
     }
@@ -635,9 +703,11 @@ export function initMobileShell({
       focusReturns += 1;
       for (const remove of removers.splice(0)) remove();
       body.classList.remove(MOBILE_SHELL_CLASS);
+      unplaceChrome();
       body.removeAttribute(MOBILE_SHEET_ATTR);
       body.style.removeProperty('--mobile-sheet-height');
       body.style.removeProperty('--mobile-sheet-cover');
+      body.style.removeProperty('--mobile-chrome-top');
       if (viewport && viewportContent !== null)
         viewport.setAttribute('content', viewportContent);
       publish(null);

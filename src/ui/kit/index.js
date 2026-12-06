@@ -5,12 +5,17 @@
 // instead of an edit in every caller.
 //
 // Surfaces:   UiPanel (an in-rail panel), UiCard (a titled card), UiRow (a
-//             list row), UiToolbar (a wrapping action strip), UiDialog (a
-//             modal bound to the shared overlay runtime).
-// Controls:   UiButton, UiSegmented, UiSelect, UiSlider, UiPanelToggle.
+//             list row), UiToolbar (a wrapping action strip), UiBar (a command
+//             bar with its sub-bar), UiDialog (a modal bound to the shared
+//             overlay runtime).
+// Controls:   UiButton, UiSegmented, UiSelect, UiSlider, UiPanelToggle,
+//             UiBarInput (the field of a bar), UiBarAction (its commands).
 // Indicators: UiBadge, UiChip, UiEmpty, UiIcon, UiTooltip.
 // Structure:  UiRail (the icon rail), rail.js (its items).
 export { default as UiBadge } from './UiBadge.vue';
+export { default as UiBar } from './UiBar.vue';
+export { default as UiBarAction } from './UiBarAction.vue';
+export { default as UiBarInput } from './UiBarInput.vue';
 export { default as UiButton } from './UiButton.vue';
 export { default as UiCard } from './UiCard.vue';
 export { default as UiChip } from './UiChip.vue';

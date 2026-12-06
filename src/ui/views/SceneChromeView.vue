@@ -70,7 +70,7 @@ const vToastText = {
   </div>
 
   <!-- Title -->
-  <div id="title-bar">
+  <div id="title-bar" class="gev-title-bar">
     <div class="title-glow"></div>
     <h1><span class="title-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span> <span translate="no">SEXTANT</span></h1>
     <p class="subtitle scene-text-holdout">{{ t('NO PLACE LEFT BEHIND') }}</p>

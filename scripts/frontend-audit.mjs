@@ -25,11 +25,11 @@ const KIT = path.join(ROOT, 'src/ui/kit');
 const VIEWS = path.join(ROOT, 'src/ui/views');
 const TOKENS_FILE = 'tokens.css';
 
-/** Measured on the branch that introduced the audit. */
+/** Measured after the kit-adoption wave: each migration lowers a ceiling. */
 const BUDGET = {
-  important: 1764,
-  ids: 3800,
-  hexOutsideTokens: 803,
+  important: 1752,
+  ids: 3760,
+  hexOutsideTokens: 730,
 };
 
 const argv = process.argv.slice(2);
@@ -193,6 +193,96 @@ for (const sheet of [...sheets].sort((a, b) => b.ids - a.ids).slice(0, 10)) {
   console.log(`  ${pad(sheet.name, 30)}${num(sheet.ids, 6)}`);
 }
 
+/**
+ * The kit/theme split, enforced instead of documented.
+ *
+ * `kit.css` owns the anatomy of a kit class: box, spacing, frame, radius, type.
+ * A theme owns colour and material — the values behind the semantic tokens and
+ * the skins of the states and variants. A theme must therefore never re-declare
+ * a *structural* property that the kit already sets on the same class: two
+ * sheets declaring it at equal specificity is exactly the race this audit
+ * closes. Colour properties (`background`, `color`, `border-color`,
+ * `box-shadow`, `filter`, `opacity`…) stay allowed; state selectors (`:hover`,
+ * `[aria-pressed]`, `--on`) are skins by definition and are not counted.
+ */
+const STRUCTURAL =
+  /^(?:box-sizing|display|position|inset|top|right|bottom|left|z-index|float|clear|flex|flex-(?:direction|wrap|flow|grow|shrink|basis)|grid|grid-(?:template|template-columns|template-rows|auto-flow|auto-columns|auto-rows|column|row)|gap|row-gap|column-gap|width|height|min-width|min-height|max-width|max-height|padding|padding-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end)|margin|margin-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end)|border|border-(?:width|style|radius|top|right|bottom|left|block|inline|start-start|start-end|end-start|end-end)|font|font-(?:family|size|weight|style|stretch)|line-height|letter-spacing|text-transform|white-space|overflow|overflow-(?:x|y)|align-items|align-self|align-content|justify-content|justify-items|justify-self|place-items|place-content|order)$/;
+
+function declarations(sheet) {
+  const text = stripComments(readFileSync(sheet, 'utf8'));
+  const byClass = new Map();
+  const rule = /([^{}@]+)\{([^{}]*)\}/g;
+  let match;
+  while ((match = rule.exec(text))) {
+    const selectors = match[1].split(',').map((s) => s.trim());
+    const props = new Set();
+    for (const decl of match[2].split(';')) {
+      const colon = decl.indexOf(':');
+      if (colon === -1) continue;
+      props.add(decl.slice(0, colon).trim());
+    }
+    for (const selector of selectors) {
+      if (!selector || selector.includes(':') || selector.includes('[')) continue;
+      // A compound class (`.ui-button.panel-collapse-btn`) is a variant skin,
+      // not the primitive's own box: only the plain class is the kit's anatomy.
+      const allClasses = selector.match(/\.[A-Za-z][\w-]*/g) || [];
+      if (allClasses.length !== 1) continue;
+      const classes = selector.match(/\.ui-[a-z0-9_-]+/g);
+      if (!classes || classes.length !== 1) continue;
+      for (const prop of props) {
+        const key = `${classes[0]} ${prop}`;
+        if (!byClass.has(key)) byClass.set(key, 0);
+        byClass.set(key, byClass.get(key) + 1);
+      }
+    }
+  }
+  return byClass;
+}
+
+function kitThemeConflicts() {
+  const kit = declarations(path.join(STYLES, 'kit.css'));
+  const conflicts = [];
+  for (const sheet of walk(path.join(STYLES, 'theme'), '.css')) {
+    for (const [key, count] of declarations(sheet)) {
+      if (!kit.has(key) || count === 0) continue;
+      const [cls, prop] = key.split(' ');
+      if (!STRUCTURAL.test(prop)) continue;
+      conflicts.push({ sheet: path.relative(ROOT, sheet), cls, prop });
+    }
+  }
+  return conflicts;
+}
+
+/**
+ * Stacking: a document plane is a name from tokens.css.
+ *
+ * The front end used to carry two unrelated ladders — 0–300 in the chrome and
+ * 12000+ for dialogs — plus a theme that forced `z-index: 30 !important` on the
+ * panel column, which put every panel under the title bar and the dock. A
+ * literal from 10 up is therefore a second ladder: it will drift, and nothing
+ * reports the drift. Values under 10 stay allowed because they order siblings
+ * inside one component (a badge over a thumbnail, a needle in its track), which
+ * is local, not a document plane.
+ */
+const LOCAL_STEP = 10;
+
+function zIndexLiterals() {
+  const found = [];
+  for (const sheet of walk(STYLES, '.css')) {
+    if (path.basename(sheet) === TOKENS_FILE) continue;
+    const text = stripComments(readFileSync(sheet, 'utf8'));
+    const declaration = /z-index\s*:\s*([^;}]+)/g;
+    let match;
+    while ((match = declaration.exec(text))) {
+      const value = match[1].trim();
+      if (!/^-?\d+$/.test(value)) continue;
+      if (Math.abs(Number(value)) < LOCAL_STEP) continue;
+      found.push({ sheet: path.relative(ROOT, sheet), value });
+    }
+  }
+  return found;
+}
+
 const adoption = kitAdoption();
 console.log('\nComponent kit:');
 console.log(`  components:            ${adoption.kitFiles}`);
@@ -202,6 +292,20 @@ console.log(
 console.log(
   `  views importing kit:   ${adoption.viewImporters}/${adoption.views}`,
 );
+
+const conflicts = kitThemeConflicts();
+console.log('\nKit/theme split (a theme must not re-declare kit anatomy):');
+console.log(`  conflicting declarations: ${conflicts.length} / 0 expected`);
+for (const c of conflicts.slice(0, 8)) {
+  console.log(`    ${c.cls} { ${c.prop} } — ${c.sheet}`);
+}
+
+const stacking = zIndexLiterals();
+console.log('\nStacking (one named plane, no second ladder):');
+console.log(`  literal z-index >= ${LOCAL_STEP}:   ${stacking.length} / 0 expected`);
+for (const s of stacking.slice(0, 8)) {
+  console.log(`    z-index: ${s.value} — ${s.sheet}`);
+}
 
 const hexOutsideTokens = total.hex - tokensHex;
 const budget = {
@@ -226,6 +330,24 @@ if (check) {
     const value = key === 'hexOutsideTokens' ? hexOutsideTokens : total[key];
     return value > ceiling;
   });
+  if (stacking.length) {
+    console.error(
+      `\nStacking literal: ${stacking.length} declaration(s) use a number instead of a plane.`,
+    );
+    console.error(
+      'Read --z-… from src/ui/styles/tokens.css (--z-panel, --z-popup, --z-dock, --z-floating, --z-overlay…). A theme never owns a plane.',
+    );
+    process.exit(1);
+  }
+  if (conflicts.length) {
+    console.error(
+      `\nKit/theme anatomy conflict: ${conflicts.length} declaration(s) live in both kit.css and a theme sheet.`,
+    );
+    console.error(
+      'Anatomy belongs to kit.css, colour and material to the theme. Move the declaration, do not out-rank it.',
+    );
+    process.exit(1);
+  }
   if (regressions.length) {
     console.error(
       `\nBudget regression: ${regressions.map(([key]) => key).join(', ')}.`,

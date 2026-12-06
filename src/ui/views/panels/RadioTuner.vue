@@ -12,6 +12,7 @@ import { vClassToggle } from '../../rail/classToggle.js';
 import { vRangeValue } from '../../rail/rangeValue.js';
 import { buildRadioTunerTicks } from '../../radioTunerModel.js';
 import { useRadioStore } from '../../stores/radio.js';
+import UiBadge from '../../kit/UiBadge.vue';
 
 // The Radio panel's directory tuner. RadioControls owns the drag and
 // publishes the band, the readouts, the slider and where the needle sits;
@@ -65,7 +66,7 @@ const vTunerDragging = {
 <template>
 <div id="radio-tuner" class="radio-tuner" :hidden="tuner ? !tuner.available : true" :style="tuner?.ratio == null ? null : { '--radio-tuner-ratio': String(tuner.ratio) }" v-class-toggle="{ 'is-static': tuner?.static }" v-tuner-dragging="tuner?.dragging">
   <div class="radio-tuner-header">
-    <span id="radio-tuner-band-label">{{ tuner?.band ?? t('DIRECTORY BAND') }}</span>
+    <UiBadge id="radio-tuner-band-label" tone="neutral">{{ tuner?.band ?? t('DIRECTORY BAND') }}</UiBadge>
     <output id="radio-tuner-value" for="radio-tuner-slider">{{ tuner?.value ?? t('DRAG TO TUNE') }}</output>
   </div>
   <div class="radio-tuner-steps" role="group" :aria-label="t('Tune available internet radio stations')">

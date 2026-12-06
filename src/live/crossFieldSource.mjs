@@ -47,7 +47,14 @@ export const CROSS_FIELD_SOURCE_EXAMPLE = Object.freeze({
  */
 export function normalizeCrossFieldRows(
   rows,
-  { a, b, idKey = 'id', latKey = 'lat', lonKey = 'lon', labelKey = 'label' } = {},
+  {
+    a,
+    b,
+    idKey = 'id',
+    latKey = 'lat',
+    lonKey = 'lon',
+    labelKey = 'label',
+  } = {},
 ) {
   if (!a?.key || !b?.key || a.key === b.key) {
     throw new TypeError('A cross-field source needs two distinct field keys');

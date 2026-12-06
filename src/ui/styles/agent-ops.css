@@ -599,7 +599,8 @@ body.mobile-shell[data-mobile-sheet]
 
 .wp-tip {
   position: fixed;
-  z-index: 158;
+  /* Probe chrome floats over the dock; the click card is one step above it. */
+  z-index: var(--z-floating);
   max-width: 260px;
   padding: 6px 8px;
   border: 1px solid rgba(127, 227, 255, 0.35);
@@ -645,13 +646,13 @@ body.mobile-shell[data-mobile-sheet]
   font-variant-numeric: tabular-nums;
 }
 
-/* Placed by src/app/worldProbe.js at the clicked object: above the command dock
-   (145) and the panels (100–110), which used to cover it. */
+/* Placed by src/app/worldProbe.js at the clicked object: floating chrome, above
+   the command dock and the panel column, which used to cover it. */
 .wp-card {
   position: fixed;
   left: 12px;
   top: 12px;
-  z-index: 160;
+  z-index: calc(var(--z-floating) + 1);
   width: min(340px, calc(100vw - 24px));
   max-height: min(70dvh, 520px);
   overflow: auto;

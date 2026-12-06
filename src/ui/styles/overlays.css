@@ -2,7 +2,8 @@
 #safe-frame-overlay {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  /* A framing guide over the chrome, under every modal. */
+  z-index: var(--z-floating);
   pointer-events: none;
   display: none;
 }
@@ -69,7 +70,7 @@
   position: fixed;
   top: 70px;
   right: 36px;
-  z-index: 100;
+  z-index: var(--z-floating);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 2px;
@@ -99,13 +100,16 @@
 #intel-hud {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: var(--z-scene-hud);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition:
-    opacity 0.4s ease,
-    visibility 0.4s ease;
+  /* The HUD appears at full strength, with no transition at all: an opacity
+     fade measured the cards against the map at partial alpha (1.09:1 on the
+     summary line), and a `visibility` transition kept the card computed
+     `hidden` for 0.4s after it was shown, which is a window where the HUD is
+     neither visible nor measurable. */
+  transition: none;
   --hud-color: rgba(0, 255, 255, 0.6);
   --hud-glow: rgba(0, 255, 255, 0.4);
   --hud-border: rgba(0, 255, 255, 0.15);

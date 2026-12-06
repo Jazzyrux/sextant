@@ -93,10 +93,13 @@ export function createCkanLayer({
     if (inflight) return inflight;
     inflight = (async () => {
       try {
-        const response = await fetchImpl('/api/pipeline/ckan/points?limit=20000', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        });
+        const response = await fetchImpl(
+          '/api/pipeline/ckan/points?limit=20000',
+          {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+          },
+        );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
         if (payload?.ok === false)

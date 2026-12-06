@@ -353,6 +353,10 @@ export class PanelChrome {
         ? document.getElementById(panelOrId)
         : panelOrId;
     if (!panelEl?.id) return;
+    // The rail keeps one panel open per side; opening this one makes it the
+    // owner, so the side yields the panel that was open before.
+    if (patch.collapsed === false)
+      this._panelLayout?.notePreferredPanel?.(panelEl);
     this._chromeStore.publish(this._chromeToken, panelEl.id, {
       ...this._shownPanel(panelEl),
       ...patch,
@@ -552,6 +556,13 @@ export class PanelChrome {
       }
     }
     this._presentPanel(panelEl, { collapsed: nextCollapsed, auto: null });
+    // Bound an opening or closing left panel in this same task: until the
+    // stack publishes its allocation the panel's height is only capped by
+    // `max-height`, so its `height: 100%` scroller resolves to `auto` for a
+    // frame — the body then paints full height, clipped by the panel, with
+    // nowhere to scroll.
+    if (!nextCollapsed && this._leftPanelStack?.contains(panelEl))
+      this._panelLayout.flushLeftPanelLayout?.();
     if (
       nextCollapsed &&
       this.cockpitView?.active &&

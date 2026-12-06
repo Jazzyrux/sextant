@@ -244,14 +244,18 @@ async function loadThread() {
       thread.value = payload.messages || [];
       threadError.value = null;
     } else {
-      threadError.value = payload.error || `fil indisponible (${response.status})`;
+      threadError.value =
+        payload.error || `fil indisponible (${response.status})`;
     }
   } catch (error) {
     threadError.value = String(error?.message || error);
   }
 }
 
-watch(() => faction.value?.country, () => void loadThread());
+watch(
+  () => faction.value?.country,
+  () => void loadThread(),
+);
 onMounted(() => {
   void loadThread();
   threadTimer = setInterval(() => void loadThread(), 12_000);
@@ -863,7 +867,10 @@ watch(
                 <p>{{ message.text }}</p>
               </li>
               <li v-if="!thread.length" class="ft-thread-empty">
-                {{ threadError || 'Aucun message encore : le prochain passage de la faction en écrit.' }}
+                {{
+                  threadError ||
+                  'Aucun message encore : le prochain passage de la faction en écrit.'
+                }}
               </li>
             </ul>
           </section>

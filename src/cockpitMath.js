@@ -353,15 +353,21 @@ export function relativeBearing(bearing, heading) {
  * @param {object} [options] Candidate descriptors and the tracked identity.
  * @param {object|null} [options.civilian] `flightsLayer.getTrackedInfo()` result.
  * @param {object|null} [options.military] `militaryFlightsLayer.getTrackedInfo()` result.
+ * @param {object|null} [options.demo] The demo contact's metadata, when the
+ *   tracked entity is the app's own demo flight (`gevDemoFlight`).
  * @param {string} [options.trackedId] Normalized `<layerId>:<icao24>` tracked identity.
  * @returns {object|null} The owning layer's info stamped with its `layerId`.
  */
 export function resolveTrackedAircraftInfo({
   civilian = null,
   military = null,
+  demo = null,
   trackedId = '',
 } = {}) {
   const candidates = [];
+  // The demo is a contact like any other: it carries its own layer id and wins
+  // when its own identity is the tracked one.
+  if (demo) candidates.push({ ...demo, layerId: demo.layerId || 'flights' });
   if (civilian) candidates.push({ ...civilian, layerId: 'flights' });
   if (military) candidates.push({ ...military, layerId: 'military' });
   if (!candidates.length) return null;

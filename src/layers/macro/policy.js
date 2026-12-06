@@ -15,7 +15,11 @@
 export const MACRO_LAYER_ID = 'macro';
 
 export const LAYER_METRICS = Object.freeze({
-  population: Object.freeze({ key: 'population', label: 'habitants', short: 'hab.' }),
+  population: Object.freeze({
+    key: 'population',
+    label: 'habitants',
+    short: 'hab.',
+  }),
   companies: Object.freeze({
     key: 'companies',
     label: 'entreprises',
@@ -64,7 +68,9 @@ function finite(value) {
 
 /** The metric a point carries, with its measured value when there is one. */
 export function macroMetric(point) {
-  const declared = String(point?.metric || point?.metricKey || '').toLowerCase();
+  const declared = String(
+    point?.metric || point?.metricKey || '',
+  ).toLowerCase();
   if (LAYER_METRICS[declared]) {
     const value = finite(point?.value);
     return {
@@ -73,7 +79,8 @@ export function macroMetric(point) {
     };
   }
   const population = finite(point?.population);
-  if (population !== null) return { ...LAYER_METRICS.population, value: population };
+  if (population !== null)
+    return { ...LAYER_METRICS.population, value: population };
   const value = finite(point?.value);
   if (value !== null) return { ...LAYER_METRICS.records, value };
   return { key: 'none', label: null, short: null, value: null };
@@ -93,7 +100,9 @@ export function macroColor(country, region, metric) {
 /** Size from the point's own measurement; a number is still accepted. */
 export function macroSize(point) {
   const value =
-    typeof point === 'object' && point !== null ? macroMetric(point).value : Number(point);
+    typeof point === 'object' && point !== null
+      ? macroMetric(point).value
+      : Number(point);
   if (!Number.isFinite(value) || value <= 0) return 5;
   return Math.max(5, Math.min(18, Math.round(4 + Math.log10(value + 1) * 2)));
 }
@@ -101,7 +110,11 @@ export function macroSize(point) {
 export function macroLabel(point) {
   const name = point?.name || point?.postalCode || 'Sans nom';
   const metric = macroMetric(point);
-  if (metric.value !== null && metric.key !== 'population' && metric.key !== 'none') {
+  if (
+    metric.value !== null &&
+    metric.key !== 'population' &&
+    metric.key !== 'none'
+  ) {
     const formatted = new Intl.NumberFormat('fr-FR', {
       maximumFractionDigits: 0,
     }).format(metric.value);
@@ -121,7 +134,9 @@ export function macroLabel(point) {
 export function macroMetrics(points = []) {
   const totals = {};
   for (const point of points) {
-    const key = point?.metric || (Number.isFinite(point?.population) ? 'population' : 'none');
+    const key =
+      point?.metric ||
+      (Number.isFinite(point?.population) ? 'population' : 'none');
     totals[key] = (totals[key] || 0) + 1;
   }
   return totals;

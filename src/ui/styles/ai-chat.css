@@ -97,19 +97,19 @@
   display: none;
 }
 #command-dock > #gev-voice-control[data-chat-open='true'] {
-  z-index: 102;
+  z-index: calc(var(--z-panel) + 2);
 }
 /* An open Location or Visual Presets tray draws over an idle assistant panel
    left undocked above it; active voice or chat stays in front. */
 #command-dock > :is(#location-bar, #control-panel):not(.collapsed) {
-  z-index: 103;
+  z-index: calc(var(--z-panel) + 3);
 }
 #command-dock
   > #gev-voice-control:is(
     [data-assistant-mode='voice'],
     [data-assistant-mode='chat']
   ) {
-  z-index: 104;
+  z-index: calc(var(--z-panel) + 4);
 }
 #gev-voice-control[data-chat-open='true']
   :is(.gev-voice-panel, .gev-voice-card, .gev-voice-help-tray) {

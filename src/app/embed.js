@@ -129,10 +129,7 @@ export function keepPanelRendering(
   const removeErrorListener = viewer.scene?.renderError?.addEventListener(
     (_scene, error) => {
       failed = true;
-      console.error(
-        "[Sextant panel] render error:",
-        describeError(error),
-      );
+      console.error('[Sextant panel] render error:', describeError(error));
     },
   );
   const timer = windowRef.setInterval(() => {

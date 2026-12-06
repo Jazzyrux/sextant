@@ -188,7 +188,11 @@ test('rows render the signals the controller presents', async (t) => {
     item('status', { tone: 'warning', target: null, title: 'UNKNOWN' }),
   ]);
   const [action, status] = f.list.children;
-  assert.equal(action.className, 'nearby actionable');
+  // The row is a kit UiRow now: the controller's tone classes ride on it next
+  // to the kit's own class, and the sheet colours the tones.
+  assert.equal(action.classList.contains('ui-row'), true);
+  assert.equal(action.classList.contains('nearby'), true);
+  assert.equal(action.classList.contains('actionable'), true);
   assert.equal(action.querySelector('time').textContent, '22:13:20Z');
   const button = action.querySelector('button.cockpit-signal-target');
   assert.equal(button.type, 'button');
@@ -204,11 +208,14 @@ test('rows render the signals the controller presents', async (t) => {
     'chevron_right',
   );
   assert.equal(
-    action.querySelector('div > span').textContent,
+    action.querySelector('.ui-row__meta').textContent,
     'COMMERCIAL FLIGHT · 2 KM',
   );
-  assert.equal(status.className, 'warning');
-  assert.equal(status.querySelector('div > strong').textContent, 'UNKNOWN');
+  assert.equal(status.classList.contains('warning'), true);
+  assert.equal(
+    status.querySelector('.ui-row__label strong').textContent,
+    'UNKNOWN',
+  );
   assert.equal(status.querySelector('button'), null);
 });
 
@@ -247,7 +254,8 @@ test('signal content and accessible name update without replacing the active tar
   assert.equal(target.getAttribute('aria-label'), 'Select flight RENAMED');
   assert.match(target.textContent, /RENAMED/);
   assert.match(f.list.textContent, /CURRENT/);
-  assert.equal(f.list.children[0].className, 'track actionable');
+  assert.equal(f.list.children[0].classList.contains('track'), true);
+  assert.equal(f.list.children[0].classList.contains('actionable'), true);
   assert.equal(document.activeElement === target, true);
   assert.equal(f.losses(), 0);
 });

@@ -6,25 +6,12 @@ import { useDataPacksStore } from '../../stores/dataPacks.js';
 // The loaded data packs' attribution cards, one panel per set of data-pack
 // presentations (src/scenes/dataPacks/presentation.js), inside the viewer's
 // container.
+//
+// Composition: the stack and each card are styled by `.director-packs` and
+// `.director-pack-card` in scenes.css (tokens only); a card's media player is
+// a kit-sized 240px box through `.director-pack-media`. The `data-director-*`
+// hooks stay: the presentation owner and its tests find the cards by them.
 const { panels } = storeToRefs(useDataPacksStore());
-
-const panelStyle = {
-  position: 'absolute',
-  right: '10px',
-  bottom: '70px',
-  maxHeight: '40vh',
-  overflowY: 'auto',
-  zIndex: '30',
-};
-const cardStyle = {
-  color: '#e3faff',
-  background: '#08141eed',
-  border: '1px solid #2491a8',
-  padding: '8px',
-  margin: '4px',
-  maxWidth: '260px',
-  font: '12px sans-serif',
-};
 
 // A removed player stops and lets go of its media, which a detached
 // element would otherwise keep playing. This runs as Vue renders the
@@ -40,6 +27,6 @@ const vPackMedia = {
 
 <template>
   <Teleport v-for="panel in panels" :key="panel.key" :to="panel.container">
-    <div data-director-packs="" :style="panelStyle"><section v-for="card in panel.cards" :key="card.key" :data-director-pack="card.id" :style="cardStyle"><div>{{ card.title }}</div><a v-if="card.url" :href="card.url" target="_blank" rel="noopener noreferrer" style="color: #6eeaff">{{ t('Source') }}</a><video v-if="card.media?.kind === 'video'" v-pack-media controls preload="none" style="width: 240px" :src="card.media.src"></video><audio v-else-if="card.media?.kind === 'audio'" v-pack-media controls preload="none" style="width: 240px" :src="card.media.src"></audio></section></div>
+    <div data-director-packs="" class="director-packs"><section v-for="card in panel.cards" :key="card.key" :data-director-pack="card.id" class="director-pack-card"><div class="director-pack-card__title">{{ card.title }}</div><a v-if="card.url" :href="card.url" target="_blank" rel="noopener noreferrer" class="director-pack-card__link">{{ t('Source') }}</a><video v-if="card.media?.kind === 'video'" v-pack-media controls preload="none" class="director-pack-media" :src="card.media.src"></video><audio v-else-if="card.media?.kind === 'audio'" v-pack-media controls preload="none" class="director-pack-media" :src="card.media.src"></audio></section></div>
   </Teleport>
 </template>

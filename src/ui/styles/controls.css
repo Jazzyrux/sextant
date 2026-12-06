@@ -4,7 +4,9 @@
   bottom: 36px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  /* The dock owns the document plane (--z-dock); this tray takes the panel
+     plane so it orders with the other dock trays, never against the dock. */
+  z-index: var(--z-panel);
   width: auto;
   max-width: 680px;
 }
@@ -378,7 +380,9 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
 #loading-screen {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Boot blocker: it has to cover the whole document before any chrome
+     exists, so it rides the dialog band instead of inventing a plane. */
+  z-index: var(--z-overlay);
   background: var(--bg-dark);
   display: flex;
   align-items: center;
@@ -450,7 +454,8 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
 #pp-toggles {
   --pp-expanded-width: var(--display-panel-expanded-width);
   position: relative;
-  z-index: 110;
+  /* One step above the dock tray it is opened from. */
+  z-index: calc(var(--z-panel) + 1);
   width: var(--pp-expanded-width);
   max-width: 100%;
   display: flex;
@@ -1159,7 +1164,8 @@ body.gev-geo-import-drag #cesiumContainer {
   top: 18px;
   right: 50%;
   transform: translateX(50%);
-  z-index: 300;
+  /* The only control that must stay reachable in clean view. */
+  z-index: var(--z-critical);
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(8, 10, 14, 0.88);
@@ -1244,7 +1250,7 @@ body.ui-clean-view #scene-runtime.active {
   right: auto;
   left: auto;
   bottom: auto;
-  z-index: 95;
+  z-index: var(--z-local);
   width: 100%;
   max-height: min(38vh, 360px);
   box-sizing: border-box;
