@@ -62,6 +62,7 @@ test('the inventory gathers every catalog with a source file and a doc', () => {
     'visual',
     'enterprise',
     'macro',
+    'revit',
   ])
     assert.ok(inventory.counts.byFamily[family] > 0, family);
   const ids = inventory.entries.map((entry) => entry.id);
@@ -82,6 +83,7 @@ test('the inventory gathers every catalog with a source file and a doc', () => {
         'visual',
         'enterprise',
         'macro',
+        'revit',
       ].includes(entry.family),
     );
   }
@@ -131,5 +133,34 @@ test('the summary is small enough for the status endpoint', () => {
   const summary = inventorySummary(options);
   assert.ok(summary.counts.total >= 240);
   assert.ok(!('entries' in summary));
-  assert.equal(summary.families.length, 10);
+  assert.equal(summary.families.length, 11);
+});
+
+test('the Revit capabilities are catalogued and stay needs-config without a bridge', () => {
+  const inventory = buildSourceInventory(options);
+  const revit = inventory.entries.filter((entry) => entry.family === 'revit');
+  assert.ok(revit.length >= 8);
+  assert.equal(inventory.counts.byFamily.revit, revit.length);
+  assert.equal(inventory.counts.revitCapabilities, revit.length);
+  assert.equal(inventory.auditDates.revit, '2026-12-06');
+  for (const entry of revit) {
+    assert.equal(entry.status, 'needs-config', entry.id);
+    assert.equal(entry.docs, 'docs/REVIT-SOURCES.md');
+    assert.equal(entry.sourceFile, 'services/starnet/agents/revitSources.js');
+    assert.ok(entry.provides.length > 0, entry.id);
+  }
+  const family = inventory.families.find((row) => row.id === 'revit');
+  assert.equal(family.label, 'BIM Revit');
+});
+
+test('a configured Revit bridge makes the family ready, not integrated', () => {
+  const inventory = buildSourceInventory({
+    ...options,
+    env: { GEV_REVIT_MCP_URL: 'http://127.0.0.1:8787/mcp' },
+  });
+  const revit = inventory.entries.filter((entry) => entry.family === 'revit');
+  assert.ok(revit.every((entry) => entry.status === 'ready'));
+  assert.ok(
+    revit.every((entry) => entry.endpoint === 'http://127.0.0.1:8787/mcp'),
+  );
 });

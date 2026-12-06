@@ -12,7 +12,9 @@
 
 #admin-connections-chip {
   position: fixed;
-  z-index: 120;
+  /* A floating entry point, not a surface: it rides with the other corner
+     chrome and never outranks a panel. */
+  z-index: var(--z-floating);
   left: 0.8rem;
   bottom: 0.8rem;
   display: flex;
@@ -66,10 +68,10 @@
 }
 
 /* The frame itself comes from the overlay layer (overlay-layer.css): the
-   backdrop keeps only the stacking rank that puts this console above key
-   setup (190) and below the attribution (200). */
+   backdrop keeps only the rank that opens this console above a key-setup
+   dialog that was already open, on the one modal plane. */
 .admin-connections-backdrop {
-  z-index: 195;
+  z-index: calc(var(--z-overlay) + 1);
 }
 
 /* A workspace console, not a form: it asks the shared panel for the widest
@@ -1117,6 +1119,71 @@ body.ui-embed .admin-connections-backdrop {
   grid-column: 1 / -1;
 }
 
+/* SURFACE MCP : le catalogue du serveur, le banc d'appel et l'état du
+   recensement. Même palette que les cartes de l'écosystème. */
+.admin-eco-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-eco-scroll {
+  max-height: 13rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.admin-eco-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.admin-eco-bench label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.admin-eco-bench label > span {
+  color: var(--text-secondary);
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+}
+
+.admin-eco-bench select,
+.admin-eco-bench textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.62rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+}
+
+.admin-eco-bench textarea {
+  resize: vertical;
+  font-family: var(--font-mono);
+}
+
+.admin-eco-output {
+  max-height: 14rem;
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.5rem;
+  overflow: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.25rem;
+}
+
 @media (max-width: 760px) {
   .admin-eco-toolbar {
     flex-direction: column;
@@ -1131,6 +1198,10 @@ body.ui-embed .admin-connections-backdrop {
   }
 
   .admin-eco-manual-form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-eco-bench {
     grid-template-columns: 1fr;
   }
 }

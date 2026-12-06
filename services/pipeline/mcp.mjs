@@ -661,6 +661,35 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'pipeline_inventory',
+    title: 'Inventaire de toutes les sources',
+    description:
+      'Lit l’inventaire unifié des sources de Sextant : toutes les familles (registres nationaux, sources sans compte, sources à compte, fichiers complets, candidats de recherche, découvertes CKAN, serveurs MCP, extraction visuelle, systèmes d’entreprise, macro, BIM Revit), avec le statut réel de chacune, le fichier qui la possède, son endpoint et la dernière sonde. `family` filtre une famille, `status` une liste de statuts, `limit` borne le nombre d’entrées (0 = tout). Une source `needs-account` ou `needs-config` reste visible telle quelle : elle n’est jamais comptée comme connectée.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        family: { type: 'string' },
+        status: { type: 'string' },
+        limit: { type: 'number' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pipeline_reconnect',
+    title: 'Reconnecter les sources',
+    description:
+      'Lance le recensement des sources : chaque endpoint public de l’inventaire est réellement sondé, et les serveurs MCP (dont le pont Revit, quand `GEV_REVIT_MCP_URL` est configuré) sont ouverts et interrogés pour compter les lignes réellement reçues. `all: true` balaie tout l’inventaire au lieu du tournant de six entrées. Une source à compte, sous licence ou bloquée reste au statut qu’elle a : aucune donnée n’est inventée et aucun compte n’est créé.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        all: { type: 'boolean' },
+        limit: { type: 'number' },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 const TOOL_NAMES = new Set(TOOLS.map((tool) => tool.name));
@@ -817,7 +846,106 @@ export function createPipelineMcp({
         operations: ['status'],
         transport: 'local',
       },
+      {
+        id: 'inventory',
+        label: 'Inventaire des sources',
+        description:
+          'Les dix familles de l’inventaire unifié (registres, sans compte, à compte, fichiers complets, recherche, découvertes CKAN, serveurs MCP, extraction visuelle, entreprise, macro, BIM Revit) avec le statut réel de chaque source. Lu par `pipeline_inventory`, relancé par `pipeline_reconnect`.',
+        capabilities: ['read', 'reconnect'],
+        operations: ['read', 'reconnect'],
+        transport: 'starnet',
+      },
+      {
+        id: 'revit',
+        label: 'BIM Revit',
+        description:
+          'Famille `revit` : neuf capacités d’un pont MCP Revit (modèle, éléments, catégories, paramètres, niveaux, pièces, feuilles, nomenclatures, familles). `needs-config` tant que `GEV_REVIT_MCP_URL` n’est pas fourni ; une fois configuré, le recensement ouvre le pont et compte les lignes réellement reçues.',
+        capabilities: ['inventory', 'probe'],
+        operations: [],
+        transport: 'mcp',
+      },
     ];
+  }
+
+  /**
+   * L’inventaire unifié, lu chez StarNet qui possède les catalogues. Chaque
+   * entrée garde son fichier propriétaire et son statut : une source
+   * `needs-account` reste `needs-account`.
+   */
+  async function inventoryRead(args = {}) {
+    const params = new URLSearchParams();
+    if (args.family) params.set('family', String(args.family));
+    const suffix = params.toString() ? `?${params}` : '';
+    const payload = await askStarNet(
+      `/api/businesses/sources/inventory${suffix}`,
+      { timeoutMs: 60_000 },
+    );
+    const statuses = String(args.status || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    let entries = Array.isArray(payload?.entries) ? payload.entries : [];
+    // StarNet filters on the query, and so does this layer: a caller that only
+    // gets the whole inventory back still receives the family it asked for.
+    if (args.family)
+      entries = entries.filter((entry) => entry.family === args.family);
+    if (statuses.length)
+      entries = entries.filter((entry) => statuses.includes(entry.status));
+    const total = entries.length;
+    const limit = number(args.limit, 0);
+    if (limit > 0) entries = entries.slice(0, limit);
+    return {
+      ok: true,
+      schema: 'source-inventory/1',
+      generatedAt: payload?.generatedAt || null,
+      families: Array.isArray(payload?.families) ? payload.families : [],
+      counts: payload?.counts || null,
+      census: payload?.census || null,
+      total,
+      returned: entries.length,
+      truncated: entries.length < total,
+      entries: entries.map((entry) => ({
+        id: entry.id,
+        family: entry.family,
+        label: entry.label,
+        country: entry.country ?? null,
+        status: entry.status,
+        access: entry.access ?? null,
+        licence: entry.licence ?? null,
+        endpoint: entry.endpoint ?? null,
+        provider: entry.provider ?? null,
+        provides: entry.provides || [],
+        requires: entry.requires || [],
+        sourceFile: entry.sourceFile || null,
+        docs: entry.docs || null,
+        note: entry.note || null,
+        health: entry.health || null,
+        lastCheckedAt: entry.lastCheckedAt || null,
+      })),
+    };
+  }
+
+  /**
+   * Le recensement : il sonde réellement les endpoints publics et ouvre les
+   * serveurs MCP configurés. `all: true` balaie tout l’inventaire.
+   */
+  async function reconnectSources(args = {}) {
+    const all = args.all === true || number(args.limit, -1) === 0;
+    const requested = all
+      ? { all: true }
+      : { limit: Math.max(1, Math.min(number(args.limit, 6), 500)) };
+    const payload = await askStarNet('/api/businesses/sources/census/run', {
+      method: 'POST',
+      body: JSON.stringify(requested),
+      timeoutMs: 300_000,
+    });
+    return {
+      ok: payload?.result?.ok !== false,
+      schema: 'source-reconnect/1',
+      requested,
+      result: payload?.result ?? payload ?? null,
+      census: payload?.census ?? null,
+    };
   }
 
   async function macroPoints(args) {
@@ -993,6 +1121,10 @@ export function createPipelineMcp({
   }
 
   const operations = {
+    inventory: {
+      read: inventoryRead,
+      reconnect: reconnectSources,
+    },
     ckan: {
       survey: (args = {}) =>
         loadCkanSurvey({ force: args.force === true }),
@@ -1314,6 +1446,10 @@ export function createPipelineMcp({
           if (!source) return toolError(`Source inconnue : ${args.source}`);
           return toolResult({ ok: true, source });
         }
+        case 'pipeline_inventory':
+          return toolResult(await inventoryRead(args));
+        case 'pipeline_reconnect':
+          return toolResult(await reconnectSources(args));
         case 'pipeline_catalog': {
           const source = String(args.source || 'ckan');
           const handler = operations[source]?.catalog;

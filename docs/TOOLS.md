@@ -319,3 +319,4 @@ and the development server's internal routes. See SECURITY.md.
 | `get_hud_caption` | `weather`, `summary` | The app's heads-up display caption for an area |
 | `show_in_gods_eye_view` | `app` | A view in Sextant: the live panel in clients with MCP Apps, and a link everywhere; takes another answer's view or an area or camera, layers, style, map, marks, something to follow, or street-level photos (Street View or Mapillary) at a place |
 | `panel_request` | `app` | Panel only: loads a path from the app's server for the Sextant panel |
+| `sources_inventory` | `sources` | Every source Sextant catalogues: registers, keyless, account/key, bulk, research, CKAN discoveries, MCP servers, visual, enterprise, macro and BIM Revit, with the real status, owning file, endpoint and last probe |

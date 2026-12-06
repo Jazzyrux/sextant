@@ -8,6 +8,7 @@ import { WORLD_REGISTERS } from './worldRegisters.js';
 import { RESEARCH_SOURCES } from './researchCandidates.js';
 import { enterpriseConnectorCatalog } from './enterpriseConnectors.js';
 import { MACRO_AUDIT_DATE, MACRO_SOURCES } from './macroSources.js';
+import { REVIT_AUDIT_DATE, revitSources } from './revitSources.js';
 import { readScoutState } from './sourceScout.js';
 import { readMcpState } from './mcpDiscovery.js';
 import { visualStatus } from './visualScraper.js';
@@ -32,6 +33,7 @@ const FILE = Object.freeze({
   visual: '.gev/discovery/visual-queue.json',
   enterprise: 'services/starnet/agents/enterpriseConnectors.js',
   macro: 'services/starnet/agents/macroSources.js',
+  revit: 'services/starnet/agents/revitSources.js',
 });
 
 const DOC = Object.freeze({
@@ -44,6 +46,7 @@ const DOC = Object.freeze({
   visual: 'docs/SOURCE-DISCOVERY.md',
   enterprise: 'docs/ENTERPRISE-CONNECTORS.md',
   macro: 'docs/MACRO-SOURCES.md',
+  revit: 'docs/REVIT-SOURCES.md',
 });
 
 const FAMILY_META = Object.freeze({
@@ -57,6 +60,7 @@ const FAMILY_META = Object.freeze({
   visual: { label: 'Extraction visuelle', docs: DOC.visual },
   enterprise: { label: 'Systèmes d’entreprise', docs: DOC.enterprise },
   macro: { label: 'Macro France / Chine', docs: DOC.macro },
+  revit: { label: 'BIM Revit', docs: DOC.revit },
 });
 
 const worldStatus = {
@@ -347,6 +351,32 @@ function macroEntries(entries, healthById, env) {
   }
 }
 
+function revitEntries(entries, healthById, env) {
+  for (const source of revitSources(env)) {
+    add(
+      entries,
+      {
+        id: `revit:${source.id}`,
+        family: 'revit',
+        label: source.label,
+        country: null,
+        access: source.access,
+        licence: source.licence,
+        status: source.status,
+        provider: source.operator,
+        endpoint: source.endpoint,
+        requires: source.requires,
+        provides: source.provides,
+        note: source.note,
+        sourceFile: FILE.revit,
+        docs: DOC.revit,
+      },
+      healthById,
+      env,
+    );
+  }
+}
+
 function enterpriseEntries(entries, healthById, env) {
   for (const connector of enterpriseConnectorCatalog(env)) {
     add(
@@ -394,6 +424,7 @@ export function buildSourceInventory({
   visualEntries(entries, healthById, visual, env);
   enterpriseEntries(entries, healthById, env);
   macroEntries(entries, healthById, env);
+  revitEntries(entries, healthById, env);
 
   const byFamily = {};
   const byStatus = {};
@@ -447,6 +478,7 @@ export function buildSourceInventory({
         (entry) => entry.family === 'enterprise' && entry.operational,
       ).length,
       enterpriseCatalogued: byFamily.enterprise || 0,
+      revitCapabilities: byFamily.revit || 0,
       mcpRegistry: mcpState?.servers?.length || 0,
     },
     auditDates: {
@@ -454,6 +486,7 @@ export function buildSourceInventory({
       bulk: '2026-11-12',
       research: '2026-11-12',
       macro: MACRO_AUDIT_DATE,
+      revit: REVIT_AUDIT_DATE,
     },
     entries,
     note: 'Chaque entrée indique le fichier qui la possède. « actionable » ne signifie pas importée : la licence et le téléchargement restent des étapes explicites.',

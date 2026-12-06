@@ -55,6 +55,22 @@ const ecosystem = ref(null);
 const ecosystemLoading = ref(false);
 const ecosystemError = ref(null);
 const ecosystemNotice = ref(null);
+// The pipeline's own MCP server is a separate process. This screen reads its
+// catalogue and calls its tools from here; when that process is down only this
+// card says so and the rest of the tab keeps working.
+const mcpSurface = ref(null);
+const mcpSurfaceLoading = ref(false);
+const mcpSurfaceError = ref(null);
+const mcpTool = ref('');
+const mcpArgs = ref('{}');
+const mcpCallBusy = ref(false);
+const mcpCallResult = ref(null);
+const mcpCallError = ref(null);
+const sourcesResyncBusy = ref(false);
+const sourcesResyncNotice = ref(null);
+const sourcesResyncError = ref(null);
+const revitInventory = ref(null);
+const inventoryCounts = ref(null);
 const manualSourceOpen = ref(false);
 const manualSourceBusy = ref(false);
 const manualSourceNotice = ref(null);
@@ -242,6 +258,169 @@ async function loadEcosystem() {
     ecosystemError.value = error.message;
   } finally {
     ecosystemLoading.value = false;
+  }
+  loadMcpSurface();
+}
+
+const MCP_OUTPUT_LIMIT = 4000;
+const CENSUS_FIELDS = Object.freeze([
+  ['checked', 'source(s) sondée(s)'],
+  ['probed', 'sonde(s) exécutée(s)'],
+  ['entries', 'entrée(s) de l’inventaire'],
+  ['records', 'enregistrement(s) récupéré(s)'],
+  ['ok', 'réussite(s)'],
+  ['failed', 'échec(s)'],
+  ['candidatePool', 'sonde(s) disponible(s)'],
+]);
+
+function prettyJson(value) {
+  let text = '';
+  try {
+    text = JSON.stringify(value, null, 2) || '';
+  } catch {
+    text = String(value);
+  }
+  return text.length > MCP_OUTPUT_LIMIT
+    ? `${text.slice(0, MCP_OUTPUT_LIMIT)}\n… tronqué (${formatCount(text.length)} caractères)`
+    : text;
+}
+
+/**
+ * A read/write badge only when the server or the tool's own text says so. A
+ * badge invented for a tool that documents nothing would be a claim.
+ */
+function toolAccess(tool) {
+  const declared = `${tool?.access || ''} ${tool?.mode || ''}`.toLowerCase();
+  if (/write|écri/.test(declared)) return 'écriture';
+  if (/read|lecture/.test(declared)) return 'lecture';
+  if (tool?.readOnly === true) return 'lecture';
+  const text = `${tool?.title || ''} ${tool?.description || ''}`.toLowerCase();
+  if (/\b(écrit|écriture|write|writes|writeback|modifie|mutation|mutating|supprime|delete|patch)\b/.test(text))
+    return 'écriture';
+  if (/\b(lecture|read|reads|lit|lisent|consulte)\b/.test(text)) return 'lecture';
+  return null;
+}
+
+async function loadMcpSurface() {
+  if (mcpSurfaceLoading.value) return;
+  mcpSurfaceLoading.value = true;
+  mcpSurfaceError.value = null;
+  try {
+    const payload = await ecosystemJson('/api/pipeline/mcp');
+    if (!Array.isArray(payload?.tools))
+      throw new Error('réponse sans catalogue d’outils');
+    mcpSurface.value = {
+      server:
+        payload.server && typeof payload.server === 'object'
+          ? payload.server
+          : null,
+      tools: payload.tools,
+      resources: Array.isArray(payload.resources) ? payload.resources : [],
+      sources: Array.isArray(payload.sources) ? payload.sources : [],
+    };
+    if (!mcpSurface.value.tools.some((tool) => tool?.name === mcpTool.value))
+      mcpTool.value = mcpSurface.value.tools[0]?.name || '';
+  } catch (error) {
+    mcpSurface.value = null;
+    mcpSurfaceError.value = error?.message || 'erreur réseau';
+  } finally {
+    mcpSurfaceLoading.value = false;
+  }
+}
+
+async function callMcpTool() {
+  if (mcpCallBusy.value) return;
+  mcpCallResult.value = null;
+  mcpCallError.value = null;
+  if (!mcpTool.value) {
+    mcpCallError.value = 'Choisissez d’abord un outil.';
+    return;
+  }
+  let args;
+  try {
+    args = mcpArgs.value.trim() ? JSON.parse(mcpArgs.value) : {};
+  } catch {
+    mcpCallError.value = 'Les arguments doivent être un JSON valide.';
+    return;
+  }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    mcpCallError.value = 'Les arguments doivent être un objet JSON.';
+    return;
+  }
+  mcpCallBusy.value = true;
+  const started = Date.now();
+  try {
+    const response = await fetch('/api/pipeline/mcp', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ tool: mcpTool.value, arguments: args }),
+    });
+    const raw = await response.text().catch(() => '');
+    let payload = null;
+    try {
+      payload = raw ? JSON.parse(raw) : null;
+    } catch {
+      payload = null;
+    }
+    const ms = Date.now() - started;
+    if (!response.ok)
+      throw new Error(
+        payload?.error || `Erreur HTTP ${response.status}`,
+      );
+    if (!payload) throw new Error('Le serveur MCP n’a pas répondu en JSON.');
+    mcpCallResult.value = {
+      tool: payload.tool || mcpTool.value,
+      ok: payload.ok !== false && payload.result?.isError !== true,
+      ms,
+      body: prettyJson(payload),
+    };
+  } catch (error) {
+    mcpCallError.value = error?.message || 'appel impossible';
+  } finally {
+    mcpCallBusy.value = false;
+  }
+}
+
+async function reconnectSources() {
+  if (sourcesResyncBusy.value) return;
+  sourcesResyncBusy.value = true;
+  sourcesResyncNotice.value = null;
+  sourcesResyncError.value = null;
+  try {
+    const payload = await ecosystemJson('/api/businesses/sources/census/run', {
+      method: 'POST',
+      body: JSON.stringify({ all: true }),
+    });
+    const result =
+      payload?.result && typeof payload.result === 'object'
+        ? payload.result
+        : {};
+    const measured = CENSUS_FIELDS.filter(
+      ([key]) =>
+        result[key] !== null &&
+        result[key] !== undefined &&
+        Number.isFinite(Number(result[key])),
+    ).map(([key, label]) => `${formatCount(result[key])} ${label}`);
+    const [revit, inventory] = await Promise.all([
+      ecosystemJson('/api/businesses/sources/inventory?family=revit'),
+      ecosystemJson('/api/businesses/sources/inventory'),
+    ]);
+    revitInventory.value = Array.isArray(revit?.entries) ? revit.entries : [];
+    inventoryCounts.value = inventory?.counts || null;
+    sourcesResyncNotice.value = [
+      measured.length
+        ? measured.join(' · ')
+        : 'Réponse reçue sans compteur exploitable.',
+      `${formatCount(revitInventory.value.length)} source(s) Revit/BIM dans l’inventaire`,
+    ].join(' · ');
+  } catch (error) {
+    sourcesResyncError.value = error?.message || 'reconnexion impossible';
+  } finally {
+    sourcesResyncBusy.value = false;
   }
 }
 
@@ -1127,6 +1306,166 @@ onBeforeUnmount(() => {
                     @click="ecosystemAction('macro')"
                   >CYCLE MACRO</button>
                 </div>
+              </article>
+
+              <article class="admin-eco-card admin-eco-wide" data-eco-section="mcp-surface">
+                <header class="admin-report-card-head">
+                  <p>06 · SURFACE MCP</p>
+                  <h3>Le serveur MCP du pipeline, ici</h3>
+                </header>
+                <p class="admin-report-copy">
+                  Le front end lit le catalogue du serveur MCP du pipeline, même
+                  origine sur /api/pipeline/mcp, et appelle n’importe lequel de
+                  ses outils. Un outil est étiqueté écriture ou lecture
+                  seulement si sa propre description le dit.
+                </p>
+
+                <div class="admin-eco-actions">
+                  <button
+                    type="button"
+                    class="admin-connections-secondary"
+                    data-eco-mcp-reload
+                    :disabled="mcpSurfaceLoading"
+                    @click="loadMcpSurface"
+                  >{{ mcpSurfaceLoading ? 'LECTURE…' : 'RELIRE LE CATALOGUE MCP' }}</button>
+                  <button
+                    type="button"
+                    class="admin-connections-primary"
+                    data-eco-reconnect
+                    :disabled="sourcesResyncBusy"
+                    @click="reconnectSources"
+                  >{{ sourcesResyncBusy ? 'RECONNEXION…' : 'RECONNECTER TOUTES LES SOURCES' }}</button>
+                </div>
+
+                <p v-if="mcpSurfaceError" class="admin-connections-error" role="alert" data-eco-mcp-error>
+                  Serveur MCP du pipeline non joignable : {{ mcpSurfaceError }}
+                </p>
+                <p v-else-if="mcpSurfaceLoading && !mcpSurface" class="admin-report-state">
+                  LECTURE DU CATALOGUE MCP…
+                </p>
+
+                <template v-else-if="mcpSurface">
+                  <p v-if="mcpSurface.server" class="admin-report-copy" data-eco-mcp-server>
+                    {{ mcpSurface.server.name || mcpSurface.server.title || 'Serveur MCP du pipeline' }}
+                    <template v-if="mcpSurface.server.version">· v{{ mcpSurface.server.version }}</template>
+                  </p>
+                  <div class="admin-report-kpis">
+                    <span>
+                      <strong>{{ formatCount(mcpSurface.tools.length) }}</strong>
+                      <small>outils appelables</small>
+                    </span>
+                    <span>
+                      <strong>{{ formatCount(mcpSurface.resources.length) }}</strong>
+                      <small>ressources</small>
+                    </span>
+                    <span>
+                      <strong>{{ formatCount(mcpSurface.sources.length) }}</strong>
+                      <small>sources du registre</small>
+                    </span>
+                  </div>
+
+                  <p class="admin-report-subhead">OUTILS · {{ formatCount(mcpSurface.tools.length) }}</p>
+                  <ul class="admin-eco-list admin-eco-scroll" data-eco-mcp-tools>
+                    <li v-for="tool in mcpSurface.tools" :key="tool.name">
+                      <span>
+                        <strong>{{ tool.name }}<template v-if="tool.title"> — {{ tool.title }}</template></strong>
+                        <small>{{ tool.description || 'Sans description.' }}</small>
+                      </span>
+                      <span v-if="toolAccess(tool)" :data-access="toolAccess(tool)">{{ toolAccess(tool).toUpperCase() }}</span>
+                    </li>
+                  </ul>
+
+                  <p class="admin-report-subhead">RESSOURCES · {{ formatCount(mcpSurface.resources.length) }}</p>
+                  <ul v-if="mcpSurface.resources.length" class="admin-eco-list admin-eco-scroll" data-eco-mcp-resources>
+                    <li v-for="resource in mcpSurface.resources" :key="resource.uri">
+                      <span>
+                        <strong>{{ resource.name || resource.uri }}</strong>
+                        <small>{{ resource.uri }}<template v-if="resource.mimeType"> · {{ resource.mimeType }}</template></small>
+                      </span>
+                    </li>
+                  </ul>
+                  <p v-else class="admin-report-empty">Aucune ressource annoncée par le serveur.</p>
+
+                  <p class="admin-report-subhead">SOURCES DU REGISTRE · {{ formatCount(mcpSurface.sources.length) }}</p>
+                  <ul v-if="mcpSurface.sources.length" class="admin-eco-list admin-eco-scroll" data-eco-mcp-sources>
+                    <li v-for="source in mcpSurface.sources" :key="source.id">
+                      <span>
+                        <strong>{{ source.label || source.id }}</strong>
+                        <small>{{ (source.capabilities || []).join(' · ') || source.description || source.kind || '—' }}</small>
+                      </span>
+                      <span v-if="source.id">{{ source.id }}</span>
+                    </li>
+                  </ul>
+                  <p v-else class="admin-report-empty">Aucune source annoncée par le serveur.</p>
+
+                  <div class="admin-eco-bench">
+                    <label>
+                      <span>OUTIL À APPELER</span>
+                      <select v-model="mcpTool" data-eco-mcp-tool>
+                        <option v-for="tool in mcpSurface.tools" :key="tool.name" :value="tool.name">{{ tool.name }}</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>ARGUMENTS JSON</span>
+                      <textarea v-model="mcpArgs" rows="3" spellcheck="false" data-eco-mcp-args></textarea>
+                    </label>
+                    <button
+                      type="button"
+                      class="admin-connections-primary admin-eco-manual-wide"
+                      data-eco-mcp-call
+                      :disabled="mcpCallBusy || !mcpSurface.tools.length"
+                      @click="callMcpTool"
+                    >{{ mcpCallBusy ? 'APPEL…' : 'APPELER L’OUTIL' }}</button>
+                  </div>
+
+                  <p v-if="mcpCallError" class="admin-connections-error" role="alert" data-eco-mcp-call-error>
+                    {{ mcpCallError }}
+                  </p>
+                  <template v-if="mcpCallResult">
+                    <p class="admin-report-copy" data-eco-mcp-call-state>
+                      {{ mcpCallResult.tool }} ·
+                      {{ mcpCallResult.ok ? 'RÉPONSE' : 'ERREUR OUTIL' }} ·
+                      {{ formatCount(mcpCallResult.ms) }} ms
+                    </p>
+                    <pre class="admin-eco-output" data-eco-mcp-output>{{ mcpCallResult.body }}</pre>
+                  </template>
+                </template>
+
+                <p
+                  v-if="sourcesResyncError"
+                  class="admin-connections-error"
+                  role="alert"
+                  data-eco-resync-error
+                >Reconnexion des sources impossible : {{ sourcesResyncError }}</p>
+                <p
+                  v-if="sourcesResyncNotice"
+                  class="admin-connections-notice"
+                  data-tone="ok"
+                  role="status"
+                  data-eco-resync-notice
+                >{{ sourcesResyncNotice }}</p>
+                <ul v-if="revitInventory?.length" class="admin-eco-list admin-eco-scroll" data-eco-revit>
+                  <li v-for="entry in revitInventory" :key="entry.id">
+                    <span>
+                      <strong>{{ entry.label }}</strong>
+                      <small>{{ entry.provider || entry.endpoint || entry.note || '—' }}</small>
+                    </span>
+                    <span>{{ entry.status }}</span>
+                  </li>
+                </ul>
+                <p v-else-if="revitInventory" class="admin-report-empty">
+                  Aucune source Revit/BIM dans l’inventaire pour le moment.
+                </p>
+                <p v-if="inventoryCounts" class="admin-report-copy">
+                  Inventaire : {{ formatCount(inventoryCounts.total) }} entrées ·
+                  {{ formatCount(inventoryCounts.actionable) }} actionnables ·
+                  {{ formatCount(inventoryCounts.gaps) }} avec une étape à lever.
+                </p>
+                <p class="admin-report-method">
+                  Le recensement sonde ce que la licence et l’accès permettent ;
+                  une source sans compte reste visible avec son statut réel et
+                  n’est jamais comptée comme connectée.
+                </p>
               </article>
             </div>
 

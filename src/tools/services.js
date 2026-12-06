@@ -87,6 +87,55 @@ export function createToolServices({ fetchImpl, appUrl, panelKey }) {
       tileFetchImpl: fetchImpl,
     }),
     places: createGeocodePlaceService({ fetchImpl }),
+    sources: createSourcesService({ fetchImpl }),
+  };
+}
+
+/**
+ * The unified source inventory and its census, read from the app's own
+ * `/api/businesses/sources/*` routes. The catalogues and the probes live on the
+ * server: this service only asks them, and never marks a source connected.
+ */
+function createSourcesService({ fetchImpl }) {
+  const read = async (path, init = {}) => {
+    const response = await fetchImpl(path, init);
+    if (!response.ok) {
+      const error = new Error(`Sources HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+    return response.json();
+  };
+  return {
+    async inventory({ family, status, limit, signal } = {}) {
+      const params = new URLSearchParams();
+      if (family) params.set('family', String(family));
+      const suffix = params.toString() ? `?${params}` : '';
+      const payload = await read(`/api/businesses/sources/inventory${suffix}`, {
+        signal,
+      });
+      let entries = Array.isArray(payload.entries) ? payload.entries : [];
+      // The route filters on its query; filtering here too means a caller never
+      // silently receives a family it did not ask for.
+      if (family) entries = entries.filter((entry) => entry.family === family);
+      if (status) {
+        const wanted = String(status)
+          .split(',')
+          .map((value) => value.trim())
+          .filter(Boolean);
+        entries = entries.filter((entry) => wanted.includes(entry.status));
+      }
+      const total = entries.length;
+      const bounded =
+        Number(limit) > 0 ? entries.slice(0, Number(limit)) : entries;
+      return {
+        ...payload,
+        entries: bounded,
+        total,
+        returned: bounded.length,
+        truncated: bounded.length < total,
+      };
+    },
   };
 }
 

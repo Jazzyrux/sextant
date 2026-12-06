@@ -109,7 +109,27 @@ Generic tools: `pipeline_status`, `pipeline_sources`, `pipeline_source`,
 `pipeline_query`, `pipeline_records`, `pipeline_points`, `pipeline_extract`,
 `pipeline_datastore`, `pipeline_services`, `pipeline_gdp`,
 `pipeline_defibrillators`, `pipeline_places`, `pipeline_atlas`,
-`pipeline_layers`.
+`pipeline_layers`, `pipeline_inventory`, `pipeline_reconnect`.
+
+`pipeline_inventory` lit l’inventaire unifié des sources — les dix familles,
+dont la famille `revit` — avec le statut réel de chaque entrée, le fichier qui
+la possède et sa dernière sonde. `family`, `status` et `limit` la bornent, et un
+appel renvoie `truncated` quand il n’a pas tout rendu.
+
+`pipeline_reconnect` lance le recensement : chaque endpoint public est sondé, et
+les serveurs MCP configurés sont réellement ouverts pour compter les lignes
+reçues. `{"all": true}` balaie tout l’inventaire au lieu du tournant de six
+entrées ; une source à compte ou sous licence garde son statut.
+
+```bash
+curl -s -X POST http://localhost:4190/api/pipeline/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"tool":"pipeline_inventory","arguments":{"family":"revit"}}'
+
+curl -s -X POST http://localhost:4190/api/pipeline/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"tool":"pipeline_reconnect","arguments":{"all":true}}'
+```
 `pipeline_query` is the extension point: a new source declares operations and
 the MCP protocol does not change.
 

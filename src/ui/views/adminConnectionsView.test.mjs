@@ -81,6 +81,7 @@ const json = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
   status,
   json: async () => body,
+  text: async () => JSON.stringify(body),
 });
 
 test('the console opens from its chip and exposes no stored value', async (t) => {
@@ -339,6 +340,257 @@ test('the ecosystem tab launches the agents, shows the mother database and MCP c
   await new Promise((resolve) => setTimeout(resolve, 20));
   await nextTick();
   assert.match(host.textContent, /Source « Douane » ajoutée/);
+});
+
+const pipelineMcp = {
+  ok: true,
+  server: { name: 'sextant-pipeline', version: '1.0' },
+  tools: [
+    {
+      name: 'pipeline_status',
+      title: 'État du pipeline',
+      description: 'État du service et du registre.',
+    },
+    {
+      name: 'pipeline_sources',
+      title: 'Sources du pipeline',
+      description: 'Liste les sources branchées.',
+    },
+    {
+      name: 'pipeline_inventory',
+      title: 'Inventaire des sources',
+      description: 'Lit l’inventaire des sources du registre.',
+    },
+    {
+      name: 'pipeline_purge',
+      title: 'Purge du silo',
+      description: 'Supprime une ligne du silo.',
+    },
+  ],
+  resources: [
+    {
+      uri: 'pipeline://sources',
+      name: 'Sources du pipeline',
+      mimeType: 'application/json',
+    },
+  ],
+  sources: [
+    { id: 'ckan', label: 'CKAN', capabilities: ['catalog', 'points'] },
+    { id: 'revit', label: 'Revit / BIM', capabilities: ['models'] },
+  ],
+};
+
+/** One stub for the ecosystem tab: every route it reads, plus the MCP server. */
+function ecosystemFetch({ pipeline = 'ok', tool = 'ok' } = {}) {
+  return async (url, options = {}) => {
+    const target = String(url);
+    const method = options.method || 'GET';
+    if (method === 'GET' && target.endsWith('/api/admin/connections'))
+      return json({
+        connections: [stripe],
+        vault: { keyConfigured: true, keySource: 'file' },
+      });
+    if (target.endsWith('/api/businesses/platform'))
+      return json({
+        running: true,
+        store: '/tmp/business.sqlite',
+        book: { total: 42 },
+        queue: [],
+        sources: { counts: { total: 285, actionable: 60 } },
+        integration: { teams: 2, candidates: 4, topTeams: [] },
+      });
+    if (target.endsWith('/api/macro/world/status'))
+      return json({ countries: 217, running: true });
+    if (target.includes('/api/businesses/sources/mcp'))
+      return json({ status: { servers: 1 }, servers: [] });
+    if (target.endsWith('/api/businesses/sources/census/run'))
+      return json({
+        result: { checked: 12, ok: 9, failed: 3, candidatePool: 40 },
+        census: {},
+      });
+    if (target.includes('/api/businesses/sources/inventory?family=revit'))
+      return json({
+        entries: [
+          {
+            id: 'revit:revit-mcp',
+            label: 'Revit MCP',
+            status: 'needs-config',
+            provider: 'Autodesk',
+          },
+        ],
+      });
+    if (target.endsWith('/api/businesses/sources/inventory'))
+      return json({
+        counts: { total: 285, actionable: 60, gaps: 210 },
+        entries: [],
+      });
+    if (method === 'POST' && target.endsWith('/api/pipeline/mcp'))
+      return tool === 'error'
+        ? json({ error: 'pipeline_sources a échoué' }, 500)
+        : json({
+            ok: true,
+            tool: 'pipeline_sources',
+            result: {
+              isError: false,
+              structuredContent: { ok: true, sources: [{ id: 'ckan' }] },
+            },
+          });
+    if (target.endsWith('/api/pipeline/mcp'))
+      return pipeline === 'down'
+        ? {
+            ok: false,
+            status: 502,
+            json: async () => {
+              throw new SyntaxError('Unexpected token <');
+            },
+          }
+        : json(pipelineMcp);
+    return json({});
+  };
+}
+
+async function openEcosystem(t, options) {
+  const original = globalThis.fetch;
+  const calls = [];
+  const stub = ecosystemFetch(options);
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), options: init });
+    return stub(url, init);
+  };
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const host = mount(t);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
+  host.querySelector('#admin-connections-chip').click();
+  await nextTick();
+  host.querySelector('[data-admin-tab="ecosystem"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await nextTick();
+  return { host, calls };
+}
+
+test('the ecosystem tab lists the whole MCP catalogue of the pipeline', async (t) => {
+  const { host } = await openEcosystem(t);
+
+  assert.match(host.textContent, /SURFACE MCP/);
+  assert.match(host.textContent, /sextant-pipeline/);
+  // Every tool is listed, not a slice.
+  assert.equal(host.querySelectorAll('[data-eco-mcp-tools] li').length, 4);
+  assert.match(host.textContent, /pipeline_status/);
+  assert.match(host.textContent, /pipeline_purge/);
+  assert.match(host.textContent, /pipeline_inventory/);
+  // A read/write badge only where the tool's own text says so.
+  const badges = [...host.querySelectorAll('[data-eco-mcp-tools] [data-access]')].map(
+    (node) => node.getAttribute('data-access'),
+  );
+  assert.ok(badges.includes('lecture'));
+  assert.ok(badges.includes('écriture'));
+  assert.equal(host.querySelectorAll('[data-eco-mcp-tools] [data-access]').length, 2);
+  assert.equal(host.querySelectorAll('[data-eco-mcp-resources] li').length, 1);
+  assert.match(host.textContent, /pipeline:\/\/sources/);
+  assert.equal(host.querySelectorAll('[data-eco-mcp-sources] li').length, 2);
+  assert.match(host.textContent, /Revit \/ BIM/);
+  // The rest of the ecosystem kept working.
+  assert.match(host.textContent, /Le livre des agents/);
+  assert.doesNotMatch(host.textContent, /sk_live/);
+});
+
+test('the MCP bench calls the tool and shows the real answer', async (t) => {
+  const { host, calls } = await openEcosystem(t);
+
+  const select = host.querySelector('[data-eco-mcp-tool]');
+  assert.ok(select);
+  select.value = 'pipeline_sources';
+  select.dispatchEvent(new Event('change'));
+  await nextTick();
+  host.querySelector('[data-eco-mcp-call]').click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await nextTick();
+
+  const posted = calls.find(
+    (call) =>
+      call.options.method === 'POST' &&
+      call.url.endsWith('/api/pipeline/mcp'),
+  );
+  assert.ok(posted);
+  const body = JSON.parse(posted.options.body);
+  assert.equal(body.tool, 'pipeline_sources');
+  assert.deepEqual(body.arguments, {});
+  assert.match(host.textContent, /RÉPONSE/);
+  assert.match(host.textContent, /"sources"/);
+  assert.ok(host.querySelector('[data-eco-mcp-output]'));
+});
+
+test('a tool error is shown, never hidden', async (t) => {
+  const { host } = await openEcosystem(t, { tool: 'error' });
+
+  host.querySelector('[data-eco-mcp-call]').click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await nextTick();
+
+  assert.match(host.textContent, /pipeline_sources a échoué/);
+  assert.ok(host.querySelector('[data-eco-mcp-call-error]'));
+  assert.equal(host.querySelector('[data-eco-mcp-output]'), null);
+});
+
+test('invalid arguments never reach the server', async (t) => {
+  const { host, calls } = await openEcosystem(t);
+  const before = calls.filter(
+    (call) =>
+      call.options.method === 'POST' && call.url.endsWith('/api/pipeline/mcp'),
+  ).length;
+
+  const args = host.querySelector('[data-eco-mcp-args]');
+  args.value = '{ pas du json';
+  args.dispatchEvent(new Event('input'));
+  await nextTick();
+  host.querySelector('[data-eco-mcp-call]').click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await nextTick();
+
+  assert.match(host.textContent, /JSON valide/);
+  const after = calls.filter(
+    (call) =>
+      call.options.method === 'POST' && call.url.endsWith('/api/pipeline/mcp'),
+  ).length;
+  assert.equal(after, before);
+});
+
+test('an unreachable MCP server is said honestly and the tab stays usable', async (t) => {
+  const { host } = await openEcosystem(t, { pipeline: 'down' });
+
+  assert.match(host.textContent, /non joignable/);
+  assert.match(host.textContent, /Erreur HTTP 502/);
+  assert.equal(host.querySelector('[data-eco-mcp-tools]'), null);
+  // The other cards are still rendered.
+  assert.match(host.textContent, /Le livre des agents/);
+  assert.match(host.textContent, /Intégration des données/);
+  assert.match(host.textContent, /RECONNECTER TOUTES LES SOURCES/);
+});
+
+test('reconnecting every source posts all:true and reports measured counters', async (t) => {
+  const { host, calls } = await openEcosystem(t);
+
+  host.querySelector('[data-eco-reconnect]').click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await nextTick();
+
+  const posted = calls.find((call) =>
+    call.url.endsWith('/api/businesses/sources/census/run'),
+  );
+  assert.ok(posted);
+  assert.equal(posted.options.method, 'POST');
+  assert.deepEqual(JSON.parse(posted.options.body), { all: true });
+
+  const notice = host.querySelector('[data-eco-resync-notice]');
+  assert.ok(notice);
+  assert.match(notice.textContent, /12 source\(s\) sondée\(s\)/);
+  assert.match(notice.textContent, /1 source\(s\) Revit\/BIM/);
+  assert.match(host.textContent, /Revit MCP/);
+  assert.match(host.textContent, /needs-config/);
+  assert.match(host.textContent, /285 entrées/);
 });
 
 test('saving posts only typed values, then clears them from the form', async (t) => {

@@ -41,6 +41,7 @@ import {
 } from './queries/mobility.js';
 import { placesNearby, planRoute, searchPlaces } from './queries/places.js';
 import { panelRequest } from './queries/panelRequest.js';
+import { sourcesInventory } from './queries/sources.js';
 import { showInGodsEyeView } from './queries/share.js';
 import { findAlprCameras } from './queries/surveillance.js';
 import {
@@ -124,4 +125,5 @@ export const coreTools = Object.freeze([
   getHudCaption,
   showInGodsEyeView,
   panelRequest,
+  sourcesInventory,
 ]);

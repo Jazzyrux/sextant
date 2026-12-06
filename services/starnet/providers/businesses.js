@@ -1668,9 +1668,20 @@ export function businessesProxy({ agents = businessAgents } = {}) {
             } catch {
               return sendJson(response, 400, { error: 'Invalid JSON body' });
             }
-            const result = await runSourceCensus({
-              limit: Math.max(1, Math.min(Number(body.limit) || 6, 20)),
-            });
+            // `all` (or `limit: 0`) is the explicit "reconnect every source"
+            // pass: every probeable entry, real MCP/Revit data reads included.
+            const all = body.all === true || Number(body.limit) === 0;
+            const requested = Number(body.limit);
+            const limit = all
+              ? 0
+              : Math.max(
+                  1,
+                  Math.min(
+                    Number.isFinite(requested) && requested > 0 ? requested : 6,
+                    500,
+                  ),
+                );
+            const result = await runSourceCensus({ limit, all });
             return sendJson(response, 200, {
               result,
               census: censusStatus(),

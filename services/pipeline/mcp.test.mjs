@@ -116,8 +116,52 @@ const places = {
   }),
 };
 
-const askStarNet = async (pathname) => {
+const starNetCalls = [];
+
+const askStarNet = async (pathname, options = {}) => {
+  starNetCalls.push({ pathname, options });
   if (pathname === '/health') return { ok: true };
+  if (pathname.startsWith('/api/businesses/sources/inventory'))
+    return {
+      generatedAt: '2026-12-06T10:00:00.000Z',
+      families: [
+        { id: 'revit', label: 'BIM Revit', count: 9 },
+        { id: 'mcp', label: 'Serveurs MCP', count: 1 },
+      ],
+      counts: { total: 2, actionable: 0, gaps: 2 },
+      census: { runs: 3, lastRunAt: '2026-12-06T09:00:00.000Z' },
+      entries: [
+        {
+          id: 'revit:elements',
+          family: 'revit',
+          label: 'Éléments du modèle',
+          status: 'needs-config',
+          requires: ['GEV_REVIT_MCP_URL'],
+          provides: ['elementId'],
+          sourceFile: 'services/starnet/agents/revitSources.js',
+          docs: 'docs/REVIT-SOURCES.md',
+        },
+        {
+          id: 'mcp:server',
+          family: 'mcp',
+          label: 'Serveur MCP',
+          status: 'candidate',
+          health: { ok: true, records: 4, ms: 12 },
+        },
+      ],
+    };
+  if (pathname === '/api/businesses/sources/census/run')
+    return {
+      result: {
+        ok: true,
+        all: true,
+        probed: 12,
+        records: 4,
+        failed: 1,
+        deferred: [],
+      },
+      census: { runs: 4 },
+    };
   if (pathname.startsWith('/api/macro/sources'))
     return { sources: [{ id: 'fr' }] };
   if (pathname.startsWith('/api/businesses/companies'))
@@ -339,4 +383,61 @@ test('a missing portal is an MCP tool error, not a server crash', async () => {
   const result = await mcp.callTool('pipeline_analyze', {});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /portal requis/);
+});
+
+test('the inventory and the census are reachable from MCP, Revit included', async () => {
+  const mcp = server();
+  const names = mcp.listTools().map((tool) => tool.name);
+  for (const added of ['pipeline_inventory', 'pipeline_reconnect'])
+    assert.ok(names.includes(added), added);
+
+  const inventory = await mcp.callTool('pipeline_inventory', {});
+  assert.equal(inventory.isError, false);
+  const payload = inventory.structuredContent;
+  assert.equal(payload.schema, 'source-inventory/1');
+  assert.equal(payload.total, 2);
+  assert.equal(payload.families.some((row) => row.id === 'revit'), true);
+  assert.equal(
+    payload.entries.find((entry) => entry.id === 'revit:elements').sourceFile,
+    'services/starnet/agents/revitSources.js',
+  );
+  assert.equal(payload.census.runs, 3);
+  assert.equal(payload.truncated, false);
+
+  const revit = await mcp.callTool('pipeline_inventory', { family: 'revit' });
+  assert.equal(
+    revit.structuredContent.entries.every((entry) => entry.family === 'revit'),
+    true,
+  );
+
+  const filtered = await mcp.callTool('pipeline_inventory', {
+    status: 'candidate',
+  });
+  assert.equal(filtered.structuredContent.entries.length, 1);
+
+  const bounded = await mcp.callTool('pipeline_inventory', { limit: 1 });
+  assert.equal(bounded.structuredContent.returned, 1);
+  assert.equal(bounded.structuredContent.truncated, true);
+
+  const reconnect = await mcp.callTool('pipeline_reconnect', { all: true });
+  assert.equal(reconnect.isError, false);
+  assert.deepEqual(reconnect.structuredContent.requested, { all: true });
+  assert.equal(reconnect.structuredContent.result.probed, 12);
+  assert.equal(reconnect.structuredContent.result.records, 4);
+  const sweep = starNetCalls.filter(
+    (call) => call.pathname === '/api/businesses/sources/census/run',
+  );
+  assert.equal(JSON.parse(sweep.at(-1).options.body).all, true);
+
+  const viaQuery = await mcp.callTool('pipeline_query', {
+    source: 'inventory',
+    operation: 'read',
+    params: { family: 'revit' },
+  });
+  assert.equal(viaQuery.isError, false);
+  assert.equal(viaQuery.structuredContent.total, 1);
+
+  const descriptor = await mcp.callTool('pipeline_source', { source: 'revit' });
+  assert.equal(descriptor.isError, false);
+  assert.equal(descriptor.structuredContent.source.transport, 'mcp');
 });

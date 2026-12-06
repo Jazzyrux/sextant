@@ -86,6 +86,32 @@ Les connecteurs OAuth attendent un jeton d’accès déjà émis par le fourniss
 cet écran stocke le jeton, il ne remplace pas le consentement OAuth du
 fournisseur. Les valeurs sont tout de même chiffrées et testables.
 
+## Surface MCP (onglet ÉCOSYSTÈME)
+
+La carte **SURFACE MCP** fait du front end un client du serveur MCP du
+pipeline, sur la même origine :
+
+- `GET /api/pipeline/mcp` fournit le nom du serveur, **tous** ses outils (nom,
+  titre, description), ses ressources et les sources de son registre. La carte
+  les liste sans plafond et n’affiche un badge écriture ou lecture que lorsque
+  la description de l’outil le dit.
+- Le banc d’appel envoie `POST /api/pipeline/mcp` avec `{ tool, arguments }`.
+  Les arguments sont validés comme objet JSON avant l’envoi ; la réponse réelle
+  (statut, durée, JSON tronqué à 4 000 caractères) est affichée, et une erreur
+  serveur est montrée telle quelle.
+- **RECONNECTER TOUTES LES SOURCES** poste `{ all: true }` à
+  `/api/businesses/sources/census/run`, puis relit l’inventaire global et la
+  famille `revit`. La carte n’affiche que les compteurs réellement renvoyés
+  (`checked`, `probed`, `entries`, `records`, `ok`, `failed`, `candidatePool`)
+  ainsi que le nombre d’entrées Revit/BIM trouvées : un champ absent n’est pas
+  remplacé par zéro.
+
+Le serveur MCP du pipeline est un processus séparé. Quand il est éteint, seule
+cette carte affiche « serveur MCP du pipeline non joignable » et le reste de
+l’onglet continue de fonctionner. Une source sans compte ou sans licence reste
+visible avec son statut réel : le recensement ne la compte jamais comme
+connectée.
+
 ## API et règles d’accès
 
 | Méthode  | Route                             | Effet                                 |

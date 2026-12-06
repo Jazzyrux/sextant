@@ -19,6 +19,7 @@ licence, son mode d’accès, son endpoint et son statut.
 | Extraction visuelle     |                  file durable | `.gev/discovery/visual-queue.json`      | [SOURCE-DISCOVERY.md](SOURCE-DISCOVERY.md)           |
 | Systèmes d’entreprise   |                            71 | `services/starnet/agents/enterpriseConnectors.js` | [ENTERPRISE-CONNECTORS.md](ENTERPRISE-CONNECTORS.md) |
 | Macro France / Chine    |                            20 | `services/starnet/agents/macroSources.js`         | [MACRO-SOURCES.md](MACRO-SOURCES.md)                 |
+| BIM Revit (pont MCP)    |                             9 | `services/starnet/agents/revitSources.js`         | [REVIT-SOURCES.md](REVIT-SOURCES.md)                 |
 
 Total : **284 entrées cataloguées** au dernier passage, plus les serveurs MCP
 découverts, dont **71 connecteurs d’entreprise**, **54 connecteurs avec une
@@ -46,6 +47,14 @@ curl -s -X POST localhost:3001/api/businesses/sources/census/run \
 
 L’interface **Intel → Sources** affiche les familles, les statuts et le fichier
 propriétaire. Le bouton « relancer la veille » exécute un passage de recensement.
+
+Tout l’inventaire est aussi lisible et relançable **par MCP**, sans passer par
+l’interface : `pipeline_inventory` (familles, statuts, fichier propriétaire,
+`family`/`status`/`limit`) et `pipeline_reconnect` (`{"all": true}` pour sonder
+tout l’inventaire, serveurs MCP et pont Revit compris). Le recensement complet
+enregistre, pour chaque source interrogée, le nombre de lignes réellement reçues
+(`health[id].records`) : une source qui n’a rien rendu n’est pas comptée comme
+connectée.
 
 ## Ce que signifient les statuts
 
