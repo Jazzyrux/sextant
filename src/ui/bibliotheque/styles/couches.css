@@ -1,0 +1,467 @@
+/* couches — déplacé du panneau sources, à l'identique.
+ * L'ordre des règles est celui de la cascade d'origine : le studio de la
+ * bibliothèque et le panneau lisent cette feuille, pas une copie. */
+.ls-layers-foot {
+  margin: 0;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-layers {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.28rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-layer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-row);
+  background: var(--ls-surface);
+  opacity: 0.72;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
+}
+.ls-layer.on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--ls-accent) 10%, var(--ls-surface));
+  border-color: color-mix(in srgb, var(--ls-accent) 34%, var(--ls-line));
+}
+.ls-layer-glyph {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-control);
+  background: var(--hairline);
+  font-size: 0.82rem;
+}
+.ls-layer-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.06rem;
+}
+.ls-layer-top {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+.ls-layer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-layer-count {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ls-accent);
+}
+.ls-layer-meta {
+  overflow: hidden;
+  font-size: 0.57rem;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-layer-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ls-layer-measure {
+  flex: 0 1 96px;
+  min-width: 0;
+  max-width: 96px;
+  padding: 0.1rem 0.22rem;
+  border: 1px solid var(--ls-line, rgba(255, 255, 255, 0.18));
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+}
+.ls-mode-chip {
+  padding: 0.2rem 0.34rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ls-muted);
+  font-size: 0.56rem;
+  cursor: pointer;
+}
+.ls-mode-chip.heat {
+  border-color: var(--ls-tone-warm);
+  color: var(--ls-tone-warm);
+  background: color-mix(in oklab, var(--ls-tone-warm) 12%, transparent);
+}
+.ls-switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ls-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-on-accent);
+  transition: transform 0.16s ease;
+}
+.ls-switch.on {
+  background: var(--ls-tone-live);
+  border-color: var(--ls-tone-live);
+}
+.ls-switch.on span {
+  background: var(--surface-solid);
+  transform: translateX(12px);
+}
+
+/* --------------------------------------------------------- layer filters */
+
+.ls-layer-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+}
+.ls-layer-filters select {
+  min-width: 0;
+  padding: 0.32rem 0.4rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-control);
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.64rem;
+  text-overflow: ellipsis;
+}
+.ls-layer-filters select:last-child {
+  grid-column: 1 / -1;
+}
+.ls-filter-state {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.55rem;
+  border: 1px solid color-mix(in oklab, var(--ls-tone-live) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ls-tone-live) 35%, transparent);
+  font-size: 0.58rem;
+  color: var(--ls-tone-live);
+}
+.ls-filter-state span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-filter-state button {
+  flex: 0 0 auto;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid color-mix(in oklab, var(--ls-tone-live) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
+  color: inherit;
+  font-size: 0.58rem;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------- info cards */
+
+/* The rail gives the panel a fixed 700 px lane. Without a height cap the card
+   stack grew past the viewport and the later cards could never be reached, so
+   the panel becomes a flex column and its own inner scroller. */
+@media (min-width: 768px) {
+  #live-sources-panel {
+    display: flex;
+    min-height: 0;
+    max-height: 100%;
+    flex-direction: column;
+  }
+  #live-sources-panel .live-sources-panel-inner {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Cards scroll under the title instead of showing through it. */
+  #live-sources-panel .ui-panel__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: color-mix(in oklab, var(--surface-solid) 94%, transparent) !important;
+    backdrop-filter: blur(12px);
+  }
+}
+
+.ls-info-cards {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ls-info-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025)),
+    rgba(12, 17, 24, 0.5);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--hairline) 75%, transparent) inset;
+  font-variant-numeric: tabular-nums;
+}
+.ls-info-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ls-info-glyph {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--ls-accent) 20%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-accent) 40%, transparent);
+  font-size: 0.95rem;
+}
+.ls-info-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ls-info-title h4 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-title p {
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-volume {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.05rem;
+}
+.ls-info-volume strong {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--ls-accent);
+}
+.ls-info-volume span {
+  font-size: 0.54rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-info-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+  margin: 0;
+}
+.ls-info-facts > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.34rem 0.42rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 56%, transparent);
+}
+.ls-info-facts > div.wide {
+  grid-column: 1 / -1;
+}
+.ls-info-facts dt {
+  font-size: 0.53rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+}
+.ls-info-facts dd {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+.ls-info-mode {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.ls-info-mode.heat {
+  border-color: var(--ls-tone-warm);
+  color: var(--ls-tone-warm);
+  background: color-mix(in oklab, var(--ls-tone-warm) 12%, transparent);
+}
+.ls-info-measure {
+  width: 100%;
+  min-width: 0;
+  padding: 0.14rem 0.25rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.6rem;
+}
+.ls-info-range,
+.ls-info-unit {
+  margin-left: 0.16rem;
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ls-muted);
+}
+.ls-info-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-card.hidden {
+  border-style: dashed;
+  opacity: 0.64;
+}
+.ls-info-hidden {
+  margin-left: 0.35rem;
+  padding: 0.04rem 0.32rem;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+  vertical-align: middle;
+}
+.ls-info-histogram {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.34rem 0.42rem 0.3rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 56%, transparent);
+}
+.ls-hist-caption {
+  margin: 0 0 0.05rem;
+  overflow: hidden;
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ls-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-info-histogram.empty {
+  justify-content: center;
+  min-height: 46px;
+  border: 1px dashed var(--ls-line);
+  background: transparent;
+}
+.ls-hist-empty {
+  margin: 0;
+  font-size: 0.6rem;
+  line-height: 1.35;
+  color: var(--ls-muted);
+}
+.ls-hist-bars {
+  display: flex;
+  height: 34px;
+  align-items: flex-end;
+  gap: 2px;
+}
+.ls-hist-bar {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ls-accent) 88%, white),
+    color-mix(in srgb, var(--ls-accent) 48%, transparent)
+  );
+}
+.ls-hist-bar.empty {
+  background: var(--hairline-strong);
+}
+.ls-hist-bar.active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ls-accent) 60%, white),
+    color-mix(in srgb, var(--ls-accent) 90%, transparent)
+  );
+}
+.ls-hist-bar:focus-visible {
+  outline: 2px solid var(--text-on-accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+.ls-hist-scale {
+  display: flex;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.54rem;
+  color: var(--ls-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ls-hist-scale span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-hist-scale span:nth-child(2) {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ls-accent) 80%, white);
+}

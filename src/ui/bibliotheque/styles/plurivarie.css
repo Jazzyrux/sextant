@@ -1,0 +1,228 @@
+/* plurivarie — déplacé du panneau sources, à l'identique.
+ * L'ordre des règles est celui de la cascade d'origine : le studio de la
+ * bibliothèque et le panneau lisent cette feuille, pas une copie. */
+.ls-pluri {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.4rem 0.45rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-row);
+  background: color-mix(in oklab, var(--hairline-strong) 90%, transparent);
+}
+.ls-pluri summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  list-style: none;
+}
+.ls-pluri summary::-webkit-details-marker { display: none; }
+.ls-pluri summary::before {
+  content: '▸';
+  margin-right: 0.35rem;
+  color: var(--ls-muted);
+}
+.ls-pluri[open] summary::before { content: '▾'; }
+.ls-pluri-count {
+  margin-left: auto;
+  font-size: 0.54rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ls-muted);
+}
+.ls-pluri-empty {
+  margin: 0.4rem 0 0;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-pluri-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+.ls-pluri-field {
+  max-width: 100%;
+  padding: 0.2rem 0.4rem;
+  overflow: hidden;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ls-muted);
+  font-size: 0.58rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ls-pluri-field.on {
+  border-color: var(--ls-tone-live);
+  color: var(--ls-tone-live);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
+}
+.ls-pluri-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.ls-pluri-target {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-target select {
+  min-width: 0;
+  flex: 1;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--hairline);
+  color: inherit;
+  font-size: 0.62rem;
+}
+.ls-pluri-actions {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.3rem;
+}
+.ls-pluri-actions button {
+  min-width: 0;
+  flex: 1;
+  padding: 0.3rem 0.25rem;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--radius-control);
+  background: var(--ls-surface);
+  color: inherit;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ls-pluri-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ls-pluri-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.6rem;
+  color: var(--state-danger);
+}
+.ls-pluri-result {
+  margin-top: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--ls-line);
+}
+.ls-pluri-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.6rem;
+}
+.ls-pluri-headline strong { font-size: 0.72rem; color: var(--ls-tone-live); }
+.ls-pluri-headline span { color: var(--ls-muted); text-align: right; }
+.ls-pluri-cells {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.18rem;
+  margin-top: 0.35rem;
+}
+.ls-pluri-cells span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  padding: 0.2rem 0.1rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--ls-tone-live) 12%, transparent);
+  font-size: 0.55rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-cells span.empty { background: color-mix(in oklab, var(--hairline) 50%, transparent); opacity: 0.5; }
+.ls-pluri-cells b { font-size: 0.64rem; color: inherit; }
+.ls-pluri-projections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+.ls-pluri-projections > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.52rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-projections > div > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ls-pluri-projections > div > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.12rem;
+}
+.ls-pluri-legend {
+  margin: 0.3rem 0 0;
+  font-size: 0.52rem;
+  line-height: 1.4;
+  color: var(--ls-muted);
+}
+.ls-pluri-projections b {
+  padding: 0.16rem 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--hairline) 75%, transparent);
+  color: inherit;
+  font-size: 0.56rem;
+  text-align: center;
+}
+.ls-pluri-forecast { margin-top: 0.35rem; }
+.ls-pluri-metrics {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.58rem;
+  color: var(--ls-muted);
+}
+.ls-pluri-metrics b { color: inherit; font-variant-numeric: tabular-nums; }
+.ls-pluri-points {
+  margin-top: 0.25rem;
+  font-size: 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+.ls-pluri-point {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
+  gap: 0.25rem;
+  padding: 0.14rem 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--hairline) 62%, transparent);
+}
+.ls-pluri-point span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ls-pluri-point.head { color: var(--ls-muted); }
+.ls-pluri-more {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.53rem;
+  color: var(--ls-muted);
+}
+
+@media (max-width: 520px) {
+  .ls-pluri-cells { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ls-pluri-projections { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+}

@@ -74,7 +74,10 @@ export const BROWSER_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' blob: data: https: wss: ws:",
+  // A Revit bridge (`revit-mcp` and its peers) runs beside the operator's Revit,
+  // on loopback. The 3D view reads it from this page, so loopback http must be
+  // reachable; every other http origin stays out.
+  "connect-src 'self' blob: data: https: wss: ws: http://127.0.0.1:* http://localhost:*",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   // The same media's players and posts, which load in frames.

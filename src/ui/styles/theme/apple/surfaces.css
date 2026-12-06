@@ -325,9 +325,17 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Cesium attribution: a light translucent chip. */
+/* Cesium attribution: a light translucent chip.
+
+   No `bottom` here on purpose. This sheet is the `theme` layer, so any anchor
+   it sets outranks the dock-aware stack in `command-dock.css` (which is where
+   `src/creditAttribution.test.mjs` models the chip's floor from). A fixed
+   `bottom: 22px` put the chip inside the command dock's band — 22-52px against
+   a dock at 18-90px — so the CHAT button and the VISUAL PRESETS header were
+   painted over the required attribution link (measured 528px² and 78px² of
+   overlap at 1024x768). The dock's own anchors already lift the chip clear of
+   itself and of the timeline; the phone rule in phone.css still owns <=640px. */
 #cesium-credits {
-  bottom: 22px;
   left: 22px;
   padding: 6px 10px;
   border: 1px solid var(--apple-hairline);

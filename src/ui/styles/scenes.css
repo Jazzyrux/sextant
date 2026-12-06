@@ -187,8 +187,13 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
 }
 
 .scene-btn {
-  flex: 1;
-  min-width: 72px;
+  /* A 72 px basis keeps a comfortable target, and `min-width: 0` lets the
+     button shrink instead of running past its row: three actions on a 300 px
+     rail used to overlap their neighbours (LOAD × SHARE SCENE). */
+  flex: 1 1 72px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 #scene-panel .scene-btn {

@@ -10,6 +10,8 @@ import CockpitView from './CockpitView.vue';
 import SceneChromeView from './SceneChromeView.vue';
 import ProviderSettingsView from './ProviderSettingsView.vue';
 import AdminConnectionsView from './AdminConnectionsView.vue';
+import BibliothequeView from './BibliothequeView.vue';
+import RevitView from './RevitView.vue';
 import IntelHudView from './IntelHudView.vue';
 import BusinessChatView from './BusinessChatView.vue';
 import CommandPalette from './panels/CommandPalette.vue';
@@ -22,6 +24,10 @@ import CommandPalette from './panels/CommandPalette.vue';
 export const APPLICATION_VIEWS = Object.freeze({
   'provider-settings': ProviderSettingsView,
   'admin-connections': AdminConnectionsView,
+  // The component library studio: a launcher whose list comes from the registry.
+  bibliotheque: BibliothequeView,
+  // The Revit 3D dialog: a launcher button, mounted like every other view.
+  revit: RevitView,
   'scene-chrome': SceneChromeView,
   cockpit: CockpitView,
   'display-controls': DisplayControlsView,
