@@ -12,6 +12,8 @@
  * `bibliotheque/etat/`, où chaque tranche est un magasin de module partagé.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+
+import { t } from '../../../i18n/index.js';
 import RailPanel from '../../rail/RailPanel.vue';
 import { LIVE_LAYER_COUNT, LIVE_SOURCE_COUNT } from '../../../live/registry.mjs';
 import '../../bibliotheque/styles/index.css';
@@ -25,7 +27,7 @@ import {
   apercu,
   volerVersSelection,
 } from '../../bibliotheque/etat/sources.js';
-import { arreterAuto } from '../../bibliotheque/etat/plurivarie.js';
+import { arreterAuto, demarrerAuto } from '../../bibliotheque/etat/plurivarie.js';
 
 const EnTete = resoudreComposant('PanneauSourcesEnTete');
 const Plurivarie = resoudreComposant('PanneauPlurivarie');
@@ -59,6 +61,7 @@ let arreterGlobe = null;
 
 onMounted(() => {
   demarrerHorloge();
+  demarrerAuto();
   arreterSuivi = suivreServeur();
   arreterGlobe = installerSelecteurGlobe();
 });
@@ -78,7 +81,7 @@ onUnmounted(() => {
     id="live-sources-panel"
     start-collapsed
     class="active"
-    title="SOURCES LIVE"
+    :title="t('SOURCES LIVE')"
     :hint="`${LIVE_SOURCE_COUNT} sources · ${LIVE_LAYER_COUNT} couches live`"
     scroll
   >

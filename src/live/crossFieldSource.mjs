@@ -26,13 +26,19 @@
  * choropleth can later replace the centroids without touching the crossing
  * engine, which only ever reads `props`.
  */
+import { msg } from '../i18n/marker.js';
+
 export const CROSS_FIELD_SOURCE_EXAMPLE = Object.freeze({
   id: 'gdp-businesses-postal',
   name: 'PIB × entreprises par code postal',
   family: 'Économie et échanges',
   fields: Object.freeze({
-    a: Object.freeze({ key: 'gdp', label: 'PIB', unit: '€' }),
-    b: Object.freeze({ key: 'businesses', label: 'Entreprises', unit: '' }),
+    a: Object.freeze({ key: 'gdp', label: msg('PIB'), unit: '€' }),
+    b: Object.freeze({
+      key: 'businesses',
+      label: msg('Entreprises'),
+      unit: '',
+    }),
   }),
 });
 

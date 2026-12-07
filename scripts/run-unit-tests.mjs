@@ -15,9 +15,13 @@ export function isCalibratedAllocationRuntime(version = process.versions.node) {
 }
 
 /** Require a runtime on which allocation budgets are calibrated. */
-export function assertCalibratedAllocationRuntime(version = process.versions.node) {
+export function assertCalibratedAllocationRuntime(
+  version = process.versions.node,
+) {
   if (!isCalibratedAllocationRuntime(version)) {
-    throw new Error(`Allocation budgets require calibrated Node 24 or 26; received ${version}`);
+    throw new Error(
+      `Allocation budgets require calibrated Node 24 or 26; received ${version}`,
+    );
   }
   return version;
 }
@@ -32,7 +36,12 @@ export function assertCalibratedAllocationRuntime(version = process.versions.nod
  * outside dependencies, build output and dot-directories, so adding a tree
  * without adding it here fails.
  */
-export const UNIT_TEST_ROOTS = Object.freeze(['src', 'server', 'services']);
+export const UNIT_TEST_ROOTS = Object.freeze([
+  'src',
+  'server',
+  'services',
+  'mcp',
+]);
 
 /** Discover repository unit tests in stable path order. */
 export function discoverUnitTestFiles(root = process.cwd()) {
@@ -57,9 +66,13 @@ export function discoverUnitTestFiles(root = process.cwd()) {
 /** Partition ordinary parallel tests from the two GC-bracketed probes. */
 export function buildUnitTestPlan(files) {
   const known = new Set(files);
-  const missingAllocationTests = ALLOCATION_TEST_FILES.filter((file) => !known.has(file));
+  const missingAllocationTests = ALLOCATION_TEST_FILES.filter(
+    (file) => !known.has(file),
+  );
   if (missingAllocationTests.length) {
-    throw new Error(`Missing allocation microbenchmarks: ${missingAllocationTests.join(', ')}`);
+    throw new Error(
+      `Missing allocation microbenchmarks: ${missingAllocationTests.join(', ')}`,
+    );
   }
   const allocationSet = new Set(ALLOCATION_TEST_FILES);
   return {
@@ -102,7 +115,9 @@ export function chunkUnitTests(files, size = UNIT_TEST_BATCH) {
 /** The counts one `node --test` process printed, read back for the summary. */
 function countsOf(output) {
   const totals = { tests: 0, pass: 0, fail: 0, skipped: 0, todo: 0 };
-  for (const match of String(output).matchAll(/^\u2139 (tests|pass|fail|skipped|todo) (\d+)/gm)) {
+  for (const match of String(output).matchAll(
+    /^\u2139 (tests|pass|fail|skipped|todo) (\d+)/gm,
+  )) {
     totals[match[1]] += Number(match[2]);
   }
   return totals;
@@ -111,14 +126,18 @@ function countsOf(output) {
 function runTests(args) {
   // Piped rather than inherited so the batch's own counts can be summarised;
   // the output is written back verbatim, so nothing is hidden from the reader.
-  const result = spawnSync(process.execPath, [...UNIT_TEST_NODE_FLAGS, ...args], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    env: process.env,
-    // A batch that reports many failures prints its whole tail; the default 1 MiB
-    // pipe killed the run with ENOBUFS instead of showing the failures.
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  const result = spawnSync(
+    process.execPath,
+    [...UNIT_TEST_NODE_FLAGS, ...args],
+    {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: process.env,
+      // A batch that reports many failures prints its whole tail; the default 1 MiB
+      // pipe killed the run with ENOBUFS instead of showing the failures.
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
   if (result.error) throw result.error;
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   process.stdout.write(output);
@@ -140,15 +159,15 @@ export function runUnitTests() {
     for (const key of Object.keys(totals)) totals[key] += counts[key];
     if (status !== 0) failedBatches += 1;
     console.log(
-      `[unit] lot ${index + 1}/${batches.length} exit=${status} tests ${counts.tests}`
-        + ` pass ${counts.pass} fail ${counts.fail} skipped ${counts.skipped} todo ${counts.todo}`,
+      `[unit] lot ${index + 1}/${batches.length} exit=${status} tests ${counts.tests}` +
+        ` pass ${counts.pass} fail ${counts.fail} skipped ${counts.skipped} todo ${counts.todo}`,
     );
   });
   const report = () => {
     console.log(
-      `[unit] total tests ${totals.tests} pass ${totals.pass} fail ${totals.fail}`
-        + ` skipped ${totals.skipped} todo ${totals.todo}`
-        + ` — ${failedBatches}/${batches.length} lot(s) en échec`,
+      `[unit] total tests ${totals.tests} pass ${totals.pass} fail ${totals.fail}` +
+        ` skipped ${totals.skipped} todo ${totals.todo}` +
+        ` — ${failedBatches}/${batches.length} lot(s) en échec`,
     );
     return failedBatches ? 1 : 0;
   };
@@ -162,9 +181,9 @@ export function runUnitTests() {
       assertCalibratedAllocationRuntime();
     }
     console.warn(
-      `[unit] SKIPPED ${ALLOCATION_TEST_FILES.length} allocation microbenchmarks: `
-      + `budgets are calibrated for Node 24 and 26, running ${process.versions.node}. `
-      + 'Run under Node 24 or 26 (or set GEV_REQUIRE_ALLOCATION_GATE=1 to fail instead).',
+      `[unit] SKIPPED ${ALLOCATION_TEST_FILES.length} allocation microbenchmarks: ` +
+        `budgets are calibrated for Node 24 and 26, running ${process.versions.node}. ` +
+        'Run under Node 24 or 26 (or set GEV_REQUIRE_ALLOCATION_GATE=1 to fail instead).',
     );
     return report();
   }
@@ -175,5 +194,7 @@ export function runUnitTests() {
   return report();
 }
 
-const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+const invokedPath = process.argv[1]
+  ? pathToFileURL(path.resolve(process.argv[1])).href
+  : '';
 if (import.meta.url === invokedPath) process.exitCode = runUnitTests();

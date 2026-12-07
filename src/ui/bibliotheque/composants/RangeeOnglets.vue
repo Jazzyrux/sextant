@@ -22,7 +22,11 @@ const emit = defineEmits(['choisir']);
 </script>
 
 <template>
-  <div class="bib-onglets bib-rangee" role="tablist" :aria-label="etiquette || undefined">
+  <div
+    class="bib-onglets bib-rangee"
+    role="tablist"
+    :aria-label="etiquette || undefined"
+  >
     <button
       v-for="onglet in onglets"
       :key="onglet.id"

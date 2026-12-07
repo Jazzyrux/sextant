@@ -14,6 +14,7 @@ import {
   liveLayerColor,
   measureLabel,
 } from './render.mjs';
+import { t } from '../i18n/index.js';
 
 /** One glyph per family, shared by layer rows and source cards. */
 export const LIVE_FAMILY_GLYPHS = Object.freeze({
@@ -266,10 +267,10 @@ export function liveSourceCard(entry) {
     accent: liveLayerColor(entry),
     layerId,
     facts: [
-      { label: 'Couche', value: layerId || '—' },
-      { label: 'Famille', value: entry?.family || '—' },
-      { label: 'Région', value: entry?.region || 'Monde' },
-      { label: 'Cadence', value: entry?.cadence || 'inconnue' },
+      { label: t('Couche'), value: layerId || '—' },
+      { label: t('Famille'), value: entry?.family || '—' },
+      { label: t('Région'), value: entry?.region || 'Monde' },
+      { label: t('Cadence'), value: entry?.cadence || 'inconnue' },
     ],
   };
 }
@@ -602,7 +603,7 @@ export function livePointCard(entry, feature) {
     const cut = line.indexOf(': ');
     return cut > 0
       ? { label: line.slice(0, cut), value: line.slice(cut + 2) }
-      : { label: 'Mesure', value: line };
+      : { label: t('Mesure'), value: line };
   });
   return {
     id: `${entry?.id || ''}:${feature?.key || ''}`,
@@ -611,10 +612,10 @@ export function livePointCard(entry, feature) {
     glyph: liveGlyph(entry?.family),
     accent,
     facts: [
-      { label: 'Couche', value: String(entry?.name || entry?.id || '—') },
-      { label: 'Famille', value: entry?.family || '—' },
-      { label: 'Région', value: entry?.region || 'Monde' },
-      { label: 'Cadence', value: entry?.cadence || 'inconnue' },
+      { label: t('Couche'), value: String(entry?.name || entry?.id || '—') },
+      { label: t('Famille'), value: entry?.family || '—' },
+      { label: t('Région'), value: entry?.region || 'Monde' },
+      { label: t('Cadence'), value: entry?.cadence || 'inconnue' },
     ],
     measures,
     coordinates:
@@ -797,7 +798,18 @@ export function liveHeatLegend(
             ink: share >= 62 ? '#111820' : '#f6f9fd',
             aText: `${formatMeasureValue(a.from, first.unitA)}–${formatMeasureValue(a.to, first.unitA)}`,
             bText: `${formatMeasureValue(b.from, first.unitB)}–${formatMeasureValue(b.to, first.unitB)}`,
-            label: `${first.labelA} ${formatMeasureValue(a.from, first.unitA)}–${formatMeasureValue(a.to, first.unitA)} · ${first.labelB} ${formatMeasureValue(b.from, first.unitB)}–${formatMeasureValue(b.to, first.unitB)} : ${formatLiveCount(count)} points`,
+            label: t(
+              '{labelA} {fromA}–{toA} · {labelB} {fromB}–{toB} : {count} points',
+              {
+                labelA: first.labelA,
+                fromA: formatMeasureValue(a.from, first.unitA),
+                toA: formatMeasureValue(a.to, first.unitA),
+                labelB: first.labelB,
+                fromB: formatMeasureValue(b.from, first.unitB),
+                toB: formatMeasureValue(b.to, first.unitB),
+                count: formatLiveCount(count),
+              },
+            ),
           };
         });
         density = {
@@ -815,7 +827,21 @@ export function liveHeatLegend(
           labelA: first.labelA,
           labelB: first.labelB,
           // Stated in the legend so the cell colours have an explicit scale.
-          caption: `${formatLiveCount(densityTotal)} points · ${densitySize} × ${densitySize} · cases de ${formatMeasureValue((first.maxA - first.minA) / densitySize, first.unitA)} × ${formatMeasureValue((first.maxB - first.minB) / densitySize, first.unitB)}`,
+          caption: t(
+            '{count} points · {size} × {size} · cases de {width} × {height}',
+            {
+              count: formatLiveCount(densityTotal),
+              size: densitySize,
+              width: formatMeasureValue(
+                (first.maxA - first.minA) / densitySize,
+                first.unitA,
+              ),
+              height: formatMeasureValue(
+                (first.maxB - first.minB) / densitySize,
+                first.unitB,
+              ),
+            },
+          ),
           reconciles: densityTotal === total,
         };
       }
@@ -869,7 +895,9 @@ export function liveHeatLegend(
         // The four corners the user reads first: both low, A high/B low,
         // A low/B high, both high.
         corners: [cells[0], cells[2], cells[6], cells[8]],
-        caption: `${formatLiveCount(total)} points croisés`,
+        caption: t('{count} points croisés', {
+          count: formatLiveCount(total),
+        }),
       };
     }
   }
@@ -899,7 +927,9 @@ export function liveHeatLegend(
         max,
         minText: formatMeasureValue(min, unit),
         maxText: formatMeasureValue(max, unit),
-        caption: `${formatLiveCount(count)} valeurs publiées`,
+        caption: t('{count} valeurs publiées', {
+          count: formatLiveCount(count),
+        }),
       };
     } else {
       measure = {
@@ -911,7 +941,7 @@ export function liveHeatLegend(
         max: null,
         minText: '—',
         maxText: '—',
-        caption: 'Aucune valeur publiée pour cette mesure',
+        caption: t('Aucune valeur publiée pour cette mesure'),
       };
     }
   }

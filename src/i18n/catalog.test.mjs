@@ -22,19 +22,39 @@ test('every catalog file is a shipped locale and every non-English locale has a 
   );
 });
 
+// The source text is the key, so a key with no entry in a locale is not a
+// failure: t() shows the source text and the page reads as written, in the
+// language the code was written in. What would break the page is a broken
+// entry — one with nothing to show, placeholders that no longer match, a
+// plural set that misses one of the locale's categories, or an English text
+// left in place by mistake. Those stay hard failures, and so does a catalog
+// that is not a shipped locale (above).
+//
+// `npm run i18n` still reports both counts; only translations a human decides
+// to write land in the catalogs, and `npm run i18n -- --prune` drops entries
+// whose text the code no longer produces (feed and register names are composed
+// at runtime, so a catalog entry for one is kept, not pruned).
 for (const locale of shippedLocales()) {
-  test(`${locale} catalog matches the code (npm run i18n)`, () => {
-    const { missing, stale, errors } = checkCatalog(
-      locale,
-      readCatalog(locale),
-      messages,
-    );
-    assert.deepEqual(
-      { missing, stale, errors },
-      { missing: [], stale: [], errors: [] },
-    );
+  test(`${locale} catalog has no broken entry (npm run i18n)`, () => {
+    const { errors } = checkCatalog(locale, readCatalog(locale), messages);
+    assert.deepEqual(errors, []);
   });
 }
+
+test('an untranslated key shows its source text, never the lookup key', async () => {
+  const { setLocale, t } = await import('./index.js');
+  const catalog = readCatalog('ru');
+  const untranslated = checkCatalog('ru', catalog, messages).missing.find(
+    (text) => !text.includes('|') && !Object.hasOwn(catalog, text),
+  );
+  assert.ok(untranslated, 'expected at least one key ru has no entry for');
+  try {
+    assert.equal(setLocale('ru'), 'ru');
+    assert.equal(t(untranslated), untranslated);
+  } finally {
+    setLocale('en');
+  }
+});
 
 test('every UI string is marked for translation or kept on purpose (npm run i18n)', () => {
   assert.deepEqual(

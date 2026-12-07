@@ -21,6 +21,8 @@
  *   dungeon.destroy();
  */
 
+import { msg } from '../i18n/index.js';
+
 const TAU = Math.PI * 2;
 
 const WALL_H = 3.1;
@@ -45,10 +47,20 @@ const SLOTS = [
 ];
 
 const STATUS = {
-  ok: { label: 'a répondu', door: 1, light: '#4dffa8', text: '#8dffc8' },
-  open: { label: 'en attente', door: 0.42, light: '#f5cb5c', text: '#f7d987' },
+  ok: {
+    label: msg('a répondu'),
+    door: 1,
+    light: '#4dffa8',
+    text: '#8dffc8',
+  },
+  open: {
+    label: msg('en attente'),
+    door: 0.42,
+    light: '#f5cb5c',
+    text: '#f7d987',
+  },
   retrying: {
-    label: 'en relance',
+    label: msg('en relance'),
     door: 0.12,
     light: '#ffb347',
     text: '#ffc27a',

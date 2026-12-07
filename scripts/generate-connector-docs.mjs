@@ -14,7 +14,7 @@ const DOC_PATH = new URL('../docs/ENTERPRISE-CONNECTORS.md', import.meta.url);
 const TABLE_HEADING = '## Tableau';
 const NEXT_HEADING = '## Ajouter un connecteur';
 const NOTICE =
-  '<!-- Table générée depuis server/agents/enterpriseConnectors.js. Ne pas éditer à la main ; lancer npm run connectors:docs. -->';
+  '<!-- Table générée depuis services/starnet/agents/enterpriseConnectors.js. Ne pas éditer à la main ; lancer npm run connectors:docs. -->';
 
 export const DOC_CATEGORIES = Object.freeze({
   cdp: 'CDP',

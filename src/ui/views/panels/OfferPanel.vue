@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+
+import { t } from '../../../i18n/index.js';
 // The card is imported directly: this panel is always mounted, and a registry
 // lookup would throw where `import.meta.glob` does not exist (node --test).
 import Carte from '../../bibliotheque/composants/CarteBibliotheque.vue';
@@ -81,14 +83,13 @@ onMounted(load);
 <template>
   <div class="offer-panel bib-contrat">
     <p class="offer-note">
-      Les plans, quotas et fonctions ci-dessous sont lus à l'exécution sur
-      <code>/api/billing/plans</code>, la table que le produit applique. Aucun
-      chiffre n'est recopié à la main.
+      {{ t("Les plans, quotas et fonctions ci-dessous sont lus à l'exécution sur") }}
+      <code>/api/billing/plans</code>{{ t(", la table que le produit applique. Aucun chiffre n'est recopié à la main.") }}
     </p>
 
-    <p v-if="loading" class="offer-status">Chargement de l'offre…</p>
+    <p v-if="loading" class="offer-status">{{ t("Chargement de l'offre…") }}</p>
     <p v-else-if="error" class="offer-status offer-status--error">
-      Offre indisponible : {{ error }}
+      {{ t('Offre indisponible :') }} {{ error }}
     </p>
 
     <template v-else>
@@ -110,7 +111,7 @@ onMounted(load);
           <li v-for="feature in plan.features" :key="feature">{{ feature }}</li>
         </ul>
         <p v-if="plan.missing?.length" class="offer-plan-missing">
-          Sans : {{ plan.missing.join(', ') }}
+          {{ t('Sans :') }} {{ plan.missing.join(', ') }}
         </p>
         <template #actions>
           <a class="offer-plan-cta" :href="mailto(plan)">{{ plan.cta }}</a>

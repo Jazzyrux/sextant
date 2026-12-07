@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { t } from '../../i18n/index.js';
 
 // The night shift's own room, away from the faction grid.
 //
@@ -393,15 +394,22 @@ onBeforeUnmount(() => {
       class="st-root"
       role="dialog"
       aria-modal="true"
-      aria-label="Atelier du quart de nuit"
+      :aria-label="t('Atelier du quart de nuit')"
     >
       <header class="st-top">
         <div class="st-title">
-          <strong>ATELIER · QUART DE NUIT</strong>
+          <strong>{{ t('ATELIER · QUART DE NUIT') }}</strong>
           <span>
-            {{ payload?.passes || 0 }} passage(s) · prochain
-            {{ soon(payload?.nextPassAt) }} · équipe de
-            {{ (payload?.roles || []).length }} agents
+            {{
+              t(
+                '{passes} passage(s) · prochain {soon} · équipe de {roles} agents',
+                {
+                  passes: payload?.passes || 0,
+                  soon: soon(payload?.nextPassAt),
+                  roles: (payload?.roles || []).length,
+                },
+              )
+            }}
           </span>
         </div>
         <span class="st-live" :class="{ on: payload?.running, late }">
@@ -427,7 +435,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="st-close"
-          aria-label="Fermer"
+          :aria-label="t('Fermer')"
           @click="emit('close')"
         >
           ✕
@@ -436,43 +444,85 @@ onBeforeUnmount(() => {
 
       <p v-if="note" class="st-note">{{ note }}</p>
       <p v-if="output" class="st-note st-produced">
-        <b>PRODUIT</b> — {{ output.kept }} module(s) gardé(s) par le programmeur ·
-        {{ output.testsPassed }} test(s) verts<template v-if="output.testsUncounted">
-          (+{{ output.testsUncounted }} module(s) dont la suite n’est pas chiffrée)</template> ·
-        {{ output.attempts }} tentative(s)
+        <b>{{ t('PRODUIT') }}</b> —
+        {{
+          t(
+            '{kept} module(s) gardé(s) par le programmeur · {passed} test(s) verts',
+            { kept: output.kept, passed: output.testsPassed },
+          )
+        }}<template v-if="output.testsUncounted">{{
+          t(' (+{n} module(s) dont la suite n’est pas chiffrée)', {
+            n: output.testsUncounted,
+          })
+        }}</template>
+        {{ t('· {n} tentative(s)', { n: output.attempts }) }}
         <template v-if="output.loaded?.total">
-          · {{ output.loaded.ok }}/{{ output.loaded.total }} se chargent pour de vrai ·
-          {{ output.loaded.exercised || 0 }} exercent leur propre suite
-          ({{ output.loaded.testsPassed || 0 }} test(s) verts)</template>
-        <template v-if="output.lastDetail"> · dernier : {{ output.lastDetail }}</template>
+          {{
+            t('· {ok}/{total} se chargent pour de vrai', {
+              ok: output.loaded.ok,
+              total: output.loaded.total,
+            })
+          }}
+          {{
+            t('· {n} exercent leur propre suite ({passed} test(s) verts)', {
+              n: output.loaded.exercised || 0,
+              passed: output.loaded.testsPassed || 0,
+            })
+          }}
+        </template>
+        <template v-if="output.lastDetail">{{
+          t('· dernier : {detail}', { detail: output.lastDetail })
+        }}</template>
       </p>
       <p v-if="output?.loaded?.broken?.length" class="st-note st-warn">
-        {{ output.loaded.broken.length }} module(s) gardé(s) ne se chargent plus :
-        {{ output.loaded.broken.map((row) => row.module).join(', ') }}
+        {{
+          t('{n} module(s) gardé(s) ne se chargent plus : {list}', {
+            n: output.loaded.broken.length,
+            list: output.loaded.broken.map((row) => row.module).join(', '),
+          })
+        }}
       </p>
       <p v-if="output?.loaded?.failing?.length" class="st-note st-warn">
-        {{ output.loaded.failing.length }} module(s) chargent mais leur propre suite
-        échoue :
-        {{ output.loaded.failing.map((row) => `${row.module} — ${row.error}`).join(' · ') }}
+        {{
+          t(
+            '{n} module(s) chargent mais leur propre suite échoue : {list}',
+            {
+              n: output.loaded.failing.length,
+              list: output.loaded.failing
+                .map((row) => `${row.module} — ${row.error}`)
+                .join(' · '),
+            },
+          )
+        }}
       </p>
       <p v-if="unobservable" class="st-note st-warn">
-        {{ unobservable }} item(s) de la feuille de route ne déclarent aucune
-        observation : aucun fichier écrit ne peut les faire avancer, donc le
-        programmeur n’en écrit plus un seul pour eux.
+        {{
+          t(
+            '{n} item(s) de la feuille de route ne déclarent aucune observation : aucun fichier écrit ne peut les faire avancer, donc le programmeur n’en écrit plus un seul pour eux.',
+            { n: unobservable },
+          )
+        }}
       </p>
       <p v-if="!totals.codeTasks" class="st-note">
-        Aucun module à écrire : les items qui déclarent un module l’ont déjà, et
-        un brouillon ne change pas un statut.
+        {{
+          t(
+            'Aucun module à écrire : les items qui déclarent un module l’ont déjà, et un brouillon ne change pas un statut.',
+          )
+        }}
       </p>
       <p v-if="error" class="st-error">{{ error }}</p>
 
       <div class="st-body">
         <section class="st-block st-wide">
           <header>
-            <strong>QUI A TRAVAILLÉ — ET QUAND</strong>
+            <strong>{{ t('QUI A TRAVAILLÉ — ET QUAND') }}</strong>
             <span class="st-muted">
-              relu toutes les {{ POLL_MS / 1000 }} s · chaque ligne vient du
-              journal du quart, pas d’un plan
+              {{
+                t(
+                  'relu toutes les {seconds} s · chaque ligne vient du journal du quart, pas d’un plan',
+                  { seconds: POLL_MS / 1000 },
+                )
+              }}
             </span>
           </header>
           <ul class="st-roster">
@@ -487,14 +537,18 @@ onBeforeUnmount(() => {
               <em v-if="row.lastAt">{{ when(row.lastAt) }}</em>
             </li>
             <li v-if="!roster.length" class="st-muted">
-              Le journal est vide : le premier passage n’a pas encore eu lieu.
+              {{
+                t(
+                  'Le journal est vide : le premier passage n’a pas encore eu lieu.',
+                )
+              }}
             </li>
           </ul>
         </section>
 
         <section class="st-block">
           <header>
-            <strong>L'ÉQUIPE</strong>
+            <strong>{{ t("L'ÉQUIPE") }}</strong>
             <span class="st-muted">{{ payload?.note }}</span>
           </header>
           <ul class="st-roles">
@@ -507,63 +561,73 @@ onBeforeUnmount(() => {
 
         <section class="st-block">
           <header>
-            <strong>CE QUI MANQUE</strong>
+            <strong>{{ t('CE QUI MANQUE') }}</strong>
             <span class="st-muted">
-              lu dans les recettes et l'état des factions, pas estimé
+              {{ t("lu dans les recettes et l'état des factions, pas estimé") }}
             </span>
           </header>
           <ul class="st-stats">
             <li>
-              <span>Pays du carnet</span>
+              <span>{{ t('Pays du carnet') }}</span>
               <strong>{{ fmt(totals.countries) }}</strong>
             </li>
             <li>
-              <span>Pays avec une recette</span>
+              <span>{{ t('Pays avec une recette') }}</span>
               <strong class="good">{{ fmt(totals.withRecipe) }}</strong>
             </li>
             <li>
-              <span>Pays sans recette</span>
+              <span>{{ t('Pays sans recette') }}</span>
               <strong class="warn">{{ fmt(totals.withoutRecipe) }}</strong>
             </li>
             <li>
-              <span>Recettes non recoupées</span>
+              <span>{{ t('Recettes non recoupées') }}</span>
               <strong class="alert">{{ fmt(totals.uncrossChecked) }}</strong>
             </li>
             <li>
-              <span>Rôles en situation</span>
+              <span>{{ t('Rôles en situation') }}</span>
               <strong class="alert">{{ fmt(totals.blockedRoles) }}</strong>
             </li>
             <li>
-              <span>Compétences</span>
+              <span>{{ t('Compétences') }}</span>
               <strong>{{ fmt(totals.skills) }}</strong>
             </li>
             <li>
-              <span>Items à coder</span>
+              <span>{{ t('Items à coder') }}</span>
               <strong class="warn">{{ fmt(totals.codeTasks) }}</strong>
             </li>
           </ul>
           <p v-if="totals.codeModel === false" class="st-gate">
-            Modèle des agents : non configuré — une seule clé pour toute
-            l’équipe, <code>ORCAROUTER_API_KEY</code> ou
-            <code>DEEPSEEK_API_KEY</code> dans <code>.env</code>, puis
-            redémarrage. Le programmeur attend ; les autres boucles n’en ont
-            pas besoin.
+            {{
+              t(
+                'Modèle des agents : non configuré — une seule clé pour toute l’équipe,',
+              )
+            }}
+            <code>ORCAROUTER_API_KEY</code> {{ t('ou') }}
+            <code>DEEPSEEK_API_KEY</code> {{ t('dans') }} <code>.env</code>,
+            {{
+              t(
+                'puis redémarrage. Le programmeur attend ; les autres boucles n’en ont pas besoin.',
+              )
+            }}
           </p>
           <ul v-if="missing.length" class="st-missing">
             <li v-for="row in missing" :key="row.country">
               <b>{{ row.country }}</b>
               <span>{{ row.name || '—' }}</span>
-              <em>{{ fmt(row.fiches) }} fiche(s)</em>
+              <em>{{ fmt(row.fiches) }} {{ t('fiche(s)') }}</em>
             </li>
           </ul>
         </section>
 
         <section class="st-block">
           <header>
-            <strong>INTENTIONS</strong>
+            <strong>{{ t('INTENTIONS') }}</strong>
             <span class="st-muted">
-              lues dans data/intentions — le quart n’agit que sur celles qui
-              échouent à une mesure
+              {{
+                t(
+                  'lues dans data/intentions — le quart n’agit que sur celles qui échouent à une mesure',
+                )
+              }}
             </span>
           </header>
           <ul class="st-intents">
@@ -575,23 +639,31 @@ onBeforeUnmount(() => {
               <b>{{ intent.id }}</b>
               <span>{{ intent.ask }}</span>
               <em v-if="intent.measure">
-                {{ intent.measure.name }} = {{ fmt(intent.measure.value) }} / attente
-                {{ intent.measure.op }} {{ fmt(intent.measure.target) }}
+                {{ intent.measure.name }} = {{ fmt(intent.measure.value) }}
+                {{ t('/ attente') }} {{ intent.measure.op }}
+                {{ fmt(intent.measure.target) }}
               </em>
               <em v-else>{{ intent.problem }}</em>
             </li>
             <li v-if="!intents.length" class="st-muted">
-              Aucune intention lisible : déposer un .json dans data/intentions.
+              {{
+                t(
+                  'Aucune intention lisible : déposer un .json dans data/intentions.',
+                )
+              }}
             </li>
           </ul>
         </section>
 
         <section class="st-block">
           <header>
-            <strong>SUJETS</strong>
+            <strong>{{ t('SUJETS') }}</strong>
             <span class="st-muted">
-              un sujet est un fichier — couverture = pays où son corpus tient au
-              moins une unité
+              {{
+                t(
+                  'un sujet est un fichier — couverture = pays où son corpus tient au moins une unité',
+                )
+              }}
             </span>
           </header>
           <ul class="st-intents">
@@ -603,43 +675,75 @@ onBeforeUnmount(() => {
               <b>{{ row.label }}</b>
               <span>{{ row.question }}</span>
               <em v-if="row.measured">
-                {{ fmt(row.countries) }}/{{ fmt(row.reference) }} pays ·
-                {{ fmt(row.units) }} unité(s)
+                {{
+                  t('{countries}/{reference} pays · {units} unité(s)', {
+                    countries: fmt(row.countries),
+                    reference: fmt(row.reference),
+                    units: fmt(row.units),
+                  })
+                }}
               </em>
               <em v-else>{{ row.problem }}</em>
             </li>
             <li v-if="!subjects?.subjects?.length" class="st-muted">
-              Aucun sujet lisible : déposer un .json dans data/subjects.
+              {{
+                t('Aucun sujet lisible : déposer un .json dans data/subjects.')
+              }}
             </li>
           </ul>
         </section>
 
         <section class="st-block st-wide st-roadmap-block">
           <header>
-            <strong>FEUILLE DE ROUTE</strong>
+            <strong>{{ t('FEUILLE DE ROUTE') }}</strong>
             <span class="st-muted">
-              {{ fmt(roadmap?.totals?.shipped ?? 0) }}/{{ fmt(roadmap?.totals?.items ?? 0) }}
-              items prouvés par une mesure ·
-              {{ fmt((roadmap?.totals?.loaded ?? 0) + (roadmap?.totals?.present ?? 0)) }}
-              seulement présents dans le dépôt, hors du compte ·
-              {{ fmt(roadmap?.totals?.blocked ?? 0) }} bloqués
+              {{
+                t(
+                  '{shipped}/{items} items prouvés par une mesure · {present} seulement présents dans le dépôt, hors du compte · {blocked} bloqués',
+                  {
+                    shipped: fmt(roadmap?.totals?.shipped ?? 0),
+                    items: fmt(roadmap?.totals?.items ?? 0),
+                    present: fmt(
+                      (roadmap?.totals?.loaded ?? 0) +
+                        (roadmap?.totals?.present ?? 0),
+                    ),
+                    blocked: fmt(roadmap?.totals?.blocked ?? 0),
+                  },
+                )
+              }}
             </span>
           </header>
           <p class="st-gate">
-            {{ fmt(roadmap?.totals?.proofs?.measure ?? 0) }} item(s) portent une
-            mesure et peuvent donc changer d’état ·
-            {{ fmt((roadmap?.totals?.proofs?.probe ?? 0) + (roadmap?.totals?.proofs?.file ?? 0)) }}
-            n’ont qu’une sonde ou un fichier, donc ne peuvent pas dépasser
-            « chargé » ou « présent » ·
-            {{ fmt(roadmap?.totals?.proofs?.none ?? 0) }} n’ont aucune observation
-            déclarée
+            {{
+              t(
+                '{measure} item(s) portent une mesure et peuvent donc changer d’état · {probe} n’ont qu’une sonde ou un fichier, donc ne peuvent pas dépasser « chargé » ou « présent » · {none} n’ont aucune observation déclarée',
+                {
+                  measure: fmt(roadmap?.totals?.proofs?.measure ?? 0),
+                  probe: fmt(
+                    (roadmap?.totals?.proofs?.probe ?? 0) +
+                      (roadmap?.totals?.proofs?.file ?? 0),
+                  ),
+                  none: fmt(roadmap?.totals?.proofs?.none ?? 0),
+                },
+              )
+            }}
           </p>
           <p class="st-gate">
-            {{ fmt(roadmap?.evidence?.probed ?? 0) }} module(s) chargé(s) par un agent ·
-            {{ fmt(roadmap?.totals?.exercised ?? 0) }} exercent leur propre suite
-            <template v-if="roadmap?.totals?.exercising">
-              · {{ fmt(roadmap.totals.exercising) }} suite(s) rouge(s)</template>
-            · dernière preuve {{ when(roadmap?.evidence?.at) }}
+            {{
+              t(
+                '{probed} module(s) chargé(s) par un agent · {exercised} exercent leur propre suite',
+                {
+                  probed: fmt(roadmap?.evidence?.probed ?? 0),
+                  exercised: fmt(roadmap?.totals?.exercised ?? 0),
+                },
+              )
+            }}
+            <template v-if="roadmap?.totals?.exercising">{{
+              t(' · {n} suite(s) rouge(s)', {
+                n: fmt(roadmap.totals.exercising),
+              })
+            }}</template>
+            {{ t('· dernière preuve {at}', { at: when(roadmap?.evidence?.at) }) }}
             <button
               type="button"
               class="st-btn st-adopt"
@@ -661,7 +765,9 @@ onBeforeUnmount(() => {
                 {{ fmt(phase.totals.shipped) }}/{{ fmt(phase.totals.items) }}
               </span>
             </header>
-            <p v-if="phase.gate" class="st-gate">Porte : {{ phase.gate }}</p>
+            <p v-if="phase.gate" class="st-gate">
+              {{ t('Porte : {gate}', { gate: phase.gate }) }}
+            </p>
             <ul class="st-road">
               <li v-for="item in phase.items" :key="item.id" :class="`st-${item.status}`">
                 <b>{{ item.title }}</b>
@@ -684,41 +790,58 @@ onBeforeUnmount(() => {
                   }}
                 </button>
                 <span v-else-if="item.adopted && item.adopt?.ok" class="st-muted">
-                  objectif adopté → {{ item.adopt.trigger?.role }} :
+                  {{
+                    t('objectif adopté → {role} :', {
+                      role: item.adopt.trigger?.role,
+                    })
+                  }}
                   {{ item.adopt.trigger?.label }}
                 </span>
                 <span v-else-if="item.adopted" class="st-muted st-noact">
-                  adopté, mais aucune action ne le sert : {{ item.adopt?.reason }}
+                  {{ t('adopté, mais aucune action ne le sert :') }}
+                  {{ item.adopt?.reason }}
                 </span>
                 <span
                   v-else-if="(item.intent || item.proof?.measure) && item.status !== 'shipped'"
                   class="st-muted st-noact"
                 >
-                  adoption sans effet : {{ item.adopt?.reason }}
+                  {{ t('adoption sans effet :') }} {{ item.adopt?.reason }}
                 </span>
               </li>
             </ul>
           </div>
           </div>
           <p v-if="!roadmap?.phases?.length" class="st-muted">
-            Aucune phase lisible : déposer un .json dans data/roadmap.
+            {{
+              t('Aucune phase lisible : déposer un .json dans data/roadmap.')
+            }}
           </p>
         </section>
 
         <section class="st-block st-wide">
           <header>
-            <strong>JETONS MCP DEMANDÉS</strong>
+            <strong>{{ t('JETONS MCP DEMANDÉS') }}</strong>
             <span class="st-muted">
-              {{ tokens?.totals?.hosts || 0 }} hôte(s) ·
-              {{ tokens?.totals?.servers || 0 }} serveur(s) en 401 ·
-              {{ tokens?.totals?.provided || 0 }} fourni(s)
-              <template v-if="tokens?.at"> · demande du {{ when(tokens.at) }}</template>
+              {{
+                t(
+                  '{hosts} hôte(s) · {servers} serveur(s) en 401 · {provided} fourni(s)',
+                  {
+                    hosts: tokens?.totals?.hosts || 0,
+                    servers: tokens?.totals?.servers || 0,
+                    provided: tokens?.totals?.provided || 0,
+                  },
+                )
+              }}<template v-if="tokens?.at">{{
+                t(' · demande du {at}', { at: when(tokens.at) })
+              }}</template>
             </span>
           </header>
           <p class="st-gate">
-            Un jeton par hôte ouvre tous ses serveurs. Il part dans le coffre
-            chiffré (AES-256-GCM) ; il n’entre ni dans un prompt, ni dans le
-            journal, ni dans le fichier de demandes.
+            {{
+              t(
+                'Un jeton par hôte ouvre tous ses serveurs. Il part dans le coffre chiffré (AES-256-GCM) ; il n’entre ni dans un prompt, ni dans le journal, ni dans le fichier de demandes.',
+              )
+            }}
             <button
               type="button"
               class="st-btn st-adopt"
@@ -732,13 +855,15 @@ onBeforeUnmount(() => {
             <li v-for="row in tokens.hosts" :key="row.host">
               <b>{{ row.host }}</b>
               <span>
-                {{ row.servers }} serveur(s) ·
+                {{ t('{n} serveur(s) ·', { n: row.servers }) }}
                 {{ Object.keys(row.schemes || {}).join(', ') }}
-                <template v-if="row.realm"> · realm {{ row.realm }}</template>
+                <template v-if="row.realm">
+                  {{ t(' · realm') }} {{ row.realm }}</template
+                >
               </span>
               <em class="st-muted">{{ (row.samples || []).join(' · ') }}</em>
               <em v-if="row.provided" class="st-muted">
-                jeton fourni ({{ row.provider }})
+                {{ t('jeton fourni ({provider})', { provider: row.provider }) }}
               </em>
               <template v-else>
                 <button
@@ -761,7 +886,7 @@ onBeforeUnmount(() => {
                   class="st-token-input"
                   type="password"
                   autocomplete="off"
-                  placeholder="jeton"
+                  :placeholder="t('jeton')"
                   :aria-label="`jeton pour ${row.host}`"
                   :disabled="busy !== ''"
                 />
@@ -780,15 +905,22 @@ onBeforeUnmount(() => {
             {{ tokens?.note || 'L’agent n’a pas encore écrit sa liste.' }}
           </p>
           <p v-if="tokens?.hidden" class="st-muted">
-            {{ tokens.hidden }} autre(s) hôte(s) dans {{ tokens.file }}
+            {{
+              t('{n} autre(s) hôte(s) dans {file}', {
+                n: tokens.hidden,
+                file: tokens.file,
+              })
+            }}
           </p>
         </section>
 
         <section class="st-block st-wide">
           <header>
-            <strong>CE QU'ILS ONT FAIT</strong>
+            <strong>{{ t("CE QU'ILS ONT FAIT") }}</strong>
             <span class="st-muted">
-              chaque ligne est une action réelle, avec son fichier ou son pays
+              {{
+                t('chaque ligne est une action réelle, avec son fichier ou son pays')
+              }}
             </span>
           </header>
           <ul v-if="actions.length" class="st-actions">
@@ -800,14 +932,17 @@ onBeforeUnmount(() => {
             </li>
           </ul>
           <p v-else class="st-muted">
-            Aucune action encore : le premier passage lit l'état et forge ce qui
-            manque.
+            {{
+              t(
+                "Aucune action encore : le premier passage lit l'état et forge ce qui manque.",
+              )
+            }}
           </p>
         </section>
 
         <section class="st-block">
           <header>
-            <strong>COMPÉTENCES</strong>
+            <strong>{{ t('COMPÉTENCES') }}</strong>
             <span class="st-muted">{{ payload?.skillRoot }}</span>
           </header>
           <ul class="st-skills">
@@ -816,23 +951,25 @@ onBeforeUnmount(() => {
               <span>{{ skill.description || 'sans description' }}</span>
             </li>
             <li v-if="!skills.length" class="st-muted">
-              Aucune compétence dans ce dossier.
+              {{ t('Aucune compétence dans ce dossier.') }}
             </li>
           </ul>
         </section>
 
         <section class="st-block">
           <header>
-            <strong>RECETTES</strong>
-            <span class="st-muted">archive ZIP, lecture et réimport</span>
+            <strong>{{ t('RECETTES') }}</strong>
+            <span class="st-muted">{{ t('archive ZIP, lecture et réimport') }}</span>
           </header>
           <p class="st-muted">
-            Chaque recette est un fichier <code>&lt;CC&gt;.json</code>. Une
-            recette <code>crossChecked: false</code> ne remplit pas le niveau 0.
+            {{ t('Chaque recette est un fichier') }}
+            <code>&lt;CC&gt;.json</code>. {{ t('Une recette') }}
+            <code>crossChecked: false</code>
+            {{ t('ne remplit pas le niveau 0.') }}
           </p>
           <div class="st-archive">
             <a class="st-btn" href="/api/businesses/connectors/archive">
-              Télécharger les recettes (.zip)
+              {{ t('Télécharger les recettes (.zip)') }}
             </a>
             <label class="st-btn st-file">
               {{ busy === 'import' ? 'Import…' : 'Importer un .zip' }}
@@ -849,12 +986,19 @@ onBeforeUnmount(() => {
 
       <footer class="st-foot">
         <span class="st-muted">
-          Le quart de nuit lit, forge et réveille — il ne remplit jamais une
-          fiche et n'invente aucun chiffre.
+          {{
+            t(
+              "Le quart de nuit lit, forge et réveille — il ne remplit jamais une fiche et n'invente aucun chiffre.",
+            )
+          }}
         </span>
         <span class="st-muted">
-          Dernier passage {{ when(payload?.lastPassAt) }} ·
-          {{ payload?.lastPassMs ?? '—' }} ms
+          {{
+            t('Dernier passage {at} · {ms} ms', {
+              at: when(payload?.lastPassAt),
+              ms: payload?.lastPassMs ?? '—',
+            })
+          }}
         </span>
       </footer>
     </div>

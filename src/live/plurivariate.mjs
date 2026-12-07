@@ -12,6 +12,7 @@
  * arrays published with each feature and its current props. No series is
  * synthesised for the demonstration.
  */
+import { t } from '../i18n/index.js';
 
 const HISTORY = 'history';
 const MAX_DIMENSIONS = 6;
@@ -275,7 +276,11 @@ export function forecastField(features, { fields, target, horizon = 6 } = {}) {
     skipped,
     mae: errors.length ? mean(errors) : null,
     rmse: rmseOf(errors),
-    caption: `${points.length} villes · cible ${target} à ${horizon} h`,
+    caption: t('{count} villes · cible {target} à {horizon} h', {
+      count: points.length,
+      target,
+      horizon,
+    }),
   };
 }
 
@@ -348,7 +353,9 @@ export function backtestField(features, { fields, target } = {}) {
     skipped,
     mae: errors.length ? mean(errors) : null,
     rmse: rmseOf(errors),
-    caption: `${points.length} observations retirées puis prédites`,
+    caption: t('{count} observations retirées puis prédites', {
+      count: points.length,
+    }),
   };
 }
 
@@ -436,7 +443,14 @@ export function crossDensity(features, fields) {
     cells,
     projections,
     total: points.length,
-    caption: `${keys.length} champs · ${size} classes croisées · ${points.length} points`,
+    caption: t(
+      '{fields} champs · {classes} classes croisées · {count} points',
+      {
+        fields: keys.length,
+        classes: size,
+        count: points.length,
+      },
+    ),
   };
 }
 

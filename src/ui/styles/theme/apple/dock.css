@@ -1,7 +1,9 @@
 /* ── Command dock: one continuous glass bar ---------------------------- */
 
 #command-dock {
-  bottom: 18px;
+  /* A flat 18px keeps the dock above the bottom edge; the world timeline
+     still raises it while it shows (world-timeline.css). */
+  bottom: calc(18px + var(--world-timeline-lift, 0px));
   gap: 0;
   padding: var(--space-2);
   border: 1px solid var(--apple-hairline);

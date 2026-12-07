@@ -5,6 +5,7 @@
  *   node scripts/directories.mjs list
  *   node scripts/directories.mjs resolve companieshouse
  *   node scripts/directories.mjs download companieshouse --max-bytes=600000000
+ *   node scripts/directories.mjs restore companieshouse
  *   node scripts/directories.mjs watch --fail-on-error
  *   node scripts/directories.mjs status
  *
@@ -33,6 +34,11 @@ import {
   isReusable,
   openDownloadStore,
 } from '../services/starnet/agents/downloadStore.js';
+import {
+  archiveDownloadedFile,
+  archiveSettings,
+  restoreDownloadedFile,
+} from '../services/starnet/agents/downloadArchive.js';
 import { importArchive } from '../services/starnet/agents/bulkImport.js';
 import {
   classifyIndustriesWithAi,
@@ -82,6 +88,9 @@ const targetId = positionals[1] || null;
 const root = resolve(values.out || DEFAULT_ROOT);
 const manifestPath = join(root, 'manifest.json');
 const watchPath = join(root, 'watch.json');
+// The archive policy is resolved once. Without a complete bucket this is the
+// local-only behaviour every install already has: the file stays on disk.
+const archive = archiveSettings();
 
 function fail(message) {
   console.error(`directories: ${message}`);
@@ -163,6 +172,9 @@ function printCatalog() {
   console.log(
     '\nTélécharger : node scripts/directories.mjs download <id> [--max-bytes=…] [--url=…]',
   );
+  console.log(
+    'Restaurer  : node scripts/directories.mjs restore <id>  (sans id : tout le manifeste)',
+  );
 }
 
 function printStatus() {
@@ -180,7 +192,11 @@ function printStatus() {
   }
   for (const [id, file] of rows) {
     const exists = existsSync(file.path);
-    const size = exists ? humanBytes(statSync(file.path).size) : 'manquant';
+    const size = exists
+      ? humanBytes(statSync(file.path).size)
+      : file.archive?.key
+        ? 'archivé'
+        : 'manquant';
     console.log(
       `${id.padEnd(22)} ${size.padEnd(10)} ${file.sha256?.slice(0, 12) || '—'}  ${file.path}`,
     );
@@ -207,6 +223,89 @@ async function resolveEntry(entry) {
   return resolveBulkDownload(entry.id, {
     timeoutMs: Number(values.timeout) || 20_000,
   });
+}
+
+/**
+ * Archive one downloaded register and release its local copy only after the
+ * upload is confirmed. What was stored is written to the manifest, so import
+ * and `restore` can find it; a failed or unconfigured bucket keeps the file.
+ */
+async function archiveAfterDownload(entry, data) {
+  const record = data.files?.[entry.id];
+  if (!record?.path) return null;
+  if (!archive.enabled) {
+    console.log(
+      `${entry.id}: archivage désactivé (${archive.localOnly ? 'mode local' : 'bucket R2 non configuré'}) — fichier local conservé`,
+    );
+    return null;
+  }
+  try {
+    const result = await archiveDownloadedFile({
+      file: record.path,
+      id: entry.id,
+      settings: archive,
+      // The previous record lets an unchanged register cost one HEAD, not a
+      // second upload of hundreds of megabytes.
+      previous: record,
+    });
+    if (!result.ok) {
+      console.log(`${entry.id}: archivage ignoré — ${result.reason}`);
+      return result;
+    }
+    record.archive = result.archive;
+    record.archivedAt = new Date().toISOString();
+    record.evicted = result.evicted;
+    saveManifest(data);
+    console.log(
+      result.skipped
+        ? `${entry.id}: archive distante déjà à jour (${result.archive.key})`
+        : `${entry.id}: archivé ${humanBytes(result.archive.bytes)} → ${result.archive.key}`,
+    );
+    if (result.evicted)
+      console.log(
+        `${entry.id}: copie locale libérée — node scripts/directories.mjs restore ${entry.id} la ramène`,
+      );
+    return result;
+  } catch (error) {
+    // The upload failed, not the download: the register stays on disk.
+    console.log(
+      `${entry.id}: archivage impossible — ${error.message}; fichier local conservé`,
+    );
+    return null;
+  }
+}
+
+/**
+ * Bring one register back when its local copy was released once archived.
+ * Idempotent: a file already on disk is left alone and reported as such.
+ * @returns {Promise<{ok: boolean, restored?: boolean, file?: string, reason?: string}>}
+ */
+async function restoreIfArchived(id) {
+  const data = manifest();
+  const record = data.files?.[id];
+  if (!record) return { ok: false, reason: 'aucun fichier au manifeste' };
+  if (record.path && existsSync(record.path))
+    return { ok: true, restored: false, file: record.path };
+  if (!record.archive?.key)
+    return { ok: false, reason: 'aucune archive distante pour ce fichier' };
+  try {
+    const result = await restoreDownloadedFile({
+      record,
+      file: record.path,
+      settings: archive,
+    });
+    if (!result.ok)
+      return { ok: false, reason: result.reason || 'restitution impossible' };
+    record.evicted = false;
+    record.restoredAt = new Date().toISOString();
+    saveManifest(data);
+    console.log(
+      `${id}: restauré ${humanBytes(result.bytes ?? record.bytes)} → ${result.file}`,
+    );
+    return { ok: true, restored: true, file: result.file };
+  } catch (error) {
+    return { ok: false, reason: error.message };
+  }
 }
 
 async function download() {
@@ -239,6 +338,12 @@ async function download() {
   if (!values.refresh && isReusable(known, { maxAgeMs })) {
     const data = manifest();
     const record = data.files?.[entry.id];
+    // An archived register whose local copy was released comes back before
+    // the cache is declared usable.
+    if (record?.path && !existsSync(record.path) && record.archive?.key) {
+      const restored = await restoreIfArchived(entry.id);
+      if (restored.ok) record.path = restored.file;
+    }
     if (record?.path && existsSync(record.path)) {
       cache.touch(entry.id);
       console.log(
@@ -265,7 +370,9 @@ async function download() {
       'User-Agent': USER_AGENT,
       // A stale-but-known file asks for a 304 instead of the whole archive.
       ...(known?.etag ? { 'If-None-Match': known.etag } : {}),
-      ...(known?.last_modified ? { 'If-Modified-Since': known.last_modified } : {}),
+      ...(known?.last_modified
+        ? { 'If-Modified-Since': known.last_modified }
+        : {}),
       ...(entry.download?.headers || {}),
     },
     signal: AbortSignal.timeout(Number(values['download-timeout']) || 300_000),
@@ -273,10 +380,14 @@ async function download() {
   if (response.status === 304) {
     const data = manifest();
     const record = data.files?.[entry.id];
+    if (record?.path && !existsSync(record.path) && record.archive?.key)
+      await restoreIfArchived(entry.id);
     if (record?.path && existsSync(record.path)) {
       cache?.touch(entry.id);
       cache?.close();
-      console.log(`${entry.id}: inchangé sur le serveur (304) — fichier local réutilisé`);
+      console.log(
+        `${entry.id}: inchangé sur le serveur (304) — fichier local réutilisé`,
+      );
       await autoImport(entry.id, data);
       return;
     }
@@ -332,7 +443,11 @@ async function download() {
   } catch (error) {
     await out.close();
     rmSync(partial, { force: true });
-    progress?.settleLoad(loadId, 'blocked', String(error.message).slice(0, 200));
+    progress?.settleLoad(
+      loadId,
+      'blocked',
+      String(error.message).slice(0, 200),
+    );
     progress?.close();
     return fail(`${entry.id}: ${error.message}`);
   }
@@ -380,6 +495,9 @@ async function download() {
     `${entry.id}: ${humanBytes(bytes)} → ${destination} (sha256 ${digest.slice(0, 16)}…)`,
   );
   await autoImport(entry.id, data);
+  // Upload, verify, then release the local copy: a hundred registers on disk
+  // is the thing that does not scale.
+  await archiveAfterDownload(entry, data);
 }
 
 /** Download → import → AI enrichment, each step reporting what it did. */
@@ -409,7 +527,18 @@ async function autoImport(id, data) {
 
 async function importOne(store, data, id) {
   const record = data.files?.[id];
-  if (!record?.path) return { id, ok: false, reason: 'aucun fichier téléchargé' };
+  if (!record?.path)
+    return { id, ok: false, reason: 'aucun fichier téléchargé' };
+  // The local copy may have been released once the register was archived.
+  if (!existsSync(record.path)) {
+    const restored = await restoreIfArchived(id);
+    if (!restored.ok)
+      return {
+        id,
+        ok: false,
+        reason: `archive non restituable — ${restored.reason}`,
+      };
+  }
   const loadId = `file:${id}:import`;
   const result = await importArchive({
     file: record.path,
@@ -661,6 +790,32 @@ switch (command) {
   case 'status':
     printStatus();
     break;
+  case 'restore': {
+    const data = manifest();
+    const ids = targetId ? [targetId] : Object.keys(data.files || {});
+    if (!ids.length) {
+      fail('aucun fichier au manifeste — lance `download <id>` d’abord');
+      break;
+    }
+    const results = [];
+    for (const id of ids) {
+      const entry = BULK_DIRECTORIES.find(
+        (candidate) => candidate.id === id,
+      ) || { id };
+      const result = await restoreIfArchived(entry.id);
+      if (!result.ok) {
+        console.error(`directories: ${entry.id}: ${result.reason}`);
+        results.push({ id: entry.id, ok: false, reason: result.reason });
+        continue;
+      }
+      if (!result.restored)
+        console.log(`${entry.id}: déjà présent — rien à faire`);
+      results.push({ id: entry.id, ok: true, restored: result.restored });
+    }
+    if (values.json) console.log(JSON.stringify(results, null, 2));
+    if (results.some((result) => !result.ok)) process.exitCode = 1;
+    break;
+  }
   default:
     fail(`unknown command ${JSON.stringify(command)}`);
 }

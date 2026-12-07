@@ -17,6 +17,7 @@
  * fichier.
  */
 import { defineAsyncComponent } from 'vue';
+import { CATALOGUE_SECOURS } from './catalogueSecours.js';
 
 /* Vite remplace chaque `import.meta.glob('…')` littéral à la compilation, où
  * qu'il se trouve — un `try` autour de l'appel ne l'empêche pas. Sous
@@ -145,6 +146,23 @@ for (const [chemin, chargeur] of Object.entries(CHEMINS_OBJETS)) {
     description: '',
     chargeur,
   });
+}
+
+/* Hors Vite — `node --test` — le glob a levé et le catalogue disque est vide.
+ * Les tests montent les vrais panneaux, qui résolvent les mêmes noms : le
+ * catalogue de secours prend alors le relais, avec les mêmes chargeurs à la
+ * demande. Sous Vite, ce bloc ne s'exécute jamais : le glob a déjà rempli le
+ * catalogue. */
+if (!composants.size) {
+  for (const [nom, chargeur] of Object.entries(CATALOGUE_SECOURS)) {
+    composants.set(nom, {
+      nom,
+      categorie: 'racine',
+      chemin: `./composants/${nom}.vue`,
+      description: '',
+      chargeur,
+    });
+  }
 }
 
 /** Le catalogue des composants : nom, catégorie, chemin. Aucun import. */

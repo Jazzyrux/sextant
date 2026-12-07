@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
           {{ t('pays travaillés par cycle') }}
           {{ fmt(acquisition?.selectedLastRun?.length) }} / {{ fmt(acquisition?.countries) }} ·
           {{ t('cycle toutes les') }}
-          {{ Math.round((acquisition?.intervalMs || 0) / 60000) }} min ·
+          {{ Math.round((acquisition?.intervalMs || 0) / 60000) }} {{ t('min') }} ·
           {{ compact(acquisition?.imported) }} {{ t('lignes brutes') }} →
           {{ fmt(book.total) }} {{ t('fiches') }}
         </span>
@@ -1334,8 +1334,7 @@ onBeforeUnmount(() => {
         </tbody>
       </table>
       <p class="ao-muted ao-small">
-        {{ acquisitionCountries.length }}/{{ fmt(acquisition?.countries) }} plus gros
-        registres détaillés ·
+        {{ acquisitionCountries.length }}/{{ fmt(acquisition?.countries) }} {{ t('plus gros registres détaillés') }} ·
         {{ acquisition?.lastRunAt ? `${t('dernier')} ${ago(acquisition.lastRunAt)}` : t('jamais lancée') }}
       </p>
       <div class="ao-actions">
@@ -1756,7 +1755,7 @@ onBeforeUnmount(() => {
         {{ t('Armée d’intégration') }}
         <span class="ao-sub">
           {{ fmt(integration?.countries) }} {{ t('pays') }} ·
-          {{ fmt(integration?.sources?.mcp) }} MCP ·
+          {{ fmt(integration?.sources?.mcp) }} {{ t('MCP') }} ·
           {{ fmt(integration?.sources?.inventory) }} {{ t('inventaire') }}
         </span>
       </p>

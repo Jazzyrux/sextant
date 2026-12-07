@@ -11,26 +11,31 @@
  * snapshot built by any protocol (MCP, CKAN, udata, register) reads here
  * without a per-source branch.
  */
+import { msg } from '../../i18n/marker.js';
 
 export const MACRO_LAYER_ID = 'macro';
 
 export const LAYER_METRICS = Object.freeze({
   population: Object.freeze({
     key: 'population',
-    label: 'habitants',
-    short: 'hab.',
+    label: msg('habitants'),
+    short: msg('hab.'),
   }),
   companies: Object.freeze({
     key: 'companies',
-    label: 'entreprises',
-    short: 'entreprises',
+    label: msg('entreprises'),
+    short: msg('entreprises'),
   }),
   establishments: Object.freeze({
     key: 'establishments',
-    label: 'établissements',
-    short: 'établissements',
+    label: msg('établissements'),
+    short: msg('établissements'),
   }),
-  records: Object.freeze({ key: 'records', label: 'lignes', short: 'lignes' }),
+  records: Object.freeze({
+    key: 'records',
+    label: msg('lignes'),
+    short: msg('lignes'),
+  }),
 });
 
 export const MACRO_COLORS = Object.freeze({

@@ -1,5 +1,6 @@
 import * as Cesium from 'cesium';
 import { hubBase } from '../../data/hub.js';
+import { tn } from '../../i18n/index.js';
 
 export const COMPANIES_WORLD_LAYER_ID = 'companies-world';
 
@@ -475,7 +476,12 @@ export function createCompaniesWorldLayer({
         // avec le nombre de pays distincts que ce total couvre.
         count,
         countLabel: total
-          ? `${formatTotal(total)} · ${formatTotal(countryCount)} pays`
+          ? `${formatTotal(total)} · ${tn(
+              countryCount,
+              '{count} pays',
+              '{count} pays',
+              { count: formatTotal(countryCount) },
+            )}`
           : undefined,
         countryCount,
         total,

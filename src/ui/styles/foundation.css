@@ -93,7 +93,11 @@
   [role='textbox'],
   [role='treeitem']
 ):focus-visible {
-  outline: var(--focus-ring-width) solid var(--accent-ink);
+  /* The semantic tokens replaced the literals (2px / --text-primary), but the
+     `!important` must stay: this sheet is unlayered and `:where()` carries no
+     specificity, so any component rule that resets `outline` would otherwise
+     erase the keyboard ring. */
+  outline: var(--focus-ring-width) solid var(--accent-ink) !important;
   outline-offset: 2px;
 }
 

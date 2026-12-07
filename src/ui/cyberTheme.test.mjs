@@ -1,4 +1,9 @@
-import { getScopeMaskFeather, isScopeMaskEnabled, setScopeMaskEnabled, setScopeMaskFeather } from '../scopeMask.js';
+import {
+  getScopeMaskFeather,
+  isScopeMaskEnabled,
+  setScopeMaskEnabled,
+  setScopeMaskFeather,
+} from '../scopeMask.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -23,16 +28,19 @@ test('CCTV and Context keep their headers outside Cyber-only scroll bodies', () 
       new URL(`./views/${file}`, import.meta.url),
       'utf8',
     );
-    // The body wears the shared scrollbar skin where Cyber makes it scroll.
-    assert.match(
-      markup,
-      /class="cyber-panel-body ui-scroll" data-rail-scroller/,
-    );
+    // The body wears the shared scrollbar skin where Cyber makes it scroll. The
+    // library refactor added `bib-contrat` (the typography contract) to the CCTV
+    // body, so pin the two classes that carry the skin plus the scroller hook.
+    const body = /<div class="([^"]*)" data-rail-scroller>/.exec(markup);
+    assert.ok(body, 'the rail body exposes data-rail-scroller');
+    const bodyClasses = body[1].split(/\s+/);
+    assert.ok(bodyClasses.includes('cyber-panel-body'));
+    assert.ok(bodyClasses.includes('ui-scroll'));
     assert.ok(
       // The header is RailPanel's; the body is its first content.
       markup.indexOf('<RailPanel ') > -1 &&
         markup.indexOf('<RailPanel ') <
-        markup.indexOf('class="cyber-panel-body ui-scroll"'),
+          markup.indexOf('class="cyber-panel-body'),
     );
   }
   const shared = readFileSync(
@@ -276,8 +284,14 @@ test('Display and voice HUD routes preserve explicit Cyber entry and exit author
 
 test('scope choice and expanded feather survive every HUD layout and both restore paths', async (t) => {
   const { owner } = styleOwner(t, 'tactical');
-  const previous = { enabled: isScopeMaskEnabled(), feather: getScopeMaskFeather() };
-  t.after(() => { setScopeMaskEnabled(previous.enabled); setScopeMaskFeather(previous.feather); });
+  const previous = {
+    enabled: isScopeMaskEnabled(),
+    feather: getScopeMaskFeather(),
+  };
+  t.after(() => {
+    setScopeMaskEnabled(previous.enabled);
+    setScopeMaskFeather(previous.feather);
+  });
   Object.assign(owner.services, { setScopeMaskEnabled, setScopeMaskFeather });
   let shown = null;
   owner.store = { publish: (view) => (shown = view.scope) };
@@ -434,7 +448,9 @@ test('Cyber lower-left telemetry tracks the credit anchor with clearance for its
     cyberStyles,
     /#intel-hud\[data-variant='cyber'\] \.hud-bottom-left/,
   );
-  const offset = telemetry.match(/bottom:\s*calc\(2vh \+ ([\d.]+)rem \+ var\(--world-timeline-lift, 0px\)\);/);
+  const offset = telemetry.match(
+    /bottom:\s*calc\(2vh \+ ([\d.]+)rem \+ var\(--world-timeline-lift, 0px\)\);/,
+  );
   assert.ok(offset, 'telemetry must retain the attribution viewport anchor');
   const credits = read('./styles/command-dock-trays.css');
   const creditOffsets = [
@@ -452,26 +468,34 @@ test('Cyber lower-left telemetry tracks the credit anchor with clearance for its
   assert.doesNotMatch(cyberStyles, /\.hud-bottom-left\s*\{\s*bottom:\s*60px;/);
 });
 
-test('shared panel hooks affect only opted-in rail surfaces without overriding disclosure and concealment', () => {
+test('shared panel hooks frame every rail panel without deciding disclosure', () => {
   const styles = read('./styles/panel-surfaces.css');
+  // The frame contract used to be opt-in (`:has(> [data-panel-surface])`); the
+  // sheet refactor made it the rule for every rail panel, so the hook is now
+  // the generic child selector. It still owns layout only — never disclosure.
   const rail = cssRuleBody(
     styles,
-    /:is\(#left-panel-stack, #right-context-rail\)\s+> \[data-panel-id\]:has\(> \[data-panel-surface\]\)/,
+    /:is\(#left-panel-stack, #right-context-rail\)\s*> \[data-panel-id\]/,
   );
   assert.match(rail, /pointer-events:\s*auto;/);
-  assert.doesNotMatch(rail, /(?:display|visibility):/);
-  assert.doesNotMatch(
-    styles,
-    /:is\(#left-panel-stack, #right-context-rail\)\s*> \[data-panel-id\]\s*\{/,
-  );
+  assert.doesNotMatch(rail, /visibility:/);
+  // Disclosure stays with the collapsed rule, which must outrank this frame so
+  // an open panel cannot be left painted while marked collapsed.
   assert.match(
     styles,
-    /\[data-panel-surface\]:not\(\[hidden\]\):not\(dialog:not\(\[open\]\)\)\s*\{\s*display: flex;/,
+    /:is\(#left-panel-stack, #right-context-rail\)\.layout-exclusive\s*> \[data-panel-id\]\.collapsed\s*\{\s*display: none;/,
   );
+  // The frame contract keys on the hooks UiPanel really emits; the dead
+  // `[data-panel-surface]` attribute was replaced by `[data-panel-scroller]`.
   assert.match(
     styles,
-    /dialog\[data-panel-surface\]:not\(\[open\]\)\s*\{\s*display: none !important;/,
+    /> :is\(\[data-panel-scroller\], \[class\$='-inner'\]\)\s*\{\s*display: flex;/,
   );
+  // The former `dialog[data-panel-surface]:not([open])` override is gone with
+  // the dead attribute: no author rule touches a dialog any more, so a closed
+  // native <dialog> keeps the browser's own `display: none`. The guarantee is
+  // now the absence of a rule, which is what this pins.
+  assert.doesNotMatch(styles, /dialog/);
   assert.match(
     styles,
     /body:is\(\.ui-clean-view, \.recording-mode\)[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
@@ -654,7 +678,10 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
   const militaryRendering = read('../layers/military/rendering.js');
   const setHud = GEV_ACTION_SCHEMAS.find((schema) => schema.name === 'set_hud');
 
-  assert.match(display, /<option value="cyber">\{\{ t\('Cyber'\) \}\}<\/option>/);
+  assert.match(
+    display,
+    /<option value="cyber">\{\{ t\('Cyber'\) \}\}<\/option>/,
+  );
   assert.match(display, /id="cyber-sonar-toggle"/);
   assert.match(
     display,
@@ -793,7 +820,10 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
     cyberStyles,
     /inset-inline-start: calc\(54px \+ var\(--panel-rail-clearance\)\);/,
   );
-  assert.match(cyberStyles, /right: calc\(51px \+ var\(--panel-rail-clearance\)\);/);
+  assert.match(
+    cyberStyles,
+    /right: calc\(51px \+ var\(--panel-rail-clearance\)\);/,
+  );
   // Each side's edge line shows only beside an open panel.
   assert.match(
     cyberStyles,
@@ -803,7 +833,10 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
     cyberStyles,
     /#right-context-rail:has\(> \[data-panel-id\]:not\(\.collapsed, \[hidden\]\)\) \{\s*border-inline-end-color:/,
   );
-  assert.match(cyberStyles, /bottom: calc\(2vh \+ 13rem \+ var\(--world-timeline-lift, 0px\)\);/);
+  assert.match(
+    cyberStyles,
+    /bottom: calc\(2vh \+ 13rem \+ var\(--world-timeline-lift, 0px\)\);/,
+  );
   assert.doesNotMatch(cyberStyles, /NAV 01  \/\/  COMMAND BUS  \/\/  VIS 03/);
   assert.match(cyberStyles, /data-layer-id='satellites'/);
   assert.match(cyberStyles, /#search-toggle::before/);
@@ -812,7 +845,8 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
   assert.match(cyberStyles, /TARGET SCANNING  \/\/  LIVE VECTOR/);
   assert.match(
     cyberStyles,
-    /body\.cockpit-mode #global-loading-status \{[\s\S]*?top: 60px;[\s\S]*?z-index: 146;/,
+    // 146 is --z-dock + 1, now written as the calc() step of the plane scale.
+    /body\.cockpit-mode #global-loading-status \{[\s\S]*?top: 60px;[\s\S]*?z-index: calc\(var\(--z-dock\) \+ 1\);/,
   );
   assert.match(
     cyberStyles,

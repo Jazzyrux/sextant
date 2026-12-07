@@ -40,7 +40,10 @@ defineProps({
         <h3 class="bib-panneau__titre">{{ titre }}</h3>
         <p v-if="sousTitre" class="bib-panneau__sous-titre">{{ sousTitre }}</p>
       </div>
-      <div v-if="$slots.actions" class="bib-panneau__actions bib-rangee bib-rangee--centre">
+      <div
+        v-if="$slots.actions"
+        class="bib-panneau__actions bib-rangee bib-rangee--centre"
+      >
         <slot name="actions" />
       </div>
     </header>

@@ -53,7 +53,12 @@ test('the divider renders on the body with its labels and slider', async (t) => 
   assert.equal(after.title, 'After');
   assert.equal(handle.tagName, 'BUTTON');
   assert.equal(handle.type, 'button');
-  assert.equal(handle.className, 'split-handle');
+  // The handle is now an adopted kit button (ui-button plus its ghost/accent
+  // modifiers) that keeps the split-handle hook. Pin both halves instead of the
+  // exact class list, which also carries transient focus classes.
+  const handleClasses = handle.className.split(/\s+/);
+  assert.ok(handleClasses.includes('split-handle'));
+  assert.ok(handleClasses.includes('ui-button'));
   assert.equal(handle.textContent, '↔');
   assert.equal(handle.getAttribute('role'), 'slider');
   assert.equal(handle.getAttribute('aria-label'), 'Divider');

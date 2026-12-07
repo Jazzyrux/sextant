@@ -1,4 +1,5 @@
 import * as Cesium from 'cesium';
+import { msg, t } from '../i18n/index.js';
 
 /**
  * Generic globe probe: one hover tooltip and one detail card for every layer
@@ -188,7 +189,7 @@ function coordinateText(descriptor) {
 const FACT_GROUPS = [
   {
     id: 'fiche',
-    label: 'Fiche',
+    label: msg('Fiche'),
     keys: [
       'name',
       'title',
@@ -207,7 +208,7 @@ const FACT_GROUPS = [
   },
   {
     id: 'contact',
-    label: 'Contact',
+    label: msg('Contact'),
     keys: [
       'phone',
       'email',
@@ -229,7 +230,7 @@ const FACT_GROUPS = [
 
 function groupFacts(facts) {
   const groups = FACT_GROUPS.map((group) => ({ ...group, facts: [] }));
-  const others = { id: 'autres', label: 'Autres', facts: [] };
+  const others = { id: 'autres', label: msg('Autres'), facts: [] };
   for (const fact of facts) {
     const key = String(fact.key || '').toLowerCase();
     const group = groups.find((entry) => entry.keys.includes(key));
@@ -255,14 +256,14 @@ function createCard() {
   const element = document.createElement('section');
   element.className = 'wp-card';
   element.setAttribute('role', 'dialog');
-  element.setAttribute('aria-label', 'Fiche de données');
+  element.setAttribute('aria-label', t('Fiche de données'));
   element.hidden = true;
   const header = document.createElement('header');
   const title = document.createElement('strong');
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'wp-card-close';
-  close.setAttribute('aria-label', 'Fermer la fiche');
+  close.setAttribute('aria-label', t('Fermer la fiche'));
   close.textContent = '×';
   header.append(title, close);
   const subtitle = document.createElement('p');
@@ -317,7 +318,7 @@ function placeCard(element, position, canvas) {
 }
 
 function fillCard(card, descriptor) {
-  card.title.textContent = descriptor.title || 'Donnée';
+  card.title.textContent = descriptor.title || t('Donnée');
   card.subtitle.textContent = descriptor.subtitle || '';
   card.subtitle.hidden = !descriptor.subtitle;
   const coordinates = coordinateText(descriptor);
@@ -335,7 +336,7 @@ function fillCard(card, descriptor) {
     if (!facts.length) {
       const note = document.createElement('dd');
       note.className = 'wp-card-empty';
-      note.textContent = 'Cet objet ne publie aucun champ.';
+      note.textContent = t('Cet objet ne publie aucun champ.');
       card.list.append(note);
     }
   };
@@ -433,7 +434,7 @@ export function installWorldProbe(viewer) {
       hideTooltip();
       return;
     }
-    tooltip.title.textContent = descriptor.title || 'Donnée';
+    tooltip.title.textContent = descriptor.title || t('Donnée');
     tooltip.subtitle.textContent = descriptor.subtitle || '';
     tooltip.subtitle.hidden = !descriptor.subtitle;
     tooltip.list.replaceChildren();

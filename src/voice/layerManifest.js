@@ -580,6 +580,7 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   'nifc-wildfires': LIVE_SOURCE_REASON,
   'nina-bbk': LIVE_SOURCE_REASON,
   'noaa-swpc-l1': LIVE_SOURCE_REASON,
+  'open-meteo-cities': LIVE_SOURCE_REASON,
   'paris-bike-counters': LIVE_SOURCE_REASON,
   pegelonline: LIVE_SOURCE_REASON,
   'ptwc-tsunami': LIVE_SOURCE_REASON,

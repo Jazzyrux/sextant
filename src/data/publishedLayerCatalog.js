@@ -1,3 +1,4 @@
+import { msg } from '../i18n/marker.js';
 import { ATLAS_INDICATORS } from '../layers/atlas/indicators.js';
 
 /**
@@ -10,7 +11,7 @@ import { ATLAS_INDICATORS } from '../layers/atlas/indicators.js';
  */
 export const BUSINESS_LAYER_CATALOG = Object.freeze({
   id: 'business-intel',
-  label: 'Entreprises · carnet Business Intelligence',
+  label: msg('Entreprises · carnet Business Intelligence'),
   companySourceCount: 1,
   derivedViews: Object.freeze([
     'market-cells',
@@ -22,7 +23,7 @@ export const BUSINESS_LAYER_CATALOG = Object.freeze({
 
 export const REGISTER_COVERAGE_LAYER_CATALOG = Object.freeze({
   id: 'register-coverage',
-  label: 'Couverture documentaire',
+  label: msg('Couverture documentaire'),
   note: 'Annuaire des registres publics — pas une base d’entreprises.',
 });
 
@@ -32,7 +33,7 @@ export function buildPublishedLayerCatalog({
 } = {}) {
   const domains = new Map();
   for (const indicator of indicators) {
-    const domain = indicator.panelGroup || 'Autres indicateurs';
+    const domain = indicator.panelGroup || msg('Autres indicateurs');
     const entry = domains.get(domain) || {
       order: indicator.panelGroupOrder ?? 90,
       label: domain,
@@ -58,7 +59,7 @@ export function buildPublishedLayerCatalog({
       indicators: indicators.map((indicator) => ({
         id: indicator.id,
         label: indicator.label,
-        domain: indicator.panelGroup || 'Autres indicateurs',
+        domain: indicator.panelGroup || msg('Autres indicateurs'),
       })),
       companiesLayer: false,
       macroCompanyPoints: false,

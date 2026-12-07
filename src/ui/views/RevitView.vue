@@ -8,6 +8,8 @@ export const meta = {
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 
+import { t } from '../../i18n/index.js';
+
 import RevitLevelStrip from '../bibliotheque/composants/RevitLevelStrip.vue';
 import RevitScene from '../bibliotheque/composants/RevitScene.vue';
 import { GEOMETRIE_DEMO, demonstrationDemandee } from '../revit3d/fixture.js';
@@ -212,7 +214,7 @@ onBeforeUnmount(() => {
     @click="ouvrir"
   >
     <span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span>
-    <span class="revit-lanceur__mot">3D Revit</span>
+    <span class="revit-lanceur__mot">{{ t('3D Revit') }}</span>
     <span v-if="primitives.length" class="revit-lanceur__compte">{{ primitives.length }}</span>
   </button>
 
@@ -225,16 +227,15 @@ onBeforeUnmount(() => {
   >
     <header class="revit-dialogue__entete">
       <div class="revit-dialogue__titres">
-        <h2 id="revit-titre">Maquette Revit — rendu 3D</h2>
+        <h2 id="revit-titre">{{ t('Maquette Revit — rendu 3D') }}</h2>
         <p class="revit-dialogue__sous">
-          Volumes publiés par le pont MCP. Aucune coordonnée, élévation ou dimension n’est
-          inventée : ce qui manque reste absent et la scène le dit.
+          {{ t('Volumes publiés par le pont MCP. Aucune coordonnée, élévation ou dimension n’est inventée : ce qui manque reste absent et la scène le dit.') }}
         </p>
       </div>
       <button
         type="button"
         class="revit-dialogue__fermer"
-        aria-label="Fermer"
+        :aria-label="t('Fermer')"
         data-revit-fermer
         @click="fermer"
       >
@@ -244,13 +245,14 @@ onBeforeUnmount(() => {
 
     <form class="revit-pont" @submit.prevent="lire">
       <label class="revit-pont__champ">
-        <span>Adresse du pont Revit (MCP)</span>
+        <span>{{ t('Adresse du pont Revit (MCP)') }}</span>
         <input
           v-model="adresse"
           type="url"
           inputmode="url"
           spellcheck="false"
           placeholder="http://127.0.0.1:4191/mcp"
+          translate="no"
           data-revit-adresse
         />
       </label>
@@ -265,8 +267,7 @@ onBeforeUnmount(() => {
 
     <p v-if="demo" class="revit-demo" role="note" data-revit-demo>
       <span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span>
-      Maquette de démonstration — géométrie synthétique du fixture, pas un modèle
-      Revit réel. Aucun pont n’est lu.
+      {{ t('Maquette de démonstration — géométrie synthétique du fixture, pas un modèle Revit réel. Aucun pont n’est lu.') }}
     </p>
 
     <button
@@ -276,24 +277,24 @@ onBeforeUnmount(() => {
       data-revit-demo-bouton
       @click="activerDemo"
     >
-      Voir la maquette de démonstration
+      {{ t('Voir la maquette de démonstration') }}
     </button>
 
     <div class="revit-dialogue__corps">
-      <aside class="revit-liste" aria-label="Éléments du modèle">
+      <aside class="revit-liste" :aria-label="t('Éléments du modèle')">
         <label class="revit-liste__recherche">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
           <input
             v-model="recherche"
             type="search"
-            placeholder="Filtrer les éléments"
+            :placeholder="t('Filtrer les éléments')"
             spellcheck="false"
             data-revit-recherche
           />
         </label>
 
         <p v-if="!elementsAffiches.length" class="revit-liste__vide" data-revit-liste-vide>
-          Aucun élément publié pour ce niveau.
+          {{ t('Aucun élément publié pour ce niveau.') }}
         </p>
         <ul v-else class="revit-liste__rangees">
           <li v-for="element in elementsAffiches" :key="element.elementId">
@@ -338,7 +339,7 @@ onBeforeUnmount(() => {
           @selection="choisirElement"
         />
         <p class="revit-emprise" v-if="emprise" data-revit-emprise>
-          Emprise publiée {{ emprise }} · cadre local, aucun géoréférencement déclaré.
+          {{ t('Emprise publiée {emprise} · cadre local, aucun géoréférencement déclaré.', { emprise }) }}
         </p>
       </div>
     </div>

@@ -15,6 +15,7 @@ import {
   backtestField,
   forecastField,
 } from './plurivariate.mjs';
+import { t } from '../i18n/index.js';
 
 const MIN_OBSERVATIONS = 8;
 const MIN_FEATURES = 1;
@@ -243,6 +244,10 @@ export function autoForecastScenario(
       features: featureCount,
       observations: targetStats.observations,
     },
-    caption: `AUTO · cible ${targetStats.key} à +${horizon} h · ${forecast.points.length} séries`,
+    caption: t('AUTO · cible {target} à +{horizon} h · {count} séries', {
+      target: targetStats.key,
+      horizon,
+      count: forecast.points.length,
+    }),
   };
 }

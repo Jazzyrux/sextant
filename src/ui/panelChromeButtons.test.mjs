@@ -125,7 +125,7 @@ test("UiPanel draws Core's panel markup and asks for the other state", async (t)
   const panel = document.getElementById('demo-panel');
   assert.equal(
     panel.className,
-    'ui-panel panel-collapsible ui-panel--collapsed',
+    'ui-panel ui-panel--frame panel-collapsible ui-panel--collapsed',
   );
   assert.equal(panel.children[0].className, 'panel-glow');
   const inner = panel.children[1];
@@ -187,7 +187,7 @@ test('RailPanel follows the store, forwards clicks, and never restores a class i
   const panel = document.getElementById('radio-panel');
   assert.equal(
     panel.className,
-    'ui-panel panel-collapsible extra collapsed ui-panel--collapsed',
+    'ui-panel ui-panel--frame panel-collapsible extra collapsed ui-panel--collapsed',
   );
   assert.equal(panel.dataset.panelId, 'radio-panel');
   assert.equal(panel.hidden, true);

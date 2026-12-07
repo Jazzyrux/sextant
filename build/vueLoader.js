@@ -166,7 +166,11 @@ function isOwnDirectory(directory) {
  */
 export function load(url, context, nextLoad) {
   if (url.endsWith('.css') || url.endsWith('.scss'))
-    return { format: 'module', source: 'export default {};', shortCircuit: true };
+    return {
+      format: 'module',
+      source: 'export default {};',
+      shortCircuit: true,
+    };
   if (!url.endsWith('.vue')) return nextLoad(url, context);
   const filename = fileURLToPath(url);
   return {

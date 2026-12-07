@@ -23,7 +23,10 @@ import { Runtime } from './scheduler.mjs';
 import { runtimeStatus, runtimeFile } from './status.mjs';
 import { describeShifts } from './shift.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../..',
+);
 
 function parse(argv) {
   const args = [...argv];
@@ -66,7 +69,9 @@ function seed(store, config) {
   return {
     harnesses: store.harnesses().length,
     teams: store.teams().length,
-    shifts: store.teams().reduce((total, team) => total + team.shifts.length, 0),
+    shifts: store
+      .teams()
+      .reduce((total, team) => total + team.shifts.length, 0),
   };
 }
 
@@ -113,9 +118,13 @@ async function main() {
     );
     return 0;
   }
-  const file = flags.db || process.env.GEV_RUNTIME_DB || '.gev/runtime/runtime.sqlite';
+  const file =
+    flags.db || process.env.GEV_RUNTIME_DB || '.gev/runtime/runtime.sqlite';
   if (command === 'status') {
-    printStatus(runtimeStatus({ root: ROOT, file, limit: Number(flags.limit) || 20 }), Boolean(flags.json));
+    printStatus(
+      runtimeStatus({ root: ROOT, file, limit: Number(flags.limit) || 20 }),
+      Boolean(flags.json),
+    );
     return 0;
   }
   if (command === 'init') {
@@ -145,7 +154,8 @@ async function main() {
     if (flags.prompt) payload.prompt = flags.prompt;
     if (flags.model && !payload.model) payload.model = flags.model;
     const runAt = flags.at ? Date.parse(flags.at) : Date.now();
-    if (!Number.isFinite(runAt)) throw new Error(`enqueue: date invalide ${flags.at}`);
+    if (!Number.isFinite(runAt))
+      throw new Error(`enqueue: date invalide ${flags.at}`);
     const store = openRuntimeDb({ file });
     try {
       const id = store.enqueue({

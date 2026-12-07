@@ -654,9 +654,9 @@ onMounted(() => {
 
     <template v-else-if="active === 'agents'">
       <p class="pi-muted">
-        Les agents et leur console vivent désormais dans
-        <a :href="mineUrl" target="_blank" rel="noopener">STARNET</a>.
-        Le globe ne garde que les couches qu’ils produisent.
+        {{ t('Les agents et leur console vivent désormais dans') }}
+        <a :href="mineUrl" target="_blank" rel="noopener" translate="no">STARNET</a>.
+        {{ t('Le globe ne garde que les couches qu’ils produisent.') }}
       </p>
     </template>
 

@@ -13,6 +13,7 @@ import {
   businessRowsToGeojson,
   filterAtlasPoints,
   loadAtlasSnapshot,
+  loadSourceSnapshot,
   pointsFromGeojson,
 } from './atlas.mjs';
 
@@ -162,7 +163,10 @@ test('le réseau climat de Bâle est découpé par pays source', () => {
     },
     {
       type: 'Feature',
-      geometry: { type: 'Point', coordinates: [7.5985499475578, 47.5994809271] },
+      geometry: {
+        type: 'Point',
+        coordinates: [7.5985499475578, 47.5994809271],
+      },
       properties: { name_custom: 'Weil am Rhein', name_original: '0340A001' },
     },
     {
@@ -182,7 +186,10 @@ test('le réseau climat de Bâle est découpé par pays source', () => {
     const built = pointsFromGeojson(atlasSourceLayer(id), collection);
     assert.equal(built.points.length, 1, id);
     assert.equal(built.points[0].country, country, id);
-    assert.equal(built.points[0].countryLabel, { CH: 'Suisse', DE: 'Allemagne', FR: 'France' }[country]);
+    assert.equal(
+      built.points[0].countryLabel,
+      { CH: 'Suisse', DE: 'Allemagne', FR: 'France' }[country],
+    );
     total += built.points.length;
   }
   assert.equal(total, features.length);
@@ -237,7 +244,10 @@ test('les indicateurs sont mondiaux et agrègent leurs sources par pays', () => 
     'us-boston-population-neighborhoods',
     'us-boston-population-tracts',
   ]);
-  assert.deepEqual(population.levelList.map((entry) => entry.value), [1, 2, 3]);
+  assert.deepEqual(
+    population.levelList.map((entry) => entry.value),
+    [1, 2, 3],
+  );
   assert.equal(atlasLayer('us-boston-population-city'), null);
   assert.equal(atlasSourceLayer('us-boston-population-city').level, 1);
   assert.equal(atlasSourceLayer('us-boston-population-tracts').level, 3);
@@ -293,17 +303,21 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
 
     // Trois indicateurs auparavant mono-source servent maintenant deux pays
     // dans UNE seule couche ; aucune couche pays n'est créée.
-    for (const [id, expected] of [
-      ['schools', 465],
-      ['public-parking', 140],
-      ['bike-share', 1781],
+    for (const [id, sourceIds] of [
+      ['schools', ['trafford-schools', 'fr-paris-schools']],
+      ['public-parking', ['basel-parking', 'fr-paris-public-parking']],
+      ['bike-share', ['no-rogaland-bike-share', 'fr-paris-bike-share']],
     ]) {
       const snapshot = await loadAtlasSnapshot(id, {
         cacheFile: path.join(dir, `${id}.json`),
       });
-      assert.equal(snapshot.count, expected, id);
-      assert.equal(snapshot.sources.length, 2, id);
+      assert.equal(snapshot.sources.length, sourceIds.length, id);
       assert.equal(snapshot.countries.length, 2, id);
+      assert.deepEqual(
+        snapshot.sources.map((source) => source.id).sort(),
+        [...sourceIds].sort(),
+        id,
+      );
       assert.deepEqual(
         [...new Set(snapshot.points.map((point) => point.layerId))],
         [id],
@@ -311,13 +325,38 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
       );
       assert.equal(
         new Set(snapshot.points.map((point) => point.sourceLayerId)).size,
-        2,
+        sourceIds.length,
         id,
       );
       assert.equal(
         new Set(snapshot.points.map((point) => point.country)).size,
         2,
         id,
+      );
+      // Le total n'est pas un chiffre figé sur les données du jour : c'est la
+      // somme de ce que chaque source publie, chacune comptée une fois. Un
+      // point compté deux fois, ou une source oubliée, casse cette égalité.
+      // Les sources publiques, elles, bougent : Paris a gagné une station
+      // depuis que ce test annonçait 1 781 points.
+      const published = [];
+      for (const sourceId of sourceIds) {
+        const part = await loadSourceSnapshot(sourceId);
+        assert.ok(
+          part.points.length >= 10,
+          `${sourceId} : ${part.points.length}`,
+        );
+        published.push(part.points.length);
+      }
+      assert.equal(
+        snapshot.count,
+        published.reduce((sum, count) => sum + count, 0),
+        id,
+      );
+      assert.equal(snapshot.points.length, snapshot.count, id);
+      assert.equal(
+        new Set(snapshot.points.map((point) => point.id)).size,
+        snapshot.count,
+        `doublon d'agrégation : ${id}`,
       );
     }
   } finally {
@@ -328,8 +367,22 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
 test('le filtre applique pays, thème et bbox sans inventer de point', () => {
   const snapshot = {
     points: [
-      { id: 'a', country: 'GB', theme: 'sante', category: 'x', lat: 53, lon: -2 },
-      { id: 'b', country: 'CH', theme: 'mobilite', category: 'y', lat: 47, lon: 7 },
+      {
+        id: 'a',
+        country: 'GB',
+        theme: 'sante',
+        category: 'x',
+        lat: 53,
+        lon: -2,
+      },
+      {
+        id: 'b',
+        country: 'CH',
+        theme: 'mobilite',
+        category: 'y',
+        lat: 47,
+        lon: 7,
+      },
     ],
   };
   assert.equal(filterAtlasPoints(snapshot, { country: 'GB' }).length, 1);

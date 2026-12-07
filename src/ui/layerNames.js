@@ -30,6 +30,7 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'telegeography-submarine-cables': msg('Submarine Cables'),
   'local-firms': msg('FIRMS Active Fires'),
   'local-adsb': msg('Local ADS-B'),
+  'open-meteo-cities': msg('City Forecasts'),
   'osm-places': msg('OSM Places'),
   'business-intel': msg('Business Intelligence'),
   'market-cells': msg('Market Cells'),

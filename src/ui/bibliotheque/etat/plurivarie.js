@@ -17,6 +17,7 @@ import {
   plurivariateFields,
 } from '../../../live/plurivariate.mjs';
 import { autoForecastScenario } from '../../../live/forecastScenario.mjs';
+import { t } from '../../../i18n/index.js';
 import { gestionnaire } from './contexte.js';
 import { tick } from './horloge.js';
 
@@ -223,13 +224,23 @@ export function definirAuto(actif) {
   if (automatique.value) planifierAuto(0);
 }
 
-watch(
-  [cleChamps, revisionPoints],
-  () => {
+let arreterVeille = null;
+
+/**
+ * Démarre la veille des champs, une seule fois.
+ *
+ * Elle n'est plus posée à l'import du module : un `watch` immédiat y armait un
+ * minuteur, donc importer ce store allumait une horloge — l'application se
+ * déclarait active sans écran, et un test qui interdit tout minuteur tombait.
+ * Le panneau la démarre quand il se monte, et `arreterAuto` la relâche.
+ */
+export function demarrerAuto() {
+  if (arreterVeille) return;
+  arreterVeille = watch([cleChamps, revisionPoints], () => {
     if (automatique.value) planifierAuto();
-  },
-  { immediate: true },
-);
+  });
+  if (automatique.value) planifierAuto(0);
+}
 
 export const metrique = computed(() => {
   const value = resultat.value;
@@ -238,7 +249,10 @@ export const metrique = computed(() => {
     return {
       kind: 'cross',
       main: value.total,
-      caption: `${value.dimensions} champs · ${value.cells.length} classes comptées`,
+      caption: t('{fields} champs · {classes} classes comptées', {
+        fields: value.dimensions,
+        classes: value.cells.length,
+      }),
       cells: value.cells,
       projections: value.projections,
     };
@@ -258,6 +272,8 @@ export const metrique = computed(() => {
 
 /** Arrêter le minuteur de prévision automatique au démontage. */
 export function arreterAuto() {
+  arreterVeille?.();
+  arreterVeille = null;
   if (minuteurAuto) clearTimeout(minuteurAuto);
   minuteurAuto = null;
 }

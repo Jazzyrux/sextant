@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { CATALOGUE_SECOURS } from './catalogueSecours.js';
 import { beforeEach, test } from 'node:test';
 import {
   NomInconnuError,
@@ -20,7 +21,10 @@ beforeEach(() => {
 });
 
 test('un nom public se lit dans le chemin, sans extension', () => {
-  assert.equal(nomPublic('./composants/FicheSourceLive.vue'), 'FicheSourceLive');
+  assert.equal(
+    nomPublic('./composants/FicheSourceLive.vue'),
+    'FicheSourceLive',
+  );
   assert.equal(nomPublic('composants/entete/BarreEntete.vue'), 'BarreEntete');
   assert.equal(nomPublic('./objets/objet.js'), 'objet');
 });
@@ -32,7 +36,10 @@ test('la catégorie est le sous-dossier, ou « racine »', () => {
 });
 
 test('une faute de frappe propose le nom le plus proche', () => {
-  const proches = suggestions('FicheSourceLiv', ['FicheSourceLive', 'LegendeChaleur']);
+  const proches = suggestions('FicheSourceLiv', [
+    'FicheSourceLive',
+    'LegendeChaleur',
+  ]);
   assert.deepEqual(proches, ['FicheSourceLive']);
 });
 
@@ -96,12 +103,27 @@ test('un objet inconnu lève avec suggestion', async () => {
   );
 });
 
+test('le catalogue de secours couvre exactement les composants du disque', () => {
+  // Hors Vite, c'est ce catalogue que résolvent les panneaux montés par les
+  // tests. Une entrée oubliée ne casserait pas un test de registre : elle
+  // casserait le montage d'un panneau, ailleurs. La comparaison est donc faite
+  // ici, contre les fichiers réellement présents.
+  const fichiers = readdirSync(new URL('./composants/', import.meta.url))
+    .filter((nom) => nom.endsWith('.vue'))
+    .map((nom) => nom.replace(/\.vue$/, ''))
+    .sort();
+  assert.deepEqual(Object.keys(CATALOGUE_SECOURS).sort(), fichiers);
+});
+
 test('le catalogue disque ne dépend pas d’un test de `import.meta.glob`', () => {
   // Vite substitue l’appel mais laisse l’identifiant `import.meta.glob` non
   // défini à l’exécution : une garde `typeof … === 'function'` rendait le
   // registre vide en dev comme en production — quatorze composants servis,
   // zéro listé, et le panneau des sources ne se montait plus.
-  const source = readFileSync(new URL('./registre.js', import.meta.url), 'utf8');
+  const source = readFileSync(
+    new URL('./registre.js', import.meta.url),
+    'utf8',
+  );
   assert.doesNotMatch(source, /typeof\s+import\.meta\.glob/);
   assert.match(source, /import\.meta\.glob\('\.\/composants\/\*\*\/\*\.vue'\)/);
   assert.match(source, /import\.meta\.glob\('\.\/objets\/\*\*\/\*\.js'\)/);

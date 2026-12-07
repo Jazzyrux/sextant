@@ -4,11 +4,12 @@
  * Chaque thème garde sa source, son icône et sa couleur ; une catégorie
  * absente reste absente et n'est jamais remplacée par une valeur inventée.
  */
+import { msg } from '../../i18n/marker.js';
 
 export const PLACE_THEMES = Object.freeze({
   libraries: Object.freeze({
     id: 'libraries',
-    label: 'Bibliothèques',
+    label: msg('Bibliothèques'),
     icon: '▤',
     color: '#7dd3fc',
     endpoint: '/api/pipeline/libraries/points',
@@ -16,7 +17,7 @@ export const PLACE_THEMES = Object.freeze({
   }),
   pharmacies: Object.freeze({
     id: 'pharmacies',
-    label: 'Pharmacies',
+    label: msg('Pharmacies'),
     icon: '✚',
     color: '#a78bfa',
     endpoint: '/api/pipeline/pharmacies/points',

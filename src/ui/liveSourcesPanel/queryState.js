@@ -6,13 +6,14 @@
  * itself does not change. Everything here is pure, so the panel can keep
  * rendering the catalogue while each rule is tested without Cesium or a DOM.
  */
+import { msg } from '../../i18n/marker.js';
 
 /** Sort orders offered by the panel, in display order. */
 export const LIVE_SOURCE_SORTS = Object.freeze([
-  Object.freeze({ id: 'catalogue', label: 'Catalogue' }),
-  Object.freeze({ id: 'name', label: 'Nom' }),
-  Object.freeze({ id: 'family', label: 'Famille' }),
-  Object.freeze({ id: 'freshness', label: 'Fraîcheur' }),
+  Object.freeze({ id: 'catalogue', label: msg('Catalogue') }),
+  Object.freeze({ id: 'name', label: msg('Nom') }),
+  Object.freeze({ id: 'family', label: msg('Famille') }),
+  Object.freeze({ id: 'freshness', label: msg('Fraîcheur') }),
 ]);
 
 export const DEFAULT_SOURCE_SORT = 'catalogue';

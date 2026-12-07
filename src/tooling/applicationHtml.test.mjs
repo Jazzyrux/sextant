@@ -25,6 +25,8 @@ test('the standalone document hosts every view once and keeps element ids unique
     'welcome',
     'provider-settings',
     'admin-connections',
+    // The Revit 3D view added with the library refactor.
+    'revit',
     'intel-hud',
     'command-palette',
   ]);

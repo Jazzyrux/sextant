@@ -342,13 +342,28 @@ test('an overlay with NO class to watch still disarms the launcher', () => {
   // is full-screen ABOVE the card and announces itself with nothing. The card
   // keeps its box, so getClientRects() alone called it visible, ESC dismissed a
   // buried launcher and wrote the session flag while the lightbox stayed open.
+  // The sheet refactor moved both planes onto the semantic tokens declared in
+  // tokens.css (--z-critical, --z-floating); the literals 200 and 175 are gone.
+  // Assert the tokens AND that they still order the lightbox above the card.
+  const tokenValue = (name) => {
+    const match = new RegExp(`${name}:\\s*(\\d+);`).exec(css);
+    assert.ok(match, `${name} is declared in the sheet`);
+    return Number(match[1]);
+  };
   const overlay = css.slice(css.indexOf('.cesium-credit-lightbox-overlay {'));
   assert.match(
     overlay.slice(0, overlay.indexOf('}')),
-    /z-index: 200 !important/,
+    /z-index:\s*var\(--z-critical\) !important;/,
   );
   const launcher = css.slice(css.indexOf('#first-run-launcher {'));
-  assert.match(launcher.slice(0, launcher.indexOf('}')), /z-index: 175/);
+  assert.match(
+    launcher.slice(0, launcher.indexOf('}')),
+    /z-index:\s*var\(--z-floating\);/,
+  );
+  assert.ok(
+    tokenValue('--z-critical') > tokenValue('--z-floating'),
+    'the credit lightbox must stack above the launcher card',
+  );
 
   // Answered generically — a hit test at the card's own centre, NOT one more
   // class to keep in step with one more overlay.
@@ -885,7 +900,8 @@ test('markup, startup ordering and accessibility remain pinned', async () => {
   // `[hidden] { display: none }`, which would strand the card in the
   // accessibility tree until it is revealed or removed.
   assert.match(base, /display: flex/);
-  assert.match(base, /max-height: calc\(100dvh/);
+  // The declaration is wrapped over several lines by the formatter.
+  assert.match(base, /max-height:\s*calc\(\s*100dvh/);
   assert.match(css, /#first-run-launcher\[hidden\] \{\s*display: none;\s*\}/);
   // Only the mission list may scroll: the heading, checkbox and status line
   // have to stay on screen at every height.

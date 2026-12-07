@@ -370,6 +370,14 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
   // Opts into the telemetry banner: this test reads it as the repaint probe.
   const env = installEnvironment({ search: '?detectDebug=1' });
   const modes = [];
+  // The Apple chrome dropped the neon halo on purpose: DETECTION_STYLE.glowPx is
+  // 0, so the finished layer stays crisp instead of glowing like a sensor CRT.
+  // The chain still carries the active style's own tint and contrast, which is
+  // what keeps "which sensor preset is on" readable — so this pin moved from the
+  // old 3px cyan neon string to the shipped Apple chain rather than dropping the
+  // assertion.
+  const NORMAL_CHAIN =
+    'contrast(1.03) saturate(1.02) drop-shadow(0 0 0px rgba(0, 113, 227, 0.2))';
   try {
     initWorldOverlay(env.viewer);
     initDetection(env.viewer, [detectableLayer()], (mode) => modes.push(mode));
@@ -386,10 +394,7 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
     assert.equal(surface.parentElement, env.viewer.container);
     assert.deepEqual(root.children, [mainCanvas]);
     assert.equal(surface.style.mixBlendMode, 'screen');
-    assert.equal(
-      surface.style.filter,
-      'contrast(1.05) saturate(1.05) drop-shadow(0 0 3px rgba(0, 244, 255, 0.4))',
-    );
+    assert.equal(surface.style.filter, NORMAL_CHAIN);
     assert.equal(surface.style.display, 'none');
 
     setMode('DENSE');
@@ -464,12 +469,22 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
     assert.ok(bannerCount() > beforeSuspend);
 
     // These are the exact engine calls made by military style presets after
-    // their production UI gate chooses CRT/NVG/FLIR defaults.
+    // their production UI gate chooses CRT/NVG/FLIR defaults. The 0px shadow is
+    // the shipped Apple chain (no neon halo); the per-style tint and contrast
+    // are what still tell the presets apart on the surface.
     const expectedThemes = {
-      retro: 'contrast(1.08) saturate(1.04) drop-shadow(0 0 3px rgba(255, 176, 56, 0.45))',
-      surveillance: 'contrast(1.12) saturate(1.12) drop-shadow(0 0 3px rgba(120, 255, 120, 0.42))',
-      thermal: 'contrast(1.1) saturate(1.08) drop-shadow(0 0 3px rgba(255, 224, 170, 0.42))',
+      retro: 'contrast(1.04) saturate(1.02) drop-shadow(0 0 0px rgba(255, 176, 56, 0.26))',
+      surveillance: 'contrast(1.06) saturate(1.03) drop-shadow(0 0 0px rgba(120, 255, 120, 0.24))',
+      thermal: 'contrast(1.04) saturate(1.02) drop-shadow(0 0 0px rgba(255, 224, 170, 0.24))',
     };
+    // A pin on each literal still passes if every style collapses onto one
+    // chain, so require the four chains to stay pairwise distinct.
+    const chains = [NORMAL_CHAIN, ...Object.values(expectedThemes)];
+    assert.equal(
+      new Set(chains).size,
+      chains.length,
+      'each sensor style keeps its own compositor chain',
+    );
     for (const style of ['retro', 'surveillance', 'thermal']) {
       setMode('OFF');
       setDetectionStyle(style);
@@ -486,10 +501,7 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
     setMode('OFF');
     setDetectionStyle('normal');
     assert.equal(surface.style.mixBlendMode, 'screen');
-    assert.equal(
-      surface.style.filter,
-      'contrast(1.05) saturate(1.05) drop-shadow(0 0 3px rgba(0, 244, 255, 0.4))',
-    );
+    assert.equal(surface.style.filter, NORMAL_CHAIN);
     env.postRender.raise();
     assert.equal(getMode(), 'OFF');
     assert.equal(surface.style.display, 'none');

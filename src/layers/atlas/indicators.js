@@ -10,34 +10,37 @@
  * intermédiaire, 3 = entité/local. La carte affiche les mailles larges au
  * dézoom et ajoute les mailles fines en zoomant.
  */
+import { msg } from '../../i18n/marker.js';
 
 const levelLabels = (labels) => Object.freeze(labels);
 
 const member = (layerId, level = 3) => Object.freeze({ layerId, level });
 
+const LEVEL = msg('Niveau');
+
 // Six domaines de lecture pour la cinquantaine d'indicateurs : la carte garde
 // un bouton par indicateur, mais le panneau ne les jette plus dans « Autres
 // couches ». L'ordre est celui du panneau.
 const THEME_DOMAINS = Object.freeze({
-  sante: { order: 10, label: 'Santé & secours' },
-  secours: { order: 10, label: 'Santé & secours' },
-  education: { order: 20, label: 'Éducation & culture' },
-  culture: { order: 20, label: 'Éducation & culture' },
-  patrimoine: { order: 20, label: 'Éducation & culture' },
-  mobilite: { order: 30, label: 'Mobilité & énergie' },
-  energie: { order: 30, label: 'Mobilité & énergie' },
-  accessibilite: { order: 30, label: 'Mobilité & énergie' },
-  environnement: { order: 40, label: 'Environnement & urbanisme' },
-  dechets: { order: 40, label: 'Environnement & urbanisme' },
-  eau: { order: 40, label: 'Environnement & urbanisme' },
-  urbanisme: { order: 40, label: 'Environnement & urbanisme' },
-  immobilier_public: { order: 40, label: 'Environnement & urbanisme' },
-  statistique: { order: 45, label: 'Observations transversales' },
-  solidarite: { order: 50, label: 'Société & administrations' },
-  loisir: { order: 50, label: 'Société & administrations' },
-  administrations: { order: 50, label: 'Société & administrations' },
-  entreprises: { order: 50, label: 'Société & administrations' },
-  securite: { order: 50, label: 'Société & administrations' },
+  sante: { order: 10, label: msg('Santé & secours') },
+  secours: { order: 10, label: msg('Santé & secours') },
+  education: { order: 20, label: msg('Éducation & culture') },
+  culture: { order: 20, label: msg('Éducation & culture') },
+  patrimoine: { order: 20, label: msg('Éducation & culture') },
+  mobilite: { order: 30, label: msg('Mobilité & énergie') },
+  energie: { order: 30, label: msg('Mobilité & énergie') },
+  accessibilite: { order: 30, label: msg('Mobilité & énergie') },
+  environnement: { order: 40, label: msg('Environnement & urbanisme') },
+  dechets: { order: 40, label: msg('Environnement & urbanisme') },
+  eau: { order: 40, label: msg('Environnement & urbanisme') },
+  urbanisme: { order: 40, label: msg('Environnement & urbanisme') },
+  immobilier_public: { order: 40, label: msg('Environnement & urbanisme') },
+  statistique: { order: 45, label: msg('Observations transversales') },
+  solidarite: { order: 50, label: msg('Société & administrations') },
+  loisir: { order: 50, label: msg('Société & administrations') },
+  administrations: { order: 50, label: msg('Société & administrations') },
+  entreprises: { order: 50, label: msg('Société & administrations') },
+  securite: { order: 50, label: msg('Société & administrations') },
 });
 
 const indicator = ({
@@ -52,7 +55,7 @@ const indicator = ({
 }) => {
   const domain = THEME_DOMAINS[theme] || {
     order: 90,
-    label: 'Autres indicateurs',
+    label: msg('Autres indicateurs'),
   };
   return Object.freeze({
     id,
@@ -68,15 +71,15 @@ const indicator = ({
   });
 };
 
-const SITE = levelLabels({ 3: 'Site' });
-const ZONE = levelLabels({ 2: 'Zone' });
-const BUILDING = levelLabels({ 3: 'Bâtiment' });
-const ESTABLISHMENT = levelLabels({ 3: 'Établissement' });
+const SITE = levelLabels({ 3: msg('Site') });
+const ZONE = levelLabels({ 2: msg('Zone') });
+const BUILDING = levelLabels({ 3: msg('Bâtiment') });
+const ESTABLISHMENT = levelLabels({ 3: msg('Établissement') });
 
 export const ATLAS_INDICATORS = Object.freeze([
   indicator({
     id: 'hospitals',
-    label: 'Hôpitaux',
+    label: msg('Hôpitaux'),
     theme: 'sante',
     icon: '✚',
     color: '#f87171',
@@ -85,7 +88,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'fire-stations',
-    label: 'Casernes de pompiers',
+    label: msg('Casernes de pompiers'),
     theme: 'secours',
     icon: '🚒',
     color: '#fb923c',
@@ -94,7 +97,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'gp-practices',
-    label: 'Cabinets de médecine générale',
+    label: msg('Cabinets de médecine générale'),
     theme: 'sante',
     icon: '⚕',
     color: '#34d399',
@@ -103,7 +106,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'dentists',
-    label: 'Dentistes',
+    label: msg('Dentistes'),
     theme: 'sante',
     icon: '🦷',
     color: '#22d3ee',
@@ -112,7 +115,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'care-homes',
-    label: 'Établissements de soins',
+    label: msg('Établissements de soins'),
     theme: 'sante',
     icon: '⌂',
     color: '#c084fc',
@@ -121,7 +124,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'mental-health-services',
-    label: 'Services de santé mentale',
+    label: msg('Services de santé mentale'),
     theme: 'sante',
     icon: '◎',
     color: '#a5b4fc',
@@ -130,7 +133,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'schools',
-    label: 'Écoles et collèges',
+    label: msg('Écoles et collèges'),
     theme: 'education',
     icon: '✎',
     color: '#fbbf24',
@@ -139,7 +142,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'ev-charging',
-    label: 'Bornes de recharge électrique',
+    label: msg('Bornes de recharge électrique'),
     theme: 'mobilite',
     icon: '⚡',
     color: '#4ade80',
@@ -150,7 +153,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'bus-stops',
-    label: 'Arrêts de bus',
+    label: msg('Arrêts de bus'),
     theme: 'mobilite',
     icon: '🚌',
     color: '#60a5fa',
@@ -159,7 +162,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'food-banks',
-    label: 'Banques alimentaires',
+    label: msg('Banques alimentaires'),
     theme: 'solidarite',
     icon: '▣',
     color: '#f472b6',
@@ -168,7 +171,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'places-of-worship',
-    label: 'Lieux de culte',
+    label: msg('Lieux de culte'),
     theme: 'patrimoine',
     icon: '⌂',
     color: '#fcd34d',
@@ -177,7 +180,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'sports-clubs',
-    label: 'Clubs sportifs',
+    label: msg('Clubs sportifs'),
     theme: 'loisir',
     icon: '⚽',
     color: '#2dd4bf',
@@ -186,7 +189,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'green-space-access',
-    label: 'Accès aux espaces verts et à la nature',
+    label: msg('Accès aux espaces verts et à la nature'),
     theme: 'environnement',
     icon: '❦',
     color: '#86efac',
@@ -200,7 +203,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'public-parking',
-    label: 'Parkings publics',
+    label: msg('Parkings publics'),
     theme: 'mobilite',
     icon: 'P',
     color: '#93c5fd',
@@ -209,7 +212,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'waste-dumps',
-    label: 'Dépôts sauvages',
+    label: msg('Dépôts sauvages'),
     theme: 'environnement',
     icon: '◍',
     color: '#a3a3a3',
@@ -218,7 +221,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'graffiti',
-    label: 'Graffitis',
+    label: msg('Graffitis'),
     theme: 'environnement',
     icon: '✕',
     color: '#f0abfc',
@@ -227,7 +230,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'microclimate-stations',
-    label: 'Stations microclimat',
+    label: msg('Stations microclimat'),
     theme: 'environnement',
     icon: '≈',
     color: '#5eead4',
@@ -242,7 +245,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'public-properties',
-    label: 'Patrimoine immobilier public',
+    label: msg('Patrimoine immobilier public'),
     theme: 'immobilier_public',
     icon: '▤',
     color: '#fca5a5',
@@ -257,7 +260,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'waste-collection-points',
-    label: 'Points de collecte des déchets',
+    label: msg('Points de collecte des déchets'),
     theme: 'dechets',
     icon: '◍',
     color: '#94a3b8',
@@ -269,7 +272,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'planning-applications',
-    label: "Demandes d'urbanisme",
+    label: msg("Demandes d'urbanisme"),
     theme: 'urbanisme',
     icon: '▦',
     color: '#fbbf24',
@@ -278,7 +281,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'water-quality',
-    label: "Qualité de l'eau",
+    label: msg("Qualité de l'eau"),
     theme: 'eau',
     icon: '≈',
     color: '#38bdf8',
@@ -287,7 +290,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'transit-equipment',
-    label: 'Équipements de transport',
+    label: msg('Équipements de transport'),
     theme: 'mobilite',
     icon: '🚇',
     color: '#60a5fa',
@@ -296,7 +299,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'bike-parking',
-    label: 'Stationnements vélo',
+    label: msg('Stationnements vélo'),
     theme: 'mobilite',
     icon: '🚲',
     color: '#60a5fa',
@@ -305,7 +308,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'speed-limits',
-    label: 'Panneaux de limitation de vitesse',
+    label: msg('Panneaux de limitation de vitesse'),
     theme: 'mobilite',
     icon: '⛨',
     color: '#fb923c',
@@ -314,7 +317,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'cultural-venues',
-    label: 'Lieux culturels et bibliothèques',
+    label: msg('Lieux culturels et bibliothèques'),
     theme: 'culture',
     icon: '✦',
     color: '#f0abfc',
@@ -325,7 +328,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'unfinished-housing',
-    label: 'Logements inachevés',
+    label: msg('Logements inachevés'),
     theme: 'urbanisme',
     icon: '▦',
     color: '#fbbf24',
@@ -334,7 +337,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'bike-share',
-    label: 'Vélos en libre-service',
+    label: msg('Vélos en libre-service'),
     theme: 'mobilite',
     icon: '🚲',
     color: '#60a5fa',
@@ -343,7 +346,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'bike-repair',
-    label: 'Stations de réparation vélo',
+    label: msg('Stations de réparation vélo'),
     theme: 'mobilite',
     icon: '🔧',
     color: '#60a5fa',
@@ -352,7 +355,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'advertising',
-    label: 'Supports publicitaires',
+    label: msg('Supports publicitaires'),
     theme: 'urbanisme',
     icon: '▦',
     color: '#fbbf24',
@@ -361,7 +364,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'park-entrances',
-    label: 'Entrées de parc sans marches',
+    label: msg('Entrées de parc sans marches'),
     theme: 'accessibilite',
     icon: '♿',
     color: '#a78bfa',
@@ -370,7 +373,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'accessible-parks',
-    label: 'Parcs accessibles',
+    label: msg('Parcs accessibles'),
     theme: 'accessibilite',
     icon: '♿',
     color: '#a78bfa',
@@ -379,7 +382,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'petrol-stations',
-    label: 'Stations-service',
+    label: msg('Stations-service'),
     theme: 'energie',
     icon: '⛽',
     color: '#facc15',
@@ -388,7 +391,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'administrative-areas',
-    label: 'Découpage administratif',
+    label: msg('Découpage administratif'),
     theme: 'administrations',
     icon: '▥',
     color: '#c084fc',
@@ -399,15 +402,15 @@ export const ATLAS_INDICATORS = Object.freeze([
       member('no-stavanger-postal-areas', 2),
     ],
     levels: levelLabels({
-      1: 'Province',
-      2: 'Collectivité locale / secteur / zone postale',
+      1: msg('Province'),
+      2: msg('Collectivité locale / secteur / zone postale'),
     }),
     description:
       'Les mailles larges restent visibles au dézoom ; les mailles locales apparaissent en zoomant.',
   }),
   indicator({
     id: 'urban-projects',
-    label: 'Projets urbains',
+    label: msg('Projets urbains'),
     theme: 'urbanisme',
     icon: '▦',
     color: '#fbbf24',
@@ -416,7 +419,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'air-quality-observations',
-    label: "Qualité de l'air — mesures publiées",
+    label: msg("Qualité de l'air — mesures publiées"),
     theme: 'environnement',
     icon: '≈',
     color: '#5eead4',
@@ -424,13 +427,16 @@ export const ATLAS_INDICATORS = Object.freeze([
       member('ca-bc-air-zones', 1),
       member('us-allegheny-air-quality', 3),
     ],
-    levels: levelLabels({ 1: 'Zone de qualité', 3: 'Station de mesure' }),
+    levels: levelLabels({
+      1: msg('Zone de qualité'),
+      3: msg('Station de mesure'),
+    }),
     description:
       'Une couche, deux niveaux : zones régionales au dézoom, stations au zoom.',
   }),
   indicator({
     id: 'carbon-storage-licences',
-    label: 'Licences de stockage carbone',
+    label: msg('Licences de stockage carbone'),
     theme: 'energie',
     icon: '⚡',
     color: '#facc15',
@@ -439,7 +445,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'petroleum-licences',
-    label: 'Licences pétrolières onshore',
+    label: msg('Licences pétrolières onshore'),
     theme: 'energie',
     icon: '⚡',
     color: '#facc15',
@@ -448,7 +454,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'street-performers',
-    label: 'Cliqueurs de Loutsk',
+    label: msg('Cliqueurs de Loutsk'),
     theme: 'culture',
     icon: '✦',
     color: '#f0abfc',
@@ -457,7 +463,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'roadworks',
-    label: 'Travaux routiers',
+    label: msg('Travaux routiers'),
     theme: 'mobilite',
     icon: '⚠',
     color: '#fbbf24',
@@ -466,7 +472,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'geosites',
-    label: 'Sites géologiques',
+    label: msg('Sites géologiques'),
     theme: 'patrimoine',
     icon: '◆',
     color: '#a78bfa',
@@ -475,7 +481,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'population',
-    label: 'Population',
+    label: msg('Population'),
     theme: 'administrations',
     icon: '▦',
     color: '#fbbf24',
@@ -485,16 +491,16 @@ export const ATLAS_INDICATORS = Object.freeze([
       member('us-boston-population-tracts', 3),
     ],
     levels: levelLabels({
-      1: 'Ville',
-      2: 'Quartier',
-      3: 'Secteur de recensement',
+      1: msg('Ville'),
+      2: msg('Quartier'),
+      3: msg('Secteur de recensement'),
     }),
     description:
       'Une couche, trois niveaux territoriaux : la ville au dézoom, les quartiers puis les secteurs en zoomant.',
   }),
   indicator({
     id: 'bathing-temperature',
-    label: 'Températures de baignade',
+    label: msg('Températures de baignade'),
     theme: 'environnement',
     icon: '≈',
     color: '#38bdf8',
@@ -503,7 +509,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'resident-parking',
-    label: 'Stationnement résidentiel',
+    label: msg('Stationnement résidentiel'),
     theme: 'mobilite',
     icon: 'Ⓟ',
     color: '#60a5fa',
@@ -512,7 +518,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'parking-rules',
-    label: 'Règlement de stationnement',
+    label: msg('Règlement de stationnement'),
     theme: 'mobilite',
     icon: 'Ⓟ',
     color: '#60a5fa',
@@ -521,7 +527,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'community-actors',
-    label: 'Acteurs communautaires',
+    label: msg('Acteurs communautaires'),
     theme: 'solidarite',
     icon: '◎',
     color: '#34d399',
@@ -530,7 +536,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'zoning-plan',
-    label: 'Plan directeur communal',
+    label: msg('Plan directeur communal'),
     theme: 'urbanisme',
     icon: '▦',
     color: '#fbbf24',
@@ -539,7 +545,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'asthma-prevalence',
-    label: "Prévalence de l'asthme",
+    label: msg("Prévalence de l'asthme"),
     theme: 'sante',
     icon: '⚕',
     color: '#34d399',
@@ -548,7 +554,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'tree-canopy',
-    label: 'Couverture arborée',
+    label: msg('Couverture arborée'),
     theme: 'environnement',
     icon: '♣',
     color: '#34d399',
@@ -557,7 +563,7 @@ export const ATLAS_INDICATORS = Object.freeze([
   }),
   indicator({
     id: 'statistical-observations',
-    label: 'Observations statistiques localisées',
+    label: msg('Observations statistiques localisées'),
     theme: 'statistique',
     icon: '▦',
     color: '#94a3b8',
@@ -628,7 +634,7 @@ export function indicatorLayer(entry) {
       levels.map((value) =>
         Object.freeze({
           value,
-          label: entry.levels[value] || `Niveau ${value}`,
+          label: entry.levels[value] || `${LEVEL} ${value}`,
         }),
       ),
     ),

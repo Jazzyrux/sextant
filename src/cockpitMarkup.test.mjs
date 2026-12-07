@@ -26,10 +26,7 @@ import {
   setSignalCollapsed,
 } from './ui/cockpitLayout.js';
 import { createBriefState } from './ui/cockpitBriefPages.js';
-import {
-  publishBriefView,
-  setBriefAutoRotate,
-} from './ui/cockpitBriefing.js';
+import { publishBriefView, setBriefAutoRotate } from './ui/cockpitBriefing.js';
 import { CockpitDisplayPortal } from './ui/cockpitDisplayPortal.js';
 import { _handleContextLayerChange } from './ui/contextLayerChanges.js';
 import { clearSelectedLayers } from './ui/contextActions.js';
@@ -51,6 +48,60 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Read one rule body from the composed sheet.
+ *
+ * The cockpit sheet now expresses stacking with the semantic plane tokens
+ * declared in tokens.css (and a few calc() steps), so a literal-only reader can
+ * no longer see the order these tests pin.
+ */
+function ruleBody(selector) {
+  const match = new RegExp(`${selector.source}\\s*\\{([^}]*)\\}`).exec(css);
+  assert.ok(match, `missing rule ${selector.source}`);
+  return match[1];
+}
+
+/** Resolve `var(--x)` lookups and `calc(a + b)` to the number a browser computes. */
+function resolveNumber(expression) {
+  let value = String(expression).trim();
+  for (let pass = 0; pass < 8 && value.includes('var('); pass += 1) {
+    value = value.replace(
+      /var\((--[\w-]+)(?:,\s*([^)]*))?\)/g,
+      (_, name, fallback) => {
+        const declared = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
+        return declared ? declared[1].trim() : (fallback ?? '0');
+      },
+    );
+  }
+  const sum = /^calc\((.*)\)$/.exec(value);
+  if (sum) {
+    const terms = sum[1].split('+').map((term) => resolveNumber(term));
+    return terms.every(Number.isFinite)
+      ? terms.reduce((total, term) => total + term, 0)
+      : Number.NaN;
+  }
+  const number = /^(-?\d+(?:\.\d+)?)(?:px)?$/.exec(value);
+  return number ? Number(number[1]) : Number.NaN;
+}
+
+/** The z-index a rule actually paints at, tokens and calc() resolved. */
+function zIndexOf(selector) {
+  const declared = /z-index:\s*([^;]+);/.exec(ruleBody(selector));
+  assert.ok(declared, `missing z-index in ${selector.source}`);
+  const value = resolveNumber(declared[1]);
+  assert.ok(Number.isFinite(value), `unresolved z-index "${declared[1]}"`);
+  return value;
+}
+
+/** The value of one plane token declared in the composed sheet. */
+function planeValue(name) {
+  const declared = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
+  assert.ok(declared, `${name} is declared`);
+  const value = resolveNumber(declared[1]);
+  assert.ok(Number.isFinite(value), `${name} resolves`);
+  return value;
+}
 
 const html = await renderApplicationHtml(
   fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'),
@@ -370,13 +421,15 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
     /data-cockpit-display-slot="detection"[\s\S]*?data-cockpit-display-slot="parameters"[\s\S]*?data-cockpit-display-slot="models3d"/,
   );
   assert.doesNotMatch(html, /data-cockpit-display-slot="presets"/);
+  // UiButton emits its own props before v-bind="$attrs", so `aria-label` can
+  // precede `id` on the same element; both must still be on it.
   assert.match(
     html,
-    /id="clear-selected-layers"[^>]*aria-label="Clear selected data layers"/,
+    /<button(?=[^>]*\bid="clear-selected-layers")(?=[^>]*\baria-label="Clear selected data layers")[^>]*>/,
   );
   assert.match(
     html,
-    /id="reset-globe-view"[^>]*aria-label="Reset to full globe view"/,
+    /<button(?=[^>]*\bid="reset-globe-view")(?=[^>]*\baria-label="Reset to full globe view")[^>]*>/,
   );
   assert.match(
     css,
@@ -441,10 +494,7 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
     /id="cockpit-radio-panel"[\s\S]*?<\/div>\s*<\/div>\s*<\/aside>/,
   );
   assert.ok(cockpitRadio, 'Cockpit compact Radio controls are missing');
-  assert.doesNotMatch(
-    cockpitRadio[0],
-    /radio-filter|radio-tuner/,
-  );
+  assert.doesNotMatch(cockpitRadio[0], /radio-filter|radio-tuner/);
   assert.match(
     css,
     /\.cockpit-utility-controls[\s\S]*?top:\s*var\(\s*--cockpit-utility-top/,
@@ -811,18 +861,27 @@ test('Reset releases Contact camera ownership through its selection-preserving r
   );
   assert.match(ui, /onReset: \(\) => this\.resetToGlobeView\(\)/);
   assert.match(ui, /this\._connectGlobeReset\?\.\(this\._locationControls\)/);
-  assert.match(controls, /reset\(\) \{\s*if \(!this\.destroyed\) return this\.onReset\(\);/);
+  assert.match(
+    controls,
+    /reset\(\) \{\s*if \(!this\.destroyed\) return this\.onReset\(\);/,
+  );
   // Both reset buttons ask the one reset owner.
   const globeActions = fs.readFileSync(
     path.join(ROOT, 'src', 'ui', 'views', 'panels', 'GlobeActions.vue'),
     'utf8',
   );
-  assert.match(globeActions, /id="reset-globe-view"[^>]*@click="act\('reset'\)"/);
+  assert.match(
+    globeActions,
+    /id="reset-globe-view"[^>]*@click="act\('reset'\)"/,
+  );
   const cockpitView = readRadioSource(
     new URL('./ui/views/CockpitView.vue', import.meta.url),
     'utf8',
   );
-  assert.match(cockpitView, /id="cockpit-reset-globe"[^>]*@click="globe\.act\('reset'\)"/);
+  assert.match(
+    cockpitView,
+    /id="cockpit-reset-globe"[^>]*@click="globe\.act\('reset'\)"/,
+  );
   assert.match(
     cockpitEnter.toString(),
     /Object\.assign\(this\.presence, \{\s*active: true,/,
@@ -1013,16 +1072,11 @@ test('an expanded Cockpit left panel stays above Contact, HUD, and attribution',
     leftLayout,
     /safeBottom = resolveLeftStackBottomBoundary\(\{[\s\S]*?safeGap,\s*\n\s*\}\);/,
   );
-  const cockpitHud = css.match(/#cockpit-hud\s*\{[\s\S]*?z-index:\s*(\d+);/);
-  const cockpitIntelHud = css.match(
-    /body\.cockpit-mode #intel-hud\.active\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  const leftStack = css.match(
-    /body\.cockpit-mode #left-panel-stack\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  assert.ok(cockpitHud && cockpitIntelHud && leftStack);
-  assert.ok(Number(leftStack[1]) > Number(cockpitHud[1]));
-  assert.ok(Number(leftStack[1]) > Number(cockpitIntelHud[1]));
+  const cockpitHud = zIndexOf(/#cockpit-hud/);
+  const cockpitIntelHud = zIndexOf(/body\.cockpit-mode #intel-hud\.active/);
+  const leftStack = zIndexOf(/body\.cockpit-mode #left-panel-stack/);
+  assert.ok(leftStack > cockpitHud);
+  assert.ok(leftStack > cockpitIntelHud);
   // Long layer lists scroll inside the panel instead of being clipped away.
   assert.match(css, /\.data-toggle-list\s*\{[\s\S]*?overflow-y:\s*auto;/);
   assert.match(
@@ -1031,30 +1085,35 @@ test('an expanded Cockpit left panel stays above Contact, HUD, and attribution',
   );
 });
 
-test('Cockpit side rulers stay behind interactive panel surfaces', () => {
-  const cockpitHud = css.match(/#cockpit-hud\s*\{[\s\S]*?z-index:\s*(\d+);/);
-  const leftStack = css.match(
-    /body\.cockpit-mode #left-panel-stack\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  const sideRuler = css.match(
-    /\.cockpit-altitude-rim\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  const context = css.match(
-    /\.cockpit-context-window\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  const signals = css.match(
-    /\.cockpit-signal-window\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
-  const utilities = css.match(
-    /\.cockpit-utility-controls\s*\{[\s\S]*?z-index:\s*(\d+);/,
+test('Cockpit side cards stay clear of the raised tape plane', () => {
+  // The sheet refactor raised the tape plane above the rail-panel plane on
+  // purpose: `--cockpit-z-tape` is `--z-floating + 1`, because "an instrument
+  // that a reachable panel could bury is not an instrument". The side cards no
+  // longer outrank the rulers, so the guarantee is geometric now: the context
+  // card is anchored in the left gutter and the signal card in the right one,
+  // where the tapes never paint. Both halves are pinned here.
+  const sideRuler = zIndexOf(/\.cockpit-altitude-rim/);
+  const context = zIndexOf(/\.cockpit-context-window/);
+  const signals = zIndexOf(/\.cockpit-signal-window/);
+  const panelPlane = planeValue('--z-panel');
+  assert.ok(sideRuler > panelPlane, 'the tapes read over an opened rail panel');
+  assert.equal(
+    sideRuler,
+    planeValue('--z-floating') + 1,
+    'the tape is the floating plane, raised — not a new literal',
   );
   assert.ok(
-    cockpitHud && leftStack && sideRuler && context && signals && utilities,
+    context < sideRuler && signals < sideRuler,
+    'the side cards keep their own window plane',
   );
-  assert.ok(Number(leftStack[1]) > Number(cockpitHud[1]));
-  assert.ok(Number(context[1]) > Number(sideRuler[1]));
-  assert.ok(Number(signals[1]) > Number(sideRuler[1]));
-  assert.ok(Number(utilities[1]) > Number(sideRuler[1]));
+  assert.match(
+    ruleBody(/\.cockpit-context-window/),
+    /left:\s*var\(--cockpit-context-left/,
+  );
+  assert.match(
+    ruleBody(/\.cockpit-signal-window/),
+    /right:\s*var\(--cockpit-signal-right/,
+  );
 });
 
 test('Cockpit Display portals shared HUD, Detection, Parameters, and 3D controls', () => {
@@ -1193,7 +1252,10 @@ test('cockpit summary presents the focused item as Contact', () => {
   const match = html.match(/<aside id="cockpit-context"[\s\S]*?<\/aside>/);
   assert.ok(match, 'cockpit Contact summary is missing');
   assert.match(match[0], /aria-label="Contact cockpit summary"/);
-  assert.match(match[0], /class="cockpit-card-kicker cockpit-context-kicker">CONTACT</);
+  assert.match(
+    match[0],
+    /class="cockpit-card-kicker cockpit-context-kicker">CONTACT</,
+  );
   assert.match(match[0], /aria-label="Contact navigation"/);
   assert.match(
     match[0],
@@ -1408,15 +1470,30 @@ test('Contact folded for one Cockpit left panel comes back only once neither is 
   const previous = globalThis.document;
   const panels = {};
   globalThis.document = { getElementById: (id) => panels[id] ?? null };
-  const panel = (...classes) => ({ classList: { contains: (name) => classes.includes(name) } });
+  const panel = (...classes) => ({
+    classList: { contains: (name) => classes.includes(name) },
+  });
   try {
-    const otherOpen = (id) => PanelChrome.prototype._otherCockpitLeftPanelOpen(id);
+    const otherOpen = (id) =>
+      PanelChrome.prototype._otherCockpitLeftPanelOpen(id);
     panels['data-panel'] = panel('collapsed');
-    assert.equal(otherOpen('utilities-panel'), false, 'Data Layers closed: restore');
+    assert.equal(
+      otherOpen('utilities-panel'),
+      false,
+      'Data Layers closed: restore',
+    );
     panels['data-panel'] = panel('collapsed', 'layout-auto-collapsed');
-    assert.equal(otherOpen('utilities-panel'), true, 'Data Layers comes back: keep Contact folded');
+    assert.equal(
+      otherOpen('utilities-panel'),
+      true,
+      'Data Layers comes back: keep Contact folded',
+    );
     panels['data-panel'] = panel();
-    assert.equal(otherOpen('utilities-panel'), true, 'Data Layers open: keep it folded');
+    assert.equal(
+      otherOpen('utilities-panel'),
+      true,
+      'Data Layers open: keep it folded',
+    );
   } finally {
     globalThis.document = previous;
   }

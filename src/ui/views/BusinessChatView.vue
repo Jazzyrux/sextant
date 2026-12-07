@@ -424,9 +424,9 @@ onBeforeUnmount(() => {
                   <span v-if="company.employeesBand">👥 {{ company.employeesBand }}</span>
                   <span v-else-if="company.employees != null">{{ company.employees }} {{ t('staff') }}</span>
                   <span v-if="company.legalForm">⚖ {{ company.legalForm }}</span>
-                  <span v-if="company.legalCapital">capital {{ money(company.legalCapital, company.legalCapitalCurrency) }}</span>
+                  <span v-if="company.legalCapital">{{ t('capital') }} {{ money(company.legalCapital, company.legalCapitalCurrency) }}</span>
                   <span v-if="company.naf" translate="no">NAF {{ company.naf }}</span>
-                  <span v-if="company.founded">depuis {{ company.founded }}</span>
+                  <span v-if="company.founded">{{ t('depuis') }} {{ company.founded }}</span>
                   <span v-if="money(company.revenue, null)">
                     {{ money(company.revenue, null) }}
                     <em>{{ company.revenueBasis === 'reported' ? t('published') : t('estimated') }}</em>
@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
 
                 <div v-if="dossiers[company.id]" class="bc-dossier">
                   <p v-if="dossiers[company.id].loading" class="bc-busy">
-                    Registre, mentions légales et pages publiques…
+                    {{ t('Registre, mentions légales et pages publiques…') }}
                   </p>
                   <p v-else-if="dossiers[company.id].error" class="bc-error">
                     {{ dossiers[company.id].error }}
@@ -464,8 +464,12 @@ onBeforeUnmount(() => {
                          footprint from search. Each rung says what it filled. -->
                     <div v-if="d.levels?.levels?.length" class="bc-levels">
                       <p class="bc-dossier-title">
-                        Niveaux {{ d.levels.depth }}/{{ d.levels.levels.length }} ·
-                        {{ d.levels.agents }} agents · puissance {{ d.levels.power }}
+                        {{ t('Niveaux {depth}/{total} · {agents} agents · puissance {power}', {
+                          depth: d.levels.depth,
+                          total: d.levels.levels.length,
+                          agents: d.levels.agents,
+                          power: d.levels.power,
+                        }) }}
                       </p>
                       <ol>
                         <li
@@ -492,22 +496,22 @@ onBeforeUnmount(() => {
                     </div>
                     <ul class="bc-dossier-list">
                       <li v-if="d.identity.legalForm">
-                        <span>Forme juridique</span>
+                        <span>{{ t('Forme juridique') }}</span>
                         <strong>{{ d.identity.legalForm.label || `code ${d.identity.legalForm.code}` }}</strong>
                       </li>
                       <li v-if="d.identity.capital">
-                        <span>Capital social</span>
+                        <span>{{ t('Capital social') }}</span>
                         <strong>{{ money(d.identity.capital.value, d.identity.capital.currency) }}</strong>
                       </li>
                       <li v-if="d.identity.registration">
-                        <span>Identifiant</span>
+                        <span>{{ t('Identifiant') }}</span>
                         <strong translate="no">
                           {{ d.identity.registration }}
                           <template v-if="d.identity.registrationKind"> · {{ d.identity.registrationKind }}</template>
                         </strong>
                       </li>
                       <li v-if="d.identity.siren">
-                        <span>Identifiant</span>
+                        <span>{{ t('Identifiant') }}</span>
                         <strong translate="no">
                           {{ d.identity.siren }}
                           <template v-if="d.identity.siret"> · {{ d.identity.siret }}</template>
@@ -515,52 +519,52 @@ onBeforeUnmount(() => {
                         </strong>
                       </li>
                       <li v-if="d.identity.naf">
-                        <span>Activité (NAF)</span>
+                        <span>{{ t('Activité (NAF)') }}</span>
                         <strong translate="no">
                           {{ d.identity.naf.code }}
                           <template v-if="d.activity.section"> · {{ d.activity.section }}</template>
                         </strong>
                       </li>
                       <li v-if="d.identity.staff">
-                        <span>Effectif</span>
+                        <span>{{ t('Effectif') }}</span>
                         <strong>{{ d.identity.staff.label }}<template v-if="d.identity.staffYear"> ({{ d.identity.staffYear }})</template></strong>
                       </li>
                       <li v-if="d.identity.category">
-                        <span>Catégorie</span>
+                        <span>{{ t('Catégorie') }}</span>
                         <strong>{{ d.identity.category.label }}</strong>
                       </li>
                       <li v-if="d.identity.establishments">
-                        <span>Établissements</span>
-                        <strong>{{ d.identity.establishments.open ?? '?' }} ouverts / {{ d.identity.establishments.total ?? '?' }}</strong>
+                        <span>{{ t('Établissements') }}</span>
+                        <strong>{{ d.identity.establishments.open ?? '?' }} {{ t('ouverts') }} / {{ d.identity.establishments.total ?? '?' }}</strong>
                       </li>
                       <li v-if="d.identity.founded">
-                        <span>Créée en</span>
+                        <span>{{ t('Créée en') }}</span>
                         <strong>{{ d.identity.founded }}</strong>
                       </li>
                       <li v-if="d.identity.status">
-                        <span>État</span>
+                        <span>{{ t('État') }}</span>
                         <strong>{{ d.identity.status }}</strong>
                       </li>
                       <li v-if="d.finance.revenue">
-                        <span>Chiffre d’affaires</span>
+                        <span>{{ t('Chiffre d’affaires') }}</span>
                         <strong>
                           {{ money(d.finance.revenue, d.finance.currency) }}
                           <em v-if="d.finance.year"> {{ d.finance.year }}</em>
                         </strong>
                       </li>
                       <li v-if="d.identity.address">
-                        <span>Siège</span>
+                        <span>{{ t('Siège') }}</span>
                         <strong>{{ d.identity.address }}</strong>
                       </li>
                     </ul>
 
                     <div v-if="d.people.length" class="bc-dossier-block">
-                      <p class="bc-dossier-title">Qui dirige</p>
+                      <p class="bc-dossier-title">{{ t('Qui dirige') }}</p>
                       <ul class="bc-people">
                         <li v-for="person in d.people.slice(0, 6)" :key="`${person.name}-${person.role}`">
                           <strong>{{ person.name }}</strong>
                           <span v-if="person.role">{{ person.role }}</span>
-                          <span v-if="person.birthYear" class="bc-muted">né en {{ person.birthYear }}</span>
+                          <span v-if="person.birthYear" class="bc-muted">{{ t('né en') }} {{ person.birthYear }}</span>
                         </li>
                       </ul>
                     </div>
@@ -568,28 +572,32 @@ onBeforeUnmount(() => {
                     <div class="bc-dossier-links">
                       <a v-if="d.contact.website" :href="d.contact.website" target="_blank" rel="noopener" translate="no">site</a>
                       <a :href="d.links.googleMaps.url" target="_blank" rel="noopener">
-                        google maps<em v-if="d.links.googleMaps.kind === 'search'"> · recherche</em>
+                        <span translate="no">google maps</span><em v-if="d.links.googleMaps.kind === 'search'"> · {{ t('recherche') }}</em>
                       </a>
                       <a :href="d.links.tripadvisor.url" target="_blank" rel="noopener">
-                        tripadvisor<em v-if="d.links.tripadvisor.kind === 'search'"> · recherche</em>
+                        <span translate="no">tripadvisor</span><em v-if="d.links.tripadvisor.kind === 'search'"> · {{ t('recherche') }}</em>
                       </a>
                       <a v-if="d.contact.socials.linkedin" :href="d.contact.socials.linkedin" target="_blank" rel="noopener" translate="no">linkedin</a>
                       <a :href="d.links.linkedinPeople.url" target="_blank" rel="noopener">
-                        salariés sur linkedin<em> · recherche</em>
+                        {{ t('salariés sur linkedin') }}<em> · {{ t('recherche') }}</em>
                       </a>
                       <a v-if="d.contact.socials.youtube" :href="d.contact.socials.youtube" target="_blank" rel="noopener" translate="no">youtube</a>
                       <a v-if="d.contact.socials.instagram" :href="d.contact.socials.instagram" target="_blank" rel="noopener" translate="no">instagram</a>
                       <a v-if="d.contact.socials.facebook" :href="d.contact.socials.facebook" target="_blank" rel="noopener" translate="no">facebook</a>
-                      <a v-if="d.links.registry" :href="d.links.registry.url" target="_blank" rel="noopener">fiche officielle</a>
+                      <a v-if="d.links.registry" :href="d.links.registry.url" target="_blank" rel="noopener">{{ t('fiche officielle') }}</a>
                     </div>
 
                     <p v-if="d.missing.length" class="bc-missing">
-                      Manque : {{ d.missing.map((entry) => entry.field).join(' · ') }}
+                      {{ t('Manque :') }} {{ d.missing.map((entry) => entry.field).join(' · ') }}
                     </p>
                     <p v-if="d.notes.length" class="bc-muted">{{ d.notes.join(' · ') }}</p>
                     <p class="bc-dossier-score">
-                      Dossier {{ d.score }}% · {{ d.sources.length }} source(s) ·
-                      {{ d.levels?.depth ?? 0 }}/{{ d.levels?.levels?.length ?? 0 }} niveaux renseignés
+                      {{ t('Dossier {score}% · {sources} source(s) · {depth}/{total} niveaux renseignés', {
+                        score: d.score,
+                        sources: d.sources.length,
+                        depth: d.levels?.depth ?? 0,
+                        total: d.levels?.levels?.length ?? 0,
+                      }) }}
                     </p>
                     </div>
                   </template>

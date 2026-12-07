@@ -10,6 +10,7 @@ import {
 import worldMap from '../../data/factionWorldMap.json' with { type: 'json' };
 import { createStationScene } from '../factionStation.js';
 import { createDungeonScene } from '../factionDungeon.js';
+import { t } from '../../i18n/index.js';
 
 // The factions' own room, away from the side panels: a clickable world map
 // first, then one country's station — a real 3D render (factionStation.js) of
@@ -451,7 +452,7 @@ watch(
       class="ft-root"
       role="dialog"
       aria-modal="true"
-      aria-label="Carte des factions, Ultron et ses agents"
+      :aria-label="t('Carte des factions, Ultron et ses agents')"
     >
       <header class="ft-top">
         <button
@@ -460,14 +461,15 @@ watch(
           class="ft-btn ft-back"
           @click="backToMap"
         >
-          ← CARTE
+          {{ t('← CARTE') }}
         </button>
         <div class="ft-title">
-          <strong>SALLE DES FACTIONS</strong>
+          <strong>{{ t('SALLE DES FACTIONS') }}</strong>
           <span>
             <template v-if="mode === 'map'">
-              {{ fmt(payload?.countries) }} factions · un Ultron par pays ·
-              {{ fmt(payload?.revivals) }} relances
+              {{ fmt(payload?.countries) }}
+              {{ t('factions · un Ultron par pays ·') }}
+              {{ fmt(payload?.revivals) }} {{ t('relances') }}
             </template>
             <template v-else-if="faction">
               {{ faction.flag }} {{ faction.name }} · {{ faction.country }} ·
@@ -479,9 +481,12 @@ watch(
           <i aria-hidden="true"></i>
           {{ payload?.running ? '24/7' : 'arrêté' }}
         </span>
-        <span class="ft-chip">{{ fmt(payload?.progress) }} % des rôles</span>
+        <span class="ft-chip"
+          >{{ fmt(payload?.progress) }} {{ t('% des rôles') }}</span
+        >
         <span class="ft-chip">
-          JARVIS · {{ fmt(payload?.jarvis?.active) }} main(s)
+          {{ t('JARVIS ·') }} {{ fmt(payload?.jarvis?.active) }}
+          {{ t('main(s)') }}
         </span>
         <button
           type="button"
@@ -489,12 +494,12 @@ watch(
           :disabled="busy !== ''"
           @click="emit('refresh')"
         >
-          Rafraîchir
+          {{ t('Rafraîchir') }}
         </button>
         <button
           type="button"
           class="ft-close"
-          aria-label="Fermer"
+          :aria-label="t('Fermer')"
           @click="emit('close')"
         >
           ×
@@ -607,7 +612,9 @@ watch(
               <b>{{ fmt(counts[id]) }}</b>
             </span>
             <span class="ft-legend-note">
-              Ce que les rôles ont répondu, pas une couverture du pays.
+              {{
+                t('Ce que les rôles ont répondu, pas une couverture du pays.')
+              }}
             </span>
           </div>
 
@@ -620,8 +627,8 @@ watch(
                   {{ statusLabel(readout.status) }} · {{ readout.rolesDone }}/{{
                     readout.rolesTotal
                   }}
-                  rôles · {{ readout.progress }} % ·
-                  {{ fmt(readout.fiches) }} fiches
+                  {{ t('rôles ·') }} {{ readout.progress }} % ·
+                  {{ fmt(readout.fiches) }} {{ t('fiches') }}
                 </span>
                 <em>{{
                   readout.mission?.text || 'attente du premier réveil'
@@ -632,16 +639,19 @@ watch(
                 class="ft-btn ft-btn-primary"
                 @click="enter(readout.country)"
               >
-                Entrer
+                {{ t('Entrer') }}
               </button>
             </template>
             <template v-else>
               <span class="ft-readout-flag">🌍</span>
               <div>
-                <strong>Survolez un pays</strong>
+                <strong>{{ t('Survolez un pays') }}</strong>
                 <span>
-                  Cliquez pour entrer dans sa salle et voir ses agents
-                  travailler.
+                  {{
+                    t(
+                      'Cliquez pour entrer dans sa salle et voir ses agents travailler.',
+                    )
+                  }}
                 </span>
               </div>
             </template>
@@ -653,7 +663,11 @@ watch(
             <span class="material-symbols-rounded" aria-hidden="true"
               >search</span
             >
-            <input v-model="query" type="search" placeholder="Pays, code…" />
+            <input
+              v-model="query"
+              type="search"
+              :placeholder="t('Pays, code…')"
+            />
           </label>
           <ul>
             <li v-for="entry in visibleFactions" :key="entry.country">
@@ -676,7 +690,7 @@ watch(
               </button>
             </li>
             <li v-if="!visibleFactions.length" class="ft-list-empty">
-              Aucun pays ne correspond.
+              {{ t('Aucun pays ne correspond.') }}
             </li>
           </ul>
         </aside>
@@ -695,9 +709,9 @@ watch(
               statusLabel(faction?.status)
             }}</span>
             <span class="ft-muted">
-              {{ faction?.rolesDone }}/{{ faction?.rolesTotal }} rôles répondus
-              · {{ faction?.progress }} % ·
-              {{ fmt(faction?.revivals) }} relances · cycle
+              {{ faction?.rolesDone }}/{{ faction?.rolesTotal }}
+              {{ t('rôles répondus ·') }} {{ faction?.progress }} % ·
+              {{ fmt(faction?.revivals) }} {{ t('relances · cycle') }}
               {{ fmt(faction?.cycle) }}
             </span>
             <button
@@ -716,14 +730,17 @@ watch(
 
           <div class="ft-counters">
             <div class="ft-counter">
-              <span>Rôles répondus</span>
+              <span>{{ t('Rôles répondus') }}</span>
               <strong
                 >{{ faction?.rolesDone }}/{{ faction?.rolesTotal }}</strong
               >
-              <em>{{ faction?.progress }} % · jamais une couverture</em>
+              <em
+                >{{ faction?.progress }} % ·
+                {{ t('jamais une couverture') }}</em
+              >
             </div>
             <div class="ft-counter">
-              <span>Tâche en cours</span>
+              <span>{{ t('Tâche en cours') }}</span>
               <strong>{{ runningRole?.label || 'aucune' }}</strong>
               <em>{{
                 runningRole
@@ -732,27 +749,27 @@ watch(
               }}</em>
             </div>
             <div class="ft-counter" :class="{ alert: situations.length > 0 }">
-              <span>Situations</span>
+              <span>{{ t('Situations') }}</span>
               <strong>{{ situations.length }}</strong>
               <em>{{
                 situations.map((role) => role.label).join(', ') || 'aucune'
               }}</em>
             </div>
             <div class="ft-counter">
-              <span>Fiches</span>
+              <span>{{ t('Fiches') }}</span>
               <strong>{{ fmt(faction?.fiches) }}</strong>
-              <em>{{ fmt(faction?.located) }} localisées</em>
+              <em>{{ fmt(faction?.located) }} {{ t('localisées') }}</em>
             </div>
             <div class="ft-counter">
-              <span>Mains JARVIS</span>
+              <span>{{ t('Mains JARVIS') }}</span>
               <strong>{{ jarvisActive.length }}</strong>
               <em
-                >×{{ jarvis?.multiplier || 1 }} ·
-                {{ jarvis?.done || 0 }} faite(s)</em
+                >×{{ jarvis?.multiplier || 1 }} · {{ jarvis?.done || 0 }}
+                {{ t('faite(s)') }}</em
               >
             </div>
             <div class="ft-counter">
-              <span>Prochaine relance</span>
+              <span>{{ t('Prochaine relance') }}</span>
               <strong>{{ soon(nextWake) || '—' }}</strong>
               <em>{{ nextWake ? 'heure de la base' : 'rien de programmé' }}</em>
             </div>
@@ -762,7 +779,7 @@ watch(
             <div
               class="ft-view-switch"
               role="group"
-              aria-label="Vue de la faction"
+              :aria-label="t('Vue de la faction')"
             >
               <button
                 type="button"
@@ -770,7 +787,7 @@ watch(
                 :aria-pressed="view === 'dungeon'"
                 @click="switchView('dungeon')"
               >
-                DONJON
+                {{ t('DONJON') }}
               </button>
               <button
                 type="button"
@@ -778,7 +795,7 @@ watch(
                 :aria-pressed="view === 'bridge'"
                 @click="switchView('bridge')"
               >
-                PONT
+                {{ t('PONT') }}
               </button>
             </div>
             <canvas
@@ -786,14 +803,22 @@ watch(
               ref="stationCanvas"
               class="ft-station"
               role="img"
-              aria-label="Station spatiale de la faction : huit postes de travail, les agents, Ultron au centre"
+              :aria-label="
+                t(
+                  'Station spatiale de la faction : huit postes de travail, les agents, Ultron au centre',
+                )
+              "
             ></canvas>
             <canvas
               v-else
               ref="dungeonCanvas"
               class="ft-station ft-dungeon"
               role="img"
-              aria-label="Donjon spatial de la faction : huit salles derrière des portes blindées, un couloir central, Ultron dans la salle de contrôle et l'annexe JARVIS"
+              :aria-label="
+                t(
+                  'Donjon spatial de la faction : huit salles derrière des portes blindées, un couloir central, Ultron dans la salle de contrôle et l’annexe JARVIS',
+                )
+              "
             ></canvas>
             <span class="ft-viewport-tag" aria-hidden="true">
               {{
@@ -813,20 +838,26 @@ watch(
               >{{ dungeonHover.lines?.[0] }}</span
             >
             <p v-if="view === 'bridge'" class="ft-viewport-hint">
-              Survolez un agent, une main ou ULTRON : le tooltip dit son état
-              réel.
+              {{
+                t(
+                  'Survolez un agent, une main ou ULTRON : le tooltip dit son état réel.',
+                )
+              }}
             </p>
             <p v-else class="ft-viewport-hint">
-              Cliquez une salle pour y entrer, cliquez le vide pour revenir au
-              plan. Une porte rouge est une situation, une porte ouverte un rôle
-              qui a répondu.
+              {{
+                t(
+                  'Cliquez une salle pour y entrer, cliquez le vide pour revenir au plan. Une porte rouge est une situation, une porte ouverte un rôle qui a répondu.',
+                )
+              }}
             </p>
             <div class="ft-live-actions">
-              <b>ACTIONS EN COURS</b>
+              <b>{{ t('ACTIONS EN COURS') }}</b>
               <ul>
                 <li v-if="runningRole">
                   <i class="on" aria-hidden="true"></i>
-                  {{ runningRole.label }} — tâche non terminée, aucune relance
+                  {{ runningRole.label }}
+                  {{ t('— tâche non terminée, aucune relance') }}
                 </li>
                 <li
                   v-for="helper in jarvisActive"
@@ -839,7 +870,11 @@ watch(
                 </li>
                 <li v-if="!runningRole && !jarvisActive.length">
                   <i aria-hidden="true"></i>
-                  aucune tâche ouverte : chaque rôle attend sa prochaine heure
+                  {{
+                    t(
+                      'aucune tâche ouverte : chaque rôle attend sa prochaine heure',
+                    )
+                  }}
                 </li>
               </ul>
             </div>
@@ -847,11 +882,16 @@ watch(
 
           <section class="ft-thread-panel">
             <header>
-              <strong>FIL DE LA CELLULE</strong>
-              <span class="ft-chip">{{ thread.length }} message(s)</span>
+              <strong>{{ t('FIL DE LA CELLULE') }}</strong>
+              <span class="ft-chip"
+                >{{ thread.length }} {{ t('message(s)') }}</span
+              >
               <span class="ft-muted">
-                Ce que l’Ultron, les rôles et les mains JARVIS se sont dit —
-                écrit par le passage de la faction, jamais réécrit.
+                {{
+                  t(
+                    'Ce que l’Ultron, les rôles et les mains JARVIS se sont dit — écrit par le passage de la faction, jamais réécrit.',
+                  )
+                }}
               </span>
             </header>
             <ul class="ft-thread">
@@ -877,16 +917,20 @@ watch(
 
           <section v-if="view === 'dungeon'" class="ft-dungeon-panel">
             <header>
-              <strong>DONJON</strong>
+              <strong>{{ t('DONJON') }}</strong>
               <span class="ft-chip"
-                >{{ openedRooms }}/{{ roles.length }} salles ouvertes</span
+                >{{ openedRooms }}/{{ roles.length }}
+                {{ t('salles ouvertes') }}</span
               >
               <span class="ft-chip" :class="{ alert: sealedRooms > 0 }">
-                {{ sealedRooms }} porte(s) scellée(s)
+                {{ sealedRooms }} {{ t('porte(s) scellée(s)') }}
               </span>
               <span class="ft-muted">
-                Chaque salle est un rôle : elle s’ouvre quand il a répondu, se
-                scelle quand il est en situation. Cliquez pour y entrer.
+                {{
+                  t(
+                    'Chaque salle est un rôle : elle s’ouvre quand il a répondu, se scelle quand il est en situation. Cliquez pour y entrer.',
+                  )
+                }}
               </span>
             </header>
             <ul class="ft-dungeon-rooms">
@@ -907,7 +951,7 @@ watch(
                     {{ soon(role.nextAttemptAt) || '—' }}
                   </span>
                   <span v-if="handsFor(role.id).length" class="ft-dungeon-hand">
-                    main JARVIS · {{ handsFor(role.id)[0].label }}
+                    {{ t('main JARVIS ·') }} {{ handsFor(role.id)[0].label }}
                   </span>
                 </button>
               </li>
@@ -916,26 +960,28 @@ watch(
 
           <section class="ft-jarvis-panel">
             <header>
-              <strong>JARVIS</strong>
+              <strong>{{ t('JARVIS') }}</strong>
               <span class="ft-chip">×{{ jarvis?.multiplier || 1 }}</span>
               <span class="ft-muted">
-                {{ jarvisActive.length }} main(s) active(s) ·
-                {{ jarvis?.done || 0 }} faite(s) ·
-                {{ jarvis?.failed || 0 }} échec(s) · plafond
-                {{ payload?.jarvis?.maxPerRole || 3 }}/rôle ·
-                {{ payload?.jarvis?.maxPerFaction || 12 }}/faction
+                {{ jarvisActive.length }} {{ t('main(s) active(s) ·') }}
+                {{ jarvis?.done || 0 }} {{ t('faite(s) ·') }}
+                {{ jarvis?.failed || 0 }} {{ t('échec(s) · plafond') }}
+                {{ payload?.jarvis?.maxPerRole || 3 }}{{ t('/rôle ·') }}
+                {{ payload?.jarvis?.maxPerFaction || 12 }}{{ t('/faction') }}
               </span>
             </header>
             <p v-if="jarvisDecisions.length" class="ft-jarvis-decision">
-              Dernière décision :
+              {{ t('Dernière décision :') }}
               <b>{{ jarvisDecisions[0].action }}</b> ·
               {{ roleLabelById(jarvisDecisions[0].role) }} —
               {{ jarvisDecisions[0].reason }}
             </p>
             <p v-else class="ft-muted">
-              Aucune main en plus pour l’instant : les huit rôles finissent leur
-              passe. Si l’un rend sa copie avec une situation, JARVIS ouvre la
-              main suivante.
+              {{
+                t(
+                  'Aucune main en plus pour l’instant : les huit rôles finissent leur passe. Si l’un rend sa copie avec une situation, JARVIS ouvre la main suivante.',
+                )
+              }}
             </p>
             <ul v-if="jarvisHelpers.length" class="ft-helpers">
               <li
@@ -974,57 +1020,63 @@ watch(
           </section>
 
           <p class="ft-deck-note">
-            Moteur maison : station, postes, Ultron et agents sont dessinés en
-            perspective dans un canvas, sans WebGL ni image. Les états, essais,
-            erreurs et prochaines heures sont ceux des rôles ; seuls les
-            déplacements — venir se plaindre, coup de pied — sont mis en scène.
-            {{ fmt(kicks) }} coup(s) de pied depuis l’ouverture.
+            {{
+              t(
+                'Moteur maison : station, postes, Ultron et agents sont dessinés en perspective dans un canvas, sans WebGL ni image. Les états, essais, erreurs et prochaines heures sont ceux des rôles ; seuls les déplacements — venir se plaindre, coup de pied — sont mis en scène.',
+              )
+            }}
+            {{ fmt(kicks) }} {{ t('coup(s) de pied depuis l’ouverture.') }}
           </p>
         </section>
 
         <aside class="ft-aside">
           <section class="ft-panel">
-            <h3>ÉTAT RÉEL</h3>
+            <h3>{{ t('ÉTAT RÉEL') }}</h3>
             <ul class="ft-metrics">
               <li>
-                <span>Fiches</span><strong>{{ fmt(faction?.fiches) }}</strong>
+                <span>{{ t('Fiches') }}</span
+                ><strong>{{ fmt(faction?.fiches) }}</strong>
               </li>
               <li>
-                <span>Localisées</span
+                <span>{{ t('Localisées') }}</span
                 ><strong>{{ fmt(faction?.located) }}</strong>
               </li>
               <li>
-                <span>Enrichies</span
+                <span>{{ t('Enrichies') }}</span
                 ><strong>{{ fmt(faction?.enriched) }}</strong>
               </li>
               <li>
-                <span>Rôles répondus</span
+                <span>{{ t('Rôles répondus') }}</span
                 ><strong
                   >{{ faction?.rolesDone }}/{{ faction?.rolesTotal }}</strong
                 >
               </li>
               <li>
-                <span>Lignes registre</span
+                <span>{{ t('Lignes registre') }}</span
                 ><strong>{{ compact(faction?.census?.imported) }}</strong>
               </li>
               <li>
-                <span>Relances</span
+                <span>{{ t('Relances') }}</span
                 ><strong>{{ fmt(faction?.revivals) }}</strong>
               </li>
             </ul>
             <p class="ft-muted">
-              Registre · {{ faction?.register || 'aucun catalogue' }} ·
-              recensement {{ faction?.census?.status }} · macro
-              {{ faction?.macro?.status }}
+              {{ t('Registre ·') }}
+              {{ faction?.register || 'aucun catalogue' }} ·
+              {{ t('recensement') }} {{ faction?.census?.status }} ·
+              {{ t('macro') }} {{ faction?.macro?.status }}
             </p>
             <p class="ft-muted">
-              Avancement = part des rôles qui ont répondu, jamais une couverture
-              du pays.
+              {{
+                t(
+                  'Avancement = part des rôles qui ont répondu, jamais une couverture du pays.',
+                )
+              }}
             </p>
           </section>
 
           <section class="ft-panel">
-            <h3>RÔLES &amp; AGENTS</h3>
+            <h3>{{ t('RÔLES & AGENTS') }}</h3>
             <ul class="ft-roles">
               <li
                 v-for="role in roles"
@@ -1037,36 +1089,38 @@ watch(
                   <span class="ft-role-state">{{
                     roleLabel(role.status)
                   }}</span>
-                  <span v-if="role.busy" class="ft-busy">en cours</span>
+                  <span v-if="role.busy" class="ft-busy">
+                    {{ t('en cours') }}
+                  </span>
                 </header>
                 <p>{{ role.lastError || role.lastResult || role.mission }}</p>
                 <footer>
-                  <span>essais {{ fmt(role.attempts) }}</span>
+                  <span>{{ t('essais') }} {{ fmt(role.attempts) }}</span>
                   <span v-if="role.failures"
-                    >{{ fmt(role.failures) }} échec(s)</span
+                    >{{ fmt(role.failures) }} {{ t('échec(s)') }}</span
                   >
                   <span v-if="role.nextAttemptAt"
-                    >dans {{ soon(role.nextAttemptAt) }}</span
+                    >{{ t('dans') }} {{ soon(role.nextAttemptAt) }}</span
                   >
                   <span v-if="role.lastRunAt"
-                    >il y a {{ ago(role.lastRunAt) }}</span
+                    >{{ t('il y a') }} {{ ago(role.lastRunAt) }}</span
                   >
                   <span v-if="role.dependsOn?.length" class="ft-dep">
-                    dépend de
+                    {{ t('dépend de') }}
                     {{
                       role.dependsOn.map((id) => roleLabelById(id)).join(', ')
                     }}
                   </span>
                 </footer>
                 <em v-if="role.busy" class="ft-role-now">
-                  tâche en cours — elle finit avant toute relance
+                  {{ t('tâche en cours — elle finit avant toute relance') }}
                 </em>
               </li>
             </ul>
           </section>
 
           <section class="ft-panel">
-            <h3>JOURNAL DE LA FACTION</h3>
+            <h3>{{ t('JOURNAL DE LA FACTION') }}</h3>
             <ul v-if="journal.length" class="ft-log">
               <li v-for="(entry, index) in journal" :key="index">
                 <span>{{ ago(entry.at) }}</span>
@@ -1074,29 +1128,34 @@ watch(
                 {{ entry.message }}
               </li>
             </ul>
-            <p v-else class="ft-muted">Rien d’écrit pour l’instant.</p>
+            <p v-else class="ft-muted">
+              {{ t('Rien d’écrit pour l’instant.') }}
+            </p>
             <p v-if="journal.length && !journalFromLog" class="ft-muted">
-              Journal de faction vide : voici le dernier résultat de chaque
-              rôle.
+              {{
+                t(
+                  'Journal de faction vide : voici le dernier résultat de chaque rôle.',
+                )
+              }}
             </p>
           </section>
 
           <section class="ft-panel ft-actions">
             <button type="button" class="ft-btn" @click="emit('refresh')">
-              Relire l’état
+              {{ t('Relire l’état') }}
             </button>
             <button
               type="button"
               class="ft-btn"
               @click="emit('scope', faction?.country)"
             >
-              Globe
+              {{ t('Globe') }}
             </button>
             <button type="button" class="ft-btn" @click="emit('scope', null)">
-              Monde
+              {{ t('Monde') }}
             </button>
             <button type="button" class="ft-btn" @click="backToMap">
-              ← Carte
+              {{ t('← Carte') }}
             </button>
           </section>
         </aside>

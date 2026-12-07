@@ -1,5 +1,6 @@
 import * as Cesium from 'cesium';
 import { msg } from '../../i18n/marker.js';
+import { tn } from '../../i18n/index.js';
 import {
   CKAN_SERVICES_LAYER_ID,
   ckanServiceKind,
@@ -130,7 +131,11 @@ export function createCkanServicesLayer({
         error = null;
         statusMessage = services.length ? LOADED : EMPTY;
         if (skipped.length)
-          statusMessage = `${statusMessage} · ${skipped.length} ignoré(s)`;
+          statusMessage = `${statusMessage} · ${tn(
+            skipped.length,
+            '{count} ignoré(s)',
+            '{count} ignoré(s)',
+          )}`;
       } catch (loadError) {
         services = [];
         errors = [];

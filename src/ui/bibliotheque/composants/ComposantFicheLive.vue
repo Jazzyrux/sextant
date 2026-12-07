@@ -23,32 +23,32 @@ defineProps({
 
 <template>
   <div class="bib-contrat ls-fiche">
-  <header class="ls-card-head">
-    <span
-      class="ls-card-glyph"
-      :style="accent ? { '--ls-accent': accent } : undefined"
-      aria-hidden="true"
-      >{{ glyphe }}</span
-    >
-    <div class="ls-card-title">
-      <h4>{{ titre }}</h4>
-      <p>{{ sousTitre }}</p>
-    </div>
-  </header>
+    <header class="ls-card-head">
+      <span
+        class="ls-card-glyph"
+        :style="accent ? { '--ls-accent': accent } : undefined"
+        aria-hidden="true"
+        >{{ glyphe }}</span
+      >
+      <div class="ls-card-title">
+        <h4>{{ titre }}</h4>
+        <p>{{ sousTitre }}</p>
+      </div>
+    </header>
 
-  <div v-if="faits.length" class="ls-card-facts">
-    <div v-for="fait in faits" :key="fait.label" class="ls-fact">
-      <span>{{ fait.label }}</span>
-      <strong>{{ fait.value }}</strong>
+    <div v-if="faits.length" class="ls-card-facts">
+      <div v-for="fait in faits" :key="fait.label" class="ls-fact">
+        <span>{{ fait.label }}</span>
+        <strong>{{ fait.value }}</strong>
+      </div>
     </div>
-  </div>
 
-  <div v-if="mesures.length" class="ls-measures">
-    <div v-for="mesure in mesures" :key="mesure.label" class="ls-measure">
-      <span>{{ mesure.label }}</span>
-      <strong :title="String(mesure.value)">{{ mesure.value }}</strong>
+    <div v-if="mesures.length" class="ls-measures">
+      <div v-for="mesure in mesures" :key="mesure.label" class="ls-measure">
+        <span>{{ mesure.label }}</span>
+        <strong :title="String(mesure.value)">{{ mesure.value }}</strong>
+      </div>
     </div>
-  </div>
-  <slot />
+    <slot />
   </div>
 </template>

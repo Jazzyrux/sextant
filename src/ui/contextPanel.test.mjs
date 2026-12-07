@@ -55,7 +55,7 @@ test('before ContextControls renders, the switch shows its initial markup', (t) 
   const panel = $('global-context-panel');
   assert.equal(
     panel.className,
-    'ui-panel panel-collapsible collapsed ui-panel--collapsed',
+    'ui-panel ui-panel--frame panel-collapsible collapsed ui-panel--collapsed',
   );
   assert.equal(panel.hasAttribute('data-context-mode'), false);
   for (const id of [
@@ -124,7 +124,7 @@ test('the panel carries the mode beside the classes its chrome writes', async (t
   // Without an owner the button, and the kit class, keep the start state.
   assert.equal(
     panel.className,
-    'ui-panel panel-collapsible ui-panel--collapsed context-enabled',
+    'ui-panel ui-panel--frame panel-collapsible ui-panel--collapsed context-enabled',
   );
   assert.equal(panel.getAttribute('data-context-mode'), 'flights');
   assert.equal($('context-flights-view').hidden, false);
@@ -134,7 +134,7 @@ test('the panel carries the mode beside the classes its chrome writes', async (t
   await sync();
   assert.equal(
     panel.className,
-    'ui-panel panel-collapsible ui-panel--collapsed collapsed',
+    'ui-panel ui-panel--frame panel-collapsible ui-panel--collapsed collapsed',
   );
   assert.equal(panel.getAttribute('data-context-mode'), 'none');
   assert.equal($('context-mode-standby').hidden, false);

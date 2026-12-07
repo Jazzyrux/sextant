@@ -31,6 +31,21 @@ const DEMO_META = Object.freeze({
   layerId: 'flights',
 });
 
+/**
+ * The demo contact an entity collection holds, if it can look one up.
+ *
+ * A host may supply its own viewer: the MCP panel and the standalone build both
+ * hand the controller a collection that is not Cesium's. Looking an entity up
+ * is optional on such a collection, so an absent `getById` means "no demo here"
+ * rather than a crash on the way out of the cockpit.
+ */
+const demoEntity = (viewer, id = DEMO_FLIGHT_ID) => {
+  const collection = viewer?.entities;
+  return typeof collection?.getById === 'function'
+    ? collection.getById(id)
+    : null;
+};
+
 const groundPoint = (viewer) => {
   const carto = viewer?.camera?.positionCartographic;
   const lat = Cesium.Math.toDegrees(carto?.latitude ?? NaN);
@@ -47,7 +62,7 @@ const groundPoint = (viewer) => {
  */
 export function startDemoFlight({ viewer } = {}) {
   if (!viewer?.entities) return null;
-  const existing = viewer.entities.getById(DEMO_FLIGHT_ID);
+  const existing = demoEntity(viewer);
   if (existing) {
     viewer.trackedEntity = existing;
     return existing;
@@ -73,7 +88,7 @@ export function startDemoFlight({ viewer } = {}) {
  * @returns {boolean} Whether a demo contact was there to remove.
  */
 export function stopDemoFlight({ viewer } = {}) {
-  const entity = viewer?.entities?.getById(DEMO_FLIGHT_ID);
+  const entity = demoEntity(viewer);
   if (!entity) return false;
   if (viewer.trackedEntity === entity) viewer.trackedEntity = undefined;
   viewer.entities.remove(entity);

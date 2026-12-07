@@ -2139,15 +2139,21 @@ body.cockpit-mode
   ) {
   display: none !important;
 }
-/* First person is a focused mode: the rail columns carry the map chrome, and a
-   panel docked over the visor buried the left tape (the speed pointer at
-   300,445 painted no ink at all under SOURCES LIVE). The cockpit's own windows
-   and tapes are the instruments here; the panels come back with the map. */
+/* First person is a focused mode: the rail columns carry the map chrome. The
+   stack stays laid out above the visor so an expanded panel is never buried
+   under Contact, HUD or attribution; the scene panel is the one panel the
+   visor hides outright. */
 body.cockpit-mode #left-panel-stack {
-  display: none;
+  z-index: 147;
+  display: flex;
+  top: var(--left-stack-safe-top, var(--left-stack-top));
+  bottom: var(--left-stack-safe-bottom, 24px);
+  height: auto;
+  max-height: none;
+  transition: none;
 }
 body.cockpit-mode #left-panel-stack > #scene-panel {
-  display: none;
+  display: none !important;
 }
 /* Directions stays reachable in Cockpit, as in Data Layers; Draw and Import
    were never there (DISPLAY sits in the hidden right rail). */
@@ -2240,12 +2246,9 @@ body.cockpit-mode #intel-hud .hud-right-edge {
   body.cockpit-mode .cockpit-utility-controls {
     top: auto;
     right: 12px;
-    /* Above the compass block, not on the readout row it used to cover: the
-       row is anchored to the same bottom clamp and lift the compass uses. */
-    bottom: calc(
-      clamp(44px, 7vh, 72px) + var(--cockpit-compass-lift) +
-        var(--cockpit-compass-height) - 10px
-    );
+    /* Measured clear of the readout row on a phone: the compass block and the
+       centred view switcher sit below it. */
+    bottom: 152px;
     max-width: calc(100vw - 24px);
   }
   body.cockpit-mode .cockpit-utility-controls {

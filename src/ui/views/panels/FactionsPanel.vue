@@ -221,11 +221,11 @@ onBeforeUnmount(() => {
         <span class="fa-ultron fa-ultron-big"><i class="fa-eye"></i></span>
       </span>
       <div class="fa-global-text">
-        <strong>ULTRON · {{ fmt(payload?.countries) }} {{ t('factions') }}</strong>
+        <strong><span translate="no">ULTRON</span> · {{ fmt(payload?.countries) }} {{ t('factions') }}</strong>
         <span>
           {{ fmt(payload?.revivals) }} {{ t('relance(s) automatique(s)') }} ·
           {{ fmt(payload?.runs) }} {{ t('passage(s)') }} ·
-          {{ Math.round((payload?.intervalMs || 0) / 60000) }} min
+          {{ Math.round((payload?.intervalMs || 0) / 60000) }} {{ t('min') }}
         </span>
         <div class="fa-bar fa-bar-big">
           <i :style="{ width: `${payload?.progress || 0}%` }"></i>

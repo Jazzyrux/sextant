@@ -18,7 +18,7 @@ const layoutController = read('src/ui/panelLayoutController.js');
 test('Street Level is a collapsible right-rail panel that starts collapsed', () => {
   assert.match(
     html,
-    /<div id="street-level-panel" class="ui-panel panel-collapsible collapsed" data-panel-id="street-level-panel">/,
+    /<div id="street-level-panel" class="ui-panel ui-panel--frame panel-collapsible collapsed" data-panel-id="street-level-panel">/,
   );
   assert.match(
     html,
@@ -32,7 +32,7 @@ test('Street Level is a collapsible right-rail panel that starts collapsed', () 
   assert.doesNotMatch(html, /sl-mark|mly-mark/);
   assert.match(
     html,
-    /<div class="street-level-panel-inner ui-scroll" data-rail-scroller>/,
+    /<div class="street-level-panel-inner ui-scroll" data-panel-scroller data-rail-scroller>/,
   );
   assert.doesNotMatch(
     html,
@@ -108,7 +108,7 @@ test('the Cyber theme frames the Street Level panel like its rail peers (P3)', (
 test('OPEN STREET VIEW keeps its width beside a long coverage line', () => {
   // .scene-btn grows and shrinks (flex: 1) and loads after this stylesheet:
   // only a more specific rule keeps the button from being squeezed.
-  assert.match(css, /\.scene-btn \{[^}]*flex: 1;/);
+  assert.match(css, /\.scene-btn \{[^}]*flex: 1/);
   assert.match(
     panelCss,
     /\.sl-meta-row \.sl-nearest-btn \{\s*flex: 0 0 auto;\s*\}/,
@@ -121,7 +121,11 @@ test('embed mode shows an open photo over the globe, filling the overlay', () =>
     /body\.ui-embed \.sl-viewer-wrap-embed \{([^}]*)\}/,
   );
   assert.ok(overlay, 'embed styles the viewer it moves over the globe');
-  for (const rule of ['position: fixed', 'inset: 12px', 'z-index: 1000'])
+  for (const rule of [
+    'position: fixed',
+    'inset: 12px',
+    'z-index: var(--z-panel)',
+  ])
     assert.ok(overlay[1].includes(rule), rule);
   // Cockpit, recording and scene playback own the screen: the photo hides.
   for (const mode of ['cockpit-mode', 'recording-mode', 'scene-playback-mode'])

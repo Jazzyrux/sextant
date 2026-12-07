@@ -89,6 +89,7 @@
       "src/sdr/gain.js",
       "src/splitFlap.js",
       "src/time/worldClock.js",
+      "src/ui/bibliotheque/catalogueSecours.js",
       "src/ui/bibliotheque/composants/CarteBibliotheque.vue",
       "src/ui/bibliotheque/composants/CarteCoucheLive.vue",
       "src/ui/bibliotheque/composants/CarteGlobeLive.vue",

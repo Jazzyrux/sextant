@@ -120,7 +120,10 @@ test('weather setting rows keep the 56px English label column', () => {
 test('cockpit brief controls keep their English sizes', () => {
   const source = css('cockpit.css');
   const [auto] = unguardedRules(source, '#cockpit-brief-auto');
-  assert.equal(declaration(auto, 'width'), '50px');
+  // a232ce3 (« chrome aligné, plus de boutons qui débordent ») widened the
+  // English cycle control from 50px to 56px so its label stops clipping; the
+  // rule is still the English-only size this test guards.
+  assert.equal(declaration(auto, 'width'), '56px');
   assert.equal(unguardedRules(source, '.cockpit-brief-actions > *').length, 0);
 });
 

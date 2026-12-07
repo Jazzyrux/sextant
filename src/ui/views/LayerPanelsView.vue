@@ -64,7 +64,7 @@ async function importChosen(event) {
   <!-- Agent operations live in STARNET (services/starnet), not in the globe. -->
   <RailPanel id="agent-ops-panel" class="active" :title="t('STARNET')" :hint="t('Le cerveau qui fait grandir le globe')" scroll>
     <p class="pi-muted">
-      <a :href="mineUrl" target="_blank" rel="noopener">Ouvrir StarNet →</a>
+      <a :href="mineUrl" target="_blank" rel="noopener">{{ t('Ouvrir StarNet →') }}</a>
     </p>
   </RailPanel>
 
