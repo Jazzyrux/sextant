@@ -1,0 +1,135 @@
+{
+  "phase": 1,
+  "id": "fondation-mondiale",
+  "label": "Phase 1 — Fondation mondiale",
+  "window": "0–3 mois",
+  "gate": "100 questions d’or, 90 % avec source, recherche sous 2 s au p95",
+  "items": [
+    {
+      "id": "catalogue-des-sources",
+      "title": "Registre global des sources",
+      "ask": "chaque source dit sa licence, son accès, sa couverture et ses limites, dans un seul catalogue",
+      "pillar": "catalogue",
+      "source": "prompt maître §45.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/sourceInventory.js"
+        }
+      }
+    },
+    {
+      "id": "pack-pays",
+      "title": "Pack pays",
+      "ask": "un pays n’est pas un connecteur : registre, accès, sources, licences, langues, exemples et questions de test",
+      "pillar": "couverture",
+      "source": "prompt maître §29.2",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/countryDossiers.js"
+        }
+      }
+    },
+    {
+      "id": "ingestion-bulk-avec-lineage",
+      "title": "Ingestion bulk avec lineage",
+      "ask": "un dump ingéré reste rejouable et auditable : hash, manifeste, provenance",
+      "pillar": "données",
+      "source": "prompt maître §45.5",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/bulkImport.js"
+        }
+      }
+    },
+    {
+      "id": "annuaires-bulk",
+      "title": "Annuaires complets",
+      "ask": "télécharger une fois ce qui est publié en bulk, le hacher, le normaliser, garder la provenance",
+      "pillar": "données",
+      "source": "prompt maître §10.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/bulkDirectories.js"
+        }
+      }
+    },
+    {
+      "id": "deduplication-sans-fusion",
+      "title": "Déduplication sans fusion aveugle",
+      "ask": "détecter les doublons sans écraser les enregistrements sources ; une fusion sans preuve forte est interdite",
+      "pillar": "qualité",
+      "source": "prompt maître §45.6",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/dedupe.js"
+        }
+      }
+    },
+    {
+      "id": "agents-reprenables",
+      "title": "File durable, reprise après redémarrage",
+      "ask": "un agent interrompu reprend où il s’est arrêté, sans rejouer ni perdre son curseur",
+      "pillar": "agents",
+      "source": "prompt maître §9.4",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/agents/store.js"
+        }
+      }
+    },
+    {
+      "id": "recherche",
+      "title": "Recherche universelle",
+      "ask": "un nom, une adresse, des coordonnées, un identifiant : une seule entrée, un ranking explicable",
+      "pillar": "globe",
+      "source": "prompt maître §34.7",
+      "proof": {
+        "probe": {
+          "module": "server/providers/places.js"
+        }
+      }
+    },
+    {
+      "id": "fiche-entite-servie",
+      "title": "Fiche entité servie par l’API",
+      "ask": "une fiche se lit par identifiant, avec son dossier et ses sources",
+      "pillar": "catalogue",
+      "source": "prompt maître §11.3",
+      "proof": {
+        "probe": {
+          "module": "services/starnet/providers/businesses.js"
+        }
+      }
+    },
+    {
+      "id": "export",
+      "title": "Export",
+      "ask": "sortir une sélection avec ses colonnes, sa source et sa date, sans la déformer",
+      "pillar": "plateforme",
+      "source": "prompt maître §29.4",
+      "proof": {
+        "file": "scripts/export-business-dataset.mjs"
+      }
+    },
+    {
+      "id": "tiroir-de-preuve",
+      "title": "Tiroir de preuve",
+      "ask": "un panneau permanent montre source, licence, date, méthode, confiance, couverture et lien original de chaque chiffre",
+      "pillar": "preuve",
+      "source": "prompt maître §11.4 et §45.8",
+      "note": "le panneau existe par fiches et par dossiers, mais aucun composant ne rend la preuve comme un tiroir unique : rien ne permet de dire que l’item est livré"
+    },
+    {
+      "id": "soixante-dix-juridictions",
+      "title": "Toutes les juridictions, au même niveau",
+      "ask": "un statut d’accès par juridiction, une sonde réelle avant de dire reachable",
+      "pillar": "couverture",
+      "source": "prompt maître §10.1",
+      "proof": {
+        "measure": "countries",
+        "op": ">=",
+        "value": 200
+      }
+    }
+  ]
+}

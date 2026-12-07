@@ -1,0 +1,18 @@
+{
+  "id": "chaque-pays-sa-recette",
+  "priority": 100,
+  "ask": "chaque pays du carnet doit avoir sa recette de registre, apprise par sa propre faction et non écrite à la main",
+  "check": { "measure": "withoutRecipe", "op": "==", "value": 0 },
+  "action": { "kind": "wake-country", "over": "withoutRecipe" },
+  "skill": {
+    "slug": "apprendre-un-registre",
+    "description": "Apprendre un registre national inconnu avec les agents connecteurs, et n’écrire la recette qu’une fois recoupée.",
+    "module": "services/starnet/agents/connectorSmith.js",
+    "notes": [
+      "la faction du pays s’en charge seule : son rôle `connecteurs` appelle `smith.ensure(<CC>)` pendant son passage.",
+      "pour la relancer sans attendre : `POST /api/businesses/factions { \"action\": \"cycle\", \"country\": \"<CC>\" }`.",
+      "la recette n’est acceptée que vérifiée sur **deux** entreprises du pays : sans second spécimen `crossChecked` reste faux et le niveau 0 n’est pas rempli.",
+      "ce qui est appris est un chemin JSON avec sa source, son URL et sa licence, pas une opinion."
+    ]
+  }
+}

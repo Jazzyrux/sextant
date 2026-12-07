@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>La Source — le flux de StarNet</title>
+    <link rel="stylesheet" href="/station.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">▤</span>
+        <div>
+          <h1>LA SOURCE</h1>
+          <p>Le flux qui nourrit God’s Eye View et StarNet</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Points d’entrée">
+        <a class="active" href="/" aria-current="page">La source</a>
+        <a href="http://127.0.0.1:4173" data-service="socle">God’s Eye View</a>
+        <a href="http://127.0.0.1:8787" data-service="starnet">StarNet</a>
+      </nav>
+      <div class="health">
+        <span class="dot" id="health-dot"></span>
+        <span id="health-text">connexion…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">La source · données publiques</p>
+          <h2>Nourrir le monde, pas le décorer.</h2>
+          <p class="lede">
+            Une ressource non tabulaire est écartée. Une licence absente ou un
+            fichier de plus de 200 Mo part en revue. Rien n’entre dans une
+            couche sans que son enregistrement ait été lu.
+          </p>
+        </div>
+        <div class="stamp">
+          <strong id="stamp-worker">worker —</strong>
+          <span>dernier relevé <span id="stamp-time">—</span></span>
+        </div>
+      </section>
+
+      <section class="tiles" aria-label="Indicateurs du pipeline">
+        <article class="tile">
+          <div class="label">Pages scannées</div>
+          <div class="value" id="tile-pages">—</div>
+          <div class="note" id="tile-pages-note">curseur du catalogue</div>
+        </article>
+        <article class="tile">
+          <div class="label">Jeux scannés</div>
+          <div class="value" id="tile-scanned">—</div>
+          <div class="note" id="tile-scanned-note">sur le portail</div>
+        </article>
+        <article class="tile">
+          <div class="label">Jeux lus</div>
+          <div class="value" id="tile-read">—</div>
+          <div class="note" id="tile-read-note">
+            ressources réellement ouvertes
+          </div>
+        </article>
+        <article class="tile">
+          <div class="label">Écartés / revue</div>
+          <div class="value" id="tile-verdicts">—</div>
+          <div class="note" id="tile-verdicts-note">
+            avant toute intégration
+          </div>
+        </article>
+      </section>
+
+      <div class="section-head">
+        <h3>Progression du catalogue</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="progress-label">—</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3 id="readiness">En attente du premier relevé</h3>
+          <span id="catalog-source">data.gouv.fr</span>
+        </div>
+        <div class="progress"><i id="progress-bar"></i></div>
+        <div class="controls">
+          <button class="primary" type="button" data-command="scan">
+            Scanner 5 pages
+          </button>
+          <button class="ghost" type="button" data-command="run">
+            Lire 3 jeux
+          </button>
+          <button class="ghost" type="button" data-command="review">
+            Relire la revue
+          </button>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Silo CKAN</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="ckan-stamp">silo —</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3>Extraction complète, dédoublonnée et rapprochée</h3>
+          <span id="ckan-count">—</span>
+        </div>
+        <form class="controls ckan-form" id="ckan-form">
+          <input
+            id="ckan-portal"
+            name="portal"
+            type="url"
+            placeholder="https://data.gov.uk"
+            aria-label="Portail CKAN"
+            required
+          />
+          <input
+            id="ckan-query"
+            name="query"
+            type="search"
+            placeholder="companies"
+            aria-label="Requête CKAN"
+          />
+          <input
+            id="ckan-country"
+            name="country"
+            type="text"
+            maxlength="2"
+            placeholder="FR"
+            aria-label="Pays des lignes"
+          />
+          <label
+            class="ckan-all"
+            title="Sans requête, lit tout le catalogue du portail"
+          >
+            <input type="checkbox" id="ckan-all" /> tout le catalogue
+          </label>
+          <button class="primary" type="submit" id="ckan-extract">
+            Extraire tout
+          </button>
+          <button class="ghost" type="button" id="ckan-catalog">
+            Catalogue
+          </button>
+        </form>
+        <div class="panel-body" id="ckan-summary">
+          <div class="empty">Aucune extraction CKAN pour l’instant.</div>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Serveur MCP du pipeline</h3>
+        <span class="rule"></span>
+        <span class="stamp" id="mcp-stamp">connexion…</span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3>CKAN et les autres sources, exposés par le pipeline</h3>
+          <span id="mcp-count">—</span>
+        </div>
+        <div class="panel-body" id="mcp-tools">
+          <div class="empty">Lecture de <code>tools/list</code>…</div>
+        </div>
+        <form class="controls ckan-form" id="mcp-form">
+          <select id="mcp-tool" aria-label="Outil MCP"></select>
+          <input
+            id="mcp-args"
+            type="text"
+            placeholder='{"source":"ckan","portal":"https://data.gov.uk"}'
+            aria-label="Arguments JSON"
+          />
+          <button class="primary" type="submit" id="mcp-call">
+            Appeler l’outil
+          </button>
+        </form>
+        <pre class="log" id="mcp-result">—</pre>
+      </article>
+
+      <div class="section-head">
+        <h3>Couches soumises</h3>
+        <span class="rule"></span>
+      </div>
+      <section class="panels" style="margin-bottom: 26px">
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Couches intégrées</h3>
+            <span id="layers-count">—</span>
+          </div>
+          <div class="panel-body" id="layers">
+            <div class="empty">Aucune couche pour l’instant.</div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <h3>En revue</h3>
+            <span id="staged-count">—</span>
+          </div>
+          <div class="panel-body" id="staged">
+            <div class="empty">Rien en attente de décision.</div>
+          </div>
+        </article>
+      </section>
+
+      <div class="section-head">
+        <h3>Carnet de lecture</h3>
+        <span class="rule"></span>
+      </div>
+      <article class="panel" style="margin-bottom: 26px">
+        <div class="panel-head">
+          <h3>Derniers jeux du catalogue</h3>
+          <span id="datasets-count">—</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Titre</th>
+                <th>Organisation</th>
+                <th>Formats</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody id="datasets">
+              <tr>
+                <td colspan="5" class="empty">Lecture du catalogue…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="section-head">
+        <h3>Journal du worker</h3>
+        <span class="rule"></span>
+        <span class="stamp">.gev/pipeline.log</span>
+      </div>
+      <article class="panel">
+        <pre class="log" id="log">—</pre>
+      </article>
+
+      <footer class="foot">
+        <span>LA SOURCE · service données · port 4190</span>
+        <span>Aucun compteur n’est annoncé avant d’avoir été mesuré.</span>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

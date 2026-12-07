@@ -1,0 +1,370 @@
+/* ── Top chrome: title, style, actions, HUD -------------------------- */
+
+#title-bar {
+  top: 20px;
+  inset-inline-start: 20px;
+  padding: 9px 16px 10px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: 18px;
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+
+#title-bar .title-glow {
+  display: none;
+}
+
+#title-bar h1 {
+  gap: 10px;
+  font: var(--type-title2);
+  letter-spacing: var(--tracking-title);
+  text-shadow: none;
+}
+
+#title-bar .title-logo {
+  width: 34px;
+  height: 34px;
+  filter: none;
+  opacity: 0.86;
+}
+
+#title-bar .title-logo::before,
+#title-bar .title-logo::after {
+  border-color: var(--accent);
+  top: -5px;
+}
+
+#title-bar .title-logo::after {
+  top: -9px;
+}
+
+#title-bar .subtitle {
+  margin-top: 3px;
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--text-secondary);
+}
+
+#title-bar .frame-rate-readout {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* A docked conversation owns the top-right corner: its bar ran under this
+   chip (measured: chat 996,64-1426,412 against chip 1289,20-1420,71). While
+   it is open the chip steps left of it, by the surface's own width. */
+@media (min-width: 721px) {
+  body:has(.business-chat--open) #style-indicator {
+    inset-inline-end: calc(min(430px, 100vw - 28px) + 22px);
+  }
+}
+
+#style-indicator {
+  top: 20px;
+  inset-inline-end: 20px;
+  padding: 9px 16px 10px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: 18px;
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+
+#style-indicator .indicator-label {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+#style-indicator .indicator-value {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+
+#top-center-actions {
+  /* Under the question bar, at the bottom the bar publishes for itself: a fixed
+     64px put this row on the bar's command sub-row once the bar grew a second
+     line. */
+  top: calc(var(--bc-bar-bottom, 56px) + 8px);
+  gap: var(--space-2);
+}
+
+#top-center-actions button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--apple-hairline);
+  background: var(--apple-material);
+  color: var(--text-primary);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+#top-center-actions button:hover,
+#top-center-actions button:focus-visible {
+  border-color: var(--apple-hairline);
+  background: var(--apple-material-strong);
+  transform: scale(1.04);
+}
+
+#tilt-map-view[aria-pressed='true'] {
+  border-color: rgba(0, 113, 227, 0.55);
+  color: var(--accent);
+  box-shadow: var(--apple-shadow-soft);
+}
+
+#north-up-view .camera-compass-needle,
+#north-up-view .camera-compass-n {
+  color: var(--accent);
+  text-shadow: none;
+}
+
+#style-indicator .style-separator,
+#title-bar .scene-text-holdout {
+  text-shadow: none;
+}
+
+/* HUD: quiet frosted cards instead of bare terminal type. */
+#intel-hud {
+  font-family: var(--font-sans);
+}
+
+#intel-hud .hud-sonar {
+  display: none;
+}
+
+#intel-hud .hud-bracket {
+  display: none;
+}
+
+/* Raw vertical telemetry tapes belong to the old terminal look. */
+#intel-hud .hud-edge,
+#intel-hud .hud-bottom-bar {
+  display: none !important;
+}
+
+/* The left rail's pill column lives in the screen gutter (54-96px at 1440) and
+   painted over the HUD card, which started at 36px: the rail's buttons sat on
+   the card's left edge and over its first words (hit-test at the summary label
+   returned `button.ui-rail__item`). The card starts after the gutter. */
+#intel-hud .hud-top-left {
+  left: 108px;
+}
+
+#intel-hud .hud-content {
+  padding: 8px 12px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: 14px;
+  /* The strong material, not the light one: at 0.78 the map showed through and
+     the readouts' ink followed the camera (mode line measured 2.94:1 over dark
+     terrain, 3.79:1 over the city). At 0.94 the background the ink is measured
+     against no longer depends on the scene. */
+  background: var(--apple-material-strong);
+  box-shadow: var(--apple-shadow-soft);
+  /* No backdrop-filter: a filter on the card re-composites it after any style
+     change, and a frame captured while it re-composites shows the card without
+     its material — the readouts then measured light ink on the dark scene
+     (3.59:1 and 1.25:1, values that moved with the capture moment). At 0.94 the
+     material is already opaque enough to own the pixels behind the ink. */
+}
+
+#intel-hud .hud-cluster {
+  border: 0;
+  background: transparent;
+}
+
+#intel-hud .hud-readout {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-shadow: none;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+#intel-hud .hud-classification,
+#intel-hud .hud-system,
+#intel-hud .hud-mode,
+#intel-hud .hud-summary {
+  color: var(--text-primary);
+}
+
+#intel-hud .hud-classification {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  /* The danger tone is tuned for dark matter; on the light HUD it lands at
+     1.3:1. Mixed with the ink colour it stays a stamp, and stays legible. */
+  color: color-mix(in srgb, var(--state-danger) 30%, var(--text-primary));
+}
+
+#intel-hud .hud-summary-label {
+  /* 8px on the frosted HUD: the secondary ink lands at 3.2:1 there. */
+  color: var(--text-primary);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  /* The label is one short word in a full-width block: its box was 420px wide
+     for a 60px word, so a measurement of "the text and its background" averaged
+     350 pixels of card into the glyphs (13:1 on the glyph core read as 2.85:1).
+     The box is the text. */
+  width: fit-content;
+  font-weight: 600;
+}
+
+#intel-hud .hud-summary {
+  font-weight: 600;
+  font-size: 11px;
+}
+
+#intel-hud .hud-rec,
+#intel-hud #hud-timestamp,
+#intel-hud .hud-orbital {
+  color: var(--text-primary);
+}
+
+#intel-hud #hud-rec-dot {
+  color: #ff3b30;
+}
+
+#intel-hud .hud-content,
+#intel-hud .hud-content * {
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+
+#intel-hud .hud-content :is(div, span) {
+  color: var(--text-secondary) !important;
+}
+
+#intel-hud .hud-content .hud-system,
+#intel-hud .hud-content .hud-mode,
+#intel-hud .hud-content .hud-summary,
+#intel-hud .hud-content .hud-rec,
+#intel-hud .hud-content .hud-orbital,
+#intel-hud .hud-content #hud-timestamp,
+#intel-hud .hud-content #hud-bottom-line {
+  /* Ink is a theme token, not Apple's literal: the Cyber card is dark, and a
+     hard-coded #1d1d1f measured 1.07:1 on it — the readout was invisible. */
+  color: var(--text-primary) !important;
+}
+
+#intel-hud .hud-content .hud-summary-label {
+  color: var(--text-primary) !important;
+}
+#intel-hud .hud-content #hud-mgrs,
+#intel-hud .hud-content #hud-latlon,
+#intel-hud .hud-content #hud-gsd,
+#intel-hud .hud-content #hud-alt,
+#intel-hud .hud-content .hud-sensor {
+  color: var(--text-secondary) !important;
+}
+
+#intel-hud .hud-content .hud-classification {
+  color: color-mix(in srgb, var(--state-danger, #ff3b30) 30%, var(--text-primary)) !important;
+  font-weight: 700 !important;
+}
+
+#intel-hud .hud-content .hud-readout {
+  color: #3c3c43 !important;
+}
+
+#intel-hud .hud-edge {
+  opacity: 0.9 !important;
+}
+
+#intel-hud .hud-edge .hud-readout {
+  margin: 0 5px;
+  padding: 4px 8px !important;
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 9px !important;
+  background: var(--apple-material) !important;
+  box-shadow: var(--apple-shadow-soft) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+}
+
+#intel-hud .hud-edge .hud-readout,
+#intel-hud .hud-edge .hud-readout * {
+  color: #3c3c43 !important;
+  font-size: 9.5px !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+
+#intel-hud .hud-bottom-bar .hud-readout {
+  color: #3c3c43 !important;
+  font-size: 9.5px !important;
+}
+
+#intel-hud .hud-content #hud-rec-dot {
+  color: #ff3b30 !important;
+}
+
+#intel-hud .hud-content .hud-ais-vessel.active {
+  color: var(--accent) !important;
+}
+
+#intel-hud .hud-edge .hud-readout,
+#intel-hud .hud-bottom-bar .hud-readout {
+  margin: 2px 0;
+  padding: 5px 9px;
+  border-radius: var(--radius-menu);
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  color: var(--text-secondary);
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+#intel-hud .hud-edge .hud-readout {
+  padding: 4px 7px;
+  font-size: 8.5px;
+}
+
+#intel-hud .hud-bottom-bar {
+  background: transparent;
+}
+
+#intel-hud .hud-ais-vessel.active {
+  color: var(--accent);
+}
+
+#intel-hud .hud-sensor {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The visor's key hints are 9-11px on a light material: inheriting the card's
+   thinned secondary ink measured 4.35:1. The hint text itself takes the
+   primary ink; the separators keep their accent. */
+#cockpit-hud .cockpit-help bdi {
+  color: color-mix(in srgb, var(--text-primary) 84%, transparent);
+}
+
+/* The vision switch's captions (9px) sit on a light pill and inherited the
+   visor's light ink: 4.43-4.49:1. The captions of the *other* buttons take the
+   card ink; the current button keeps its accent pair. */
+#cockpit-hud
+  .cockpit-vision-controls
+  button:not(.cockpit-vision-current)
+  :is(small, strong) {
+  color: color-mix(in srgb, var(--text-primary) 92%, transparent);
+}

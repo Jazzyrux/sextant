@@ -1,0 +1,172 @@
+/* Live sources panel: what is genuinely this panel's, and nothing else.
+ *
+ * The row, card, badge and search anatomy now comes from the kit; this sheet
+ * keeps the three parts that are panel-specific (the server-presence notice,
+ * the virtualised viewport, the heat/bivariate legend) and reads the semantic
+ * tokens from tokens.css, so the base, apple and cyber themes all apply
+ * without a local palette.
+ */
+
+/* The rail stack lays its panels out with `align-items: flex-start`, and this
+   panel's body is a positioned virtualised viewport: without an explicit
+   width the whole surface shrink-wraps to zero and paints nothing. Every
+   panel owns its width; this one is wide because a source row carries a
+   name, an id and a value.
+
+   The contract is class-based on purpose: an id here would outrank every
+   responsive override, so the phone rule below could not make the panel fill
+   its sheet. */
+.ui-panel:has(.live-sources) {
+  width: min(100%, var(--panel-expanded-width, 340px));
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Inside the phone sheet the panel fills the sheet instead of keeping its rail
+   width: a 340px surface on a 390px screen with a sheet already spanning the
+   viewport leaves a dead strip and lets the scroll box outgrow the viewport. */
+body.mobile-shell .ui-panel:has(.live-sources) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.live-sources {
+  /* Data tones, not chrome: they encode "live" and "heat" in the catalogue and
+     the legend, so they stay constant across the two themes. Everything else
+     in this panel is a semantic token. */
+  --ls-tone-live: #7ee7c4;
+  --ls-tone-warm: #ffb46b;
+
+  min-width: 0;
+}
+
+/* A catalogue of long registry ids must never widen the panel: the row wraps
+   its own text instead of pushing a horizontal scrollbar onto the sheet. */
+.live-sources :is(.live-sources-name, .live-sources-id, .ls-card-title h4) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The list scrolls vertically; its rows are positioned by the virtualiser, so
+   the row box must never claim the width of an unbroken registry id. */
+.live-sources :is(.live-sources-list, .live-sources-row) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ── Server presence ────────────────────────────────────────────────────
+   One notice says the host serves the client alone; it replaces the wall of
+   per-source refusals. */
+.live-sources .ls-server-notice {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  background: color-mix(in oklab, var(--accent-ink) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent-ink);
+}
+
+.live-sources .ls-server-notice-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.live-sources .ls-server-notice-glyph {
+  flex: 0 0 auto;
+  font-size: var(--type-size-body);
+  line-height: var(--type-leading-tight);
+  color: var(--accent-ink);
+}
+
+.live-sources .ls-server-notice-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.live-sources .ls-server-notice-copy strong {
+  color: var(--text-body);
+  font: var(--type-weight-semibold) var(--type-size-caption) /
+    var(--type-leading-tight) var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.live-sources .ls-server-notice-copy p {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--type-size-caption) / var(--type-leading-body)
+    var(--type-family-body);
+  overflow-wrap: anywhere;
+}
+
+.live-sources .ls-server-retry {
+  justify-self: start;
+  min-height: var(--target-fine);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-body);
+  font: var(--type-weight-medium) var(--type-size-caption) / 1
+    var(--type-family-data);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--motion-curve),
+    background var(--motion-fast) var(--motion-curve);
+}
+
+.live-sources .ls-server-retry:hover:not(:disabled) {
+  border-color: var(--hairline-strong);
+  background: var(--accent-fill);
+}
+
+.live-sources .ls-server-retry:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* ── Narrow panel ───────────────────────────────────────────────────────
+   The panel measures itself, not the screen: at 26rem and below the notice
+   gives its action the full width. */
+@container panel (max-width: 26rem) {
+  .live-sources .ls-server-notice {
+    padding: var(--space-2);
+  }
+
+  .live-sources .ls-server-retry {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .live-sources .ls-server-retry {
+    min-height: var(--target-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-sources .ls-server-retry {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .live-sources .ls-server-notice {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .live-sources .ls-server-retry {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}

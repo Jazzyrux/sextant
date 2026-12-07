@@ -1,0 +1,104 @@
+{
+  "$comment": "Control-plane definitions only. No jobs are seeded: work appears when a real caller enqueues it.",
+  "harnesses": [
+    {
+      "id": "starnet-cells",
+      "label": "StarNet — fiche de cellule",
+      "kind": "command",
+      "maxConcurrency": 1,
+      "config": {
+        "command": "node",
+        "args": [
+          "services/starnet/migrations/driveCity.mjs",
+          "--agents",
+          "{{agentId}}"
+        ],
+        "timeoutMs": 240000
+      }
+    },
+    {
+      "id": "starnet-cli",
+      "label": "StarNet CLI — run borné",
+      "kind": "command",
+      "maxConcurrency": 1,
+      "config": {
+        "command": "node",
+        "args": [
+          "starnet-harness/bin/starnet.js",
+          "-p",
+          "{{prompt}}"
+        ],
+        "timeoutMs": 300000
+      }
+    },
+    {
+      "id": "pipeline-step",
+      "label": "Pipeline — une page, un dataset",
+      "kind": "builtin",
+      "maxConcurrency": 1,
+      "config": {
+        "module": "services/starnet/runtime/harnesses/pipeline.mjs",
+        "export": "run",
+        "timeoutMs": 300000
+      }
+    }
+  ],
+  "teams": [
+    {
+      "id": "acquisition",
+      "label": "Acquisition — jour",
+      "harnessId": "starnet-cells",
+      "maxConcurrency": 1,
+      "shifts": [
+        {
+          "days": [1, 2, 3, 4, 5],
+          "start": "08:00",
+          "end": "20:00",
+          "timeZone": "Europe/Paris"
+        }
+      ]
+    },
+    {
+      "id": "integration",
+      "label": "Intégration — nuit",
+      "harnessId": "starnet-cells",
+      "maxConcurrency": 1,
+      "shifts": [
+        {
+          "days": [1, 2, 3, 4, 5],
+          "start": "20:00",
+          "end": "08:00",
+          "timeZone": "Europe/Paris"
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "label": "Source — pipeline",
+      "harnessId": "pipeline-step",
+      "maxConcurrency": 1,
+      "shifts": [
+        {
+          "days": [1, 2, 3, 4, 5, 6, 7],
+          "start": "00:00",
+          "end": "24:00",
+          "timeZone": "Europe/Paris"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "label": "Revue — week-end",
+      "harnessId": "starnet-cli",
+      "maxConcurrency": 1,
+      "shifts": [
+        {
+          "days": [6, 7],
+          "start": "10:00",
+          "end": "12:00",
+          "timeZone": "Europe/Paris"
+        }
+      ]
+    }
+  ]
+}

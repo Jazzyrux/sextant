@@ -1,0 +1,18 @@
+{
+  "id": "relance-sans-boucle",
+  "priority": 80,
+  "ask": "un rôle qui attend son heure n’est pas un échec : « 148 essais » et « 148 échec(s) » venaient d’un compteur qui ne distinguait pas l’attente de la panne",
+  "check": { "measure": "stuckRoles", "op": "==", "value": 0 },
+  "action": { "kind": "forge-skill" },
+  "skill": {
+    "slug": "relancer-une-acquisition",
+    "description": "Redemander à l’armée d’acquisition de reprendre un pays, sans boucler sur un budget épuisé.",
+    "module": "services/starnet/agents/factions.js",
+    "notes": [
+      "un refus de relance et un constat (`blocked` sans `retry`) sont des attentes : ils prennent leur cadence et n’incrémentent pas les échecs.",
+      "seul `retrying` prend un backoff ; c’est ce que compte la mesure `stuckRoles`.",
+      "`requeueCountry` refuse pour trois raisons : relance trop récente, budget de relances épuisé (3/h), rien à relancer.",
+      "un rôle `open` avec « relance refusée » n’est pas une boucle ; un rôle `retrying` avec des dizaines d’échecs en est une."
+    ]
+  }
+}

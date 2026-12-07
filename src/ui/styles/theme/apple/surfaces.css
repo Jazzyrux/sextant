@@ -1,0 +1,392 @@
+/* ── Readability inside every legacy panel --------------------------- */
+
+/* Legacy panel components were painted for a dark sheet: many of their
+   labels hard-code near-white type. On the Apple material they inherit the
+   panel's dark label colour instead; muted and state classes below restore
+   the hierarchy. The live-sources panel is excluded because it has its own
+   complete Apple rules just above. */
+#left-panel-stack > :not(#live-sources-panel) *,
+#right-context-rail > * *,
+[data-panel-surface] *,
+[role='dialog'] * {
+  color: var(--text-primary) !important;
+  text-shadow: none !important;
+}
+
+#left-panel-stack
+  > :not(#live-sources-panel)
+  :is(small, .pi-muted, .ao-muted, .muted, .hint, .caption, .age, .meta, time),
+#right-context-rail
+  > *
+  :is(small, .pi-muted, .ao-muted, .muted, .hint, .caption, .age, .meta, time),
+[data-panel-surface] :is(small, .muted, .hint, .caption),
+[role='dialog'] :is(small, .muted, .hint, .caption) {
+  color: var(--text-secondary) !important;
+}
+
+:is(
+    #left-panel-stack > :not(#live-sources-panel),
+    #right-context-rail > *,
+    [data-panel-surface]
+  )
+  :is(.error, .danger, [role='alert'], .warning, .warn) {
+  color: #ff3b30 !important;
+}
+
+:is(
+    #left-panel-stack > :not(#live-sources-panel),
+    #right-context-rail > *,
+    [data-panel-surface]
+  )
+  button:is(.on, .active, .selected, [aria-pressed='true']),
+:is(
+    #left-panel-stack > :not(#live-sources-panel),
+    #right-context-rail > *,
+    [data-panel-surface]
+  )
+  button:is(.on, .active, .selected, [aria-pressed='true'])
+  * {
+  border-color: transparent !important;
+  background: var(--accent) !important;
+  color: var(--text-on-accent) !important;
+}
+
+:is(
+    #left-panel-stack > :not(#live-sources-panel),
+    #right-context-rail > *,
+    [data-panel-surface]
+  )
+  .material-symbols-outlined {
+  color: currentColor !important;
+}
+
+/* A phone sheet gets the little grab handle macOS and iOS use. */
+@media (max-width: 768px) {
+  body.mobile-shell[data-mobile-sheet] #left-panel-stack,
+  body.mobile-shell[data-mobile-sheet] #right-context-rail {
+    position: fixed;
+  }
+
+  body.mobile-shell[data-mobile-sheet] #left-panel-stack::before,
+  body.mobile-shell[data-mobile-sheet] #right-context-rail::before {
+    content: '';
+    position: sticky;
+    top: 6px;
+    z-index: var(--z-local);
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 2px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, 0.24);
+  }
+}
+
+/* ── Shared surfaces: cards, rows, drawers, dialogs, notices ---------- */
+
+.cctv-panel,
+.weather-card,
+.news-card,
+.radio-panel,
+.chat-panel,
+.business-chat,
+.agent-ops-panel,
+.voice-card,
+.voice-cost-card,
+.bhote-koshi-event-panel,
+.world-timeline,
+.street-level-panel,
+.provider-settings,
+.admin-connections,
+.first-run,
+.scene-dialog,
+.mission-detail,
+.mission-roster,
+.offer-panel,
+.wildlife-sighting-card,
+.status-chip,
+.news-panel,
+.factions-panel,
+.faction-theater,
+.intel-panel,
+.location-panel,
+.context-panel {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-dialog);
+  background: var(--apple-material);
+  color: var(--text-primary);
+  box-shadow: var(--apple-shadow);
+  backdrop-filter: var(--material-blur);
+  -webkit-backdrop-filter: var(--material-blur);
+  font-family: var(--font-sans);
+}
+
+.cctv-panel-head,
+.weather-card-head,
+.news-card-head,
+.radio-panel-head,
+.chat-panel-head,
+.panel-subhead,
+.section-heading {
+  border-bottom: 1px solid var(--apple-hairline-soft);
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cctv-panel-title,
+.weather-card-title,
+.news-card-title,
+.radio-panel-title,
+.chat-panel-title,
+.section-heading,
+.panel-subhead {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-primary);
+}
+
+.cctv-stat,
+.weather-stat,
+.news-stat,
+.radio-stat,
+.metric-value,
+.readout-value,
+.stat-value {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.metric-label,
+.readout-label,
+.stat-label,
+.cctv-stat-label,
+.weather-stat-label,
+.news-stat-label {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.weather-card [data-line-id='status'],
+.news-feed,
+.chat-log,
+.radio-log,
+.agent-ops-log,
+.timeline-feed,
+.wildlife-feed,
+.bhote-koshi-log {
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+.radio-controls button,
+.cctv-controls button,
+.news-card button,
+.chat-panel button,
+.cockpit-panel button,
+.utility-controls button,
+.orbital-controls button,
+.voice-control button,
+.timeline-controls button {
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-menu);
+  background: var(--apple-material-quiet);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+.radio-controls button:hover,
+.cctv-controls button:hover,
+.news-card button:hover,
+.chat-panel button:hover,
+.cockpit-panel button:hover,
+.utility-controls button:hover,
+.orbital-controls button:hover,
+.voice-control button:hover,
+.timeline-controls button:hover {
+  background: var(--apple-material-strong);
+  border-color: var(--apple-hairline);
+}
+
+.ui-dialog,
+[role='dialog'],
+dialog,
+.ui-popup,
+.ui-popover,
+.ui-menu,
+.context-menu,
+.cesium-credit-lightbox {
+  border: 1px solid var(--apple-hairline);
+  border-radius: 20px;
+  background: var(--apple-material-strong);
+  color: var(--text-primary);
+  box-shadow: var(--apple-shadow);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  font-family: var(--font-sans);
+}
+
+[role='dialog'] h1,
+[role='dialog'] h2,
+[role='dialog'] h3,
+dialog h1,
+dialog h2,
+dialog h3,
+.ui-popup h1,
+.ui-popup h2,
+.ui-popup h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text-primary);
+}
+
+.ui-menu,
+.ui-popover {
+  padding: 6px;
+}
+
+.ui-menu button,
+.ui-menu [role='menuitem'],
+.ui-popover button,
+.context-menu button {
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  letter-spacing: 0;
+}
+
+.ui-menu button:hover,
+.ui-menu [role='menuitem']:hover,
+.ui-popover button:hover,
+.context-menu button:hover {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.notice,
+.toast,
+#toast,
+#global-loading-status,
+#traffic-sync-chip,
+#cctv-sync-chip,
+#admin-connections-chip,
+#orbit-indicator,
+[data-testid='status-chip'] {
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--radius-row);
+  background: var(--apple-material);
+  color: var(--text-primary);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  font-family: var(--font-sans);
+}
+
+#global-loading-status,
+#traffic-sync-chip,
+#cctv-sync-chip {
+  font-size: 0.62rem;
+  letter-spacing: 0;
+}
+
+#global-loading-detail,
+#traffic-sync-progress,
+#cctv-sync-progress {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+}
+
+#toast {
+  color: var(--text-primary);
+  font-size: 0.76rem;
+}
+
+#orbit-indicator {
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+/* Native form controls in new surfaces. */
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Cesium attribution: a light translucent chip.
+
+   No `bottom` here on purpose. This sheet is the `theme` layer, so any anchor
+   it sets outranks the dock-aware stack in `command-dock.css` (which is where
+   `src/creditAttribution.test.mjs` models the chip's floor from). A fixed
+   `bottom: 22px` put the chip inside the command dock's band — 22-52px against
+   a dock at 18-90px — so the CHAT button and the VISUAL PRESETS header were
+   painted over the required attribution link (measured 528px² and 78px² of
+   overlap at 1024x768). The dock's own anchors already lift the chip clear of
+   itself and of the timeline; the phone rule in phone.css still owns <=640px. */
+#cesium-credits {
+  left: 22px;
+  padding: 6px 10px;
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--radius-menu);
+  background: var(--apple-material);
+  color: var(--text-secondary);
+  box-shadow: var(--apple-shadow-soft);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  text-shadow: none;
+}
+
+#cesium-credits a,
+#cesium-credits .cesium-credit-expand-link {
+  color: var(--text-secondary);
+}
+
+/* Decorative scanlines/grids from the old theme stop drawing. */
+#cesiumContainer::after,
+#cesiumContainer::before,
+.scanlines,
+.scanline-overlay,
+.vignette,
+.crt-overlay,
+.grid-overlay,
+.hud-grid,
+.reticle,
+.crosshair-lines {
+  display: none !important;
+}
+
+/* Quiet transitions everywhere, with a reduced-motion escape. */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-rail__item,
+  .style-btn,
+  .ui-button,
+  .panel-inner,
+  #command-dock {
+    transition-duration: 180ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

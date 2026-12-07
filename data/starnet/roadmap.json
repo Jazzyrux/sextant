@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "id": "atlas-starnet",
+  "label": "Feuille de route ATLAS / StarNet",
+  "asOf": "2026-11-25",
+  "status": "proposal",
+  "source": {
+    "pdf": "ATLAS_STARNET_Dossier_complet 1.pdf",
+    "text": "docs/ATLAS-STARNET-DOSSIER.txt",
+    "agentText": ".starnet-workspace/roadmaps/ATLAS-STARNET-DOSSIER.txt",
+    "pages": "Volumes 01–06, dossier préparé pour Jules Riva le 25 novembre 2026",
+    "warning": "Le dossier est une proposition de conception. Il ne constate aucun déploiement réalisé ; les identifiants, budgets et interfaces restent à raccorder à l’environnement réel."
+  },
+  "principles": [
+    "Une demande utilisateur précise, une couche utile, des données sourcées, une mission mesurable et un retour d’expérience forment le premier résultat attendu.",
+    "La découverte reste distincte de la mise en production.",
+    "Les données, permissions, engagements et preuves d’exécution restent des objets différents.",
+    "Une responsabilité humaine demeure sur les décisions engageantes.",
+    "Un pays supplémentaire doit justifier son coût marginal et sa qualité effective.",
+    "Une absence de donnée est une information ; une donnée inventée est un mensonge."
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "label": "P0 — Inventaire et mission pilote",
+      "window": "0–30 jours",
+      "gate": "un dossier exécutable avec dépendances connues ; une mission pilote et ses contrats de couche",
+      "actions": [
+        {
+          "id": "inventaire-starnet",
+          "label": "Inventaire StarNet et matrice des responsabilités",
+          "owner": "NOVA + cockpit",
+          "acceptance": "accès et dépendances réels recensés",
+          "status": "live",
+          "endpoint": "/api/starnet/chantier"
+        },
+        {
+          "id": "mission-pilote",
+          "label": "Choisir une mission pilote et écrire son contrat de couche",
+          "owner": "NOVA + ATL-COCKPIT",
+          "acceptance": "résultat et limites compris par un utilisateur",
+          "status": "ready"
+        },
+        {
+          "id": "identites-politiques",
+          "label": "Rendre les identités et politiques effectives",
+          "owner": "Forge + revue",
+          "acceptance": "isolation et révocation démontrées",
+          "status": "ready"
+        },
+        {
+          "id": "candidats-donnees",
+          "label": "Sélectionner les premiers candidats de données et écrire la recette",
+          "owner": "Équipes d’intégration + unités pays",
+          "acceptance": "chaque candidat possède preuve et décision",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "label": "P1 — Première chaîne dans un pays",
+      "window": "31–90 jours",
+      "gate": "la mission de bout en bout montre données dégradées, annulation et erreur fournisseur ; au moins un usage extérieur évalué et un coût de service mesuré",
+      "actions": [
+        {
+          "id": "premiere-chaine-pays",
+          "label": "Construire la première chaîne dans un pays",
+          "acceptance": "routage, accès, tests de sources et mission complets",
+          "status": "planned"
+        },
+        {
+          "id": "pilot-degrade",
+          "label": "Éprouver le pilote en conditions dégradées",
+          "acceptance": "données anciennes, annulation et erreur fournisseur explicitement présentées",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "label": "P2 — Pilote stabilisé",
+      "window": "3–6 mois",
+      "gate": "pilote payant ou contractuellement engagé ; trois à cinq pays si les conditions sont remplies ; qualification et surveillance régulières",
+      "actions": [
+        {
+          "id": "pilote-payant",
+          "label": "Stabiliser le pilote payant",
+          "acceptance": "coût complet et usage client observés",
+          "status": "planned"
+        },
+        {
+          "id": "trois-cinq-pays",
+          "label": "Ouvrir trois à cinq pays",
+          "acceptance": "matrice de droits, échantillon d’identité audité, couche principale exploitable, procédure de retrait",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "label": "P3 — Extension en cohortes",
+      "window": "6–18 mois",
+      "gate": "vingt pays par cohortes, support et indépendance des régions renforcés, contribution de chaque couche mesurée",
+      "actions": [
+        {
+          "id": "vingt-pays",
+          "label": "Étendre vers vingt pays sans perdre la qualité",
+          "acceptance": "chaque pays expose ses familles disponibles, dates, lacunes et actions possibles",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "label": "P4 — Réseau international",
+      "window": "18–36 mois et au-delà",
+      "gate": "niveaux de service explicites et partenaires qualifiés",
+      "actions": [
+        {
+          "id": "reseau-international",
+          "label": "Organiser un réseau international avec des niveaux de service explicites",
+          "acceptance": "partenaires qualifiés, obligations et coûts suivis",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "volumes": [
+    {
+      "id": "01",
+      "title": "Vision produit et programme de validation",
+      "role": "définir la frontière concurrentielle et le premier produit ATLAS Missions"
+    },
+    {
+      "id": "02",
+      "title": "Conception des équipes permanentes et déploiement mondial",
+      "role": "organisation, cockpit, couches, sources, qualité, infrastructure, backlog"
+    },
+    {
+      "id": "03",
+      "title": "Laboratoire, études, recherches et simulations",
+      "role": "produire des réponses vérifiables aux questions qui conditionnent une décision"
+    },
+    {
+      "id": "04",
+      "title": "Intelligence du monde et apprentissage continu",
+      "role": "modèles évalués, provenance, incertitude et amélioration continue"
+    },
+    {
+      "id": "05",
+      "title": "Intégration et commercialisation de l’outil",
+      "role": "relier le besoin client aux capacités validées"
+    },
+    {
+      "id": "06",
+      "title": "Réseau indépendant d’exploitation",
+      "role": "cellules VEN-XX, mandats, comptes et économies distincts"
+    }
+  ],
+  "firstMission": {
+    "id": "mission-pilote-01",
+    "label": "Première mission pilote ATLAS",
+    "status": "to-choose",
+    "chain": [
+      "demande utilisateur précise",
+      "couche utile",
+      "données sourcées",
+      "mission mesurable",
+      "retour d’expérience"
+    ],
+    "hypothesis": "L’Australie et les activités nautiques sont une hypothèse de terrain initiale adaptée à l’expérience de Jules ; le choix final dépend de l’accès aux données, d’entretiens avec les opérateurs et d’une mission réellement achetée ou utilisée.",
+    "notYet": "Aucune mission n’est déclarée vendue ni réalisée. Le dossier ne constate aucun déploiement."
+  },
+  "next": [
+    {
+      "id": "p0-inventaire",
+      "label": "Maintenir l’inventaire StarNet vivant",
+      "owner": "NOVA",
+      "status": "live",
+      "command": "GET /api/starnet/chantier"
+    },
+    {
+      "id": "p0-mission",
+      "label": "Écrire la fiche de la première mission pilote : demande, couche, sources, critère d’acceptation, budget et arrêt",
+      "owner": "NOVA + cellule pays",
+      "status": "ready"
+    },
+    {
+      "id": "p0-forge",
+      "label": "La Forge crée l’agent, le skill et la soul nécessaires à cette mission",
+      "owner": "FORGE",
+      "status": "ready"
+    },
+    {
+      "id": "p0-droits",
+      "label": "Remplir la matrice de droits des sources candidates",
+      "owner": "Équipes d’intégration",
+      "status": "ready"
+    }
+  ],
+  "agentContract": {
+    "tool": "sextant_roadmap",
+    "rule": "Lire la feuille de route avant de proposer une action. Ne pas annoncer une phase comme livrée : P0 inventaire est live ; les autres actions restent ready ou planned.",
+    "drive": "Chaque passage produit soit une preuve mesurée, soit une absence nommée. Un plan sans livrable n’est pas un résultat."
+  }
+}

@@ -1,0 +1,179 @@
+/* ── First launch, loader and welcome -------------------------------- */
+
+#loading-screen {
+  background: #f5f5f7;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.loader-content {
+  font-family: var(--font-sans);
+}
+
+.loader-content .loader-logo {
+  width: 112px;
+  filter: none;
+  animation: none;
+}
+
+.loader-content h2 {
+  margin-bottom: 8px;
+  font-family: var(--font-sans) !important;
+  font-size: 22px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--text-primary) !important;
+}
+
+.loader-status {
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: var(--text-secondary) !important;
+}
+
+#first-run-launcher {
+  border: 1px solid var(--apple-hairline);
+  border-radius: 24px;
+  background: var(--apple-material-strong);
+  color: var(--text-primary);
+  box-shadow: var(--apple-shadow);
+  backdrop-filter: blur(36px) saturate(180%);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  font-family: var(--font-sans);
+}
+
+#first-run-launcher .first-run-scanline,
+#first-run-launcher .first-run-header::before,
+#first-run-launcher .first-run-header::after {
+  display: none;
+}
+
+#first-run-launcher .first-run-header {
+  border: 0;
+}
+
+#first-run-launcher .first-run-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+#first-run-launcher h2 {
+  font-family: var(--font-sans);
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+#first-run-launcher p {
+  color: var(--text-secondary);
+}
+
+#first-run-launcher .first-run-choices button {
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-card);
+  background: var(--apple-material-quiet);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  box-shadow: none;
+}
+
+#first-run-launcher .first-run-choices button:hover {
+  background: var(--apple-material-strong);
+  border-color: var(--apple-hairline);
+}
+
+#first-run-launcher .first-run-choices button strong {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+#first-run-launcher .first-run-choices button small {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+}
+
+#first-run-launcher .material-symbols-outlined {
+  color: var(--accent);
+}
+
+#first-run-launcher .first-run-footer {
+  border-top: 1px solid var(--apple-hairline-soft);
+}
+
+#first-run-launcher .first-run-suppress,
+#first-run-launcher .first-run-note {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+}
+
+#first-run-launcher .first-run-dismiss {
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-menu);
+  background: var(--apple-material-fill);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* ── Locale & keyboard chips ----------------------------------------- */
+
+.locale-picker-button,
+#key-setup-chip,
+.locale-picker-popup {
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--apple-material) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--apple-shadow-soft) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0 !important;
+}
+
+.locale-picker-button {
+  padding: 0.5rem 0.68rem !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+}
+
+.locale-picker-button:hover,
+.locale-picker-button:focus-visible,
+.locale-picker.is-open .locale-picker-button {
+  background: var(--apple-material-strong) !important;
+  border-color: var(--apple-hairline) !important;
+  transform: none;
+}
+
+.locale-picker-globe {
+  color: var(--accent) !important;
+}
+
+.locale-picker-popup {
+  border-radius: 18px !important;
+  padding: 8px !important;
+}
+
+.locale-picker-option,
+.locale-picker-item,
+.locale-picker-popup button {
+  border-radius: 9px !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0 !important;
+}
+
+.locale-picker-option:hover,
+.locale-picker-item:hover,
+.locale-picker-popup button:hover {
+  background: var(--apple-material-fill) !important;
+}

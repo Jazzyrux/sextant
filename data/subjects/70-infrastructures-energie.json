@@ -1,0 +1,73 @@
+{
+  "id": "infrastructures-energie",
+  "label": "Infrastructures et énergie",
+  "question": "quelles infrastructures existent dans ce pays : centrales, barrages, ports, aéroports, réseaux",
+  "state": "candidate",
+  "corpus": "infrastructure",
+  "depth": [
+    "objet",
+    "type",
+    "capacité",
+    "statut",
+    "géométrie"
+  ],
+  "sources": [
+    {
+      "label": "OpenStreetMap — Overpass API",
+      "where": "https://overpass-api.de/api/interpreter",
+      "access": "sans clé, quota de courtoisie",
+      "licence": "ODbL 1.0 (attribution + partage à l’identique)",
+      "covers": "monde, mise à jour continue",
+      "measures": "centrales, générateurs, lignes et postes, barrages, ports, aérodromes — exhaustivité très inégale selon les pays : c’est une densité de cartographie, pas un inventaire physique"
+    },
+    {
+      "label": "Global Power Plant Database (WRI)",
+      "where": "https://datasets.wri.org/datasets/global-power-plant-database",
+      "access": "sans clé (fichiers CSV/ZIP)",
+      "licence": "CC BY 4.0",
+      "covers": "≈30 000 centrales, 164 pays — figée depuis 2022",
+      "measures": "capacité installée par filière et par pays, année de mise en service, propriétaire"
+    },
+    {
+      "label": "World Port Index (NGA Pub 150)",
+      "where": "https://msi.nga.mil/Publications/WPI",
+      "access": "sans clé (CSV officiel)",
+      "licence": "domaine public US",
+      "covers": "monde, ≈3 700 ports, mise à jour mensuelle",
+      "measures": "ports par pays, tirant d’eau, services, UN/LOCODE"
+    },
+    {
+      "label": "OurAirports",
+      "where": "https://ourairports.com/data/",
+      "access": "sans clé (CSV)",
+      "licence": "domaine public",
+      "covers": "monde, tous types d’aérodromes",
+      "measures": "aéroports par pays, type, longueur et revêtement de piste, dessertes régulières"
+    },
+    {
+      "label": "UN/LOCODE (UNECE)",
+      "where": "https://unlocode.unece.org/publications/",
+      "access": "sans clé pour consulter et télécharger",
+      "licence": "ambiguë : CC BY 4.0 affichée, conditions UNECE plus restrictives — à arbitrer avant rediffusion",
+      "covers": "monde, 249 pays/territoires",
+      "measures": "nœuds logistiques par pays et par mode (port, rail, route, aéroport)"
+    },
+    {
+      "label": "EIA Open Data (bulk)",
+      "where": "https://www.eia.gov/opendata/bulk/manifest.txt",
+      "access": "bulk sans clé ; API avec clé gratuite",
+      "licence": "domaine public US",
+      "covers": "États-Unis (États, centrales) + jeux internationaux agrégés",
+      "measures": "génération, capacité, prix, flux entre zones"
+    },
+    {
+      "label": "ENTSO-E Transparency Platform",
+      "where": "https://web-api.tp.entsoe.eu/api",
+      "access": "jeton obligatoire (validation humaine, ~3 jours)",
+      "licence": "CC BY 4.0 pour les jeux inscrits sur la liste open data",
+      "covers": "Europe (~40 zones de dépôt)",
+      "measures": "charge, génération par filière, prix day-ahead, flux transfrontaliers"
+    }
+  ],
+  "note": "la même requête sur deux pays ne mesure pas la même chose : dans un pays bien cartographié, OSM approche l’inventaire ; ailleurs, il ne mesure que la présence de contributeurs."
+}

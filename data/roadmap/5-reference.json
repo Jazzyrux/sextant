@@ -1,0 +1,107 @@
+{
+  "phase": 5,
+  "id": "reference",
+  "label": "Phase 5 — Référence",
+  "window": "12–24 mois",
+  "gate": "des tiers citent Sextant comme source et ses chiffres sont vérifiables",
+  "items": [
+    {
+      "id": "couverture-mondiale",
+      "title": "Couverture mondiale",
+      "ask": "tous les pays du carnet, pas seulement les plus faciles",
+      "pillar": "couverture",
+      "source": "prompt maître §43.5",
+      "proof": {
+        "measure": "countries",
+        "op": ">=",
+        "value": 200
+      }
+    },
+    {
+      "id": "cinq-sujets-mesures",
+      "title": "Cinq sujets mesurés",
+      "ask": "« n’importe quel sujet » ne se décrète pas : il se compte, corpus par corpus",
+      "pillar": "universalité",
+      "source": "prompt maître §6.1",
+      "proof": {
+        "measure": "subjectsMeasured",
+        "op": ">=",
+        "value": 5
+      }
+    },
+    {
+      "id": "index-de-couverture-public",
+      "title": "Index de couverture public",
+      "ask": "un classement public, pays par pays, de ce que Sextant sait réellement faire",
+      "pillar": "confiance",
+      "source": "prompt maître §46.1",
+      "blocked": "la couverture est mesurée dans l’atelier, derrière l’accès propriétaire ; aucune page publique ne la publie"
+    },
+    {
+      "id": "passeport-de-donnees",
+      "title": "Passeport de données",
+      "ask": "chaque export porte ses droits, sa date, sa couverture, ses limites et son hash",
+      "pillar": "preuve",
+      "source": "prompt maître §29.4 et §46.2",
+      "note": "les exports emportent leur provenance, mais aucun passeport normalisé (hash, droits, limites) n’est produit"
+    },
+    {
+      "id": "reponse-avec-recus",
+      "title": "Réponse avec reçus",
+      "ask": "une réponse partageable contient ses sources, sa date et un lien de vérification",
+      "pillar": "preuve",
+      "source": "prompt maître §46.3",
+      "blocked": "dépend du moteur de réponse avec preuve et d’une origine publique : les deux manquent"
+    },
+    {
+      "id": "mode-crise",
+      "title": "Mode crise",
+      "ask": "une salle de situation : fraîcheur, chronologie, partage, limites affichées",
+      "pillar": "intelligence",
+      "source": "prompt maître §46.7",
+      "note": "aucune salle de crise : les calques temps réel existent, la chronologie et le journal des décisions non"
+    },
+    {
+      "id": "time-machine",
+      "title": "Time machine",
+      "ask": "rejouer l’état d’un territoire à une date, avec les sources de l’époque",
+      "pillar": "preuve",
+      "source": "prompt maître §46.15",
+      "blocked": "les observations ne sont pas versionnées par date : sans historique, on ne peut pas rejouer un état passé"
+    },
+    {
+      "id": "pages-preuve-indexables",
+      "title": "Pages preuve indexables",
+      "ask": "des pages publiques qui répondent à une question géo avec ses sources",
+      "pillar": "adoption",
+      "source": "prompt maître §46.14",
+      "blocked": "demande une origine publique et le moteur de réponse : sans les deux, ce serait du marketing sans preuve"
+    },
+    {
+      "id": "place-de-marche-verifiee",
+      "title": "Place de marché vérifiée",
+      "ask": "des connecteurs et des données tierces, avec passeport, licence et audit — pas un Far West",
+      "pillar": "plateforme",
+      "source": "prompt maître §33.4",
+      "blocked": "vendre de la donnée dont les droits ne sont pas établis est un passif : la matrice des droits doit précéder la place de marché"
+    },
+    {
+      "id": "gouvernance-ouverte",
+      "title": "Gouvernance open source",
+      "ask": "licence claire, crédit amont intact, roadmap publique, revue des contributions",
+      "pillar": "communauté",
+      "source": "prompt maître §44.6",
+      "proof": {
+        "file": "CONTRIBUTING.md"
+      }
+    },
+    {
+      "id": "matrice-des-droits",
+      "title": "Matrice des droits par source",
+      "ask": "avant d’intégrer une source : usage interne, commercial, redistribution, cache, affichage, entraînement — oui ou non",
+      "pillar": "confiance",
+      "source": "prompt maître §29.8",
+      "blocked": "la licence est portée par chaque recette, mais aucune matrice oui/non par source n’existe : c’est elle qui autorise un export"
+    }
+  ]
+}

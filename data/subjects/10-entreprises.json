@@ -1,0 +1,19 @@
+{
+  "id": "entreprises",
+  "label": "Entreprises",
+  "question": "quelles entreprises existent dans ce pays, qui les dirige, que font-elles et avec quels chiffres",
+  "corpus": "businesses",
+  "depth": ["identité légale", "dirigeants", "activité", "effectifs et chiffre d'affaires"],
+  "sources": [
+    {
+      "label": "registres nationaux ouverts, appris par les factions",
+      "where": "services/starnet/agents/connectorSmith.js",
+      "licence": "celle de chaque registre, portée par la recette"
+    },
+    {
+      "label": "livre des entreprises",
+      "where": "services/starnet/agents/store.js",
+      "licence": "interne"
+    }
+  ]
+}

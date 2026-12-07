@@ -1,0 +1,72 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "rules": {
+    "no-descending-specificity": null,
+    "selector-id-pattern": null,
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "keyframes-name-pattern": null,
+    "no-duplicate-selectors": null,
+    "property-no-vendor-prefix": null,
+    "value-no-vendor-prefix": null,
+    "color-function-notation": null,
+    "alpha-value-notation": null,
+    "number-max-precision": null,
+    "shorthand-property-no-redundant-values": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "declaration-empty-line-before": null,
+    "rule-empty-line-before": null,
+    "comment-empty-line-before": null,
+    "custom-property-empty-line-before": null,
+    "media-feature-range-notation": null,
+    "media-query-no-invalid": null,
+    "selector-not-notation": null,
+    "layer-name-pattern": null,
+    "nesting-selector-no-missing-scoping-root": null,
+    "font-family-no-missing-generic-family-keyword": null,
+    "at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "container",
+          "layer",
+          "starting-style",
+          "property",
+          "custom-media",
+          "apply"
+        ]
+      }
+    ],
+    "color-function-alias-notation": null,
+    "color-hex-length": null,
+    "at-rule-empty-line-before": null,
+    "import-notation": null,
+    "value-keyword-case": null,
+    "length-zero-no-unit": null,
+    "font-family-name-quotes": null,
+    "selector-no-unmatchable": null,
+    "declaration-property-value-no-unknown": null
+  },
+  "overrides": [
+    {
+      "files": ["**/*.vue"],
+      "customSyntax": "postcss-html"
+    },
+    {
+      "files": ["src/ui/kit/**/*.vue", "src/ui/kit/**/*.css"],
+      "rules": {
+        "selector-max-id": 0,
+        "declaration-no-important": true,
+        "color-no-hex": true,
+        "custom-property-pattern": null
+      }
+    },
+    {
+      "files": ["src/ui/styles/tokens.css"],
+      "rules": {
+        "selector-max-id": 0,
+        "declaration-no-important": true
+      }
+    }
+  ]
+}

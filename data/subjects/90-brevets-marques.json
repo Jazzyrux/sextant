@@ -1,0 +1,58 @@
+{
+  "id": "brevets-marques",
+  "label": "Brevets et marques",
+  "question": "qui dépose des brevets et des marques dans ce pays, sur quoi, et depuis quand",
+  "state": "candidate",
+  "corpus": "patents",
+  "depth": [
+    "dépôt",
+    "famille",
+    "déposant",
+    "inventeur",
+    "classe technique",
+    "statut"
+  ],
+  "sources": [
+    {
+      "label": "USPTO PatentsView — bulk",
+      "where": "https://data.uspto.gov/bulkdata/datasets/pvgpatdis",
+      "access": "bulk sans clé ; API ODP avec compte et clé",
+      "licence": "CC BY 4.0",
+      "covers": "États-Unis (brevets depuis 1976)",
+      "measures": "brevets par pays de résidence de l’inventeur et du déposant, par classe CPC et par an"
+    },
+    {
+      "label": "EPO Open Patent Services",
+      "where": "https://developers.epo.org/",
+      "access": "OAuth2 obligatoire",
+      "licence": "conditions EPO : redistribution des données « as is » interdite",
+      "covers": "mondial (DOCDB, ~100 offices)",
+      "measures": "dépôts et familles par pays de priorité, d’inventeur, de déposant, statut juridique"
+    },
+    {
+      "label": "WIPO PATENTSCOPE",
+      "where": "https://patentscope.wipo.int/search/en/search.jsf",
+      "access": "web uniquement — aucune API publique",
+      "licence": "requêtes automatisées et bulk explicitement interdits",
+      "covers": "PCT + collections nationales de 75–78 offices",
+      "measures": "comptages consultables à la main par office ; pas de série automatisable"
+    },
+    {
+      "label": "EUIPO — Trademark search API",
+      "where": "https://api.euipo.europa.eu/trademark-search/trademarks",
+      "access": "compte, client ID/secret, souscription approuvée, sandbox",
+      "licence": "conditions d’utilisation EUIPO — pas une licence ouverte",
+      "covers": "marques de l’Union et enregistrements internationaux désignant l’UE",
+      "measures": "marques par pays du titulaire, classe de Nice, statut — pas les marques nationales des États membres"
+    },
+    {
+      "label": "WIPO Global Brand Database",
+      "where": "https://branddb.wipo.int",
+      "access": "compte optionnel, web",
+      "licence": "bulk interdit",
+      "covers": "≈70 offices de marques",
+      "measures": "comptages par office, à la main"
+    }
+  ],
+  "note": "le seul jeu réellement réutilisable et automatisable ici est PatentsView, et il ne couvre que les États-Unis. Compter « les brevets du monde » demanderait des licences EPO/WIPO, pas un connecteur."
+}

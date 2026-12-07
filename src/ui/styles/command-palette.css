@@ -1,0 +1,367 @@
+/* ── Command palette (⌘K) ───────────────────────────────────────────────
+   An overlay from the shared layer (overlay-layer.css): same scrim, same
+   panel, same close control. It opens at the top of the viewport, where the
+   caret already is, and its field never leaves the screen when the on-screen
+   keyboard opens — on a phone the panel is a full-height sheet anchored to
+   the top, and only the result list scrolls. */
+
+#command-palette.ui-overlay {
+  /* A search overlay keeps the globe readable behind it: lighter scrim than a
+     modal that demands an answer. */
+  --overlay-scrim: rgba(8, 10, 16, 0.42);
+  --overlay-scrim-blur: 6px;
+  --overlay-width: min(640px, 100%);
+  place-items: start center;
+  padding-block: min(12vh, 104px) 24px;
+  padding-inline: 16px;
+}
+
+.command-palette__dialog {
+  display: flex;
+  flex-direction: column;
+  width: var(--overlay-width);
+  max-width: 100%;
+  max-height: min(70dvh, 560px);
+  min-height: 0;
+  /* The shared panel centres itself with `margin: auto`; the palette opens
+     from the top, so only its inline margins stay automatic. */
+  margin: 0 auto;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  background: var(--apple-material-strong, var(--menu-bg));
+  border: 1px solid var(--apple-hairline, var(--glass-border));
+  border-radius: 18px;
+  box-shadow: var(--apple-shadow, var(--overlay-shadow));
+}
+
+.command-palette__field {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid
+    var(--apple-hairline-soft, var(--glass-border));
+}
+
+.command-palette__glyph {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.command-palette__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.05rem;
+  background: transparent;
+  border: 0;
+}
+
+.command-palette__input::placeholder {
+  color: var(--text-secondary);
+}
+
+/* The shared .ui-overlay__close draws the hit area; the palette only keeps
+   its legacy hook for the icon's colour. */
+.command-palette__close {
+  color: var(--text-secondary);
+}
+
+.command-palette__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px 6px 8px;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+  list-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.command-palette__group {
+  padding: 10px 12px 4px;
+  color: var(--text-secondary);
+  font: 600 0.62rem/1.4 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.command-palette__option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: calc(var(--btn-radius) - 1px);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* The keyboard cursor is the only selection marker the palette has: it must
+   read without hover, so it carries an accent bar and a hairline, not just a
+   tint. */
+.command-palette__option.is-active,
+.command-palette__option[aria-selected='true'] {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1px var(--glass-border-hover);
+}
+
+.command-palette__option.is-active::before {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Hover follows the pointer only where the pointer can hover: on touch, a
+   sticky hover state would fight the keyboard cursor. */
+@media (hover: hover) {
+  .command-palette__option:hover {
+    background: var(--apple-material-fill, rgba(118, 118, 128, 0.12));
+  }
+
+  .command-palette__option:hover.is-active {
+    background: var(--accent-dim);
+  }
+}
+
+.command-palette__option-glyph {
+  color: var(--text-secondary);
+}
+
+.command-palette__option.is-active .command-palette__option-glyph {
+  color: var(--accent);
+}
+
+.command-palette__label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The hint sits in an intrinsic (`auto`) grid track: a percentage max-width
+   there is circular, so the browser collapsed it and every keyword rendered as
+   three characters ("style v…"). A length is resolvable. */
+.command-palette__hint {
+  max-width: 12rem;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One treatment for "nothing to list" and "nothing matches": the same block,
+   the same kicker, the same tone. */
+.command-palette__state,
+.command-palette__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 20px 34px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.command-palette__state-icon {
+  color: var(--text-dim);
+}
+
+.command-palette__state-kicker {
+  color: var(--text-dim);
+  font: 500 0.56rem/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.command-palette__state-title {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.command-palette__footer {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--apple-hairline-soft, var(--glass-border));
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+.command-palette__footer kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 1px 4px;
+  margin-inline-end: 3px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-align: center;
+  background: var(--apple-material-fill, rgba(118, 118, 128, 0.12));
+  border: 1px solid var(--apple-hairline-soft, var(--glass-border));
+  border-radius: 5px;
+}
+
+/* ── Phone: full-height sheet, anchored to the top ────────────────────
+   Anchoring at the top is what keeps the field visible when the keyboard
+   covers the bottom half of the screen; the sheet stops above it and the
+   list alone scrolls. */
+@media (max-width: 720px) {
+  #command-palette.ui-overlay {
+    place-items: start stretch;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding-inline: 8px;
+  }
+
+  .command-palette__dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(
+      100dvh - max(16px, env(safe-area-inset-top)) -
+        env(safe-area-inset-bottom)
+    );
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    border-width: 1px;
+    border-radius: 16px;
+  }
+
+  /* The sheet's grab handle belongs to a draggable sheet; this one is
+     anchored, so the handle would promise a gesture that does not exist. */
+  .command-palette__dialog::before {
+    content: none;
+  }
+
+  .command-palette__field {
+    position: static;
+    padding: 8px 8px 8px 12px;
+    min-height: 52px;
+  }
+
+  /* 16px is the threshold below which mobile Safari zooms into the field. */
+  .command-palette__input {
+    font-size: 16px;
+  }
+
+  .command-palette__option {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+
+  .command-palette__hint {
+    display: none;
+  }
+
+  .command-palette__list {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse) {
+  .command-palette__option {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+
+  /* A phone has no keyboard legend to show; the footer would only steal
+     height from the list. */
+  .command-palette__footer {
+    display: none;
+  }
+}
+
+/* Landscape tablet (1024×600 and the like): the panel must not be clipped by
+   a viewport that is shorter than the 12vh opening offset assumes. */
+@media (max-height: 620px) and (min-width: 721px) {
+  #command-palette.ui-overlay {
+    padding-block: 20px;
+  }
+
+  .command-palette__dialog {
+    max-height: calc(100dvh - 40px);
+  }
+}
+
+/* 320px: the group labels and rows keep their inset without pushing the
+   label out of the panel. */
+@media (max-width: 380px) {
+  .command-palette__group {
+    padding-inline: 8px;
+  }
+
+  .command-palette__option {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+}
+
+/* Enter motion. The overlay is inserted by v-if, so the browser needs a
+   starting frame: `@starting-style` supplies it and the panel transitions to
+   its resting rule. A keyframe would restart on every keystroke; this does not.
+   Leaving has nothing to animate while the element is unmounted, so the close
+   is deliberately instant — the surface never lingers over the globe. */
+#command-palette.ui-overlay,
+#command-palette .ui-overlay__scrim {
+  transition: opacity 160ms ease;
+}
+
+#command-palette .command-palette__dialog {
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  #command-palette.ui-overlay,
+  #command-palette .ui-overlay__scrim {
+    opacity: 0;
+  }
+
+  #command-palette .command-palette__dialog {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette__option,
+  .command-palette__close,
+  #command-palette.ui-overlay,
+  #command-palette .ui-overlay__scrim,
+  #command-palette .command-palette__dialog {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-palette__option.is-active,
+  .command-palette__option[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

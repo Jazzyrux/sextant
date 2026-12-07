@@ -1,0 +1,1262 @@
+/* ============================================================
+   ADMIN · CONNEXIONS — coffre local chiffré
+
+   The chip is deliberately outside #corner-actions: that row belongs to
+   provider settings and the language picker. The console is a full workspace
+   surface, not a key-value form, because it also carries payment setup.
+   ============================================================ */
+
+.admin-connections-root {
+  display: contents;
+}
+
+#admin-connections-chip {
+  position: fixed;
+  /* A floating entry point, not a surface: it rides with the other corner
+     chrome and never outranks a panel. */
+  z-index: var(--z-floating);
+  left: 0.8rem;
+  bottom: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.09rem;
+  min-height: var(--overlay-target);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--overlay-shadow);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+#admin-connections-chip:hover,
+#admin-connections-chip:focus-visible {
+  background: linear-gradient(
+    145deg,
+    var(--accent-dim),
+    var(--glass-bg)
+  );
+  border-color: var(--accent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+#admin-connections-chip .material-symbols-outlined {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.admin-connections-chip-count {
+  min-width: 1.15rem;
+  padding: 0.08rem 0.3rem;
+  color: var(--bg-dark);
+  font-size: 0.55rem;
+  font-weight: 700;
+  text-align: center;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+/* The frame itself comes from the overlay layer (overlay-layer.css): the
+   backdrop keeps only the rank that opens this console above a key-setup
+   dialog that was already open, on the one modal plane. */
+.admin-connections-backdrop {
+  z-index: calc(var(--z-overlay) + 1);
+}
+
+/* A workspace console, not a form: it asks the shared panel for the widest
+   column and hands the padding to its own sections, so the tabs, the
+   list/detail split and the footer keep their own rhythm. */
+.admin-connections-dialog {
+  --overlay-width: min(75rem, 100%);
+  gap: 0;
+  padding: 0;
+  /* The dialog is inserted by v-if, so its enter frame comes from
+     @starting-style (below); the surface then settles into this rule. */
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.admin-connections-backdrop .ui-overlay__scrim {
+  transition: opacity 180ms ease;
+}
+
+@starting-style {
+  .admin-connections-dialog {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+
+  .admin-connections-backdrop .ui-overlay__scrim {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-connections-dialog,
+  .admin-connections-backdrop .ui-overlay__scrim {
+    transition: none;
+  }
+}
+
+.admin-connections-dialog::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent),
+    transparent
+  );
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.admin-connections-header {
+  justify-content: space-between;
+  padding: 1.15rem 1.15rem 0.5rem;
+}
+
+.admin-connections-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The section title stays a sentence, not a mono caption: it is the one
+   large line in the console. */
+.admin-connections-header h2 {
+  margin: 0.2rem 0 0;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-connections-close .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+.admin-connections-intro {
+  max-width: 65rem;
+  margin: 0;
+  padding: 0 1.15rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.admin-connections-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1.15rem 0.85rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  letter-spacing: 0.06rem;
+  text-transform: uppercase;
+}
+
+.admin-connections-summary strong {
+  color: var(--text-primary);
+  font-size: 0.72rem;
+}
+
+.admin-connections-vault::before {
+  content: '';
+  display: inline-block;
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-right: 0.35rem;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0.45rem var(--accent);
+}
+
+.admin-connections-loading {
+  color: var(--accent);
+}
+
+.admin-connections-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.admin-connections-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--glass-border);
+}
+
+.admin-connections-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.75rem;
+  padding: 0.45rem 0.55rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.35rem;
+}
+
+.admin-connections-search .material-symbols-outlined {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.admin-connections-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.admin-connections-search input::placeholder {
+  color: var(--text-dim);
+}
+
+.admin-connections-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.admin-connections-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--glass-border);
+  cursor: pointer;
+}
+
+.admin-connections-item:hover,
+.admin-connections-item:focus-visible {
+  background: var(--accent-dim);
+  outline: none;
+}
+
+.admin-connections-item.is-selected {
+  background: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.admin-connections-item-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.admin-connections-item-main strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-connections-item-main small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.59rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-connections-state {
+  flex: none;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.04rem;
+}
+
+.admin-connections-state[data-state='ok'] {
+  color: var(--accent);
+}
+
+.admin-connections-state[data-state='partial'] {
+  color: var(--danger);
+}
+
+.admin-connections-empty {
+  padding: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+.admin-connections-detail {
+  min-height: 0;
+  padding: 1.1rem 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.admin-connections-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-connections-detail h3 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.035rem;
+}
+
+.admin-connections-detail-head p:not(.admin-connections-kicker) {
+  max-width: 42rem;
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.admin-connections-docs {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.07rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.admin-connections-docs:hover,
+.admin-connections-docs:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  outline: none;
+}
+
+.admin-connections-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  margin-top: 0.6rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+}
+
+.admin-connections-meta [data-ok='true'] {
+  color: var(--accent);
+}
+
+.admin-connections-meta [data-ok='false'] {
+  color: var(--danger);
+}
+
+.admin-connections-payment-note {
+  margin: 0.85rem 0 0;
+  padding: 0.55rem 0.65rem;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  line-height: 1.45;
+  background: var(--danger);
+  border-left: 2px solid var(--danger);
+}
+
+.admin-connections-form {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.admin-connections-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-connections-field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  letter-spacing: 0.03rem;
+}
+
+.admin-connections-field-label em {
+  color: var(--text-dim);
+  font-size: 0.47rem;
+  font-style: normal;
+  letter-spacing: 0.04rem;
+}
+
+.admin-connections-field input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.32rem;
+}
+
+.admin-connections-field input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.admin-connections-field input::placeholder {
+  color: var(--text-dim);
+}
+
+.admin-connections-field small {
+  color: var(--text-secondary);
+  font-size: 0.56rem;
+  line-height: 1.35;
+}
+
+.admin-connections-warning,
+.admin-connections-hint {
+  margin: 0;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  line-height: 1.4;
+}
+
+.admin-connections-hint {
+  color: var(--text-secondary);
+}
+
+.admin-connections-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+}
+
+.admin-connections-actions button {
+  padding: 0.48rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  font-weight: 600;
+  letter-spacing: 0.07rem;
+  border-radius: 0.32rem;
+  cursor: pointer;
+}
+
+.admin-connections-actions button:disabled {
+  cursor: wait;
+  opacity: 0.42;
+}
+
+.admin-connections-primary {
+  color: var(--bg-dark);
+  background: var(--accent);
+  border: 1px solid transparent;
+}
+
+.admin-connections-primary:hover,
+.admin-connections-primary:focus-visible {
+  filter: brightness(1.08);
+  outline: none;
+}
+
+.admin-connections-secondary {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+}
+
+.admin-connections-secondary:hover,
+.admin-connections-secondary:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.admin-connections-danger {
+  margin-left: auto;
+  color: var(--danger);
+  background: none;
+  border: 1px solid var(--danger);
+}
+
+.admin-connections-danger:hover,
+.admin-connections-danger:focus-visible {
+  color: var(--danger);
+  border-color: var(--danger);
+  outline: none;
+}
+
+.admin-connections-notice,
+.admin-connections-error {
+  margin: 0.7rem 0 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
+.admin-connections-notice[data-tone='ok'] {
+  color: var(--accent);
+}
+
+.admin-connections-notice[data-tone='warn'],
+.admin-connections-error {
+  color: var(--danger);
+}
+
+.admin-connections-detail-empty {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.admin-connections-detail-empty .material-symbols-outlined {
+  font-size: 1.6rem;
+}
+
+.admin-connections-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.7rem 1.15rem;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.02rem;
+}
+
+.admin-connections-footer code {
+  color: var(--accent);
+  font-size: inherit;
+}
+
+.admin-connections-tabs {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0 1.15rem;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.admin-connections-tabs button {
+  padding: 0.55rem 0.7rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08rem;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.admin-connections-tabs button:hover,
+.admin-connections-tabs button:focus-visible {
+  color: var(--text-primary);
+  outline: none;
+}
+
+.admin-connections-tabs button.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.admin-report {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.15rem 1.2rem;
+  scrollbar-gutter: stable;
+}
+
+.admin-report-state,
+.admin-report-empty {
+  margin: 0.4rem 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.45;
+}
+
+.admin-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.7rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.03rem;
+}
+
+.admin-report-warning {
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  line-height: 1.4;
+  background: var(--danger);
+  border-left: 2px solid var(--danger);
+}
+
+.admin-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-report-card {
+  min-width: 0;
+  padding: 0.8rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.4rem;
+}
+
+.admin-report-card-head {
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.admin-report-card-head p {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.49rem;
+  letter-spacing: 0.08rem;
+}
+
+.admin-report-card h3 {
+  margin: 0.2rem 0 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.02rem;
+}
+
+.admin-report-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.admin-report-kpis span {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.admin-report-kpis strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-report-kpis small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.admin-report-copy {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.64rem;
+  line-height: 1.45;
+}
+
+.admin-report-list,
+.admin-report-metrics {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0.6rem 0 0;
+  list-style: none;
+}
+
+.admin-report-list {
+  max-height: 9rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.admin-report-list li,
+.admin-report-metrics li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  line-height: 1.35;
+  border-top: 1px solid var(--glass-border);
+}
+
+.admin-report-list li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-report-list li span:last-child,
+.admin-report-metrics li span:last-child {
+  flex: none;
+  color: var(--accent);
+}
+
+.admin-report-list li span[data-present='false'] {
+  color: var(--danger);
+}
+
+.admin-report-coverage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.admin-report-subhead {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.06rem;
+}
+
+.admin-report-rate {
+  margin: 0.25rem 0 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: -0.05rem;
+}
+
+.admin-report-method {
+  margin: 0.7rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+  line-height: 1.4;
+}
+
+.admin-report-footnote {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+body.ui-clean-view #admin-connections-chip,
+body.recording-mode #admin-connections-chip,
+body.cockpit-mode #admin-connections-chip,
+body.scene-playback-mode #admin-connections-chip,
+body.ui-embed #admin-connections-chip,
+body.ui-embed .admin-connections-backdrop {
+  display: none;
+}
+
+/* Every control the console draws is a real target on a touch screen. */
+.admin-connections-tabs button,
+.admin-connections-actions button,
+.admin-connections-secondary,
+.admin-connections-primary,
+.admin-connections-danger {
+  min-height: var(--overlay-target);
+}
+
+.admin-connections-item {
+  min-height: calc(var(--overlay-target) + 8px);
+}
+
+/* Phone: the console keeps its header and tabs, and the master/detail split
+   stacks. Each pane scrolls on its own; neither is clipped and neither is
+   nested inside the other's scroller. */
+@media (max-width: 700px) {
+  .admin-connections-backdrop {
+    padding: 0;
+  }
+
+  .admin-connections-dialog {
+    --overlay-width: 100%;
+    /* A sheet, not a page: it can never grow past the screen, so the panes
+       below it keep their own scroll instead of the sheet scrolling away. */
+    max-height: 100dvh;
+    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  }
+
+  /* The footer is the last row of the sheet: it clears the home indicator
+     even though the console owns its own padding. */
+  .admin-connections-footer {
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+
+  /* One column, and the list takes only the height it needs: an empty
+     chooser leaves the whole pane to the detail instead of reserving a
+     third of the screen for nothing. The cap comes from the list, so the
+     detail keeps the rest and stays centred. */
+  .admin-connections-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(10rem, 1fr);
+  }
+
+  .admin-connections-list {
+    min-height: 0;
+    max-height: min(36dvh, 20rem);
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .admin-connections-scroll {
+    max-height: 100%;
+  }
+
+  .admin-connections-search {
+    margin: 0.5rem;
+  }
+
+  .admin-connections-detail {
+    padding: 0.8rem;
+  }
+
+  .admin-connections-detail-empty {
+    padding: 1.4rem 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-connections-detail-head {
+    display: block;
+  }
+
+  .admin-connections-docs {
+    display: inline-block;
+    margin-top: 0.35rem;
+  }
+
+  .admin-connections-header {
+    padding: 0.9rem 0.8rem 0.4rem;
+  }
+
+  .admin-connections-intro {
+    padding: 0 0.8rem;
+  }
+
+  .admin-connections-summary {
+    padding: 0.6rem 0.8rem 0.7rem;
+  }
+
+  .admin-connections-footer {
+    padding: 0.6rem 0.8rem;
+  }
+
+  #admin-connections-chip {
+    left: max(0.5rem, env(safe-area-inset-left));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .admin-connections-tabs {
+    overflow-x: auto;
+    padding: 0 0.8rem;
+  }
+
+  .admin-report {
+    padding: 0.8rem;
+  }
+
+  .admin-report-grid,
+  .admin-report-coverage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-report-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Small phone: the summary becomes two rows instead of pushing its button
+   against the panel edge, and the tab labels keep their words whole. */
+@media (max-width: 30rem) {
+  .admin-connections-intro {
+    font-size: 0.74rem;
+  }
+
+  .admin-connections-summary {
+    align-items: flex-start;
+    gap: 0.5rem 0.65rem;
+  }
+
+  .admin-connections-summary .admin-connections-secondary {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .admin-connections-tabs button {
+    padding-inline: 0.5rem;
+    letter-spacing: 0.05rem;
+    white-space: nowrap;
+  }
+
+  .admin-connections-footer {
+    font-size: 0.5rem;
+    line-height: 1.4;
+  }
+}
+
+/* ============================================================
+   ADMIN · ÉCOSYSTÈME — poste de commandement de la bêta
+   ============================================================ */
+
+.admin-ecosystem {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.9rem 1.15rem 1.15rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.admin-eco-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.85rem;
+  background: linear-gradient(
+    135deg,
+    var(--accent-dim),
+    var(--accent)
+  );
+  border: 1px solid var(--accent);
+  border-radius: 0.45rem;
+}
+
+.admin-eco-toolbar h3 {
+  margin: 0.2rem 0 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.admin-eco-toolbar p {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.admin-eco-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.admin-eco-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.admin-eco-card {
+  min-width: 0;
+  padding: 0.8rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.42rem;
+}
+
+.admin-eco-card .admin-report-kpis {
+  margin-top: 0.55rem;
+}
+
+.admin-eco-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.65rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-eco-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.38rem 0.45rem;
+  background: var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.admin-eco-list li > span:first-child {
+  min-width: 0;
+}
+
+.admin-eco-list strong,
+.admin-eco-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-eco-list strong {
+  color: var(--text-primary);
+  font-size: 0.73rem;
+  font-weight: 500;
+}
+
+.admin-eco-list small {
+  margin-top: 0.1rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+}
+
+.admin-eco-list li > span:last-child {
+  flex: 0 0 auto;
+  /* A status word or an id can be long: it ellipsises on a phone instead of
+     widening the row past the card. */
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-eco-link {
+  flex: 0 0 auto;
+  padding: 0.18rem 0.35rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.05rem;
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.admin-eco-link:hover,
+.admin-eco-link:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.admin-eco-path {
+  display: block;
+  overflow: hidden;
+  margin: 0.55rem 0;
+  padding: 0.35rem 0.45rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--bg-dark);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+}
+
+.admin-eco-footnote {
+  margin-top: 0.8rem;
+}
+
+.admin-eco-manual-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.admin-eco-manual-form label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.admin-eco-manual-form label > span {
+  color: var(--text-secondary);
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+}
+
+.admin-eco-manual-form input,
+.admin-eco-manual-form select,
+.admin-eco-manual-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.62rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+}
+
+.admin-eco-manual-form textarea {
+  resize: vertical;
+  font-family: var(--font-mono);
+}
+
+.admin-eco-manual-wide {
+  grid-column: 1 / -1;
+}
+
+/* SURFACE MCP : le catalogue du serveur, le banc d'appel et l'état du
+   recensement. Même palette que les cartes de l'écosystème. */
+.admin-eco-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-eco-scroll {
+  max-height: 13rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.admin-eco-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.admin-eco-bench label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.admin-eco-bench label > span {
+  color: var(--text-secondary);
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+}
+
+.admin-eco-bench select,
+.admin-eco-bench textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.62rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+}
+
+.admin-eco-bench textarea {
+  resize: vertical;
+  font-family: var(--font-mono);
+}
+
+.admin-eco-output {
+  max-height: 14rem;
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.5rem;
+  overflow: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: 0.25rem;
+}
+
+@media (max-width: 760px) {
+  /* Every stacked track keeps a 0 minimum: a `1fr` track floors at its
+     content's min-content width, and the tool/source rows are nowrap, so a
+     bare 1fr here pushed the card (and the sheet) wider than the screen. */
+  .admin-eco-toolbar {
+    flex-direction: column;
+  }
+
+  .admin-eco-actions {
+    justify-content: flex-start;
+  }
+
+  .admin-eco-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-eco-manual-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-eco-bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

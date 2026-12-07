@@ -1,0 +1,22 @@
+/* Cascade layer order — declared once, applied by style.css.
+ *
+ * The front end grew to 55 sheets whose relative power came from import order,
+ * id specificity and `!important`. Cascade layers replace that with one
+ * declared order, so a component fix no longer needs an id selector.
+ *
+ *   reset       browser-normalising resets (nothing loaded here yet)
+ *   tokens      custom properties and theme variables
+ *   base        global element styles, focus ring, document defaults
+ *   layout      structural geometry that is not a component (container types)
+ *   components  the component sheets, in their original document order
+ *   overlays    modal/sheet chrome shared by every dialog
+ *   theme       the visual language (apple.css) — wins over every component
+ *   utilities   rendering budget and last-resort helpers
+ *
+ * Two sheets stay deliberately UNLAYERED in style.css, because an unlayered
+ * rule outranks every layer: `panel-surfaces.css` (the panel frame contract
+ * that must beat legacy panel skins) and `command-palette.css` (loaded after
+ * the theme on purpose). Both carry a comment at their import site. Anything
+ * that stops needing that privilege should move into `overlays`.
+ */
+@layer reset, tokens, base, layout, components, overlays, theme, utilities;

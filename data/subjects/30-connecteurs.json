@@ -1,0 +1,14 @@
+{
+  "id": "connecteurs",
+  "label": "Connecteurs appris",
+  "question": "pour quels pays le projet sait-il lire un registre sans qu'on le lui écrive à la main",
+  "corpus": "recipes",
+  "depth": ["source", "chemin JSON", "recoupement"],
+  "sources": [
+    {
+      "label": "recettes apprises",
+      "where": ".gev/connectors/<CC>.json",
+      "licence": "portée par la recette"
+    }
+  ]
+}

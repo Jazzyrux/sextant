@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+/**
+ * CKAN census CLI.
+ *
+ *   node scripts/ckan-census.mjs scan        # all announced pages, resumable
+ *   node scripts/ckan-census.mjs examine     # pending packages, one by one
+ *   node scripts/ckan-census.mjs run         # scan once, then drain the queue
+ *   node scripts/ckan-census.mjs status
+ *   node scripts/ckan-census.mjs sample
+ *
+ * Options: --file, --survey, --rows, --concurrency, --max-pages, --limit,
+ * --max-priority, --json, --loop.
+ */
+import path from 'node:path';
+
+import {
+  buildCensusAtlas,
+  censusFile,
+  censusSample,
+  censusStatus,
+  closeCensus,
+  examineCensus,
+  openCensus,
+  readSurvey,
+  scanCensus,
+} from '../services/pipeline/ckanCensus.mjs';
+
+function option(name, fallback = null) {
+  const index = process.argv.indexOf(name);
+  if (index < 0) return fallback;
+  return process.argv[index + 1] ?? fallback;
+}
+
+function flag(name) {
+  return process.argv.includes(name);
+}
+
+const file = option('--file', censusFile());
+const json = flag('--json');
+const concurrency = Number(option('--concurrency', 3)) || 3;
+const rows = Number(option('--rows', 1000)) || 1000;
+const maxPages = Number(option('--max-pages', 0)) || 0;
+const limit = Number(option('--limit', 500)) || 500;
+const maxPriority = Number(option('--max-priority', 0)) || 0;
+const loop = flag('--loop');
+
+function print(value) {
+  if (json) console.log(JSON.stringify(value, null, 2));
+  else console.log(value);
+}
+
+function progressScan(event) {
+  console.error(
+    `[scan] ${event.portal} page ${event.page} · ${event.scanned}/${event.announced ?? '?'} · ${event.packages} jeux stockés`,
+  );
+}
+
+function progressExamine(event) {
+  if (event.done % 25 === 0 || event.done === 1)
+    console.error(
+      `[examine] ${event.done} examinés · ${event.connected} connectés · ${event.points} points · dernier ${event.status}`,
+    );
+}
+
+async function scan(db) {
+  const surveyFile = option('--survey', null);
+  const survey = readSurvey(
+    surveyFile || path.resolve('.gev/pipeline/ckan/survey.json'),
+  );
+  const result = await scanCensus({
+    db,
+    survey,
+    rows,
+    concurrency,
+    maxPages,
+    onProgress: progressScan,
+  });
+  if (!json) {
+    console.log(
+      `Scan : ${result.packages} jeux stockés, ${result.pages} pages, ${result.portals} portails.`,
+    );
+  } else print(result);
+  return result;
+}
+
+async function examine(db) {
+  const result = await examineCensus({
+    db,
+    limit,
+    concurrency,
+    maxPriority,
+    offline: flag('--offline'),
+    retry: flag('--retry'),
+    statuses: option('--status', null)?.split(',').map((entry) => entry.trim()).filter(Boolean) || null,
+    onProgress: progressExamine,
+  });
+  if (!json) {
+    console.log(
+      `Examen : ${result.done}/${result.requested} jeux, ${result.connected} connectés, ${result.points} points.`,
+    );
+    if (result.failures?.length)
+      console.log(`Échecs d'écriture : ${result.failures.length}`);
+  } else print(result);
+  return result;
+}
+
+async function main() {
+  const command = process.argv[2] || 'status';
+  const db = openCensus({ file });
+  try {
+    if (command === 'scan') {
+      await scan(db);
+      return;
+    }
+    if (command === 'examine') {
+      await examine(db);
+      return;
+    }
+    if (command === 'run') {
+      let rounds = 0;
+      for (;;) {
+        rounds += 1;
+        const before = censusStatus({ db });
+        const pending = before.byStatus.pending || 0;
+        if (pending === 0) {
+          const scanResult = await scan(db);
+          if (!scanResult.stopped && (censusStatus({ db }).byStatus.pending || 0) > 0) {
+            await examine(db);
+          } else if (!loop) break;
+          else await new Promise((resolve) => setTimeout(resolve, 30_000));
+        } else {
+          const result = await examine(db);
+          if (result.done === 0 && !loop) break;
+        }
+        if (!loop && rounds > 2) break;
+      }
+      return;
+    }
+    if (command === 'status') {
+      const status = censusStatus({ db });
+      if (json) return print(status);
+      console.log(`Base : ${file}`);
+      console.log(
+        `Jeux : ${status.datasets} · points : ${status.points.toLocaleString('fr-FR')}`,
+      );
+      console.log(
+        `Statuts : ${Object.entries(status.byStatus)
+          .map(([key, value]) => `${key}=${value}`)
+          .join(' · ')}`,
+      );
+      console.log(
+        `En ligne : ${status.online.probed} lus · ${status.online.connected} connectés · ${status.online.remaining} no-location restants à sonder`,
+      );
+      for (const portal of status.portals)
+        console.log(
+          `- ${portal.id.padEnd(36)} ${String(portal.scanned).padStart(7)}/${portal.announced ?? '?'} · ${portal.status}${portal.error ? ` · ${portal.error}` : ''}`,
+        );
+      return;
+    }
+    if (command === 'sample') {
+      const sample = censusSample({
+        db,
+        limit: Number(option('--limit', 20)) || 20,
+      });
+      if (json) return print(sample);
+      for (const row of sample)
+        console.log(
+          `${row.country || '??'} ${row.lat.toFixed(3)},${row.lon.toFixed(3)} · ${row.title} · ${row.basis} · ${row.url}`,
+        );
+      return;
+    }
+    if (command === 'atlas') {
+      const result = buildCensusAtlas({
+        db,
+        outDir: option('--out', '.gev/pipeline/ckan'),
+        maxPointsPerPortal: Number(option('--max-points', 5000)) || 5000,
+      });
+      if (json) return print(result);
+      for (const source of result.sources)
+        console.log(
+          `${source.sourceId} · ${source.rows} lignes · ${source.places} lieux · ${source.points} points · ${source.file}`,
+        );
+      return;
+    }
+    console.error(`Commande inconnue : ${command}`);
+    process.exitCode = 1;
+  } finally {
+    closeCensus(db);
+  }
+}
+
+main().catch((error) => {
+  console.error(String(error?.stack || error));
+  process.exitCode = 1;
+});

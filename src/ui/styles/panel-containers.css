@@ -1,0 +1,39 @@
+/* Panel container queries.
+   A rail panel is 260-320px wide on a desktop and full width on a phone: it is
+   the same component in both, so a media query cannot describe its layout. Each
+   panel surface below is declared a query container, and the panel sheets ask
+   how wide *they* are with `@container panel (...)`.
+
+   Bands, in rem so they follow the root font size:
+     <= 20rem    (320px)  the narrowest rail
+     <= 21.25rem (340px)  thumbnail band: the image shrinks before the title
+     <= 24rem    (384px)  compact rail / small phone: secondary gaps tighten
+     <= 26rem    (416px)  phone notice band: a full-width action
+     <= 30rem    (480px)  any rail or phone: rows fold, filters wrap
+   Above 30rem a panel has real width (tablet sheet, wide window) and keeps the
+   roomy layout.
+
+   Page-level conditions (which surface the shell docks where, the bottom bar,
+   the sheet) stay in responsive.css and mobile-shell.css: they are about the
+   viewport, not about the panel's own width. */
+
+@supports (container-type: inline-size) {
+  /* Every panel a rail can present, so a sheet inside any of them can ask how
+     wide *it* is. The list used to name nine panels and the OFFRE, FACTIONS,
+     AGENTS, CONTEXT, SCENES, STREET LEVEL and DISPLAY panels were missing: their
+     inner layout kept desktop widths inside a 360px rail, and a new panel was
+     invisible to the queries until someone remembered to add its id. */
+  :where(.gev-panel-stack, .gev-context-rail) > [data-panel-id],
+  /* The kit's own frame is a query container too: a component inside a panel
+     asks how wide its panel is, whether that panel is a rail card or a sheet
+     borrowed onto a phone. */
+  .ui-panel--frame {
+    container-type: inline-size;
+    container-name: panel;
+  }
+}
+
+/* This sheet is imported into `layer(layout)`, which loses to `components`:
+   container *declarations* belong here, but a visual override of a component
+   belongs in that component's own sheet (see weather.css for the compact rail
+   card band), or it would never win. */

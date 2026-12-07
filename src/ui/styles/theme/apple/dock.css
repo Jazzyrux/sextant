@@ -1,0 +1,173 @@
+/* ── Command dock: one continuous glass bar ---------------------------- */
+
+#command-dock {
+  bottom: 18px;
+  gap: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--apple-hairline);
+  border-radius: 26px;
+  background: var(--apple-material);
+  box-shadow: var(--apple-shadow);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+}
+
+#command-dock > #location-bar,
+#command-dock > #control-panel,
+#command-dock > #gev-voice-control {
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#command-dock > #gev-voice-control {
+  align-self: center;
+  margin: 0 4px;
+  padding: 6px;
+  border: 1px solid var(--apple-hairline) !important;
+  background: var(--apple-material-quiet) !important;
+}
+
+#command-dock .panel-inner,
+#command-dock .location-inner,
+#command-dock #control-panel.collapsed .panel-inner,
+#command-dock #location-bar.collapsed .location-inner {
+  padding: 4px 8px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#command-dock .panel-header,
+#command-dock .dock-tray-toggle {
+  margin: 0;
+  padding: 0 2px 6px;
+  border: 0;
+}
+
+#command-dock .panel-title,
+#command-dock .location-toolbar-label,
+#command-dock .panel-mini-label {
+  font-family: var(--font-sans) !important;
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+#command-dock .panel-title,
+#command-dock .location-toolbar-label {
+  color: #1d1d1f !important;
+}
+
+#command-dock .panel-mini-value {
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-weight: 650;
+}
+
+#command-dock .panel-header .panel-collapse-btn {
+  color: var(--text-secondary);
+  background: var(--apple-material-fill);
+}
+
+#command-dock .dock-tray-toggle:hover .panel-title,
+#command-dock .dock-tray-toggle:hover .location-toolbar-label {
+  color: var(--text-primary) !important;
+}
+
+#command-dock .btn-label {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#command-dock .panel-mini-label {
+  color: var(--text-dim) !important;
+}
+
+#command-dock .gev-mic-label,
+#command-dock .gev-chat-label {
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+#command-dock .panel-collapse-btn {
+  width: 22px;
+  height: 22px;
+}
+
+#command-dock .ls-actions,
+#command-dock .ls-measure-row {
+  margin: 0;
+}
+
+#command-dock .ls-all,
+#command-dock .ls-mode,
+#command-dock .ls-measure-row select {
+  min-height: 30px;
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-menu);
+  background: var(--apple-material-quiet);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}
+
+#command-dock .ls-mode.on {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+#command-dock .ls-measure-row {
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--radius-row);
+  background: var(--apple-material-quiet);
+}
+
+#command-dock .ls-measure-row label {
+  font-family: var(--font-sans);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+#command-dock .gev-voice-kicker {
+  top: 2px;
+  color: var(--text-dim);
+  font-family: var(--font-sans);
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+#command-dock #gev-voice-button {
+  width: 72px;
+  height: 40px;
+  border-radius: var(--radius-card);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+#command-dock #gev-voice-detail {
+  font-family: var(--font-sans);
+  color: var(--text-secondary);
+  letter-spacing: 0;
+}
+
+#command-dock .gev-voice-readout {
+  font-family: var(--font-sans);
+}

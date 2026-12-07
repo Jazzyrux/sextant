@@ -1,0 +1,83 @@
+/* One stylesheet entry: the layer order is declared once in cascade.css, then
+   every sheet is mapped to its layer. Document order inside a layer is kept
+   exactly as it was, so a sheet's relationship to its neighbours is unchanged;
+   only the layer it belongs to decides who wins across families. */
+@import './src/ui/styles/cascade.css';
+
+/* tokens — the semantic contract every new component reads. */
+@import './src/ui/styles/tokens.css' layer(tokens);
+
+/* base — tokens, resets, global element styles, the app-wide focus ring. */
+@import './src/ui/styles/foundation.css' layer(base);
+
+/* components — in their original order. */
+@import './src/ui/styles/action-button.css' layer(components);
+@import './src/ui/styles/form-field.css' layer(components);
+@import './src/ui/styles/status-badge.css' layer(components);
+@import './src/ui/styles/slider.css' layer(components);
+@import './src/ui/styles/controls.css' layer(components);
+@import './src/ui/styles/location.css' layer(components);
+@import './src/ui/styles/status.css' layer(components);
+@import './src/ui/styles/cockpit.css' layer(components);
+@import './src/ui/styles/cockpitBridge.css' layer(components);
+@import './src/ui/styles/cockpitRadar.css' layer(components);
+@import './src/ui/styles/cockpitOrbital.css' layer(components);
+@import './src/ui/styles/cockpitOrbitalFocus.css' layer(components);
+@import './src/ui/styles/overlays.css' layer(components);
+@import './src/ui/styles/layers.css' layer(components);
+@import './src/ui/styles/radio.css' layer(components);
+@import './src/ui/styles/cctv.css' layer(components);
+@import './src/ui/styles/quebecCctvOverlay.css' layer(components);
+@import './src/ui/styles/street-level.css' layer(components);
+@import './src/ui/styles/scenes.css' layer(components);
+@import './src/ui/styles/bhote-koshi.css' layer(components);
+@import './src/ui/styles/recent-imagery.css' layer(components);
+@import './src/ui/styles/recording.css' layer(components);
+@import './src/ui/styles/embed.css' layer(components);
+@import './src/ui/styles/responsive.css' layer(components);
+@import './src/ui/styles/command-dock.css' layer(components);
+@import './src/ui/styles/command-dock-compact.css' layer(components);
+@import './src/ui/styles/command-dock-trays.css' layer(components);
+@import './src/ui/styles/command-dock-sliding.css' layer(components);
+@import './src/ui/styles/voice-cost.css' layer(components);
+@import './src/ui/styles/voice-card.css' layer(components);
+@import './src/ui/styles/first-run.css' layer(components);
+@import './src/ui/styles/provider-settings.css' layer(components);
+@import './src/ui/styles/admin-connections.css' layer(components);
+@import './src/ui/styles/locale-picker.css' layer(components);
+@import './src/ui/styles/weather.css' layer(components);
+@import './src/ui/styles/news.css' layer(components);
+@import './src/ui/styles/world-timeline.css' layer(components);
+@import './src/ui/styles/live-sources.css' layer(components);
+@import './src/ui/styles/segmented-control.css' layer(components);
+@import './src/ui/styles/kit.css' layer(components);
+@import './src/ui/styles/cjk.css' layer(components);
+@import './src/ui/styles/rtl.css' layer(components);
+@import './src/ui/styles/mobile-shell.css' layer(components);
+@import './src/ui/styles/annotations.css' layer(components);
+@import './src/ui/styles/ai-chat.css' layer(components);
+@import './src/ui/styles/business-chat.css' layer(components);
+@import './src/ui/styles/agent-ops.css' layer(components);
+@import './src/ui/styles/factions.css' layer(components);
+@import './src/ui/styles/faction-theater.css' layer(components);
+
+/* overlays — the modal chrome every dialog shares. */
+@import './src/ui/styles/overlay-layer.css' layer(overlays);
+
+/* layout/utilities — the two cross-cutting sheets owned by the front-end
+   passes: container queries for rail-width panels, rendering budget. */
+@import './src/ui/styles/panel-containers.css' layer(layout);
+@import './src/ui/styles/performance.css' layer(utilities);
+
+/* theme — the visual language, deliberately above every component. */
+@import './src/ui/styles/apple.css' layer(theme);
+/* The dark Cyber theme is a theme too: inside `theme`, after apple.css, it
+   still wins where it declares a value, exactly as it did when it was the last
+   import in a flat sheet. */
+@import './src/ui/styles/cyber.css' layer(theme);
+
+/* Unlayered, by design (see cascade.css): the panel frame contract must beat
+   the legacy panel skins it replaces, and the palette is painted after the
+   theme. */
+@import './src/ui/styles/panel-surfaces.css';
+@import './src/ui/styles/command-palette.css';

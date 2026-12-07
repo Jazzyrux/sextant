@@ -1,0 +1,43 @@
+/*
+ * La feuille du panneau sources, en sections.
+ *
+ * Ces règles étaient dans le `<style scoped>` du panneau. Elles en sont sorties
+ * telles quelles, dans le même ordre de cascade, parce que les composants qui
+ * les portent vivent maintenant chacun dans son fichier : une règle scopée dans
+ * le panneau ne s'appliquerait plus à eux.
+ *
+ * Composition, dans l'ordre de préférence d'origine :
+ *   1. les composants du kit (UiButton, UiBadge, UiEmpty, UiIcon) rendent les
+ *      marques ;
+ *   2. les jetons sémantiques de styles/tokens.css peignent le chrome ;
+ *   3. ce qui est vraiment propre à ce panneau reste ici : la fenêtre
+ *      virtualisée, la fraîcheur par famille, le bloc plurivarié et la légende.
+ * Deux tons de données (--ls-tone-live, --ls-tone-warm) sont déclarés dans
+ * styles/live-sources.css, pas à chaque usage. L'inline --ls-accent vient du
+ * registre de données et reste une donnée, jamais du chrome.
+ */
+/* Le contrat de mise en page passe en premier : il fixe les boîtes, les
+ * anciennes feuilles ne font plus que les peindre. */
+@import './contrat.css';
+@import './primitives.css';
+@import './en-tete.css';
+@import './plurivarie.css';
+@import './liste.css';
+@import './fiche.css';
+@import './couches.css';
+@import './legende.css';
+
+/* Le panneau se lit : aucune transition ne doit retarder une ligne ou une puce. */
+@media (prefers-reduced-motion: reduce) {
+  .live-sources,
+  .live-sources-row,
+  .ls-chip,
+  .ls-filter-clear,
+  .ls-sort select,
+  .ls-freshness li,
+  .ls-freshness-dot {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

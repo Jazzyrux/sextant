@@ -1,0 +1,65 @@
+{
+  "id": "marches-publics",
+  "label": "Marchés publics",
+  "question": "quels marchés publics sont passés dans ce pays, par qui, pour quel montant et à quel endroit",
+  "state": "candidate",
+  "corpus": "procurement",
+  "depth": [
+    "avis",
+    "attributions",
+    "montants",
+    "lieu d’exécution",
+    "acheteur"
+  ],
+  "sources": [
+    {
+      "label": "TED — Tenders Electronic Daily (UE)",
+      "where": "https://ted.europa.eu/api/v3/notices/search · bulk https://ted.europa.eu/packages/monthly/{yyyy-n}",
+      "access": "lecture anonyme pour les avis publiés ; clé seulement pour les avis non publiés",
+      "licence": "réutilisation libre, y compris commerciale (décision 2011/833/UE)",
+      "covers": "UE/EEE et pays publiant au JO S (~30+)",
+      "measures": "avis par pays, codes CPV, lieu d’exécution NUTS, valeurs — biais de seuil : sous les seuils UE, rien"
+    },
+    {
+      "label": "UK Contracts Finder",
+      "where": "https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search",
+      "access": "lecture sans clé",
+      "licence": "Open Government Licence v3.0",
+      "covers": "Royaume-Uni non dévoué",
+      "measures": "avis et attributions, montants, CPV, région ; seuils £10k / £25k"
+    },
+    {
+      "label": "France — Données Essentielles de la Commande Publique",
+      "where": "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/decp-v3-marches-valides/records",
+      "access": "sans clé",
+      "licence": "Licence Ouverte v2.0 (Etalab)",
+      "covers": "France entière",
+      "measures": "montant, CPV, lieu d’exécution en code commune, titulaire SIRET, nombre d’offres"
+    },
+    {
+      "label": "Ukraine — Prozorro",
+      "where": "https://public-api.prozorro.gov.ua/api/2.5/tenders",
+      "access": "lecture sans clé",
+      "licence": "réutilisation libre avec mention de la source",
+      "covers": "Ukraine",
+      "measures": "appels d’offres, lots, offres, attributions, adresse de livraison"
+    },
+    {
+      "label": "US SAM.gov — opportunities et contract awards",
+      "where": "https://api.sam.gov/opportunities/v2/search",
+      "access": "clé API obligatoire (compte gratuit)",
+      "licence": "conditions d’utilisation SAM.gov — pas une licence ouverte",
+      "covers": "États-Unis, fédéral",
+      "measures": "opportunités, attributions, montants, NAICS, lieu"
+    },
+    {
+      "label": "OCDS — standard de schéma, pas un jeu de données",
+      "where": "https://standard.open-contracting.org/",
+      "access": "aucune",
+      "licence": "standard ouvert non propriétaire",
+      "covers": "monde (adoption)",
+      "measures": "rien directement : sert à normaliser ; l’OCP Data Registry est un annuaire, pas un recensement mondial"
+    }
+  ],
+  "note": "aucun registre keyless ne couvre tous les pays : une carte mondiale des marchés publics est un assemblage de couvertures nationales très inégales, avec des seuils de publication différents."
+}

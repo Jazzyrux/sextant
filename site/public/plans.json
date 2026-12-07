@@ -1,0 +1,168 @@
+{
+  "updated": "2026-12-02T05:55:55.581Z",
+  "currency": "EUR",
+  "plans": [
+    {
+      "id": "demo",
+      "name": "Démo",
+      "tagline": "Pour éprouver le produit sur vos propres adresses.",
+      "priceCents": 0,
+      "currency": "EUR",
+      "interval": "month",
+      "limits": {
+        "companies": 250,
+        "queries": 50,
+        "studies": 3,
+        "aiCalls": 25,
+        "sources": 1,
+        "seats": 1
+      },
+      "features": [
+        "Carte, chat commercial et deux agents",
+        "3 études de contexte complètes",
+        "1 source personnelle (SQLite ou API)",
+        "Export du livre en CSV",
+        "Modèle IA libre auto-hébergé (25 000 jetons)"
+      ],
+      "missing": [
+        "Modèles hébergés",
+        "Sources multiples",
+        "Sièges supplémentaires"
+      ],
+      "models": [],
+      "cta": "Essayer la démo",
+      "contact": false
+    },
+    {
+      "id": "solo",
+      "name": "Solo",
+      "tagline": "L’indépendant qui prospecte, sectorise et prépare ses tournées.",
+      "priceCents": 3900,
+      "currency": "EUR",
+      "interval": "month",
+      "limits": {
+        "companies": 5000,
+        "queries": 2000,
+        "studies": 200,
+        "aiCalls": 300,
+        "sources": 3,
+        "seats": 1
+      },
+      "features": [
+        "Tout le plan Démo",
+        "5 000 fiches, 2 000 questions, 200 études",
+        "Sectorisation, tournées, comparaison population / PIB",
+        "3 sources personnelles",
+        "Modèle IA inclus (300 000 jetons)"
+      ],
+      "missing": [
+        "Sièges multiples",
+        "API sortante",
+        "SSO"
+      ],
+      "models": [
+        "gpt-4.1-mini"
+      ],
+      "cta": "Choisir Solo",
+      "contact": false
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "tagline": "Une équipe commerciale qui veut la même carte, les mêmes chiffres.",
+      "priceCents": 14900,
+      "currency": "EUR",
+      "interval": "month",
+      "limits": {
+        "companies": 50000,
+        "queries": 20000,
+        "studies": 2000,
+        "aiCalls": 3000,
+        "sources": 20,
+        "seats": 10
+      },
+      "features": [
+        "Tout le plan Solo",
+        "50 000 fiches, 10 sièges",
+        "20 sources personnelles (RH, logistique, finance, produit)",
+        "Connecteurs nationaux et recherche web",
+        "Modèle IA avancé (3 M jetons)",
+        "Export et API en lecture"
+      ],
+      "missing": [
+        "SSO",
+        "Hébergement dédié"
+      ],
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "cta": "Choisir Business",
+      "contact": false
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "tagline": "Réseaux, franchises et directions régionales.",
+      "priceCents": 49000,
+      "currency": "EUR",
+      "interval": "month",
+      "limits": {
+        "companies": 250000,
+        "queries": 100000,
+        "studies": 20000,
+        "aiCalls": 15000,
+        "sources": 100,
+        "seats": 50
+      },
+      "features": [
+        "Tout le plan Business",
+        "250 000 fiches, 50 sièges",
+        "100 sources, import par API",
+        "Modèles de raisonnement inclus",
+        "Accompagnement à la sectorisation"
+      ],
+      "missing": [
+        "Hébergement dédié"
+      ],
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1",
+        "o4-mini"
+      ],
+      "cta": "Choisir Scale",
+      "contact": false
+    },
+    {
+      "id": "enterprise",
+      "name": "Entreprise",
+      "tagline": "Données internes, hébergement chez vous, engagements.",
+      "priceCents": null,
+      "currency": "EUR",
+      "interval": "year",
+      "limits": {
+        "companies": null,
+        "queries": null,
+        "studies": null,
+        "aiCalls": null,
+        "sources": null,
+        "seats": null
+      },
+      "features": [
+        "Tout le plan Scale, sans quota de fair use",
+        "Hébergement dédié ou on-premise (Docker)",
+        "Branchement de vos bases métier et ERP",
+        "SSO, journal d’audit, DPA",
+        "Ingénieur dédié et feuille de route partagée"
+      ],
+      "missing": [],
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1",
+        "o4-mini"
+      ],
+      "cta": "Parler à un humain",
+      "contact": true
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "phase": 6,
+  "id": "modele-et-graphe",
+  "label": "Phase 6 — Le modèle qui apprend, et le graphe",
+  "window": "continu",
+  "gate": "chaque collecte laisse une trace exploitable, et chaque société a son graphe relisible",
+  "items": [
+    {
+      "id": "corpus-de-collecte",
+      "title": "Corpus construit depuis la collecte",
+      "ask": "les traces des agents, les tâches terminées et les compétences forment un corpus lisible, avec la provenance de chaque ligne",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5 (modèle entraîné sur nos propres données)",
+      "proof": { "probe": { "module": "services/starnet/agents/agentTrainingCorpus.js" } }
+    },
+    {
+      "id": "dataset-de-finetune",
+      "title": "Dataset de fine-tuning",
+      "ask": "le corpus devient un jeu entraînement/validation, dédupliqué, refusé s’il est vide — sans quoi on entraîne du bruit",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": { "probe": { "module": "services/starnet/agents/agentFinetune.js" } }
+    },
+    {
+      "id": "dataset-suit-la-collecte",
+      "title": "Le dataset suit la collecte",
+      "ask": "un dataset écrit une fois ne vaut rien : dès que le manifeste est plus vieux que la dernière trace, il est réécrit",
+      "pillar": "intelligence",
+      "source": "prompt maître §28.6",
+      "proof": { "measure": "trainingStale", "op": "<=", "value": 0 }
+    },
+    {
+      "id": "modele-local-entraine",
+      "title": "Un modèle entraîné et évalué ici",
+      "ask": "un classifieur appris sur nos traces, avec sa précision mesurée sur la validation — pas un fichier de poids sans chiffre",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": { "measure": "modelAccuracy", "op": ">=", "value": 0.6 }
+    },
+    {
+      "id": "corpus-qui-grandit",
+      "title": "Un corpus qui grandit à chaque collecte",
+      "ask": "le corpus n’est pas un export manuel : il est réécrit à mesure que les agents collectent",
+      "pillar": "intelligence",
+      "source": "prompt maître §28.6 (boucle d’intelligence)",
+      "proof": { "measure": "datasets", "op": ">=", "value": 1 }
+    },
+    {
+      "id": "entrainement-local",
+      "title": "Entraînement local du modèle",
+      "ask": "un LoRA entraîné sur le corpus du projet, sur la machine, sans dépendre d’une API",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5 et §12.1",
+      "blocked": "`training/finetune_lora.py` n’existe pas : le pipeline s’arrête au dataset, et écrire un entraîneur sans pouvoir le lancer serait un fichier de plus, pas une capacité"
+    },
+    {
+      "id": "modeles-versionnes",
+      "title": "Modèles versionnés",
+      "ask": "chaque modèle porte sa date, son corpus, ses métriques et son empreinte — on doit pouvoir revenir en arrière",
+      "pillar": "preuve",
+      "source": "prompt maître §29.4",
+      "blocked": "les deux modèles entraînés (`sector-model.json`, `specialists.json`) n’ont pas de manifeste de version : rien ne dit sur quel corpus ils ont été appris"
+    },
+    {
+      "id": "evaluation-du-modele",
+      "title": "Évaluation du modèle",
+      "ask": "un jeu de test tenu à part, et un chiffre honnête : précision, rappel, taux d’invention",
+      "pillar": "confiance",
+      "source": "prompt maître §42.3",
+      "blocked": "aucun jeu d’évaluation n’est tenu à part du corpus d’entraînement : le seul chiffre disponible serait une auto-évaluation"
+    },
+    {
+      "id": "modeles-entraines",
+      "title": "Modèles entraînés présents",
+      "ask": "le projet a au moins ses deux lecteurs entraînés (secteur et spécialistes), pas seulement le code qui les entraînerait",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": { "measure": "models", "op": ">=", "value": 2 }
+    },
+    {
+      "id": "sectorisation-apprise",
+      "title": "Sectorisation apprise",
+      "ask": "un secteur se déduit d’un modèle entraîné, avec sa part d’incertitude visible",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": { "probe": { "module": "services/starnet/agents/sectorModel.js" } }
+    },
+    {
+      "id": "specialistes-entraines",
+      "title": "Lecteurs spécialisés",
+      "ask": "des modèles par tâche, évalués séparément, plutôt qu’un modèle unique qui fait semblant de tout savoir",
+      "pillar": "intelligence",
+      "source": "prompt maître §9.5",
+      "proof": { "probe": { "module": "services/starnet/agents/specialists.js" } }
+    },
+    {
+      "id": "graphify-par-societe",
+      "title": "Graphify par société",
+      "ask": "une fiche n’est pas une ligne : c’est un graphe — l’entreprise, ses pairs proches, ses sources, ses dimensions manquantes",
+      "pillar": "intelligence",
+      "source": "prompt maître §30.1 (graphe d’affirmations)",
+      "proof": { "probe": { "module": "services/starnet/intel/graph.js" } }
+    },
+    {
+      "id": "graphes-persistes",
+      "title": "Graphes relisibles et datés",
+      "ask": "le graphe d’une société est écrit quelque part pour être rouvert, comparé et cité, pas recalculé à chaque écran",
+      "pillar": "preuve",
+      "source": "prompt maître §9.5",
+      "proof": { "measure": "graphs", "op": ">=", "value": 10 }
+    },
+    {
+      "id": "embeddings-par-entite",
+      "title": "Vecteurs par entité",
+      "ask": "« qu’est-ce qui ressemble à ceci » se calcule sur des vecteurs, avec la méthode et la date",
+      "pillar": "intelligence",
+      "source": "prompt maître §34.7",
+      "proof": { "probe": { "module": "server/vectors/embeddings.js" } }
+    },
+    {
+      "id": "deduplication-vectorielle",
+      "title": "Déduplication par voisinage",
+      "ask": "deux fiches quasi identiques se repèrent par leur proximité, sans fusion automatique",
+      "pillar": "qualité",
+      "source": "prompt maître §31.3",
+      "proof": { "probe": { "module": "services/starnet/agents/dedupe.js" } }
+    },
+    {
+      "id": "extraction-de-relations",
+      "title": "Extraction de relations",
+      "ask": "tirer des liens réels (dirigeant de, filiale de, fournisseur de) depuis ce qui est collecté, chacun avec sa source",
+      "pillar": "intelligence",
+      "source": "prompt maître §30.1",
+      "blocked": "le graphe relie ce qui est déjà structuré ; aucune extraction de relations depuis un texte ou un site n’existe, et l’inventer produirait des liens faux"
+    },
+    {
+      "id": "boucle-collecte-modele",
+      "title": "La collecte nourrit le modèle",
+      "ask": "chaque passage de collecte ajoute ses traces au corpus, et le prochain entraînement les voit",
+      "pillar": "agents",
+      "source": "prompt maître §28.6",
+      "blocked": "aucun lien automatique entre la collecte et le corpus : aujourd’hui le corpus se construit par un script lancé à la main"
+    }
+  ]
+}

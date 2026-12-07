@@ -1,0 +1,558 @@
+/* ============================================================
+   POWER UP — in-app key setup (dev server only, src/keySetup.js)
+   The dialog is one glass surface in the shared voice: mono uppercase
+   kickers, hairline separators, tokens only (apple.css overrides the
+   tokens, so the theme follows without a second palette), and the same
+   geometry as the overlay layer (overlay-layer.css).
+   ============================================================ */
+
+/* The chip sits in the bottom-right corner row (#corner-actions,
+   locale-picker.css), which owns the position. */
+#key-setup-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.09rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--overlay-shadow);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+#key-setup-chip:hover,
+#key-setup-chip:focus-visible {
+  background: var(--accent-dim);
+  border-color: var(--glass-border-hover);
+  transform: translateY(-1px);
+}
+
+#key-setup-chip .material-symbols-outlined {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+#key-setup-chip[hidden] {
+  display: none;
+}
+
+/* The backdrop the dialog needs: it dims the globe, swallows the click that
+   would otherwise hit the map, and closes on a click outside the panel. */
+#key-setup-scrim {
+  position: fixed;
+  inset: 0;
+  /* Scrim and dialog share the modal plane; they are siblings, so the dialog
+     that follows in the DOM paints above its own backdrop. */
+  z-index: var(--z-overlay);
+  background: var(--overlay-scrim);
+  backdrop-filter: blur(var(--overlay-scrim-blur));
+  -webkit-backdrop-filter: blur(var(--overlay-scrim-blur));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+#key-setup-scrim.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#key-setup-scrim[hidden] {
+  display: none;
+}
+
+#key-setup {
+  position: fixed;
+  z-index: var(--z-overlay);
+  top: 50%;
+  left: 50%;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  /* Discrete contract: a closed dialog is display:none, and both frames are
+     animated. `allow-discrete` lets display/overlay wait for the fade instead
+     of yanking the surface out on the closing frame. */
+  display: none;
+  flex-direction: column;
+  padding: 1.15rem;
+  overflow: hidden;
+  color: var(--text-primary);
+  font: 13px/1.55 var(--font-sans);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--overlay-shadow);
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 0.8rem)) scale(0.985);
+  transition:
+    opacity 220ms ease,
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    display 220ms allow-discrete,
+    overlay 280ms allow-discrete;
+  pointer-events: none;
+}
+
+/* Same cascade note as the launcher: an author display beats [hidden]. */
+#key-setup[hidden] {
+  display: none;
+}
+
+#key-setup.visible {
+  display: flex;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+/* The opening frame: the browser paints this first, then transitions to the
+   rule above, so the dialog rises instead of appearing. */
+@starting-style {
+  #key-setup.visible {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 0.8rem)) scale(0.985);
+  }
+}
+
+.key-setup-scanline {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.key-setup-header,
+.key-setup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1rem;
+  text-transform: uppercase;
+}
+
+.key-setup-kicker {
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+
+.key-setup-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--overlay-target);
+  height: var(--overlay-target);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) + 2px);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.key-setup-close:hover,
+.key-setup-close:focus-visible {
+  color: var(--text-primary);
+  background: var(--accent-dim);
+  border-color: var(--glass-border-hover);
+}
+
+.key-setup-close .material-symbols-outlined {
+  font-size: 1rem;
+}
+
+#key-setup h2 {
+  margin-top: 0.6rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02rem;
+  overflow-wrap: anywhere;
+}
+
+#key-setup-description {
+  max-width: 34rem;
+  margin-top: 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+#key-setup-description code {
+  padding: 0.05rem 0.25rem;
+  font-size: 0.92em;
+  background: var(--accent-dim);
+  border-radius: 0.2rem;
+}
+
+/* The body is the only scroller: the header and the footer stay put even
+   with thirty provider rows. */
+.key-setup-rows {
+  display: grid;
+  align-content: start;
+  gap: 0.42rem;
+  margin-top: 1rem;
+  min-height: 0;
+  padding: 3px; /* keeps a focus ring inside the scroll boundary */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+.key-setup-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.7rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--btn-radius);
+}
+
+.key-setup-row[data-set='true'] {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.key-setup-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+}
+
+.key-setup-row-head strong {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08rem;
+  overflow-wrap: anywhere;
+}
+
+.key-setup-led {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  background: var(--text-dim);
+  border-radius: 50%;
+}
+
+.key-setup-row[data-set='true'] .key-setup-led {
+  background: var(--accent);
+  box-shadow: 0 0 0.5rem var(--accent-glow);
+}
+
+.key-setup-tier {
+  font-size: 0.55rem;
+}
+
+.key-setup-exposed,
+.key-setup-external {
+  padding: 0.05rem 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.5rem;
+  letter-spacing: 0.06rem;
+  text-transform: uppercase;
+  border: 1px solid var(--glass-border);
+  border-radius: 0.3rem;
+  white-space: nowrap;
+}
+
+.key-setup-get {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.58rem;
+  letter-spacing: 0.08rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.key-setup-get:hover,
+.key-setup-get:focus-visible {
+  text-decoration: underline;
+}
+
+.key-setup-unlocks {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.66rem;
+}
+
+.key-setup-fields {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* A field wears its name: the environment variable is the label, and the
+   placeholder carries the paste hint. */
+.key-setup-field {
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.key-setup-field-label {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.key-setup-fields input {
+  width: 100%;
+  min-height: calc(var(--overlay-target) - 4px);
+  padding: 0.42rem 0.55rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  background: var(--bg-dark);
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) - 2px);
+}
+
+.key-setup-fields input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.key-setup-fields input::placeholder {
+  color: var(--text-dim);
+}
+
+.key-setup-cloud-auth {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.key-setup-cloud-auth-state {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.05rem;
+}
+
+.key-setup-cloud-auth-toggle {
+  margin-left: auto;
+  min-height: var(--overlay-target);
+  padding: 0.28rem 0.55rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06rem;
+  background: var(--accent-dim);
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) - 2px);
+  cursor: pointer;
+}
+
+.key-setup-cloud-auth-toggle:hover,
+.key-setup-cloud-auth-toggle:focus-visible {
+  border-color: var(--accent);
+}
+
+.key-setup-cloud-auth-toggle[aria-disabled='true'] {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.key-setup-footer {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.key-setup-apply {
+  min-height: var(--overlay-target);
+  padding: 0.5rem 0.95rem;
+  color: var(--bg-dark);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09rem;
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: calc(var(--btn-radius) - 2px);
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.key-setup-apply:hover,
+.key-setup-apply:focus-visible {
+  filter: brightness(1.08);
+}
+
+.key-setup-apply[aria-disabled='true'] {
+  cursor: wait;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.key-setup-note {
+  min-height: 1.1rem;
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.35;
+}
+
+/* Provider Settings additions: externally-managed badge + per-row remove. */
+.key-setup-remove {
+  justify-self: start;
+  min-height: var(--overlay-target);
+  padding: 0.28rem 0.55rem;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08rem;
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--btn-radius) - 2px);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.key-setup-remove:hover,
+.key-setup-remove:focus-visible {
+  border-color: var(--danger);
+}
+
+/* Phone: the same panel docks to the bottom as a sheet, clears the home
+   indicator, and never runs past the top of a short viewport. */
+@media (max-width: 720px) {
+  #key-setup {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+    transform: translateY(16px) scale(1);
+  }
+
+  #key-setup.visible {
+    transform: none;
+  }
+
+  /* The sheet rises from the bottom edge on its own axis, not from the
+     desktop's centred translate. */
+  @starting-style {
+    #key-setup.visible {
+      opacity: 0;
+      transform: translateY(16px) scale(1);
+    }
+  }
+
+  .key-setup-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-local);
+    padding-bottom: 0.4rem;
+  }
+
+  .key-setup-footer {
+    justify-content: stretch;
+  }
+
+  .key-setup-apply {
+    flex: 1 1 auto;
+  }
+}
+
+/* A phone on its side has almost no height: shrink the type, drop the
+   description to two lines' worth of space, keep the rows scrollable. */
+@media (max-height: 520px) {
+  #key-setup {
+    max-height: calc(100dvh - 8px);
+    padding: 0.75rem;
+  }
+
+  #key-setup h2 {
+    margin-top: 0.3rem;
+    font-size: 1rem;
+  }
+
+  #key-setup-description {
+    font-size: 0.7rem;
+  }
+
+  .key-setup-rows {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #key-setup,
+  #key-setup-scrim {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #key-setup {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  #key-setup-scrim {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: none;
+  }
+
+  .key-setup-close,
+  .key-setup-fields input,
+  .key-setup-apply,
+  .key-setup-remove {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}
+
+/* The same exclusive surfaces that hide the launcher hide this surface —
+   nothing about key setup belongs in a recording, a cockpit, or a scene. */
+body.ui-clean-view #key-setup-chip,
+body.recording-mode #key-setup-chip,
+body.cockpit-mode #key-setup-chip,
+body.scene-playback-mode #key-setup-chip,
+body.ui-clean-view #key-setup,
+body.recording-mode #key-setup,
+body.cockpit-mode #key-setup,
+body.scene-playback-mode #key-setup,
+body.ui-clean-view #key-setup-scrim,
+body.recording-mode #key-setup-scrim,
+body.cockpit-mode #key-setup-scrim,
+body.scene-playback-mode #key-setup-scrim {
+  display: none;
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "asOf": "2026-11-29",
+  "status": "proposal",
+  "note": "Aucune mission n’est vendue ni réalisée. Cette fiche est une proposition de travail ; le pays, la verticale, le mandant et le budget restent à décider par un humain.",
+  "missions": [
+    {
+      "id": "mission-pilote-01",
+      "label": "Mission pilote ATLAS — chaîne nautisme",
+      "status": "a-decider",
+      "objective": "Démontrer une chaîne complète demande → couche → données sourcées → capacité → engagement → preuve sur un cas nautique réel.",
+      "scope": "Un pays et une verticale, une couche principale, un opérateur et un client. L’Australie et le nautisme restent l’hypothèse de terrain du dossier, pas une décision.",
+      "hypothesis": "Un besoin de service nautique peut être relié à des entreprises, des équipements et des capacités vérifiées dans une zone donnée, avec une provenance et une incertitude lisibles.",
+      "owner": "NOVA + ATL-COCKPIT",
+      "budget": "À chiffrer après choix du pays et de la couche",
+      "deadline": "À fixer dans la fenêtre P1 (31–90 jours)",
+      "inputs": [
+        "Une demande utilisateur précise et un mandant identifié",
+        "Une couche LS avec source, licence, fraîcheur et couverture",
+        "Un extrait du carnet limité à la zone et aux entités utiles",
+        "Les capacités et disponibilités des opérateurs, avec preuve",
+        "Un budget d’exécution et une condition d’arrêt"
+      ],
+      "outputs": [
+        "Une fiche mission signée par le mandant",
+        "Une réponse cartographique avec provenance et incertitude",
+        "Une liste d’engagements proposés, distincts des intentions",
+        "Un résultat accepté, partiel, refusé ou annulé",
+        "Un retour d’expérience et les écarts mesurés"
+      ],
+      "acceptance": [
+        "Le résultat est compris par un utilisateur qui n’a pas construit la couche",
+        "Chaque fait important porte sa source et sa date de connaissance",
+        "Une donnée manquante est visible et ne devient pas une absence de service",
+        "Le coût complet et la durée sont mesurés",
+        "Aucun engagement n’est déclaré sans preuve d’acceptation"
+      ],
+      "stopConditions": [
+        "L’accès productif à la source n’est pas démontré",
+        "Les droits interdisent l’usage promis",
+        "Le coût complet excède durablement la valeur observée",
+        "Les incidents rendent la mission non fiable"
+      ],
+      "capabilities": [
+        "Lecture du carnet consolidé et de la couverture",
+        "Recherche d’entreprises dans une zone",
+        "Classement sectoriel avec seuil d’abstention",
+        "Suivi des engagements et des preuves"
+      ],
+      "engagements": [],
+      "evidence": [],
+      "provenance": {
+        "source": "docs/ATLAS-STARNET-DOSSIER.txt · data/starnet/roadmap.json",
+        "status": "conception, pas déploiement",
+        "asOf": "2026-11-29"
+      }
+    }
+  ]
+}
