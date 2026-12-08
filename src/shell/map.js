@@ -17,6 +17,7 @@
 // a black hole.
 import { makeSettle } from './settle.js';
 import { failLayers } from './layerState.js';
+import { registerMapViewListener } from './mapView.js';
 import * as Cesium from 'cesium';
 
 import { createApplicationScene } from '../app/scene.js';
@@ -293,6 +294,22 @@ export async function mountMapScene() {
     const stage = followStageSize(scene.viewer, container, defer);
     stage.fitHeight = frameGlobe(scene.viewer, container);
     stage.publishCamera();
+    // A named view request moves this same camera, never a second one: the
+    // scale selector, the country→region zoom and the operator's gestures are
+    // untouched. Invalid requests were already refused by the seam.
+    defer(
+      registerMapViewListener(window, (view) => {
+        scene.viewer.scene.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(
+            view.longitude,
+            view.latitude,
+            view.altitude,
+          ),
+          orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
+        });
+        stage.publishCamera();
+      }),
+    );
     adoptCredits();
     document.documentElement.dataset.mapState = 'ready';
     // The Couches switches drive the application's own catalog. It is its own

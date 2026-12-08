@@ -340,3 +340,61 @@ façon reproductible avec les gestes disponibles dans `#cesiumContainer`
 (le glisser dérive au-delà de ~0,3°/px et la fenêtre cloud ne fait que 320 px);
 les paires du tour précédent, elles, restent dans le dépôt : chacune à
 cadrage constant sur son produit, mais à trois cadrages différents.
+
+## Pose de caméra déterministe et cadrage partagé (8 décembre, 20:2x UTC)
+
+**La cause du blocage était bien le cadrage, et elle est corrigée.** Le shell
+expose maintenant une primitive de caméra nommée, `sextant:map-view`
+(`src/shell/mapView.js`), branchée dans `src/shell/map.js` sur le même
+`camera.setView` que la main de l'opérateur. Une requête valide porte
+`{ longitude, latitude, altitude }` ; une altitude sous 2 000 m, une latitude
+hors du globe ou une valeur non numérique est **refusée**, jamais corrigée en
+silence. Rien d'autre ne bouge : ni le sélecteur d'échelle, ni le zoom
+pays→régions, ni les gestes.
+
+Preuve de la pose, dans la page publiée :
+
+```
+data-camera avant : 8.00,28.00,80954908,360.00,-90.00
+événement          : sextant:map-view { longitude: -95, latitude: 33, altitude: 30000000 }
+data-camera après  : -95.00,33.00,30000000,360.00,-90.00
+```
+
+### Le cadrage partagé et le couple de pas
+
+Cadrage unique retenu : **lon −95.00, lat 33.00, altitude 30 000 000 m**
+(heading 360°, pitch −90°). À cette altitude la fenêtre de 320 px couvre la
+bande radar (41–66° N) **et** la bande foudre (0–41° N) sur lon −130…−60.
+
+Couple retenu, choisi en priorisant la foudre (13 pas publiés, tuiles z=2
+`x0y1`+`x1y1` du cadrage, différence de pixels mesurée côté amont) :
+
+| Produit           | Pas A       | Pas B       | Δ pixels amont                        | Encre A → B        |
+| ----------------- | ----------- | ----------- | ------------------------------------- | ------------------ |
+| Lightning density | `19:00:00Z` | `19:15:00Z` | **0,128 %** (meilleur des 12 couples) | 43 → 77 px         |
+| Satellite clouds  | `18:58:00Z` | `19:13:00Z` | 6,96 % / 6,59 %                       | 30 237 → 30 237 px |
+| Rain radar        | `18:59:32Z` | `19:16:14Z` | 0,36 % (tuile est)                    | 185 → 189 px       |
+
+Justification : le couple est celui qui maximise le changement de la foudre
+(`19:00 → 19:15`, 0,128 % contre 0,126 % pour le suivant) ; nuages et radar
+changent aussi entre les deux pas correspondants. Aucun horodatage ISO commun
+n'existe entre les trois manifestes (5 min / ~4 min / 15 min) : le couple est
+donc **par index de pas**, sans prétendre à une identité d'horodatage, et aucun
+pas n'a été fabriqué.
+
+### Pourquoi il n'y a pas de captures à ce cadrage
+
+À 30 000 km, dans la page publiée, deux des trois couches **ne peignent pas leur
+première frame** et le disent : après activation, `time:null`, `loading:false`,
+`error:null` — la couche n'a rien à montrer et ne fabrique rien ; relancer
+l'interrupteur ne change pas le résultat. La foudre, elle, a peint une frame
+(`17:15Z`) puis avancé pas à pas, mais les nuages et le radar restent sans
+première frame à ce cadrage. Sans frame, le bouton de lecture n'a aucun pas à
+jouer : aucune capture honnête des six n'existe donc à ce cadrage, et le contrat
+« une frame ratée ne remplace pas la précédente » interdit d'en inventer une.
+
+Le cadrage partagé est donc **atteignable et reproductible** (coordonnées
+ci-dessus), et le recouvrement amont y est **prouvé** ; ce qui manque est la
+peinture des deux couches à cette altitude dans la coquille. Les paires
+existantes du dépôt restent prises à des cadrages plus proches (3 497 km,
+7 194 km, 30 661 km) où les trois frames se peignent.
