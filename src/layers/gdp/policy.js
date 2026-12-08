@@ -79,6 +79,20 @@ export function gdpLabel(point) {
   return name;
 }
 
+/**
+ * Une maille agrégée : son nom, sa valeur et son année. La valeur est celle de
+ * la série retenue par l'échelle (`resolutionLadder.aggregateAtLevel`), jamais
+ * une somme de fournisseurs différents.
+ */
+export function gdpGroupLabel(group) {
+  const name = group?.label || group?.name || group?.key || 'Sans nom';
+  const value = finite(group?.value);
+  if (value === null) return name;
+  const year = Number.isFinite(group?.year) ? ` (${group.year})` : '';
+  const unit = group?.unit === 'USD' ? 'USD' : group?.unit || '';
+  return `${name} · ${compactValue(value, unit)}${year}`;
+}
+
 export function gdpLevels(points = []) {
   const levels = {};
   for (const point of points) {

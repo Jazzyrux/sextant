@@ -1,5 +1,6 @@
 import { photoCreator } from './photoText.js';
-import { getLocale, t, translateKnown } from '../../i18n/index.js';
+import { createInfoCard } from '../../ui/cards/model.mjs';
+import { getLocale, msg, t, translateKnown } from '../../i18n/index.js';
 import { CCTV_THUMBNAIL_STYLE } from '../../overlays/worldOverlayTokens.js';
 import { truncateOverlayTitle } from '../../overlays/worldOverlayDraw.js';
 import { isOpenPhoto } from './records.js';
@@ -239,6 +240,8 @@ export function buildWildlifeThumbnailEntry(
     thumbnailRuleHeight: CCTV_THUMBNAIL_STYLE.ruleHeight,
     thumbnailRadius: CCTV_THUMBNAIL_STYLE.radius,
     ...selectionAction(row, { select, hasRow }),
+    // The unified fiche, carried alongside the canvas entry.
+    infoCard: buildWildlifeInfoCard(row, { nowMs }),
     // i18n-ignore: the creator is verbatim feed attribution with a copyright mark
     details: [`© ${photoCreator(row.photo)}`],
     thumbnailFixedWidth: true,
@@ -253,6 +256,80 @@ export function buildWildlifeThumbnailEntry(
     altitudeFadeEnd: WILDLIFE_CARD_FADE_HIGH_METERS,
     ...(selected ? { selected: true, paintLane: 'selected' } : {}),
   };
+}
+
+/** A sighting older than this is reported as stale on its card. */
+export const WILDLIFE_CARD_STALE_AFTER_MS = 48 * 3_600_000;
+
+/**
+ * The unified fiche of one sighting, in the shared card shape.
+ *
+ * The photo card keeps drawing the same pixels; the fiche travels with it in
+ * `infoCard` so a panel or the voice can read the observation date, the grade,
+ * the accuracy, the creator and the source link instead of parsing the canvas
+ * title. A row without a photo still gets a fiche: it simply has no creator.
+ * @param {object} row - A normalized sighting row.
+ * @param {{nowMs?: number, locale?: string}} [options]
+ * @returns {object} A card from `createInfoCard`.
+ */
+export function buildWildlifeInfoCard(
+  row,
+  { nowMs = Date.now(), locale } = {},
+) {
+  const observedAt = Number.isFinite(row?.observedAt)
+    ? row.observedAt
+    : Date.parse(row?.observedOn || '');
+  const provider = row?.provider?.name || null;
+  return createInfoCard({
+    id: `wildlife:${row?.stableId || 'sighting'}`,
+    title: wildlifeDisplayName(row) || nameFor(row),
+    subtitle:
+      row?.scientificName && row.scientificName !== row.commonName
+        ? row.scientificName
+        : null,
+    source: provider || (row?.origin === 'acartia' ? 'Acartia' : 'iNaturalist'),
+    accent: wildlifeAccent(row?.iconic),
+    observedAt: Number.isFinite(observedAt) ? observedAt : null,
+    now: nowMs,
+    staleAfterMs: WILDLIFE_CARD_STALE_AFTER_MS,
+    locale,
+    emptyText: msg('No observation detail for this sighting.'),
+    lines: [
+      {
+        key: 'observed',
+        label: msg('Observed'),
+        value: Number.isFinite(observedAt) ? observedAt : null,
+        kind: 'date',
+      },
+      { key: 'grade', label: msg('Grade'), value: row?.quality || null },
+      {
+        key: 'accuracy',
+        label: msg('Accuracy'),
+        value: Number.isFinite(row?.accuracyM) ? row.accuracyM : null,
+        kind: 'number',
+        unit: 'm',
+      },
+      {
+        key: 'creator',
+        label: msg('Photo'),
+        value: photoCreator(row?.photo) || null,
+      },
+      { key: 'licence', label: msg('Licence'), value: row?.obsLicence || null },
+      {
+        key: 'link',
+        label: msg('Source'),
+        value: row?.link || null,
+        kind: 'link',
+      },
+    ],
+    actions: [
+      { id: 'source', text: row?.link || null },
+      {
+        id: 'copy',
+        text: `${wildlifeDisplayName(row)} ${row?.stableId || ''}`.trim(),
+      },
+    ],
+  });
 }
 
 /** A bounded selected name uses the host's shared selected card treatment. */

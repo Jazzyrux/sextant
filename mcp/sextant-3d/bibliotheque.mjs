@@ -1,22 +1,35 @@
 /**
- * The front-end library, read from disk.
+ * La bibliothèque front, lue sur le disque.
  *
- * The library lives in `src/ui/bibliotheque/`: `composants/**\/*.vue` and
- * `objets/**\/*.js`. Nothing is imported here — an agent asks for the catalogue
- * or for one file's source, and this module answers from the filesystem. A
- * missing directory is reported as `absente`, never as an empty library.
+ * Elle vit dans `src/shell/` : les composants `.vue` de `src/shell/ui/` (le kit
+ * shadcn-vue du produit) et de `src/shell/sheets/`, et les modules `.js` du
+ * shell (`layers.js`, `map.js`, `siteData.js`, `lib/`…). Un ancien chemin
+ * `src/ui/bibliotheque/` reste accepté s'il réapparaît. Rien n'est importé ici :
+ * un agent demande le catalogue ou le source d'une entrée, et ce module répond
+ * depuis le système de fichiers. Un dossier absent est rendu `absente`, jamais
+ * comme une bibliothèque vide.
  *
- * Zero dependencies: `node:fs` only.
+ * Zéro dépendance : `node:fs` et `node:path` seulement.
  */
 
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-export const BIBLIOTHEQUE_REL = path.join('src', 'ui', 'bibliotheque');
+export const BIBLIOTHEQUE_REL = path.join('src', 'shell');
+export const RACINES_COMPOSANTS = Object.freeze([
+  path.join('src', 'shell', 'ui'),
+  path.join('src', 'shell', 'sheets'),
+  path.join('src', 'ui', 'bibliotheque', 'composants'),
+]);
+export const RACINES_OBJETS = Object.freeze([
+  path.join('src', 'ui', 'bibliotheque', 'objets'),
+  path.join('src', 'shell', 'objets'),
+  path.join('src', 'shell'),
+]);
 export const MAX_CONTENU = 200_000;
 
-/** Accent- and case-insensitive key, so `carte-statut` and `CarteStatut` meet. */
+/** Clé insensible à la casse et aux accents, `carte-statut` = `CarteStatut`. */
 export function normaliserNom(nom) {
   return String(nom ?? '')
     .normalize('NFD')
@@ -25,7 +38,10 @@ export function normaliserNom(nom) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-async function fichiersSous(dossier, ext) {
+const relatif = (racine, plein) =>
+  path.relative(racine, plein).split(path.sep).join('/');
+
+async function fichiersSous(dossier, extensions) {
   if (!existsSync(dossier)) return [];
   const sortie = [];
   const parcourir = async (courant) => {
@@ -34,7 +50,11 @@ async function fichiersSous(dossier, ext) {
       const plein = path.join(courant, entree.name);
       if (entree.isDirectory()) {
         await parcourir(plein);
-      } else if (entree.name.endsWith(ext)) {
+      } else if (
+        extensions.some((extension) => entree.name.endsWith(extension)) &&
+        !entree.name.endsWith('.test.mjs') &&
+        !entree.name.endsWith('.d.ts')
+      ) {
         sortie.push(plein);
       }
     }
@@ -43,42 +63,85 @@ async function fichiersSous(dossier, ext) {
   return sortie;
 }
 
-async function decrire(plein, racine, categorie) {
+async function decrire(plein, racine, categorie, role) {
   const source = await readFile(plein, 'utf8');
   const nom = path.basename(plein, path.extname(plein));
   return {
     nom,
     categorie,
-    fichier: path.relative(racine, plein).split(path.sep).join('/'),
+    role,
+    fichier: relatif(racine, plein),
     lignes: source.split('\n').length,
     octets: Buffer.byteLength(source, 'utf8'),
   };
 }
 
-/** The whole library: components, objects, totals, and where it was read. */
-export async function listerBibliotheque(racine) {
-  const base = path.join(racine, BIBLIOTHEQUE_REL);
-  if (!existsSync(base)) {
-    return { etat: 'absente', chemin: path.relative(racine, base).split(path.sep).join('/'), composants: [], objets: [], total: 0 };
-  }
+/** La catégorie d'une entrée : son dossier sous la racine, ou `racine`. */
+function categorieDe(dossierRacine, plein) {
+  const sous = path.dirname(path.relative(dossierRacine, plein));
+  return sous === '.' || sous === '' ? 'racine' : sous.split(path.sep)[0];
+}
+
+/**
+ * Le catalogue complet : composants, objets, totaux, et les racines réellement
+ * lues (une racine absente n'est pas comptée, elle est listée à part).
+ */
+export async function listerBibliotheque(racine, { limite = 0 } = {}) {
   const composants = [];
-  for (const plein of await fichiersSous(path.join(base, 'composants'), '.vue')) {
-    composants.push(await decrire(plein, racine, 'composants'));
-  }
   const objets = [];
-  for (const plein of await fichiersSous(path.join(base, 'objets'), '.js')) {
-    objets.push(await decrire(plein, racine, 'objets'));
+  const racinesLues = [];
+  const racinesAbsentes = [];
+
+  for (const rel of RACINES_COMPOSANTS) {
+    const dossier = path.join(racine, rel);
+    if (!existsSync(dossier)) {
+      racinesAbsentes.push(rel.split(path.sep).join('/'));
+      continue;
+    }
+    racinesLues.push(rel.split(path.sep).join('/'));
+    for (const plein of await fichiersSous(dossier, ['.vue'])) {
+      composants.push(
+        await decrire(plein, racine, categorieDe(dossier, plein), 'composant'),
+      );
+    }
   }
-  const autres = await fichiersSous(base, '.js');
+
+  const vus = new Set();
+  for (const rel of RACINES_OBJETS) {
+    const dossier = path.join(racine, rel);
+    if (!existsSync(dossier)) {
+      racinesAbsentes.push(rel.split(path.sep).join('/'));
+      continue;
+    }
+    racinesLues.push(rel.split(path.sep).join('/'));
+    for (const plein of await fichiersSous(dossier, ['.js'])) {
+      const fichier = relatif(racine, plein);
+      // `src/shell` contient déjà `src/shell/ui` : un même fichier ne doit pas
+      // être listé deux fois.
+      if (vus.has(fichier)) continue;
+      vus.add(fichier);
+      objets.push(await decrire(plein, racine, categorieDe(dossier, plein), 'objet'));
+    }
+  }
+
+  const total = composants.length + objets.length;
+  // Un agent qui demande le catalogue n'a pas besoin de 480 entrées dans son
+  // contexte : `limite` tronque chaque liste et le dit, le total restant exact.
+  const plafond = Number.isFinite(limite) && limite > 0 ? Math.floor(limite) : 0;
+  const composantsRendus = plafond ? composants.slice(0, plafond) : composants;
+  const objetsRendus = plafond ? objets.slice(0, plafond) : objets;
   return {
-    etat: 'ok',
-    chemin: path.relative(racine, base).split(path.sep).join('/'),
-    composants,
-    objets,
-    total: composants.length + objets.length,
-    registre: autres
-      .map((plein) => path.relative(racine, plein).split(path.sep).join('/'))
-      .filter((f) => !f.startsWith(`${BIBLIOTHEQUE_REL.split(path.sep).join('/')}/composants/`) && !f.startsWith(`${BIBLIOTHEQUE_REL.split(path.sep).join('/')}/objets/`)),
+    etat: total > 0 ? 'ok' : 'absente',
+    chemin: BIBLIOTHEQUE_REL.split(path.sep).join('/'),
+    racines: racinesLues,
+    racinesAbsentes,
+    composants: composantsRendus,
+    objets: objetsRendus,
+    // Conservé pour les lecteurs d'origine : ce champ listait les .js hors
+    // composants/objets ; ils sont désormais dans `objets`.
+    registre: [],
+    total,
+    tronque: Boolean(plafond && total > composantsRendus.length + objetsRendus.length),
   };
 }
 
@@ -97,7 +160,7 @@ function distance(a, b) {
   return m[a.length][b.length];
 }
 
-/** Names close to an unknown one — a refusal that helps instead of stonewalling. */
+/** Noms proches d'un nom inconnu : un refus qui aide au lieu de bloquer. */
 export function suggestions(nom, catalogue, limite = 5) {
   const cible = normaliserNom(nom);
   return catalogue
@@ -108,16 +171,26 @@ export function suggestions(nom, catalogue, limite = 5) {
     .map(({ entree }) => entree.nom);
 }
 
-/** One entry's source, by name, with the library's own refusal when unknown. */
+/** Le source d'une entrée, par son nom, avec le refus de la bibliothèque. */
 export async function lireEntree(racine, nom) {
   const catalogue = await listerBibliotheque(racine);
   if (catalogue.etat !== 'ok') return catalogue;
   const toutes = [...catalogue.composants, ...catalogue.objets];
   const cible = normaliserNom(nom);
-  const trouvee = toutes.find((entree) => normaliserNom(entree.nom) === cible)
-    ?? toutes.find((entree) => normaliserNom(entree.fichier).endsWith(cible) && cible.length > 0);
+  const trouvee =
+    toutes.find((entree) => normaliserNom(entree.nom) === cible) ??
+    toutes.find((entree) => normaliserNom(entree.fichier) === cible) ??
+    toutes.find(
+      (entree) =>
+        normaliserNom(entree.nom).startsWith(cible) && cible.length > 0,
+    );
   if (!trouvee) {
-    return { etat: 'inconnu', nom, suggestions: suggestions(nom, toutes), total: toutes.length };
+    return {
+      etat: 'inconnu',
+      nom,
+      suggestions: suggestions(nom, toutes),
+      total: toutes.length,
+    };
   }
   const plein = path.join(racine, trouvee.fichier);
   const source = await readFile(plein, 'utf8');

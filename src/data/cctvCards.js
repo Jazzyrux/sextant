@@ -37,6 +37,8 @@
  */
 
 import { CCTV_THUMBNAIL_STYLE } from '../overlays/worldOverlayTokens.js';
+import { msg } from '../i18n/marker.js';
+import { createInfoCard } from '../ui/cards/model.mjs';
 
 // ─── Card geometry / style constants ───────────────────────────────────────
 
@@ -336,6 +338,63 @@ export function planFrameCachePrune(
 }
 
 /**
+ * The unified fiche of one camera, in the shared card shape.
+ *
+ * The thumbnail entry keeps painting exactly what it painted before; the card
+ * travels with it in `infoCard`, so a panel, a hover sheet or the voice can read
+ * the camera's operator, its frame age and its source link without parsing the
+ * canvas strings. A camera with no frame yet says so instead of showing "0 s".
+ * @param {object} [camera]
+ * @param {{nowMs?: number, locale?: string}} [options]
+ * @returns {object} A card from `createInfoCard`.
+ */
+export function buildCctvInfoCard(
+  camera = {},
+  { nowMs = Date.now(), locale } = {},
+) {
+  const stamp = Number(camera?.frameSlot?.stamp) || 0;
+  const link = camera?.url || camera?.link || null;
+  return createInfoCard({
+    id: `cctv:${camera?.id || 'camera'}`,
+    title: camera?.title || null,
+    subtitle: camera?.operator || null,
+    source: camera?.source || 'CCTV',
+    accent: CCTV_THUMBNAIL_STYLE.accent,
+    available: camera?.available !== false,
+    stateReason: camera?.reason || null,
+    observedAt: stamp > 0 ? stamp : null,
+    now: nowMs,
+    // A frame slot is refreshed on the source cadence; ten minutes without a new
+    // frame is a late camera, not a live one.
+    staleAfterMs: 10 * 60_000,
+    locale,
+    emptyText: msg('No frame yet for this camera.'),
+    lines: [
+      {
+        key: 'frame',
+        label: msg('Frame'),
+        value: stamp > 0 ? nowMs - stamp : null,
+        kind: 'duration',
+        missing: msg('no frame yet'),
+      },
+      { key: 'city', label: msg('City'), value: camera?.city || null },
+      {
+        key: 'operator',
+        label: msg('Operator'),
+        value: camera?.operator || null,
+      },
+      { key: 'source', label: msg('Source'), value: link, kind: 'link' },
+    ],
+    actions: [
+      ...(typeof camera?.focus === 'function'
+        ? [{ id: 'focus', run: camera.focus }]
+        : []),
+      { id: 'source', text: link },
+    ],
+  });
+}
+
+/**
  * Build the normalized source-side presentation for one CCTV thumbnail. The
  * stable frame slot is passed by reference; the host reads `slot.frame` on
  * every paint, so a successful fetch appears without rebuilding the entry and
@@ -366,6 +425,9 @@ export function createCctvThumbnailOverlayEntry({
     id,
     position,
     variant: 'thumbnail',
+    // The shared fiche, carried alongside the canvas entry (the host ignores
+    // unknown fields; the panel and the voice read this one).
+    infoCard: buildCctvInfoCard({ id, title, frameSlot, active, pinned }),
     paintLane: 'thumbnail',
     title,
     details: [],

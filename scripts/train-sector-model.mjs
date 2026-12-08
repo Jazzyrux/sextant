@@ -35,7 +35,10 @@ import {
 const { values } = parseArgs({
   options: {
     input: { type: 'string' },
-    out: { type: 'string', default: 'server/agents/models/sector-model.json' },
+    out: {
+      type: 'string',
+      default: 'services/starnet/agents/models/sector-model.json',
+    },
     report: { type: 'string', default: '.gev/training/sector-report.json' },
     limit: { type: 'string', default: '0' },
     'min-count': { type: 'string', default: '3' },

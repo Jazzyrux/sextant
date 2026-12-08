@@ -30,6 +30,9 @@ import * as shipwrecks from './shipwrecks.js';
 import * as firePerimeters from './fire-perimeters.js';
 import * as droneAirspace from './drone-airspace.js';
 import * as ghostmaps from './ghostmaps.js';
+import * as live from './live.js';
+import * as businesses from './businesses.js';
+import * as model from './model.js';
 import { SERVED_ROUTES } from './served.js';
 
 /** A handler owns a path and everything under it. */
@@ -57,6 +60,9 @@ export const API = Object.freeze([
   firePerimeters,
   droneAirspace,
   ghostmaps,
+  live,
+  businesses,
+  model,
 ]);
 
 /** A module may declare a route as a path or as `{ path, methods }`. */

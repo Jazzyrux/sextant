@@ -1623,6 +1623,7 @@
       "src/i18n/locales/uk.json",
       "src/i18n/locales/zh-CN.json",
       "src/i18n/locales/zh-Hant.json",
+      "src/i18n/marker.js",
       "src/layers/firms/anchors.js",
       "src/layers/firms/cards.js",
       "src/layers/firms/heatImagery.js",
@@ -1644,7 +1645,9 @@
       "src/state/pointerReticle.js",
       "src/state/providerSettings.js",
       "src/state/voice.js",
-      "src/state/windInspection.js"
+      "src/state/windInspection.js",
+      "src/ui/cards/model.mjs",
+      "src/ui/cards/overlay.mjs"
     ],
     "external": ["cesium"]
   },
@@ -2073,6 +2076,7 @@
       "src/i18n/locales/uk.json",
       "src/i18n/locales/zh-CN.json",
       "src/i18n/locales/zh-Hant.json",
+      "src/i18n/marker.js",
       "src/layers/cctv/calibration.js",
       "src/layers/cctv/cards.js",
       "src/layers/cctv/catalog.js",
@@ -2108,7 +2112,9 @@
       "src/state/pointerReticle.js",
       "src/state/providerSettings.js",
       "src/state/voice.js",
-      "src/state/windInspection.js"
+      "src/state/windInspection.js",
+      "src/ui/cards/model.mjs",
+      "src/ui/cards/overlay.mjs"
     ],
     "external": ["hls.js", "cesium"]
   },
@@ -2616,9 +2622,9 @@
       "src/app/catalog.js",
       "src/app/catalogComposition.js",
       "src/app/constructCatalog.js",
-      "src/app/layerSources.js",
       "src/app/embed.js",
       "src/app/errors.js",
+      "src/app/layerSources.js",
       "src/app/layers/airQuality.js",
       "src/app/layers/aisLiveVessels.js",
       "src/app/layers/alprCameras.js",
@@ -2822,6 +2828,7 @@
       "src/data/regionalModel.js",
       "src/data/regionalNewsWindow.js",
       "src/data/renderAltitude.js",
+      "src/data/resolutionLadder.mjs",
       "src/data/retryableLoad.js",
       "src/data/rioRouteNames.js",
       "src/data/rocketLaunches.js",
@@ -3356,6 +3363,7 @@
       "src/live/layer.mjs",
       "src/live/presentation.mjs",
       "src/live/protocols.mjs",
+      "src/live/proxyFetch.mjs",
       "src/live/registry.mjs",
       "src/live/render.mjs",
       "src/live/sourceGroups.json",
@@ -3478,6 +3486,8 @@
       "src/time/worldClock.js",
       "src/tools/functions.js",
       "src/tools/siteRoutes.js",
+      "src/ui/cards/model.mjs",
+      "src/ui/cards/overlay.mjs",
       "src/view/index.js",
       "src/visualStylePolicy.js",
       "src/voice/actionSchemas.js",
@@ -3746,6 +3756,7 @@
       "src/data/regionalModel.js",
       "src/data/regionalNewsWindow.js",
       "src/data/renderAltitude.js",
+      "src/data/resolutionLadder.mjs",
       "src/data/retryableLoad.js",
       "src/data/rioRouteNames.js",
       "src/data/routePlausible.js",
@@ -4248,6 +4259,7 @@
       "src/live/layer.mjs",
       "src/live/presentation.mjs",
       "src/live/protocols.mjs",
+      "src/live/proxyFetch.mjs",
       "src/live/registry.mjs",
       "src/live/render.mjs",
       "src/live/sourceGroups.json",
@@ -4318,6 +4330,8 @@
       "src/time/julian.js",
       "src/time/snapshotTimeline.js",
       "src/time/worldClock.js",
+      "src/ui/cards/model.mjs",
+      "src/ui/cards/overlay.mjs",
       "src/worldFocus.js"
     ],
     "external": [
@@ -6484,7 +6498,9 @@
       "src/state/pointerReticle.js",
       "src/state/providerSettings.js",
       "src/state/voice.js",
-      "src/state/windInspection.js"
+      "src/state/windInspection.js",
+      "src/ui/cards/model.mjs",
+      "src/ui/cards/overlay.mjs"
     ],
     "external": ["cesium"]
   },

@@ -3,7 +3,7 @@
  * `sextant-3d` — an MCP server for the agent, not for the product.
  *
  * JSON-RPC 2.0, one message per line, diagnostics on stderr only. It exposes
- * the front-end library of `src/ui/bibliotheque/` and a headless 3D render of a
+ * the front-end library of `src/shell/` and a headless 3D render of a
  * Revit bridge's published geometry. Zero dependencies: it runs on the Node
  * that already runs the checkout.
  *
@@ -12,12 +12,13 @@
  * The client that should use it is configured in `.mcp.json` at the root.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { lireEntree, listerBibliotheque } from './bibliotheque.mjs';
+import { extruderEmpreintes, quartierDeTest } from './empreintes.mjs';
 import { PRIMITIVES_TEST } from './primitives.mjs';
 import { rendreIsometrique } from './projection.mjs';
 import { BASE_DEFAUT, PROTOCOLE, lireGeometrie } from './revit.mjs';
@@ -42,9 +43,21 @@ const OUTILS = [
     name: 'bibliotheque_lister',
     title: 'Lister la bibliothèque front',
     description:
-      'Scanne src/ui/bibliotheque/ sur le disque et rend chaque composant (.vue) et chaque objet (.js) : nom, catégorie, fichier, lignes, octets. Ne charge rien, ne suppose rien : un dossier absent est rendu { etat: "absente" }.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: () => listerBibliotheque(RACINE),
+      'Scanne src/shell/ui/, src/shell/sheets/ et les modules src/shell/*.js sur le disque et rend chaque composant (.vue) et chaque objet (.js) : nom, catégorie, fichier, lignes, octets. Ne charge rien, ne suppose rien : une racine absente est listée dans racinesAbsentes, et un dépôt sans bibliothèque est rendu { etat: "absente" }.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limite: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 1000,
+          description:
+            'Entrées rendues par liste (composants, objets). Absent : tout le catalogue, avec `total` exact.',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: ({ limite }) => listerBibliotheque(RACINE, { limite }),
   },
   {
     name: 'bibliotheque_lire',
@@ -128,6 +141,108 @@ const OUTILS = [
       };
     },
   },
+  {
+    name: 'empreintes_rendre_3d',
+    title: 'Extruder des empreintes en volumes 3D (sans Revit)',
+    description:
+      'Fabrique des volumes à partir d’empreintes publiées (GeoJSON Overpass, cadastre) et les rend en SVG isométrique : hauteur lue dans height/building:height, sinon building:levels × hauteurNiveauM, sinon l’empreinte est comptée sansHauteur et aucun volume n’est fabriqué. Une empreinte nue ne devient jamais un bâtiment. Le résumé publie les comptes, la surface au sol, les sommets et les faces du maillage ; le rendu sans entrée utilise le quartier de test, étiqueté fixture.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entree: {
+          type: 'string',
+          description:
+            'Chemin, relatif au dépôt, d’un GeoJSON d’empreintes (FeatureCollection, Feature, Polygon ou MultiPolygon). Absent : quartier de test. ',
+        },
+        sortie: {
+          type: 'string',
+          description: 'Chemin du SVG écrit, relatif à la racine du dépôt.',
+        },
+        hauteurNiveauM: {
+          type: 'integer',
+          minimum: 2,
+          maximum: 10,
+          description: 'Hauteur d’un niveau quand seuls les niveaux sont publiés (mètres).',
+        },
+        hauteurDefautM: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 400,
+          description:
+            'Hauteur appliquée aux empreintes sans hauteur ni niveaux. 0 (défaut) : aucune, elles restent exclues.',
+        },
+        niveauDetail: {
+          type: 'integer',
+          enum: [1, 2],
+          description: '1 : volume seul. 2 : un plancher par niveau publié.',
+        },
+        largeur: { type: 'integer', minimum: 320, maximum: 4096 },
+        hauteur: { type: 'integer', minimum: 240, maximum: 4096 },
+        titre: { type: 'string', description: 'Titre du rendu.' },
+      },
+      additionalProperties: false,
+    },
+    run: ({
+      entree,
+      sortie = 'artifacts/empreintes-3d.svg',
+      hauteurNiveauM,
+      hauteurDefautM,
+      niveauDetail,
+      largeur,
+      hauteur,
+      titre,
+    }) => {
+      let collection;
+      let sources;
+      if (entree) {
+        const source = path.resolve(RACINE, entree);
+        if (source !== RACINE && !source.startsWith(RACINE + path.sep))
+          return { etat: 'refus', erreur: `entrée hors du dépôt : ${entree}` };
+        if (!existsSync(source))
+          return { etat: 'absente', erreur: `entrée introuvable : ${entree}` };
+        collection = JSON.parse(readFileSync(source, 'utf8'));
+        sources = [`fichier:${entree}`];
+      } else {
+        collection = quartierDeTest();
+        sources = ['fixture'];
+      }
+      const resultat = extruderEmpreintes(collection, {
+        hauteurNiveau: hauteurNiveauM,
+        hauteurDefaut: hauteurDefautM && hauteurDefautM > 0 ? hauteurDefautM : null,
+        niveauDetail,
+      });
+      if (resultat.etat !== 'ok')
+        return { etat: resultat.etat, sources, comptes: resultat.comptes, rendu: null };
+      const rendu = rendreIsometrique(resultat.primitives, {
+        largeur,
+        hauteur,
+        titre,
+        sources,
+        note: entree
+          ? 'Volumes extrudés depuis des empreintes publiées ; hauteur jamais inventée.'
+          : 'Quartier de test synthétique — pas une ville réelle.',
+      });
+      const cible = path.resolve(RACINE, sortie);
+      if (cible !== RACINE && !cible.startsWith(RACINE + path.sep))
+        return { etat: 'refus', erreur: `sortie hors du dépôt : ${sortie}`, rendu: null };
+      mkdirSync(path.dirname(cible), { recursive: true });
+      writeFileSync(cible, rendu.svg, 'utf8');
+      return {
+        etat: 'ok',
+        sources,
+        sortie: path.relative(RACINE, cible).split(path.sep).join('/'),
+        octets: Buffer.byteLength(rendu.svg, 'utf8'),
+        primitives: rendu.boites,
+        polygones: rendu.polygones,
+        categories: rendu.categories,
+        niveaux: rendu.niveaux,
+        mesh: { sommets: resultat.maillage.vertices.length, faces: resultat.maillage.faces.length },
+        comptes: resultat.comptes,
+        aireTotale: Math.round(resultat.aireTotale),
+        hauteurMax: resultat.hauteurMax,
+      };
+    },
+  },
 ];
 
 const parNom = new Map(OUTILS.map((outil) => [outil.name, outil]));
@@ -172,7 +287,7 @@ async function traiter(message) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: NOM, version: VERSION },
         instructions:
-          'Bibliothèque front de Sextant (composants/objets) et rendu 3D hors navigateur de la géométrie publiée par un pont Revit. Aucune coordonnée n’est inventée : un pont sans géométrie le dit.',
+          'Bibliothèque front de Sextant (composants de src/shell/ui et modules du shell), rendu 3D hors navigateur de la géométrie publiée par un pont Revit, et extrusion d’empreintes publiées (OSM/Overpass) en volumes sans Revit. Aucune coordonnée ni hauteur n’est inventée : un pont sans géométrie le dit, une empreinte sans hauteur reste exclue.',
       });
     case 'ping':
       return resultat(id, {});

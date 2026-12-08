@@ -62,7 +62,10 @@ const VERTICAL_LABELS = Object.freeze({
 const { values } = parseArgs({
   options: {
     input: { type: 'string', default: '.gev/datasets/brreg.jsonl.gz' },
-    out: { type: 'string', default: 'server/agents/models/specialists.json' },
+    out: {
+      type: 'string',
+      default: 'services/starnet/agents/models/specialists.json',
+    },
     report: {
       type: 'string',
       default: '.gev/training/specialists-report.json',

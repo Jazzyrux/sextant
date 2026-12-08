@@ -1,23 +1,6 @@
-import * as Cesium from 'cesium';
-import { msg } from '../../i18n/marker.js';
-import {
-  MACRO_LAYER_ID,
-  macroColor,
-  macroLabel,
-  macroMetric,
-  macroMetrics,
-  macroSize,
-} from './policy.js';
-export * from './policy.js';
-
-const OVERLAY_SOURCE_ID = MACRO_LAYER_ID;
-const LABEL_LIMIT = 18;
-const EMPTY = msg('No macro points yet. Load the public macro sources.');
-const LOADED = msg('Macro data loaded');
-const UNAVAILABLE = msg('Macro data unavailable');
-
 /**
- * Macro Data — points published by public statistical sources.
+ * Macro Data — points published by public statistical sources, lus à l'échelle
+ * de la caméra.
  *
  * France: one point per commune, at its official centre, with the commune's
  * population. China: one point per county, plus GeoNames postal points whose
@@ -33,6 +16,14 @@ const UNAVAILABLE = msg('Macro data unavailable');
  * (`positionBasis`); the layer never interpolates a missing value nor spreads
  * a commune total over its postal codes.
  *
+ * **L'échelle.** Le monde à l'écran ne dessine que les pays ; entrer dans un
+ * pays fait répondre ses régions, puis ses villes, et les villes mesurées
+ * deviennent une heatmap (poids normalisé sur la maille la plus dense). Le
+ * choix du niveau et l'agrégation vivent dans `src/data/resolutionLadder.mjs` :
+ * cette couche ne décide ni des seuils ni des sommes, elle applique l'échelle.
+ * Dézoomer re-agrège au niveau supérieur — le globe ne garde jamais 50 000
+ * points à l'écran.
+ *
  * The data is local to this machine and the page is a thin reader of the
  * pipeline's `/api/pipeline/macro/*` routes, which connect the existing macro
  * sources to the MCP maison. A published static build has no Node provider and
@@ -40,6 +31,67 @@ const UNAVAILABLE = msg('Macro data unavailable');
  *
  * @param {{overlayHost: object, fetchImpl?: Function}} options
  */
+import * as Cesium from 'cesium';
+import { msg } from '../../i18n/marker.js';
+import {
+  claimCameraSensitivity,
+  releaseCameraSensitivity,
+} from '../../data/cameraSensitivity.js';
+import {
+  aggregateAtLevel,
+  availableLevels,
+  bboxContains,
+  cameraZoom,
+  filterByBbox,
+  heatCells,
+  pickLevel,
+  rowsAtLevel,
+  shouldRedraw,
+  viewRectangleDegrees,
+} from '../../data/resolutionLadder.mjs';
+import { LADDER_LEVELS } from '../../data/resolutionLadder.mjs';
+import {
+  MACRO_LAYER_ID,
+  macroColor,
+  macroMetrics,
+  macroSize,
+} from './policy.js';
+export * from './policy.js';
+
+const OVERLAY_SOURCE_ID = MACRO_LAYER_ID;
+const LABEL_LIMIT = 18;
+/** Au-delà, la maille est trop fine pour l'écran : on garde les plus grands. */
+const MAX_ROWS = 4000;
+const CAMERA_DEBOUNCE_MS = 120;
+const EMPTY = msg('No macro points yet. Load the public macro sources.');
+const LOADED = msg('Macro data loaded');
+const UNAVAILABLE = msg('Macro data unavailable');
+
+/** Combien de points par niveau, pour dire ce que la donnée contient. */
+function levelCounts(points) {
+  const counts = {};
+  for (const point of points) {
+    const level = String(point.level || point.granularity || 'unknown');
+    counts[level] = (counts[level] || 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * Une maille agrégée se nomme par son lieu, sa valeur et ce qu'elle mesure :
+ * deux pays peuvent publier des indicateurs différents, et un point muet sur
+ * sa mesure se lirait comme le même chiffre partout.
+ */
+function rowLabel(row) {
+  if (!Number.isFinite(row.value)) return row.label;
+  const formatted = new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 0,
+  }).format(row.value);
+  const unit = row.unit ? ` ${row.unit}` : '';
+  const measure = row.measure ? String(row.measure).replace(/_/g, ' ') : null;
+  return `${row.label} · ${formatted}${unit}${measure && measure !== row.unit ? ` · ${measure}` : ''}`;
+}
+
 export function createMacroLayer({
   overlayHost,
   fetchImpl = (...args) => fetch(...args),
@@ -49,6 +101,14 @@ export function createMacroLayer({
   let collection = null;
   let enabled = false;
   let points = [];
+  /** Les lignes réellement dessinées : un groupe par maille du niveau actif. */
+  let drawn = [];
+  /** Le poids de heatmap par clé de maille, au niveau fin seulement. */
+  let heat = new Map();
+  let activeLevel = null;
+  let viewState = null;
+  let cameraAttached = false;
+  let cameraTimer = null;
   let statusMessage = EMPTY;
   let lastUpdate = null;
   let error = null;
@@ -60,47 +120,97 @@ export function createMacroLayer({
   const colorCache = new Map();
   const outlineColor = Cesium.Color.BLACK.withAlpha(0.8);
 
-  function colorFor(point, alpha) {
-    const key = `${point.country || ''}|${point.regionCode || ''}|${point.metric || ''}|${alpha}`;
+  function colorFor(row, alpha) {
+    const key = `${row.country || ''}|${row.regionCode || ''}|${row.metric || ''}|${alpha}`;
     let color = colorCache.get(key);
     if (!color) {
       color = Cesium.Color.fromCssColorString(
-        macroColor(point.country, point.regionCode, point.metric),
+        macroColor(row.country, row.regionCode, row.metric),
       ).withAlpha(alpha);
       colorCache.set(key, color);
     }
     return color;
   }
 
+  /** La largeur que la caméra voit, en zoom d'échelle — ou null sans scène. */
+  function cameraView() {
+    const scene = viewer?.scene;
+    const camera = viewer?.camera;
+    if (!scene || !camera) return null;
+    const height = Number(camera.positionCartographic?.height);
+    const fovy = Number(camera.frustum?.fovy) || Math.PI / 3;
+    const pixelHeight = Number(scene.canvas?.clientHeight) || 900;
+    const zoom = cameraZoom({ height, fovyRadians: fovy, pixelHeight });
+    let bbox = null;
+    try {
+      bbox = viewRectangleDegrees(
+        scene.camera.computeViewRectangle?.(scene.globe?.ellipsoid),
+      );
+    } catch {
+      // A camera with no globe under it has no view rectangle: keep the world.
+    }
+    return { zoom: zoom ?? 0, bbox };
+  }
+
+  /** Ce que le niveau actif doit montrer, sans jamais mélanger deux mailles. */
+  function resolveDrawn(level, bbox) {
+    if (!level) return { rows: [], heat: new Map() };
+    const atLevel = rowsAtLevel(points, level);
+    const fine = level === 'region' || level === 'city';
+    const scoped = fine ? filterByBbox(atLevel, bbox) : atLevel;
+    const aggregated = aggregateAtLevel(scoped, level);
+    const rows = aggregated.groups
+      .filter(
+        (group) =>
+          Number.isFinite(group.lat) &&
+          Number.isFinite(group.lon) &&
+          (!fine || bboxContains(bbox, group.lat, group.lon)),
+      )
+      .sort((left, right) => (right.value ?? 0) - (left.value ?? 0))
+      .slice(0, MAX_ROWS);
+    const weights =
+      level === 'city'
+        ? new Map(
+            heatCells(scoped, { level: 'city' }).map((cell) => [
+              cell.key,
+              cell,
+            ]),
+          )
+        : new Map();
+    return { rows, heat: weights };
+  }
+
   function render() {
     if (!collection) return;
     collection.removeAll();
     const overlay = [];
-    const placed = [];
-    for (const point of points) {
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
-      const value = macroMetric(point).value;
-      placed.push({ point, value });
+    for (const row of drawn) {
+      const weightCell = heat.get(row.key);
+      const weight = weightCell ? weightCell.weight : null;
+      const alpha = weight === null ? 0.9 : 0.28 + weight * 0.62;
       collection.add({
-        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
-        pixelSize: macroSize(point),
-        color: colorFor(point, value !== null ? 0.9 : 0.45),
+        position: Cesium.Cartesian3.fromDegrees(row.lon, row.lat),
+        pixelSize:
+          weight === null
+            ? macroSize({ value: row.value })
+            : Math.round(6 + weight * 26),
+        color: colorFor(row, alpha),
         outlineColor,
         outlineWidth: 1,
         disableDepthTestDistance: 2500,
-        id: point,
+        id: row,
       });
     }
-    const labelled = placed
-      .filter((entry) => entry.value !== null)
-      .sort((left, right) => right.value - left.value);
-    for (const { point } of labelled.slice(0, LABEL_LIMIT)) {
+    const labelled = drawn
+      .filter((row) => Number.isFinite(row.value))
+      .slice(0, LABEL_LIMIT);
+    for (const row of labelled) {
       overlay.push({
-        id: `${MACRO_LAYER_ID}:${point.id}`,
-        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        id: `${MACRO_LAYER_ID}:${row.key}`,
+        position: Cesium.Cartesian3.fromDegrees(row.lon, row.lat),
         variant: 'label',
-        title: macroLabel(point),
-        accent: macroColor(point.country, point.regionCode, point.metric),
+        title: rowLabel(row),
+        accent: macroColor(row.country, row.region, row.metric),
         priority: LABEL_LIMIT - overlay.length,
         collisionGroup: 'ambient-label',
         paintLane: 'ambient-label',
@@ -119,6 +229,38 @@ export function createMacroLayer({
         collisionCapacity: LABEL_LIMIT,
         moving: false,
       });
+  }
+
+  /**
+   * Recalcule le niveau et ne repeint que si le zoom a changé de maille ou si la
+   * fenêtre a bougé d'un quart : une caméra qui tremble ne repeint rien.
+   */
+  function refresh({ force = false } = {}) {
+    if (!collection) return false;
+    const view = cameraView();
+    const level = pickLevel(view?.zoom ?? 0, availableLevels(points));
+    const fine = level === 'region' || level === 'city';
+    const next = {
+      level,
+      zoom: view?.zoom ?? 0,
+      bbox: fine ? (view?.bbox ?? null) : null,
+    };
+    if (!force && !shouldRedraw(viewState, next)) return false;
+    viewState = next;
+    activeLevel = level;
+    const resolved = resolveDrawn(level, next.bbox);
+    drawn = resolved.rows;
+    heat = resolved.heat;
+    render();
+    return true;
+  }
+
+  function onCameraChanged() {
+    if (cameraTimer) clearTimeout(cameraTimer);
+    cameraTimer = setTimeout(() => {
+      cameraTimer = null;
+      refresh();
+    }, CAMERA_DEBOUNCE_MS);
   }
 
   async function fetchPoints(path) {
@@ -177,7 +319,9 @@ export function createMacroLayer({
       statusMessage = points.length ? LOADED : UNAVAILABLE;
       lastUpdate = Date.now();
       inflight = null;
-      render();
+      // Le premier choix se fait avec la caméra du moment : ouvrir la couche
+      // déjà zoomé sur un pays montre ses villes, pas un globe de capitales.
+      refresh({ force: true });
       return true;
     })();
     return inflight;
@@ -207,7 +351,15 @@ export function createMacroLayer({
       enabled = true;
       if (collection) collection.show = true;
       overlayHost.setVisible(OVERLAY_SOURCE_ID, true);
-      render();
+      if (viewer && !cameraAttached) {
+        viewer.camera.changed.addEventListener(onCameraChanged);
+        // Through the shared ledger: several layers want a finer
+        // `percentageChanged`, and none may hand the coarse default back while
+        // another still drives off the camera.
+        claimCameraSensitivity(viewer.camera, MACRO_LAYER_ID, 0.05);
+        cameraAttached = true;
+      }
+      refresh({ force: true });
       void load();
       return true;
     },
@@ -216,6 +368,15 @@ export function createMacroLayer({
       enabled = false;
       if (collection) collection.show = false;
       if (collection) collection.removeAll();
+      if (cameraTimer) {
+        clearTimeout(cameraTimer);
+        cameraTimer = null;
+      }
+      if (viewer && cameraAttached) {
+        viewer.camera.changed.removeEventListener(onCameraChanged);
+        releaseCameraSensitivity(viewer.camera, MACRO_LAYER_ID);
+        cameraAttached = false;
+      }
       overlayHost.clearSource(OVERLAY_SOURCE_ID);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
       return true;
@@ -223,14 +384,29 @@ export function createMacroLayer({
 
     async update() {
       if (!enabled) return true;
-      return load();
+      await load();
+      refresh();
+      return true;
     },
 
     destroy() {
       enabled = false;
       points = [];
+      drawn = [];
+      heat = new Map();
+      viewState = null;
+      activeLevel = null;
       overlayHost.clearSource(OVERLAY_SOURCE_ID);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
+      if (viewer && cameraAttached) {
+        viewer.camera.changed.removeEventListener(onCameraChanged);
+        releaseCameraSensitivity(viewer.camera, MACRO_LAYER_ID);
+        cameraAttached = false;
+      }
+      if (cameraTimer) {
+        clearTimeout(cameraTimer);
+        cameraTimer = null;
+      }
       if (collection && viewer) {
         try {
           viewer.scene.primitives.remove(collection);
@@ -246,6 +422,16 @@ export function createMacroLayer({
       return points.slice();
     },
 
+    /** Les mailles réellement dessinées, au niveau que la caméra a choisi. */
+    getDrawnRows() {
+      return drawn.slice();
+    },
+
+    /** Les poids de heatmap du niveau ville : ce qu'un rendu raster consomme. */
+    getHeatCells() {
+      return [...heat.values()];
+    },
+
     getStats() {
       const countries = new Set(points.map((point) => point.country));
       return {
@@ -258,6 +444,15 @@ export function createMacroLayer({
         // What the layer measures, per metric: a register point is counted as
         // a company point, not silently read as a point without population.
         metrics: macroMetrics(points),
+        levels: levelCounts(points),
+        resolution: {
+          level: activeLevel,
+          levels: LADDER_LEVELS,
+          zoom: viewState?.zoom ?? null,
+          drawn: drawn.length,
+          heat: heat.size,
+          bbox: viewState?.bbox ?? null,
+        },
         lastUpdate,
         error: error ? error.message : null,
         statusMessage,

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   GDP_LEVEL_COLORS,
   gdpColor,
+  gdpGroupLabel,
   gdpLabel,
   gdpLevels,
   gdpSize,
@@ -25,10 +26,28 @@ test('GDP labels keep the year, currency and source-derived measure', () => {
     'France · 3 T USD (2024)',
   );
   assert.equal(
-    gdpLabel({ name: 'Toronto', value: 1_500_000_000, currency: 'CAD', year: 2022 }),
+    gdpLabel({
+      name: 'Toronto',
+      value: 1_500_000_000,
+      currency: 'CAD',
+      year: 2022,
+    }),
     'Toronto · 1,5 Md CAD (2022)',
   );
   assert.equal(gdpLabel({ name: 'Sans valeur' }), 'Sans valeur');
+});
+
+test('an aggregated cell names its value and year', () => {
+  assert.equal(
+    gdpGroupLabel({
+      label: 'Ontario',
+      value: 860_000_000_000,
+      unit: 'USD',
+      year: 2022,
+    }),
+    'Ontario · 860 Md USD (2022)',
+  );
+  assert.equal(gdpGroupLabel({ key: 'country:FR', value: null }), 'country:FR');
 });
 
 test('GDP colours and counts expose the geographic level', () => {
@@ -37,11 +56,7 @@ test('GDP colours and counts expose the geographic level', () => {
   assert.equal(gdpColor({ level: 'city' }), GDP_LEVEL_COLORS.city);
   assert.equal(gdpColor({ level: 'other' }), GDP_LEVEL_COLORS.unknown);
   assert.deepEqual(
-    gdpLevels([
-      { level: 'country' },
-      { level: 'city' },
-      { level: 'city' },
-    ]),
+    gdpLevels([{ level: 'country' }, { level: 'city' }, { level: 'city' }]),
     { country: 1, city: 2 },
   );
   assert.deepEqual(

@@ -55,7 +55,16 @@ test('handshake, catalogue d’outils et schémas fermés', async () => {
 
     const liste = await s.envoyer({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const noms = liste.result.tools.map((outil) => outil.name);
-    assert.deepEqual(noms.sort(), ['bibliotheque_lire', 'bibliotheque_lister', 'revit_geometrie_lire', 'revit_rendre_3d'].sort());
+    assert.deepEqual(
+      noms.sort(),
+      [
+        'bibliotheque_lire',
+        'bibliotheque_lister',
+        'empreintes_rendre_3d',
+        'revit_geometrie_lire',
+        'revit_rendre_3d',
+      ].sort(),
+    );
     for (const outil of liste.result.tools) {
       assert.equal(outil.inputSchema.type, 'object');
       assert.equal(outil.inputSchema.additionalProperties, false);
@@ -128,6 +137,41 @@ test('revit_rendre_3d écrit un SVG depuis le jeu de test et le nomme comme tel'
       params: { name: 'revit_rendre_3d', arguments: { source: 'fixture', sortie: '../../etc/x.svg' } },
     });
     assert.equal(horsDepot.result.structuredContent.etat, 'refus');
+  } finally {
+    s.fermer();
+    rmSync(path.resolve(RACINE, sortie), { force: true });
+  }
+});
+
+test('empreintes_rendre_3d extrude les empreintes et refuse un chemin hors dépôt', async () => {
+  const sortie = path.join('mcp', 'sextant-3d', '.tmp-empreintes.svg');
+  const s = session();
+  try {
+    const reponse = await s.envoyer({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: {
+        name: 'empreintes_rendre_3d',
+        arguments: { sortie: sortie.replace(/\\/g, '/'), niveauDetail: 1, largeur: 900, hauteur: 640 },
+      },
+    });
+    const donnees = reponse.result.structuredContent;
+    assert.equal(donnees.etat, 'ok');
+    assert.deepEqual(donnees.sources, ['fixture']);
+    assert.equal(donnees.comptes.empreintes, 5);
+    assert.equal(donnees.comptes.retenues, 4);
+    // L'empreinte sans hauteur publiée n'est jamais extrudée.
+    assert.equal(donnees.comptes.sansHauteur, 1);
+    assert.equal(donnees.primitives, 4);
+    assert.ok(donnees.mesh.faces >= 8);
+    assert.ok(donnees.aireTotale > 0);
+    assert.ok(existsSync(path.resolve(RACINE, donnees.sortie)));
+
+    const horsDepot = await s.envoyer({
+      jsonrpc: '2.0', id: 2, method: 'tools/call',
+      params: { name: 'empreintes_rendre_3d', arguments: { entree: '../../etc/passwd' } },
+    });
+    assert.equal(horsDepot.result.structuredContent.etat, 'refus');
+    assert.equal(horsDepot.result.isError, true);
   } finally {
     s.fermer();
     rmSync(path.resolve(RACINE, sortie), { force: true });

@@ -14,10 +14,15 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { classifyCompanyName, sectorModelInfo } from './sectorModel.js';
-import { tokenizeCompanyName } from './sectorModel.js';
+import {
+  SPECIALIST_PRODUCTION_F1,
+  classifySpecialistModel,
+  probabilityForVertical,
+  specialistsSummary,
+} from './modelInference.js';
 
 const MODEL_URL = new URL('./models/specialists.json', import.meta.url);
-const PRODUCTION_F1 = 0.35;
+const PRODUCTION_F1 = SPECIALIST_PRODUCTION_F1;
 
 export const SPECIALIST_PRICING = Object.freeze({
   currency: 'EUR',
@@ -75,43 +80,16 @@ export function resetSpecialistCache() {
   cached = null;
 }
 
-function vocabularyFor(model) {
-  return new Map(
-    (model.vocabulary || []).map(([token, count]) => [token, count]),
-  );
-}
-
 /**
- * Probability that `name` belongs to one vertical. The background is the whole
- * register, so a token that is common everywhere (HOLDING, AS) contributes
- * nothing; a token specific to the vertical raises the score.
+ * Probability that `name` belongs to one vertical; the maths lives in
+ * `modelInference.js` so the published Worker scores names the same way.
  */
 export function specialistProbability(
   name,
   vertical,
   { model = loadSpecialistModel() } = {},
 ) {
-  if (!model || !vertical?.tokenCounts) return null;
-  const tokens = tokenizeCompanyName(name);
-  if (!tokens.length) return null;
-  const vocab = vocabularyFor(model);
-  const vocabSize = Math.max(1, model.vocabulary?.length || 1);
-  const alpha = Number(model.alpha) || 0.5;
-  const background = model.background || {};
-  const prior = Math.log(
-    (vertical.docs + 1) / Math.max(1, background.docs - vertical.docs + 1),
-  );
-  let score = prior;
-  for (const token of tokens) {
-    const positive = vertical.tokenCounts[token] || 0;
-    const global = vocab.get(token) || 0;
-    if (!positive && !global) continue;
-    const p = (positive + alpha) / (vertical.tokens + alpha * vocabSize);
-    const q = (global + alpha) / (background.tokens + alpha * vocabSize);
-    score += Math.log(p / q);
-  }
-  const bounded = Math.max(-40, Math.min(40, score));
-  return 1 / (1 + Math.exp(-bounded));
+  return probabilityForVertical(model, name, vertical);
 }
 
 /** Classify a name against every trained specialist, strongest first. */
@@ -119,44 +97,11 @@ export function classifySpecialists(
   name,
   { model = loadSpecialistModel() } = {},
 ) {
-  if (!model?.verticals) return [];
-  return Object.values(model.verticals)
-    .map((vertical) => {
-      const probability = specialistProbability(name, vertical, { model });
-      return {
-        id: vertical.id,
-        label: vertical.label,
-        probability: Number((probability || 0).toFixed(4)),
-        status:
-          Number(vertical.metrics?.f1) >= PRODUCTION_F1 ? 'production' : 'lab',
-        metrics: vertical.metrics,
-      };
-    })
-    .filter((entry) => entry.probability > 0)
-    .sort((left, right) => right.probability - left.probability);
+  return classifySpecialistModel(model, name);
 }
 
 export function specialistModelInfo(model = loadSpecialistModel()) {
-  if (!model) return { available: false };
-  return {
-    available: true,
-    version: model.version,
-    trainedAt: model.trainedAt,
-    source: model.source,
-    licence: model.licence,
-    backgroundDocs: model.background?.docs || 0,
-    vocabulary: model.vocabulary?.length || 0,
-    verticals: Object.keys(model.verticals || {}).length,
-    production: Object.values(model.verticals || {}).filter(
-      (vertical) => Number(vertical.metrics?.f1) >= PRODUCTION_F1,
-    ).length,
-    metrics: Object.fromEntries(
-      Object.values(model.verticals || {}).map((vertical) => [
-        vertical.id,
-        vertical.metrics,
-      ]),
-    ),
-  };
+  return specialistsSummary(model);
 }
 
 /**

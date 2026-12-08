@@ -40,6 +40,7 @@ import { createApplicationLocalAdsb } from './layers/localAdsb.js';
 import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
 import { createLiveSourceLayers } from '../layers/liveSources/index.js';
+import { createLiveFetch } from '../live/proxyFetch.mjs';
 import { createApplicationEarthquakes } from './layers/earthquakes.js';
 import { createApplicationAirQuality } from './layers/airQuality.js';
 import { createApplicationFirePerimeters } from './layers/perimeters.js';
@@ -247,7 +248,9 @@ export function createApplicationCatalog({
         ...createInfrastructureLayers(localGeoJsonServices),
         createApplicationCables({ source: sources.cables }),
         createApplicationRail({ surface, source: sources.rail }),
-        ...createLiveSourceLayers(),
+        // The live catalogue's upstreams are public but a third of them send
+        // no CORS header: the published Worker relays them on its own origin.
+        ...createLiveSourceLayers({ fetchImpl: createLiveFetch() }),
         createApplicationFirms({
           surface,
           id: 'local-firms',

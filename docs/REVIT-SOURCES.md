@@ -118,6 +118,37 @@ curl -s 'localhost:4180/api/businesses/sources/inventory?family=revit'
 Le pont n’est jamais présenté comme un vrai Revit, et sans
 `GEV_REVIT_MCP_URL` la famille reste `needs-config`.
 
+## Sans Revit : empreintes → volumes extrudés
+
+La chaîne « données publiques → géométrie de bâtiment → maquette 3D » ne
+dépend pas d'Autodesk pour exister : `mcp/sextant-3d/empreintes.mjs` extrude les
+empreintes publiées (OpenStreetMap, export Overpass `out geom;`, cadastre) et
+`mcp/sextant-3d/empreintes-demo.mjs` en écrit un SVG isométrique (et un PNG, et
+un GeoJSON 3D).
+
+```bash
+node mcp/sextant-3d/empreintes-demo.mjs --lod 2 \
+  --sortie artifacts/empreintes-3d.svg --png artifacts/empreintes-3d.png \
+  --geojson artifacts/empreintes-3d.geojson
+node mcp/sextant-3d/empreintes-demo.mjs --entree export-overpass.geojson
+```
+
+Règles, tenues par `mcp/sextant-3d/empreintes.test.mjs` :
+
+- hauteur = `height` / `building:height`, sinon `building:levels` × 3 m ; sans
+  hauteur publiée l'empreinte est **comptée, pas extrudée** (`sansHauteur`) ;
+- `--lod 2` ajoute un plancher par niveau **publié** (une hauteur seule ne dit
+  pas combien d'étages) ;
+- une parcelle en L est triangulée par découpe d'oreilles, pas par éventail ;
+- la sortie publie `aireTotale`, `hauteurMax`, `comptes` et le maillage
+  (`sommets`, `faces`), jamais une capture opaque ;
+- un quartier de démonstration est synthétique et porte `sources: ['fixture']`.
+
+Ce que la chaîne ne remplace pas : un modèle Revit réel (murs, ouvertures,
+niveaux nommés, nomenclatures). Elle produit un **massing** honnête à partir du
+seul publié, ce qui suffit à simuler une ville à l'échelle d'un quartier et à
+voir la géométrie sans licence Autodesk.
+
 ## Vérifier
 
 ```bash
@@ -125,4 +156,5 @@ node --test services/starnet/agents/revitSources.test.mjs \
   services/starnet/agents/sourceInventory.test.mjs \
   services/starnet/agents/sourceCensus.test.mjs \
   services/starnet/agents/revitBridge.test.mjs
+node --test mcp/sextant-3d/*.test.mjs
 ```

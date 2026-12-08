@@ -6,7 +6,8 @@ l'application : il ne s'ajoute ni à `server/mcp/` (le MCP produit, voir
 capacités qu'il n'a pas en lisant des fichiers :
 
 - interroger la bibliothèque de composants et d'objets front
-  (`src/ui/bibliotheque/`) — inventaire, lignes, source ;
+  (`src/shell/ui/`, `src/shell/sheets/` et les modules `src/shell/*.js`) —
+  inventaire, catégorie, lignes, source ;
 - **rendre un modèle Revit en 3D sans navigateur**, à partir de la géométrie
   qu'un pont MCP Revit publie réellement.
 
@@ -85,3 +86,37 @@ node -e "import('./mcp/sextant-3d/revit.mjs').then(async ({lireGeometrie})=>{con
 Le fixture du dépôt (`node scripts/revit-mcp-fixture.mjs --port 4192`) publie
 `get_geometry` avec dix volumes sur trois niveaux : de quoi prouver la chaîne
 complète sans Autodesk Revit installé.
+
+## Sans Revit du tout : empreintes → volumes
+
+`empreintes_rendre_3d` couvre le cas où aucun modèle n'existe : l'empreinte
+publique (OpenStreetMap, cadastre, export Overpass `out geom;`) suffit à
+fabriquer un volume, à la hauteur **publiée**.
+
+```sh
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"empreintes_rendre_3d","arguments":{"entree":"export-overpass.geojson","niveauDetail":2,"sortie":"artifacts/empreintes-3d.svg"}}}' \
+  | node mcp/sextant-3d/server.mjs
+```
+
+Ce que l'outil refuse de faire, et pourquoi c'est le point :
+
+| Situation | Statut | Ce que l'agent reçoit |
+| --- | --- | --- |
+| empreinte sans hauteur ni niveaux | exclue | `comptes.sansHauteur`, aucun volume |
+| empreinte de moins de trois points | exclue | `comptes.sansGeometrie` |
+| `entree` / `sortie` hors du dépôt | `refus` | le chemin fautif |
+| fichier absent | `absente` | le chemin demandé |
+
+Le résumé rend `primitives`, `mesh: { sommets, faces }`, `aireTotale`,
+`hauteurMax` et `comptes`, plus `sources: ['fichier:…']` ou `['fixture']`.
+
+## Ce que l'édition publiée ne peut pas faire
+
+Le Worker déployé (Sites/Cloudflare) n'exécute ni ce serveur MCP ni ce rendu :
+un Worker n'a pas de système de fichiers, pas de processus local et pas d'accès
+au pont Revit qui tourne à côté d'un Revit desktop. La chaîne
+empreintes → volumes reste donc **locale à la machine de l'opérateur**, où elle
+tourne sans Revit ; ce qui est publié, c'est la carte et ses couches, pas la
+maquette. Aucun contournement n'est tenté : un rendu 3D servi par le Worker
+serait une image figée présentée comme un modèle vivant.

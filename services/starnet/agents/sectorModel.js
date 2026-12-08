@@ -12,6 +12,15 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
+import {
+  classifySectorName,
+  sectorSummary,
+  tokenizeCompanyName,
+} from './modelInference.js';
+
+// The tokenizer lives with the inference so the Worker and the training scripts
+// read the same one; this module keeps exporting it for its existing callers.
+export { tokenizeCompanyName };
 
 const MODEL_URL = new URL('./models/sector-model.json', import.meta.url);
 const NACE_SECTORS = Object.freeze([
@@ -49,21 +58,6 @@ export function sectorForNace(code) {
   return 'other';
 }
 
-/** The same tokenizer trains and infers; changing it invalidates the artifact. */
-export function tokenizeCompanyName(name) {
-  const text = String(name || '')
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-  if (!text) return [];
-  const words = text.split(/\s+/).filter((word) => word.length >= 3);
-  const tokens = [...words];
-  for (let index = 0; index + 1 < words.length; index += 1)
-    tokens.push(`${words[index]}_${words[index + 1]}`);
-  return tokens;
-}
-
 let cached = null;
 
 /** Read the artifact once; a missing model is a normal state, not an error. */
@@ -83,54 +77,12 @@ export function loadSectorModel(
 
 /** Classify a name, or return null when no model has been trained. */
 export function classifyCompanyName(name, { model = loadSectorModel() } = {}) {
-  if (!model || !Array.isArray(model.vocabulary)) return null;
-  const tokens = tokenizeCompanyName(name);
-  if (!tokens.length) return null;
-  const index = new Map(model.vocabulary.map((token, at) => [token, at]));
-  const scores = model.labels.map((label, classIndex) => {
-    let score = model.logPrior[classIndex] || 0;
-    for (const token of tokens) {
-      const at = index.get(token);
-      if (at === undefined) continue;
-      score += model.logLikelihood[classIndex][at] || 0;
-    }
-    return { label, score };
-  });
-  scores.sort((a, b) => b.score - a.score);
-  const best = scores[0];
-  const max = best.score;
-  const total = scores.reduce(
-    (sum, entry) => sum + Math.exp(entry.score - max),
-    0,
-  );
-  const confidence = total > 0 ? 1 / total : 0;
-  const second = scores[1] || null;
-  return {
-    sector: best.label,
-    confidence: Number(confidence.toFixed(4)),
-    margin: second ? Number((best.score - second.score).toFixed(4)) : null,
-    second: second?.label || null,
-    tokens: tokens.length,
-    modelVersion: model.version || null,
-  };
+  return classifySectorName(model, name);
 }
 
 /** Metrics and provenance for the API, never a promise of accuracy. */
 export function sectorModelInfo(model = loadSectorModel()) {
-  if (!model) return { available: false };
-  return {
-    available: true,
-    version: model.version,
-    trainedAt: model.trainedAt,
-    source: model.source,
-    licence: model.licence,
-    rows: model.rows,
-    vocabulary: model.vocabulary.length,
-    classes: model.labels.length,
-    metrics: model.metrics,
-    tokenizer: model.tokenizer,
-    notes: model.notes,
-  };
+  return sectorSummary(model);
 }
 
 /** Test seam: forget the cached artifact after a retrain in the same process. */
