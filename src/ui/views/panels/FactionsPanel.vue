@@ -1,6 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
+import {
+  ensureSiteRoutes,
+  routeDisabled,
+  routeReason,
+} from '../../../tools/siteRoutes.js';
 import FactionTheater from '../FactionTheater.vue';
 import StewardView from '../StewardView.vue';
 
@@ -16,6 +21,8 @@ const POLL_MS = 8000;
 
 const payload = ref(null);
 const error = ref(null);
+// Set when this edition does not expose the route: a reason, never a request.
+const disabled = ref(null);
 const busy = ref('');
 const updatedAt = ref(null);
 const selectedCountry = ref('');
@@ -97,6 +104,14 @@ async function getJson(path) {
 }
 
 async function load() {
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/businesses/factions')) {
+    disabled.value = routeReason('/api/businesses/factions');
+    payload.value = null;
+    error.value = null;
+    return;
+  }
+  disabled.value = null;
   try {
     payload.value = await getJson('/api/businesses/factions');
     error.value = null;
@@ -215,6 +230,9 @@ onBeforeUnmount(() => {
     </header>
 
     <p v-if="error" class="fa-error">{{ error }}</p>
+    <p v-if="disabled" class="fa-error">
+      {{ t('Factions non exposées sur cette adresse :') }} {{ disabled }}
+    </p>
 
     <section class="fa-global">
       <span class="fa-stage fa-stage-big" aria-hidden="true">

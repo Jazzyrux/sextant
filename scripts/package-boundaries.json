@@ -287,7 +287,8 @@
       "src/ui/views/panels/WindInspectionMarker.vue",
       "src/ui/views/panels/WorldTimeline.vue",
       "src/ui/vueRuntime.js",
-      "src/voice/control.js"
+      "src/voice/control.js",
+      "src/tools/siteRoutes.js"
     ],
     "external": ["cesium", "vue", "pinia", "vue-i18n"]
   },
@@ -2632,7 +2633,8 @@
       "src/ui/stores/voice.js",
       "src/ui/vueRuntime.js",
       "src/ui/stores/pointerReticle.js",
-      "src/ui/i18n.js"
+      "src/ui/i18n.js",
+      "src/tools/siteRoutes.js"
     ],
     "external": ["vue", "pinia", "vue-i18n"]
   },
@@ -3825,7 +3827,8 @@
       "src/voice/voiceCost.js",
       "src/voice/voiceMiniPreview.js",
       "src/weatherEffectsMath.js",
-      "src/worldFocus.js"
+      "src/worldFocus.js",
+      "src/tools/siteRoutes.js"
     ],
     "external": [
       "hls.js",

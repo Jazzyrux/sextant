@@ -20,7 +20,11 @@ import {
   testPrompt,
 } from '../agents/codeSmith.js';
 import { graphifyNext } from '../agents/companyGraph.js';
-import { countFiles, listDatasets, writeTrainingSet } from '../agents/trainingSet.js';
+import {
+  countFiles,
+  listDatasets,
+  writeTrainingSet,
+} from '../agents/trainingSet.js';
 import { readModel, trainLocalModel } from '../agents/localModel.js';
 import { readCoverage } from '../agents/sourceCompleteness.js';
 import { createZip } from '../agents/zipWriter.js';
@@ -37,7 +41,10 @@ import {
 } from '../../../server/providers/common/same-site.js';
 import { createBusinessAgents } from '../agents/runner.js';
 import { dossierPatch, researchCompany } from '../agents/dossier.js';
-import { createConnectorSmith, importRecipes } from '../agents/connectorSmith.js';
+import {
+  createConnectorSmith,
+  importRecipes,
+} from '../agents/connectorSmith.js';
 import { ladderStatus } from '../agents/dossierLevels.js';
 import { searchPublicWeb } from '../agents/enrich.js';
 import { registryAvailability, searchRegistry } from '../agents/registries.js';
@@ -281,8 +288,7 @@ export function connectorSmith() {
       root: process.env.GEV_CONNECTOR_DIR || '.gev/connectors',
       store: businessAgents().store,
       ttlMs:
-        Number(process.env.GEV_CONNECTOR_TTL_MS) ||
-        7 * 24 * 60 * 60 * 1000,
+        Number(process.env.GEV_CONNECTOR_TTL_MS) || 7 * 24 * 60 * 60 * 1000,
     });
   return connectorSmithSingleton;
 }
@@ -432,7 +438,8 @@ export function enrichmentSwarm() {
     const start = swarmSingleton.start;
     const stop = swarmSingleton.stop;
     swarmSingleton.start = () => {
-      if (process.env.STARNET_LEGACY_LOOPS !== '1') return swarmSingleton.status();
+      if (process.env.STARNET_LEGACY_LOOPS !== '1')
+        return swarmSingleton.status();
       agents.pauseEnrichment?.(true);
       const state = start();
       if (!swarmTimer) {
@@ -876,7 +883,7 @@ function stewardContext() {
   };
 }
 
-function factionStatusPayload() {
+export function factionStatusPayload() {
   const agents = businessAgents();
   const integration = integrationStatus();
   setFactionIntegrationSnapshot(integration);
@@ -898,14 +905,17 @@ function subjectRollup() {
   const businesses = {};
   for (const row of rows) businesses[row.country] = Number(row.fiches) || 0;
   const dossiers = {};
-  for (const row of listDossiers()) dossiers[row.country] = Number(row.total) || 0;
+  for (const row of listDossiers())
+    dossiers[row.country] = Number(row.total) || 0;
   const recipes = {};
   for (const row of connectorSmith().status().countries || [])
     if (row.steps?.length) recipes[row.country] = row.steps.length;
   const corpora = { businesses, dossiers, recipes };
   const snapshot = readMacroWorldSnapshot();
   const macro = {};
-  for (const row of Array.isArray(snapshot?.countries) ? snapshot.countries : []) {
+  for (const row of Array.isArray(snapshot?.countries)
+    ? snapshot.countries
+    : []) {
     const code = countryIso2(row?.iso3 || row?.name || '');
     if (!code) continue;
     const units = Object.values(row?.values || {}).filter((entry) =>
@@ -950,7 +960,10 @@ function roadmapFacts() {
   }
   if (status.inventory?.training)
     facts.trainingStale = status.inventory.training.stale ? 1 : 0;
-  facts.graphs = countFiles(process.env.GEV_GRAPH_DIR || '.gev/graphs', '.json');
+  facts.graphs = countFiles(
+    process.env.GEV_GRAPH_DIR || '.gev/graphs',
+    '.json',
+  );
   facts.datasets = listDatasets().length;
   return facts;
 }
@@ -1854,7 +1867,10 @@ export function businessesProxy({ agents = businessAgents } = {}) {
               res,
               400,
               'Connexion refusée',
-              `${refused} — ${url.searchParams.get('error_description') || ''}`.slice(0, 300),
+              `${refused} — ${url.searchParams.get('error_description') || ''}`.slice(
+                0,
+                300,
+              ),
             );
           const answer = await completeAuthorization({
             code: url.searchParams.get('code'),
@@ -2299,7 +2315,11 @@ export function businessesProxy({ agents = businessAgents } = {}) {
             // collects every row before clustering. Bound it explicitly and
             // point at the batch job for the whole book.
             const requested = Number(body.limit);
-            if (!Number.isFinite(requested) || requested <= 0 || requested > 50_000)
+            if (
+              !Number.isFinite(requested) ||
+              requested <= 0 ||
+              requested > 50_000
+            )
               return sendJson(response, 400, {
                 error:
                   'Indiquez limit (1 à 50 000). Le rapprochement complet se lance par `node scripts/consolidate-business.mjs --apply`.',
@@ -2541,7 +2561,8 @@ export function businessesProxy({ agents = businessAgents } = {}) {
           const archive = createZip(entries);
           res.writeHead(200, {
             'content-type': 'application/zip',
-            'content-disposition': 'attachment; filename="sextant-connecteurs.zip"',
+            'content-disposition':
+              'attachment; filename="sextant-connecteurs.zip"',
             'content-length': String(archive.length),
             'cache-control': 'no-store',
           });

@@ -1,6 +1,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../i18n/index.js';
+import {
+  ensureSiteRoutes,
+  routeDisabled,
+  routeReason,
+} from '../../tools/siteRoutes.js';
 import { UiBar, UiBarAction, UiBarInput } from '../kit/index.js';
 import PlatformPanel from './panels/PlatformPanel.vue';
 import IntelPanel from './panels/IntelPanel.vue';
@@ -63,7 +68,9 @@ const swarmLine = computed(() => {
 const swarmRunning = computed(() => Boolean(registers.value?.swarm?.running));
 
 const agentLine = computed(() => {
-  if (!book.value) return t('Agents offline');
+  if (routeDisabled('/api/businesses/status'))
+    return `${t('Agents')} · ${routeReason('/api/businesses/status') || t('non exposés ici')}`;
+  if (!book.value) return t('Agents: aucun livre chargé');
   return t('{count} companies · {pending} queued', {
     count: book.value.total,
     pending: book.value.pending,
@@ -96,6 +103,11 @@ function flyTo(view) {
 }
 
 async function loadStatus() {
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/businesses/status')) {
+    status.value = null;
+    return;
+  }
   try {
     const response = await fetch('/api/businesses/status', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -107,6 +119,11 @@ async function loadStatus() {
 }
 
 async function loadRegisters() {
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/businesses/registers')) {
+    registers.value = null;
+    return;
+  }
   try {
     const response = await fetch('/api/businesses/registers', {
       cache: 'no-store',

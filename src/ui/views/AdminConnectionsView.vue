@@ -9,6 +9,11 @@ import {
   watch,
 } from 'vue';
 import { bind } from '../overlayRuntime.js';
+import {
+  ensureSiteRoutes,
+  routeDisabled,
+  routeReason,
+} from '../../tools/siteRoutes.js';
 
 /**
  * The owner's connection console.
@@ -210,6 +215,15 @@ async function refresh({ quiet = false } = {}) {
   if (controller) controller.abort();
   controller = new AbortController();
   if (!quiet) loading.value = true;
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/admin/connections')) {
+    // The vault lives on the server; the public edition keeps the console
+    // hidden instead of calling a route that would answer nothing.
+    available.value = false;
+    vaultFault.value = routeReason('/api/admin/connections');
+    loading.value = false;
+    return;
+  }
   try {
     const probe = await availability(controller.signal);
     if (probe?.available === false) {

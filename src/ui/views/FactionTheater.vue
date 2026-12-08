@@ -11,6 +11,11 @@ import worldMap from '../../data/factionWorldMap.json' with { type: 'json' };
 import { createStationScene } from '../factionStation.js';
 import { createDungeonScene } from '../factionDungeon.js';
 import { t } from '../../i18n/index.js';
+import {
+  ensureSiteRoutes,
+  routeDisabled,
+  routeReason,
+} from '../../tools/siteRoutes.js';
 
 // The factions' own room, away from the side panels: a clickable world map
 // first, then one country's station — a real 3D render (factionStation.js) of
@@ -235,6 +240,12 @@ async function loadThread() {
     thread.value = [];
     return;
   }
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/businesses/factions/thread')) {
+    thread.value = [];
+    threadError.value = routeReason('/api/businesses/factions/thread');
+    return;
+  }
   try {
     const response = await fetch(
       `/api/businesses/factions/thread?country=${encodeURIComponent(country)}&limit=60`,
@@ -245,8 +256,7 @@ async function loadThread() {
       thread.value = payload.messages || [];
       threadError.value = null;
     } else {
-      threadError.value =
-        payload.error || `fil indisponible (${response.status})`;
+      threadError.value = payload.error || `fil non servi (${response.status})`;
     }
   } catch (error) {
     threadError.value = String(error?.message || error);

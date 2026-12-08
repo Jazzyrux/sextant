@@ -21,6 +21,7 @@ import { adsbLolProxy } from './aircraft/adsb-lol.js';
 import { aisLiveProxy } from './vessels/ais-live.js';
 import { trackBackfillProxies } from './aircraft/tracks.js';
 import { openAiRealtimeProxy } from './openai.js';
+import { siteCapabilitiesProxy } from './siteCapabilities.js';
 import { geminiLiveProxy } from './gemini.js';
 import { googlePlacesContextProxy } from './places.js';
 import { mapillaryProxy } from './mapillary.js';
@@ -61,6 +62,8 @@ function localProviderPlugins({
     throw new TypeError('nominatimStorageDir must be an absolute directory');
   return [
     publicAccessPlugin(),
+    // First: the front asks what this server answers before it calls anything.
+    siteCapabilitiesProxy(),
     openSkyProxy(),
     celestrakProxy(),
     tomtomProxy(),

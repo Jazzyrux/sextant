@@ -2,6 +2,11 @@
 import { onMounted, ref } from 'vue';
 
 import { t } from '../../../i18n/index.js';
+import {
+  ensureSiteRoutes,
+  routeDisabled,
+  routeReason,
+} from '../../../tools/siteRoutes.js';
 // The card is imported directly: this panel is always mounted, and a registry
 // lookup would throw where `import.meta.glob` does not exist (node --test).
 import Carte from '../../bibliotheque/composants/CarteBibliotheque.vue';
@@ -18,6 +23,8 @@ import Carte from '../../bibliotheque/composants/CarteBibliotheque.vue';
 const plans = ref([]);
 const error = ref(null);
 const loading = ref(true);
+// A route this edition does not expose: a reason, never a request.
+const disabled = ref(null);
 
 const numberFormat = new Intl.NumberFormat('fr-FR');
 const CONTACT = 'contact@sextant.app';
@@ -59,6 +66,15 @@ const mailto = (plan) =>
 
 async function load() {
   loading.value = true;
+  await ensureSiteRoutes();
+  if (routeDisabled('/api/billing/plans')) {
+    disabled.value = routeReason('/api/billing/plans');
+    plans.value = [];
+    error.value = null;
+    loading.value = false;
+    return;
+  }
+  disabled.value = null;
   try {
     const response = await fetch('/api/billing/plans', {
       cache: 'no-store',
@@ -88,8 +104,11 @@ onMounted(load);
     </p>
 
     <p v-if="loading" class="offer-status">{{ t("Chargement de l'offre…") }}</p>
+    <p v-else-if="disabled" class="offer-status offer-status--error">
+      {{ t("Catalogue non exposé sur cette adresse :") }} {{ disabled }}
+    </p>
     <p v-else-if="error" class="offer-status offer-status--error">
-      {{ t('Offre indisponible :') }} {{ error }}
+      {{ t('Catalogue non servi :') }} {{ error }}
     </p>
 
     <template v-else>

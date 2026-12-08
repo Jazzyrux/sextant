@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { ensureSiteRoutes, routeDisabled } from '../tools/siteRoutes.js';
 
 /** The voice error when the server has no OpenAI key: where to add it. */
 export const missingVoiceKeyText = () =>
@@ -19,7 +20,19 @@ function createDebugSessionId() {
 
 export function postDebugLog(record) {
   try {
-    const body = JSON.stringify(record);
+    // The beacon bypasses the fetch guard: ask the published document first, so
+    // a static edition does not collect a failed POST per voice event.
+    if (routeDisabled(DEBUG_LOG_URL)) return;
+    void ensureSiteRoutes().then(() => {
+      if (!routeDisabled(DEBUG_LOG_URL)) sendDebugLog(JSON.stringify(record));
+    });
+  } catch {
+    // Debug logging must never affect voice control.
+  }
+}
+
+function sendDebugLog(body) {
+  try {
     if (navigator.sendBeacon) {
       const blob = new Blob([body], { type: 'application/json' });
       if (navigator.sendBeacon(DEBUG_LOG_URL, blob)) return;
