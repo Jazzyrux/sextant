@@ -172,3 +172,28 @@ Format d'une entrée :
   3 sont laissés intacts. Les commits de cette passe sont à 23:27Z, 23:28Z et 23:29Z.
 - **prochaine entrée** : arbitrage de Jules sur K1 à K6 ; si une phrase change, nouvelle passe
   du maillon 3 ; sinon le dossier sert de référence en l'état.
+
+---
+
+## 2026-12-08T23:41:00Z — maillon 4 — passe 2 — DONE
+
+- **entrée** : `chain/AO/dossier/AO-controle.md` (passe 1, K1 à K6 en attente) et
+  l'arbitrage de Jules : une affirmation sans source est supprimée, et si le fait n'est pas
+  dans un fichier du maillon 2, il n'existe pas.
+- **sortie** : `chain/AO/dossier/AO-dossier.md`, `chain/AO/step3-dossier.json`,
+  `chain/AO/dossier/AO-controle.md`, `chain/AO/dossier/AO-controle.json`.
+- **cellule** : un vérificateur. `AO-sources.md`, les fichiers des maillons 1 et 2 et le coffre
+  `obsidian/` n'ont pas été touchés.
+- **résultat** : **K1 à K7 appliquées**, dont K7, la citation OKFN ramenée au texte du maillon
+  2 (« licence ouverte = non, à jour = oui »). **`AF-30` retirée** : l'absence de bilan n'était
+  tenue par aucune source. **30 affirmations restantes** (AF-01 à AF-29, AF-31), 19 sources,
+  **11 points non vérifiés**, 3 preuves d'absence, 120 citations. **9 contrôles verts**, 0 orange,
+  0 rouge.
+- **décision** : verdict **`utilisable_tel_quel`** ; état `catalogued` inchangé, plafond du
+  contrat tenu. Aucune correction en attente.
+- **correctif** : la première poussée de `step3-dossier.json` avait perdu l'accolade finale et
+  l'API l'avait acceptée ; l'accolade est rétablie au commit `e381efb`, JSON valide depuis.
+- **ordre du journal** : l'entrée du maillon 3 porte 23:40:00Z et celle du maillon 4 (passe 1)
+  23:30:00Z. L'ordre du fichier n'est donc pas chronologique ; c'est une réserve de forme, pas
+  une inversion d'exécution. Les deux horodatages restent tels quels.
+- **prochaine entrée** : aucune. Le dossier AO sert de référence en l'état.
