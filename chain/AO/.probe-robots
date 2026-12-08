@@ -1,0 +1,2 @@
+- `robots.txt` : `User-agent: *` → `Allow: /`, `Content-Signal: search=yes,ai-train=no,use=reference`. Les robots IA nommés (GPTBot, ClaudeBot, CCBot, Google-Extended, etc.) sont `Disallow: /`.
+- Aucun CAPTCHA, aucun compte, aucun paywall.
