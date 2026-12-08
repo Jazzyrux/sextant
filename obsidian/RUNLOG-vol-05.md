@@ -16,7 +16,7 @@ Date de la passe : 8 décembre 2026. Source : `vol-05.txt`, 48 378 octets, PDF p
 
 - **Lecteurs de page (5).** Un lecteur par bloc de quatre pages : 78-81, 82-85, 86-89, 90-93, 94-97. Chacun a rendu un rapport page par page, avec citations et chiffres verbatim. Le lecteur du bloc 94-97 a dépassé sa consigne : il a produit un premier jeu de fichiers locaux au lieu d'un rapport. L'éditeur a repris ce brouillon, l'a confronté page par page au texte et l'a corrigé ; aucun autre lecteur n'a écrit de fichier.
 - **Éditeur (1).** Fusion en 22 notes de section, sans perdre de page. Les pages de transition (81, 82, 83, 84, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96) sont rattachées aux sections concernées.
-- **Vérificateur (1).** Contrôle du rattachement de chaque note à une page. Quatre défauts ont été corrigés après contrôle :
+- **Vérificateur (1).** Contrôle du rattachement de chaque note à une page. Cinq défauts ont été corrigés après contrôle :
   - `00-index.md` : les objectifs de 100 M / 100 M / 200 M USD et la mention d'hypothèse de planification renvoyaient au sommaire (p. 79), qui ne porte aucun de ces textes ; les renvois pointent maintenant vers la p. 80, et la mention « hypothèses » vers les p. 87 et 97.
   - `00-index.md` : le titre « Les trois décisions structurantes » est remplacé par « Points structurants », car le texte ne qualifie de « Décision structurante » que celle de la p. 80.
   - `TACHES.md` : T01 renvoie à l'ouverture (p. 80), et non à la section 1, pour le périmètre de consolidation.
@@ -58,4 +58,4 @@ Date de la passe : 8 décembre 2026. Source : `vol-05.txt`, 48 378 octets, PDF p
 - Aucun autre fichier du dépôt n'est inclus. Aucun token n'est écrit dans un fichier ni dans la configuration.
 - Branche : `freebuff/vol-05-etude`, créée depuis `main` avec l'accès GitHub connecté du projet (`Jazzyrux/sextant`).
 - Pull request : **#6**, « Étude du volume 05 — Starnet et commercialisation », ouverte vers `main`.
-- Fusion sur `main` : voir le dernier commit de ce fichier.
+- Fusion sur `main` : **réussie**. Pull request #6 fusionnée le 8 décembre 2026 ; commit de fusion `8c0ae3b770c84c69f50233f43217527ac0cab738`.
