@@ -16,7 +16,7 @@
 "sources":"chain/AO/dossier/AO-sources.md",
 "machine":"chain/AO/step3-dossier.json"},
 "counts":{"sources_cited":19,
-"claims":31,
+"claims":30,
 "channels_tested":14,
 "absence_proofs":3,
 "sources_excluded":8},
@@ -38,7 +38,7 @@
 {"id":"AF-07","claim":"Un enregistrement reel a ete relu : SONANGOL EXPLORACAO & PRODUCAO, SA, matricula 15342-26/260330, NIF 5410002725.","sources":["AO-S04"],"test":"2026-12-08T22:43:26Z"},
 {"id":"AF-08","claim":"Le NIF est emis par l'AGT ; son regime est fixe par le Decreto Presidencial 245/21.","sources":["AO-S13","AO-S24"],"test":"2026-12-08T22:46:32Z"},
 {"id":"AF-09","claim":"Le NIF observe a 10 chiffres, et aucune cle de controle n'est publiee.","sources":["AO-S02","AO-S04","AO-S24"],"test":"2026-12-08T22:43:26Z"},
-{"id":"AF-10","claim":"Aucun hote irn.gov.ao n'existe ; IRN n'est pas une entite angolaise.","sources":["AO-S23"],"test":"2026-12-08T22:46:31Z"},
+{"id":"AF-10","claim":"Aucun hote irn.gov.ao ne resout pas (000, deux passes).","sources":["AO-S23"],"test":"2026-12-08T22:46:31Z"},
 {"id":"AF-11","claim":"Le GUE ne publie aucune licence de reutilisation ; le pied de page dit todos os direitos reservados.","sources":["AO-S05"],"test":"2026-12-08T22:43:30Z"},
 {"id":"AF-12","claim":"Le robots.txt du GUE interdit l'entrainement d'IA (ai-train=no) et limite l'usage a la reference.","sources":["AO-S06"],"test":"2026-12-08T22:43:32Z"},
 {"id":"AF-13","claim":"La page statistiques du GUE ne donne aucun chiffre lisible ; le volume du registre reste inconnu.","sources":["AO-S07"],"test":"2026-12-08T22:43:33Z"},
@@ -58,7 +58,6 @@
 {"id":"AF-27","claim":"Le Diario da Republica publie la I Serie sans licence etablie.","sources":["AO-S11"],"test":"2026-12-08T22:43:42Z"},
 {"id":"AF-28","claim":"Une evaluation tierce donne le registre comme non ouvertement licence et a jour ; c'est du contexte.","sources":["AO-S26"],"test":"2026-12-08T22:46:32Z"},
 {"id":"AF-29","claim":"L'etat du pays est catalogued : canal atteint, fiche reelle lue, refus mesures, aucune cle de controle publiee.","sources":["AO-S02","AO-S04","AO-S05","AO-S07"],"test":"2026-12-08T22:43:26Z"},
-{"id":"AF-30","claim":"L'acte lu ne contient ni bilan ni donnee financiere.","sources":["AO-S04"],"test":"2026-12-08T22:43:26Z"},
 {"id":"AF-31","claim":"Le volume du registre n'est pas un chiffre connu : les 12 resultats SONANGOL sont un nombre de fiches, pas un volume.","sources":["AO-S02","AO-S07"],"test":"2026-12-08T22:43:33Z"}],
 "unverified":[{"item":"Texte du PDF REMPE 2019","why":"aucun extracteur PDF sur la VM","sources":["AO-S15"]},
 {"item":"Texte du PDF du Diario da Republica (date de la Lei 11/15)","why":"aucun extracteur PDF ; PDF telecharge, texte non extrait","sources":["AO-S11"]},
@@ -91,4 +90,4 @@
 "machine":"chain/AO/step3-dossier.json",
 "runlog_entry":"maillon 3 dans chain/AO/RUNLOG.md",
 "decision":"GO avec plafond catalogued ; usage limite a la verification ponctuelle avec provenance"},
-"status":"DONE_WITH_CEILING"}
+"status":"DONE_WITH_CEILING"
