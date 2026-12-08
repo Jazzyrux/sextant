@@ -4,6 +4,11 @@
 // A group is a caption with its own line of explanation, then rows on the
 // sheet's two-column plan (label · control). No group draws a card: the pane is
 // the card, and the hairlines are the only separation the sheet needs.
+//
+// A row names the setting, never an effect: the sheet cannot see the microphone,
+// a sound or a layer alert, so it does not say it does. The switches start off
+// for the same reason, and the reset button is gone — there was nothing behind
+// it to reset.
 import { ref } from 'vue';
 import { Languages, Palette, Volume2 } from 'lucide-vue-next';
 
@@ -45,16 +50,15 @@ const langue = ref('fr');
 const unites = ref('metrique');
 const theme = ref('sombre');
 const densite = ref('confort');
-const voix = ref(true);
+const voix = ref(false);
 const retours = ref(false);
-const alertes = ref(true);
+const alertes = ref(false);
 </script>
 
 <template>
   <section class="sheet-shell">
     <header class="sheet-head">
       <h2 class="sheet-title truncate">{{ title }}</h2>
-      <button type="button" class="hud-chip shrink-0">Réinitialiser</button>
     </header>
 
     <ScrollArea class="sheet-scroll">
@@ -68,12 +72,7 @@ const alertes = ref(true);
         </div>
         <div class="sheet-rows">
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Langue</span>
-              <span class="sheet-row-meta"
-                >Les clés non traduites s'affichent telles quelles.</span
-              >
-            </span>
+            <span class="sheet-row-label">Langue</span>
             <Select v-model="langue">
               <SelectTrigger class="h-8 w-36 text-xs" aria-label="Langue">
                 <SelectValue />
@@ -90,12 +89,7 @@ const alertes = ref(true);
             </Select>
           </div>
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Unités</span>
-              <span class="sheet-row-meta"
-                >Altitudes, distances et vitesses.</span
-              >
-            </span>
+            <span class="sheet-row-label">Unités</span>
             <Select v-model="unites">
               <SelectTrigger class="h-8 w-36 text-xs" aria-label="Unités">
                 <SelectValue />
@@ -122,10 +116,7 @@ const alertes = ref(true);
         </div>
         <div class="sheet-rows">
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Thème</span>
-              <span class="sheet-row-meta">Suit le système par défaut.</span>
-            </span>
+            <span class="sheet-row-label">Thème</span>
             <Tabs v-model="theme">
               <TabsList class="h-8">
                 <TabsTrigger value="clair">Clair</TabsTrigger>
@@ -135,12 +126,7 @@ const alertes = ref(true);
             </Tabs>
           </div>
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Densité</span>
-              <span class="sheet-row-meta"
-                >Espacement des listes et des cartes.</span
-              >
-            </span>
+            <span class="sheet-row-label">Densité</span>
             <Select v-model="densite">
               <SelectTrigger class="h-8 w-36 text-xs" aria-label="Densité">
                 <SelectValue />
@@ -167,30 +153,15 @@ const alertes = ref(true);
         </div>
         <div class="sheet-rows">
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Commande vocale</span>
-              <span class="sheet-row-meta"
-                >Le micro du dock écoute quand vous parlez.</span
-              >
-            </span>
+            <span class="sheet-row-label">Commande vocale</span>
             <Switch v-model="voix" aria-label="Commande vocale" />
           </div>
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Retours sonores</span>
-              <span class="sheet-row-meta"
-                >Un son court à chaque action confirmée.</span
-              >
-            </span>
+            <span class="sheet-row-label">Retours sonores</span>
             <Switch v-model="retours" aria-label="Retours sonores" />
           </div>
           <div class="sheet-row grid-cols-[minmax(0,1fr)_auto]">
-            <span class="min-w-0">
-              <span class="sheet-row-label">Alertes de couche</span>
-              <span class="sheet-row-meta"
-                >Signale une source tombée ou une clé absente.</span
-              >
-            </span>
+            <span class="sheet-row-label">Alertes de couche</span>
             <Switch v-model="alertes" aria-label="Alertes de couche" />
           </div>
         </div>

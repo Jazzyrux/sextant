@@ -277,12 +277,12 @@ export function createBrowserViteConfig({
     },
     build: {
       chunkSizeWarningLimit: 1500,
-      // Two documents: the application, and the shadcn shell it is migrating
-      // to. Both build, so the new layout cannot rot between passes.
+      // One document: the shadcn shell is the application. There is no second
+      // entry point to keep in step, so the published site cannot show one
+      // front while the build updates another.
       rollupOptions: {
         input: {
           app: fileURLToPath(new URL('../index.html', import.meta.url)),
-          shell: fileURLToPath(new URL('../shell.html', import.meta.url)),
         },
       },
     },

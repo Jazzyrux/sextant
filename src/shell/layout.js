@@ -91,7 +91,7 @@ export const SHELL_AREAS = Object.freeze([
   Object.freeze({
     id: 'tabs',
     edge: 'bottom-centre',
-    role: 'The five tabs; never shares a line with the credit.',
+    role: 'The tab row; scrolls sideways rather than the page, never shares a line with the credit.',
     scrolls: false,
   }),
 ]);

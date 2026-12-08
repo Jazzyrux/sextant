@@ -19,6 +19,8 @@ import {
   Camera,
   ChevronDown,
   CornerDownLeft,
+  CreditCard,
+  Flag,
   Globe,
   Layers,
   MapPin,
@@ -46,6 +48,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/shell/ui/tabs';
 
 import CamerasSheet from './sheets/CamerasSheet.vue';
 import ContexteSheet from './sheets/ContexteSheet.vue';
+import FactionsSheet from './sheets/FactionsSheet.vue';
+import OffreSheet from './sheets/OffreSheet.vue';
 import PlusSheet from './sheets/PlusSheet.vue';
 import RechercheSheet from './sheets/RechercheSheet.vue';
 
@@ -56,6 +60,8 @@ const SEGMENT_TRIGGER =
 
 const TABS = [
   { id: 'layers', label: 'Couches', icon: Layers },
+  { id: 'factions', label: 'Factions', icon: Flag },
+  { id: 'offre', label: 'Offre', icon: CreditCard },
   { id: 'cameras', label: 'Caméras', icon: Video },
   { id: 'context', label: 'Contexte', icon: Radar },
   { id: 'search', label: 'Recherche', icon: Search },
@@ -64,6 +70,8 @@ const TABS = [
 
 const RAIL = [
   { id: 'layers', label: 'Couches', icon: Layers },
+  { id: 'factions', label: 'Factions', icon: Flag },
+  { id: 'offre', label: 'Offre', icon: CreditCard },
   { id: 'more', label: 'Plus', icon: MoreHorizontal },
   { id: 'tools', label: 'Outils', icon: Wrench },
   { id: 'agents', label: 'Agents', icon: Settings },
@@ -120,6 +128,8 @@ const LAYERS = [
 
 // One sheet per tab; `layers` stays inline because it is the reference list.
 const SHEET_COMPONENTS = {
+  factions: FactionsSheet,
+  offre: OffreSheet,
   cameras: CamerasSheet,
   context: ContexteSheet,
   search: RechercheSheet,
@@ -180,7 +190,7 @@ function setLayer(id, value) {
       <Tabs default-value="agents" class="modes hud-surface hud-pill">
         <TabsList class="modes-list">
           <TabsTrigger value="agents" :class="SEGMENT_TRIGGER">
-            <span class="modes-label">Agents hors ligne</span>
+            <span class="modes-label">Agents</span>
           </TabsTrigger>
           <TabsTrigger value="intel" :class="SEGMENT_TRIGGER">
             <span class="modes-label">Intelligence</span>
@@ -239,21 +249,6 @@ function setLayer(id, value) {
                 </li>
               </ul>
             </ScrollArea>
-
-            <footer class="sheet-foot">
-              <span class="metric">
-                <span class="hud-label">GSD</span>
-                <span class="metric-value">1046,39 m</span>
-              </span>
-              <span class="metric">
-                <span class="hud-label">Altitude</span>
-                <span class="metric-value">2 790 km</span>
-              </span>
-              <span class="metric">
-                <span class="hud-label">Soleil</span>
-                <span class="metric-value">15,5°</span>
-              </span>
-            </footer>
           </div>
         </template>
         <component
@@ -520,23 +515,6 @@ function setLayer(id, value) {
   animation: sheet-in 0.24s var(--ease-surface);
 }
 
-.metric {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 0.0625rem;
-  min-width: 0;
-}
-
-.metric-value {
-  overflow: hidden;
-  font-size: var(--text-row);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ── bottom ──────────────────────────────────────────────────────────────── */
 
 .credit {
@@ -580,11 +558,22 @@ function setLayer(id, value) {
 .dock,
 .tabs {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   align-items: center;
   gap: 0.125rem;
   height: 2.75rem;
   padding: 0.1875rem;
+  scrollbar-width: none;
+}
+
+/* Seven surfaces: the row scrolls sideways instead of running past the
+ * viewport at the widths where the labels still fit their own pill. */
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .dock-chip {

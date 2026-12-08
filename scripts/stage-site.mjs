@@ -1,9 +1,8 @@
 // Stage the built bundle for Freebuff Sites.
 //
 // The site is the application: `dist/index.html` at the root, with the chunks,
-// Cesium runtime and public/ files it references — the real front end, the one
-// with the BI bar, the agent dock, the presets and the views. The layout
-// prototype (`dist/shell.html`) keeps its own path `/shell/`.
+// Cesium runtime and public/ files it references. That document is the shadcn
+// shell — the one front end there is, not a second document beside it.
 //
 // The API is not guessed here: `server/site/capabilities.mjs` says, route by
 // route, which answers this edition can really serve. Content routes are
@@ -24,22 +23,8 @@ const dist = `${process.cwd()}/dist`;
 const out = `${dist}/site`;
 const site = `${out}/site`;
 
-if (!existsSync(`${dist}/index.html`) || !existsSync(`${dist}/shell.html`)) {
-  throw new Error(
-    'build first: dist/index.html and dist/shell.html are missing',
-  );
-}
-
-// The prototype document carries no icon of its own: its tab would ask for
-// `/favicon.ico` and get a 404. One inline SVG keeps the promise.
-function withTabIcon(html) {
-  const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0a0a0a"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e5e5e5" stroke-width="1.6"/><circle cx="16" cy="16" r="2.4" fill="#e5e5e5"/></svg>',
-  )}">`;
-  return html.replace(
-    /<meta charset="UTF-8" \/>/,
-    `<meta charset="UTF-8" />\n    ${icon}`,
-  );
+if (!existsSync(`${dist}/index.html`)) {
+  throw new Error('build first: dist/index.html is missing');
 }
 
 await rm(out, { recursive: true, force: true });
@@ -62,22 +47,13 @@ const ROOT_FILES = [
   'visual-presets.svg',
   'manifest.webmanifest',
   'business-snapshot.json',
-  'quebec-cameras.json',
 ];
 for (const name of ROOT_FILES) {
   if (!existsSync(`${dist}/${name}`)) continue;
   await cp(`${dist}/${name}`, `${site}/${name}`);
 }
 
-// 3. The layout prototype, one level down. Its document and CSS reference
-// `/assets/…` absolutely, so it works unchanged from a subdirectory.
-await mkdir(`${site}/shell`, { recursive: true });
-await writeFile(
-  `${site}/shell/index.html`,
-  withTabIcon(await readFile(`${dist}/shell.html`, 'utf8')),
-);
-
-// 4. The content payloads, built from the modules the Node server reads. A
+// 3. The content payloads, built from the modules the Node server reads. A
 // missing payload is a staging failure, never an empty answer on the site.
 const PAYLOADS = {
   plans: { plans: planCatalog(), currency: 'EUR', configured: false },
@@ -95,7 +71,7 @@ ${contentRoutes()
 const CAPABILITIES = JSON.stringify(capabilitiesDocument());
 const CONTENT_COUNT = contentRoutes().length;
 
-// 5. The worker: assets, the published capabilities document, the content
+// 4. The worker: assets, the published capabilities document, the content
 // routes, and a refusal with its reason for everything else. Nothing here
 // decides the split — it is compiled from `server/site/capabilities.mjs`.
 await writeFile(
@@ -171,12 +147,9 @@ await writeFile(
   )}\n`,
 );
 
-// 6. A receipt: every document reference must exist, or the deployment serves a
+// 5. A receipt: every document reference must exist, or the deployment serves a
 // page whose first module is a 404.
-const DOCUMENTS = [
-  ['index.html', `${site}/index.html`],
-  ['shell/index.html', `${site}/shell/index.html`],
-];
+const DOCUMENTS = [['index.html', `${site}/index.html`]];
 let refs = 0;
 for (const [label, document] of DOCUMENTS) {
   const html = await readFile(document, 'utf8');
@@ -195,5 +168,5 @@ const files = Number(
 );
 const bytes = Number(execSync(`du -sb ${site} | cut -f1`).toString().trim());
 console.log(
-  `staged app at / · prototype at /shell/ (${refs} refs verified) · ${CONTENT_COUNT} content routes · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
+  `staged app at / (${refs} refs verified) · ${CONTENT_COUNT} content routes · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
 );

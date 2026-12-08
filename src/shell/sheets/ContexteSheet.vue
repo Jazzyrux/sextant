@@ -1,16 +1,13 @@
 <script setup>
 // Context sheet: weather, news, recent imagery and the global context, one row
-// each. Every status keeps its own line of the sheet's plan (icon · label,
-// source and state · freshness), and the text truncates instead of widening the
-// pane. The pane is the card: no nested surfaces, only hairlines.
-import { computed, ref } from 'vue';
-import {
-  CloudSun,
-  Globe2,
-  Newspaper,
-  RefreshCw,
-  Satellite,
-} from 'lucide-vue-next';
+// each. Every row keeps the sheet's own plan (icon · label, source and what the
+// source provides), and the text truncates instead of widening the pane. The
+// pane is the card: no nested surfaces, only hairlines.
+//
+// The rows name sources, not measurements. A temperature, a headline count, a
+// cloud percentage or an "up to date" line would be a value this sheet would
+// have to invent: nothing here is fetched, so nothing here reads as data.
+import { CloudSun, Globe2, Newspaper, Satellite } from 'lucide-vue-next';
 
 import { ScrollArea } from '@/shell/ui/scroll-area';
 
@@ -22,53 +19,32 @@ const SECTIONS = [
   {
     id: 'weather',
     label: 'Météo',
-    source: 'Open-Meteo · 12 villes',
+    source: 'Open-Meteo',
     icon: CloudSun,
-    status: '18 °C · vent 12 km/h · couvert',
-    state: 'à jour',
-    fresh: true,
-    detail: 'Prochaine mesure dans 9 min',
+    role: 'Températures, vent et couverture nuageuse.',
   },
   {
     id: 'news',
     label: 'Actualités',
-    source: 'Google News · 6 flux',
+    source: 'Google News',
     icon: Newspaper,
-    status: '42 titres · il y a 6 min',
-    state: 'à jour',
-    fresh: true,
-    detail: 'Dernier titre : « Le registre des sociétés ouvre ses données »',
+    role: 'Titres des flux suivis.',
   },
   {
     id: 'imagery',
     label: 'Imagerie récente',
-    source: 'Sentinel-2 · 3 scènes',
+    source: 'Sentinel-2',
     icon: Satellite,
-    status: '12 % de nuages · il y a 2 h',
-    state: 'à jour',
-    fresh: true,
-    detail: 'Emprise Europe de l’Ouest, résolution 10 m',
+    role: 'Scènes récentes de l’emprise.',
   },
   {
     id: 'global',
     label: 'Contexte global',
-    source: 'Registres · macro',
+    source: 'Registres nationaux · macro',
     icon: Globe2,
-    status: '8 pays suivis · 304 sources',
-    state: 'partiel',
-    fresh: false,
-    detail: 'Deux registres n’ont pas répondu au dernier passage',
+    role: 'Pays suivis et indicateurs macro.',
   },
 ];
-
-const refreshed = ref('il y a 3 min');
-const freshCount = computed(
-  () => SECTIONS.filter((section) => section.fresh).length,
-);
-
-function refresh() {
-  refreshed.value = 'à l’instant';
-}
 </script>
 
 <template>
@@ -76,15 +52,8 @@ function refresh() {
     <header class="sheet-head">
       <div class="min-w-0">
         <h2 class="sheet-title truncate">{{ title }}</h2>
-        <p class="sheet-meta truncate">
-          {{ freshCount }} / {{ SECTIONS.length }} sections à jour ·
-          {{ refreshed }}
-        </p>
+        <p class="sheet-meta truncate">Sources de contexte.</p>
       </div>
-      <button type="button" class="hud-chip shrink-0" @click="refresh">
-        <RefreshCw class="size-3.5" />
-        Actualiser
-      </button>
     </header>
 
     <ScrollArea class="sheet-scroll">
@@ -92,19 +61,13 @@ function refresh() {
         <li
           v-for="section in SECTIONS"
           :key="section.id"
-          class="sheet-row items-start grid-cols-[1rem_minmax(0,1fr)_auto]"
+          class="sheet-row items-start grid-cols-[1rem_minmax(0,1fr)]"
         >
           <component :is="section.icon" class="sheet-row-icon mt-0.5 size-4" />
           <span class="min-w-0">
             <span class="sheet-row-label">{{ section.label }}</span>
-            <span class="sheet-row-meta">
-              {{ section.source }} · {{ section.state }}
-            </span>
-            <span class="sheet-row-meta">{{ section.status }}</span>
-            <span class="sheet-row-meta">{{ section.detail }}</span>
-          </span>
-          <span class="sheet-row-meta shrink-0">
-            {{ section.fresh ? 'OK' : '—' }}
+            <span class="sheet-row-meta">{{ section.source }}</span>
+            <span class="sheet-row-meta">{{ section.role }}</span>
           </span>
         </li>
       </ul>
