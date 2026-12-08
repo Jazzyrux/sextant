@@ -963,6 +963,20 @@ export function createWeatherLayer({
         };
       if (shownTime())
         return { state: 'visible', reason: `${product} · ${shownTime()}` };
+      // Nothing is drawn because the shared clock gave this product no step
+      // (its window does not contain the clock time). Say so, with the window,
+      // instead of leaving the row silent: the imagery stays hidden, the
+      // clock is never jumped to the latest step.
+      if (noFrame && enabled) {
+        const times = manifest?.times ?? [];
+        const span = times.length
+          ? `${times[0]} → ${times[times.length - 1]}`
+          : 'aucun pas publié';
+        return {
+          state: 'absent',
+          reason: `${product} · hors fenêtre · pas ${span}`,
+        };
+      }
       if (error)
         return {
           state: 'absent',

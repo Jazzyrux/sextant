@@ -382,19 +382,73 @@ n'existe entre les trois manifestes (5 min / ~4 min / 15 min) : le couple est
 donc **par index de pas**, sans prétendre à une identité d'horodatage, et aucun
 pas n'a été fabriqué.
 
-### Pourquoi il n'y a pas de captures à ce cadrage
+### La cause réelle du défaut de peinture, et son correctif
 
-À 30 000 km, dans la page publiée, deux des trois couches **ne peignent pas leur
-première frame** et le disent : après activation, `time:null`, `loading:false`,
-`error:null` — la couche n'a rien à montrer et ne fabrique rien ; relancer
-l'interrupteur ne change pas le résultat. La foudre, elle, a peint une frame
-(`17:15Z`) puis avancé pas à pas, mais les nuages et le radar restent sans
-première frame à ce cadrage. Sans frame, le bouton de lecture n'a aucun pas à
-jouer : aucune capture honnête des six n'existe donc à ce cadrage, et le contrat
-« une frame ratée ne remplace pas la précédente » interdit d'en inventer une.
+Ce n'était **pas** l'admission des tuiles ni `ownReady` : à ce cadrage, les trois
+produits passent par l'hôte d'imagerie drapée (un seul canevas par frame), pas
+par la mosaïque z1–z2. La vraie cause était **l'horloge partagée**, laissée
+dans le passé (`17:15Z`) par les essais de lecture du tour précédent : le temps
+de l'horloge tombait hors des fenêtres de nuages (≈1 h de pas de 5 min) et de
+radar (≈50 min de pas de ~4 min). La couche faisait alors exactement ce que le
+contrat lui demande — ne rien peindre et **ne pas sauter au dernier pas** —
+mais elle ne le disait pas : `getStatus()` retournait `{ state: 'idle' }`, donc
+la ligne de feuille restait muette (`time:null, loading:false, error:null`).
 
-Le cadrage partagé est donc **atteignable et reproductible** (coordonnées
-ci-dessus), et le recouvrement amont y est **prouvé** ; ce qui manque est la
-peinture des deux couches à cette altitude dans la coquille. Les paires
-existantes du dépôt restent prises à des cadrages plus proches (3 497 km,
-7 194 km, 30 661 km) où les trois frames se peignent.
+Correctif, dans la primitive et les contrôles existants (`src/layers/weather/index.js`) :
+quand aucune frame n'est peinte parce que l'horloge n'a donné aucun pas
+(`noFrame`), la ligne publie désormais
+`Absent · <produit> · hors fenêtre · pas <plus ancien> → <plus récent>`.
+Aucun comportement d'imagerie ne change : la frame précédente n'est jamais
+remplacée par une frame ratée, l'historique expiré ne saute pas au dernier pas,
+et `sextant:map-view`, le sélecteur d'échelle et le zoom pays→régions sont
+intacts (206 tests météo verts).
+
+Vérifié sur la page publiée : horloge revenue dans une fenêtre commune, **les
+trois couches peignent** à −95 / 33 / 30 000 000 m — `Rendu · clouds-regional ·
+19:58Z`, `Rendu · radar · 20:00:05Z`, `Rendu · lightning · 20:00Z`, `error:null`.
+
+### Les six captures au cadrage partagé
+
+Six captures de la page publiée, une couche à la fois, horloge pilotée par le
+bouton `Lecture` de la ligne de couche (jamais par un état interne) :
+
+| Couche            | Pas A       | Pas B       | `data-camera` (identique aux six)     | Δ pixels drapés |
+| ----------------- | ----------- | ----------- | ------------------------------------- | --------------- |
+| Satellite clouds  | `19:58Z`    | `20:03Z`    | `-95.00,33.00,30000000,360.00,-90.00` | **0,123 %**     |
+| Rain radar        | `20:00:05Z` | `20:03:30Z` | `-95.00,33.00,30000000,360.00,-90.00` | **0,282 %**     |
+| Lightning density | `20:00Z`    | `20:15Z`    | `-95.00,33.00,30000000,360.00,-90.00` | **0,174 %**     |
+
+Fichiers : `shots/prod-wide-{clouds,radar,lightning}-step-{a,b}-2026-12-08.png`,
+640×3008, ligne de feuille `Statut : Rendu · <produit> · <pas ISO>` visible sur
+chacune. Le différentiel est compté sur l'image entière (chrome compris), seuil
+8/255 par canal : le canevas ne fait que 320 px de large, donc la surface drapée
+occupe une petite part de l'image.
+
+Couple retenu : celui du tour précédent (`19:00 → 19:15` pour la foudre) est
+sorti de la fenêtre glissante pendant les mesures ; le couple pris est donc le
+même **par index de pas** sur la fenêtre publiée au moment des captures
+(foudre `20:00 → 20:15`, 15 min ; nuages `19:58 → 20:03`, 5 min ; radar
+`20:00:05 → 20:03:30`, ~3 min 30). Aucun horodatage ISO commun n'existe entre
+les trois manifestes : le couple est par index, sans fausse identité
+d'horodatage, et aucun pas n'a été fabriqué.
+
+### Preuve d'intersection au cadrage (pas en tuile z=3 isolée)
+
+Tuiles z=2 `x0y1` (lon −180…−90) et `x1y1` (lon −90…0, lat 0…66,5) — celles que
+dessine ce cadrage — aux pas capturés :
+
+| Produit           | Tuile ouest (encre A → B, Δ)           | Tuile est (encre A → B, Δ)     |
+| ----------------- | -------------------------------------- | ------------------------------ |
+| Satellite clouds  | 30 237 → 30 237 px, **1,94 %**         | 43 763 → 43 763 px, **2,25 %** |
+| Rain radar        | 0 → 0 px, 0 % (pas de pluie à l'ouest) | 182 → 185 px, **0,25 %**       |
+| Lightning density | 10 → 0 px, **0,015 %**                 | 48 → 53 px, **0,096 %**        |
+
+Rectangles couverts : le cadrage couvre lon −130…−60 ; radar (couverture
+amont) ≈ lon −130…−60, lat 20,0…50,6 ; foudre ≈ lon −135…−45, lat 0…66,5 ;
+nuages (mosaïque régionale) ⊇ les deux bandes. **Intersection commune : lon
+−130…−60, lat 20,0…50,6** — elle contient la bande radar (41–66° N, partiellement)
+et une partie de la bande foudre ; les deux bandes sont visibles dans la même
+fenêtre verticale de 2170 px.
+
+FIRMS reste `absent` (pas de clé NASA) et les vents GFS/ECMWF restent `absent`
+(`/api/wind/status` → `unavailable: true`, source GFS nommée).
