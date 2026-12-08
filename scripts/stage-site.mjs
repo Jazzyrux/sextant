@@ -1,10 +1,10 @@
 // Stage the built bundle for Freebuff Sites.
 //
-// The refonte is the site: `dist/shell.html` is served at the root, with the
-// chunks, Cesium runtime and public/ files it references. The application it
-// replaces (`dist/index.html`) keeps its own path `/app/`, so the old front end
-// stays reachable — to compare, or to fall back — without ever standing in
-// front of the redesign on the public URL.
+// The site is the application: `dist/index.html` at the root, with the chunks,
+// Cesium runtime and public/ files it references — the real front end, the one
+// with the BI bar, the agent dock, the presets and the views. The layout
+// prototype (`dist/shell.html`) keeps its own path `/shell/`, so the design
+// work stays reachable without ever standing in front of the product.
 //
 // The worker answers `/api/*` itself: this hosting is static, and the SPA
 // fallback would otherwise hand the application an HTML page where it expects
@@ -12,6 +12,7 @@
 // instead of failing inside a parser.
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { planCatalog } from '../server/billing/plans.js';
 
 const dist = `${process.cwd()}/dist`;
 const out = `${dist}/site`;
@@ -23,7 +24,7 @@ if (!existsSync(`${dist}/index.html`) || !existsSync(`${dist}/shell.html`)) {
   );
 }
 
-// The shell document carries no icon of its own: the tab would ask for
+// The prototype document carries no icon of its own: its tab would ask for
 // `/favicon.ico` and get a 404. One inline SVG keeps the promise.
 function withTabIcon(html) {
   const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
@@ -47,6 +48,7 @@ for (const dir of ['assets', 'cesium', 'events', 'icons', 'models']) {
 // 2. The files public/ emits at the root. They are referenced as `/name`, so
 // they have to sit next to the document that asks for them.
 const ROOT_FILES = [
+  'index.html',
   'logo.svg',
   'location.svg',
   'mic.svg',
@@ -61,40 +63,59 @@ for (const name of ROOT_FILES) {
   await cp(`${dist}/${name}`, `${site}/${name}`);
 }
 
-// 3. Two documents, one set of assets: both reference `/assets/…` absolutely,
-// so they can live at different depths. The refonte takes the root — it is the
-// front end this work delivered — and the application it replaces sits at
-// `/app/`, reachable but never in front of the redesign.
+// 3. The layout prototype, one level down. Its document and CSS reference
+// `/assets/…` absolutely, so it works unchanged from a subdirectory.
+await mkdir(`${site}/shell`, { recursive: true });
 await writeFile(
-  `${site}/index.html`,
+  `${site}/shell/index.html`,
   withTabIcon(await readFile(`${dist}/shell.html`, 'utf8')),
 );
-await mkdir(`${site}/app`, { recursive: true });
-await cp(`${dist}/index.html`, `${site}/app/index.html`);
 
-// 4. The worker: assets first, and a JSON answer where the static host has no
-// service to proxy to.
+// 4. The worker: assets first, the API answers that are pure content served
+// from the same source the live server reads (`server/billing/plans.js`), and a
+// JSON answer for the services this static host cannot reach. The catalogue is
+// compiled here, so a price cannot say one thing on the page and another in the
+// API.
+const PLANS = JSON.stringify({
+  plans: planCatalog(),
+  currency: 'EUR',
+  configured: false,
+});
+
 await writeFile(
   `${out}/worker.js`,
-  `// Served by Freebuff Sites: static assets, plus an explicit answer for the
-// API routes this hosting cannot provide.
+  `// Served by Freebuff Sites: static assets, the content API, and an explicit
+// answer for the routes that need the live services.
+const ROUTES = {
+  '/api/billing/plans': ${PLANS},
+  '/api/openai/hud-summary/status': { configured: false },
+};
+
 const OFFLINE = {
   error: 'offline',
   detail:
     'This static deployment does not expose the Sextant services (StarNet, La Source, hub). Run them locally and open the app from there.',
 };
 
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
 export default {
   fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api' || pathname.startsWith('/api/')) {
-      return new Response(JSON.stringify(OFFLINE), {
-        status: 503,
-        headers: {
-          'content-type': 'application/json; charset=utf-8',
-          'cache-control': 'no-store',
-        },
-      });
+      const body = ROUTES[pathname.replace(/\\/+$/, '')];
+      if (body === undefined) return json(OFFLINE, 503);
+      if (request.method !== 'GET')
+        return json({ error: 'Method not allowed' }, 405);
+      return json(body, 200);
     }
     return env.ASSETS.fetch(request);
   },
@@ -121,7 +142,7 @@ await writeFile(
 // page whose first module is a 404.
 const DOCUMENTS = [
   ['index.html', `${site}/index.html`],
-  ['app/index.html', `${site}/app/index.html`],
+  ['shell/index.html', `${site}/shell/index.html`],
 ];
 let refs = 0;
 for (const [label, document] of DOCUMENTS) {
@@ -141,5 +162,5 @@ const files = Number(
 );
 const bytes = Number(execSync(`du -sb ${site} | cut -f1`).toString().trim());
 console.log(
-  `staged refonte at / · app at /app/ (${refs} refs verified) · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
+  `staged app at / · prototype at /shell/ (${refs} refs verified) · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
 );
