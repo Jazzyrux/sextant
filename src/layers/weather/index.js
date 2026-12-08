@@ -90,6 +90,11 @@ export function createWeatherLayer({
   let motion = null;
   let runNavigation = null;
   let imageryHost = null;
+  // Une activation doit montrer quelque chose : le dernier pas observé est
+  // peint une fois, même quand l'horloge n'est pas en mode « latest » mais
+  // qu'aucune cible historique n'est choisie. C'est un cas distinct de
+  // « historique expiré », qui ne saute jamais au dernier pas.
+  let firstPaintPending = false;
   let hostCollection;
   let hostHidden = false;
   let hostStatus = null;
@@ -117,7 +122,24 @@ export function createWeatherLayer({
       return resolveImageryHost({ viewer });
     return { collection: viewer?.imageryLayers, kind: 'globe' };
   };
-  const notify = () => listener?.();
+  // L'état de la couche est lisible de l'extérieur : hôte, pas de temps affiché,
+  // statut d'absence et raison. Aucun hôte indisponible ne reste muet.
+  const publishStatus = () => {
+    const root = documentRef?.documentElement;
+    if (!root?.dataset) return;
+    const key = `weather${id.replace(/[^a-zA-Z0-9]/g, '')}`;
+    root.dataset[key] = JSON.stringify({
+      enabled,
+      host: hostStatus ?? 'ready',
+      time: shownTime(),
+      error: error ?? null,
+      loading,
+    });
+  };
+  const notify = () => {
+    publishStatus();
+    listener?.();
+  };
   const shownTime = () => (noFrame ? null : rendering?.getDiagnostics().time);
   const unsubscribeClock = clock?.subscribe(() => {
     if (!clock.getState().advancing || suspended())
@@ -334,6 +356,8 @@ export function createWeatherLayer({
     },
     enable() {
       enabled = true;
+      firstPaintPending = true;
+      notify();
       if (!removeCamera) {
         removeCamera = viewer.camera.moveEnd?.addEventListener(() => {
           checkHost();
@@ -344,6 +368,7 @@ export function createWeatherLayer({
     },
     disable() {
       enabled = false;
+      firstPaintPending = false;
       removeCamera?.();
       removeCamera = null;
       unregisterClock?.();
@@ -398,12 +423,17 @@ export function createWeatherLayer({
         rendering?.updateSnapshot?.(snapshot);
         if (clock) {
           await clock.refresh();
+          const firstPaint =
+            firstPaintPending &&
+            shownTime() == null &&
+            (clock.getState().target ?? null) == null;
           if (
-            isLatest() &&
+            (isLatest() || firstPaint) &&
             request === controller &&
             !controller.signal.aborted
           )
             await show(snapshot.latest, controller.signal);
+          firstPaintPending = false;
           return (
             enabled &&
             !signal?.aborted &&
@@ -892,6 +922,30 @@ export function createWeatherLayer({
         historyFrames: manifest?.times?.length || 0,
         timerActive: timer !== null,
       };
+    },
+    /**
+     * L'état lisible par la feuille : `visible` quand une image est affichée,
+     * `absent` quand l'amont ne publie rien (source nommée), `error` pour le
+     * reste. Aucun hôte indisponible ni amont vide ne reste sans statut.
+     */
+    getStatus() {
+      if (hostHidden)
+        return {
+          state: 'absent',
+          reason: `Aucun hôte de drapage · ${hostStatus}`,
+        };
+      if (shownTime()) return { state: 'visible', reason: null };
+      if (error)
+        return {
+          state: 'absent',
+          reason: `${source ?? 'NOAA nowCOAST'} · ${error}`,
+        };
+      if (manifest?.unavailable)
+        return {
+          state: 'absent',
+          reason: `${source ?? 'NOAA nowCOAST'} · aucune image publiée`,
+        };
+      return { state: enabled ? 'idle' : 'off', reason: null };
     },
     destroy() {
       layer.disable();

@@ -213,6 +213,14 @@ const activeLayers = computed(
                       style="opacity: 0.9"
                       >Maille : {{ layer.levelLabel }}</span
                     >
+                    <!-- Ce que la couche publie comme état : une absence ou une
+                         erreur se dit, elle ne reste pas un vide muet. -->
+                    <span
+                      v-if="layer.status"
+                      class="sheet-row-meta"
+                      style="opacity: 0.9"
+                      >Statut : {{ layer.status }}</span
+                    >
                     <!-- Le zoom choisit la maille ; ce sélecteur la force pour
                          les vues où aucune mesure de caméra ne répond. -->
                     <select

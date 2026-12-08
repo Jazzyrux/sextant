@@ -32,8 +32,22 @@ prises sur cette URL, jamais sur un preview.
 
 ## Ce qui a des données mais ne dessine rien (diagnostic nommé)
 
+> Mise à jour du 8 décembre (déploiements `…-first-paint-26`, `…-status-probe-27`,
+> `…-absent-status-28`, `…-status-row-29`) : l'hôte d'imagerie et le premier
+> rendu à l'activation sont câblés (le dernier pas est peint une fois, hors du
+> chemin `checkHost`, avec deux tests dédiés), mais **l'amont NOAA nowCOAST ne
+> publie aucune image** au moment de la vérification : les trois manifestes
+> répondent `{unavailable:true, stale:true, times:0, reason:"Weather imagery
+unavailable"}`. Les trois produits sont donc `absent` avec la source nommée,
+> conformément à la consigne, et aucun ne peut dessiner de pixels tant que
+> l'amont est vide. Vérifié sur la prod : chaque activation émet sa requête
+> `/api/weather/manifest?product=…`, l'état est publié
+> (`document.documentElement.dataset.weather*` : `host:"ready"`, `time:null`,
+> `error:"Weather source unavailable; previous observation retained"`) et
+> `getStatus()` nomme la source (`NOAA nowCOAST`).
+
 - **Satellite clouds, Rain radar, Lightning density** (NOAA nowCOAST) —
-  _hôte réparé, premier rendu encore à faire_. Déploiement
+  _hôte réparé, premier rendu câblé, amont vide_. Déploiement
   `deploy-weather-imagery-host-2026-12-08-25` : la couche résout désormais son
   hôte sur la scène réelle (`findDrapedTileset` trouve le tuiles 3D affiché et
   renvoie `kind: 'tileset'`), au lieu de prétendre avoir un globe visible. Sur

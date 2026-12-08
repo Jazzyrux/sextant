@@ -68,6 +68,7 @@ function refresh() {
       icon: entry.icon || '▣',
       legend: legendOf(entry),
       levelLabel: levelOf(entry),
+      status: statusOf(entry),
       scale: scaleOf(entry),
       on: manager.isEnabled(entry.id),
       busy:
@@ -83,6 +84,23 @@ function refresh() {
  * Une couche qui ne publie pas d'échelle n'affiche rien : mieux vaut pas de
  * mention qu'une mention fausse.
  */
+/**
+ * Le statut qu'une couche publie (`absence`, `erreur`) et sa raison, nommée.
+ * Une couche qui affiche quelque chose n'encombre pas sa ligne.
+ */
+function statusOf(entry) {
+  if (!manager || !manager.isEnabled(entry.id)) return null;
+  try {
+    const status = manager.getStatus?.(entry.id) ?? null;
+    if (!status || status.state === 'visible' || status.state === 'off')
+      return null;
+    const label = status.state === 'absent' ? 'Absent' : 'Erreur';
+    return status.reason ? `${label} · ${status.reason}` : label;
+  } catch {
+    return null;
+  }
+}
+
 /** L'échelle publiée par la couche, pour le sélecteur de maille. */
 function scaleOf(entry) {
   if (!manager || !manager.isEnabled(entry.id)) return null;
@@ -214,10 +232,10 @@ export function mountLayerControls({
     setInterval(() => {
       const next = manager
         .getAll()
-        .map(
-          (entry) =>
-            `${entry.id}:${manager.getLevel?.(entry.id) ?? ''}:${manager.getScale?.(entry.id)?.zoom ?? ''}`,
-        )
+        .map((entry) => {
+          const status = manager.getStatus?.(entry.id);
+          return `${entry.id}:${manager.getLevel?.(entry.id) ?? ''}:${manager.getScale?.(entry.id)?.zoom ?? ''}:${status?.state ?? ''}:${status?.reason ?? ''}`;
+        })
         .join('|');
       if (next !== scaleStamp) {
         scaleStamp = next;

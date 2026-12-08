@@ -2637,3 +2637,54 @@ test('the layer hands rendering a frame source only when its feed is one', () =>
   assert.equal(typeof seen[1].getTile, 'function');
   assert.equal(seen[1].getImage, undefined);
 });
+
+test('an activation paints the last observation once, when the clock sits in history without a target', async (t) => {
+  // L'horloge partagée n'est pas en « latest » à l'activation : sans cible
+  // historique choisie, la couche doit quand même montrer son dernier pas —
+  // une fois, et sans transformer l'historique expiré en saut au dernier pas.
+  const fakeClock = {
+    register: () => () => {},
+    subscribe: () => () => {},
+    refresh: async () => {},
+    destroy() {},
+    getState: () => ({ mode: 'history', target: null, advancing: false }),
+  };
+  const h = layerHarness({
+    clock: fakeClock,
+    feed: { getSnapshot: async () => snapshot },
+  });
+  t.after(() => h.layer.destroy());
+  h.layer.enable();
+  let update = h.layer.update();
+  await flush();
+  h.stages.at(-1).finish();
+  await update;
+  assert.equal(h.layer.getDiagnostics().time, snapshot.latest);
+  const painted = h.stages.length;
+  update = h.layer.update();
+  await flush();
+  await update;
+  assert.equal(h.stages.length, painted);
+  assert.equal(h.layer.getDiagnostics().time, snapshot.latest);
+});
+
+test('an activation with a chosen history target paints that target, never the latest step', async (t) => {
+  const fakeClock = {
+    register: () => () => {},
+    subscribe: () => () => {},
+    refresh: async () => {},
+    destroy() {},
+    getState: () => ({ mode: 'history', target: times[0], advancing: false }),
+  };
+  const h = layerHarness({
+    clock: fakeClock,
+    feed: { getSnapshot: async () => snapshot },
+  });
+  t.after(() => h.layer.destroy());
+  h.layer.enable();
+  const update = h.layer.update();
+  await flush();
+  await update;
+  assert.equal(h.stages.length, 0);
+  assert.equal(h.layer.getDiagnostics().time, null);
+});

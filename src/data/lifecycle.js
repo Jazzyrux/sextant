@@ -2345,6 +2345,23 @@ export class LayerLifecycle {
   }
 
   /**
+   * L'état publié par une couche qui sait le décrire (`visible`, `absent`,
+   * `error`) avec sa raison. Une couche sans statut répond `null` : la feuille
+   * n'affiche alors rien plutôt qu'une mention inventée.
+   * @param {string} layerId
+   * @returns {{state: string, reason?: string}|null}
+   */
+  getStatus(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.getStatus !== 'function') return null;
+    try {
+      return entry.module.getStatus() ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Impose une maille à une couche à échelle (`null` rend la main au zoom).
    * @param {string} layerId
    * @param {'world'|'country'|'region'|'city'|null} level
