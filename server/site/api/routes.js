@@ -33,6 +33,8 @@ import * as ghostmaps from './ghostmaps.js';
 import * as live from './live.js';
 import * as businesses from './businesses.js';
 import * as model from './model.js';
+import * as macro from './macro.js';
+import * as gdp from './gdp.js';
 import { SERVED_ROUTES } from './served.js';
 
 /** A handler owns a path and everything under it. */
@@ -63,6 +65,8 @@ export const API = Object.freeze([
   live,
   businesses,
   model,
+  macro,
+  gdp,
 ]);
 
 /** A module may declare a route as a path or as `{ path, methods }`. */

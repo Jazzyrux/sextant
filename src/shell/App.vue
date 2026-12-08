@@ -204,6 +204,41 @@ const activeLayers = computed(
                   <span class="min-w-0">
                     <span class="sheet-row-label">{{ layer.label }}</span>
                     <span class="sheet-row-meta">{{ layer.source }}</span>
+                    <!-- La légende du rendu en cours : les classes de couleur
+                         que la couche peint réellement sur le globe. -->
+                    <span
+                      v-if="layer.legend && layer.legend.length"
+                      style="
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 3px 8px;
+                        margin-top: 3px;
+                      "
+                    >
+                      <span
+                        v-for="(item, index) in layer.legend"
+                        :key="`${layer.id}-legend-${index}`"
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          gap: 4px;
+                          font-size: 10px;
+                          line-height: 1.2;
+                          opacity: 0.82;
+                        "
+                      >
+                        <span
+                          :style="{
+                            width: '8px',
+                            height: '8px',
+                            borderRadius: '2px',
+                            background: item.color,
+                            flex: 'none',
+                          }"
+                        />
+                        {{ item.label }}
+                      </span>
+                    </span>
                   </span>
                   <Switch
                     :model-value="layer.on"

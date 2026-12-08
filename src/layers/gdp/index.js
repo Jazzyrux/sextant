@@ -12,6 +12,7 @@ import {
   rowsAtLevel,
   shouldRedraw,
   viewRectangleDegrees,
+  zoomFromSpan,
 } from '../../data/resolutionLadder.mjs';
 import * as Cesium from 'cesium';
 import { msg } from '../../i18n/marker.js';
@@ -24,6 +25,12 @@ import {
   gdpSources,
   gdpValue,
 } from './policy.js';
+import { createLayerFade } from '../../viz/layerFade.js';
+import {
+  buildTerritories,
+  loadTerritoryUnits,
+  paintTerritories,
+} from '../../viz/territoryLayer.js';
 export * from './policy.js';
 
 const OVERLAY_SOURCE_ID = GDP_LAYER_ID;
@@ -67,11 +74,139 @@ export function createGdpLayer({
   let viewState = null;
   let cameraAttached = false;
   let cameraTimer = null;
+  /**
+   * Le filet de `camera.changed`.
+   *
+   * L'événement ne part que si la caméra bouge de `percentageChanged` ; un
+   * zoom continu, une restitution d'état ou un panoramique tactile peuvent le
+   * laisser muet, et la couche restait alors à la maille pays une fois entrée
+   * dans un pays. Une lecture périodique de la largeur vue rattrape le coup :
+   * `refresh()` ne repeint que si la maille ou la fenêtre a changé.
+   */
+  let cameraWatcher = null;
   let statusMessage = EMPTY;
   let lastUpdate = null;
   let error = null;
   let inflight = null;
   const colorCache = new Map();
+
+  // Le territoire : à la maille pays, la valeur se lit sur le pays lui-même,
+  // pas sur une pastille posée dessus. Les anneaux viennent du pack Natural
+  // Earth déjà embarqué ; un pays sans polygone est compté, jamais inventé.
+  let territories = null;
+  let territoryUnits = null;
+  let territoryLoading = null;
+  let territoryReport = null;
+  let legend = [];
+  // Le fondu de couche : un canal, l'horloge du module, jamais un second
+  // état de visibilité.
+  const fade = createLayerFade({ durationMs: 460 });
+  let fadeAlpha = 0;
+  let fadeTimer = null;
+  let overlayRows = [];
+
+  /** `requestAnimationFrame` quand la page en a un, une horloge sinon. */
+  const raf =
+    typeof globalThis.requestAnimationFrame === 'function'
+      ? globalThis.requestAnimationFrame.bind(globalThis)
+      : (fn) => setTimeout(fn, 16);
+  const caf =
+    typeof globalThis.cancelAnimationFrame === 'function'
+      ? globalThis.cancelAnimationFrame.bind(globalThis)
+      : clearTimeout;
+
+  function applyOverlay(alpha) {
+    if (!enabled) return;
+    overlayHost.setEntries(OVERLAY_SOURCE_ID, overlayRows, {
+      cohortLimit: LABEL_LIMIT,
+      collisionCapacity: LABEL_LIMIT,
+      moving: false,
+      alpha,
+    });
+  }
+
+  /** Le fondu repeint les territoires par paliers, pas à chaque image. */
+  function tick() {
+    fadeTimer = null;
+    const before = fadeAlpha;
+    fadeAlpha = fade.alpha();
+    if (territories?.show && Math.abs(fadeAlpha - before) > 0.12)
+      paintTerritoryFills();
+    if (enabled) applyOverlay(fadeAlpha);
+    if (fade.done()) {
+      if (fadeAlpha <= 0.001) {
+        if (collection) collection.show = false;
+        if (territories) {
+          territories.entities.removeAll();
+          territories.show = false;
+        }
+      }
+      return;
+    }
+    fadeTimer = raf(tick);
+  }
+
+  function startFade(target) {
+    fade.begin(target);
+    fadeAlpha = fade.alpha();
+    if (fadeTimer) caf(fadeTimer);
+    fadeTimer = raf(tick);
+  }
+
+  const legendFormat = new Intl.NumberFormat('fr-FR', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const compactLegendValue = (value) => legendFormat.format(value);
+
+  function ensureTerritoryUnits() {
+    if (territoryUnits || territoryLoading) return;
+    territoryLoading = loadTerritoryUnits()
+      .then((units) => {
+        territoryUnits = units;
+        territoryLoading = null;
+        if (enabled) render();
+      })
+      .catch((failure) => {
+        territoryLoading = null;
+        territoryReport = { error: String(failure?.message || failure) };
+      });
+  }
+
+  /** Remplit les pays du niveau pays, ou vide la couche aux mailles fines. */
+  function paintTerritoryFills() {
+    if (!territories) return 0;
+    if (activeLevel !== 'country' || !territoryUnits || !drawn.length) {
+      territories.entities.removeAll();
+      territories.show = false;
+      legend = [];
+      territoryReport = null;
+      return 0;
+    }
+    // Compact labels: the sheet is narrow, and "9,4 M – 17,8 M" reads better
+    // there than a full grouped number per class.
+    const built = buildTerritories({
+      rows: drawn,
+      units: territoryUnits,
+      format: compactLegendValue,
+    });
+    legend = built.legend;
+    territoryReport = {
+      measured: built.measured,
+      missing: built.missing.length,
+      unmatched: built.unmatched.length,
+      parts: built.fills.length,
+    };
+    // Pendant un fondu sortant la couche n'est plus `enabled` mais doit rester
+    // visible jusqu'à zéro : c'est `fadeAlpha` qui décide, pas le drapeau.
+    territories.show = enabled || fadeAlpha > 0.001;
+    return paintTerritories({
+      Cesium,
+      dataSource: territories,
+      fills: built.fills,
+      alpha: fadeAlpha,
+    });
+  }
 
   function colorFor(row, alpha) {
     const key = `${row.level || ''}|${row.measure || ''}|${alpha}`;
@@ -100,7 +235,14 @@ export function createGdpLayer({
     } catch {
       // A camera with no globe under it has no view rectangle: keep the world.
     }
-    return { zoom: zoom ?? 0, bbox };
+    // La largeur vue fait foi : en 2D (globe aplati) la caméra garde une
+    // altitude de rayon terrestre, donc la hauteur annonçait toujours la maille
+    // monde alors que l'on était entré dans un pays. À défaut de rectangle, la
+    // hauteur tranche.
+    const span = bbox ? bbox.east - bbox.west : null;
+    const bySpan =
+      Number.isFinite(span) && span > 0 ? zoomFromSpan(span) : null;
+    return { zoom: bySpan ?? zoom ?? 0, bbox };
   }
 
   /** Les mailles du niveau actif, agrégées puis réduites à ce que voit la caméra. */
@@ -122,9 +264,20 @@ export function createGdpLayer({
 
   function render() {
     if (!collection) return;
+    const countryLevel = activeLevel === 'country';
+    if (countryLevel) ensureTerritoryUnits();
+    else if (territories) {
+      territories.entities.removeAll();
+      territories.show = false;
+      legend = [];
+      territoryReport = null;
+    }
+    collection.show = !countryLevel;
     collection.removeAll();
+    if (countryLevel) paintTerritoryFills();
+    const rowsToDraw = countryLevel ? [] : drawn;
     const overlay = [];
-    for (const row of drawn) {
+    for (const row of rowsToDraw) {
       if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
       collection.add({
         position: Cesium.Cartesian3.fromDegrees(row.lon, row.lat),
@@ -158,12 +311,8 @@ export function createGdpLayer({
         placement: 'above',
       });
     }
-    if (enabled)
-      overlayHost.setEntries(OVERLAY_SOURCE_ID, overlay, {
-        cohortLimit: LABEL_LIMIT,
-        collisionCapacity: LABEL_LIMIT,
-        moving: false,
-      });
+    overlayRows = overlay;
+    if (enabled) applyOverlay(fadeAlpha);
   }
 
   /**
@@ -246,6 +395,9 @@ export function createGdpLayer({
       collection = new Cesium.PointPrimitiveCollection();
       collection.show = false;
       viewer.scene.primitives.add(collection);
+      territories = new Cesium.CustomDataSource(`${GDP_LAYER_ID}-territories`);
+      territories.show = false;
+      viewer.dataSources.add(territories);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
     },
 
@@ -253,10 +405,16 @@ export function createGdpLayer({
       enabled = true;
       if (collection) collection.show = true;
       overlayHost.setVisible(OVERLAY_SOURCE_ID, true);
+      startFade(1);
       if (viewer && !cameraAttached) {
         viewer.camera.changed.addEventListener(onCameraChanged);
         claimCameraSensitivity(viewer.camera, GDP_LAYER_ID, 0.05);
         cameraAttached = true;
+      }
+      if (!cameraWatcher) {
+        cameraWatcher = setInterval(() => {
+          if (enabled) refresh();
+        }, 1500);
       }
       refresh({ force: true });
       void load();
@@ -265,6 +423,9 @@ export function createGdpLayer({
 
     disable() {
       enabled = false;
+      // Le fondu sortant repeint les territoires jusqu'à zéro avant de les
+      // vider : c'est `tick` qui les retire, pas ce chemin synchrone.
+      startFade(0);
       if (collection) collection.show = false;
       if (collection) collection.removeAll();
       if (cameraTimer) {
@@ -275,6 +436,10 @@ export function createGdpLayer({
         viewer.camera.changed.removeEventListener(onCameraChanged);
         releaseCameraSensitivity(viewer.camera, GDP_LAYER_ID);
         cameraAttached = false;
+      }
+      if (cameraWatcher) {
+        clearInterval(cameraWatcher);
+        cameraWatcher = null;
       }
       overlayHost.clearSource(OVERLAY_SOURCE_ID);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
@@ -305,6 +470,10 @@ export function createGdpLayer({
         clearTimeout(cameraTimer);
         cameraTimer = null;
       }
+      if (cameraWatcher) {
+        clearInterval(cameraWatcher);
+        cameraWatcher = null;
+      }
       if (collection && viewer) {
         try {
           viewer.scene.primitives.remove(collection);
@@ -312,6 +481,21 @@ export function createGdpLayer({
           // The scene may already be torn down with the page.
         }
       }
+      if (fadeTimer) {
+        caf(fadeTimer);
+        fadeTimer = null;
+      }
+      if (territories && viewer) {
+        try {
+          viewer.dataSources.remove(territories, true);
+        } catch {
+          // The scene may already be torn down with the page.
+        }
+      }
+      territories = null;
+      legend = [];
+      territoryReport = null;
+      overlayRows = [];
       collection = null;
       viewer = null;
     },
@@ -323,6 +507,11 @@ export function createGdpLayer({
     /** Les mailles du niveau actif, telles que dessinées. */
     getDrawnRows() {
       return drawn.slice();
+    },
+
+    /** La légende du rendu en cours, sans recalculer les statistiques. */
+    getLegendRows() {
+      return legend.slice(0, 8);
     },
 
     getStats() {
@@ -343,6 +532,10 @@ export function createGdpLayer({
           drawn: drawn.length,
           bbox: viewState?.bbox ?? null,
         },
+        // La maille et la légende du rendu en cours : ce que le panneau montre.
+        level: activeLevel,
+        legend,
+        territories: territoryReport,
         lastUpdate,
         error: error ? error.message : null,
         statusMessage,

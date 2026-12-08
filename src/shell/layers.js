@@ -29,6 +29,27 @@ let availability = () => null;
 /** Layers whose source did not answer in time; the sheet stops saying “busy”. */
 const stuck = new Set();
 
+/**
+ * A layer's legend rows, when it publishes one (Macro and PIB do, at the
+ * country level). A layer whose stats throw must not break the sheet: no
+ * legend is a valid answer, a crashing row is not.
+ */
+function legendOf(entry) {
+  // `getStats()` walks the layer's points and would be too heavy for the whole
+  // catalog on every activity event: layers that publish a legend expose the
+  // cheap accessor, and every other layer answers nothing. A layer that is off
+  // shows no legend: the classes describe a rendering that is not on screen.
+  if (!manager || !manager.isEnabled(entry.id)) return null;
+  try {
+    // `getAll()` ne transporte pas de méthodes : la légende se demande au
+    // manager, qui la lit sur la couche (voir `DataLayerManager.getLegendRows`).
+    const rows = manager.getLegendRows?.(entry.id);
+    return Array.isArray(rows) && rows.length ? rows.slice(0, 8) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Re-read the manager: the module owns the state, this only mirrors it. */
 function refresh() {
   if (!manager) return;
@@ -43,12 +64,25 @@ function refresh() {
       label: entry.name || entry.id,
       source: entry.source || '',
       icon: entry.icon || '▣',
+      legend: legendOf(entry),
       on: manager.isEnabled(entry.id),
       busy:
         !stuck.has(entry.id) &&
         (entry.lifecycleState === 'enabling' ||
           entry.lifecycleState === 'disabling'),
     }));
+}
+
+/**
+ * Une légende arrive avec les données, pas avec le clic.
+ *
+ * Macro et PIB ne posent aucun point à la maille pays : elles peignent des
+ * territoires, donc le manager n'émet aucune activité et la feuille ne se
+ * relisait jamais. On relit la feuille après l'arrivée attendue des données.
+ */
+function refreshLegendLater(id) {
+  if (!manager || typeof manager.getLegendRows !== 'function') return;
+  for (const delay of [1500, 4500, 12000]) setTimeout(() => refresh(), delay);
 }
 
 /** Drive the real lifecycle. The sheet calls this; the map follows. */
@@ -80,6 +114,7 @@ export function toggleLayer(id, enabled) {
         if (layersError.value) layersError.value = '';
       }
       refresh();
+      if (enabled) refreshLegendLater(id);
     });
 }
 

@@ -48,6 +48,7 @@ import {
   rowsAtLevel,
   shouldRedraw,
   viewRectangleDegrees,
+  zoomFromSpan,
 } from '../../data/resolutionLadder.mjs';
 import { LADDER_LEVELS } from '../../data/resolutionLadder.mjs';
 import {
@@ -56,6 +57,12 @@ import {
   macroMetrics,
   macroSize,
 } from './policy.js';
+import { createLayerFade } from '../../viz/layerFade.js';
+import {
+  buildTerritories,
+  loadTerritoryUnits,
+  paintTerritories,
+} from '../../viz/territoryLayer.js';
 export * from './policy.js';
 
 const OVERLAY_SOURCE_ID = MACRO_LAYER_ID;
@@ -109,6 +116,8 @@ export function createMacroLayer({
   let viewState = null;
   let cameraAttached = false;
   let cameraTimer = null;
+  /** Le filet de `camera.changed` : voir le commentaire de la couche PIB. */
+  let cameraWatcher = null;
   let statusMessage = EMPTY;
   let lastUpdate = null;
   let error = null;
@@ -119,6 +128,121 @@ export function createMacroLayer({
   // a handful of entries.
   const colorCache = new Map();
   const outlineColor = Cesium.Color.BLACK.withAlpha(0.8);
+
+  // À la maille pays, la valeur d'un pays se lit sur son territoire. Les
+  // anneaux sont ceux du pack Natural Earth embarqué ; un pays sans polygone
+  // est compté dans le rapport, jamais déplacé ni inventé.
+  let territories = null;
+  let territoryUnits = null;
+  let territoryLoading = null;
+  let territoryReport = null;
+  let legend = [];
+  // Le fondu de couche : un seul canal, porté par l'horloge du module.
+  const fade = createLayerFade({ durationMs: 460 });
+  let fadeAlpha = 0;
+  let fadeTimer = null;
+  let overlayRows = [];
+
+  const raf =
+    typeof globalThis.requestAnimationFrame === 'function'
+      ? globalThis.requestAnimationFrame.bind(globalThis)
+      : (fn) => setTimeout(fn, 16);
+  const caf =
+    typeof globalThis.cancelAnimationFrame === 'function'
+      ? globalThis.cancelAnimationFrame.bind(globalThis)
+      : clearTimeout;
+
+  function applyOverlay(alpha) {
+    if (!enabled) return;
+    overlayHost.setEntries(OVERLAY_SOURCE_ID, overlayRows, {
+      cohortLimit: LABEL_LIMIT,
+      collisionCapacity: LABEL_LIMIT,
+      moving: false,
+      alpha,
+    });
+  }
+
+  function tick() {
+    fadeTimer = null;
+    const before = fadeAlpha;
+    fadeAlpha = fade.alpha();
+    if (territories?.show && Math.abs(fadeAlpha - before) > 0.12)
+      paintTerritoryFills();
+    if (enabled) applyOverlay(fadeAlpha);
+    if (fade.done()) {
+      if (fadeAlpha <= 0.001) {
+        if (collection) collection.show = false;
+        if (territories) {
+          territories.entities.removeAll();
+          territories.show = false;
+        }
+      }
+      return;
+    }
+    fadeTimer = raf(tick);
+  }
+
+  function startFade(target) {
+    fade.begin(target);
+    fadeAlpha = fade.alpha();
+    if (fadeTimer) caf(fadeTimer);
+    fadeTimer = raf(tick);
+  }
+
+  const legendFormat = new Intl.NumberFormat('fr-FR', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const compactLegendValue = (value) => legendFormat.format(value);
+
+  function ensureTerritoryUnits() {
+    if (territoryUnits || territoryLoading) return;
+    territoryLoading = loadTerritoryUnits()
+      .then((units) => {
+        territoryUnits = units;
+        territoryLoading = null;
+        if (enabled) render();
+      })
+      .catch((failure) => {
+        territoryLoading = null;
+        territoryReport = { error: String(failure?.message || failure) };
+      });
+  }
+
+  /** Remplit les pays du niveau pays, ou vide la couche aux mailles fines. */
+  function paintTerritoryFills() {
+    if (!territories) return 0;
+    if (activeLevel !== 'country' || !territoryUnits || !drawn.length) {
+      territories.entities.removeAll();
+      territories.show = false;
+      legend = [];
+      territoryReport = null;
+      return 0;
+    }
+    // Compact labels: the sheet is narrow, and "9,4 M – 17,8 M" reads better
+    // there than a full grouped number per class.
+    const built = buildTerritories({
+      rows: drawn,
+      units: territoryUnits,
+      format: compactLegendValue,
+    });
+    legend = built.legend;
+    territoryReport = {
+      measured: built.measured,
+      missing: built.missing.length,
+      unmatched: built.unmatched.length,
+      parts: built.fills.length,
+    };
+    // Pendant un fondu sortant la couche n'est plus `enabled` mais doit rester
+    // visible jusqu'à zéro : c'est `fadeAlpha` qui décide, pas le drapeau.
+    territories.show = enabled || fadeAlpha > 0.001;
+    return paintTerritories({
+      Cesium,
+      dataSource: territories,
+      fills: built.fills,
+      alpha: fadeAlpha,
+    });
+  }
 
   function colorFor(row, alpha) {
     const key = `${row.country || ''}|${row.regionCode || ''}|${row.metric || ''}|${alpha}`;
@@ -149,7 +273,13 @@ export function createMacroLayer({
     } catch {
       // A camera with no globe under it has no view rectangle: keep the world.
     }
-    return { zoom: zoom ?? 0, bbox };
+    // La largeur vue fait foi : en 2D la hauteur de caméra reste celle du
+    // rayon terrestre et annonçait toujours la maille monde. À défaut de
+    // rectangle visible, la hauteur tranche.
+    const span = bbox ? bbox.east - bbox.west : null;
+    const bySpan =
+      Number.isFinite(span) && span > 0 ? zoomFromSpan(span) : null;
+    return { zoom: bySpan ?? zoom ?? 0, bbox };
   }
 
   /** Ce que le niveau actif doit montrer, sans jamais mélanger deux mailles. */
@@ -182,9 +312,20 @@ export function createMacroLayer({
 
   function render() {
     if (!collection) return;
+    const countryLevel = activeLevel === 'country';
+    if (countryLevel) ensureTerritoryUnits();
+    else if (territories) {
+      territories.entities.removeAll();
+      territories.show = false;
+      legend = [];
+      territoryReport = null;
+    }
+    collection.show = !countryLevel;
     collection.removeAll();
+    if (countryLevel) paintTerritoryFills();
+    const rowsToDraw = countryLevel ? [] : drawn;
     const overlay = [];
-    for (const row of drawn) {
+    for (const row of rowsToDraw) {
       const weightCell = heat.get(row.key);
       const weight = weightCell ? weightCell.weight : null;
       const alpha = weight === null ? 0.9 : 0.28 + weight * 0.62;
@@ -223,12 +364,8 @@ export function createMacroLayer({
         placement: 'above',
       });
     }
-    if (enabled)
-      overlayHost.setEntries(OVERLAY_SOURCE_ID, overlay, {
-        cohortLimit: LABEL_LIMIT,
-        collisionCapacity: LABEL_LIMIT,
-        moving: false,
-      });
+    overlayRows = overlay;
+    if (enabled) applyOverlay(fadeAlpha);
   }
 
   /**
@@ -344,6 +481,11 @@ export function createMacroLayer({
       collection = new Cesium.PointPrimitiveCollection();
       collection.show = false;
       viewer.scene.primitives.add(collection);
+      territories = new Cesium.CustomDataSource(
+        `${MACRO_LAYER_ID}-territories`,
+      );
+      territories.show = false;
+      viewer.dataSources.add(territories);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
     },
 
@@ -351,6 +493,7 @@ export function createMacroLayer({
       enabled = true;
       if (collection) collection.show = true;
       overlayHost.setVisible(OVERLAY_SOURCE_ID, true);
+      startFade(1);
       if (viewer && !cameraAttached) {
         viewer.camera.changed.addEventListener(onCameraChanged);
         // Through the shared ledger: several layers want a finer
@@ -359,6 +502,11 @@ export function createMacroLayer({
         claimCameraSensitivity(viewer.camera, MACRO_LAYER_ID, 0.05);
         cameraAttached = true;
       }
+      if (!cameraWatcher) {
+        cameraWatcher = setInterval(() => {
+          if (enabled) refresh();
+        }, 1500);
+      }
       refresh({ force: true });
       void load();
       return true;
@@ -366,6 +514,8 @@ export function createMacroLayer({
 
     disable() {
       enabled = false;
+      // Le fondu sortant repeint les territoires jusqu'à zéro ; `tick` les vide.
+      startFade(0);
       if (collection) collection.show = false;
       if (collection) collection.removeAll();
       if (cameraTimer) {
@@ -376,6 +526,10 @@ export function createMacroLayer({
         viewer.camera.changed.removeEventListener(onCameraChanged);
         releaseCameraSensitivity(viewer.camera, MACRO_LAYER_ID);
         cameraAttached = false;
+      }
+      if (cameraWatcher) {
+        clearInterval(cameraWatcher);
+        cameraWatcher = null;
       }
       overlayHost.clearSource(OVERLAY_SOURCE_ID);
       overlayHost.setVisible(OVERLAY_SOURCE_ID, false);
@@ -403,6 +557,10 @@ export function createMacroLayer({
         releaseCameraSensitivity(viewer.camera, MACRO_LAYER_ID);
         cameraAttached = false;
       }
+      if (cameraWatcher) {
+        clearInterval(cameraWatcher);
+        cameraWatcher = null;
+      }
       if (cameraTimer) {
         clearTimeout(cameraTimer);
         cameraTimer = null;
@@ -414,6 +572,21 @@ export function createMacroLayer({
           // The scene may already be torn down with the page.
         }
       }
+      if (fadeTimer) {
+        caf(fadeTimer);
+        fadeTimer = null;
+      }
+      if (territories && viewer) {
+        try {
+          viewer.dataSources.remove(territories, true);
+        } catch {
+          // The scene may already be torn down with the page.
+        }
+      }
+      territories = null;
+      legend = [];
+      territoryReport = null;
+      overlayRows = [];
       collection = null;
       viewer = null;
     },
@@ -430,6 +603,11 @@ export function createMacroLayer({
     /** Les poids de heatmap du niveau ville : ce qu'un rendu raster consomme. */
     getHeatCells() {
       return [...heat.values()];
+    },
+
+    /** La légende du rendu en cours, sans recalculer les statistiques. */
+    getLegendRows() {
+      return legend.slice(0, 8);
     },
 
     getStats() {
@@ -453,6 +631,10 @@ export function createMacroLayer({
           heat: heat.size,
           bbox: viewState?.bbox ?? null,
         },
+        // La maille et la légende du rendu en cours : ce que le panneau montre.
+        level: activeLevel,
+        legend,
+        territories: territoryReport,
         lastUpdate,
         error: error ? error.message : null,
         statusMessage,

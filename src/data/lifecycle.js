@@ -2289,6 +2289,27 @@ export class LayerLifecycle {
     return result;
   }
 
+  /**
+   * La légende d'une couche, quand elle en publie une.
+   *
+   * `getAll()` reste une projection sérialisable (id, nom, état) : elle ne
+   * transporte aucune méthode. La feuille doit pourtant lire les classes de
+   * couleur que Macro et PIB peignent sur les territoires, donc l'accès passe
+   * par la couche elle-même et reste borné à un appel bon marché.
+   * @param {string} layerId
+   * @returns {Array<{label:string,color:string}>|null}
+   */
+  getLegendRows(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.getLegendRows !== 'function') return null;
+    try {
+      const rows = entry.module.getLegendRows();
+      return Array.isArray(rows) ? rows : null;
+    } catch {
+      return null;
+    }
+  }
+
   subscribe(callback) {
     if (typeof callback !== 'function') return () => {};
     this._listeners.add(callback);

@@ -3490,6 +3490,10 @@
       "src/ui/cards/overlay.mjs",
       "src/view/index.js",
       "src/visualStylePolicy.js",
+      "src/viz/choropleth.js",
+      "src/viz/colorRamp.js",
+      "src/viz/layerFade.js",
+      "src/viz/territoryLayer.js",
       "src/voice/actionSchemas.js",
       "src/voice/areaActions.js",
       "src/voice/areaCandidateContract.js",
@@ -4332,6 +4336,10 @@
       "src/time/worldClock.js",
       "src/ui/cards/model.mjs",
       "src/ui/cards/overlay.mjs",
+      "src/viz/choropleth.js",
+      "src/viz/colorRamp.js",
+      "src/viz/layerFade.js",
+      "src/viz/territoryLayer.js",
       "src/worldFocus.js"
     ],
     "external": [
