@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import cesium from 'vite-plugin-cesium';
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 import { VUE_PLUGIN_OPTIONS } from './vueOptions.js';
 import { DEFAULT_ALLOWED_HOSTS, hostCheckPlugin } from './allowedHosts.js';
 import { embedFramingPlugin } from './embed-framing.js';
@@ -188,6 +189,9 @@ export function createBrowserViteConfig({
       // Next, so no provider route answers a Host the server does not allow.
       hostCheckPlugin(),
       cesium(),
+      // Tailwind lives in the shell's own stylesheet (`src/shell/index.css`);
+      // the plugin only compiles it, so the legacy cascade is untouched.
+      tailwindcss(),
       // Application views are Vue single-file components.
       vue(VUE_PLUGIN_OPTIONS),
       ...plugins,
@@ -195,6 +199,10 @@ export function createBrowserViteConfig({
       panelBuildPlugin(),
     ],
     ...(publicDir === undefined ? {} : { publicDir }),
+    resolve: {
+      // shadcn-vue writes `@/shell/...` imports; nothing else uses this alias.
+      alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) },
+    },
     // A production build must not clean the dependency cache a running dev
     // server is still serving optimized module URLs from.
     ...(command === 'build' ? { cacheDir: 'node_modules/.vite-build' } : {}),
@@ -267,6 +275,16 @@ export function createBrowserViteConfig({
         mapillaryToken ?? '',
       ),
     },
-    build: { chunkSizeWarningLimit: 1500 },
+    build: {
+      chunkSizeWarningLimit: 1500,
+      // Two documents: the application, and the shadcn shell it is migrating
+      // to. Both build, so the new layout cannot rot between passes.
+      rollupOptions: {
+        input: {
+          app: fileURLToPath(new URL('../index.html', import.meta.url)),
+          shell: fileURLToPath(new URL('../shell.html', import.meta.url)),
+        },
+      },
+    },
   };
 }

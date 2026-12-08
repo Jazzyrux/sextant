@@ -321,7 +321,12 @@
       "build/registerVue.js",
       "build/vueLoader.js"
     ],
-    "external": ["vite-plugin-cesium", "@vitejs/plugin-vue", "vue"]
+    "external": [
+      "vite-plugin-cesium",
+      "@vitejs/plugin-vue",
+      "vue",
+      "@tailwindcss/vite"
+    ]
   },
   "live-providers": {
     "runtime": "node",
