@@ -18,9 +18,9 @@ import {
 
 const PREFIX = '/api/gnss-integrity';
 const RADIUS_NM = 250;
-const CACHE_MS = 60_000;
+const CACHE_MS = 10 * 60_000;
 const CACHE_MAX = 64;
-const FAILURE_COOLDOWN_MS = 15_000;
+const FAILURE_COOLDOWN_MS = 5 * 60_000;
 const TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const MAX_IN_FLIGHT = 8;
@@ -114,28 +114,50 @@ async function readJsonCapped(response, cap, signal) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-async function load({ lat, lon }) {
+// Two keyless readsb mirrors: the layer must survive one of them throttling a
+// Worker's shared egress address, which is exactly what a single upstream did.
+const SOURCES = Object.freeze([
+  {
+    name: 'adsb.lol',
+    url: ({ lat, lon }) =>
+      `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
+    read: (raw) => raw,
+  },
+  {
+    name: 'adsb.fi',
+    url: ({ lat, lon }) =>
+      `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
+    read: (raw) => ({
+      ...raw,
+      ac: Array.isArray(raw?.aircraft) ? raw.aircraft : raw?.ac,
+      now: raw?.now,
+    }),
+  },
+]);
+
+async function loadFrom(source, { lat, lon }) {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const response = await strictFetch(
-    `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
-    {
-      signal,
-      redirect: 'error',
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'sextant-gnss-integrity/1.0',
-      },
+  const response = await strictFetch(source.url({ lat, lon }), {
+    signal,
+    redirect: 'error',
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'sextant-gnss-integrity/1.0',
     },
-  );
+  });
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
-    if (response.status === 429)
+    // Both mirrors answer 403 when they throttle a datacenter address; it is
+    // the same condition as a 429 and must not be retried in a tight loop.
+    if (response.status === 429 || response.status === 403)
       throw Object.assign(new Error('upstream_rate_limited'), {
         status: 429,
       });
     throw Object.assign(new Error('upstream_unavailable'), { status: 502 });
   }
-  const payload = await readJsonCapped(response, MAX_RESPONSE_BYTES, signal);
+  const payload = source.read(
+    await readJsonCapped(response, MAX_RESPONSE_BYTES, signal),
+  );
   const rows = normalizeGnssAircraft(payload);
   if (!rows)
     throw Object.assign(new Error('invalid_snapshot'), { status: 502 });
@@ -154,8 +176,24 @@ async function load({ lat, lon }) {
     anchor: { lat, lon },
     radiusNm: RADIUS_NM,
     classifier: GNSS_CLASSIFIER.id,
+    source: source.name,
     rows,
   };
+}
+
+async function load(anchor) {
+  let lastError = null;
+  for (const source of SOURCES) {
+    try {
+      return await loadFrom(source, anchor);
+    } catch (failure) {
+      lastError = failure;
+    }
+  }
+  throw (
+    lastError ??
+    Object.assign(new Error('upstream_unavailable'), { status: 502 })
+  );
 }
 
 async function acquire(anchor) {
@@ -235,7 +273,10 @@ export async function handle(request, url, env) {
     }
     return json(
       502,
-      { error: 'gnss_integrity_unavailable' },
+      {
+        error: 'gnss_integrity_unavailable',
+        reason: error?.message || String(error),
+      },
       {
         'Retry-After': String(
           Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000)),

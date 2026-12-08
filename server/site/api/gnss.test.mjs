@@ -133,6 +133,7 @@ test('an upstream failure is a 502 with a reason, not an empty snapshot', async 
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), {
       error: 'gnss_integrity_unavailable',
+      reason: 'upstream_unavailable',
     });
   } finally {
     restore();
@@ -203,4 +204,29 @@ test('only GET on the exact route is answered', async () => {
 test('a path outside the route is not this handler', async () => {
   const url = new URL(`${BASE}/api/celestrak/stations`);
   assert.equal(await handle(new Request(url), url), null);
+});
+
+test('a throttled mirror falls back to the other keyless source', async () => {
+  resetForTests();
+  const seen = [];
+  const restore = withFetch(async (url) => {
+    seen.push(String(url));
+    if (String(url).includes('adsb.lol'))
+      return new Response(JSON.stringify({ error: 'rate limited' }), {
+        status: 429,
+      });
+    const { ac, now } = snapshot();
+    return new Response(JSON.stringify({ aircraft: ac, now }), { status: 200 });
+  });
+  try {
+    const url = new URL(`${BASE}/api/gnss-integrity?lat=48&lon=2`);
+    const response = await handle(new Request(url), url);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.source, 'adsb.fi');
+    assert.equal(body.rows.length, 2);
+    assert.ok(seen.some((one) => one.includes('opendata.adsb.fi')));
+  } finally {
+    restore();
+  }
 });
