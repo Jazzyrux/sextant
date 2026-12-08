@@ -67,3 +67,58 @@ Format d'une entrée :
 - **prochaine entrée** : le maillon 2 lit `chain/AO/step1-sources.json` et ses preuves
   `chain/AO/raw/*.md`, rejoue les sondes listées dans `handoff_to_step2.must_retest`, puis
   écrit `chain/AO/step2-sources-validees.json` et `chain/AO/step2-rejets.md`.
+
+---
+
+## 2026-12-08T22:52:00Z — maillon 2 — DONE_WITH_CAVEATS
+
+- **entrée** : `chain/AO/step1-sources.json` (27 sources, blob `8fed3b6`, 35 188 o). Les
+  preuves du maillon 1 `chain/AO/raw/agent-*.md` sont **absentes du dépôt** (`GET
+  contents/chain/AO/raw` → 404) : leurs 27 chemins `evidence` ne mènent à rien. Le maillon 2
+  n'a donc rien emprunté au maillon 1 et a refait toutes ses preuves.
+- **sortie** : `chain/AO/step2-sources-validees.json` + `chain/AO/step2-rejets.md` +
+  preuves brutes `chain/AO/raw/step2-channels.md`, `chain/AO/raw/step2-data.md`,
+  `chain/AO/raw/step2-qa.md`.
+- **cellule** (3 agents + assemblage, périmètres disjoints) :
+  - `AO-retest-channels` — channel-probe — 27 URL + 11 sondes annexes, DNS/TCP/TLS ;
+  - `AO-retest-data` — données et licences — clauses lues et citées, exports ANDINE, PDF ;
+  - `AO-qa-reviewer` — qa-reviewer — arbitrage C1/C2/C3, verdicts, comptes ;
+  - orchestrateur — assemblage des sorties, aucun fait nouveau.
+- **résultat prouvé** :
+  - **21 confirmées, 4 corrigées, 2 invérifiables, 0 rejetée** ; 19 sources citables.
+  - **C1 tranchée : 12 résultats** pour « SONANGOL » — 10 fiches page 1 + 2 fiches page 2,
+    12 identifiants distincts, même compteur en minuscules. « 10 × 40 pages » venait d'une
+    mauvaise lecture de la pagination ; « 21 » n'est pas reproduit. Aucun volume de registre
+    n'en est déduit.
+  - **C2 tranchée** : `/portal/publicacao` canonique ; `/portal/public/publicacao` est un
+    alias du même contrôleur (mêmes 12 résultats, mêmes fiches, écart de taille constant).
+  - **C3 tranchée** : pas de contradiction de disponibilité. `agt.minfin.gov.ao` 200,
+    `agt.gov.ao` inexistant (NXDOMAIN), `www.agt.minfin.gov.ao` et
+    `portaldocontribuinte.minfin.gov.ao` vivants en HTTP mais HTTPS en échec TLS (nom hors
+    SAN ; chaîne incomplète).
+  - GUE : fiche réelle relue (matrícula `15342-26/260330`, NIF `5410002725`, extinction de la
+    Conservatória de Luanda par le Decreto Executivo 734/25 du 2025-12-04).
+  - licences : GUE sans licence, « todos os direitos reservados » ; robots `ai-train=no` ;
+    FUE 2012 redistribution interdite sans accord écrit ; DR/INE/LEX.AO sans licence publiée.
+  - `check_digit` du NIF et de la matrícula : **unknown** confirmé, aucune clé publiée.
+- **corrigé par rapport au maillon 1** : `in.ine.gov.ao` ne résout pas (le maillon 1 disait
+  404) ; l'ancien hôte `gue.minjusdh` est `unreached`, pas `dead` ; les trois hôtes AGT ont
+  trois causes distinctes ; le chemin `/portal/public/publicacao` n'est pas une seconde source.
+- **forme de la sortie** : le JSON du maillon 2 est en **forme compacte**. L'API d'écriture
+  GitHub disponible dans cette VM refuse (403) tout contenu au-delà d'environ 10 Ko : la
+  version à champs complets (58 Ko, tous les champs de `step1` dupliqués avec verdict) n'a
+  pas pu être poussée. La version poussée garde les 27 sources, chaque verdict, la raison,
+  le code et l'heure de re-test, les corrections, `usable_for_dossier` et le handoff ; les
+  champs descriptifs restent dans `step1-sources.json`, non modifié.
+- **bloqué / inconnu** : texte du PDF REMPE 2019 non parsé (pas d'extracteur PDF sur la VM) ;
+  C4 non reconfirmée sur le DR (PDF téléchargé, texte non extrait) ; C5 non testée ;
+  DSE, Imprensa Nacional et `gue.minjusdh` muets depuis un seul réseau (DNS résout, aucun
+  TCP) ; consultation NIF de l'AGT en maintenance ; aucun NIF validé par l'émetteur.
+- **condition de passage** : **remplie** — chaque source a un verdict et un code de re-test
+  (ou sa raison d'échec) ; `rejete` et `unverifiable` absents de `usable_for_dossier` ; au
+  moins une source confirmée par entreprise avec `licence.reuse` documentée (AO-S02,
+  `not_stated` explicite) ; `step2-rejets.md` écrit ; cette entrée écrite.
+  Plafond maintenu : **catalogued**.
+- **prochaine entrée** : le maillon 3 lit `chain/AO/step2-sources-validees.json` et
+  `chain/AO/step2-rejets.md` seulement, cite uniquement les 19 ids de `usable_for_dossier`,
+  respecte les limites d'usage, et écrit `chain/AO/step3-dossier.md`.
