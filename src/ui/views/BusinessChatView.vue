@@ -37,6 +37,9 @@ const thread = ref(null);
 const lastView = ref(null);
 const collapsed = ref(false);
 const registers = ref(null);
+// The published document lands after the first paint: counting it makes the
+// pill re-evaluate instead of freezing on a pre-document answer.
+const routesTick = ref(0);
 let poll = null;
 let barObserver = null;
 const barEl = ref(null);
@@ -68,9 +71,10 @@ const swarmLine = computed(() => {
 const swarmRunning = computed(() => Boolean(registers.value?.swarm?.running));
 
 const agentLine = computed(() => {
-  if (routeDisabled('/api/businesses/status'))
+  const ready = routesTick.value > 0;
+  if (ready && routeDisabled('/api/businesses/status'))
     return `${t('Agents')} · ${routeReason('/api/businesses/status') || t('non exposés ici')}`;
-  if (!book.value) return t('Agents: aucun livre chargé');
+  if (!book.value) return t('Agents');
   return t('{count} companies · {pending} queued', {
     count: book.value.total,
     pending: book.value.pending,
@@ -300,6 +304,9 @@ const publishBarBottom = () => {
 };
 
 onMounted(() => {
+  void ensureSiteRoutes().then(() => {
+    routesTick.value += 1;
+  });
   void loadStatus();
   void loadRegisters();
   publishBarBottom();
