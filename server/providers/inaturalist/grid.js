@@ -7,7 +7,8 @@ import {
 } from '../../../src/layers/wildlifeSightings/gridViewport.js';
 
 const INAT_GRID_SIZE = 64;
-export const INAT_GRID_DECODE_MEASURE = 'wildlife:server:tile-decode';
+export // Workerd exposes `performance` without mark/measure on older compat dates.
+const INAT_GRID_DECODE_MEASURE = 'wildlife:server:tile-decode';
 const grades = new Set(['research', 'needs_id', 'casual']);
 const object = (value) =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -30,20 +31,26 @@ export function validInatGridTile({ z, x, y } = {}) {
 /** Pure allow-list projection. A UTFGrid key is an observation identifier and
  * its repeated pixels form a dilated hit area, not additional occupied cells.
  * Neither those keys nor representative/private fields cross this boundary. */
+const perf =
+  typeof performance !== 'undefined' && typeof performance.mark === 'function'
+    ? performance
+    : null;
+
 export function projectInatGrid(payload, tile) {
+  if (!perf) return decodeInatGrid(payload, tile);
   const start = `${INAT_GRID_DECODE_MEASURE}:start`;
   const end = `${INAT_GRID_DECODE_MEASURE}:end`;
-  performance.mark(start);
+  perf.mark(start);
   try {
     return decodeInatGrid(payload, tile);
   } finally {
-    performance.mark(end);
+    perf.mark(end);
     // Keep the latest sample inspectable without retaining every tile forever.
     // PerformanceObservers still receive each individual decode measurement.
-    performance.clearMeasures(INAT_GRID_DECODE_MEASURE);
-    performance.measure(INAT_GRID_DECODE_MEASURE, start, end);
-    performance.clearMarks(start);
-    performance.clearMarks(end);
+    perf.clearMeasures(INAT_GRID_DECODE_MEASURE);
+    perf.measure(INAT_GRID_DECODE_MEASURE, start, end);
+    perf.clearMarks(start);
+    perf.clearMarks(end);
   }
 }
 

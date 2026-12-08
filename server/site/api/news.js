@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // News (/api/news/hotspots, /feed, /outline) on the published Worker.
 //
 // The routes are the ones `src/layers/news/source.js` sends, admitted with the
@@ -12,6 +13,15 @@
 // them must fail this section alone, never the whole API. When the engine
 // cannot run here the section answers 502 `news_unavailable`; it never invents
 // hotspots or reports to fill the panel.
+//
+// Two Workerd differences had to be bridged, both in this file's scope and in
+// the shims, none of them in the server engine:
+// - the GDELT readers ask for `redirect: 'error'`, which Workerd rejects
+//   outright, so every read threw before the network; `workerFetch` below maps
+//   it to `manual` and turns a 3xx back into the failure `error` meant;
+// - `inflateRaw` is called as `(buffer, { maxOutputLength }, callback)`, and a
+//   shim that treated the options object as the callback left the promise
+//   unsettled (the export hung until the isolate gave up).
 import { newsQueryAllowed } from '../../../src/layers/news/source.js';
 
 /** The path prefix this module answers. */
@@ -39,6 +49,26 @@ function json(status, body, headers = {}) {
 /** The engine the routes answer with, built once per isolate. */
 let engine = null;
 
+/**
+ * `workerFetch` — the one adaptation the news graph needs.
+ *
+ * The GDELT readers ask for `redirect: 'error'`, which Workerd refuses
+ * outright ("Invalid redirect value… use 'manual' and check the status
+ * code"), so every read threw before reaching the network. `manual` gives the
+ * same intent: a redirect is not followed, and it is surfaced as the failure
+ * `error` meant.
+ */
+export function workerFetch(input, init = {}) {
+  const strict = init?.redirect === 'error';
+  return globalThis
+    .fetch(input, strict ? { ...init, redirect: 'manual' } : init)
+    .then((response) => {
+      if (strict && response.status >= 300 && response.status < 400)
+        throw new TypeError('redirects are not followed');
+      return response;
+    });
+}
+
 async function defaultEngine() {
   if (engine) return engine;
   const { createKeyedNews } = await import('../../providers/news/keyed.js');
@@ -47,7 +77,7 @@ async function defaultEngine() {
     // "no key" states for the sections that need one, and reads GDELT for the
     // one that does not.
     env: () => ({}),
-    fetchImpl: (...args) => globalThis.fetch(...args),
+    fetchImpl: workerFetch,
     log: () => {},
     // A Worker timer has no `unref`: keep the read scheduled, just not held
     // against the response.

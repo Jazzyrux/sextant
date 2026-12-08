@@ -24,6 +24,12 @@ import * as terrain from './terrain.js';
 import * as geocode from './geocode.js';
 import * as route from './route.js';
 import * as installations from './installations.js';
+import * as cctv from './cctv.js';
+import * as gnss from './gnss.js';
+import * as shipwrecks from './shipwrecks.js';
+import * as firePerimeters from './fire-perimeters.js';
+import * as droneAirspace from './drone-airspace.js';
+import * as ghostmaps from './ghostmaps.js';
 import { SERVED_ROUTES } from './served.js';
 
 /** A handler owns a path and everything under it. */
@@ -45,6 +51,12 @@ export const API = Object.freeze([
   geocode,
   route,
   installations,
+  cctv,
+  gnss,
+  shipwrecks,
+  firePerimeters,
+  droneAirspace,
+  ghostmaps,
 ]);
 
 /** A module may declare a route as a path or as `{ path, methods }`. */

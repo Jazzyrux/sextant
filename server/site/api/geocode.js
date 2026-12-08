@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // `/api/geocode` and `/api/geocode/status` for the published edition.
 //
 // Same contract as `server/providers/regional/place.js`: a place name becomes

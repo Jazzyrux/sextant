@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // `/api/military-installations` for the published edition.
 //
 // Same contract as `server/providers/military-installations.js`: a bounded

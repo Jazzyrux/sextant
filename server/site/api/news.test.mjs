@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createNewsHandler, routes } from './news.js';
+import { createNewsHandler, routes, workerFetch } from './news.js';
 
 const URL_BASE = 'https://worker.test';
 
@@ -142,4 +142,40 @@ test('the engine status and body pass through unchanged', async () => {
     error: 'no_key',
     key: 'worldnewsapi',
   });
+});
+
+test("workerFetch turns Node's redirect:'error' into manual and refuses the redirect", async () => {
+  const seen = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    seen.push(init?.redirect);
+    return new Response(null, {
+      status: init?.redirect === 'manual' ? 302 : 200,
+      headers: { location: 'https://example.test/elsewhere' },
+    });
+  };
+  try {
+    await assert.rejects(() =>
+      workerFetch('https://example.test/a', { redirect: 'error' }),
+    );
+    assert.deepEqual(seen, ['manual']);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('workerFetch leaves an ordinary request untouched', async () => {
+  const seen = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    seen.push(init);
+    return new Response('{"ok":true}', { status: 200 });
+  };
+  try {
+    const response = await workerFetch('https://example.test/b');
+    assert.equal(response.status, 200);
+    assert.deepEqual(seen, [{}]);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

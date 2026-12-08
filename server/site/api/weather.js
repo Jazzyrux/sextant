@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // NOAA nowCOAST observed imagery, served from a Worker.
 //
 // This is the published edition of `server/providers/weather.js`: same
@@ -293,7 +294,7 @@ function createWeatherState() {
 const STATE = createWeatherState();
 
 async function upstreamText(url) {
-  const response = await fetch(url, {
+  const response = await strictFetch(url, {
     redirect: 'error',
     headers: { Accept: 'application/xml,text/xml' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -307,7 +308,7 @@ async function upstreamText(url) {
 }
 
 async function upstreamImage(url, shape) {
-  const response = await fetch(url, {
+  const response = await strictFetch(url, {
     redirect: 'error',
     headers: { Accept: 'image/png' },
     signal: AbortSignal.timeout(TIMEOUT_MS),

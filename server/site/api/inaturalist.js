@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // iNaturalist density-grid proxy for the published Worker.
 //
 // Contract taken from `server/providers/inaturalist/observations.js` and the
@@ -107,7 +108,7 @@ async function fetchGrid(params, { nowMs }) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let upstreamStatus;
   try {
-    const response = await globalThis.fetch(url, {
+    const response = await strictFetch(url, {
       signal: controller.signal,
       redirect: 'error',
       headers: {

@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 /**
  * Overpass, served from the published Worker.
  *
@@ -313,7 +314,7 @@ async function fetchUpstream(body, { env, signal } = {}) {
     const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
     const signals = [controller.signal, signal].filter(Boolean);
     try {
-      const upstream = await fetch(endpoint, {
+      const upstream = await strictFetch(endpoint, {
         method: 'POST',
         redirect: 'error',
         headers: {

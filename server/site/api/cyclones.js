@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // NOAA NHC active storms and their official forecast geometry, from a Worker.
 //
 // Published edition of `server/providers/cyclones.js`: the same fixed upstreams
@@ -272,7 +273,7 @@ async function readBounded(response, cap) {
 }
 
 async function upstream(url, cap) {
-  const response = await fetch(url, {
+  const response = await strictFetch(url, {
     redirect: 'error',
     headers: {
       Accept: 'application/geo+json,application/json',

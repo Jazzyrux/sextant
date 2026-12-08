@@ -63,7 +63,7 @@ export function toggleLayer(id, enabled) {
   const deadline = new Promise((_, reject) => {
     timer = setTimeout(
       () => reject(new Error('source indisponible : délai dépassé')),
-      20000,
+      45000,
     );
   });
   Promise.race([manager.setEnabled(id, enabled), deadline])
@@ -73,6 +73,12 @@ export function toggleLayer(id, enabled) {
     })
     .finally(() => {
       clearTimeout(timer);
+      // A heavy catalogue can land after the deadline: the switch is the truth,
+      // so a layer that finally came up must not keep the delay message.
+      if (manager.isEnabled(id) === enabled) {
+        stuck.delete(id);
+        if (layersError.value) layersError.value = '';
+      }
       refresh();
     });
 }

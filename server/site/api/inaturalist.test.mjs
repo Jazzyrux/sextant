@@ -90,7 +90,7 @@ test('a valid tile is projected by the shared decoder, never re-counted', async 
   assert.equal(new URL(seen[0].url).searchParams.get('verifiable'), 'true');
   assert.equal(new URL(seen[0].url).searchParams.get('captive'), 'false');
   assert.equal(new URL(seen[0].url).searchParams.get('photos'), 'true');
-  assert.equal(seen[0].init.redirect, 'error');
+  assert.equal(seen[0].init.redirect, 'manual');
 });
 
 test('quality=research and confirmed=true both send quality_grade', async () => {

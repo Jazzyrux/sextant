@@ -1,3 +1,4 @@
+import { strictFetch } from './fetch.js';
 // `/api/route` for the published edition.
 //
 // Same contract as `server/providers/places/routes.js`: FOSSGIS OSRM by
@@ -106,10 +107,13 @@ async function fetchRoute({ profile, base, coords, withSteps, fetchImpl }) {
     try {
       response = await fetchImpl(url, {
         redirect: 'error',
-        headers: { accept: 'application/json' },
+        headers: {
+          accept: 'application/json',
+          'user-agent': 'sextant-route/1.0 (+https://sextant.app)',
+        },
         signal: AbortSignal.timeout(12_000),
       });
-    } catch {
+    } catch (e) {
       throw new UpstreamUnavailableError();
     }
     if (response.status === 429) {
@@ -138,7 +142,7 @@ async function fetchRoute({ profile, base, coords, withSteps, fetchImpl }) {
       const text = await response.text();
       if (text.length > MAX_RESPONSE_BYTES) throw new Error('too large');
       return JSON.parse(text);
-    } catch {
+    } catch (e) {
       throw new UpstreamUnavailableError();
     }
   });
@@ -202,7 +206,7 @@ function parseCoords(raw) {
 export async function handle(request, url, options = {}) {
   const path = url.pathname.replace(/\/+$/, '');
   if (path !== '/api/route') return null;
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const fetchImpl = options.fetchImpl ?? strictFetch;
 
   if (request.method !== 'GET')
     return json({ error: 'Method Not Allowed' }, 405, { allow: 'GET' });
