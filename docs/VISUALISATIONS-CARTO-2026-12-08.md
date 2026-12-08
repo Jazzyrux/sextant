@@ -204,3 +204,47 @@ ville ; `/api/pipeline/macro/countries/points` → 200 ; `/api/pipeline/macro/re
 | Lightning density                    | idem, couverture quasi mondiale (`-180 → 180`, `-25 → 80`)            | même hôte d'imagerie, palette propre au produit                                        |
 | Statut de ligne                      | `LayerLifecycle.getStatus` → `state` + `reason`                       | rendu texte dans la ligne, rafraîchi par le poll 1,5 s                                 |
 | Lecture/pause                        | `clock.getState().playing` + `times.length`                           | bouton de la ligne, relayé par `getPlayback`                                           |
+
+## Paires au même cadrage, deux pas réels (8 décembre, 19:4x UTC)
+
+Chaque paire est prise **au même cadrage**, l'horloge lancée depuis le bouton
+`▶ Lecture` de la ligne, puis mise en pause sur un autre pas : la ligne affiche
+`Statut : Rendu · <produit> · <pas ISO>` sur les deux captures.
+
+| Produit           | Captures                                       | Pas A → pas B             | Cadrage                   | Pixels changés  |
+| ----------------- | ---------------------------------------------- | ------------------------- | ------------------------- | --------------- |
+| Rain radar        | `shots/prod-radar-step-a/b-2026-12-08.png`     | `18:59:32Z` → `18:16:22Z` | −94.7°, 31.4°, 3 497 km   | 64 892 (3,37 %) |
+| Satellite clouds  | `shots/prod-clouds-step-a/b-2026-12-08.png`    | `18:18Z` → `18:43Z`       | −112.0°, 40.8°, 7 194 km  | 68 708 (3,57 %) |
+| Lightning density | `shots/prod-lightning-step-a/b-2026-12-08.png` | `18:45Z` → `19:00Z`       | −167.5°, 13.8°, 30 661 km | 744 (0,04 %)    |
+
+Rien n'est inventé : les fichiers de tuiles de deux pas consécutifs ont des
+empreintes différentes (`clouds-regional` z3 x1 y2 : `1ee4290b` → `721c4e96`,
+132 544 B → 132 626 B ; `lightning` z3 x3 y3 : 676 B → 626 B), et les pixels de
+la page publiée changent pour les trois produits.
+
+**La foudre est clairsemée par nature.** À l'échelle du bassin (30 661 km), la
+paire montre des cellules d'orage qui apparaissent et disparaissent (un rang de
+trois cellules devient un tiret, deux impacts apparaissent à l'est) ; le compte
+de pixels changés reste faible parce que la couche ne peint que les zones
+d'impacts. Sur ce cadrage, la première frame a d'abord échoué
+(`Frame unavailable; previous observation retained`, `time:null`) puis s'est
+peinte après un nouveau cycle de la couche : c'est la contention de chargement
+déjà documentée, pas un pas manquant.
+
+**Les trois paires n'ont pas pu partager un cadrage unique** : la zone d'écho
+CONUS (radar) n'avait aucun impact de foudre publié sur ces pas, et la zone de
+convection du Pacifique équatorial (foudre) est hors de la couverture radar
+(`west −130`). Le compromis retenu : radar au-dessus du Texas, nuages sur la
+Sierra Nevada, foudre sur le Pacifique équatorial — chaque paire reste au même
+cadrage et chaque cadrage est couvert par le produit capturé.
+
+### Le glisser vertical n'était pas cassé
+
+Le déplacement en latitude fonctionne dans la primitive de caméra : un glisser
+vertical de 300 px à 80 955 km a fait passer la latitude de `28,00°` à `72,04°`
+(relevé `data-camera`). Les tentatives précédentes échouaient parce que le
+pointeur partait **hors du canvas** : la fenêtre du navigateur cloud est large
+de 320 px, et les glissers étaient lancés à `x = 400` ou `x = 640`. Aucun code
+de caméra n'a été modifié ; les cadrages de ce tour ont été atteints par glisser
+horizontal et vertical et par la molette, dans les limites du `#cesiumContainer`
+(320 × 2 170 px). Le sélecteur d'échelle et le zoom pays→régions sont inchangés.
