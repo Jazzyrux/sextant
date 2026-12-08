@@ -28,8 +28,8 @@ Les faits non testés sont marqués dans §5 et §7.
 - Le NIF observé a **10 chiffres** [AO-S02, AO-S04]. Aucune **clé de contrôle** n'est publiée :
   ni le décret ni les pages atteintes ne donnent d'algorithme [AO-S24, AO-S13]. Donc
   `check_digit: unknown`, pour le NIF comme pour la matrícula.
-- **Aucun hôte `irn.gov.ao` n'existe** : « IRN » est une entité portugaise, pas angolaise
-  [AO-S23]. Ce sigle n'est pas employé pour l'Angola ici.
+- **Aucun hôte `irn.gov.ao` n'existe** : le nom ne résout pas, deux passes [AO-S23].
+  Ce sigle n'est pas employé ici.
 - L'acte est **horodaté** et nomme le conservateur [AO-S04] ; le SIAC décrit la procédure,
   sans recherche [AO-S10].
 
@@ -67,7 +67,6 @@ NIF, origine, date, lien « Ver ». Absent, mesuré :
 - **API** : aucune [AO-S19]. **Portail open data** : aucun [AO-S18].
 - **Clé de contrôle** du NIF et de la matrícula : absente des textes et pages atteints
   [AO-S24, AO-S13].
-- **Comptes annuels** : l'acte lu ne contient ni bilan ni donnée financière [AO-S04].
 
 ## 5. Qualité et fraîcheur
 
@@ -85,17 +84,22 @@ NIF, origine, date, lien « Ver ». Absent, mesuré :
   - DSE, Imprensa Nacional et l'ancien hôte `gue.minjusdh` **ne répondent pas en TCP depuis
     cette machine** : constats réseau, pas des sources, rien n'en est cité. Contenu inconnu
     (§9).
+  - **Onze points non vérifiés au total** (`step3-dossier.json`, `unverified`) : les deux
+    PDF, la validation du NIF par l'AGT, la clé de contrôle, le volume, la couverture avant
+    2015, les limites de débit, le contenu de la DSE, celui de l'Imprensa Nacional, le statut
+    de `gue.minjusdh`, et l'existence de l'entité DNIRN.
 
 ## 6. Contraintes légales de réutilisation
 
-- **GUE** : aucune licence ; « © Copyright 2026 | Todos os direitos reservados » [AO-S05].
+- **GUE** : aucune licence ; pied de page « © Copyright 2026 | GUE | Todos os direitos
+  reservados » [AO-S02, AO-S05].
 - **robots.txt** : `ai-train=no`, `use=reference` ; référence seulement, IA interdite [AO-S06].
 - **FUE 2012 (INE/ANDINE)** : ni redistribution ni vente sans accord écrit ; usage
   statistique et scientifique ; pas de ré-identification ni d'appariement ; citation
   obligatoire [AO-S17]. Métadonnées exportables, microdonnées non redistribuables [AO-S16].
 - **INE** : droits réservés [AO-S14]. **Diário da República** : licence non établie [AO-S11].
-  **LEX.AO** : aucune licence [AO-S24]. **Tiers** : « not openly licensed » [AO-S26], contexte
-  seulement.
+  **LEX.AO** : aucune licence [AO-S24]. **Tiers** : licence ouverte = non, à jour = oui [AO-S26],
+  contexte seulement.
 - **Conséquence** : consultation ponctuelle avec provenance et mention « droits réservés ».
   **Aucune ingestion en masse, aucune redistribution, aucun jeu dérivé.**
 
@@ -126,7 +130,7 @@ Trois sources ne valent **que** comme preuve d'absence. Elles ne prouvent aucun 
   `opendata.gov.ao` ne résolvent pas, deux passes [AO-S18].
 - **Aucune API** : `api.gue.gov.ao` ne résout pas ; `/api` et `/portal/api` répondent 404 ;
   `in.ine.gov.ao` ne résout pas ; ANDINE n'expose pas d'API [AO-S19].
-- **Aucun hôte `irn.gov.ao`** : « IRN » ne s'applique pas à l'Angola [AO-S23].
+- **Aucun hôte `irn.gov.ao`** : le nom ne résout pas, deux passes [AO-S23].
 
 ## 9. Sources utilisables et sources écartées
 
