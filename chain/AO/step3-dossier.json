@@ -17,7 +17,7 @@
 "machine":"chain/AO/step3-dossier.json"},
 "counts":{"sources_cited":19,
 "claims":31,
-"channels_tested":16,
+"channels_tested":14,
 "absence_proofs":3,
 "sources_excluded":8},
 "sources_cited":["AO-S01","AO-S02","AO-S04","AO-S05","AO-S06","AO-S07","AO-S09","AO-S10","AO-S11","AO-S13","AO-S14","AO-S15","AO-S16","AO-S17","AO-S18","AO-S19","AO-S23","AO-S24","AO-S26"],
