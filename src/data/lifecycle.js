@@ -2362,6 +2362,40 @@ export class LayerLifecycle {
   }
 
   /**
+   * L'état de lecture d'une couche animée (`playing`, nombre de pas).
+   * Une couche sans horloge ne publie rien : la feuille n'affiche pas de
+   * bouton lecture qui ne ferait rien.
+   * @param {string} layerId
+   * @returns {{playing: boolean, frames: number}|null}
+   */
+  getPlayback(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.getPlayback !== 'function') return null;
+    try {
+      return entry.module.getPlayback() ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Lance ou met en pause l'horloge d'une couche. C'est le contrôle de lecture
+   * de la feuille : il délègue à la couche, qui délègue à son horloge.
+   * @param {string} layerId
+   * @returns {boolean} l'état de lecture après le geste
+   */
+  togglePlayback(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.togglePlayback !== 'function')
+      return false;
+    try {
+      return entry.module.togglePlayback() === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Impose une maille à une couche à échelle (`null` rend la main au zoom).
    * @param {string} layerId
    * @param {'world'|'country'|'region'|'city'|null} level

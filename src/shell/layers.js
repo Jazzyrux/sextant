@@ -15,6 +15,7 @@
 // This module is loaded after the scene is ready (see map.js), so the catalog's
 // weight never delays the first paint of the globe.
 import {
+  bindLayerPlayback,
   bindLayerScale,
   bindLayerToggle,
   failLayers,
@@ -69,6 +70,7 @@ function refresh() {
       legend: legendOf(entry),
       levelLabel: levelOf(entry),
       status: statusOf(entry),
+      playback: playbackOf(entry),
       scale: scaleOf(entry),
       on: manager.isEnabled(entry.id),
       busy:
@@ -92,13 +94,35 @@ function statusOf(entry) {
   if (!manager || !manager.isEnabled(entry.id)) return null;
   try {
     const status = manager.getStatus?.(entry.id) ?? null;
-    if (!status || status.state === 'visible' || status.state === 'off')
-      return null;
+    if (!status || status.state === 'off') return null;
+    if (status.state === 'visible') {
+      const label = 'Rendu';
+      return status.reason ? `${label} · ${status.reason}` : label;
+    }
+    if (status.state === 'idle') return null;
     const label = status.state === 'absent' ? 'Absent' : 'Erreur';
     return status.reason ? `${label} · ${status.reason}` : label;
   } catch {
     return null;
   }
+}
+
+/** L'état de lecture d'une couche animée, pour le bouton de la ligne. */
+function playbackOf(entry) {
+  if (!manager || !manager.isEnabled(entry.id)) return null;
+  try {
+    const state = manager.getPlayback?.(entry.id) ?? null;
+    if (!state || !(state.frames > 1)) return null;
+    return { playing: Boolean(state.playing), frames: state.frames };
+  } catch {
+    return null;
+  }
+}
+
+/** Lecture/pause depuis la feuille, puis relecture du statut. */
+function setLayerPlayback(id) {
+  manager?.togglePlayback?.(id);
+  refresh();
 }
 
 /** L'échelle publiée par la couche, pour le sélecteur de maille. */
@@ -234,7 +258,8 @@ export function mountLayerControls({
         .getAll()
         .map((entry) => {
           const status = manager.getStatus?.(entry.id);
-          return `${entry.id}:${manager.getLevel?.(entry.id) ?? ''}:${manager.getScale?.(entry.id)?.zoom ?? ''}:${status?.state ?? ''}:${status?.reason ?? ''}`;
+          const playback = manager.getPlayback?.(entry.id);
+          return `${entry.id}:${manager.getLevel?.(entry.id) ?? ''}:${manager.getScale?.(entry.id)?.zoom ?? ''}:${status?.state ?? ''}:${status?.reason ?? ''}:${playback?.playing ? 'play' : ''}`;
         })
         .join('|');
       if (next !== scaleStamp) {
@@ -246,6 +271,7 @@ export function mountLayerControls({
     refresh();
     bindLayerToggle(toggleLayer);
     bindLayerScale(setLayerScale);
+    bindLayerPlayback(setLayerPlayback);
     layersStatus.value = 'ready';
   } catch (failure) {
     failLayers(failure);

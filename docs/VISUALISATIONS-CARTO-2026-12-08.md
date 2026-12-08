@@ -132,3 +132,75 @@ nuages affichent un pas ; (b) l'animation à deux pas joués n'a pas été
 déclenchée/capturée — le pas affiché est peint, la lecture de l'horloge de la
 couche reste à piloter depuis l'UI ; (c) la caméra n'a pas pu être posée sur le
 CONUS pour une image d'écho lisible (le glisser à cette altitude dérive).
+
+## Clôture météo (8 décembre, 18:2x UTC) — les trois défauts sont fermés sur la prod
+
+Déploiement `deploy-weather-playback-status-2026-12-08-33` (commit à suivre). Les
+trois couches sont **peintes et lues** depuis la page publiée, sans composant
+parallèle : la ligne de feuille appelle la couche, qui appelle son horloge.
+
+**1. Foudre.** Confirmée peinte, `error: null`, y compris **les trois produits
+activés ensemble** (relevé du dataset dans la page publiée) :
+
+```
+satellite {"time":"2026-12-08T17:43:00.000Z","error":null}
+radar     {"time":"2026-12-08T17:47:51.000Z","error":null}
+lightning {"time":"2026-12-08T17:45:00.000Z","error":null}
+```
+
+L'échec `Frame unavailable; previous observation retained` du tour précédent
+n'était pas une panne du produit : c'était la frame refusée pendant la
+compétition de chargement (tuile en erreur passagère), pas un pas manquant. La
+frame foudre se compose dès que les tuiles rentrent ; le contrat « une frame qui
+échoue ne remplace pas la précédente » reste inchangé.
+
+**2. Animation.** Le contrôle de lecture est désormais dans la ligne de couche
+(`▶ Lecture · 13 pas` / `⏸ Pause · 13 pas`), câblé
+`App.vue → toggleLayerPlayback → LayerLifecycle.togglePlayback → couche → clock.play()/pause()`.
+Chaque produit, joué **depuis ce bouton** dans la page publiée, a émis des
+tuiles sur plusieurs pas :
+
+```
+radar            17:43:49Z → 17:47:51Z          (2 pas)
+clouds-regional  17:13:00Z → 18:13:00Z          (2 pas)
+lightning        15:00Z, 15:15Z, 15:30Z, 15:45Z, 16:00Z, 18:00Z   (6 pas)
+```
+
+Deux captures au même cadrage (`-100.0°, 24.7°, 4 351 km`), radar seule animée :
+`shots/prod-weather-anim-a2-2026-12-08.png` (pas `17:43:49Z`) et
+`shots/prod-weather-anim-b-2026-12-08.png` (pas `17:47:51Z`) montrent des échos
+différents au-dessus du Texas/Oklahoma. Le premier rendu à l'activation reste un
+cas explicite distinct (`firstPaintPending`, consommé dans `update()`), hors du
+chemin de `checkHost()` ; le test `history manifest expiry hides imagery without
+jumping to latest` n'est pas touché.
+
+**3. Statut dans la feuille.** `statusOf()` publie maintenant aussi l'état sain :
+la ligne affiche `Statut : Rendu · <produit> · <pas ISO>`, ou `Absent`/`Erreur`
+avec la raison et la source manquante nommée. Relevé dans la page publiée :
+
+```
+Rain radar        Statut : Rendu · radar · 2026-12-08T17:43:49.000Z        ▶ Lecture · 13 pas
+Satellite clouds  Statut : Rendu · clouds-regional · 2026-12-08T17:43:00.000Z  ▶ Lecture · 13 pas
+Lightning density Statut : Rendu · lightning · 2026-12-08T17:30:00.000Z     ▶ Lecture · 13 pas
+```
+
+Capture : `shots/prod-weather-status-rows-2026-12-08.png`.
+
+**Sources toujours absentes, nommées, sans bricolage** :
+`/api/firms` → `410 disabled_route` (clé NASA absente) ;
+`/api/wind/status` → `{"model":"gfs","unavailable":true,"stale":true,"reason":"Wind upstream unavailable"}`.
+
+**Routes macro/gdp sur la prod** (chemins réels du Worker, `PREFIX` inclus) :
+`/api/pipeline/gdp/points` → 200, 214 points ; `/api/pipeline/gdp/status` → 200,
+`country:201, province:13` ; `/api/pipeline/macro/points` → 200, 2 280 points
+ville ; `/api/pipeline/macro/countries/points` → 200 ; `/api/pipeline/macro/regions/points` → 200.
+
+### Signal qui pilote l'échelle, et ce qui rend chaque visualisation visible
+
+| Visualisation                        | Signal d'échelle                                                      | Ce qui la rend visible                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Satellite clouds (`clouds-regional`) | pas de temps du manifeste (13 pas, 2 min) + `maximumLevel` 6 (global) | tuile `/api/weather/tile` drapée sur l'hôte 3D Tiles, `alpha` 1 après `setFrame(true)` |
+| Rain radar                           | idem, couverture CONUS (`south 20, north 55, west -130, east -60`)    | même hôte d'imagerie, ordre `priority` de la couche                                    |
+| Lightning density                    | idem, couverture quasi mondiale (`-180 → 180`, `-25 → 80`)            | même hôte d'imagerie, palette propre au produit                                        |
+| Statut de ligne                      | `LayerLifecycle.getStatus` → `state` + `reason`                       | rendu texte dans la ligne, rafraîchi par le poll 1,5 s                                 |
+| Lecture/pause                        | `clock.getState().playing` + `times.length`                           | bouton de la ligne, relayé par `getPlayback`                                           |

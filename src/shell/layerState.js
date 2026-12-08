@@ -14,6 +14,7 @@ export const layersError = ref(null);
 
 let toggleImpl = null;
 let scaleImpl = null;
+let playbackImpl = null;
 
 /** The catalog module supplies the real switch once it is mounted. */
 export function bindLayerToggle(toggle) {
@@ -23,6 +24,17 @@ export function bindLayerToggle(toggle) {
 /** The catalog module supplies the real scale setter once it is mounted. */
 export function bindLayerScale(setter) {
   scaleImpl = setter;
+}
+
+/** Le catalogue fournit la lecture/pause de l'horloge de couche. */
+export function bindLayerPlayback(toggle) {
+  playbackImpl = toggle;
+}
+
+/** Lecture/pause de l'horloge d'une couche : sans catalogue, rien ne ment. */
+export function toggleLayerPlayback(id) {
+  if (!playbackImpl) return;
+  playbackImpl(id);
 }
 
 /** Forcer une maille : sans catalogue, la feuille ne prétend rien. */

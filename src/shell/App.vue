@@ -53,6 +53,7 @@ import {
   layersStatus,
   setLayerScale,
   toggleLayer,
+  toggleLayerPlayback,
 } from './layerState.js';
 
 // The selected segment of the mode switch: the same raised pill as the rail's,
@@ -221,6 +222,26 @@ const activeLayers = computed(
                       style="opacity: 0.9"
                       >Statut : {{ layer.status }}</span
                     >
+                    <!-- La lecture de l'horloge de la couche : elle joue les pas
+                         réellement publiés par l'amont, rien d'autre. -->
+                    <button
+                      v-if="layer.playback"
+                      type="button"
+                      :aria-label="layer.playback.playing ? 'Pause' : 'Lecture'"
+                      style="
+                        margin-top: 4px;
+                        padding: 2px 8px;
+                        border-radius: 6px;
+                        background: rgba(255, 255, 255, 0.08);
+                        color: inherit;
+                        font-size: 10px;
+                        border: 1px solid rgba(255, 255, 255, 0.12);
+                      "
+                      @click="toggleLayerPlayback(layer.id)"
+                    >
+                      {{ layer.playback.playing ? '⏸ Pause' : '▶ Lecture' }} ·
+                      {{ layer.playback.frames }} pas
+                    </button>
                     <!-- Le zoom choisit la maille ; ce sélecteur la force pour
                          les vues où aucune mesure de caméra ne répond. -->
                     <select

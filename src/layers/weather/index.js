@@ -923,6 +923,33 @@ export function createWeatherLayer({
         timerActive: timer !== null,
       };
     },
+    /** L'état de lecture, pour le contrôle de la feuille. */
+    getPlayback() {
+      const state = clock?.getState();
+      return {
+        playing: state ? Boolean(state.playing) : playing,
+        frames: manifest?.times?.length || 0,
+      };
+    },
+    /**
+     * Lecture/pause de l'horloge : c'est le bouton de la ligne de couche.
+     * La lecture avance les pas observés réellement publiés par l'amont.
+     */
+    togglePlayback() {
+      if (clock) {
+        if (clock.getState().playing) clock.pause();
+        else clock.play();
+        notify();
+        return Boolean(clock.getState().playing);
+      }
+      playing = !playing;
+      if (playing) {
+        followLatest = false;
+        schedule();
+      } else stop();
+      notify();
+      return playing;
+    },
     /**
      * L'état lisible par la feuille : `visible` quand une image est affichée,
      * `absent` quand l'amont ne publie rien (source nommée), `error` pour le
@@ -934,7 +961,8 @@ export function createWeatherLayer({
           state: 'absent',
           reason: `Aucun hôte de drapage · ${hostStatus}`,
         };
-      if (shownTime()) return { state: 'visible', reason: null };
+      if (shownTime())
+        return { state: 'visible', reason: `${product} · ${shownTime()}` };
       if (error)
         return {
           state: 'absent',
