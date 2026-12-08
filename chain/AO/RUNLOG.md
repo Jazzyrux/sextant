@@ -167,5 +167,8 @@ Format d'une entrée :
 - **bloqué / inconnu** : K3, K4, K5, K6 à l'arbitrage de Jules ; K4 s'appuie sur le maillon 1,
   pas sur le maillon 2.
 - **condition de passage** : remplie pour la référence, sous réserve des corrections.
+- **réserve de forme** : cette entrée est datée 23:30:00Z, l'entrée du maillon 3 porte
+  23:40:00Z ; l'ordre du journal n'est donc pas chronologique. Les horodatages des entrées 1 à
+  3 sont laissés intacts. Les commits de cette passe sont à 23:27Z, 23:28Z et 23:29Z.
 - **prochaine entrée** : arbitrage de Jules sur K1 à K6 ; si une phrase change, nouvelle passe
   du maillon 3 ; sinon le dossier sert de référence en l'état.
