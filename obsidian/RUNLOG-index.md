@@ -85,5 +85,7 @@ les seuls fichiers écrits.
 | `RUNLOG-index.md` | ce journal | — |
 
 - Fichiers écrits : 4. Fichiers de volume touchés : 0.
+- Contrôle des liens : **167 wikilinks vérifiés**, 98 cibles distinctes, 0 lien manquant. Chaque cible
+  est comparée à l'arborescence réelle de `obsidian/` (129 fichiers de volume, 6 journaux de volume).
 - Aucune clé, aucun jeton et aucun identifiant d'accès n'est écrit dans un fichier ni dans la
   configuration Git.
