@@ -145,3 +145,27 @@ Format d'une entrée :
   `dossier/AO-dossier.md` remplace le `step3-dossier.md` du contrat pour cette passe.
 - **prochaine entrée** : maillon 4 — lit les trois sorties, applique les 9 contrôles de
   `handoff_to_step4`, confirme ou rejette `catalogued`.
+
+---
+
+## 2026-12-08T23:30:00Z — maillon 4 — DONE_WITH_FINDINGS
+
+- **entrée** : `AO-dossier.md`, `AO-sources.md`, `step3-dossier.json` (blob `e7d90b8`),
+  `step2-sources-validees.json`, `step2-rejets.md`, `step1-sources.json`, entrée maillon 3,
+  contrat `docs/CHAINE-AO.md`.
+- **sortie** : `chain/AO/dossier/AO-controle.md`, `chain/AO/dossier/AO-controle.json`.
+- **cellule** : un vérificateur, lecture seule ; aucun fichier du maillon 3 modifié.
+- **résultat** : **6 verts, 3 oranges, 0 rouge**. 19 ids autorisés en preuve et 0 interdit hors
+  tableau d'exclusion ; 31/31 affirmations sourcées ; 19 lignes de source complètes ; état
+  `catalogued` confirmé et plafonné ; volumes et chiffres de contrôle absents ; non testés
+  marqués. Les 12 résultats SONANGOL et les 75 733 observations restent non volumétriques.
+- **écarts** : « IRN » présenté comme entité portugaise sans source (§2, §8, AF-10) ; citation
+  © Copyright amputée du mot « GUE » ; absence de bilan non consignée au maillon 2 ; le dossier
+  ne dit ni 31 affirmations ni 11 points non vérifiés et ne nomme pas DNIRN.
+- **décision** : **utilisable après corrections** ; l'état ne bouge pas. Corrections K1 à K6
+  dans `AO-controle.md`, aucune appliquée.
+- **bloqué / inconnu** : K3, K4, K5, K6 à l'arbitrage de Jules ; K4 s'appuie sur le maillon 1,
+  pas sur le maillon 2.
+- **condition de passage** : remplie pour la référence, sous réserve des corrections.
+- **prochaine entrée** : arbitrage de Jules sur K1 à K6 ; si une phrase change, nouvelle passe
+  du maillon 3 ; sinon le dossier sert de référence en l'état.
