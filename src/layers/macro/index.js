@@ -410,7 +410,18 @@ export function createMacroLayer({
       span: view?.span ?? null,
       bbox: fine ? (view?.bbox ?? null) : null,
     };
-    if (!force && !shouldRedraw(viewState, next)) return false;
+    if (!force && !shouldRedraw(viewState, next)) {
+      // La vue a bougé sans changer de maille : la mesure publiée suit quand
+      // même, sinon la feuille afficherait un zoom périmé.
+      if (viewState)
+        viewState = {
+          ...viewState,
+          zoom: next.zoom,
+          source: next.source,
+          span: next.span,
+        };
+      return false;
+    }
     viewState = next;
     activeLevel = level;
     const resolved = resolveDrawn(level, next.bbox);
