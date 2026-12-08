@@ -107,8 +107,8 @@ Format d'une entrée :
 - **forme de la sortie** : le JSON du maillon 2 est en **forme compacte**. L'API d'écriture
   GitHub disponible dans cette VM refuse (403) tout contenu au-delà d'environ 10 Ko : la
   version à champs complets (58 Ko, tous les champs de `step1` dupliqués avec verdict) n'a
-  pas pu être poussée. La version poussée garde les 27 sources, chaque verdict, la raison,
-  le code et l'heure de re-test, les corrections, `usable_for_dossier` et le handoff ; les
+  pas pu être poussée. La version poussée garde les 27 sources, chaque verdict, la raison, le
+  code et l'heure de re-test, les corrections, `usable_for_dossier` et le handoff ; les
   champs descriptifs restent dans `step1-sources.json`, non modifié.
 - **bloqué / inconnu** : texte du PDF REMPE 2019 non parsé (pas d'extracteur PDF sur la VM) ;
   C4 non reconfirmée sur le DR (PDF téléchargé, texte non extrait) ; C5 non testée ;
@@ -122,3 +122,26 @@ Format d'une entrée :
 - **prochaine entrée** : le maillon 3 lit `chain/AO/step2-sources-validees.json` et
   `chain/AO/step2-rejets.md` seulement, cite uniquement les 19 ids de `usable_for_dossier`,
   respecte les limites d'usage, et écrit `chain/AO/step3-dossier.md`.
+
+---
+
+## 2026-12-08T23:40:00Z — maillon 3 — DONE_WITH_CEILING
+
+- **entrée** : `step2-sources-validees.json` (blob `c19fc94`), `step2-rejets.md`,
+  `step1-sources.json` (champs descriptifs), entrée maillon 2.
+- **sortie** : `chain/AO/dossier/AO-dossier.md`, `chain/AO/dossier/AO-sources.md`,
+  `chain/AO/step3-dossier.json`. Aucun fichier des maillons 1 et 2 touché.
+- **cellule** : un seul rédacteur, aucun agent.
+- **résultat** : dossier pays complet ; **19 sources citées**, **31 affirmations** avec
+  identifiant et date de re-test ; GUE et Decreto Executivo 734/25 ; canaux testés avec ce
+  qu'ils donnent et refusent ; état **`catalogued`** et ses 6 conditions de montée ; volume
+  **inconnu** (12 résultats, 75 733 observations : non volumétriques) ; 3 preuves d'absence
+  (AO-S18, AO-S19, AO-S23).
+- **bloqué / inconnu** : PDF REMPE 2019 et PDF du Diário da República non lus ; NIF non validé
+  par l'émetteur ; DSE, Imprensa Nacional et `gue.minjusdh` muets en TCP (non testé, pas faux).
+- **condition de passage** : **remplie** — aucun id hors des 19, aucun chiffre sans source,
+  aucun chiffre de contrôle, aucun volume, aucun fait inventé ; JSON valide.
+- **forme** : sorties en `dossier/`, chacune sous 10 Ko (limite d'écriture de la VM) ;
+  `dossier/AO-dossier.md` remplace le `step3-dossier.md` du contrat pour cette passe.
+- **prochaine entrée** : maillon 4 — lit les trois sorties, applique les 9 contrôles de
+  `handoff_to_step4`, confirme ou rejette `catalogued`.
