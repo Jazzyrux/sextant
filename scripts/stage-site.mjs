@@ -1,9 +1,10 @@
 // Stage the built bundle for Freebuff Sites.
 //
-// The site is the application: `dist/index.html` is served at the root, with
-// the chunks, Cesium runtime and public/ files it references. The shell that
-// the layout work produced keeps its own path (`/shell/`), so both documents
-// stay reachable from one deployment and neither shadows the other.
+// The refonte is the site: `dist/shell.html` is served at the root, with the
+// chunks, Cesium runtime and public/ files it references. The application it
+// replaces (`dist/index.html`) keeps its own path `/app/`, so the old front end
+// stays reachable — to compare, or to fall back — without ever standing in
+// front of the redesign on the public URL.
 //
 // The worker answers `/api/*` itself: this hosting is static, and the SPA
 // fallback would otherwise hand the application an HTML page where it expects
@@ -22,6 +23,18 @@ if (!existsSync(`${dist}/index.html`) || !existsSync(`${dist}/shell.html`)) {
   );
 }
 
+// The shell document carries no icon of its own: the tab would ask for
+// `/favicon.ico` and get a 404. One inline SVG keeps the promise.
+function withTabIcon(html) {
+  const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0a0a0a"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e5e5e5" stroke-width="1.6"/><circle cx="16" cy="16" r="2.4" fill="#e5e5e5"/></svg>',
+  )}">`;
+  return html.replace(
+    /<meta charset="UTF-8" \/>/,
+    `<meta charset="UTF-8" />\n    ${icon}`,
+  );
+}
+
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 
@@ -34,7 +47,6 @@ for (const dir of ['assets', 'cesium', 'events', 'icons', 'models']) {
 // 2. The files public/ emits at the root. They are referenced as `/name`, so
 // they have to sit next to the document that asks for them.
 const ROOT_FILES = [
-  'index.html',
   'logo.svg',
   'location.svg',
   'mic.svg',
@@ -49,10 +61,16 @@ for (const name of ROOT_FILES) {
   await cp(`${dist}/${name}`, `${site}/${name}`);
 }
 
-// 3. The shell, one level down. Its document and CSS reference `/assets/…`
-// absolutely, so it works unchanged from a subdirectory.
-await mkdir(`${site}/shell`, { recursive: true });
-await cp(`${dist}/shell.html`, `${site}/shell/index.html`);
+// 3. Two documents, one set of assets: both reference `/assets/…` absolutely,
+// so they can live at different depths. The refonte takes the root — it is the
+// front end this work delivered — and the application it replaces sits at
+// `/app/`, reachable but never in front of the redesign.
+await writeFile(
+  `${site}/index.html`,
+  withTabIcon(await readFile(`${dist}/shell.html`, 'utf8')),
+);
+await mkdir(`${site}/app`, { recursive: true });
+await cp(`${dist}/index.html`, `${site}/app/index.html`);
 
 // 4. The worker: assets first, and a JSON answer where the static host has no
 // service to proxy to.
@@ -99,15 +117,23 @@ await writeFile(
   )}\n`,
 );
 
-// 5. A receipt: the document references must exist, or the deployment serves a
+// 5. A receipt: every document reference must exist, or the deployment serves a
 // page whose first module is a 404.
-const html = await readFile(`${dist}/index.html`, 'utf8');
-const refs = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map(
-  (m) => m[1],
-);
-const missing = refs.filter((ref) => !existsSync(`${site}${ref}`));
-if (missing.length)
-  throw new Error(`index.html references missing files: ${missing.join(', ')}`);
+const DOCUMENTS = [
+  ['index.html', `${site}/index.html`],
+  ['app/index.html', `${site}/app/index.html`],
+];
+let refs = 0;
+for (const [label, document] of DOCUMENTS) {
+  const html = await readFile(document, 'utf8');
+  const found = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  refs += found.length;
+  const missing = found.filter((ref) => !existsSync(`${site}${ref}`));
+  if (missing.length)
+    throw new Error(`${label} references missing files: ${missing.join(', ')}`);
+}
 
 const { execSync } = await import('node:child_process');
 const files = Number(
@@ -115,5 +141,5 @@ const files = Number(
 );
 const bytes = Number(execSync(`du -sb ${site} | cut -f1`).toString().trim());
 console.log(
-  `staged app at / (${refs.length} refs verified) · shell at /shell/ · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
+  `staged refonte at / · app at /app/ (${refs} refs verified) · ${files} files · ${(bytes / 1e6).toFixed(1)} MB`,
 );
