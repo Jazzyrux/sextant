@@ -169,6 +169,50 @@ export function pickLevel(zoom, available) {
   return usable[0];
 }
 
+/**
+ * La ligne de légende d'une maille.
+ *
+ * À la maille pays, la légende décrit des classes de couleur (choroplèthe).
+ * Aux mailles fines, les points sont teintés par territoire et leur taille porte
+ * le poids : publier des classes de valeur serait donc faux. La feuille reçoit
+ * ce que la maille montre vraiment — son nom, son nombre de cellules et
+ * l'étendue réellement mesurée.
+ * @param {{level:string|null, rows?:Array, format?:Function, count?:number}} options
+ * @returns {Array<{label:string,color:string}>}
+ */
+export function levelLegend({ level, rows = [], format, count = 5 } = {}) {
+  const label = LEVEL_LABELS[level];
+  if (!label) return [];
+  const list = Array.isArray(rows) ? rows : [];
+  const values = list
+    .filter((row) => Number.isFinite(row?.value))
+    .map((row) => row.value)
+    .sort((left, right) => left - right);
+  const cells = values.length || list.length;
+  const fmt =
+    typeof format === 'function'
+      ? format
+      : (value) =>
+          new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(
+            value,
+          );
+  const rowsOut = [
+    {
+      label: `${label} · ${cells} maille${cells > 1 ? 's' : ''}`,
+      color: 'rgba(120, 132, 146, 0.55)',
+    },
+  ];
+  if (values.length) {
+    const first = values[0];
+    const last = values[values.length - 1];
+    rowsOut.push({
+      label: first === last ? fmt(first) : `${fmt(first)} – ${fmt(last)}`,
+      color: 'rgba(240, 160, 70, 0.55)',
+    });
+  }
+  return rowsOut.slice(0, count);
+}
+
 /** Le zoom d'une largeur visible, en degrés de longitude. */
 export function zoomFromSpan(spanDegrees) {
   const span = finite(spanDegrees);

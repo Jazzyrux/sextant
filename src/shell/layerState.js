@@ -13,10 +13,22 @@ export const layersStatus = ref('idle');
 export const layersError = ref(null);
 
 let toggleImpl = null;
+let scaleImpl = null;
 
 /** The catalog module supplies the real switch once it is mounted. */
 export function bindLayerToggle(toggle) {
   toggleImpl = toggle;
+}
+
+/** The catalog module supplies the real scale setter once it is mounted. */
+export function bindLayerScale(setter) {
+  scaleImpl = setter;
+}
+
+/** Forcer une maille : sans catalogue, la feuille ne prétend rien. */
+export function setLayerScale(id, level) {
+  if (!scaleImpl) return;
+  scaleImpl(id, level);
 }
 
 /** Switch handler: without a catalog the sheet says so instead of pretending. */

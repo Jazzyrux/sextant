@@ -51,6 +51,7 @@ import {
   layerRows,
   layersError,
   layersStatus,
+  setLayerScale,
   toggleLayer,
 } from './layerState.js';
 
@@ -204,6 +205,38 @@ const activeLayers = computed(
                   <span class="min-w-0">
                     <span class="sheet-row-label">{{ layer.label }}</span>
                     <span class="sheet-row-meta">{{ layer.source }}</span>
+                    <!-- La maille que la couche dessine en ce moment : elle
+                         change au zoom, et la légende ci-dessous la suit. -->
+                    <span
+                      v-if="layer.levelLabel"
+                      class="sheet-row-meta"
+                      style="opacity: 0.9"
+                      >Maille : {{ layer.levelLabel }}</span
+                    >
+                    <!-- Le zoom choisit la maille ; ce sélecteur la force pour
+                         les vues où aucune mesure de caméra ne répond. -->
+                    <select
+                      v-if="layer.scale"
+                      :value="layer.scale.manual || ''"
+                      style="
+                        margin-top: 4px;
+                        padding: 2px 4px;
+                        border-radius: 6px;
+                        background: rgba(255, 255, 255, 0.06);
+                        color: inherit;
+                        font-size: 10px;
+                        border: 1px solid rgba(255, 255, 255, 0.12);
+                      "
+                      @change="
+                        (event) => setLayerScale(layer.id, event.target.value)
+                      "
+                    >
+                      <option value="">Échelle : zoom auto</option>
+                      <option value="world">Monde</option>
+                      <option value="country">Pays</option>
+                      <option value="region">Régions</option>
+                      <option value="city">Villes</option>
+                    </select>
                     <!-- La légende du rendu en cours : les classes de couleur
                          que la couche peint réellement sur le globe. -->
                     <span

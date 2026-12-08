@@ -46,10 +46,11 @@ import {
   heatCells,
   pickLevel,
   rowsAtLevel,
+  levelLegend,
   shouldRedraw,
   viewRectangleDegrees,
-  zoomFromSpan,
 } from '../../data/resolutionLadder.mjs';
+import { frustumZoom, screenZoom } from '../../viz/viewSpan.js';
 import { LADDER_LEVELS } from '../../data/resolutionLadder.mjs';
 import {
   MACRO_LAYER_ID,
@@ -113,6 +114,8 @@ export function createMacroLayer({
   /** Le poids de heatmap par clé de maille, au niveau fin seulement. */
   let heat = new Map();
   let activeLevel = null;
+  /** Maille imposée par la feuille ; `null` rend la main au zoom. */
+  let manualLevel = null;
   let viewState = null;
   let cameraAttached = false;
   let cameraTimer = null;
@@ -273,13 +276,23 @@ export function createMacroLayer({
     } catch {
       // A camera with no globe under it has no view rectangle: keep the world.
     }
-    // La largeur vue fait foi : en 2D la hauteur de caméra reste celle du
-    // rayon terrestre et annonçait toujours la maille monde. À défaut de
-    // rectangle visible, la hauteur tranche.
-    const span = bbox ? bbox.east - bbox.west : null;
-    const bySpan =
-      Number.isFinite(span) && span > 0 ? zoomFromSpan(span) : null;
-    return { zoom: bySpan ?? zoom ?? 0, bbox };
+    // 1. La mesure à l'écran : deux points posés sur l'ellipsoïde. Elle vaut en
+    //    vue plate comme en 3D, là où la hauteur de caméra et le rectangle vu
+    //    annonçaient tous deux « monde » alors qu'on était dans un pays.
+    const measured = screenZoom({ Cesium, scene, camera });
+    if (measured)
+      return {
+        zoom: measured.zoom,
+        span: measured.span,
+        bbox,
+        source: 'screen',
+      };
+    // 2. La vue aplatie : le frustum orthographique porte la largeur en mètres.
+    const flat = frustumZoom({ camera });
+    if (flat)
+      return { zoom: flat.zoom, span: flat.span, bbox, source: 'frustum' };
+    // 3. Sinon la hauteur — et le mode est déclaré, pas silencieusement monde.
+    return { zoom: zoom ?? 0, bbox, source: zoom === null ? 'none' : 'height' };
   }
 
   /** Ce que le niveau actif doit montrer, sans jamais mélanger deux mailles. */
@@ -317,15 +330,26 @@ export function createMacroLayer({
     else if (territories) {
       territories.entities.removeAll();
       territories.show = false;
-      legend = [];
       territoryReport = null;
     }
     collection.show = !countryLevel;
     collection.removeAll();
-    if (countryLevel) paintTerritoryFills();
+    if (countryLevel) {
+      paintTerritoryFills();
+    } else {
+      // La légende suit la maille : les cellules dessinées, leur nombre et
+      // l'étendue réellement mesurée à ce niveau.
+      legend = levelLegend({
+        level: activeLevel,
+        rows: drawn,
+        format: compactLegendValue,
+      });
+    }
     const rowsToDraw = countryLevel ? [] : drawn;
     const overlay = [];
     for (const row of rowsToDraw) {
+      // Une cellule sans mesure reste absente : jamais dessinée à zéro.
+      if (!Number.isFinite(row.value)) continue;
       const weightCell = heat.get(row.key);
       const weight = weightCell ? weightCell.weight : null;
       const alpha = weight === null ? 0.9 : 0.28 + weight * 0.62;
@@ -375,11 +399,15 @@ export function createMacroLayer({
   function refresh({ force = false } = {}) {
     if (!collection) return false;
     const view = cameraView();
-    const level = pickLevel(view?.zoom ?? 0, availableLevels(points));
+    // Une maille imposée par la feuille l'emporte sur le zoom, sans le remplacer.
+    const level =
+      manualLevel ?? pickLevel(view?.zoom ?? 0, availableLevels(points));
     const fine = level === 'region' || level === 'city';
     const next = {
       level,
       zoom: view?.zoom ?? 0,
+      source: view?.source ?? null,
+      span: view?.span ?? null,
       bbox: fine ? (view?.bbox ?? null) : null,
     };
     if (!force && !shouldRedraw(viewState, next)) return false;
@@ -608,6 +636,30 @@ export function createMacroLayer({
     /** La légende du rendu en cours, sans recalculer les statistiques. */
     getLegendRows() {
       return legend.slice(0, 8);
+    },
+
+    /** La maille que la caméra a fait choisir : monde, pays, région, ville. */
+    getLevel() {
+      return activeLevel;
+    },
+
+    /** La maille, le zoom qui l'a fait choisir et son origine. */
+    getScale() {
+      return {
+        level: activeLevel,
+        zoom: viewState?.zoom ?? null,
+        source: viewState?.source ?? null,
+        span: viewState?.span ?? null,
+        manual: manualLevel,
+        cells: drawn.length,
+      };
+    },
+
+    /** Impose une maille (`null` : le zoom reprend la main). */
+    setScaleLevel(level) {
+      manualLevel = typeof level === 'string' ? level : null;
+      refresh({ force: true });
+      return true;
     },
 
     getStats() {

@@ -2310,6 +2310,57 @@ export class LayerLifecycle {
     }
   }
 
+  /**
+   * La maille qu'une couche dessine en ce moment (monde, pays, région, ville).
+   *
+   * Les couches à échelle répondent par un accesseur bon marché ; les autres
+   * n'en publient pas, et la feuille n'affiche alors aucune maille.
+   * @param {string} layerId
+   * @returns {string|null}
+   */
+  getLevel(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.getLevel !== 'function') return null;
+    try {
+      const level = entry.module.getLevel();
+      return typeof level === 'string' ? level : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * La maille, le zoom et l'origine de la mesure — ce que la feuille montre.
+   * @param {string} layerId
+   * @returns {{level:string|null, zoom:number|null, source:string|null, cells:number}|null}
+   */
+  getScale(layerId) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.getScale !== 'function') return null;
+    try {
+      return entry.module.getScale() ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Impose une maille à une couche à échelle (`null` rend la main au zoom).
+   * @param {string} layerId
+   * @param {'world'|'country'|'region'|'city'|null} level
+   * @returns {boolean} vrai quand la couche a accepté la maille
+   */
+  setScale(layerId, level) {
+    const entry = this.layers.get(layerId);
+    if (!entry || typeof entry.module.setScaleLevel !== 'function')
+      return false;
+    try {
+      return entry.module.setScaleLevel(level) !== false;
+    } catch {
+      return false;
+    }
+  }
+
   subscribe(callback) {
     if (typeof callback !== 'function') return () => {};
     this._listeners.add(callback);

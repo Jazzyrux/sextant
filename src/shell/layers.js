@@ -15,6 +15,7 @@
 // This module is loaded after the scene is ready (see map.js), so the catalog's
 // weight never delays the first paint of the globe.
 import {
+  bindLayerScale,
   bindLayerToggle,
   failLayers,
   layerRows,
@@ -22,6 +23,7 @@ import {
   layersStatus,
 } from './layerState.js';
 import { DataLayerManager } from '../data/manager.js';
+import { LEVEL_LABELS } from '../data/resolutionLadder.mjs';
 import { createApplicationCatalogFromDefaults } from '../app/catalogComposition.js';
 
 let manager = null;
@@ -65,12 +67,57 @@ function refresh() {
       source: entry.source || '',
       icon: entry.icon || '▣',
       legend: legendOf(entry),
+      levelLabel: levelOf(entry),
+      scale: scaleOf(entry),
       on: manager.isEnabled(entry.id),
       busy:
         !stuck.has(entry.id) &&
         (entry.lifecycleState === 'enabling' ||
           entry.lifecycleState === 'disabling'),
     }));
+}
+
+/**
+ * La maille affichée par une couche à échelle, nommée pour la feuille.
+ *
+ * Une couche qui ne publie pas d'échelle n'affiche rien : mieux vaut pas de
+ * mention qu'une mention fausse.
+ */
+/** L'échelle publiée par la couche, pour le sélecteur de maille. */
+function scaleOf(entry) {
+  if (!manager || !manager.isEnabled(entry.id)) return null;
+  try {
+    const scale = manager.getScale?.(entry.id) ?? null;
+    if (!scale) return null;
+    return {
+      level: scale.level,
+      manual: scale.manual ?? '',
+      cells: Number(scale.cells) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function levelOf(entry) {
+  if (!manager || !manager.isEnabled(entry.id)) return null;
+  try {
+    const scale = manager.getScale?.(entry.id) ?? null;
+    const level = scale?.level ?? manager.getLevel?.(entry.id) ?? null;
+    if (!level) return null;
+    const label = LEVEL_LABELS[level] || level;
+    const zoom = Number(scale?.zoom);
+    if (!Number.isFinite(zoom)) return label;
+    const span = Number(scale?.span);
+    const origin =
+      scale?.source === 'screen' ? 'écran' : (scale?.source ?? '—');
+    const measured = Number.isFinite(span)
+      ? ` · ${origin} ${span < 10 ? span.toFixed(1) : Math.round(span)}°`
+      : ` · ${origin}`;
+    return `${label} · zoom ${zoom.toFixed(1)}${measured}`;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -83,6 +130,20 @@ function refresh() {
 function refreshLegendLater(id) {
   if (!manager || typeof manager.getLegendRows !== 'function') return;
   for (const delay of [1500, 4500, 12000]) setTimeout(() => refresh(), delay);
+}
+
+/**
+ * Impose une maille à une couche à échelle.
+ *
+ * Le zoom automatique reste le chemin normal ; ce sélecteur existe pour que
+ * le changement de maille reste possible quand aucune mesure de caméra ne
+ * répond (vue particulière, globe absent), et pour le prouver à la main.
+ * `''` rend la main au zoom.
+ */
+export function setLayerScale(id, level) {
+  if (!manager) return;
+  manager.setScale?.(id, level || null);
+  refresh();
 }
 
 /** Drive the real lifecycle. The sheet calls this; the map follows. */
@@ -147,9 +208,26 @@ export function mountLayerControls({
       layer.attachMapStackController?.(mapStackController);
     manager.finalizeRegistrations(catalog.metadata);
     manager.subscribeActivity(() => refresh());
+    // La maille change au zoom, pas au clic : la feuille la relit et ne se
+    // repeint que lorsque l'une d'elles a bougé.
+    let scaleStamp = '';
+    setInterval(() => {
+      const next = manager
+        .getAll()
+        .map(
+          (entry) =>
+            `${entry.id}:${manager.getLevel?.(entry.id) ?? ''}:${manager.getScale?.(entry.id)?.zoom ?? ''}`,
+        )
+        .join('|');
+      if (next !== scaleStamp) {
+        scaleStamp = next;
+        refresh();
+      }
+    }, 1500);
     defer?.(() => manager.destroyAll());
     refresh();
     bindLayerToggle(toggleLayer);
+    bindLayerScale(setLayerScale);
     layersStatus.value = 'ready';
   } catch (failure) {
     failLayers(failure);

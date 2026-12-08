@@ -3494,6 +3494,7 @@
       "src/viz/colorRamp.js",
       "src/viz/layerFade.js",
       "src/viz/territoryLayer.js",
+      "src/viz/viewSpan.js",
       "src/voice/actionSchemas.js",
       "src/voice/areaActions.js",
       "src/voice/areaCandidateContract.js",
@@ -4340,6 +4341,7 @@
       "src/viz/colorRamp.js",
       "src/viz/layerFade.js",
       "src/viz/territoryLayer.js",
+      "src/viz/viewSpan.js",
       "src/worldFocus.js"
     ],
     "external": [
