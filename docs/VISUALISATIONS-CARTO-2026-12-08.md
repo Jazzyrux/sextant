@@ -1,0 +1,77 @@
+# Inventaire des visualisations cartographiques — 8 décembre 2026
+
+Édition publiée : `https://sextant-coquille-shadcn-aqxnoc.freebuff.site` (siteId
+`6f1b3c2a-9d47-4e18-b5a2-7c8e0d1f4a63`). Toutes les captures citées sont
+prises sur cette URL, jamais sur un preview.
+
+## Méthode
+
+- **Registry unique** : `src/app/constructCatalog.js` construit chaque couche
+  par son constructeur (`src/app/layers/*.js` → `src/layers/*/index.js`) et les
+  passe à `createLayerCatalog`. La feuille « Couches » de l'app publiée liste
+  **143 lignes** (relevé live du DOM), dont 43 flux « live » issus de
+  `/api/live/catalog`. Aucun composant parallèle : tout passe par ce registry.
+- **Primitives** : territoires (`src/viz/territoryLayer.js`), choroplèthe
+  (`src/viz/choropleth.js`), dégradé continu (`src/viz/colorRamp.js`), fondu
+  (`src/viz/layerFade.js`), mesure d'échelle (`src/viz/viewSpan.js`), points et
+  lignes (`overlayHost.setEntries` puis `src/overlays/worldOverlayDraw.js`),
+  imagerie drapée (tuiles WMS NOAA via `/api/weather/*`), périmètres
+  (`src/layers/perimeters/*`), chaleur raster (`src/layers/firms/heatImagery.js`).
+
+## Ce qui rend visiblement sur la prod (capture dans `shots/`)
+
+| Primitive                                      | Couche                           | Donnée publiée                                                     | Capture                                                                         | Signal d'échelle                                                            |
+| ---------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Points                                         | Macro Data, PIB                  | `/api/pipeline/macro/points` 200 · 2 280 ; `/gdp/points` 200 · 214 | `shots/prod-zoom-monde-2026-12-08.png`                                          | maille choisie par `pickLevel(zoom)` ; zoom mesuré à l'écran, repli hauteur |
+| Territoires + choroplèthe par valeur de maille | Macro Data, PIB                  | idem (213 pays, 24 régions)                                        | `shots/prod-zoom-pays-2026-12-08.png`                                           | idem, `source: écran`                                                       |
+| Dégradé continu (`colorRamp`)                  | Macro Data, PIB, Air quality     | classes et rampe continues par valeur mesurée                      | `shots/prod-zoom-regions-step3-2026-12-08.png`                                  | idem, `source: écran 7.7°`                                                  |
+| Lignes                                         | Submarine Cables (TeleGeography) | asset `/geo/…` 200, réseau complet                                 | `shots/prod-viz-cables-2026-12-08.png`                                          | échelle fixe (monde), pas de maille                                         |
+| Périmètres + marqueurs                         | Fire Perimeters (NIFC WFIGS)     | `/api/fire-perimeters` 200, 206 ko de périmètres réels             | `shots/prod-viz-perimetres-2026-12-08.png`                                      | zoom utilisateur, pas de maille                                             |
+| Fondu (apparition)                             | tous les points/territoires      | —                                                                  | `overlayHost.setEntries(id, rows, { alpha: fade.alpha() })`, aucun `globalFade` | animation à chaque changement de maille                                     |
+| Séparation nationale → infranationale          | Macro Data, PIB                  | pays (213) → régions (24) → villes (2 280)                         | `shots/prod-zoom-regions-step3-2026-12-08.png`                                  | le zoom de la carte seule fait changer la maille                            |
+
+## Ce qui a des données mais ne dessine rien (diagnostic nommé)
+
+- **Satellite clouds, Rain radar, Lightning density** (NOAA nowCOAST) : les
+  manifestes répondent 200 (`/api/weather/manifest?product=clouds-regional`,
+  `…?product=radar`, `…?product=lightning`) mais la couche activée ne demande
+  aucune tuile et ne dessine rien — capture de l'état activé et vide :
+  `shots/prod-viz-nuages-vide-2026-12-08.png`. Cause : le drapage d'imagerie
+  passe par `imageryHostStatus(host)` ; le fond publié est photoréaliste (3D
+  Tiles, `globe.show = false`), l'hôte d'imagerie est donc marqué caché
+  (`hostHidden = true`) et `checkHost()` sort sans erreur **ni statut**. La
+  couche n'est pas en panne de données : elle n'a pas d'hôte de drapage sur ce
+  fond, et elle ne le dit pas encore dans sa ligne.
+- **FIRMS Active Fires** (chaleur / heatmap raster) : `/api/firms` répond
+  **410 `disabled_route`** sur l'édition publiée (la route lit l'état des agents
+  Sextant, absent du Worker). Aucune donnée publiée → couche éteinte, source
+  manquante : **NASA FIRMS** (clé + route `/api/firms` côté Worker).
+- **Cyclone advisories** : `/api/cyclones` 200 mais 307 octets, aucune tempête
+  active au moment du relevé — rien à dessiner, ce n'est pas une panne.
+
+## Bloqué faute de données publiées (source nommée)
+
+| Visualisation                                                    | Source manquante                 | Preuve                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Vents (champ scalaire, flèches)                                  | GFS / ECMWF IFS via Open-Meteo   | `/api/wind/status` → `unavailable: true, stale: true, reason: "Wind upstream unavailable"` |
+| Chaleur / heatmap raster (FIRMS)                                 | NASA FIRMS (clé + route)         | `/api/firms` → 410 `disabled_route`                                                        |
+| Business Intelligence, Market Cells/Routes/Reference, book local | book SQLite `.gev` de la machine | couches `local-only` par construction (`LOCAL_ONLY_LAYER_METADATA`)                        |
+
+## Prochaine passe (non faite dans ce tour)
+
+1. Drapage d'imagerie sur l'hôte 3D Tiles (clouds, radar, lightning) **ou**
+   repli explicite : la ligne de couche affiche `absent` avec la raison
+   « hôte d'imagerie indisponible sur le fond 3D Tiles » au lieu d'un vide muet.
+2. Servir `/api/firms` depuis le Worker avec une clé NASA en secret de site,
+   puis rallumer la heatmap et vérifier son animation d'opacité.
+3. Rejouer `/api/wind` quand l'amont GFS revient ; la couche est déjà câblée
+   (champ scalaire + inspection au centre) et n'attend que la donnée.
+
+## Garde-fous respectés
+
+Aucune donnée fabriquée ou interpolée présentée comme mesurée, aucun proxy hors
+catalogue, aucune édition manuelle de `dist/`. `colorRamp`, `choropleth` et
+`layerFade` restent câblés (choroplèthe par valeur de maille pays, dégradé
+continu, fondu via `overlayHost.setEntries(id, rows, { alpha })`), sans
+`globalFade`. Les lignes sans mesure restent absentes et une maille sans donnée
+garde le motif `status.absent`.
