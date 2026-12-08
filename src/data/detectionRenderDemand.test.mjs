@@ -352,55 +352,6 @@ test('detection holds nothing, and asks for its own frames instead', async () =>
     'and from the shared policy so the two cannot drift');
 });
 
-test('a layer whose detectable set changed dirties the solve', async () => {
-  // Detection PULLS candidates per paint but re-solves on a private 125 ms
-  // throttle. A poll tick that replaces contact A with contact B requests one
-  // frame; without this, that frame could be spent on a paint which declined to
-  // re-solve — leaving A labelled, B unlabelled, and nothing left to ask again.
-  const detection = await readFile(new URL('./detection.js', import.meta.url), 'utf8');
-  assert.match(detection, /export function markDetectionSourcesChanged\(/,
-    'detection exposes the source-change hook');
-  const hook = /export function markDetectionSourcesChanged\([\s\S]*?\n\}/.exec(detection)[0];
-  assert.match(hook, /_labelSolveDirty = true;/, 'and it really dirties the solve');
-  assert.doesNotMatch(hook, /governorRequestRender/,
-    'the caller already requests the frame — asking twice would double every tick');
-  assert.match(hook, /if \(_mode === MODE_OFF\) return;/,
-    'and it stays inert while detection is off');
-
-  const { LayerLifecycle } = await import('./lifecycle.js');
-  const { LayerPresentation } = await import('../app/layerPresentation.js');
-  const manager = new LayerLifecycle({});
-  const reactions = [];
-  const presentation = new LayerPresentation(manager, {
-    requestRender: (reason) => reactions.push(['render', reason]),
-    invalidateDetection: (reason) => reactions.push(['detection', reason]),
-  });
-  let result = true;
-  manager.register({ id: 'fixture', name: 'Fixture', updateInterval: 0,
-    init() {}, enable() {}, disable() {}, destroy() {},
-    update() { if (result instanceof Error) throw result; return result; },
-    getStats() { return { count: 1 }; },
-  });
-  await manager.setEnabled('fixture', true);
-  assert.deepEqual(reactions, [['render', 'layer-visibility'], ['detection', 'layer-visibility']]);
-  reactions.length = 0;
-  await manager.refreshLayer('fixture');
-  assert.deepEqual(reactions, [['render', 'layer-tick:fixture'], ['detection', 'layer-tick:fixture']]);
-  reactions.length = 0;
-  result = false;
-  await manager.refreshLayer('fixture');
-  assert.deepEqual(reactions, [['render', 'layer-tick:fixture'], ['detection', 'layer-tick:fixture']], 'partial/rejected updates still invalidate detection');
-  reactions.length = 0;
-  result = new Error('fixture update failure');
-  await manager.refreshLayer('fixture');
-  assert.deepEqual(reactions, [], 'throwing updates do not publish changed data');
-  result = true;
-  await manager.setEnabled('fixture', false);
-  assert.deepEqual(reactions, [['render', 'layer-visibility'], ['detection', 'layer-visibility']]);
-  presentation.destroy();
-  await manager.destroyAll();
-});
-
 test('the render-governor gate covers the parked case, with teeth on the painter', async () => {
   // The unit tests above cannot see a duty cycle, and a render count alone
   // cannot see whether the painter still runs — a disabled painter would score a

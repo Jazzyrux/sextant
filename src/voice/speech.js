@@ -36,10 +36,10 @@ import {
   layerNameForId,
   shownLayerName,
   sourceLabel,
-} from '../ui/layerNames.js';
-import { localizePlaceName } from '../ui/placeNames.js';
+} from '../format/layerNames.js';
+import { localizePlaceName } from '../format/placeNames.js';
 import { CITY_POIS } from '../cityPois.js';
-import { formatQuantity } from '../ui/unitLabels.js';
+import { formatQuantity } from '../format/unitLabels.js';
 
 const LAYER_NOUNS = Object.freeze({
   flights: 'aircraft',

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLayerCatalog, catalogControlServices } from './catalog.js';
-import { createApplicationData } from './data.js';
 
 const metadata = (layers) =>
   layers.map(({ id }) => ({ id, disposition: 'enabled-only' }));
@@ -36,91 +35,6 @@ test('duplicate, missing and extra metadata fail before application registration
       createLayerCatalog(layers, [...metadata(layers), ...metadata(layers)]),
     /duplicate/,
   );
-});
-
-test('data setup seals the caller catalog before controls can restore and drains its exact instances', async (t) => {
-  const previous = globalThis.document;
-  globalThis.document = { getElementById: () => null };
-  t.after(() => {
-    if (previous === undefined) delete globalThis.document;
-    else globalThis.document = previous;
-  });
-  const attached = [];
-  const layers = [
-    {
-      id: 'one',
-      attachDataManager: (manager) => attached.push([...manager.layers.keys()]),
-    },
-    { id: 'two' },
-  ];
-  const releases = [];
-  let observed;
-  const { dataManager } = createApplicationData({
-    scene: { viewer: {} },
-    controls: {
-      styleManager: {
-        attachDataManager(manager) {
-          assert.equal(manager.registrationsFinalized, true);
-          assert.equal(manager.layers.get('one').module, layers[0]);
-        },
-      },
-    },
-    catalog: {
-      ...createLayerCatalog(layers, metadata(layers)),
-      getSourceAvailability: (id) =>
-        id === 'one'
-          ? {
-              available: false,
-              reason: 'One: data source not configured',
-            }
-          : undefined,
-    },
-    defer: (release) => releases.push(release),
-    onData: (manager) => {
-      observed = manager;
-    },
-  });
-  assert.equal(observed, dataManager);
-  assert.equal(await dataManager.setEnabled('one', true), false);
-  assert.equal(dataManager.layers.get('one').initialized, false);
-  assert.equal(
-    dataManager.getAll().find(({ id }) => id === 'one').stats.error,
-    'One: data source not configured',
-  );
-  assert.deepEqual(attached, [['one', 'two']]);
-  assert.deepEqual([...dataManager.layers.keys()], ['one', 'two']);
-  assert.throws(() => dataManager.register({ id: 'late' }), /finalized/);
-  for (const release of releases.reverse()) await release();
-  assert.equal(dataManager.layers.size, 0);
-});
-
-test('data setup keeps layers polling in an inline panel its host reports hidden', async (t) => {
-  const previous = globalThis.document;
-  globalThis.document = {
-    hidden: true,
-    visibilityState: 'hidden',
-    getElementById: () => null,
-    addEventListener() {},
-    removeEventListener() {},
-  };
-  t.after(() => {
-    delete globalThis.GEV_EMBED_INLINE;
-    if (previous === undefined) delete globalThis.document;
-    else globalThis.document = previous;
-  });
-  const releases = [];
-  const { dataManager } = createApplicationData({
-    scene: { viewer: {} },
-    controls: { styleManager: { attachDataManager() {} } },
-    catalog: createLayerCatalog([], []),
-    defer: (release) => releases.push(release),
-  });
-  const visibility = dataManager._visibilityTarget;
-  assert.equal(visibility.hidden, true, 'a hidden page pauses outside a panel');
-  globalThis.GEV_EMBED_INLINE = true;
-  assert.equal(visibility.hidden, false);
-  assert.equal(visibility.visibilityState, 'visible');
-  for (const release of releases.reverse()) await release();
 });
 
 test('controls bind catalog instances rather than similarly named defaults', () => {

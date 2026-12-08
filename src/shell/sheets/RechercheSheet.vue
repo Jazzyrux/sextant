@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // Search sheet: one field, one filter row, one statement.
 //
 // The sheet used to list invented results — a company with a headcount, a town
@@ -23,14 +24,14 @@ import { ToggleGroup, ToggleGroupItem } from '@/shell/ui/toggle-group';
 
 defineProps({
   /** Heading of the sheet; the application passes the tab's own label. */
-  title: { type: String, default: 'Recherche' },
+  title: { type: String, default: msg('Recherche') },
 });
 
 const FILTERS = [
-  { value: 'tout', label: 'Tout' },
-  { value: 'entreprise', label: 'Entreprises' },
-  { value: 'lieu', label: 'Lieux' },
-  { value: 'couche', label: 'Couches' },
+  { value: 'tout', label: msg('Tout') },
+  { value: 'entreprise', label: msg('Entreprises') },
+  { value: 'lieu', label: msg('Lieux') },
+  { value: 'couche', label: msg('Couches') },
 ];
 
 const query = ref('');

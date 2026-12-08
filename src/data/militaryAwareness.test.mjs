@@ -51,10 +51,6 @@ const militaryAwarenessSource = readLayerSource(
   new URL('./militaryAwareness.js', import.meta.url),
   'utf8',
 );
-const awarenessPanelSource = readFileSync(
-  new URL('../ui/views/panels/AwarenessPanel.vue', import.meta.url),
-  'utf8',
-);
 
 const AWARENESS_DEPENDENCIES = [
   'flights',
@@ -266,14 +262,6 @@ function panelCount(runtime, label) {
 }
 
 test('Contacts continuation target is the visible explanatory note', () => {
-  assert.match(
-    awarenessPanelSource,
-    /<p class="military-awareness-note" tabindex="-1" data-awareness-focus-continuation>\{\{ view\.note \}\}<\/p>/,
-  );
-  assert.doesNotMatch(
-    awarenessPanelSource,
-    /<span[^>]*data-awareness-focus-continuation/,
-  );
   assert.match(
     militaryAwarenessSource,
     /'Open-source mapped\/observed context\./,
@@ -2252,10 +2240,7 @@ test('expanded Context results omit the redundant status heading', () => {
     militaryAwarenessSource,
     /GLOBAL CONTEXT <span>CONTEXT ONLY<\/span>/,
   );
-  assert.doesNotMatch(awarenessPanelSource, /military-awareness-heading/);
-  assert.match(awarenessPanelSource, /military-awareness-subject/);
   assert.match(militaryAwarenessSource, /FLIGHT \/ VESSEL WINDOW/);
-  assert.match(awarenessPanelSource, /military-awareness-controls/);
 });
 
 test('Context entry tracks a nearer civilian aircraft over a farther military aircraft', async () => {

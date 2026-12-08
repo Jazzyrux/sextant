@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium';
 import { msg, t, tn } from '../../i18n/index.js';
-import { translateFeedError } from '../../ui/statusText.js';
+import { translateFeedError } from '../../format/statusText.js';
 import {
   AIR_QUALITY_BANDS,
   AIR_QUALITY_OVERLAY_SOURCE_ID,

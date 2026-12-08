@@ -9,7 +9,7 @@ import {
   getLocale,
   t,
 } from '../../i18n/index.js';
-import { formatQuantity } from '../../ui/unitLabels.js';
+import { formatQuantity } from '../../format/unitLabels.js';
 import { dayTime } from './model.js';
 
 const SHORT_DAY = Object.freeze({

@@ -27,10 +27,10 @@ import {
   tn,
   translateKnown,
 } from '../i18n/index.js';
-import { layerNameForId, sourceLabel } from '../ui/layerNames.js';
-import { localizePlaceName } from '../ui/placeNames.js';
-import { translateStatusMessage } from '../ui/statusText.js';
-import { formatQuantity } from '../ui/unitLabels.js';
+import { layerNameForId, sourceLabel } from '../format/layerNames.js';
+import { localizePlaceName } from '../format/placeNames.js';
+import { translateStatusMessage } from '../format/statusText.js';
+import { formatQuantity } from '../format/unitLabels.js';
 
 /** Split "a; b" caveat text into separate notes. */
 function notesOf(...values) {

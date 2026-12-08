@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // The factions surface: one row per country, read from the published payload.
 //
 // Every figure — the country count, the per-faction progress, the number of
@@ -16,7 +17,7 @@ import { error, factions, loadSiteData, loading, off } from '../siteData.js';
 
 defineProps({
   /** Heading of the sheet; the application passes the tab's own label. */
-  title: { type: String, default: 'Factions' },
+  title: { type: String, default: msg('Factions') },
 });
 
 const query = ref('');

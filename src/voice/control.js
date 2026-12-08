@@ -1,7 +1,7 @@
 import { nextTick } from 'vue';
 import { onLocaleChange, t } from '../i18n/index.js';
-import { useVoiceStore } from '../ui/stores/voice.js';
-import { applicationPinia } from '../ui/vueRuntime.js';
+import { useVoiceStore } from '../state/voice.js';
+import { applicationPinia } from '../state/pinia.js';
 
 // The assistant's name on its card. i18n-ignore: product name
 export const ASSISTANT_NAME = 'GEV';

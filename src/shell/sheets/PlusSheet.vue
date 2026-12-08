@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // Settings sheet: three groups of rows in one pane.
 //
 // A group is a caption with its own line of explanation, then rows on the
@@ -25,25 +26,25 @@ import { Tabs, TabsList, TabsTrigger } from '@/shell/ui/tabs';
 
 defineProps({
   /** Heading of the sheet; the application passes the tab's own label. */
-  title: { type: String, default: 'Plus' },
+  title: { type: String, default: msg('Plus') },
 });
 
 const LANGUES = [
-  { value: 'fr', label: 'Français' },
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' },
+  { value: 'fr', label: msg('Français') },
+  { value: 'en', label: msg('English') },
+  { value: 'es', label: msg('Español') },
   { value: 'ar', label: 'العربية' },
 ];
 
 const UNITES = [
-  { value: 'metrique', label: 'Métrique (km, m)' },
-  { value: 'imperial', label: 'Impérial (mi, ft)' },
-  { value: 'nautique', label: 'Nautique (NM)' },
+  { value: 'metrique', label: msg('Métrique (km, m)') },
+  { value: 'imperial', label: msg('Impérial (mi, ft)') },
+  { value: 'nautique', label: msg('Nautique (NM)') },
 ];
 
 const DENSITES = [
-  { value: 'confort', label: 'Confortable' },
-  { value: 'compact', label: 'Compacte' },
+  { value: 'confort', label: msg('Confortable') },
+  { value: 'compact', label: msg('Compacte') },
 ];
 
 const langue = ref('fr');

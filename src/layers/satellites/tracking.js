@@ -1,7 +1,7 @@
 import * as Cesium from 'cesium';
 import { satelliteClassText } from '../../data/satelliteClass.js';
 import { t } from '../../i18n/index.js';
-import { formatQuantity, unitLabel } from '../../ui/unitLabels.js';
+import { formatQuantity, unitLabel } from '../../format/unitLabels.js';
 import {
   ISS_NORAD,
   CONTEXT_REFRESH_INTERVAL_MS,

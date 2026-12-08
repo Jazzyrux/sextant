@@ -9,7 +9,7 @@ import {
 import { inspectWindAtCenter, WIND_UNITS } from './inspection.js';
 import { createWindInspectionMarker } from './inspectionMarker.js';
 import { t, msg, translateKnown } from '../../i18n/index.js';
-import { unitLabel } from '../../ui/unitLabels.js';
+import { unitLabel } from '../../format/unitLabels.js';
 
 /** Format a forecast timestamp explicitly in UTC. */
 export function formatWindValidTime(value) {

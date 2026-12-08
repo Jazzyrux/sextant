@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWindLayer, formatWindValidTime, windStats } from './index.js';
-import { useWindInspectionStore } from '../../ui/stores/windInspection.js';
-import { applicationPinia } from '../../ui/vueRuntime.js';
+import { useWindInspectionStore } from '../../state/windInspection.js';
+import { applicationPinia } from '../../state/pinia.js';
 
 const snapshot = (model) => ({
   model,

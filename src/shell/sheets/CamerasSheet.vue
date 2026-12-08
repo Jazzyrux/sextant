@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // Cameras sheet: one row per camera source on the sheet's own plan
 // (icon · label · source). The floating pane is the card, so nothing here draws
 // a box of its own: hairlines separate the rows and the only scroller is the
@@ -15,26 +16,26 @@ import { Camera, Map as MapIcon, MapPin, Video } from 'lucide-vue-next';
 import { ScrollArea } from '@/shell/ui/scroll-area';
 
 defineProps({
-  title: { type: String, default: 'Caméras' },
+  title: { type: String, default: msg('Caméras') },
 });
 
 const CAMERAS = [
-  { id: 'cctv', label: 'CCTV', source: 'Réseau public', icon: Camera },
+  { id: 'cctv', label: msg('CCTV'), source: 'Réseau public', icon: Camera },
   {
     id: 'street-level',
-    label: 'Street Level',
+    label: msg('Street Level'),
     source: 'Mapillary · KartaView',
     icon: MapPin,
   },
   {
     id: 'panoramas',
-    label: 'Panoramas routiers',
+    label: msg('Panoramas routiers'),
     source: 'Panoramax',
     icon: MapIcon,
   },
   {
     id: 'dashcam',
-    label: 'Vidéos embarquées',
+    label: msg('Vidéos embarquées'),
     source: 'Contributeurs',
     icon: Video,
   },

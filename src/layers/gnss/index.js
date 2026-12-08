@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium';
 import { formatNumber, msg, t } from '../../i18n/index.js';
-import { translateFeedError } from '../../ui/statusText.js';
+import { translateFeedError } from '../../format/statusText.js';
 import {
   GNSS_LEVEL_COLORS,
   GNSS_MIN_AIRCRAFT,

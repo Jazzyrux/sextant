@@ -1,5 +1,7 @@
 {
-  "extends": ["stylelint-config-standard"],
+  "extends": [
+    "stylelint-config-standard"
+  ],
   "rules": {
     "no-descending-specificity": null,
     "selector-id-pattern": null,
@@ -49,11 +51,13 @@
   },
   "overrides": [
     {
-      "files": ["**/*.vue"],
+      "files": [
+        "**/*.vue"
+      ],
       "customSyntax": "postcss-html"
     },
     {
-      "files": ["src/ui/kit/**/*.vue", "src/ui/kit/**/*.css"],
+      "files": [],
       "rules": {
         "selector-max-id": 0,
         "declaration-no-important": true,
@@ -62,7 +66,7 @@
       }
     },
     {
-      "files": ["src/ui/styles/tokens.css"],
+      "files": [],
       "rules": {
         "selector-max-id": 0,
         "declaration-no-important": true

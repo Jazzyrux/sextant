@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // The commercial offer, inside the application.
 //
 // Every price and every quota is read from `/api/billing/plans`, the answer the
@@ -20,7 +21,7 @@ import {
 
 defineProps({
   /** Heading of the sheet; the application passes the tab's own label. */
-  title: { type: String, default: "L'offre" },
+  title: { type: String, default: msg("L'offre") },
 });
 
 const numberFormat = new Intl.NumberFormat('fr-FR', {

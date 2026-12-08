@@ -25,11 +25,10 @@ const DATA_MODULES = [
 const CESIUM_MODULES = [
   '../annotations/resolver.js',
   '../annotations/worldAnnotationRenderer.js',
-  '../annotations/hybridAnnotationRenderer.js',
 ];
 
 /** The DOM overlay: callout elements, never Cesium label primitives. */
-const OVERLAY_MODULES = ['../annotations/screenAnnotationRenderer.js'];
+const OVERLAY_MODULES = [];
 
 const LABEL_PRIMITIVES = [
   /\bLabelCollection\b/,

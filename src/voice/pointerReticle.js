@@ -11,8 +11,8 @@
  * recording mode hide it through CSS.
  */
 
-import { usePointerReticleStore } from '../ui/stores/pointerReticle.js';
-import { applicationPinia } from '../ui/vueRuntime.js';
+import { usePointerReticleStore } from '../state/pointerReticle.js';
+import { applicationPinia } from '../state/pinia.js';
 
 export const RETICLE_MAX_MS = 10000;
 export const RETICLE_LINGER_MS = 1500;

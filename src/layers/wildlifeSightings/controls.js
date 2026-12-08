@@ -1,6 +1,6 @@
 import { t, formatNumber, translateKnown } from '../../i18n/index.js';
 import { msg } from '../../i18n/marker.js';
-import { translateFeedError } from '../../ui/statusText.js';
+import { translateFeedError } from '../../format/statusText.js';
 import { wildlifeIconicGroup } from './model.js';
 import { formatAge } from './photoText.js';
 import {

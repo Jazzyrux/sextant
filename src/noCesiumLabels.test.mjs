@@ -6,7 +6,6 @@ import { parsers } from 'prettier/plugins/babel.mjs';
 
 // Existing entity graphics only. Remove entries as these callers migrate.
 const legacyFiles = new Set([
-  'src/scenes/dataPacks/presentation.js',
   'src/layers/directions/index.js',
 ]);
 const root = fileURLToPath(new URL('../', import.meta.url));

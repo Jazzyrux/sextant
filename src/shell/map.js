@@ -16,6 +16,7 @@
 // offline machine or a refused WebGL context leaves a readable stage instead of
 // a black hole.
 import { makeSettle } from './settle.js';
+import { failLayers } from './layerState.js';
 import * as Cesium from 'cesium';
 
 import { createApplicationScene } from '../app/scene.js';
@@ -294,6 +295,20 @@ export async function mountMapScene() {
     stage.publishCamera();
     adoptCredits();
     document.documentElement.dataset.mapState = 'ready';
+    // The Couches switches drive the application's own catalog. It is its own
+    // chunk, loaded after the globe is on screen so the first paint never
+    // carries it; a failure shows in the sheet, not the console.
+    void import('./layers.js')
+      .then(({ mountLayerControls }) =>
+        mountLayerControls({
+          viewer: scene.viewer,
+          mapStackController: scene.mapStackController,
+          surface: scene.operations?.surface,
+          signal: controller.signal,
+          defer,
+        }),
+      )
+      .catch(failLayers);
     return scene;
   } catch (error) {
     // The CSS surface stays; the reason is reported once, not hidden.

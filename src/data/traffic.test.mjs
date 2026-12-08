@@ -158,30 +158,6 @@ test('a mid-session flow outage degrades instead of reporting stale live coverag
   );
 });
 
-test('the rendered steady-state meta line carries the SIMULATED copy', () => {
-  const mgr = new DataLayerManager({});
-  const stats = (feed) => ({ count: 544, lastUpdate: Date.now(), ...feed });
-  assert.equal(
-    mgr._buildMetaText({
-      source: 'OpenStreetMap',
-      stats: stats(trafficFeedPresentation({ liveMode: false })),
-    }),
-    'FALLBACK · OpenStreetMap · SIMULATED — add TomTom key for live',
-  );
-  assert.equal(
-    mgr._buildMetaText({
-      source: 'OpenStreetMap',
-      stats: stats(
-        trafficFeedPresentation({
-          liveMode: true,
-          flowError: 'TomTom daily budget reached',
-        }),
-      ),
-    }),
-    'DEGRADED · OpenStreetMap · SIMULATED — TomTom daily budget reached',
-  );
-});
-
 test('the manager reads keyless as FALLBACK and an outage as DEGRADED', () => {
   const settled = { count: 4200, lastUpdate: Date.now() };
   assert.equal(

@@ -30,7 +30,7 @@ import {
   formatQuantity,
   quantitySeparator,
   unitLabel,
-} from '../../ui/unitLabels.js';
+} from '../../format/unitLabels.js';
 import { distanceParts } from '../../data/distanceFormat.js';
 
 export const DIRECTIONS_STEP_OVERLAY_SOURCE_ID = 'directions-step';

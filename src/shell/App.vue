@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../i18n/marker.js';
 // The map is the page.
 //
 // One full-bleed stage — the Cesium canvas — touches all four borders. Every
@@ -16,7 +17,6 @@
 import { computed, ref } from 'vue';
 import {
   CalendarDays,
-  Camera,
   ChevronDown,
   CornerDownLeft,
   CreditCard,
@@ -26,16 +26,11 @@ import {
   MapPin,
   Mic,
   MoreHorizontal,
-  Plane,
   Radar,
-  Satellite,
   Search,
   Settings,
-  Ship,
   SlidersHorizontal,
   Square,
-  TrainFront,
-  Truck,
   Video,
   Wrench,
 } from 'lucide-vue-next';
@@ -52,6 +47,12 @@ import FactionsSheet from './sheets/FactionsSheet.vue';
 import OffreSheet from './sheets/OffreSheet.vue';
 import PlusSheet from './sheets/PlusSheet.vue';
 import RechercheSheet from './sheets/RechercheSheet.vue';
+import {
+  layerRows,
+  layersError,
+  layersStatus,
+  toggleLayer,
+} from './layerState.js';
 
 // The selected segment of the mode switch: the same raised pill as the rail's,
 // with the `dark:` twins shadcn's own dark rules need to be outranked.
@@ -59,71 +60,23 @@ const SEGMENT_TRIGGER =
   'h-full min-w-0 rounded-full px-3 text-meta data-[state=active]:bg-foreground/12 data-[state=active]:text-foreground dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-foreground/12 dark:data-[state=active]:text-foreground';
 
 const TABS = [
-  { id: 'layers', label: 'Couches', icon: Layers },
-  { id: 'factions', label: 'Factions', icon: Flag },
-  { id: 'offre', label: 'Offre', icon: CreditCard },
-  { id: 'cameras', label: 'Caméras', icon: Video },
-  { id: 'context', label: 'Contexte', icon: Radar },
-  { id: 'search', label: 'Recherche', icon: Search },
-  { id: 'more', label: 'Plus', icon: MoreHorizontal },
+  { id: 'layers', label: msg('Couches'), icon: Layers },
+  { id: 'factions', label: msg('Factions'), icon: Flag },
+  { id: 'offre', label: msg('Offre'), icon: CreditCard },
+  { id: 'cameras', label: msg('Caméras'), icon: Video },
+  { id: 'context', label: msg('Contexte'), icon: Radar },
+  { id: 'search', label: msg('Recherche'), icon: Search },
+  { id: 'more', label: msg('Plus'), icon: MoreHorizontal },
 ];
 
 const RAIL = [
-  { id: 'layers', label: 'Couches', icon: Layers },
-  { id: 'factions', label: 'Factions', icon: Flag },
-  { id: 'offre', label: 'Offre', icon: CreditCard },
-  { id: 'more', label: 'Plus', icon: MoreHorizontal },
-  { id: 'tools', label: 'Outils', icon: Wrench },
-  { id: 'agents', label: 'Agents', icon: Settings },
-  { id: 'scenes', label: 'Scènes', icon: CalendarDays },
-];
-
-// One row per layer: icon · name and source · state, the plan of every list.
-const LAYERS = [
-  {
-    id: 'satellites',
-    label: 'Satellites',
-    source: 'CelesTrak',
-    icon: Satellite,
-    on: true,
-  },
-  {
-    id: 'flights',
-    label: 'Vols en direct',
-    source: 'OpenSky',
-    icon: Plane,
-    on: false,
-  },
-  {
-    id: 'military',
-    label: 'Vols militaires',
-    source: 'ADS-B',
-    icon: Plane,
-    on: false,
-  },
-  { id: 'vessels', label: 'Navires', source: 'AIS', icon: Ship, on: false },
-  {
-    id: 'traffic',
-    label: 'Trafic routier',
-    source: 'OpenStreetMap',
-    icon: Truck,
-    on: false,
-  },
-  {
-    id: 'transit',
-    label: 'Transports',
-    source: 'GTFS-RT',
-    icon: TrainFront,
-    on: false,
-  },
-  {
-    id: 'trains',
-    label: 'Trains',
-    source: 'GTFS-RT',
-    icon: TrainFront,
-    on: false,
-  },
-  { id: 'cctv', label: 'Caméras', source: 'CCTV', icon: Camera, on: false },
+  { id: 'layers', label: msg('Couches'), icon: Layers },
+  { id: 'factions', label: msg('Factions'), icon: Flag },
+  { id: 'offre', label: msg('Offre'), icon: CreditCard },
+  { id: 'more', label: msg('Plus'), icon: MoreHorizontal },
+  { id: 'tools', label: msg('Outils'), icon: Wrench },
+  { id: 'agents', label: msg('Agents'), icon: Settings },
+  { id: 'scenes', label: msg('Scènes'), icon: CalendarDays },
 ];
 
 // One sheet per tab; `layers` stays inline because it is the reference list.
@@ -140,16 +93,10 @@ const activeTab = ref('layers');
 const activeLabel = computed(
   () => TABS.find((tab) => tab.id === activeTab.value)?.label ?? '',
 );
-const layerState = ref(new Map(LAYERS.map((layer) => [layer.id, layer.on])));
+// The layer modules own this state; count what the manager reports as on.
 const activeLayers = computed(
-  () => LAYERS.filter((layer) => layerState.value.get(layer.id)).length,
+  () => layerRows.value.filter((row) => row.on).length,
 );
-
-function setLayer(id, value) {
-  const next = new Map(layerState.value);
-  next.set(id, value);
-  layerState.value = next;
-}
 </script>
 
 <template>
@@ -227,27 +174,50 @@ function setLayer(id, value) {
               <div class="min-w-0">
                 <h2 class="sheet-title">Couches</h2>
                 <p class="sheet-meta">
-                  {{ activeLayers }} / {{ LAYERS.length }} couches actives
+                  <template v-if="layersStatus === 'ready'">
+                    {{ activeLayers }} / {{ layerRows.length }} couches actives
+                  </template>
+                  <template v-else-if="layersStatus === 'failed'">
+                    Le catalogue de couches n'a pas pu être construit
+                  </template>
+                  <template v-else>Préparation des couches…</template>
                 </p>
               </div>
-              <span class="hud-chip">Mouvement</span>
+              <Layers class="size-4 shrink-0 text-muted-foreground" />
             </header>
 
+            <p v-if="layersError" class="sheet-meta px-3 pb-3">
+              {{ layersError }}
+            </p>
+
             <ScrollArea class="sheet-scroll">
-              <ul class="sheet-rows">
-                <li v-for="layer in LAYERS" :key="layer.id" class="sheet-row">
-                  <component :is="layer.icon" class="sheet-row-icon size-4" />
+              <ul v-if="layerRows.length" class="sheet-rows">
+                <li
+                  v-for="layer in layerRows"
+                  :key="layer.id"
+                  class="sheet-row"
+                >
+                  <span
+                    class="sheet-row-icon text-center text-sm leading-none"
+                    >{{ layer.icon }}</span
+                  >
                   <span class="min-w-0">
                     <span class="sheet-row-label">{{ layer.label }}</span>
                     <span class="sheet-row-meta">{{ layer.source }}</span>
                   </span>
                   <Switch
-                    :model-value="layerState.get(layer.id)"
+                    :model-value="layer.on"
+                    :disabled="layersStatus !== 'ready' || layer.busy"
                     :aria-label="layer.label"
-                    @update:model-value="(value) => setLayer(layer.id, value)"
+                    @update:model-value="
+                      (value) => toggleLayer(layer.id, value)
+                    "
                   />
                 </li>
               </ul>
+              <p v-else class="sheet-meta px-3 py-3">
+                Aucune couche locale dans cette édition.
+              </p>
             </ScrollArea>
           </div>
         </template>

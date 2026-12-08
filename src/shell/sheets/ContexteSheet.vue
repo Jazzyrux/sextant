@@ -1,4 +1,5 @@
 <script setup>
+import { msg } from '../../i18n/marker.js';
 // Context sheet: weather, news, recent imagery and the global context, one row
 // each. Every row keeps the sheet's own plan (icon · label, source and what the
 // source provides), and the text truncates instead of widening the pane. The
@@ -12,7 +13,7 @@ import { CloudSun, Globe2, Newspaper, Satellite } from 'lucide-vue-next';
 import { ScrollArea } from '@/shell/ui/scroll-area';
 
 defineProps({
-  title: { type: String, default: 'Contexte' },
+  title: { type: String, default: msg('Contexte') },
 });
 
 const SECTIONS = [
@@ -25,21 +26,21 @@ const SECTIONS = [
   },
   {
     id: 'news',
-    label: 'Actualités',
+    label: msg('Actualités'),
     source: 'Google News',
     icon: Newspaper,
     role: 'Titres des flux suivis.',
   },
   {
     id: 'imagery',
-    label: 'Imagerie récente',
+    label: msg('Imagerie récente'),
     source: 'Sentinel-2',
     icon: Satellite,
     role: 'Scènes récentes de l’emprise.',
   },
   {
     id: 'global',
-    label: 'Contexte global',
+    label: msg('Contexte global'),
     source: 'Registres nationaux · macro',
     icon: Globe2,
     role: 'Pays suivis et indicateurs macro.',

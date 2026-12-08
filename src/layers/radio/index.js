@@ -137,6 +137,6 @@ export {
   radioTunerCommitSlot,
   radioTunerPointerPosition,
   buildRadioTunerTicks,
-} from '../../ui/radioTunerModel.js';
+} from '../../format/radioTunerModel.js';
 
 export { normalizeRadioCountryInput } from '../../data/radioCountry.js';

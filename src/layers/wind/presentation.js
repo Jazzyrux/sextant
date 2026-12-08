@@ -1,6 +1,6 @@
 import { formatWindSpeed, WIND_UNITS } from './inspection.js';
 import { formatNumber, formatUtcDayMonth, t } from '../../i18n/index.js';
-import { formatQuantity, unitLabel } from '../../ui/unitLabels.js';
+import { formatQuantity, unitLabel } from '../../format/unitLabels.js';
 
 /** Reformat a captured sample; changing units never samples the map again. */
 export function formatWindReading(reading, units) {

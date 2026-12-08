@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../i18n/index.js';
-import { translateFeedError } from '../../ui/statusText.js';
+import { translateFeedError } from '../../format/statusText.js';
 import { createControls } from './controls.js';
 import { createLifecycle } from './lifecycle.js';
 import { createWildlifeSightingsSource } from './source.js';

@@ -6,7 +6,7 @@ import { createWeatherLayer } from './index.js';
 import { createWeatherRendering } from './rendering.js';
 import { weatherDisplay, insideExtent, escapeCreditText } from './display.js';
 import { createShellCesium, createShellScene } from './shellFixture.mjs';
-import { formatScaleLabel } from '../../ui/unitLabels.js';
+import { formatScaleLabel } from '../../format/unitLabels.js';
 
 const times = ['2026-09-15T20:00:00.000Z', '2026-09-15T20:05:00.000Z'];
 const base = {

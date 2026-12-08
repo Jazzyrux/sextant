@@ -479,7 +479,12 @@ function readMarkup(file) {
 
 // Text that never reaches the page as UI: tool results and descriptions for
 // AI clients (MCP and the voice model).
-const NOT_UI = [/^src\/tools\//];
+const NOT_UI = [
+  /^src\/tools\//,
+  // Vendored shadcn-vue primitives: their class strings, expressions and
+  // sample labels are library code, not this application's copy.
+  /^src\/shell\/ui\//,
+];
 
 function sourceFiles() {
   return trackedFiles(

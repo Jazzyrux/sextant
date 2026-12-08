@@ -1,5 +1,5 @@
 import { createPinia } from 'pinia';
-import { useVoiceStore } from '../ui/stores/voice.js';
+import { useVoiceStore } from '../state/voice.js';
 import { createVoiceControl } from '../voice/control.js';
 
 /**

@@ -8,8 +8,8 @@ import {
   t,
   translateKnown,
 } from '../../i18n/index.js';
-import { sourceStatusLabel } from '../../ui/layerNames.js';
-import { formatQuantity } from '../../ui/unitLabels.js';
+import { sourceStatusLabel } from '../../format/layerNames.js';
+import { formatQuantity } from '../../format/unitLabels.js';
 import { AWARENESS_PAGE_SIZE, AWARENESS_PAGE_ROTATE_MS } from './policy.js';
 import { distanceParts } from '../../data/distanceFormat.js';
 

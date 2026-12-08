@@ -10,7 +10,7 @@ import {
   LIGHTNING_MAX_GAP_MS,
 } from './clock.js';
 import { formatUtcDayMonth, t, msg } from '../../i18n/index.js';
-import { formatScaleLabel } from '../../ui/unitLabels.js';
+import { formatScaleLabel } from '../../format/unitLabels.js';
 
 /**
  * A stored (English) failure in the language. HTTP failures from source.js

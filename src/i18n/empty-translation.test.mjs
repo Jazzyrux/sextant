@@ -8,9 +8,10 @@ import {
 } from '../../scripts/i18n.mjs';
 import { getCatalog, setLocale, t, tn, translateKnown } from './index.js';
 
-const messages = extractMessages();
 const EMPTY = 'DISCONNECT';
 const BLANK = 'CONTACT LOST · LAST KNOWN READOUT · NOT AN ALL-CLEAR';
+const messages = new Map(extractMessages());
+for (const probe of [EMPTY, BLANK]) messages.set(probe, { plural: false });
 
 for (const locale of ['es', 'ru']) {
   test(`${locale}: checkCatalog rejects an empty or blank translation`, () => {

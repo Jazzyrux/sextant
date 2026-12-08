@@ -11,7 +11,14 @@
  * at `/api/capabilities`; `src/tools/siteRoutes.js` reads that document and
  * refuses a disabled call before it leaves the browser. Nothing else decides:
  * a new route is classified here, once, or it falls under the wildcard.
+ *
+ * `proxy` is the third state: the published Worker runs a native handler for
+ * the route (see `server/site/api/`), so the edition really answers it and the
+ * document says enabled. The list is `SERVED_ROUTES`, the same one the Worker
+ * dispatches, and a test keeps the two identical.
  */
+
+import { SERVED_ROUTES } from './api/served.js';
 
 /** Why a route cannot exist on a static origin, in both site languages. */
 const SERVER_ONLY = Object.freeze({
@@ -86,6 +93,9 @@ export const SITE_ROUTES = Object.freeze([
     public: 'disabled',
     reason: SERVER_ONLY.places,
   },
+  // Served by a native Worker handler: the published edition runs the proxy
+  // itself, so these are enabled for the front, not merely promised.
+  ...SERVED_ROUTES.map((path) => ({ path, public: 'proxy' })),
   { path: '/api/*', public: 'disabled', reason: SERVER_ONLY.default },
 ]);
 
@@ -107,7 +117,7 @@ export function capabilitiesDocument({ local = false } = {}) {
     version: 1,
     edition: local ? 'local' : 'public',
     routes: SITE_ROUTES.map((route) =>
-      local || route.public === 'content'
+      local || route.public !== 'disabled'
         ? { path: route.path, state: 'enabled' }
         : {
             path: route.path,

@@ -1,5 +1,5 @@
-import { useWindInspectionStore } from '../../ui/stores/windInspection.js';
-import { applicationPinia } from '../../ui/vueRuntime.js';
+import { useWindInspectionStore } from '../../state/windInspection.js';
+import { applicationPinia } from '../../state/pinia.js';
 
 /**
  * One passive marker for the captured location; it never samples on camera
