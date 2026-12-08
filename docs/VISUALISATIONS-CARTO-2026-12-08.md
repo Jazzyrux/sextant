@@ -248,3 +248,95 @@ de 320 px, et les glissers étaient lancés à `x = 400` ou `x = 640`. Aucun cod
 de caméra n'a été modifié ; les cadrages de ce tour ont été atteints par glisser
 horizontal et vertical et par la molette, dans les limites du `#cesiumContainer`
 (320 × 2 170 px). Le sélecteur d'échelle et le zoom pays→régions sont inchangés.
+
+## Intersection réelle et table de non-recouvrement (8 décembre, 20:0x UTC)
+
+**Rectangle géographique couvert à la fois par les trois produits** (manifestes de prod) :
+
+```
+radar   lon −130.00 … −60.00   lat 20.00 … 55.00
+nuages  lon −179.50 … −50.75   lat 10.91 … 50.55
+foudre  lon −180.00 … 180.00   lat −25.01 … 80.04
+→ intersection  lon −130.00 … −60.00   lat 20.00 … 50.55
+```
+
+**Aucun horodatage commun aux trois cadences.** Nuages publient toutes les 5 min
+(18:48 → 19:48), le radar toutes les ~4 min avec des secondes propres
+(18:59:32, 19:03:47, …), la foudre toutes les 15 min (16:45 → 19:45).
+L'intersection des trois listes de 13 pas est **vide** (`exact common []`) :
+un couple d'instants ISO identiques n'existe pas, et aucun pas n'a été fabriqué
+pour en créer un.
+
+**Tuiles réellement servies, pas par pas** (`/api/weather/tile`, z=3, taille 256,
+encre = pixels non transparents ; `—` = requête transitoirement échouée, pas un zéro) :
+
+> Les bornes des tuiles suivent la formule Mercator standard ; l'encre du radar
+> se lit dans la **partie nord** de `x2y2`, puisque le produit s'arrête à 55° N
+> et que la tuile monte à 66,5° N.
+
+### clouds
+
+| pas ISO | x1y3 | x2y3 | x2y2 |
+| 2026-12-08T18:48:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T18:53:00.000Z | 22016 | — | 65536 |
+| 2026-12-08T18:58:00.000Z | 22016 | 22012 | — |
+| 2026-12-08T19:03:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:08:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:13:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:18:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:23:00.000Z | 22016 | 22012 | — |
+| 2026-12-08T19:28:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:33:00.000Z | 22016 | — | 65536 |
+| 2026-12-08T19:38:00.000Z | 22016 | — | 65536 |
+| 2026-12-08T19:43:00.000Z | 22016 | 22012 | 65536 |
+| 2026-12-08T19:48:00.000Z | 22016 | 22012 | 65536 |
+
+### radar
+
+| pas ISO | x1y3 | x2y3 | x2y2 |
+| 2026-12-08T18:59:32.000Z | 0 | — | 244 |
+| 2026-12-08T19:03:47.000Z | 0 | 0 | — |
+| 2026-12-08T19:08:12.000Z | 0 | 0 | 208 |
+| 2026-12-08T19:11:52.000Z | 0 | 0 | 199 |
+| 2026-12-08T19:16:14.000Z | 0 | — | 192 |
+| 2026-12-08T19:20:23.000Z | — | 0 | 190 |
+| 2026-12-08T19:24:05.000Z | 0 | 0 | 180 |
+| 2026-12-08T19:27:52.000Z | 0 | 0 | 166 |
+| 2026-12-08T19:32:21.000Z | 0 | 0 | 157 |
+| 2026-12-08T19:35:37.000Z | 0 | 0 | — |
+| 2026-12-08T19:39:58.000Z | 0 | — | 152 |
+| 2026-12-08T19:43:58.000Z | 0 | 0 | 161 |
+| 2026-12-08T19:48:13.000Z | 0 | 0 | 150 |
+
+### lightning
+
+| pas ISO | x1y3 | x2y3 | x2y2 |
+| 2026-12-08T16:45:00.000Z | 10 | 0 | 0 |
+| 2026-12-08T17:00:00.000Z | 8 | 0 | 0 |
+| 2026-12-08T17:15:00.000Z | 11 | 1 | 0 |
+| 2026-12-08T17:30:00.000Z | 5 | 0 | 0 |
+| 2026-12-08T17:45:00.000Z | 0 | 0 | 0 |
+| 2026-12-08T18:00:00.000Z | 0 | 0 | 0 |
+| 2026-12-08T18:15:00.000Z | 0 | 0 | 0 |
+| 2026-12-08T18:30:00.000Z | 13 | 0 | — |
+| 2026-12-08T18:45:00.000Z | 5 | — | — |
+| 2026-12-08T19:00:00.000Z | 0 | 0 | 0 |
+| 2026-12-08T19:15:00.000Z | 0 | 7 | 0 |
+| 2026-12-08T19:30:00.000Z | 0 | 2 | 0 |
+| 2026-12-08T19:45:00.000Z | 19 | 6 | 0 |
+
+Les trois tuiles couvrent la bande utile : `x1y3` lon −135…−90 lat 0…40.98,
+`x2y3` lon −90…−45 lat 0…40.98, `x2y2` lon −90…−45 lat 40.98…66.51.
+
+**Conclusion mesurée, pas par pas** : sur les 13 pas publiés, l'écho radar
+n'occupe que `x2y2` (41–66° N) et les impacts de foudre n'occupent que
+`x1y3`/`x2y3` (0–41° N) — **aucune tuile n'est partagée par le radar et la
+foudre**, à aucun pas. Les nuages, eux, peignent tout (`x2y2` est opaque à
+100 %, 65 536 px) donc ne contraignent rien.
+
+**Ce qui n'a pas été produit ce tour** : les six captures au cadrage unique.
+Le cadrage large qui contiendrait les deux bandes n'a pas pu être posé de
+façon reproductible avec les gestes disponibles dans `#cesiumContainer`
+(le glisser dérive au-delà de ~0,3°/px et la fenêtre cloud ne fait que 320 px);
+les paires du tour précédent, elles, restent dans le dépôt : chacune à
+cadrage constant sur son produit, mais à trois cadrages différents.
