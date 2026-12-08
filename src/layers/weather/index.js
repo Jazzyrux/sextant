@@ -1,7 +1,7 @@
 import * as Cesium from 'cesium';
 import { createWeatherRendering } from './rendering.js';
 import { weatherFrameSource } from './source.js';
-import { imageryHostStatus } from './imageryHost.js';
+import { imageryHostStatus, resolveImageryHost } from './imageryHost.js';
 import { weatherDisplay, insideExtent } from './display.js';
 import {
   RADAR_MAX_GAP_MS,
@@ -106,8 +106,17 @@ export function createWeatherLayer({
           : REGIONAL_INFRARED_MAX_GAP_MS;
   const isLatest = () =>
     clock ? clock.getState().mode === 'latest' : followLatest;
-  const getHost = () =>
-    imageryHost?.() ?? { collection: viewer?.imageryLayers, kind: 'globe' };
+  // Sans service de coquille : globe visible → sa collection ; globe masqué
+  // (fond 3D Tiles) → la collection d'imagerie du tuiles réellement affiché,
+  // sinon `none` — que `checkHost()` publie au lieu d'un vide muet. Un appelant
+  // sans scène garde l'ancien repli, faute de pouvoir en juger.
+  const getHost = () => {
+    const host = imageryHost?.();
+    if (host) return host;
+    if (viewer && viewer.scene && viewer.scene.globe?.show === false)
+      return resolveImageryHost({ viewer });
+    return { collection: viewer?.imageryLayers, kind: 'globe' };
+  };
   const notify = () => listener?.();
   const shownTime = () => (noFrame ? null : rendering?.getDiagnostics().time);
   const unsubscribeClock = clock?.subscribe(() => {
@@ -137,12 +146,20 @@ export function createWeatherLayer({
   function checkHost(resume = true) {
     const host = getHost();
     const status = imageryHostStatus(host);
+    const previousStatus = hostStatus;
     const changed = host.collection !== hostCollection || hostStatus !== status;
     hostCollection = host.collection;
     hostStatus = status;
     hostHidden = status !== null;
+    // Un hôte indisponible se dit : la couche publie la raison et l'efface
+    // quand l'hôte revient, plutôt que de rendre un vide sans statut.
+    if (hostHidden) error = status;
+    else if (error && error === previousStatus) error = null;
     // Keep playback intent and the displayed time while the host is unavailable.
-    if (!changed || !rendering) return;
+    if (!changed || !rendering) {
+      if (previousStatus !== status) notify();
+      return;
+    }
     ++generation;
     rendering.rehome?.();
     clearTimeout(timer);

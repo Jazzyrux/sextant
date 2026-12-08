@@ -32,16 +32,20 @@ prises sur cette URL, jamais sur un preview.
 
 ## Ce qui a des données mais ne dessine rien (diagnostic nommé)
 
-- **Satellite clouds, Rain radar, Lightning density** (NOAA nowCOAST) : les
-  manifestes répondent 200 (`/api/weather/manifest?product=clouds-regional`,
-  `…?product=radar`, `…?product=lightning`) mais la couche activée ne demande
-  aucune tuile et ne dessine rien — capture de l'état activé et vide :
-  `shots/prod-viz-nuages-vide-2026-12-08.png`. Cause : le drapage d'imagerie
-  passe par `imageryHostStatus(host)` ; le fond publié est photoréaliste (3D
-  Tiles, `globe.show = false`), l'hôte d'imagerie est donc marqué caché
-  (`hostHidden = true`) et `checkHost()` sort sans erreur **ni statut**. La
-  couche n'est pas en panne de données : elle n'a pas d'hôte de drapage sur ce
-  fond, et elle ne le dit pas encore dans sa ligne.
+- **Satellite clouds, Rain radar, Lightning density** (NOAA nowCOAST) —
+  _hôte réparé, premier rendu encore à faire_. Déploiement
+  `deploy-weather-imagery-host-2026-12-08-25` : la couche résout désormais son
+  hôte sur la scène réelle (`findDrapedTileset` trouve le tuiles 3D affiché et
+  renvoie `kind: 'tileset'`), au lieu de prétendre avoir un globe visible. Sur
+  la prod, activer « Satellite clouds » demande à nouveau
+  `/api/weather/manifest?product=clouds-regional` (relevé
+  `performance.getEntriesByType('resource')`), et `checkHost()` publie un
+  statut explicite quand aucun hôte n'existe (`absent` + raison) au lieu de
+  sortir en silence. Reste ouvert : la tuile/image n'est pas encore demandée
+  parce que l'horloge météo partagée n'applique aucune image à l'activation
+  (`isLatest()` est faux hors mode « latest ») — le premier rendu et
+  l'animation restent à câbler. Capture de l'état activé avant correctif :
+  `shots/prod-viz-nuages-vide-2026-12-08.png`.
 - **FIRMS Active Fires** (chaleur / heatmap raster) : `/api/firms` répond
   **410 `disabled_route`** sur l'édition publiée (la route lit l'état des agents
   Sextant, absent du Worker). Aucune donnée publiée → couche éteinte, source
