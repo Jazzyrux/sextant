@@ -124,6 +124,12 @@ const SOURCES = Object.freeze([
     read: (raw) => raw,
   },
   {
+    name: 'airplanes.live',
+    url: ({ lat, lon }) =>
+      `https://api.airplanes.live/v2/point/${lat}/${lon}/${RADIUS_NM}`,
+    read: (raw) => raw,
+  },
+  {
     name: 'adsb.fi',
     url: ({ lat, lon }) =>
       `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
