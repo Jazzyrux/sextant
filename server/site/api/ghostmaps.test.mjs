@@ -149,3 +149,80 @@ test('the events stream opens with the catalog event', async () => {
   assert.match(text, /"branch":"main"/);
   await reader.cancel();
 });
+
+test('a cold isolate keeps serving the last catalogue from the edge cache', async () => {
+  resetForTests();
+  const saved = {
+    commit: SHA,
+    committedAt: Date.parse('2026-12-01T10:00:00Z'),
+    message: 'drop',
+    products: [
+      {
+        id: 'cip',
+        title: 'Common Intelligence Picture',
+        defaultOn: true,
+        path: PRODUCT_PATH,
+        fileName: 'Common_Intelligence_Picture_December_01_2026.kmz',
+        fileTitle: 'Common Intelligence Picture',
+        version: 'b'.repeat(40),
+        size: 2048,
+        dateMs: Date.parse('2026-12-01T00:00:00Z'),
+      },
+    ],
+    changedAt: Number(globalThis.Date.now()),
+    checkedAt: Number(globalThis.Date.now()),
+  };
+  const original = globalThis.caches;
+  globalThis.caches = {
+    default: {
+      match: async () => new Response(JSON.stringify(saved), { status: 200 }),
+      put: async () => {},
+    },
+  };
+  // GitHub's REST API answers 403 from a shared Worker address: the snapshot is
+  // what keeps the catalogue, and therefore the layer, alive.
+  mockFetch([['info/refs', () => new Response('forbidden', { status: 403 })]]);
+  try {
+    const url = new URL('https://site.example/api/ghostmaps/catalog');
+    const response = await handle(new Request(url), url, {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.products.length, 1);
+    assert.equal(body.products[0].id, 'cip');
+    assert.equal(body.commit, SHA);
+  } finally {
+    globalThis.caches = original;
+    resetForTests();
+  }
+});
+
+test('a rate-limited GitHub tree falls back to the keyless mirror listing', async () => {
+  resetForTests();
+  mockFetch([
+    ['info/refs', () => new Response(REFS, { status: 200 })],
+    ['/git/trees/', () => new Response('rate limited', { status: 403 })],
+    [
+      'ungh.cc',
+      () =>
+        okJson({
+          meta: { sha: SHA },
+          files: [
+            {
+              path: PRODUCT_PATH,
+              mode: '100644',
+              sha: 'c'.repeat(40),
+              size: 4096,
+            },
+          ],
+        }),
+    ],
+  ]);
+  const url = new URL('https://site.example/api/ghostmaps/catalog');
+  const response = await handle(new Request(url), url, {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.products.length, 1);
+  assert.equal(body.products[0].id, 'cip');
+  assert.equal(body.products[0].size, 4096);
+  assert.equal(body.error, null);
+});

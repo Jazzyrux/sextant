@@ -52,6 +52,63 @@ const files = new Map();
 let refreshing = null;
 let lastAttemptAt = 0;
 
+// GitHub's REST API is rate limited per address, and a Worker egresses from
+// shared addresses: a tree read can answer 403 on a cold isolate. The last good
+// catalogue is therefore kept in the edge cache, so a repository that cannot be
+// re-read still serves the products it already published instead of a 502.
+const SNAPSHOT_KEY = 'https://ghostmaps.internal/catalog-snapshot';
+const SNAPSHOT_TTL_S = 86400;
+let snapshotChecked = false;
+
+function snapshot() {
+  return {
+    commit: state.commit,
+    committedAt: state.committedAt,
+    message: state.message,
+    products: state.products,
+    changedAt: state.changedAt,
+    checkedAt: state.checkedAt,
+    savedAt: Date.now(),
+  };
+}
+
+async function readSnapshot() {
+  if (snapshotChecked) return;
+  snapshotChecked = true;
+  try {
+    const cached = await globalThis.caches?.default?.match?.(SNAPSHOT_KEY);
+    if (!cached) return;
+    const saved = await cached.json();
+    if (state.commit || !Array.isArray(saved?.products)) return;
+    if (!saved.products.length) return;
+    state.commit = saved.commit ?? null;
+    state.committedAt = saved.committedAt ?? null;
+    state.message = saved.message ?? null;
+    state.products = saved.products;
+    state.changedAt = saved.changedAt ?? null;
+    state.checkedAt = saved.checkedAt ?? null;
+  } catch {
+    // No edge cache (tests, a removed binding): the live read still runs.
+  }
+}
+
+async function writeSnapshot() {
+  if (!state.commit || !state.products.length) return;
+  try {
+    await globalThis.caches?.default?.put?.(
+      SNAPSHOT_KEY,
+      new Response(JSON.stringify(snapshot()), {
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': `public, max-age=${SNAPSHOT_TTL_S}`,
+        },
+      }),
+    );
+  } catch {
+    // Best effort: a missing cache never fails a catalogue that loaded.
+  }
+}
+
 function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -122,6 +179,41 @@ async function get(url, headers, timeoutMs, cap) {
   return readCapped(response, cap);
 }
 
+/**
+ * The file list from a keyless GitHub mirror. GitHub's REST API rate limits per
+ * address and a Worker egresses from shared addresses, so a 403 there must not
+ * take the catalogue down: the mirror lists the same branch head with paths,
+ * blob SHAs and sizes, which is all the catalogue rules need.
+ */
+async function readMirrorTree(head) {
+  const payload = JSON.parse(
+    await get(
+      `https://ungh.cc/repos/${REPO_PATH}/files/${GHOSTMAPS_REPO.branch}`,
+      { 'user-agent': USER_AGENT },
+      TREE_TIMEOUT_MS,
+      MAX_TREE_BYTES,
+    ),
+  );
+  const files = Array.isArray(payload?.files) ? payload.files : [];
+  if (!files.length) throw new Error('GhostMaps mirror listing empty');
+  const sha = typeof payload?.meta?.sha === 'string' ? payload.meta.sha : head;
+  if (sha !== head)
+    throw new Error('GhostMaps mirror is not at the branch head');
+  return files
+    .filter(
+      (file) =>
+        typeof file?.path === 'string' &&
+        typeof file?.sha === 'string' &&
+        /^[0-9a-f]{40}$/.test(file.sha),
+    )
+    .map((file) => ({
+      path: file.path,
+      type: 'blob',
+      sha: file.sha,
+      size: Number(file.size),
+    }));
+}
+
 function publicCatalog(env) {
   return {
     repo: GHOSTMAPS_REPO.url,
@@ -168,16 +260,22 @@ function refresh(env, { force = false } = {}) {
         return;
       }
       const api = `https://api.github.com/repos/${REPO_PATH}`;
-      const tree = JSON.parse(
-        await get(
-          `${api}/git/trees/${head}?recursive=1`,
-          apiHeaders(env),
-          TREE_TIMEOUT_MS,
-          MAX_TREE_BYTES,
-        ),
-      );
-      if (!Array.isArray(tree?.tree))
-        throw new Error('GhostMaps tree malformed');
+      let entries;
+      try {
+        const tree = JSON.parse(
+          await get(
+            `${api}/git/trees/${head}?recursive=1`,
+            apiHeaders(env),
+            TREE_TIMEOUT_MS,
+            MAX_TREE_BYTES,
+          ),
+        );
+        if (!Array.isArray(tree?.tree))
+          throw new Error('GhostMaps tree malformed');
+        entries = tree.tree;
+      } catch {
+        entries = await readMirrorTree(head);
+      }
       let committedAt = null;
       let message = null;
       try {
@@ -196,7 +294,7 @@ function refresh(env, { force = false } = {}) {
       } catch {
         // The commit date is decoration; the tree is what matters.
       }
-      const products = buildGhostMapsCatalog(tree.tree);
+      const products = buildGhostMapsCatalog(entries);
       state.commit = head;
       state.committedAt = committedAt;
       state.message = message;
@@ -204,6 +302,7 @@ function refresh(env, { force = false } = {}) {
       state.changedAt = Date.now();
       state.error = null;
       files.clear();
+      void writeSnapshot();
     } catch (failure) {
       state.error = failure?.message || String(failure);
       state.checkedAt = Date.now();
@@ -316,6 +415,7 @@ export async function handle(request, url, env) {
     return events(env);
   }
 
+  await readSnapshot();
   if (!state.commit) await refresh(env, { force: false });
   if (!state.commit) {
     return json(502, {
@@ -361,4 +461,5 @@ export function resetForTests() {
   files.clear();
   refreshing = null;
   lastAttemptAt = 0;
+  snapshotChecked = false;
 }
