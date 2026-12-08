@@ -60,7 +60,11 @@ const cache = new Map();
 
 export function resetCacheForTests() {
   cache.clear();
+  lastGood.clear();
 }
+
+/** La dernière réponse réellement mesurée, même expirée. */
+const lastGood = new Map();
 
 function cached(key, ttlMs, load) {
   const now = Date.now();
@@ -69,10 +73,24 @@ function cached(key, ttlMs, load) {
   const value = Promise.resolve()
     .then(load)
     .then((result) => {
-      if (result?.error) cache.delete(key);
+      if (result && !result.error) {
+        lastGood.set(key, result);
+        return result;
+      }
+      // Une panne d'amont ne jette pas une mesure déjà acquise : la réponse
+      // précédente revient, marquée `stale`, plutôt qu'un 502 sans données.
+      const previous = lastGood.get(key);
+      if (previous) {
+        const stale = { ...previous, stale: true };
+        cache.set(key, { at: now, value: Promise.resolve(stale) });
+        return stale;
+      }
+      cache.delete(key);
       return result;
     })
     .catch((error) => {
+      const previous = lastGood.get(key);
+      if (previous) return { ...previous, stale: true };
       cache.delete(key);
       throw error;
     });

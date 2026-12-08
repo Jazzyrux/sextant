@@ -1,3 +1,5 @@
+import { msg } from '../i18n/marker.js';
+
 /**
  * L'échelle de résolution d'une donnée : la même observation ne se lit pas au
  * même niveau selon l'altitude de la caméra.
@@ -198,7 +200,7 @@ export function levelLegend({ level, rows = [], format, count = 5 } = {}) {
           );
   const rowsOut = [
     {
-      label: `${label} · ${cells} maille${cells > 1 ? 's' : ''}`,
+      label: `${label} · ${cells} ${cells > 1 ? msg('mailles') : msg('maille')}`,
       color: 'rgba(120, 132, 146, 0.55)',
     },
   ];
