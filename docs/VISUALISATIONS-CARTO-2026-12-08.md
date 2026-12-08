@@ -93,3 +93,42 @@ catalogue, aucune édition manuelle de `dist/`. `colorRamp`, `choropleth` et
 continu, fondu via `overlayHost.setEntries(id, rows, { alpha })`), sans
 `globalFade`. Les lignes sans mesure restent absentes et une maille sans donnée
 garde le motif `status.absent`.
+
+## Verdict météo (8 décembre, 17:48 UTC) — l'amont n'était pas vide, le Worker était refusé
+
+**La cause était un 403, pas une absence d'image.** nowCOAST répond `403` à une
+requête **sans en-tête `User-Agent`**, et le runtime Workers n'en envoie pas :
+
+```
+GET https://nowcoast.noaa.gov/geoserver/observations/weather_radar/ows
+    ?service=WMS&version=1.3.0&request=GetCapabilities
+User-Agent: (aucun)            → 403
+User-Agent: Sextant/1.0 …      → 200, text/xml, 37 270 B
+```
+
+Preuve horodatée `2026-12-08T17:46:30Z` : les trois manifestes publiés disaient
+`Weather imagery unavailable (HTTP 403)` — détail désormais nommé par le Worker
+lui-même. Après ajout d'un `User-Agent` explicite sur les appels amont
+(`server/site/api/weather.js`, `UPSTREAM_HEADERS`), le même relevé à
+`2026-12-08T17:48:12Z` donne :
+
+```
+radar            {"times":13,"latest":"2026-12-08T17:39:45.000Z","reason":null}
+clouds-regional  {"times":13,"latest":"2026-12-08T17:43:00.000Z","reason":null}
+lightning        {"times":13,"latest":"2026-12-08T17:30:00.000Z","reason":null}
+```
+
+et une tuile réelle est servie : `/api/weather/tile?product=radar&time=…&z=1&x=0&y=1&size=256`
+→ `200 image/png`, PNG 256×256 RGBA.
+
+**Dans la page publiée**, activer les trois couches émet **62 requêtes
+`/api/weather/tile`** avec trois pas de temps distincts
+(`2026-12-08T17:48:00Z` radar, `17:47:51Z` nuages, `17:30:00Z` foudre) et
+l'imagerie est drapée sur le globe (`shots/prod-weather-imagery-1-2026-12-08.png`).
+
+**Ce qui reste ouvert** : (a) la foudre échoue encore à composer sa frame
+(`Frame unavailable; previous observation retained`) alors que le radar et les
+nuages affichent un pas ; (b) l'animation à deux pas joués n'a pas été
+déclenchée/capturée — le pas affiché est peint, la lecture de l'horloge de la
+couche reste à piloter depuis l'UI ; (c) la caméra n'a pas pu être posée sur le
+CONUS pour une image d'écho lisible (le glisser à cette altitude dérive).

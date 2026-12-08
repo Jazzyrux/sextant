@@ -12,6 +12,13 @@ import { strictFetch } from './fetch.js';
 // with its reason, exactly as the local server does.
 
 const BASE = 'https://nowcoast.noaa.gov/geoserver/observations/';
+// nowCOAST answers 403 to requests without a User-Agent, and the Workers
+// runtime sends none by default: every upstream call names itself. Sans cet
+// en-tête, l'amont renvoie 403 et le manifeste publié restait vide.
+const UPSTREAM_HEADERS = Object.freeze({
+  'User-Agent':
+    'Sextant/1.0 (+https://sextant-coquille-shadcn-aqxnoc.freebuff.site)',
+});
 const HOUR = 3600_000;
 
 const PRODUCTS = Object.freeze({
@@ -272,6 +279,7 @@ async function readBounded(response, maxBytes) {
 function createWeatherState() {
   const metadata = new Map();
   const attempts = new Map();
+  const lastError = new Map();
   const operations = new Map();
   const tiles = new Map();
   const tileFailures = new Map();
@@ -279,6 +287,7 @@ function createWeatherState() {
   return {
     metadata,
     attempts,
+    lastError,
     operations,
     tiles,
     tileFailures,
@@ -296,12 +305,15 @@ const STATE = createWeatherState();
 async function upstreamText(url) {
   const response = await strictFetch(url, {
     redirect: 'error',
-    headers: { Accept: 'application/xml,text/xml' },
+    headers: { Accept: 'application/xml,text/xml', ...UPSTREAM_HEADERS },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
+    // La raison publiée nomme le statut amont, pas seulement « indisponible ».
+    const denied = failure('weather_upstream_unavailable');
+    denied.detail = `HTTP ${response.status}`;
     await response.body?.cancel();
-    throw failure('weather_upstream_unavailable');
+    throw denied;
   }
   const buffer = await readBounded(response, 512 * 1024);
   return new TextDecoder().decode(buffer);
@@ -310,7 +322,7 @@ async function upstreamText(url) {
 async function upstreamImage(url, shape) {
   const response = await strictFetch(url, {
     redirect: 'error',
-    headers: { Accept: 'image/png' },
+    headers: { Accept: 'image/png', ...UPSTREAM_HEADERS },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (
@@ -360,6 +372,16 @@ async function getMetadata(product, now) {
     if (error.status === 429) throw error;
     if (cached && now - cached.fetchedAt <= HOUR)
       return { ...cached, stale: true };
+    // La raison nomme la panne réelle (réseau, statut, parse), pour que le
+    // manifeste publié ne dise pas seulement « indisponible ».
+    const detail =
+      error?.detail ||
+      error?.cause?.code ||
+      error?.cause?.message ||
+      error?.message ||
+      error?.code ||
+      'unknown';
+    STATE.lastError.set(product, String(detail).slice(0, 120));
     throw failure('weather_metadata_unavailable');
   }
 }
@@ -401,7 +423,7 @@ function describe(product, value) {
     stale: value?.stale ?? true,
     unavailable: !value,
     reason: !value
-      ? 'Weather imagery unavailable'
+      ? `Weather imagery unavailable (${STATE.lastError.get(product) ?? 'unknown'})`
       : value.stale
         ? 'Cached weather metadata; upstream unavailable'
         : null,

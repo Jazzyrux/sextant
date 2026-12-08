@@ -128,7 +128,8 @@ test('an unreachable upstream yields the unavailable manifest, never fake bounds
   const body = await response.json();
   assert.equal(body.unavailable, true);
   assert.equal(body.stale, true);
-  assert.equal(body.reason, 'Weather imagery unavailable');
+  // La raison nomme la panne réelle entre parenthèses, jamais un vide muet.
+  assert.match(body.reason, /^Weather imagery unavailable \(.+\)$/);
   assert.equal(body.bounds, null);
   assert.deepEqual(body.times, []);
   assert.equal(body.tileTemplate, null);
