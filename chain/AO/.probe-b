@@ -1,9 +1,0 @@
-# probe half B
-
-**NON.** Il n'existe pas, à la date du 2026-12-08, de jeu de données public, gratuit, machine-readable et licencié pour la réutilisation, listant les entreprises angolaises une par une.
-
-1. **GUE** publie bien chaque acte par entreprise, accessible sans compte (200, lignes réelles). Mais le site dit « Todos os direitos reservados » : consultation oui, réutilisation non. Aucune API publique documentée n'a été trouvée ; aucun export bulk.
-2. **FUE 2012** (INE/ANDINE) est le seul fichier micro par entreprise identifié : 75 733 observations, 33 variables, période 2009–2012. Les conditions d'accès interdisent la redistribution et limitent l'usage à la recherche. Données périmées (2012) et non redistribuables : inutilisable comme source ATLAS.
-3. **Aucun portail national open data** ne répond aux noms usuels (dados.gov.ao, opendata.gov.ao : DNS inexistant). Aucune API CKAN trouvée.
-4. **DSE** (directoire des sociétés) est annoncé mais muet (timeout) : impossible de vérifier son contenu ou sa licence.
-5. **OpenCorporates** bloque l'accès anonyme (403) et reste un agrégateur secondaire.
