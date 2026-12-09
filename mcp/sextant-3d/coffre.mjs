@@ -152,6 +152,8 @@ export function chercher(racine, { requete, volume, limite = 20, motEntier = fal
   const prefixe = volume ? `volumes/${volume}/` : null;
   const notes = listerNotes(racine).filter((note) => !prefixe || note.startsWith(prefixe));
   const resultats = [];
+  const notesTouchees = new Set();
+  const volumesTouches = new Set();
   let occurrences = 0;
   for (const note of notes) {
     const texte = lireBrut(racine, note);
@@ -160,6 +162,9 @@ export function chercher(racine, { requete, volume, limite = 20, motEntier = fal
     for (let index = 0; index < lignes.length; index += 1) {
       if (!correspond(sansAccents(lignes[index]))) continue;
       occurrences += 1;
+      notesTouchees.add(note);
+      const volumeDeLaNote = note.match(/^volumes\/(vol-\d+)\//);
+      if (volumeDeLaNote) volumesTouches.add(volumeDeLaNote[1]);
       if (resultats.length < limite) {
         resultats.push({
           note,
@@ -175,6 +180,8 @@ export function chercher(racine, { requete, volume, limite = 20, motEntier = fal
     volume: volume ?? null,
     notes_fouillees: notes.length,
     occurrences,
+    notes_touchees: notesTouchees.size,
+    volumes_touches: [...volumesTouches].sort(),
     resultats,
     tronque: occurrences > resultats.length,
   };
