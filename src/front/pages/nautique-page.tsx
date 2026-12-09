@@ -6,7 +6,7 @@ import { CAPABILITIES } from '../../nautique/catalogue';
 import { QUESTIONS } from '../../nautique/questions';
 import { DOMAIN, STATES } from '../../nautique/states';
 import { useHistory } from '@/mechanics/nautique/use-history';
-import { useNautique } from '@/mechanics/nautique/use-nautique';
+import { useNautique } from '@/data/nautique/use-nautique';
 import { useView } from '@/mechanics/use-view';
 import { LegendCard } from '@/molecules/legend-card';
 import { AskPanel } from '@/organisms/nautique/ask-panel';

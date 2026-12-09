@@ -1,0 +1,11 @@
+[
+  { "name": "mechanics", "paths": ["src/front/mechanics"] },
+  { "name": "data", "paths": ["src/front/data"] },
+  { "name": "lib", "paths": ["src/front/lib"] },
+  { "name": "atoms", "paths": ["src/front/components"] },
+  { "name": "molecules", "paths": ["src/front/molecules"] },
+  { "name": "organisms", "paths": ["src/front/organisms"] },
+  { "name": "templates", "paths": ["src/front/templates"] },
+  { "name": "pages", "paths": ["src/front/pages"] },
+  { "name": "app", "paths": ["src/front/nautique", "src/front/statut"] }
+]

@@ -7,7 +7,7 @@
  * `mechanics/statut/parse-etat.mjs`. Aucun calcul de vue ici.
  */
 import * as React from 'react';
-import { DEPOT, lireEtat, shaDeTete, type Etat } from '@/data/statut/etat';
+import { DEPOT, lireEtat, shaDeTete, type Etat } from './etat';
 import {
   TEXTE_CONNEXION,
   TEXTE_INJOIGNABLE,
@@ -16,8 +16,8 @@ import {
   texteAjour,
   texteHorsLigne,
   texteNouvelleVersion,
-} from './etat-vue.mjs';
-import { paysServis } from './parse-etat.mjs';
+} from '../../mechanics/statut/etat-vue.mjs';
+import { paysServis } from '../../mechanics/statut/parse-etat.mjs';
 
 export type Mode = 'attente' | 'ok' | 'neuf' | 'alerte';
 
