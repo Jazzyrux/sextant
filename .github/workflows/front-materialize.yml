@@ -1,0 +1,27 @@
+name: front materialize
+
+on:
+  push:
+    paths:
+      - front.patch.xz.b64.part8
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reassemble and apply the patch
+        run: |
+          set -euo pipefail
+          ls -l front.patch.xz.b64.part*
+          cat $(ls front.patch.xz.b64.part* | sort -V) | tr -d '\n' | base64 -d | xz -d > /tmp/front.patch
+          wc -c /tmp/front.patch
+          git apply --index -v /tmp/front.patch
+          git rm -q front.patch.xz.b64.part* .github/workflows/front-materialize.yml
+          git -c user.name=sextant-bot -c user.email=sextant-bot@users.noreply.github.com commit -q -m 'feat(front): refonte React + shadcn/ui (nautique, historique, statut)'
+          git push origin HEAD:refonte/shadcn-front
