@@ -2,7 +2,7 @@ name: diag-tests
 on:
   workflow_dispatch:
   push:
-    paths: ['.qa-trigger']
+    paths: ['src/front/.diag-trigger']
 permissions:
   contents: read
 jobs:
