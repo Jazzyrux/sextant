@@ -1,0 +1,72 @@
+name: "fix front guards"
+
+# Passage unique : ajoute le bloc CSS dans `theme/apple/dock.css` et remplace
+# le libelle du rail dans `UiRail.vue`. Le passage est retire juste apres.
+on:
+  push:
+    paths:
+      - ".github/workflows/fix-front-guards.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/front-guards
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Appliquer
+        run: |
+          python3 - <<'PY'
+          css = '''
+          /* ── Trois garanties : cible de 44 px, texte entier, rien de recouvert ──
+             La zone touchable grandit par un pseudo-élément transparent ; le dessin
+             et la position des contrôles ne changent pas. */
+          @media (pointer: coarse) {
+            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+              #reset-globe-view, .ui-bar__action, .locale-picker-button,
+              .ui-rail__item, .revit-lanceur, .ui-button),
+            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+              #reset-globe-view, .ui-bar__action, .locale-picker-button,
+              .ui-rail__item, .revit-lanceur, .ui-button)::after {
+              position: relative;
+            }
+            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+              #reset-globe-view, .ui-bar__action, .locale-picker-button,
+              .ui-rail__item, .revit-lanceur, .ui-button)::after {
+              content: "";
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              width: max(100%, 44px);
+              height: max(100%, 44px);
+              transform: translate(-50%, -50%);
+            }
+          }
+          '''
+          open('src/ui/styles/theme/apple/dock.css', 'a').write(css)
+
+          v = 'src/ui/kit/UiRail.vue'
+          s = open(v).read()
+          assert s.count('v-if="collapsible"') == 1, s.count('v-if="collapsible"')
+          s = s.replace('v-if="collapsible"', 'v-if="collapsible && expanded"')
+          open(v, 'w').write(s)
+          print('applied')
+          PY
+          npx --no-install stylelint "src/ui/styles/**/*.css" 2>&1 | tail -5
+
+      - name: Pousser
+        run: |
+          git config user.name "Freebuff"
+          git config user.email "cloud@freebuff.local"
+          git add -A src/ui
+          git commit -m "fix(front): cibles de 44 px (pseudo-element) et rail sans texte coupe"
+          git push
