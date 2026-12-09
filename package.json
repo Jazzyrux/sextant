@@ -87,7 +87,6 @@
     "qa:transit": "node scripts/qa-transit.mjs",
     "scout:sources": "node scripts/source-scout.mjs --probe",
     "scout:watch": "node scripts/source-scout.mjs --watch --probe --interval-min 360",
-    "site:build": "node scripts/build-site.mjs",
     "stripe:test-prices": "node --env-file-if-exists=.env scripts/create-stripe-test-prices.mjs",
     "test": "node scripts/run-unit-tests.mjs",
     "test:runtime": "node --test services/starnet/runtime/runtime.test.mjs",
