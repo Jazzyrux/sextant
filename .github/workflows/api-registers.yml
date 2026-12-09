@@ -1,0 +1,40 @@
+name: API registres
+
+# Tests de l'API des registres sur chaque poussée et chaque pull request.
+# Le service et ses tests n'ont aucune dépendance npm : pas d'installation,
+# donc pas de cache à maintenir ni de secret à fournir.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests de l'API des registres
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Vérifier que les données de chaîne sont présentes
+        run: |
+          test -f chain/AO/step1-sources.json
+          test -f chain/AO/step2-sources-validees.json
+          test -f chain/AO/step3-dossier.json
+          test -f chain/AU/step1-sources.json
+
+      - name: Valider les fichiers JSON du service
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('services/registers/openapi.json','utf8')); console.log('openapi.json valide')"
+          node -e "JSON.parse(require('node:fs').readFileSync('services/registers/data/entities.json','utf8')); console.log('entities.json valide')"
+
+      - name: Lancer les tests
+        run: node --test services/registers/*.test.mjs
