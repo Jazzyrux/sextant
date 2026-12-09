@@ -5,21 +5,26 @@
    2. no text is cut by its box;
    3. no control sits under another one.
 
-   No `@media (pointer: coarse)` around the base rules. The measure harness
-   reports a fine pointer, so a rule written only for touch never applies
-   there. A bigger area for touch goes on top of this base, never instead. */
+   No `@media (pointer: coarse)` around the base rules: the measure harness
+   reports a fine pointer at 1440 and 1920, so a rule written only for touch
+   never applies there. Touch-only extras go on top of this base.
 
-/* First step: the drawing stays the same, a transparent pseudo-element grows
-   the area. It works everywhere the parent does not clip. */
+   Two cascade facts, read from the live page:
+   - a normal declaration in `theme` beats one in `theme.theme` (the later
+     import wins), which is why the plain rules below sit outside the block;
+   - for `!important` the order flips: a nested layer wins, so the dock rule
+     below must live in `theme.theme`.
+   ─────────────────────────────────────────────────────────────────────── */
+
+/* Step one: a transparent pseudo-element grows the area where the parent does
+   not clip it. The drawing stays the same. */
 :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-  #reset-globe-view, #control-panel-toggle, .locale-picker-button,
-  .revit-lanceur, .ui-button, a.offer-plan-cta) {
+  #reset-globe-view, .locale-picker-button, a.offer-plan-cta) {
   position: relative;
 }
 
 :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-  #reset-globe-view, #control-panel-toggle, .locale-picker-button,
-  .revit-lanceur, .ui-button, a.offer-plan-cta)::after {
+  #reset-globe-view, .locale-picker-button, a.offer-plan-cta)::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -29,28 +34,9 @@
   transform: translate(-50%, -50%);
 }
 
-/* Second step: a bar or a rail that clips cannot grow the area, so these
-   controls take the size for real. */
-.ui-bar__action,
-.ui-rail__item,
-.bc-send {
-  min-width: 44px;
-}
-
-.dock-tray-toggle,
-#gev-voice-button,
-#location-bar-toggle {
-  min-height: 44px;
-}
-
 /* An input cannot carry a pseudo-element: the field itself is 44 px high. */
 .ui-bar__input {
   min-height: 44px;
-}
-
-/* The dock toggle holds its label instead of cutting 17 px of it. */
-#location-bar-toggle {
-  min-width: max-content;
 }
 
 /* The rail is 36 px wide, so its labels do not fit, and `expanded` is true
@@ -65,16 +51,47 @@
   white-space: normal;
 }
 
-/* The rail used to reach the `revit-lanceur` button. It stops above it. */
-@media (min-width: 721px) {
+/* Step two: where a bar or a rail clips the pseudo-element, the control takes
+   the size for real. These values come from the measured boxes. */
+@layer theme.theme {
+  /* The rail is 42 px wide; its items were 36 px. Both grow. */
   .ui-rail {
-    bottom: 96px;
+    width: 46px !important;
   }
-}
 
-/* The offer card holds its call to action whole inside the scroll box. */
-#offer-panel .offer-plan-cta {
-  position: sticky;
-  bottom: 0;
-  margin-bottom: 6px;
+  /* The rail ended at 640 px and the Revit button starts at 608 px at 1024:
+     the rail keeps its top and stops at least 8 px above the button. */
+  @media (min-width: 721px) {
+    .ui-rail {
+      max-height: calc(100vh - 470px) !important;
+      overflow-y: auto !important;
+    }
+  }
+
+  /* `.ui-rail--collapsible .ui-rail__item` set 36 px and won on specificity. */
+  .ui-rail--collapsible .ui-rail__item {
+    min-width: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+
+  /* 34 px under 640 px, 38 px above. */
+  #top-center-actions button {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  /* The panel collapse button measured 24x30. */
+  .panel-collapse-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* `legacy.css` sets `min-height: 26px !important` in this layer, and
+     `height: 100% !important` above 768 px. Same layer, later: these win. */
+  #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-height: 44px !important;
+    height: 44px !important;
+  }
 }

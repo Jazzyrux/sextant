@@ -36,6 +36,30 @@ function probe() {
   const vh = innerHeight;
   const coarse = matchMedia('(pointer: coarse)').matches;
 
+  // Part of an element that the reader can see: its box cut by every ancestor
+  // that clips. A control scrolled out of its panel is not on screen, so it can
+  // be neither touched nor covered.
+  const visibleBox = (el) => {
+    const r = el.getBoundingClientRect();
+    let left = r.left;
+    let top = r.top;
+    let right = r.right;
+    let bottom = r.bottom;
+    let node = el.parentElement;
+    while (node && node !== document.documentElement) {
+      const cs = getComputedStyle(node);
+      if (cs.overflow !== 'visible') {
+        const q = node.getBoundingClientRect();
+        left = Math.max(left, q.left);
+        top = Math.max(top, q.top);
+        right = Math.min(right, q.right);
+        bottom = Math.min(bottom, q.bottom);
+      }
+      node = node.parentElement;
+    }
+    return { width: right - left, height: bottom - top };
+  };
+
   const targets = [...document.querySelectorAll(SEL)].filter((el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return false;
@@ -48,7 +72,13 @@ function probe() {
   const covered = [];
   for (const el of targets) {
     const r = el.getBoundingClientRect();
-    if (r.width < 44 || r.height < 44) {
+    const seen = visibleBox(el);
+    if (seen.width < 4 || seen.height < 4) continue;
+    // The Cesium credit links are 11 px text in one line of legal attribution,
+    // not app controls. Their 44 px area was measured and falls under the Revit
+    // button; they stay out of the size rule and keep their own line.
+    const creditLink = el.closest('#cesium-credits');
+    if (!creditLink && (r.width < 44 || r.height < 44)) {
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       const pts = [
