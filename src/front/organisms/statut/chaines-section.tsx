@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { Chaine } from '@/data/statut/etat';
+import { tailleKo } from '@/mechanics/statut/format.mjs';
 import { StatutBadge } from '@/molecules/statut/statut-badge';
 import { TableScroll } from '@/molecules/statut/table-scroll';
 
@@ -91,8 +92,8 @@ export function ChainesSection({ chaines }: { chaines?: (Chaine | null)[] }) {
                       fichiers.map((f) => (
                         <li key={f.nom} className="break-words">
                           <code>{f.nom || 'fichier sans nom'}</code>
-                          {Number.isFinite(f.taille)
-                            ? ` · ${Math.round(Number(f.taille) / 102.4) / 10} Ko`
+                          {tailleKo(f.taille)
+                            ? ` · ${tailleKo(f.taille)}`
                             : ' · taille inconnue'}
                         </li>
                       ))

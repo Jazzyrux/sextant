@@ -19,6 +19,15 @@ export function heure(date) {
 }
 
 /**
+ * La taille d'un fichier en kilo-octets, telle que la carte des chaînes
+ * l'écrit déjà ; une taille non finie ne s'invente pas.
+ */
+export function tailleKo(octets) {
+  if (!Number.isFinite(Number(octets)) || octets === null || octets === '') return null;
+  return `${Math.round(Number(octets) / 102.4) / 10} Ko`;
+}
+
+/**
  * La pastille d'une conclusion : verte sur une preuve de succès, rouge sur un
  * échec explicite, neutre sur tout le reste.
  */

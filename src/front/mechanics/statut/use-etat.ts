@@ -2,13 +2,21 @@
  * L'état de `/statut/` : le chargement initial, le sondage toutes les 30 s, les
  * modes et les messages. Ce hook est la seule couche qui garde de l'état.
  *
- * Il appelle l'accès aux données (`data/statut`) et rend des valeurs prêtes à
- * afficher. Aucun calcul de vue ici : les pays servis viennent de
- * `mechanics/statut/parse-etat.mjs`.
+ * Il appelle l'accès aux données (`data/statut`), les textes et la pastille
+ * viennent de `mechanics/statut/etat-vue.mjs`, les pays servis de
+ * `mechanics/statut/parse-etat.mjs`. Aucun calcul de vue ici.
  */
 import * as React from 'react';
 import { DEPOT, lireEtat, shaDeTete, type Etat } from '@/data/statut/etat';
-import { heure } from '@/mechanics/statut/format.mjs';
+import {
+  TEXTE_CONNEXION,
+  TEXTE_INJOIGNABLE,
+  messageIndisponible,
+  pastilleDeMode,
+  texteAjour,
+  texteHorsLigne,
+  texteNouvelleVersion,
+} from './etat-vue.mjs';
 import { paysServis } from './parse-etat.mjs';
 
 export type Mode = 'attente' | 'ok' | 'neuf' | 'alerte';
@@ -21,12 +29,8 @@ export type Pastille = {
   label: string;
 };
 
-/** Le mode de chargement, traduit une fois pour l'en-tête. */
-export function pastilleDeMode(mode: Mode, texte: string): Pastille {
-  if (mode === 'ok') return { variant: 'default', label: texte };
-  if (mode === 'alerte') return { variant: 'destructive', label: texte };
-  return { variant: 'secondary', label: texte };
-}
+const pastille = (mode: Mode, texte: string): Pastille =>
+  pastilleDeMode(mode, texte) as Pastille;
 
 export type EtatVue = {
   etat: Etat | null;
@@ -44,7 +48,7 @@ export type EtatVue = {
 export function useEtat(): EtatVue {
   const [etat, setEtat] = React.useState<Etat | null>(null);
   const [mode, setMode] = React.useState<Mode>('attente');
-  const [texte, setTexte] = React.useState('connexion…');
+  const [texte, setTexte] = React.useState(TEXTE_CONNEXION);
   const [dernierSucces, setDernierSucces] = React.useState<Date | null>(null);
   const [erreur, setErreur] = React.useState<string | null>(null);
   const [chargement, setChargement] = React.useState(false);
@@ -64,19 +68,17 @@ export function useEtat(): EtatVue {
       succesRef.current = maintenant;
       setErreur(null);
       setMode('ok');
-      setTexte(`à jour · ${heure(maintenant)}`);
+      setTexte(texteAjour(maintenant));
     } catch (e) {
       // On garde les dernières données affichées, jamais de page blanche.
       if (!etatRef.current) {
         const message = e instanceof Error ? e.message : String(e);
-        setErreur(
-          `Les données ne sont pas joignables (${message}). La page réessaie seule toutes les 30 s.`,
-        );
+        setErreur(messageIndisponible(message));
         setMode('alerte');
-        setTexte('connexion impossible');
+        setTexte(TEXTE_INJOIGNABLE);
       } else {
         setMode('alerte');
-        setTexte(`hors ligne · dernier succès ${heure(succesRef.current || new Date())}`);
+        setTexte(texteHorsLigne(succesRef.current || new Date()));
       }
     } finally {
       setChargement(false);
@@ -91,12 +93,12 @@ export function useEtat(): EtatVue {
     const tete = await shaDeTete();
     if (!tete) {
       setMode('alerte');
-      setTexte(`hors ligne · dernier succès ${heure(succesRef.current || new Date())}`);
+      setTexte(texteHorsLigne(succesRef.current || new Date()));
       return;
     }
     if (sha.current && tete !== sha.current) {
       setMode('neuf');
-      setTexte(`nouvelle version · ${heure(new Date())}`);
+      setTexte(texteNouvelleVersion(new Date()));
       await charger();
     } else if (!sha.current) {
       await charger();
@@ -105,7 +107,7 @@ export function useEtat(): EtatVue {
       succesRef.current = maintenant;
       setDernierSucces(maintenant);
       setMode('ok');
-      setTexte(`à jour · ${heure(maintenant)}`);
+      setTexte(texteAjour(maintenant));
     }
   }, [charger]);
 
@@ -133,7 +135,7 @@ export function useEtat(): EtatVue {
     etat,
     mode,
     texte,
-    pastille: pastilleDeMode(mode, texte),
+    pastille: pastille(mode, texte),
     pays,
     depot: DEPOT,
     dernierSucces,

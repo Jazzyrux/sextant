@@ -1,9 +1,10 @@
 /**
  * Couche accès aux données du parcours nautique : la route `/api/shipwrecks`.
  * Aucun calcul, aucun rendu. Une réponse inutilisable lève, elle ne rend pas
- * une liste vide comme si c'était une donnée.
+ * une liste vide comme si c'était une donnée. Les règles de lecture sont dans
+ * `mechanics/nautique/records.mjs`.
  */
-import { isRecord } from './extract';
+import { fetchedAtOf, usableRecords } from '@/mechanics/nautique/records.mjs';
 
 export const LIVE_TIMEOUT_MS = 20_000;
 
@@ -16,10 +17,7 @@ export async function fetchLiveRecords(signal: AbortSignal): Promise<LiveData> {
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const payload: any = await response.json();
-  const records = Array.isArray(payload?.records) ? payload.records.filter(isRecord) : [];
+  const records = usableRecords(payload);
   if (!records.length) throw new Error('aucun enregistrement utilisable');
-  return {
-    records,
-    fetchedAt: Number.isFinite(payload.fetchedAt) ? new Date(payload.fetchedAt).toISOString() : null,
-  };
+  return { records, fetchedAt: fetchedAtOf(payload) };
 }
