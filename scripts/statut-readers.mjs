@@ -1,6 +1,5 @@
-// Sextant — état réel. Ce Worker sert la page et deux routes JSON.
-// Le jeton GitHub vit dans un secret du Worker (env.GITHUB_TOKEN).
-// Il ne part jamais vers le navigateur: la page n'appelle que /api/*.
+// Sextant — lecteurs de l'état réel pour l'écran /statut/.
+// Le jeton GitHub ne sert qu'à lire l'API Actions ; il n'est jamais écrit.
 
 const REPO = 'Jazzyrux/sextant';
 const API = 'https://api.github.com';
@@ -14,20 +13,6 @@ const TITRES = {
   '04': 'Intelligence du monde et apprentissage continu',
   '05': 'Starnet et commercialisation',
   '06': 'Réseau indépendant d’exploitation autonome',
-};
-
-export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-    try {
-      if (url.pathname === '/api/sha') return await routeSha(env);
-      if (url.pathname === '/api/etat') return await routeEtat(env);
-      if (url.pathname === '/api/sante') return json({ jeton: Boolean(env.GITHUB_TOKEN), depot: REPO });
-    } catch (e) {
-      return json({ erreur: String(e && e.message || e) }, e && e.message === 'JETON_ABSENT' ? 503 : 502);
-    }
-    return env.ASSETS.fetch(req);
-  },
 };
 
 function json(o, statut = 200) {

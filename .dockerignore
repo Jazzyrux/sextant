@@ -13,7 +13,6 @@ pinokio/ENVIRONMENT
 .agents
 .cloud-attachments
 .freebuff
-site/public
 output
 qa-artifacts
 qa-shots

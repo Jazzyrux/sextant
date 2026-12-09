@@ -1,6 +1,6 @@
 ---
 name: deployer-une-instance
-description: Déployer et superviser une instance Sextant — Docker Compose, unité systemd, watchdog 24/7, ou VPS Hetzner avec Caddy — et vérifier que le serveur, l'API et l'armée répondent après redémarrage. À utiliser pour mettre une instance en production, la faire survivre à un crash ou diagnostiquer un service qui ne repart pas.
+description: Déployer et superviser une instance Sextant — image Docker, Caddy, Compose et unité systemd sur une machine — et vérifier que le serveur, l'API et l'armée répondent après redémarrage. À utiliser pour mettre une instance en production, la faire survivre à un crash ou diagnostiquer un service qui ne repart pas.
 ---
 
 # Déployer une instance
@@ -25,23 +25,20 @@ est `127.0.0.1:4173` : l'élargir est un choix, pas un défaut.
 
 Mise à jour : `git pull` puis `docker compose up -d --build`.
 
-## systemd, installation nue
+## Publication unique
 
-`deploy/systemd/sextant.service` lance `npm run dev` — c'est le serveur qui
-monte les middlewares API. **`vite preview` ne convient pas** : il ne servirait
-que le client compilé.
+Une machine, une commande : `deploy/compose.yaml` construit `Dockerfile.prod`
+(le client, `/api` et `/health` dans un processus) et lance Caddy devant.
 
 ```bash
-sudo install -m 0600 deploy/systemd/sextant.env.example /etc/sextant/sextant.env
-sudo install -m 0644 deploy/systemd/sextant.service /etc/systemd/system/sextant.service
-sudo systemctl daemon-reload && sudo systemctl enable --now sextant
-systemctl status sextant --no-pager; journalctl -u sextant -f
+GIT_SHA=$(git rev-parse --short HEAD) SEXTANT_DOMAIN=app.example.com \
+  ACME_EMAIL=you@example.com \
+  docker compose --env-file .env -f deploy/compose.yaml up -d --build
 ```
 
-L'unité fixe `HOST=127.0.0.1` / `PORT=4173`, `Restart=always`,
-`RestartSec=5s`, `StartLimitIntervalSec=0` et `ReadWritePaths=/opt/sextant`
-(le service écrit `.env`, `.gev/`, `.cache/`, `node_modules/.vite/`).
-Le fichier d'environnement reste hors du dépôt, en `0600`.
+`deploy/systemd/sextant.service` relance cette même pile au boot. Le fichier
+d'environnement reste hors du dépôt, en `0600`. Les détails sont dans
+`deploy/README.md` ; il n'y a pas d'autre chemin de publication.
 
 ## Watchdog 24/7
 
@@ -69,11 +66,11 @@ mais que `GEV_OWNER_ACCESS=1` n'est pas actif. `running` doit être `true` et
 `units` refléter le roster pays. Après un redémarrage volontaire, l'état repart
 du curseur persisté dans `.gev/agents/country-army.json`, pas de zéro.
 
-Sur VPS public, suivre `deploy/HETZNER.md` (Docker + Caddy, DNS, pare-feu
-22/80/443, ne pas ouvrir 4173) avec `deploy/compose.hetzner.yaml` et
-`deploy/Caddyfile` ; la connexion propriétaire se fabrique avec
+Sur la machine publiée, suivre `deploy/README.md` (DNS, pare-feu 22/80/443,
+ne pas ouvrir 4173) ; la connexion propriétaire se fabrique avec
 `npm run public:hash-password` → `GEV_AUTH_PASSWORD_HASH`, plus
-`GEV_PUBLIC_ACCESS=1`, `GEV_AUTH_USER` et `GEV_PUBLIC_ORIGIN`.
+`GEV_PUBLIC_ACCESS=1` et `GEV_AUTH_USER` (`GEV_PUBLIC_ORIGIN` est posé par
+Compose).
 
 ## Ce que la supervision ne fait pas
 
@@ -82,8 +79,8 @@ Sur VPS public, suivre `deploy/HETZNER.md` (Docker + Caddy, DNS, pare-feu
 - Elle n'ouvre pas le port au public et ne pose pas de TLS.
 - Elle ne rend pas l'instance multi-utilisateur : authentification et
   `GEV_BILLING_ENFORCE=1` restent des prérequis.
-- Les pages publiques séparées (donjons, offre, point d'entrée) sont
-  **dépubliées** : leur code est là, pas leur URL.
+- Les anciennes pages publiques séparées (donjons, offre, point d'entrée,
+  Pages) sont **supprimées** : une seule publication reste, `deploy/compose.yaml`.
 
 ## Pièges
 
@@ -101,5 +98,6 @@ Sur VPS public, suivre `deploy/HETZNER.md` (Docker + Caddy, DNS, pare-feu
 
 ## Où lire
 
-`deploy/README.md`, `deploy/HETZNER.md`, `deploy/systemd/sextant.service`,
-`compose.yaml`, `scripts/watchdog.mjs`, `Dockerfile`.
+`deploy/README.md`, `deploy/compose.yaml`, `deploy/Caddyfile`,
+`deploy/systemd/sextant.service`, `compose.yaml`, `scripts/watchdog.mjs`,
+`Dockerfile.prod`.

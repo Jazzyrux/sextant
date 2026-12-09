@@ -1,30 +1,16 @@
 # Commercialisation
 
-Two separate things ship together:
+One thing ships: the **product's billing** — plans, quotas, usage, Stripe, and a
+metered model endpoint, all inside the app. The offer is one of its panels.
 
-- the **commercial site** — static, public, generated from the plan table;
-- the **product's billing** — plans, quotas, usage, Stripe, and a metered model
-  endpoint, all inside the app.
-
-They share one source of truth: [`server/billing/plans.js`](../server/billing/plans.js).
+There is one source of truth: [`server/billing/plans.js`](../server/billing/plans.js).
 The page cannot advertise a price or a quota the API does not enforce.
 
-## What is online
+## Where the offer is served
 
-| Environment | URL                                                         |
-| ----------- | ----------------------------------------------------------- |
-| Production  | https://site-a477900da3c4497cb149ac8bdbe1cdd6.freebuff.page |
-| Preview     | https://site-f5b4583a274a446798cd05948a981ffc.freebuff.page |
-
-Rebuild and redeploy after any plan change:
-
-```bash
-SITE_CONTACT=vous@votredomaine.fr npm run site:build
-# then deploy repo/site/deploy.json with the Sites tooling
-```
-
-`SITE_CONTACT` is the only value you must set: it fills every `mailto:` on the
-page. The default is a placeholder — replace it before sharing the link.
+The offer is part of the application: the **L'OFFRE** panel reads
+`/api/billing/plans`. There is no separate commercial site and no separate
+build. `deploy/README.md` describes the single publication.
 
 ## Plans
 
@@ -51,7 +37,7 @@ Two kinds of quota:
 L'abonnement et la licence de données sont deux offres distinctes. La base
 norvégienne est exportable avec sa licence et sa provenance : voir
 [`DATA-PRODUCT.md`](DATA-PRODUCT.md). Elle ne passe pas par Stripe tant que le
-prix dépend du périmètre ; le site public ouvre un devis, pas un faux bouton
+prix dépend du périmètre ; la page de l'offre ouvre un devis, pas un faux bouton
 d'achat.
 
 ```bash
@@ -137,9 +123,9 @@ The key stays server-side; the browser receives text and a usage line.
 
 ## What is live, what is not
 
-**Live**: the commercial site in production, the plans and quotas enforced by
-the API, metering, Stripe Checkout + webhook (once keys are set), the metered
-model endpoint.
+**Live**: the offer panel and the plans and quotas enforced by the API,
+metering, Stripe Checkout + webhook (once keys are set), the metered model
+endpoint.
 
 **Not done, deliberately**: no in-app billing screen yet (the API is complete and
 testable with `curl`), no invoice history, no proration, no multi-tenant
@@ -149,11 +135,14 @@ scale.
 
 ## Hosting the product itself
 
-The app is a Node server (Vite dev server as the runtime, with SQLite beside it);
-it is not deployable to the static Sites hosting used for the marketing site.
+The app is a Node server (Vite dev server as the runtime, with SQLite beside it).
+It is published one way: the image from `Dockerfile.prod` behind Caddy, as
+`deploy/README.md` describes. There is no static hosting.
 
 ```bash
-docker compose up        # http://127.0.0.1:4173
+GIT_SHA=$(git rev-parse --short HEAD) SEXTANT_DOMAIN=app.example.com \
+  ACME_EMAIL=you@example.com \
+  docker compose --env-file .env -f deploy/compose.yaml up -d --build
 ```
 
 Before exposing it publicly, enable the app-level access gate: it puts the
@@ -182,5 +171,5 @@ Freebuff's free inference is not used.
 `GEV_OWNER_ACCESS=1` selects an internal `owner` plan: every feature, every
 model, and six fair-use quotas (`null`). It is deliberately absent from
 `PLAN_ORDER`, so it never appears in the catalogue, in an upgrade path or on the
-site. A self-hosted checkout turns it on in `.env`; a hosted deployment keeps
+offer panel. A self-hosted checkout turns it on in `.env`; a hosted deployment keeps
 `GEV_BILLING_ENFORCE=1` and resolves normal accounts to their real plan.

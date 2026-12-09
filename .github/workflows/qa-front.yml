@@ -56,12 +56,12 @@ jobs:
 
       # /statut/ lit ./data/etat.json. Le fichier est produit ici pour que la
       # mesure porte sur les tableaux réels, pas sur l'état d'erreur. On ne copie
-      # que les données : `site/build.mjs` copie aussi l'ancienne page statique.
+      # que les données : le script n'écrit rien d'autre.
       - name: Écrire les données de /statut/
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          node site/build.mjs --out /tmp/statut-data
+          node scripts/build-statut-data.mjs --out /tmp/statut-data
           mkdir -p dist/statut/data
           cp /tmp/statut-data/data/etat.json /tmp/statut-data/data/version.json dist/statut/data/
 

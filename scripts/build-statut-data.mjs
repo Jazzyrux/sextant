@@ -1,18 +1,17 @@
-// Construit le site statique et ses données à partir du dépôt.
-// Lancé par le workflow sur chaque poussée. Aucun jeton n'est écrit dans le site.
-// Usage : node site/build.mjs [--root .] [--out site/dist]
+// Écrit les données de l'écran /statut/ à partir du dépôt.
+// Lancé par qa-front sur chaque poussée. Aucun jeton n'est écrit dans les fichiers produits.
+// Usage : node scripts/build-statut-data.mjs [--root .] [--out dist/statut]
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { execSync } from 'node:child_process';
-import { lireApi, lireCoffre, lireChaine, lireSources, etatDuDossier, lireJson } from './worker.js';
+import { lireApi, lireCoffre, lireChaine, lireSources, etatDuDossier, lireJson } from './statut-readers.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 
 const ROOT = resolve(opt('root', '.'));
-const OUT = resolve(opt('out', 'site/dist'));
-const PUBLIC = join(ROOT, 'site/public');
+const OUT = resolve(opt('out', 'dist/statut'));
 const REPO = process.env.GITHUB_REPOSITORY || 'Jazzyrux/sextant';
 const TOKEN = process.env.GITHUB_TOKEN || '';
 
@@ -109,9 +108,6 @@ const etat = {
 };
 
 mkdirSync(join(OUT, 'data'), { recursive: true });
-for (const f of ['index.html', 'style.css', 'vue.js', 'app.js']) {
-  copyFileSync(join(PUBLIC, f), join(OUT, f));
-}
 writeFileSync(join(OUT, 'data/etat.json'), JSON.stringify(etat, null, 1));
 writeFileSync(join(OUT, 'data/version.json'), JSON.stringify({
   sha: commit.sha,
