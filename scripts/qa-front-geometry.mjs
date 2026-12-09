@@ -96,12 +96,24 @@ async function measure(page) {
           Number(s.opacity) > 0.01
         );
       };
+      // Un nœud est rendu s'il a au moins une ligne de boîte et n'est pas caché.
+      const rendered = (el) =>
+        el.getClientRects().length > 0 &&
+        getComputedStyle(el).display !== 'none' &&
+        getComputedStyle(el).visibility !== 'hidden';
+      const round = (value) => Math.round(value * 100) / 100;
 
-      const glyphs = [...document.querySelectorAll('.material-symbols-outlined')].map((el) => ({
-        text: el.textContent.trim().slice(0, 32),
-        width: Math.round(el.getBoundingClientRect().width * 100) / 100,
-      }));
-      const zeroGlyphs = glyphs.filter((g) => g.width === 0);
+      const glyphs = [...document.querySelectorAll('.material-symbols-outlined')]
+        .filter(rendered)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent.trim().slice(0, 32), width: round(r.width), height: round(r.height) };
+        });
+      // Largeur nulle + hauteur réelle : le glyphe n'a pas de chasse.
+      const noAdvance = glyphs.filter((g) => g.width === 0 && g.height > 0);
+      // Largeur et hauteur nulles : le nœud est écrêté par son parent.
+      const clipped = glyphs.filter((g) => g.width === 0 && g.height === 0);
+      const fontLoaded = document.fonts ? document.fonts.check('16px "Material Symbols Outlined"') : null;
 
       const closedDialogs = [...document.querySelectorAll('dialog:not([open])')]
         .filter(painted)
@@ -116,11 +128,12 @@ async function measure(page) {
           [r.left + 4, r.top + r.height / 2],
           [r.right - 4, r.top + r.height / 2],
         ].filter(([x, y]) => x > 0 && y > 0 && x < innerWidth && y < innerHeight);
-        const covered = points.filter(([x, y]) => {
+        const covered = points.map(([x, y]) => {
           const hit = document.elementFromPoint(x, y);
-          return !hit || !(hit === credit || credit.contains(hit));
-        });
-        creditCovered = { points: points.length, covered: covered.length, ...r };
+          if (!hit || hit === credit || credit.contains(hit)) return null;
+          return hit.id || (typeof hit.className === 'string' ? hit.className.slice(0, 40) : hit.tagName);
+        }).filter(Boolean);
+        creditCovered = { points: points.length, covered: covered.length, by: [...new Set(covered)], ...r };
       }
 
       const voice = document.querySelector('#gev-voice-button');
@@ -156,13 +169,24 @@ async function measure(page) {
           bodyClasses: document.body.className,
           dataTheme: document.body.getAttribute('data-theme'),
         },
-        glyphs: { total: glyphs.length, zero: zeroGlyphs.length, sample: zeroGlyphs.slice(0, 3) },
+        present: {
+          credit: Boolean(credit),
+          voice: Boolean(voice),
+          entry: Boolean(entry),
+          globeRow: row.length,
+        },
+        glyphs: {
+          rendered: glyphs.length,
+          noAdvance: noAdvance.length,
+          clipped: clipped.length,
+          fontLoaded,
+          sample: [...noAdvance, ...clipped].slice(0, 3),
+        },
         closedDialogs,
         creditCovered,
         voiceOverEntry,
         globeRow: { buttons: row.length, box: globeRowBox, overFieldArea: globeRowOverField },
         horizontalOverflow: document.documentElement.scrollWidth - innerWidth,
-        errors: [],
       };
     },
     { globeActions: GLOBE_ACTIONS, overlapSource: overlapArea.toString() },
@@ -172,18 +196,28 @@ async function measure(page) {
 function summarise(viewport, data) {
   const lines = [];
   const push = (ok, label, detail) => lines.push({ ok, label, detail, viewport: viewport.name });
-  push(data.glyphs.zero === 0, 'E01 glyphes 0 px', `${data.glyphs.zero}/${data.glyphs.total}`);
+  push(
+    data.glyphs.noAdvance === 0,
+    'E01 glyphes rendus sans chasse',
+    `${data.glyphs.noAdvance}/${data.glyphs.rendered} (écrêtés ${data.glyphs.clipped}, police ${data.glyphs.fontLoaded})`,
+  );
   push(data.closedDialogs.length === 0, 'E06 dialogues fermés peints', String(data.closedDialogs.length));
   push(
     data.globeRow.overFieldArea === 0,
     'E07 actions globe sur un champ',
     `${data.globeRow.overFieldArea} px²`,
   );
-  push(data.voiceOverEntry === 0, 'E08 bouton vocal sur .bib-entree', `${data.voiceOverEntry} px²`);
+  push(
+    data.voiceOverEntry === 0,
+    'E08 bouton vocal sur .bib-entree',
+    data.present.voice && data.present.entry ? `${data.voiceOverEntry} px²` : 'cible absente',
+  );
   push(
     data.creditCovered === null || data.creditCovered.covered === 0,
     'E09 crédit recouvert',
-    data.creditCovered === null ? 'crédit absent' : `${data.creditCovered.covered}/${data.creditCovered.points} points`,
+    data.creditCovered === null
+      ? 'crédit absent'
+      : `${data.creditCovered.covered}/${data.creditCovered.points} points${data.creditCovered.by.length ? ` par ${data.creditCovered.by.join(', ')}` : ''}`,
   );
   push(data.horizontalOverflow <= 0, 'débordement horizontal', `${data.horizontalOverflow} px`);
   return lines;
@@ -262,10 +296,16 @@ async function main() {
       continue;
     }
     md.push(`- Thème mesuré : classes \`${r.data.theme.bodyClasses}\`, data-theme \`${r.data.theme.dataTheme}\``);
-    md.push(`- Glyphes : ${r.data.glyphs.total}, à 0 px : ${r.data.glyphs.zero}`);
+    md.push(
+      `- Glyphes rendus : ${r.data.glyphs.rendered}, sans chasse : ${r.data.glyphs.noAdvance}, écrêtés : ${r.data.glyphs.clipped}, police présente : ${r.data.glyphs.fontLoaded}`,
+    );
     md.push(`- Dialogues fermés peints : ${r.data.closedDialogs.length}`);
-    md.push(`- Crédit : ${r.data.creditCovered ? `${r.data.creditCovered.covered}/${r.data.creditCovered.points} points recouverts` : 'absent'}`);
-    md.push(`- Bouton vocal sur champ : ${r.data.voiceOverEntry} px²`);
+    md.push(
+      `- Crédit : ${r.data.creditCovered ? `${r.data.creditCovered.covered}/${r.data.creditCovered.points} points recouverts${r.data.creditCovered.by.length ? ` par ${r.data.creditCovered.by.join(', ')}` : ''}` : r.data.present.credit ? 'présent, non peint' : 'absent du DOM'}`,
+    );
+    md.push(
+      `- Bouton vocal sur champ : ${r.data.present.voice && r.data.present.entry ? `${r.data.voiceOverEntry} px²` : 'cible absente du DOM'}`,
+    );
     md.push(`- Rangée globe : ${r.data.globeRow.buttons} boutons, ${r.data.globeRow.overFieldArea} px² sur un champ`);
     md.push(`- Débordement horizontal : ${r.data.horizontalOverflow} px`);
   }
