@@ -80,23 +80,26 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 (Préfixe `AU-` pour chaque id. S03 403 Cloudflare, S13 202 sans corps, S26 et S30
 `curl: (6)` avec NXDOMAIN aux deux passes de `getent hosts`.)
 
-## Entrée de journal — 2026-12-09T01:40:00Z — maillon 3 — DONE_WITH_CEILING
+## Entrée de journal — 2026-12-09T01:45:00Z — maillon 3 — DONE_WITH_CEILING
 
 ```
 - entrée : step2-sources-validees.json (+ part2), step2-rejets.md. Aucun fichier des maillons
   1 et 2 n'est modifié.
-- sortie : dossier/AU-dossier.md (9 680 o), dossier/AU-sources.md (4 560 o),
-  step3-dossier.json (8 485 o)
+- sortie : dossier/AU-dossier.md (9 759 o), dossier/AU-sources.md (4 560 o),
+  step3-dossier.json (8 544 o)
 - cellule : 4 rôles — rédaction du Markdown, écriture du JSON, contrôle source par source,
-  vérification finale. Un contrôleur indépendant a vérifié les 30 affirmations et recompté les
-  chiffres ; un vérificateur a relu et signalé ce qui n'était pas adossé.
+  vérification finale. Le contrôle a recompté les chiffres et les 30 heures ; le vérificateur
+  a relu chaque phrase et signalé quatre défauts, tous corrigés (citation tronquée de la
+  s 1274(2), « accès par entreprise » ambigu, heure de AF-11, 15 colonnes annoncées et 13
+  nommées).
 - résultat : 30 affirmations (AF-01…AF-30), 27 sources citées, 3 non citées (AU-S03 et
   AU-S13 par interdit ; AU-S19 sans fait propre), état `documented`.
 - limites écrites §10 : portail bêta dans un navigateur, contenu d'ASIC Connect, contenu des
   avis publiés, contenu XML de l'extrait ABN, API ABN avec un GUID réel, extraits ASIC
   payants, noms commerciaux, données personnelles (Privacy Act 1988 non traité).
 - condition de passage : remplie — chaque affirmation porte un id citable et une date ;
-  chaque chiffre se retrouve dans le maillon 2 ; aucun état supérieur au plafond.
+  chaque chiffre se retrouve dans le maillon 2 ou dans sa table de sondes ; aucun état
+  supérieur au plafond.
 - prochaine entrée : maillon 4 — relecture de l'ensemble, cohérence des trois fichiers et
   décision d'usage.
 ```
