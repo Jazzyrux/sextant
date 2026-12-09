@@ -52,15 +52,51 @@ test('handshake, catalogue d’outils et schémas fermés', async () => {
     assert.equal(init.result.serverInfo.name, 'sextant-3d');
     assert.equal(init.result.protocolVersion, '2025-06-18');
     assert.ok(init.result.capabilities.tools);
+    assert.ok(init.result.capabilities.resources);
 
     const liste = await s.envoyer({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const noms = liste.result.tools.map((outil) => outil.name);
-    assert.deepEqual(noms.sort(), ['bibliotheque_lire', 'bibliotheque_lister', 'revit_geometrie_lire', 'revit_rendre_3d'].sort());
+    assert.deepEqual(
+      noms.sort(),
+      [
+        'bibliotheque_lire',
+        'bibliotheque_lister',
+        'coffre_chercher',
+        'coffre_contexte',
+        'coffre_index',
+        'coffre_lire_note',
+        'coffre_taches_globales',
+        'revit_geometrie_lire',
+        'revit_rendre_3d',
+      ].sort(),
+    );
     for (const outil of liste.result.tools) {
       assert.equal(outil.inputSchema.type, 'object');
       assert.equal(outil.inputSchema.additionalProperties, false);
       assert.ok(outil.description.length > 40, `${outil.name} doit être décrit`);
     }
+  } finally {
+    s.fermer();
+  }
+});
+
+test('ressources : CONTEXTE.md est la première et se lit', async () => {
+  const s = session();
+  try {
+    const liste = await s.envoyer({ jsonrpc: '2.0', id: 1, method: 'resources/list' });
+    assert.equal(liste.result.resources[0].uri, 'coffre://CONTEXTE.md');
+    assert.ok(liste.result.resources.some((ressource) => ressource.uri === 'coffre://INDEX.md'));
+
+    const lecture = await s.envoyer({ jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri: 'coffre://CONTEXTE.md' } });
+    const texte = lecture.result.contents[0].text;
+    assert.equal(lecture.result.contents[0].mimeType, 'text/markdown');
+    assert.match(texte, /Contexte — ATLAS \/ STARNET/);
+
+    const taches = await s.envoyer({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'coffre://TACHES-GLOBALES.md' } });
+    assert.match(taches.result.contents[0].text, /52 actions/);
+
+    const inconnue = await s.envoyer({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'coffre://nope' } });
+    assert.equal(inconnue.error.code, -32602);
   } finally {
     s.fermer();
   }
