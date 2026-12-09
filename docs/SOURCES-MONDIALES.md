@@ -51,5 +51,6 @@ OpenCorporates 401 contre 403 ; `validatedAs` absent sur certaines fiches.
 Océanie hors Australie, UE/EEE : registres repérés, aucun champ par entreprise sans compte. Aucune
 licence de place de marché lue pour L11 et L14.
 
-**Relecture.** `bash data/sources/probe.sh /tmp/sonde` et `bash data/sources/probe-regions.sh
-/tmp/sonde3` ; pertes détaillées dans `data/sources/redundance.md`.
+**Relecture.** Deux scripts : `bash data/sources/probe.sh /tmp/sonde` pour les couches mondiales,
+`bash data/sources/probe-regions.sh /tmp/sonde3` pour la passe 3. Pertes détaillées dans
+`data/sources/redundance.md`.
