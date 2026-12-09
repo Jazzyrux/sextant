@@ -5,9 +5,9 @@
  * La page n'orchestre plus rien : elle reçoit des valeurs prêtes à afficher.
  */
 import * as React from 'react';
-import { EXTRACT_META } from '@/data/nautique/extract';
-import { dataSourceLine, extractMetaLine } from './describe.mjs';
-import { useAsk } from './use-ask';
+import { EXTRACT_META } from './extract';
+import { dataSourceLine, extractMetaLine } from '../../mechanics/nautique/describe.mjs';
+import { useAsk } from '../../mechanics/nautique/use-ask';
 import { useNautiqueData } from './use-data';
 
 export function useNautique() {

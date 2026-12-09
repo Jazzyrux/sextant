@@ -1,10 +1,10 @@
 /**
- * Couche état du parcours nautique : les enregistrements affichés, leur état de
+ * Couche données du parcours nautique : les enregistrements affichés, leur état de
  * source et le chargement de la route live. Aucun calcul, aucun rendu.
  */
 import * as React from 'react';
-import { EXTRACT_RECORDS, EXTRACT_STATE } from '@/data/nautique/extract';
-import { fetchLiveRecords, LIVE_TIMEOUT_MS } from '@/data/nautique/live';
+import { EXTRACT_RECORDS, EXTRACT_STATE } from './extract';
+import { fetchLiveRecords, LIVE_TIMEOUT_MS } from './live';
 
 export function useNautiqueData() {
   const [records, setRecords] = React.useState<any[]>(EXTRACT_RECORDS);

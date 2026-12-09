@@ -4,7 +4,7 @@
  * Elle appelle le cas d'usage (`useEtat`) et passe les zones déjà rendues au
  * template. Aucun accès aux fichiers, aucun calcul de vue ici.
  */
-import { useEtat } from '@/mechanics/statut/use-etat';
+import { useEtat } from '@/data/statut/use-etat';
 import { Section } from '@/molecules/statut/section';
 import { ApiSection } from '@/organisms/statut/api-section';
 import { ChainesSection } from '@/organisms/statut/chaines-section';
