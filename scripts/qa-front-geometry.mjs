@@ -7,7 +7,7 @@
  * JSON et Markdown et des captures. Il n'échoue que si la page ne se charge
  * pas : la porte qui bloque reste `.github/workflows/ci.yml`.
  *
- *   npm run build && npm run preview -- --host 127.0.0.1 --port 4173
+ *   npm run build && npx vite preview --host 127.0.0.1 --port 4173
  *   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-front-geometry.mjs
  */
 import fs from 'node:fs';
@@ -200,9 +200,9 @@ async function main() {
     const page = await browser.newPage();
     page.setDefaultTimeout(45_000);
     for (const viewport of VIEWPORTS) {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
       const entry = { viewport, data: null, error: null };
       try {
+        await page.setViewport({ width: viewport.width, height: viewport.height });
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
         await page
           .waitForFunction(() => document.querySelectorAll('button').length > 20, { timeout: 45_000 })
