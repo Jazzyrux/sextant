@@ -59,7 +59,7 @@ export function checkCatalog(
     } else if (typeof entry !== 'string') {
       errors.push(`"${text}" must be a string`);
     } else if (blank(entry)) {
-      errors.push(`"${text}": empty: translate it`);
+      errors.push(`"${text}" is empty: translate it`);
     } else if (placeholders(entry) !== placeholders(text)) {
       errors.push(`"${text}" placeholders differ: ${entry}`);
     } else if (
