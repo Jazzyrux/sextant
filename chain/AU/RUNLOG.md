@@ -14,6 +14,8 @@ dans `chain/AU/step2-rejets.md` ; table de la passe 2 ci-dessous.
 Sortie du maillon 3 : `chain/AU/dossier/AU-dossier.md`, `chain/AU/dossier/AU-sources.md`,
 `chain/AU/step3-dossier.json`.
 
+Sortie du maillon 4 : `chain/AU/dossier/AU-controle.md`, `chain/AU/dossier/AU-controle.json`.
+
 ## Entrée de journal — 2026-12-09T00:19:00Z — maillon 1 — DONE_WITH_CAVEATS
 
 ```
@@ -89,22 +91,40 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
   step3-dossier.json (8 766 o)
 - cellule : 4 rôles — rédaction du Markdown, écriture du JSON, contrôle source par source,
   vérification finale. Le contrôle a recompté les chiffres et les 30 heures ; le vérificateur
-  a relu chaque phrase et signalé cinq défauts, tous corrigés (citation tronquée de la
-  s 1274(2), « accès par entreprise » ambigu, heure de AF-11, 15 colonnes annoncées et 13
-  nommées, « 2 écartées » contre 3 entrées d'exclusion).
+  a relu chaque phrase et signalé cinq défauts, tous corrigés.
 - résultat : 30 affirmations (AF-01…AF-30), 27 sources citées, 3 non citées (AU-S03 et
   AU-S13 par interdit ; AU-S19 sans fait propre), état `documented`.
 - limites écrites §10 : portail bêta dans un navigateur, contenu d'ASIC Connect, contenu des
   avis publiés, contenu XML de l'extrait ABN, API ABN avec un GUID réel, extraits ASIC
   payants, noms commerciaux, données personnelles (Privacy Act 1988 non traité).
 - condition de passage : remplie — chaque affirmation porte un id citable et une date ;
-  chaque chiffre se retrouve dans le maillon 2 ou dans sa table de sondes ; aucun état
-  supérieur au plafond.
-- prochaine entrée : maillon 4 — relecture de l'ensemble, cohérence des trois fichiers et
-  décision d'usage.
+  chaque chiffre se retrouve dans le maillon 2 ou dans sa table de sondes.
+- prochaine entrée : maillon 4 — contrôle du dossier et verdict.
+```
+
+## Entrée de journal — 2026-12-09T02:05:00Z — maillon 4 — DONE
+
+```
+- entrée : AU-dossier.md, AU-sources.md, step3-dossier.json, step2*, RUNLOG (maillon 3),
+  docs/CHAINE-AO.md
+- sortie : dossier/AU-controle.md (6 573 o), dossier/AU-controle.json (8 500 o environ),
+  cette entrée. Le dossier lui-même est corrigé, pas réécrit : 3 passes tracées.
+- cellule : 4 rôles séparés — affirmations contre les sources, citations contre les PDF,
+  forme et renvois, vérificateur indépendant qui signe ou refuse.
+- passe 1 : 6 verts, 3 oranges, 0 rouge. 2 défauts bloquants : §8 attribuait les deux clés
+  de contrôle à l'ASIC ; §3 donnait « poids 10…19 » pour l'ABN. 6 mineurs.
+- passe 2 : corrections K1 à K8 dans AU-dossier.md et step3-dossier.json. 9 verts.
+- passe 3 : le vérificateur a REFUSÉ la passe 2 — le §9 affirmait « Aucun hôte d'API ASIC »
+  alors que le §4 et le §8 disent l'inverse (API DSP existante, fermée jusqu'en 2027).
+  Correction K9 : « Aucun hôte public à ce nom », avec rappel de l'API DSP et de la gazette.
+- verdict : utilisable tel quel, signé par le vérificateur indépendant.
+- comptes finaux : 30 affirmations, 27 sources citées, 3 non citées, 8 points non testés,
+  2 preuves d'absence, 0 rejetée. État `documented`, plafond tenu.
+- tailles : dossier 9 893 o, sources 4 560 o, JSON 9 074 o, contrôle JSON 8 500 o environ.
+- prochaine entrée : pays #6 — l'Australie peut servir telle quelle.
 ```
 
 Pointeurs (corrigés le 2026-12-09) : méthode et sondes du maillon 1 →
 `chain/AU/RUNLOG-probes.md` ; état retenu → `chain/AU/RUNLOG-etat.md` ; échecs et causes
 datées → `chain/AU/RUNLOG-details.md` ; licences, corrections et plafond →
-`chain/AU/step2-rejets.md` ; dossier et table de preuve → `chain/AU/dossier/`.
+`chain/AU/step2-rejets.md` ; dossier, table de preuve et contrôle → `chain/AU/dossier/`.

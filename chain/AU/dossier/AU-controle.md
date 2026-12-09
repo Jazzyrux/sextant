@@ -25,7 +25,7 @@ dans les PDF (spécification ASIC, gazette A44/26) et dans le corps de la s 1274
 **Résultat passe 1 : 6 verts, 3 oranges, 0 rouge.** Deux défauts bloquants, des faits mal
 énoncés (acteur des clés, liste de poids) ; le reste est de la formulation.
 
-## Corrections — passe 1 et 2
+## Corrections — passes 1 à 3
 
 | # | Contrôle | Fichier, section | Avant | Après |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ dans les PDF (spécification ASIC, gazette A44/26) et dans le corps de la s 1274
 | K6 | C1 | JSON AF-30 | « Seule la fiche ABN a été lue » | « Seule une fiche d'entreprise (ABN) a été lue », après les fichiers en masse |
 | K7 | C9 | dossier §8 | absente | « Décision : GO, plafond `documented` tenu » |
 | K8 | C9 | dossier §7 | absent | « 30 affirmations, 27 sources citées, 3 non citées, 8 non testés, 2 preuves d'absence » |
+| K9 | C10 | dossier §9 | « Aucun hôte d'API ASIC », « Aucune gazette hébergée à part » | « Aucun hôte public à ce nom », avec rappel de l'API DSP (fermée jusqu'en 2027) et de la gazette sur `asic.gov.au` |
 
 ## Après corrections — passe 2, 2026-12-09
 
@@ -77,8 +78,12 @@ nouvelles demandes jusqu'en 2027 [AU-S09]. » et « **Aucun hôte public à ce n
 `asic.gov.au` [AU-S11]. »
 
 **Comptes finaux** : 30 affirmations (AF-01 à AF-30), **27 sources citées**, 3 non citées,
-8 points non testés, 2 preuves d'absence, 0 rejetée. Tailles : dossier 9 897 o, sources 4 560 o,
-JSON 9 074 o.
+8 points non testés, 2 preuves d'absence, 0 rejetée. Tailles : dossier 9 893 o, sources 4 560 o,
+JSON machine 9 074 o.
+
+**Signature.** Le vérificateur indépendant, qui n'a rien écrit et n'a pas accès en écriture, a
+**signé** la passe 3 : « SIGNED. The §9 defect is gone, and nothing new stands in the way. »
+Il a vérifié la taille réelle du dossier (9 893 o) et les trois fichiers du dossier.
 
 **Verdict final : utilisable tel quel.** État `documented` inchangé, plafond du contrat tenu,
 aucune correction en attente.
