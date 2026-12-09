@@ -129,8 +129,10 @@ attribution, et à la consultation ponctuelle des pages avec provenance.
 
 ## 9. Preuves d'absence et sources écartées
 
-- **Aucun hôte d'API ASIC** : `api.asic.gov.au` ne résout pas, deux passes [AU-S26].
-- **Aucune gazette hébergée à part** : `www.gazette.gov.au` ne résout pas, deux passes [AU-S30].
+- **Aucun hôte public à ce nom** : `api.asic.gov.au` ne résout pas, deux passes [AU-S26].
+  L'API DSP existe, mais reste fermée aux nouvelles demandes jusqu'en 2027 [AU-S09].
+- **Aucun hôte public à ce nom** : `www.gazette.gov.au` ne résout pas, deux passes [AU-S30].
+  La gazette est publiée sur `asic.gov.au` [AU-S11].
 
 **Jamais citées comme preuve**, par interdit du maillon 2 : AU-S03 (403, 4 546 o) et AU-S13
 (202 sans corps). **Utilisable mais non citée** : AU-S19, sans fait propre.
