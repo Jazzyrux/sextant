@@ -1,0 +1,55 @@
+name: front-guards-debug
+on:
+  push:
+    branches: [refonte/shadcn-front]
+    paths:
+      - '.qa-trigger'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QA_BASE_URL: http://127.0.0.1:4173
+      QA_SHOTS_DIR: qa-shots/front-guards-debug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Installer
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
+      - name: Construire
+        run: npm run build
+      - name: Écrire les données de /statut/
+        run: |
+          node site/build.mjs --out /tmp/statut-data
+          mkdir -p dist/statut/data
+          cp /tmp/statut-data/data/etat.json /tmp/statut-data/data/version.json dist/statut/data/
+      - name: Servir le build
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ > /dev/null
+      - name: Garanties
+        run: >-
+          node --input-type=module -e "const { runFrontGuards } = await
+          import('./scripts/qa-front-guards.mjs'); const ok =
+          await runFrontGuards({ url: process.env.QA_BASE_URL, outDir:
+          process.env.QA_SHOTS_DIR }); console.log('OK=' + ok);"
+      - name: Publier le détail en annotations
+        if: always()
+        run: |
+          f="$QA_SHOTS_DIR/guards.md"
+          if [ ! -f "$f" ]; then echo '::error::pas de guards.md'; exit 0; fi
+          while IFS= read -r line; do
+            echo "::error::$line"
+          done < <(sed -n '1,60p' "$f")
