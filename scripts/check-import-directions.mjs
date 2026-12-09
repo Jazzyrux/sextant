@@ -86,6 +86,13 @@ export function checkImportDirections(root) {
     (file) =>
       code.test(file) && !tests(file) && existsSync(path.join(root, file)),
   );
+  // Les modules d'un groupe déclaré sont analysés eux aussi, même quand ils
+  // vivent hors de `src/` et `server/` : une déclaration que rien ne lit ne
+  // vaut rien, et leurs externes doivent être vérifiés comme les autres.
+  for (const group of Object.values(groups))
+    for (const module of group.modules)
+      if (!files.includes(module) && existsSync(path.join(root, module)))
+        files.push(module);
   const errors = new Set();
   const modules = new Map();
   const relative = (file) =>
