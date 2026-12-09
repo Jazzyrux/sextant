@@ -1,8 +1,8 @@
-// The domain perimeter, the real state vocabulary and the rights.
-// Statuses come from `obsidian/execution/05-etat-et-preuves.md` on the real
-// `main`: no other spelling is used anywhere in the page.
-
-export const STATES = [
+/**
+ * The real states of `obsidian/execution/05-etat-et-preuves.md`, and nothing
+ * else. A capability keeps the state it has; proof moves it, a wish does not.
+ */
+export const STATES = Object.freeze([
   'idee_a_qualifier',
   'a_qualifier',
   'prete',
@@ -11,45 +11,44 @@ export const STATES = [
   'a_revoir',
   'terminee',
   'abandonnee',
-];
+]);
 
-export const STATE_LABELS = {
-  idee_a_qualifier: 'idée à qualifier',
-  a_qualifier: 'à qualifier',
-  prete: 'prête',
-  en_cours: 'en cours',
-  bloquee: 'bloquée',
-  a_revoir: 'à revoir',
-  terminee: 'terminée',
-  abandonnee: 'abandonnée',
-};
+/** Rights are three separate questions, never one. */
+export const RIGHTS = Object.freeze({
+  access: ['public', 'restreint', 'inconnu'],
+  redistribution: ['établi', 'non établi', 'inconnu'],
+  learning: ['établi', 'non établi', 'a_qualifier', 'inconnu'],
+});
 
-export const VERDICTS = ['lie', 'inconnu', 'navire-inconnu', 'hors-domaine'];
+/** Verdicts the journey can return. `inconnu` is a real answer. */
+export const VERDICTS = Object.freeze([
+  'lie',
+  'non-lie',
+  'inconnu',
+  'navire-inconnu',
+  'hors-domaine',
+]);
 
-/** The three rights are three separate questions, never merged. */
-export const RIGHTS = ['access', 'redistribution', 'learning'];
-
-export const DOMAIN = {
+export const DOMAIN = Object.freeze({
+  id: 'nautique-australie',
   // i18n-ignore: page française autonome du parcours W01
   title: 'Nautique — Australie (pays #6)',
   handles: [
-    'Dire si un navire des eaux australiennes est une épave attestée, et par quelle source.',
+    'Identifier une épave ou un navire dans les eaux australiennes, à partir des données ouvertes déjà servies par /api/shipwrecks.',
     'Dire si un lien avec une société australienne enregistrée est établi, et par quelle preuve.',
+    'Dire « inconnu » quand la donnée manque, et nommer ce qu’il faudrait pour la connaître.',
     'Répondre sur la position enregistrée d’une épave.',
-    'Dire « inconnu » quand une source manque, avec ce qu’il faudrait pour la connaître.',
     'Refuser une question hors du périmètre, sans la présenter comme validée.',
   ],
   rejects: [
     'Les sociétés australiennes réelles : le dossier chain/AU documente le registre, mais le jeu de données ASIC n’est pas installé dans cette instance.',
-    'La propriété actuelle d’un navire : aucun registre réel n’est installé, la fixture ne prouve rien.',
-    'La cargaison, l’assurance, les litiges et l’équipage d’un navire.',
-    'L’histoire du navire : construction, découverte, renflouement.',
+    'La propriété actuelle d’un navire, sa cargaison, son assurance, ses litiges.',
+    'L’histoire du navire : construction, découverte, renflouement, équipage.',
     'Les navires hors des eaux australiennes.',
-    'La météo, les vols, les marchés financiers, la population, la cuisine, le sport.',
+    'La météo, les vols, les marchés financiers, la population, la cuisine.',
   ],
   limits: [
-    'Le moteur lit des tournures déterministes (nom de navire, lien de registre, position, propriétaire actuel, compte de sociétés). Une question libre sans nom de navire n’est pas comprise : elle reçoit « navire inconnu », pas une réponse inventée.',
-    'Un sujet non prévu qui nomme un navire connu peut passer pour une question du domaine. Le refus est lexical, pas sémantique.',
-    'La propriété actuelle et le lien réel restent inconnus : le jeu ASIC n’est pas installé.',
+    'Le moteur lit des tournures déterministes : un nom de navire, le lien de registre, la position. Une question libre sans nom de navire n’est pas comprise.',
+    'Le refus est lexical : un sujet non prévu qui nomme un navire peut passer pour une question du domaine. La réponse le dit quand elle ne répond pas à la question posée.',
   ],
-};
+});
