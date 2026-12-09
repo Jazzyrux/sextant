@@ -10,28 +10,5 @@
         "server/providers/cctv/routes.js"
       ]
     }
-  ],
-  "entries": {
-    "weather-provider": {
-      "runtime": "node",
-      "exports": ["./server/providers/weather"],
-      "modules": [
-        "server/providers/weather.js",
-        "server/providers/weather/products.js",
-        "server/providers/weather/tile-store.js",
-        "server/providers/weather/upstream.js",
-        "server/providers/weather/limiter.js",
-        "server/providers/weather/units.js",
-        "server/providers/weather/metadata.js",
-        "server/providers/weather/source.js",
-        "server/providers/weather/service.js",
-        "server/providers/weather/handler.js",
-        "server/providers/common/http.js",
-        "src/sources/windBody.js",
-        "src/sources/httpBody.js",
-        "src/i18n/marker.js"
-      ],
-      "external": []
-    }
-  }
+  ]
 }
