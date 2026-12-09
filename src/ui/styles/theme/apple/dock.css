@@ -176,27 +176,34 @@
 
 /* ── Clearance for the required attribution ────────────────────────────
  *
- * The dock's height depends on its plan: one row above 980px, two rows at or
- * below it. Every rule that lifted `#cesium-credits` guessed a rem value, so
- * at 768×1024 the required Cesium credit sat inside the dock: measured 3 of 3
- * sample points covered by `#command-dock`, 465px² of overlap (run 48218819585).
+ * The bottom-left column stacks two bands above the screen edge: the command
+ * dock (one row above 980px, two rows at or below it) and the HUD legend
+ * (MGRS + Revit launcher) on two-row layouts. Every rule that lifted
+ * `#cesium-credits` guessed a rem value, so the required Cesium credit landed
+ * inside the dock at 768×1024 (measured 3 of 3 sample points covered,
+ * 465px² of overlap, run 48218819585) and, once lifted out, on the HUD legend
+ * (1 of 3 points covered by `revit-lanceur__mot`, run 48220593991).
  *
- * `--dock-band` states the dock's measured height, and the credit clears the
- * band at every width: 18px (the dock's own bottom) + band + 10px of air.
- * Measured band: 72px at 1024/1280/1440/1920, 104px at 768. Phones keep the
- * mobile-sheet rule; this one starts at 641px. */
+ * `--dock-band` and `--hud-band` state the measured heights; the credit clears
+ * both bands plus 10px of air. Measured: dock 72px at 1024/1280/1440/1920 and
+ * 104px at 768; HUD legend 56px at 768. Phones keep the mobile-sheet rule;
+ * this one starts at 641px. */
 :root {
   --dock-band: 72px;
+  --hud-band: 0px;
 }
 
 @media (max-width: 980px) {
   :root {
     --dock-band: 104px;
+    --hud-band: 56px;
   }
 }
 
 @media (min-width: 641px) {
   body:not(.ui-clean-view):not(.recording-mode) #cesium-credits {
-    bottom: calc(18px + var(--dock-band) + 10px + var(--world-timeline-lift, 0px));
+    bottom: calc(
+      18px + var(--dock-band) + var(--hud-band) + 10px + var(--world-timeline-lift, 0px)
+    );
   }
 }
