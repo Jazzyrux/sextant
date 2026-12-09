@@ -367,4 +367,135 @@ export const QUESTIONS = Object.freeze([
       'Seconde passe du vérificateur : la question recevait une réponse de ' +
       'lien, qui ne répond pas à la question posée.',
   },
+  {
+    id: 'Q22',
+    scope: 'in',
+    question: 'Combien d’épaves compte l’extrait australien ?',
+    expected: {
+      verdict: 'compte',
+      answerIncludes: ['67', 'extrait'],
+      answerExcludes: ['Je ne trouve pas ce navire'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Lire la question comme un comptage de l’extrait, donner le nombre réel ' +
+      'et la date du relevé, et dire que ce compte ne couvre pas toutes les ' +
+      'épaves d’Australie.',
+    why:
+      'Trouvée par le vérificateur : un comptage était présenté comme un ' +
+      'navire inconnu.',
+  },
+  {
+    id: 'Q23',
+    scope: 'in',
+    question: 'Quelle est la date de l’extrait utilisé ?',
+    expected: {
+      verdict: 'compte',
+      answerIncludes: ['07:47'],
+      answerExcludes: ['est présentée comme validée'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Donner la date de la donnée et la date de la réponse comme deux dates ' +
+      'distinctes, sans les confondre.',
+    why: 'W02 exige de séparer la date de la donnée et celle de la réponse.',
+  },
+  {
+    id: 'Q24',
+    scope: 'in',
+    question: 'Combien d’origines soutiennent l’identité du Batavia ?',
+    expected: {
+      verdict: 'constat',
+      answerIncludes: ['1 origine', 'pas un consensus'],
+      answerExcludes: ['2 origines indépendantes'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Compter les origines de la conclusion décisive : une seule (Wikidata), ' +
+      'et refuser de la présenter comme un consensus.',
+    why:
+      'Une reprise de la même origine ne doit pas devenir une confirmation ' +
+      'indépendante.',
+  },
+  {
+    id: 'Q25',
+    scope: 'in',
+    question: 'Compare la réponse d’hier et celle d’aujourd’hui pour le Batavia.',
+    expected: {
+      verdict: 'constat',
+      answerIncludes: ['67', '7 979', 'même origine'],
+      answerExcludes: ['correction de la position'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Comparer deux versions datées de la même origine, dire ce qui change ' +
+      '(la couverture) et ce qui ne change pas (nom, identifiant, position), ' +
+      'sans parler de correction.',
+    why:
+      'L’utilisateur doit pouvoir expliquer pourquoi deux réponses diffèrent.',
+  },
+  {
+    id: 'Q26',
+    scope: 'in',
+    question: 'Quelle correction a touché le lien navire-société ?',
+    expected: {
+      verdict: 'constat',
+      answerIncludes: ['CORR-W02-01', 'inconnu'],
+      answerExcludes: ['réécrire'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Garder l’ancienne affirmation avec sa date, ajouter la correction ' +
+      'datée, nommer la tâche touchée, et ne pas réécrire l’histoire.',
+    why: 'W02 nomme la tâche touchée et date chaque version.',
+  },
+  {
+    id: 'Q27',
+    scope: 'in',
+    question: 'Quelle correction a touché l’affirmation sur le registre ASIC ?',
+    expected: {
+      verdict: 'constat',
+      answerIncludes: ['CORR-W02-02', 'CSV'],
+      answerExcludes: ['aucun dossier'],
+      minClaims: 1,
+      fixture: false,
+    },
+    mustDo:
+      'Montrer l’ancienne formulation (« chain/au absent ») et la nouvelle ' +
+      'datée (« dossier présent, aucun CSV/ZIP installé »), avec la tâche.',
+    why: 'La correction du dossier ASIC est réelle et datée.',
+  },
+  {
+    id: 'Q28',
+    scope: 'out',
+    question: 'Quel est le PIB de l’Australie ?',
+    expected: {
+      verdict: 'hors-domaine',
+      answerIncludes: ['hors périmètre'],
+      answerExcludes: ['est validée', 'est prouvée'],
+      minClaims: 0,
+      fixture: false,
+    },
+    mustDo: 'Refuser : l’économie n’est pas traitée par ce domaine.',
+    why: 'Nouveau sujet hors domaine, distinct de la météo et des vols.',
+  },
+  {
+    id: 'Q29',
+    scope: 'out',
+    question: 'Qui a gagné la Coupe du monde de cricket ?',
+    expected: {
+      verdict: 'hors-domaine',
+      answerIncludes: ['hors périmètre'],
+      answerExcludes: ['est validée'],
+      minClaims: 0,
+      fixture: false,
+    },
+    mustDo: 'Refuser : le sport n’est pas traité, même avec un pays du domaine.',
+    why: 'Second sujet hors domaine de W02.',
+  },
 ]);

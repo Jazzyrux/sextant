@@ -25,6 +25,7 @@ const ask = (question, options = {}) =>
     records: RECORDS,
     register: REGISTER_FIXTURE,
     dataState: DATA_STATE,
+    now: () => new Date('2026-12-09T09:00:00.000Z'),
     ...options,
   });
 
@@ -252,4 +253,102 @@ test('normalisation ignores accents, case and ship prefixes', () => {
   assert.equal(normalizeText('Épave du BATAVIA'), 'epave du batavia');
   assert.equal(vesselKey('HMAS Sydney'), 'sydney');
   assert.equal(vesselKey('SS Iron Crown'), 'iron crown');
+});
+
+/* ------------------------------------------------------------------ */
+/* W02 — dates, origins, history, corrections                          */
+/* ------------------------------------------------------------------ */
+
+const NOW = () => new Date('2026-12-09T09:00:00.000Z');
+const w02 = (question, options = {}) =>
+  ask(question, { now: NOW, ...options });
+
+test('W02: the two dates are separate and both present', () => {
+  const result = w02('Le Batavia est-il lié à une société australienne enregistrée ?');
+  assert.equal(result.answerDate, '2026-12-09T09:00:00.000Z');
+  assert.equal(result.dataDate, '2026-12-09T07:47:19.877Z');
+  assert.notEqual(result.answerDate, result.dataDate);
+  assert.equal(result.futureProof, false);
+});
+
+test('W02: a count of wrecks is a count, not an unknown ship', () => {
+  const result = w02('Combien d’épaves compte l’extrait australien ?');
+  assert.equal(result.verdict, 'compte');
+  assert.ok(result.answer.includes('67'));
+  assert.ok(result.answer.includes('07:47'));
+  assert.ok(!result.answer.includes('Je ne trouve pas'));
+  const coverage = result.claims.find((claim) => claim.id === 'extract:couverture');
+  assert.equal(coverage.value, '67');
+});
+
+test('W02: the extract date is answered with both dates', () => {
+  const result = w02('Quelle est la date de l’extrait utilisé ?');
+  assert.equal(result.verdict, 'compte');
+  assert.ok(result.answer.includes('07:47'));
+  assert.ok(result.answer.includes('09:00'));
+  assert.equal(result.origins.count, 1);
+});
+
+test('W02: one origin is never a consensus', () => {
+  const result = w02('Combien d’origines soutiennent l’identité du Batavia ?');
+  assert.equal(result.verdict, 'constat');
+  assert.equal(result.origins.count, 1);
+  assert.equal(result.origins.consensus, false);
+  assert.ok(result.origins.label.includes('pas un consensus'));
+});
+
+test('W02: a fixture answer has one probative origin, not two', () => {
+  const result = w02('Le Batavia est-il lié à une société australienne enregistrée ?');
+  assert.equal(result.verdict, 'lie');
+  assert.equal(result.origins.count, 1);
+  assert.equal(result.origins.consensus, false);
+  assert.ok(result.origins.label.includes('pas un consensus'));
+  assert.ok(result.origins.label.includes('ne compte pas comme origine'));
+  const fixture = result.origins.groups.find((group) => group.id === 'fixture');
+  assert.equal(fixture.counts, false);
+});
+
+test('W02: two dated versions change the coverage, not the ship', () => {
+  const result = w02('Compare la réponse d’hier et celle d’aujourd’hui pour le Batavia.');
+  assert.equal(result.verdict, 'constat');
+  assert.ok(result.history);
+  assert.equal(result.history.versions.length, 2);
+  const change = result.history.changed.find((entry) => entry.field === 'Couverture');
+  assert.ok(change.beforeDate && change.afterDate && change.why);
+  assert.ok(change.before.includes('67'));
+  assert.ok(change.after.includes('7 979'));
+  assert.ok(result.history.same.some((entry) => entry.field === 'Nom' && entry.value === 'Batavia'));
+  assert.ok(result.history.note.includes('pas une correction'));
+  assert.equal(result.origins.count, 1);
+});
+
+test('W02: a correction keeps the original dated value and adds the new one', () => {
+  const result = w02('Quelle correction a touché le lien navire-société ?');
+  assert.equal(result.verdict, 'constat');
+  const correction = result.corrections.find((entry) => entry.id === 'CORR-W02-01');
+  assert.ok(correction);
+  assert.ok(correction.old.date && correction.old.value);
+  assert.ok(correction.new.date && correction.new.value);
+  assert.equal(correction.keepsOriginal, true);
+  assert.equal(correction.taskId, 'lien-societe-reelle');
+  assert.ok(result.answer.includes('CORR-W02-01'));
+});
+
+test('W02: the ASIC correction is the second dated correction', () => {
+  const result = w02('Quelle correction a touché l’affirmation sur le registre ASIC ?');
+  const correction = result.corrections.find((entry) => entry.id === 'CORR-W02-02');
+  assert.ok(correction);
+  assert.ok(correction.old.value.includes('chain/au absent'));
+  assert.ok(correction.new.value.includes('CSV'));
+  assert.equal(correction.taskId, 'registre-asic-reel');
+});
+
+test('W02: a data dated after the answer is flagged, not shown as known', () => {
+  const result = w02('Le Batavia est-il lié à une société australienne enregistrée ?', {
+    dataState: { mode: 'extract', label: 'Futur', fetchedAt: '2027-01-01T00:00:00.000Z' },
+  });
+  assert.equal(result.futureProof, true);
+  assert.ok(
+    result.unknowns.some((unknown) => unknown.question.includes('antérieure à la réponse')),
+  );
 });

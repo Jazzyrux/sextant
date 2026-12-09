@@ -1,0 +1,55 @@
+{
+  "note": "Corrections réelles, déjà documentées. On garde l'affirmation originale avec sa date, on ajoute la correction datée, on ne réécrit pas l'histoire.",
+  "corrections": [
+    {
+      "id": "CORR-W02-01",
+      "date": "2026-12-09",
+      "taskId": "lien-societe-reelle",
+      "taskLabel": "Établir un lien avec une société australienne réelle",
+      "origin": "obsidian/execution/catalogue/rapport-verification-W01.md (2e passe)",
+      "originId": "rapport-verification",
+      "old": {
+        "date": "2026-12-09",
+        "reading": "première lecture (passe 1)",
+        "pass": 1,
+        "value": "lie : le lien de fixture était affiché pour la question « qui possède le navire aujourd’hui ? »",
+        "source": "src/nautique/register-fixture.js"
+      },
+      "new": {
+        "date": "2026-12-09",
+        "reading": "correction (passe 2)",
+        "pass": 2,
+        "value": "inconnu : propriétaire actuel non établi, valeur nulle",
+        "source": "src/nautique/engine.js (asksCurrentOwner) + test de non-régression",
+        "sha": "9640cff"
+      },
+      "why": "La propriété actuelle est refusée par le périmètre ; la fixture ne prouve aucun lien réel.",
+      "keepsOriginal": true
+    },
+    {
+      "id": "CORR-W02-02",
+      "date": "2026-12-09",
+      "taskId": "registre-asic-reel",
+      "taskLabel": "Lire le registre ASIC réel",
+      "origin": "obsidian/execution/catalogue/rapport-verification-W01.md (2e passe)",
+      "originId": "rapport-verification",
+      "old": {
+        "date": "2026-12-09",
+        "reading": "première lecture (passe 1)",
+        "pass": 1,
+        "value": "chain/au absent : le dossier était décrit comme manquant",
+        "source": "W01-livraison.md (avant vérification sur la vraie base)"
+      },
+      "new": {
+        "date": "2026-12-09",
+        "reading": "correction (passe 2)",
+        "pass": 2,
+        "value": "chain/AU porte le dossier documentaire ASIC ; aucun CSV/ZIP ASIC n’est installé",
+        "source": "chain/AU/dossier/AU-dossier.md + rapport de vérification",
+        "sha": "9640cff"
+      },
+      "why": "La vraie base contient le dossier ; le jeu de données reste absent, donc l'état reste « prete ».",
+      "keepsOriginal": true
+    }
+  ]
+}

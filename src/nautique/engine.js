@@ -1,13 +1,13 @@
 /**
- * The nautical reasoning of the W01 journey: one bounded question in, one
- * short answer with one evidence card per decisive claim, plus the explicit
- * unknowns and the perimeter.
+ * The nautical reasoning of W01 and W02: one bounded question in, one short
+ * answer with one evidence card per decisive claim, plus the explicit unknowns,
+ * the data date, the answer date, the origin count and the corrections.
  *
  * This module is pure: no network, no DOM, no file read. The caller supplies
  * the wreck records, the register and the state of the data. The same call
  * gives the same answer for the same inputs.
  *
- * The honesty rules of the wave live here:
+ * The honesty rules of the waves live here:
  * - `lie` needs a register entry for this wreck. The only register entry in
  *   this instance is a fixture, so a linked answer always says "fixture".
  *   `chain/AU/` documents the real ASIC dataset, but no dataset is installed.
@@ -15,11 +15,73 @@
  *   established is not the same as excluded.
  * - A source whose redistribution right is not established shows its
  *   provenance, never its raw value.
+ * - W02: the data date and the answer date are two separate fields. A copy of
+ *   an origin is not an independent origin. A correction keeps the original
+ *   assertion, dated, and adds the new one, dated.
  */
 import { DOMAIN, STATES } from './states.js';
+import versionsFile from '../../data/nautique/versions.json' with { type: 'json' };
+import correctionsFile from '../../data/nautique/corrections.json' with { type: 'json' };
 
 const EXTRACT_ID = 'data/nautique/australia-wrecks.json';
 const ANSWER_MAX = 300;
+
+const VERSIONS = Object.freeze(
+  (versionsFile.versions ?? []).map((version) => Object.freeze({ ...version })),
+);
+const CORRECTIONS = Object.freeze(
+  (correctionsFile.corrections ?? []).map((entry) => Object.freeze({ ...entry })),
+);
+
+/**
+ * Origin groups. `independent: false` means the group cannot support a second,
+ * independent confirmation. A copy names the origin it copies.
+ */
+const ORIGIN_GROUPS = Object.freeze({
+  wikidata: {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Wikidata',
+    kind: 'jeu de données public',
+    independent: true,
+    date: '2026-12-09',
+  },
+  'live-route': {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Route /api/shipwrecks',
+    kind: 'copie de la même origine',
+    independent: false,
+    copyOf: 'wikidata',
+    date: '2026-12-09',
+  },
+  'asic-dossier': {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Dossier chain/AU (ASIC)',
+    kind: 'dossier documentaire',
+    independent: true,
+    date: '2026-12-09',
+  },
+  fixture: {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Fixture de démonstration',
+    kind: 'fiction marquée',
+    independent: false,
+    date: '2026-12-09',
+  },
+  'rapport-verification': {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Rapport de vérification W01',
+    kind: 'rapport interne daté',
+    independent: true,
+    date: '2026-12-09',
+  },
+  'source-inconnue': {
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Source inconnue',
+    kind: 'inconnue',
+    independent: false,
+    date: 'inconnu',
+  },
+});
 
 /** Wikidata and EMODnet are the two live sources of the shipwrecks layer. */
 const SOURCE_CATALOG = Object.freeze({
@@ -177,6 +239,11 @@ const OUT_TOPICS = [
     label: 'le sport',
     test: (q) => /\b(match|football|rugby|cricket|tennis|sport)\b/.test(q),
   },
+  {
+    // i18n-ignore: page française autonome du parcours W01
+    label: "l'économie",
+    test: (q) => /\b(pib|economie|economique|croissance|inflation|chomage)\b/.test(q),
+  },
 ];
 
 /** Lowercase, accents removed, punctuation turned into single spaces. */
@@ -200,7 +267,13 @@ export function vesselKey(name) {
 
 function hasAnchor(question) {
   const q = normalizeText(question);
-  return ANCHORS.some((anchor) => q === anchor || q.includes(` ${anchor} `) || q.startsWith(`${anchor} `) || q.endsWith(` ${anchor}`));
+  return ANCHORS.some(
+    (anchor) =>
+      q === anchor ||
+      q.includes(` ${anchor} `) ||
+      q.startsWith(`${anchor} `) ||
+      q.endsWith(` ${anchor}`),
+  );
 }
 
 function hasShipPrefix(rawQuestion) {
@@ -225,17 +298,67 @@ function asksCurrentOwner(rawQuestion) {
   const q = normalizeText(rawQuestion);
   const owner =
     /\b(possede|appartient|detient|proprietaire|proprietaires|owner|owns)\b/.test(q);
-  return owner && (/\baujourd|\bactuel|\bactuelle|\bmaintenant|\bnow\b/.test(q) || q.includes('societe'));
+  return (
+    owner &&
+    (/\baujourd|\bactuel|\bactuelle|\bmaintenant|\bnow\b/.test(q) ||
+      q.includes('societe'))
+  );
 }
 
 /** A count of registered Australian companies, which the ASIC game holds. */
 function asksRegisterCount(rawQuestion) {
   const q = normalizeText(rawQuestion);
   return (
-    /\bsocietes?\b/.test(q) &&
-    /australi/.test(q) &&
-    /\b(combien|nombre)\b/.test(q)
+    /\bsocietes?\b/.test(q) && /australi/.test(q) && /\b(combien|nombre)\b/.test(q)
   );
+}
+
+/** A count of the wrecks the extract holds, not of all Australian wrecks. */
+function asksWreckCount(rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  return (
+    /\b(combien|nombre)\b/.test(q) &&
+    /\b(epaves?|navires?|bateaux|enregistrements?|wrecks?)\b/.test(q) &&
+    !/\bsocietes?\b/.test(q)
+  );
+}
+
+/** The date of the data used, or of the extract. */
+function asksExtractDate(rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  return (
+    /\bdate\b/.test(q) &&
+    /\b(extrait|donnees|releve|relevee|version)\b/.test(q) &&
+    !/\bnaufrage\b/.test(q)
+  );
+}
+
+/** How many origins support the conclusion. */
+function asksOrigins(rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  return (
+    (q.includes('origine') || q.includes('origines')) &&
+    (/\b(combien|nombre|soutenir|soutiennent|soutient)\b/.test(q) ||
+      q.includes('sources independantes'))
+  );
+}
+
+/** Compare the answer of two dated versions. */
+function asksHistory(rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  return (
+    q.includes('compare') ||
+    q.includes('comparer') ||
+    q.includes('deux versions') ||
+    (q.includes('difference') && (q.includes('version') || q.includes('hier'))) ||
+    (q.includes('change') && q.includes('version'))
+  );
+}
+
+/** A correction question, about the register link or the ASIC claim. */
+function asksCorrection(rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  return q.includes('correction') || q.includes('corrige');
 }
 
 /** Facts about the ship that this bounded journey does not handle at all. */
@@ -311,6 +434,42 @@ function findRecord(rawQuestion, records) {
   return best ? best.record : null;
 }
 
+/** "7 979": a plain count with a thin space, never a computed total. */
+function countFr(value) {
+  return String(value ?? 'inconnu').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function parseIso(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function versionDateOf(dataState) {
+  const iso = parseIso(dataState?.fetchedAt);
+  return iso ? iso.slice(0, 10) : 'inconnu';
+}
+
+/** "9 décembre 2026 à 07:47 UTC", or the raw value when unparseable. */
+export function formatDateFr(value) {
+  const iso = parseIso(value);
+  if (!iso) return String(value ?? 'inconnu');
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+  const time = new Intl.DateTimeFormat('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'UTC',
+  }).format(date);
+  return `${day} à ${time} UTC`;
+}
+
 function sourceFor(record, dataState) {
   const base = SOURCE_CATALOG[record?.source] ?? SOURCE_CATALOG.unknown;
   const override =
@@ -326,14 +485,6 @@ function sourceFor(record, dataState) {
     redistribution: override.redistribution ?? base.redistribution,
     learning: override.learning ?? base.learning,
   };
-}
-
-function versionDateOf(dataState) {
-  const raw = dataState?.fetchedAt;
-  if (!raw) return 'inconnu';
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return 'inconnu';
-  return date.toISOString().slice(0, 10);
 }
 
 /**
@@ -366,6 +517,7 @@ function makeClaim(fields) {
     state: fields.state,
     mask: null,
     unknown: fields.unknown ?? null,
+    origins: Array.isArray(fields.origins) ? [...fields.origins] : ['source-inconnue'],
   });
 }
 
@@ -390,6 +542,59 @@ function claimId(record, suffix) {
   return `${record.id}:${suffix}`;
 }
 
+/**
+ * Collapse origin ids, keep the copies visible, and never call one origin a
+ * consensus.
+ */
+export function summarizeOrigins(claims) {
+  const list = Array.isArray(claims) ? claims : [];
+  const raw = new Set(list.flatMap((claim) => claim.origins ?? []));
+  const groups = [...raw].map((id) => ({
+    id,
+    ...(ORIGIN_GROUPS[id] ?? ORIGIN_GROUPS['source-inconnue']),
+  }));
+  // Le compte ne retient que les groupes probants et indépendants. Une copie
+  // d'une même origine est repliée ; une fixture ne compte jamais comme origine.
+  const probative = groups.filter((group) => group.independent);
+  const collapsed = new Set(probative.map((group) => group.copyOf ?? group.id));
+  const count = collapsed.size;
+  const independent = count >= 2;
+  const consensus = independent;
+  const labels = [...new Set(probative.map((group) => group.label))];
+  const nonIndependent = groups.filter((group) => !group.independent);
+  const copy = groups.some((group) => group.copyOf) ? ' (copie comprise)' : '';
+  const notProven = nonIndependent.length
+    ? ` · ne compte pas comme origine : ${nonIndependent
+        .map((group) => group.label)
+        .join(', ')}`
+    : '';
+
+  let label;
+  if (count === 0) {
+    label = `0 origine probante — aucune source ne soutient cette réponse${notProven}`;
+  } else if (count === 1) {
+    label = `1 origine — ${labels[0]}${copy} — ce n’est pas un consensus${notProven}`;
+  } else {
+    label = `${count} origines indépendantes : ${labels.join(' et ')}${copy}${notProven}`;
+  }
+
+  return {
+    count,
+    independent,
+    consensus,
+    label,
+    groups: groups.map((group) => ({
+      id: group.id,
+      label: group.label,
+      kind: group.kind,
+      date: group.date,
+      independent: group.independent,
+      counts: Boolean(group.independent),
+      copyOf: group.copyOf ?? null,
+    })),
+  };
+}
+
 /** Identity of the wreck, from the real record. */
 function identityClaim(record, dataState) {
   return makeClaim({
@@ -400,25 +605,27 @@ function identityClaim(record, dataState) {
     identifier: { type: 'Identifiant source', value: record.id },
     source: sourceFor(record, dataState),
     state: 'terminee',
+    origins: ['wikidata'],
   });
 }
 
 /** When the wreck sank, or the explicit unknown. */
 function sinkingClaim(record, dataState) {
   const source = sourceFor(record, dataState);
-  const date = record.date ?? (Number.isInteger(record.year) ? String(record.year) : null);
+  const date =
+    record.date ?? (Number.isInteger(record.year) ? String(record.year) : null);
   if (date) {
     return makeClaim({
       id: claimId(record, 'naufrage'),
-      text:
-        record.date
-          ? `Le naufrage est daté du ${record.date}.`
-          : `L’année de naufrage est ${record.year}.`,
+      text: record.date
+        ? `Le naufrage est daté du ${record.date}.`
+        : `L’année de naufrage est ${record.year}.`,
       valueLabel: 'Date de naufrage',
       value: date,
       identifier: { type: 'Identifiant source', value: record.id },
       source,
       state: 'terminee',
+      origins: ['wikidata'],
     });
   }
   return makeClaim({
@@ -436,6 +643,30 @@ function sinkingClaim(record, dataState) {
         'Ajouter la date au champ structuré, avec sa précision.',
       ],
     },
+    origins: ['wikidata'],
+  });
+}
+
+/** The coverage of the extract, with its date and its real count. */
+function coverageClaim(records, dataState) {
+  return makeClaim({
+    id: 'extract:couverture',
+    text: `L’extrait utilisé contient ${records.length} enregistrements réels d’épaves australiennes.`,
+    valueLabel: 'Couverture de l’extrait',
+    value: String(records.length),
+    identifier: { type: 'Extrait', value: EXTRACT_ID },
+    source: {
+      name: 'Wikidata Query Service',
+      law: 'CC0 1.0 — domaine public volontaire',
+      versionDate: versionDateOf(dataState),
+      license: 'CC0-1.0',
+      url: 'https://query.wikidata.org/',
+      access: 'public',
+      redistribution: 'établi',
+      learning: 'établi',
+    },
+    state: 'terminee',
+    origins: ['wikidata'],
   });
 }
 
@@ -464,7 +695,7 @@ function companyFor(register, recordId) {
   );
 }
 
-function linkedClaims(record, company, register, dataState) {
+function linkedClaims(record, company, register) {
   const source = registerRights(register);
   return [
     makeClaim({
@@ -475,16 +706,17 @@ function linkedClaims(record, company, register, dataState) {
       identifier: company.acn ? { type: 'ACN', value: String(company.acn) } : null,
       source,
       state: 'a_qualifier',
+      origins: ['fixture'],
     }),
     makeClaim({
       id: claimId(record, 'lien'),
-      text:
-        'Le lien est posé par la fixture : aucune pièce réelle ne l’atteste.',
+      text: 'Le lien est posé par la fixture : aucune pièce réelle ne l’atteste.',
       valueLabel: 'Lien',
       value: company.linkBasis ?? 'Fixture de démonstration.',
       identifier: { type: 'Clé de fixture', value: company.key ?? 'inconnu' },
       source,
       state: 'a_qualifier',
+      origins: ['fixture'],
     }),
   ];
 }
@@ -509,6 +741,7 @@ function asicDatasetClaim() {
       learning: 'a_qualifier',
     },
     state: 'terminee',
+    origins: ['asic-dossier'],
   });
 }
 
@@ -522,6 +755,82 @@ function registerUnknown() {
       'Rapprocher le navire de la société par ACN, puis joindre la pièce qui nomme le navire.',
     ],
   };
+}
+
+/** A dated comparison of two versions of the same origin. */
+function historyFor(record, records) {
+  const [before, after] = VERSIONS;
+  if (!before || !after) return null;
+  const same = [];
+  const changed = [];
+  if (record) {
+    same.push({ field: 'Nom', value: record.name });
+    same.push({ field: 'Identifiant', value: record.id });
+    if (Number.isFinite(record.lat) && Number.isFinite(record.lon)) {
+      same.push({ field: 'Position', value: `${record.lat}, ${record.lon}` });
+    }
+    same.push({
+      field: 'Date de naufrage',
+      value: record.date ?? (Number.isInteger(record.year) ? String(record.year) : 'inconnu dans les deux versions'),
+    });
+  }
+  changed.push({
+    field: 'Couverture',
+    before: `${countFr(records.length)} enregistrements`,
+    after: `${countFr(after.records)} enregistrements`,
+    beforeDate: before.date,
+    afterDate: after.date,
+    beforeSource: `${before.label} (${before.route})`,
+    afterSource: `${after.label} (${after.route})`,
+    why:
+      'La route en direct sert plus d’enregistrements que l’extrait hors ligne. Même origine Wikidata : ce n’est pas une confirmation indépendante, et ce n’est pas une correction.',
+  });
+  return {
+    versions: VERSIONS.map((version) => ({ ...version })),
+    same,
+    changed,
+    note:
+      'Deux versions datées de la même origine ; ce n’est pas une correction. Aucune valeur n’est inventée : un champ absent reste « inconnu ».',
+  };
+}
+
+/** Corrections that touch this answer, from the dated ledger. */
+function correctionsFor(claims, rawQuestion) {
+  const q = normalizeText(rawQuestion);
+  const hasAsic = claims.some((claim) => claim.origins?.includes('asic-dossier'));
+  const hasFixture = claims.some((claim) => claim.origins?.includes('fixture'));
+  const asksLink = /societe|lien|possede|proprietaire/.test(q);
+  const asksAsic = /asic|registre/.test(q);
+  return CORRECTIONS.filter(
+    (entry) =>
+      (entry.taskId === 'registre-asic-reel' && (hasAsic || asksAsic)) ||
+      (entry.taskId === 'lien-societe-reelle' && (hasFixture || asksLink)),
+  );
+}
+
+/** A claim that carries one correction: old value dated, new value dated. */
+function correctionClaim(entry) {
+  return makeClaim({
+    id: `correction:${entry.id}`,
+    text:
+      `Correction ${entry.id} du ${entry.date} : « ${entry.old.value} » ` +
+      `(${entry.old.date}) devient « ${entry.new.value} » (${entry.new.date}).`,
+    valueLabel: 'Correction datée',
+    value: `${entry.old.value} → ${entry.new.value}`,
+    identifier: { type: 'Tâche', value: entry.taskId },
+    source: {
+      name: entry.origin,
+      law: 'Rapport de vérification interne',
+      versionDate: entry.date,
+      license: 'interne',
+      url: null,
+      access: 'public',
+      redistribution: 'établi',
+      learning: 'a_qualifier',
+    },
+    state: 'terminee',
+    origins: [entry.originId ?? 'rapport-verification'],
+  });
 }
 
 /**
@@ -539,15 +848,18 @@ function registerUnknown() {
 export function answerNauticalQuestion(question, options = {}) {
   const rawQuestion = typeof question === 'string' ? question.trim() : '';
   const records = Array.isArray(options.records) ? options.records.filter(Boolean) : [];
-  const register = options.register && typeof options.register === 'object' ? options.register : null;
+  const register =
+    options.register && typeof options.register === 'object' ? options.register : null;
   const dataState = {
     mode: options.dataState?.mode === 'live' ? 'live' : 'extract',
     label:
       // i18n-ignore: page française autonome du parcours W01
       options.dataState?.label ??
       `Extrait local des épaves australiennes (${records.length} enregistrements)`,
-    fetchedAt: options.dataState?.fetchedAt ?? null,
+    fetchedAt: parseIso(options.dataState?.fetchedAt),
   };
+  const answerDate = parseIso(options.now?.() ?? new Date());
+  const dataDate = dataState.fetchedAt;
   const perimeter = {
     handles: [...DOMAIN.handles],
     rejects: [...DOMAIN.rejects],
@@ -563,25 +875,174 @@ export function answerNauticalQuestion(question, options = {}) {
     refusal: null,
   };
 
-  if (!rawQuestion) {
+  /** Attach the W02 fields to every answer, without rewriting its content. */
+  const finish = (result) => {
+    const claims = Array.isArray(result.claims) ? result.claims : [];
+    const futureProof = Boolean(dataDate && answerDate && dataDate > answerDate);
+    const unknowns = [...(result.unknowns ?? [])];
+    if (futureProof) {
+      unknowns.push({
+        question: 'La donnée est-elle antérieure à la réponse ?',
+        reason: `La donnée est datée du ${formatDateFr(dataDate)}, après la réponse du ${formatDateFr(answerDate)} : elle n’est pas présentée comme connue à cette date.`,
+        needs: ['Utiliser une copie datée avant la réponse.'],
+      });
+    }
+    // The origin count speaks for the decisive conclusion, not for the
+    // supporting metadata cards (the ASIC volume, the extract coverage).
+    const decisive = claims.filter(
+      (claim) => claim.id !== 'asic:jeu' && claim.id !== 'extract:couverture',
+    );
     return {
       ...base,
+      answerDate,
+      dataDate,
+      futureProof,
+      origins: summarizeOrigins(decisive.length ? decisive : claims),
+      history: result.history ?? null,
+      corrections: result.corrections ?? [],
+      ...result,
+      claims,
+      unknowns,
+    };
+  };
+
+  if (!rawQuestion) {
+    return finish({
       verdict: 'hors-domaine',
       answer: 'Hors périmètre. Aucune question n’a été posée : rien n’est validé.',
       refusal: { reason: 'La question est vide.' },
-    };
+    });
+  }
+
+  // W02: compare two dated versions of the same answer.
+  if (asksHistory(rawQuestion)) {
+    const record = findRecord(rawQuestion, records);
+    const history = historyFor(record, records);
+    const changed = history?.changed?.[0];
+    return finish({
+      verdict: 'constat',
+      answer: limit(
+        history
+          ? `Deux versions datées de la même origine. ${formatDateFr(history.versions[0].date)} : ${countFr(history.versions[0].records)} enregistrements (${history.versions[0].route}). ${formatDateFr(history.versions[1].date)} : ${countFr(history.versions[1].records)} enregistrements (${history.versions[1].route}). ` +
+              (record
+                ? `Le nom, l’identifiant et la position de « ${record.name} » ne changent pas ; la couverture change. `
+                : 'La couverture change. ') +
+              'Même origine Wikidata : ce n’est pas une confirmation indépendante.'
+          : 'Inconnu. Aucune version datée n’est disponible.',
+      ),
+      vessel: record ? vesselOf(record) : null,
+      claims: [
+        makeClaim({
+          id: 'history:versions',
+          text:
+            'Deux versions datées de la même origine Wikidata : un extrait hors ligne et la copie de la route /api/shipwrecks.',
+          valueLabel: 'Versions comparées',
+          value: changed
+            ? `${changed.before} → ${changed.after}`
+            : 'inconnu',
+          identifier: { type: 'Versions', value: history ? history.versions.map((v) => v.id).join(', ') : 'inconnu' },
+          source: {
+            name: 'Wikidata Query Service (deux copies datées)',
+            law: 'CC0 1.0 — domaine public volontaire',
+            versionDate: versionDateOf(dataState),
+            license: 'CC0-1.0',
+            url: 'https://query.wikidata.org/',
+            access: 'public',
+            redistribution: 'établi',
+            learning: 'établi',
+          },
+          state: 'terminee',
+          origins: ['wikidata', 'live-route'],
+        }),
+      ],
+      history,
+    });
+  }
+
+  // W02: a correction keeps the original assertion, dated, and adds the new one.
+  if (asksCorrection(rawQuestion)) {
+    const q = normalizeText(rawQuestion);
+    const wanted = /asic|registre/.test(q)
+      ? 'registre-asic-reel'
+      : /societe|lien|possede|proprietaire/.test(q)
+        ? 'lien-societe-reelle'
+        : null;
+    const entries = wanted
+      ? CORRECTIONS.filter((entry) => entry.taskId === wanted)
+      : CORRECTIONS;
+    const claims = entries.map(correctionClaim);
+    return finish({
+      verdict: 'constat',
+      answer: limit(
+        entries.length
+          ? entries
+              .map(
+                (entry) =>
+                  `${entry.id} (${entry.date}) : « ${entry.old.value} » reste daté du ${entry.old.date} ; la correction datée du ${entry.new.date} dit « ${entry.new.value} ». Tâche touchée : ${entry.taskLabel}.`,
+              )
+              .join(' ')
+          : 'Inconnu. Aucune correction ne correspond à cette question.',
+      ),
+      claims,
+      corrections: entries,
+    });
+  }
+
+  // W02: how many origins support the conclusion.
+  if (asksOrigins(rawQuestion)) {
+    const record = findRecord(rawQuestion, records);
+    const claims = record
+      ? [identityClaim(record, dataState)]
+      : [];
+    const summary = summarizeOrigins(claims);
+    return finish({
+      verdict: 'constat',
+      answer: limit(
+        record
+          ? `${summary.label}. Origine : Wikidata, relevé du ${formatDateFr(dataDate)}. La position et la date de naufrage viennent de la même fiche : elles ne comptent pas comme une seconde origine.`
+          : 'Inconnu. La question ne nomme aucun navire de l’extrait : aucune origine n’est comptée.',
+      ),
+      vessel: record ? vesselOf(record) : null,
+      claims,
+    });
+  }
+
+  // W02: a count of the extract, not of all Australian wrecks.
+  if (asksWreckCount(rawQuestion)) {
+    return finish({
+      verdict: 'compte',
+      answer: limit(
+        `L’extrait contient ${records.length} enregistrements, relevé le ${formatDateFr(dataDate)}. ` +
+          'Ce compte porte sur l’extrait, pas sur toutes les épaves d’Australie.',
+      ),
+      claims: [coverageClaim(records, dataState)],
+    });
+  }
+
+  // W02: the date of the data, never merged with the date of the answer.
+  if (asksExtractDate(rawQuestion)) {
+    return finish({
+      verdict: 'compte',
+      answer: limit(
+        dataDate
+          ? `La donnée utilisée est l’extrait Wikidata relevé le ${formatDateFr(dataDate)}. La réponse est calculée le ${formatDateFr(answerDate)} : ce sont deux dates distinctes.`
+          : 'Inconnu. La date de l’extrait n’est pas disponible.',
+      ),
+      claims: [coverageClaim(records, dataState)],
+    });
   }
 
   // A company question is about the register, not about a wreck whose name it
   // happens to contain.
   if (asksCompany(rawQuestion)) {
-    return {
-      ...base,
+    const claims = [asicDatasetClaim()];
+    return finish({
       verdict: 'inconnu',
       answer: limit(
         'Inconnu. Aucun registre australien réel n’est installé : je ne peux ni confirmer ni exclure l’existence de cette société.',
       ),
-      claims: [asicDatasetClaim()],
+      claims,
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [
         {
           ...registerUnknown(),
@@ -589,25 +1050,26 @@ export function answerNauticalQuestion(question, options = {}) {
           reason:
             'Aucun registre australien réel n’est installé : la fixture ne nomme aucune entité réelle.',
           needs: [
-            'Installer le module chain/au (opérateur ASIC).',
+            'Installer le module chain/AU (opérateur ASIC).',
             'Charger les registres dans services/hub (HUB_DATA_DIR).',
             'Interroger ASIC par nom exact ou ACN, puis citer la fiche.',
           ],
         },
       ],
-    };
+    });
   }
 
   // A count of registered companies is a register question. The ASIC dataset
   // documents the rows, but the exact count needs the installed dataset.
   if (asksRegisterCount(rawQuestion)) {
-    return {
-      ...base,
+    const claims = [asicDatasetClaim()];
+    return finish({
       verdict: 'inconnu',
       answer: limit(
         'Inconnu. Le registre ASIC publie 4 468 610 lignes sous CC BY 3.0 AU, mais ce jeu de données n’est pas installé : le nombre exact de sociétés enregistrées n’est pas calculé ici.',
       ),
-      claims: [asicDatasetClaim()],
+      claims,
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [
         {
           ...registerUnknown(),
@@ -616,7 +1078,7 @@ export function answerNauticalQuestion(question, options = {}) {
             'Le jeu ASIC n’est pas installé : le nombre de lignes est publié, le nombre de sociétés actives ne l’est pas dans cette instance.',
         },
       ],
-    };
+    });
   }
 
   const record = findRecord(rawQuestion, records);
@@ -625,8 +1087,7 @@ export function answerNauticalQuestion(question, options = {}) {
   // Out of domain: an explicit foreign topic, and no vessel or nautical word.
   if (!record && !anchor) {
     const topic = OUT_TOPICS.find((candidate) => candidate.test(normalizeText(rawQuestion)));
-    return {
-      ...base,
+    return finish({
       verdict: 'hors-domaine',
       answer: limit(
         topic
@@ -638,39 +1099,16 @@ export function answerNauticalQuestion(question, options = {}) {
           ? `La question relève de ${topic.label}, hors du domaine nautique.`
           : 'La question ne nomme ni navire australien ni registre australien.',
       },
-    };
+    });
   }
 
   // In domain, but no record carries this name.
   if (!record) {
     const quoted = quotedName(rawQuestion);
     const named = quoted ?? namedVessel(rawQuestion);
-    const claims = [];
-    claims.push(asicDatasetClaim());
-    if (records.length) {
-      claims.push(
-        makeClaim({
-          id: 'extract:couverture',
-          text: `L’extrait utilisé contient ${records.length} enregistrements réels d’épaves australiennes.`,
-          valueLabel: 'Couverture de l’extrait',
-          value: String(records.length),
-          identifier: { type: 'Extrait', value: EXTRACT_ID },
-          source: {
-            name: 'Wikidata Query Service',
-            law: 'CC0 1.0 — domaine public volontaire',
-            versionDate: versionDateOf(dataState),
-            license: 'CC0-1.0',
-            url: 'https://query.wikidata.org/',
-            access: 'public',
-            redistribution: 'établi',
-            learning: 'établi',
-          },
-          state: 'terminee',
-        }),
-      );
-    }
-    return {
-      ...base,
+    const claims = [asicDatasetClaim()];
+    if (records.length) claims.push(coverageClaim(records, dataState));
+    return finish({
       verdict: 'navire-inconnu',
       answer: limit(
         named
@@ -678,6 +1116,7 @@ export function answerNauticalQuestion(question, options = {}) {
           : 'Je ne trouve pas ce navire dans l’extrait australien. Nommez-le exactement, ou donnez son identifiant source (par exemple wikidata:Q…).',
       ),
       claims,
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [
         {
           question: 'Ce navire figure-t-il dans l’extrait ?',
@@ -691,7 +1130,7 @@ export function answerNauticalQuestion(question, options = {}) {
         },
         registerUnknown(),
       ],
-    };
+    });
   }
 
   // A known wreck. Its identity and its date are real.
@@ -720,25 +1159,25 @@ export function answerNauticalQuestion(question, options = {}) {
             'Aucun registre ASIC réel n’est installé : la fixture ne prouve pas le propriétaire actuel.',
           needs: registerUnknown().needs,
         },
+        origins: ['fixture'],
       }),
     );
-    return {
-      ...base,
+    return finish({
       verdict: 'inconnu',
       answer: limit(
         `Inconnu. Le propriétaire actuel de « ${record.name} » n’est pas établi : aucun registre ASIC réel n’est installé, et la fixture ne prouve aucun lien réel.`,
       ),
       vessel,
       claims,
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [registerUnknown()],
-    };
+    });
   }
 
   // The question asks for a ship fact this journey does not handle. Refuse it
   // instead of answering a different question.
   if (asksOtherFact(rawQuestion)) {
-    return {
-      ...base,
+    return finish({
       verdict: 'hors-domaine',
       answer: limit(
         'Hors périmètre du parcours. Cette question porte sur l’histoire ou la vie du navire, que ce parcours ne traite pas : aucune réponse n’est validée.',
@@ -748,7 +1187,7 @@ export function answerNauticalQuestion(question, options = {}) {
         reason:
           'Le parcours traite le lien avec une société australienne et la position enregistrée. Il ne traite ni la construction, ni la découverte, ni la cargaison, ni l’équipage.',
       },
-    };
+    });
   }
 
   // The question asks where the wreck lies. Answer that, from the record, and
@@ -764,6 +1203,7 @@ export function answerNauticalQuestion(question, options = {}) {
         identifier: { type: 'Identifiant source', value: record.id },
         source: sourceFor(record, dataState),
         state: 'terminee',
+        origins: ['wikidata'],
       }),
     );
     claims.push(
@@ -779,24 +1219,24 @@ export function answerNauticalQuestion(question, options = {}) {
           reason: 'Aucun registre australien réel n’est installé.',
           needs: registerUnknown().needs,
         },
+        origins: ['fixture'],
       }),
     );
-    return {
-      ...base,
+    return finish({
       verdict: 'inconnu',
       answer: limit(
         `Position connue : ${record.lat}, ${record.lon} (latitude, longitude). Le lien avec une société australienne reste inconnu.`,
       ),
       vessel,
       claims,
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [registerUnknown()],
-    };
+    });
   }
 
   if (company) {
-    claims.push(...linkedClaims(record, company, register, dataState));
-    return {
-      ...base,
+    claims.push(...linkedClaims(record, company, register));
+    return finish({
       verdict: 'lie',
       answer: limit(
         `Oui, avec réserve : « ${record.name} » est relié à « ${company.name} » par une fixture, pas par une pièce réelle. Aucune donnée ASIC réelle n’est installée.`,
@@ -805,6 +1245,7 @@ export function answerNauticalQuestion(question, options = {}) {
       claims,
       // i18n-ignore: page française autonome du parcours W01
       fixture: { used: true, label: register?.label ?? 'Fixture de démonstration' },
+      corrections: correctionsFor(claims, rawQuestion),
       unknowns: [
         {
           question: 'Le lien est-il prouvé par une pièce réelle ?',
@@ -815,19 +1256,19 @@ export function answerNauticalQuestion(question, options = {}) {
           ],
         },
       ],
-    };
+    });
   }
 
-  return {
-    ...base,
+  return finish({
     verdict: 'inconnu',
     answer: limit(
       `Inconnu. « ${record.name} » est attesté comme épave, mais aucun registre australien n’est installé : le lien n’est ni établi ni exclu.`,
     ),
     vessel,
     claims,
+    corrections: correctionsFor(claims, rawQuestion),
     unknowns: [registerUnknown()],
-  };
+  });
 }
 
 /** The states module is re-exported so callers read the same vocabulary. */
