@@ -5,20 +5,22 @@
 // donnait 1.59:1 sans rapport avec l'écran. Le vrai fond est le globe, donc le
 // contraste se lit sur les pixels : capture du chip, décodage dans la page par
 // un canvas, puis comparaison du texte au pixel de fond le plus clair.
-
+//
+//   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-cesium-credit.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { chromium } from 'playwright';
+import path from 'node:path';
+import puppeteer from 'puppeteer';
 
-const BASE = process.env.QA_BASE_URL || 'http://127.0.0.1:4173';
-const OUT = resolve(process.env.QA_SHOTS_DIR || 'qa-shots/front-geometry');
+const base = (process.env.QA_BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
+const OUT = path.resolve(process.env.QA_SHOTS_DIR || 'qa-shots/front-geometry');
 const VIEWS = [
-  [390, 844],
-  [424, 900],
-  [768, 1024],
-  [1440, 900],
+  [390, 844, true],
+  [424, 900, true],
+  [768, 1024, true],
+  [1440, 900, false],
 ];
 const THEMES = ['apple', 'cyber'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function lin(c) {
   const v = c / 255;
@@ -104,16 +106,17 @@ async function backdrop(page, rect) {
 }
 
 const rows = [];
-const browser = await chromium.launch();
+const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 try {
-  for (const [width, height] of VIEWS) {
+  for (const [width, height, touch] of VIEWS) {
     for (const theme of THEMES) {
-      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+      const page = await browser.newPage();
+      await page.setViewport({ width, height, deviceScaleFactor: 1, hasTouch: touch, isMobile: false });
       const row = { view: `${width}×${height}`, theme };
       try {
-        await page.goto(`${BASE}/?welcome=0`, { waitUntil: 'load', timeout: 45000 });
+        await page.goto(`${base}/?welcome=0`, { waitUntil: 'load', timeout: 45000 });
         await page.evaluate((t) => document.documentElement.setAttribute('data-ui-theme', t), theme);
-        await page.waitForTimeout(2500);
+        await wait(2500);
         const p = await page.evaluate(probe);
         if (!p.present) {
           row.state = 'non mesurable';
@@ -132,7 +135,7 @@ try {
           row.text = p.text || '(vide)';
           row.points = p.points.map((pt) => `${pt.x},${pt.y} ${pt.w}×${pt.h}`).join(' | ');
         }
-        await page.screenshot({ path: resolve(OUT, `credit-${width}x${height}-${theme}.png`) });
+        await page.screenshot({ path: path.join(OUT, `credit-${width}x${height}-${theme}.png`) });
       } catch (err) {
         row.state = 'non mesurable';
         row.why = String(err.message || err).slice(0, 120);
@@ -145,7 +148,8 @@ try {
   await browser.close();
 }
 
-const head = '| Vue | Thème | État | Points couverts | Par | Police | Coupé | Fond lu | Contraste |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
+const head =
+  '| Vue | Thème | État | Points couverts | Par | Police | Coupé | Fond lu | Contraste |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
 const body = rows
   .map((r) =>
     r.state === 'mesuré'
@@ -160,5 +164,5 @@ const detail = rows
 const md = `# Mention Cesium — pixels, pas composition\n\n${head}\n${body}\n\n${detail}\n`;
 
 await mkdir(OUT, { recursive: true });
-await writeFile(resolve(OUT, 'credit.md'), md, 'utf8');
+await writeFile(path.join(OUT, 'credit.md'), md, 'utf8');
 console.log(md);
