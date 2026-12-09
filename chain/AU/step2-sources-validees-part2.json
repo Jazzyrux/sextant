@@ -1,0 +1,17 @@
+{"chain":"AU","step":2,"part":2,"step_name":"controle_qualite_sources","file_parent":"chain/AU/step2-sources-validees.json","produced_at":"2026-12-09T01:10:00Z","note":"Suite de la liste des 30 sources (AU-S16 à AU-S30). Mêmes champs, mêmes codes que la partie 1. Compteurs et bilan dans le fichier parent.","sources":[
+{"id":"AU-S16","verdict":"confirme","http":200,"at":"2026-12-09T01:02:58Z","raison":"« modulus 89 » retrouvé dans la page de format de l'ABN","usable":true},
+{"id":"AU-S17","verdict":"confirme","http":200,"at":"2026-12-09T01:02:59Z","raison":"200 mais corps = refus : « The GUID entered is not recognised as a Registered Party », 284 o ; un 200 n'est pas un succès","usable":true},
+{"id":"AU-S18","verdict":"confirme","http":200,"at":"2026-12-09T01:03:00Z","raison":"« published weekly » et les attributs (DGR, GST) retrouvés","usable":true},
+{"id":"AU-S19","verdict":"corrige","http":200,"at":"2026-12-09T01:03:01Z","raison":"l'URL citée rend count=5 ; le chiffre 871 venait d'une autre requête (q=ABN), non reproduit ici","corrige":{"champ":"count","etait":871,"devient":5},"usable":true},
+{"id":"AU-S20","verdict":"confirme","http":200,"at":"2026-12-09T01:03:02Z","raison":"CKAN : CC BY 3.0 AU, 2 ZIP de 502 737 384 et 502 491 387 o, metadata_modified 2026-12-08T21:36:10Z","usable":true},
+{"id":"AU-S21","verdict":"confirme","http":200,"at":"2026-12-09T01:03:02Z","raison":"HEAD 200, CL=502 737 384, last-modified 2026-12-08T21:34:41Z ; non téléchargé","usable":true},
+{"id":"AU-S22","verdict":"confirme","http":200,"at":"2026-12-09T01:03:03Z","raison":"CKAN : CC BY 3.0 AU, CSV 401 762 684 o et ZIP 79 509 098 o, métadonnée 2026-12-07T14:27:53Z","usable":true},
+{"id":"AU-S23","verdict":"confirme","http":200,"at":"2026-12-09T01:03:03Z","raison":"GET complet 401 762 684 o, en-tête à 15 colonnes lu","usable":true},
+{"id":"AU-S24","verdict":"confirme","http":200,"at":"2026-12-09T01:03:17Z","raison":"HEAD CL=79 509 098 ; ZIP retéléchargé (200, 17 s) et recompté : 4 468 610 lignes, 0 ACN invalide, 2 759 312 ABN dont 0 invalide","usable":true},
+{"id":"AU-S25","verdict":"confirme","http":200,"at":"2026-12-09T01:03:18Z","raison":"robots data.gov.au : « Disallow: / » puis « Allow: /data/api/ »","usable":true},
+{"id":"AU-S26","verdict":"confirme","http":0,"at":"2026-12-09T01:03:18Z","raison":"curl (6) ; getent hosts NXDOMAIN aux deux passes à 3 s d'écart ; nom inexistant, pas une panne","codes":"000 DNS","usable":true},
+{"id":"AU-S27","verdict":"confirme","http":200,"at":"2026-12-09T01:03:18Z","raison":"sommaire seul dans le HTML principal ; corps lu dans la même édition, document_6 (200, 2026-12-09T01:07:20Z) : « 1274 Registers — (1) ASIC must ... keep such registers as it considers necessary »","usable":true},
+{"id":"AU-S28","verdict":"confirme","http":200,"at":"2026-12-09T01:03:21Z","raison":"sommaire de l'ABN Act, s 24/26/28 présentes ; corps non lu","usable":true},
+{"id":"AU-S29","verdict":"confirme","http":200,"at":"2026-12-09T01:03:22Z","raison":"robots ABR : Allow: / sauf AbnRefresh, DownloadLookupTool, *.xlsm","usable":true},
+{"id":"AU-S30","verdict":"confirme","http":0,"at":"2026-12-09T01:03:23Z","raison":"curl (6) ; NXDOMAIN aux deux passes ; aucune gazette distincte hébergée là","codes":"000 DNS","usable":true}
+]}
