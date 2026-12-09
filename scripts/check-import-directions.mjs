@@ -53,9 +53,13 @@ export function checkImportDirections(root) {
   // leurs dépendances externes. Un fichier hors groupe reste un module de
   // navigateur : il ne peut importer aucun module natif de Node. Un fichier du
   // groupe outillage peut, mais seulement ce que le groupe déclare.
-  const groups = JSON.parse(
-    readFileSync(path.join(root, 'scripts/import-groups.json'), 'utf8'),
-  );
+  // La maquette de test n a pas de declaration : sans fichier, il n y a pas
+  // de groupe, et le controle reste strict. Dans le depot, le fichier est la
+  // et ses groupes sont verifies.
+  const declaration = path.join(root, 'scripts/import-groups.json');
+  const groups = existsSync(declaration)
+    ? JSON.parse(readFileSync(declaration, 'utf8'))
+    : {};
   const groupOf = new Map();
   for (const [name, group] of Object.entries(groups)) {
     if (group.runtime && !['browser', 'node'].includes(group.runtime))
