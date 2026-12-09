@@ -8,7 +8,7 @@
  * coupé, aucun contrôle recouvert, aucun débordement horizontal, et le thème
  * forcé par `data-ui-theme` change bien l'accent.
  *
- *   npm run build && node site/build.mjs --out dist/statut
+ *   npm run build && node scripts/build-statut-data.mjs --out dist/statut
  *   npx vite preview --host 127.0.0.1 --port 4173
  *   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-front-react.mjs
  */

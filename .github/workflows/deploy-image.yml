@@ -1,9 +1,9 @@
 name: deploy-image
 
-# Guard the published image. Render deploys `main` itself (render.yaml,
-# autoDeploy: true), so this workflow does not deploy: it builds the same image,
-# starts it, and refuses a build that does not answer /health and a real /api
-# route. A red run here means Render would publish a broken version.
+# Guard the published image. `deploy/compose.yaml` is the only publication
+# path, so this workflow does not deploy: it builds the same image, starts it,
+# and refuses a build that does not answer /health and a real /api route. A red
+# run here means the next deployment would publish a broken version.
 on:
   push:
     branches: [main]
@@ -17,8 +17,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'Dockerfile.prod'
-      - 'compose.prod.yaml'
-      - 'render.yaml'
+      - 'deploy/compose.yaml'
+      - 'deploy/Caddyfile'
       - '.github/workflows/deploy-image.yml'
   pull_request:
   workflow_dispatch:

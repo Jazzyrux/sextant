@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Export the ATLAS cockpit read model to the static demo.
+ * Export the ATLAS cockpit read model as one dated snapshot.
  *
- * The public page has no access to the 63 GB book or to StarNet's local API.
- * It gets one dated snapshot instead, built from the same read model the local
- * cockpit serves. No number is typed by hand here.
+ * The snapshot is built from the same read model the local cockpit serves, so
+ * a consumer never reaches the 63 GB book or StarNet's local API. No number is
+ * typed by hand here.
  *
  *   node scripts/export-atlas-cockpit.mjs
  */
@@ -23,7 +23,7 @@ try {
 }
 
 const root = process.cwd();
-const out = join(root, 'deploy/demo-proxy/public/atlas/data.json');
+const out = join(root, 'data/atlas/cockpit.json');
 const snapshot = atlasCockpitSnapshot({ root, measureBook: true });
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(snapshot, null, 2)}\n`);
