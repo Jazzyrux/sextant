@@ -26,7 +26,7 @@ python3 -c "import json;d=json.load(open('data/sources/layers.json'));print([c['
 ```
 
 `verifie: true` veut dire : la sonde a rendu un code HTTP et une heure UTC, et ce code est celui
-ecrit dans `http`. Une ligne non testée est supprimée, pas marquée.
+écrit dans `http`. Une ligne non testée est supprimée, pas marquée.
 
 `licence_lue` donne le texte court de la licence. `licence_page` donne la page d'où il vient.
 « non lue » veut dire : aucune page de licence n'a été lue, et rien n'est supposé. Le détail est
