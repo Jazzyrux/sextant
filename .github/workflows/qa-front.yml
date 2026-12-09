@@ -1,0 +1,82 @@
+name: "QA · géométrie du front"
+
+# Mesure, pas portail : la porte qui bloque reste `ci.yml`.
+# Ce passage installe, construit, sert le build réel, mesure quatre tailles,
+# puis publie le rapport en artefact et en résumé de passage.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/ui/**"
+      - "src/*.test.mjs"
+      - "scripts/qa-front-geometry.mjs"
+      - ".github/workflows/qa-front.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-front-${{ github.ref }}
+  # Sur une PR, un nouveau passage remplace l'ancien. Sur main, il va au bout.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  geometry:
+    name: "mesure · 4 vues"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QA_BASE_URL: http://127.0.0.1:4173
+      QA_SHOTS_DIR: qa-shots/front-geometry
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Le paquet exige node >=24.14.0 <25 ou >=26 <27.
+          node-version: 24
+          cache: npm
+
+      - name: Installer
+        run: npm ci
+
+      - name: Construire
+        run: npm run build
+
+      - name: Servir le build
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then
+              echo "serveur prêt après ${i}s"
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ > /dev/null
+
+      - name: Mesurer
+        run: node scripts/qa-front-geometry.mjs
+
+      - name: Résumé du passage
+        if: always()
+        run: |
+          if [ -f "$QA_SHOTS_DIR/report.md" ]; then
+            cat "$QA_SHOTS_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"
+            echo "----- rapport -----"
+            cat "$QA_SHOTS_DIR/report.md"
+          else
+            echo "Aucun rapport produit : voir le journal du serveur." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "----- serveur de prévisualisation -----"
+          tail -40 /tmp/preview.log 2>/dev/null || true
+
+      - name: Publier le rapport et les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: front-geometry
+          path: qa-shots/front-geometry
+          if-no-files-found: warn
+          retention-days: 14
