@@ -5,7 +5,7 @@ connaît **une URL**. Derrière cette URL, ce service interroge les bases et les
 API déclarées dans un dossier de données qui vit **hors du dépôt** :
 
 ```
-D:/sextant-hub/                 (HUB_DATA_DIR)
+.gev/hub/                       (HUB_DATA_DIR, à la racine du dépôt)
   connections.json              bases SQLite/PostgreSQL/MySQL + API amont
   sources.json                  catalogue des sources (pays, licence, requêtes)
   layers.json                   couches servies (SQL, HTTP ou fichier)

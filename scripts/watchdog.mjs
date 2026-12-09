@@ -5,6 +5,11 @@
  *   socle      port 4173  God’s Eye View (Vite, map providers, no agent module)
  *   starnet    port 4180  offices, armies, intel, platform, agent routes
  *   source     port 4190  crawl orchestration and the data journal
+ *   hub        port 4310  the registers API, its data under `.gev/hub`
+ *
+ * `--serve=web` runs the built front through `services/web/server.mjs` instead
+ * of the Vite dev server, so the same supervisor answers `/health` too.
+ * `npm run base:up` builds first, then starts this mode.
  *
  * Each service has its own child, its own health probe and its own backoff, so
  * a stuck agent cycle restarts the mine without taking the globe down. The
@@ -22,15 +27,36 @@ import { resolve } from 'node:path';
 
 const ROOT = resolve('.');
 const LOG = resolve(ROOT, '.gev', 'watchdog.log');
-const SERVE_MODE = process.env.GEV_SERVE === 'preview' ? 'preview' : 'dev';
+const SERVE_MODE = (() => {
+  const flag = process.argv.find((arg) => arg.startsWith('--serve='));
+  const value = flag ? flag.slice('--serve='.length) : process.env.GEV_SERVE;
+  return value === 'web' || value === 'preview' ? value : 'dev';
+})();
+const WEB_MODE = SERVE_MODE === 'web';
+const HUB_PORT = Number(process.env.HUB_PORT) || 4310;
+const STARNET_PORT = Number(process.env.GEV_STARNET_PORT) || 4180;
+const PIPELINE_PORT = Number(process.env.GEV_PIPELINE_PORT) || 4190;
+const SOCLE_PORT = Number(process.env.GEV_PORT) || 4173;
 const HEARTBEAT_MS = 60_000;
 const WARMUP_MS = Number(process.env.GEV_HEALTH_WARMUP_MS) || 120_000;
 const FAILURES_BEFORE_RESTART = Number(process.env.GEV_HEALTH_FAILURES) || 3;
 
 const SERVICES = [
   {
+    name: 'hub',
+    port: HUB_PORT,
+    health: '/health',
+    command: [process.execPath, resolve(ROOT, 'services', 'hub', 'server.mjs')],
+    env: {
+      HUB_HOST: process.env.HUB_HOST || '127.0.0.1',
+      HUB_PORT: String(HUB_PORT),
+      // The socle keeps its data in the checkout; `.gev/` is ignored by git.
+      HUB_DATA_DIR: process.env.HUB_DATA_DIR || resolve(ROOT, '.gev', 'hub'),
+    },
+  },
+  {
     name: 'starnet',
-    port: Number(process.env.GEV_STARNET_PORT) || 4180,
+    port: STARNET_PORT,
     health: '/health',
     command: [process.execPath, resolve(ROOT, 'services', 'starnet', 'server.mjs')],
     env: {
@@ -40,7 +66,7 @@ const SERVICES = [
   },
   {
     name: 'source',
-    port: Number(process.env.GEV_PIPELINE_PORT) || 4190,
+    port: PIPELINE_PORT,
     health: '/health',
     command: [process.execPath, resolve(ROOT, 'services', 'pipeline', 'server.mjs')],
     env: {
@@ -50,21 +76,31 @@ const SERVICES = [
   },
   {
     name: 'socle',
-    port: Number(process.env.GEV_PORT) || 4173,
-    health: '/',
-    command: [
-      process.execPath,
-      resolve(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'),
-      ...(SERVE_MODE === 'preview' ? ['preview'] : []),
-      '--host',
-      process.env.GEV_HOST || '127.0.0.1',
-      '--port',
-      String(Number(process.env.GEV_PORT) || 4173),
-      '--strictPort',
-    ],
+    port: SOCLE_PORT,
+    health: WEB_MODE ? '/health' : '/',
+    command: WEB_MODE
+      ? [process.execPath, resolve(ROOT, 'services', 'web', 'server.mjs')]
+      : [
+          process.execPath,
+          resolve(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'),
+          ...(SERVE_MODE === 'preview' ? ['preview'] : []),
+          '--host',
+          process.env.GEV_HOST || '127.0.0.1',
+          '--port',
+          String(SOCLE_PORT),
+          '--strictPort',
+        ],
     env: {
-      GEV_STARNET_URL: `http://127.0.0.1:${Number(process.env.GEV_STARNET_PORT) || 4180}`,
-      GEV_PIPELINE_URL: `http://127.0.0.1:${Number(process.env.GEV_PIPELINE_PORT) || 4190}`,
+      ...(WEB_MODE
+        ? {
+            NODE_ENV: 'production',
+            HOST: process.env.GEV_HOST || '127.0.0.1',
+            PORT: String(SOCLE_PORT),
+          }
+        : {}),
+      HUB_URL: `http://127.0.0.1:${HUB_PORT}`,
+      GEV_STARNET_URL: `http://127.0.0.1:${STARNET_PORT}`,
+      GEV_PIPELINE_URL: `http://127.0.0.1:${PIPELINE_PORT}`,
       GEV_OWNER_ACCESS: process.env.GEV_OWNER_ACCESS || '1',
     },
   },

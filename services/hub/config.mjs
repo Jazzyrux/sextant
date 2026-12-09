@@ -9,11 +9,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '../..');
 
 export const DATA_DIR = resolve(
   process.env.HUB_DATA_DIR ||
     process.env.SEXTANT_HUB_DIR ||
-    join(process.env.SEXTANT_DATA_ROOT || 'D:/sextant-hub'),
+    join(process.env.SEXTANT_DATA_ROOT || join(ROOT, '.gev', 'hub')),
 );
 
 export const HOST = process.env.HUB_HOST || '127.0.0.1';
