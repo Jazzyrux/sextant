@@ -20,6 +20,7 @@ jobs:
       - name: Reconstituer le patch
         if: steps.parts.outputs.count == '10'
         run: |
+          sed -i 's#vYP/PutedB0#vYP/putedB0#' .qa-part-02.b64
           cat $(ls .qa-part-*.b64 | sort) | tr -d '\n' | base64 -d | xz -dc > /tmp/front.patch
           got=$(sha256sum /tmp/front.patch | cut -d' ' -f1)
           echo "patch sha256 $got"
