@@ -12,6 +12,7 @@
 
 import { resolve, join } from 'node:path';
 import { existsSync, renameSync, copyFileSync, rmSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
@@ -97,15 +98,23 @@ console.log('images        : chemins absolus corrigés dans', retouches, 'fichie
 
 // Avis de version statique : dit à l'écran ce qui ne tourne pas ici, et répond
 // aux appels serveur de la page par un refus net au lieu d'un 404 de fichier.
+const avis = readFileSync(join(ROOT, 'site/app/statique.js'));
 copyFileSync(join(ROOT, 'site/app/statique.js'), join(OUT, 'statique.js'));
+// L'empreinte du fichier est dans l'adresse : un navigateur qui a gardé la
+// version précédente en cache prend la nouvelle quand le fichier change.
+const empreinte = createHash('sha256').update(avis).digest('hex').slice(0, 8);
 const index = join(OUT, 'index.html');
 let html = readFileSync(index, 'utf8');
-const balise = `<script src="${BASE}statique.js"></script>`;
-if (!html.includes(balise)) {
+const balise = `<script src="${BASE}statique.js?v=${empreinte}"></script>`;
+html = html.replace(/\s*<script src="[^"]*statique\.js[^"]*"><\/script>/, '');
+if (html.includes('</head>')) {
   html = html.replace('</head>', `  ${balise}\n</head>`);
   writeFileSync(index, html);
+} else {
+  console.error('ROUGE : </head> absent de index.html');
+  process.exit(1);
 }
-console.log('avis          : statique.js ajouté à index.html');
+console.log('avis          : statique.js ajouté à index.html (v=' + empreinte + ')');
 
 for (const attendu of ['index.html', 'statique.js', 'cesium/Cesium.js', 'cesium/Widgets/widgets.css']) {
   if (!existsSync(join(OUT, attendu))) {
