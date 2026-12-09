@@ -93,7 +93,7 @@ function expressionAt(source, start) {
     else if (depth === 0 && c === '\n') {
       const next = source.slice(i + 1).match(/^\s*(\S\S?)/)?.[1] ?? '';
       const before = source.slice(start, i).trimEnd().at(-1) ?? '';
-      if (!/^(\?|:|\+|\\.|&&|\|\|)/.test(next) && !/[?:+=&|(,]/.test(before))
+      if (!/^(\?|:|\+|\.|&&|\|\|)/.test(next) && !/[?:+=&|(,]/.test(before))
         break;
     }
   }
