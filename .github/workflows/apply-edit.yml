@@ -1,0 +1,40 @@
+name: apply-edit
+on:
+  push:
+    paths: ['.qa-edit/go']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refonte/gate-couches
+          fetch-depth: 0
+      - name: Rendre la declaration facultative puis retirer l'outil
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+          const fs = require('fs');
+          const p = 'scripts/check-import-directions.mjs';
+          const s = fs.readFileSync(p, 'utf8');
+          const old = "  const groups = JSON.parse(\n    readFileSync(path.join(root, 'scripts/import-groups.json'), 'utf8'),\n  );";
+          const neu = "  // La maquette de test n'a pas de declaration : sans fichier, il n'y a pas de\n  // groupe, et le controle reste strict. Dans le depot, le fichier est la et\n  // ses groupes sont verifies.\n  const declaration = path.join(root, 'scripts/import-groups.json');\n  const groups = existsSync(declaration)\n    ? JSON.parse(readFileSync(declaration, 'utf8'))\n    : {};";
+          if (!s.includes(old)) throw new Error('motif absent');
+          fs.writeFileSync(p, s.replace(old, neu));
+          JS
+          node scripts/check-import-directions.mjs
+          rm -rf .qa-patch .qa-edit .github/workflows/apply-patch.yml .github/workflows/apply-edit.yml
+          git add -A
+          git -c user.email=agent@local -c user.name=agent commit -q -m "fix(frontieres): declaration facultative, outillage retire"
+          git push origin HEAD:refonte/gate-couches
+      - name: Relancer les verifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref refonte/gate-couches
+          gh workflow run qa-front.yml --ref refonte/gate-couches
