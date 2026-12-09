@@ -5,8 +5,8 @@
 #
 # The app serves its own /login page and signed session cookie (Basic auth is
 # still accepted for scripts). Caddy only provides trusted TLS and forwards the
-# original Host / X-Forwarded-Proto. Never publish the Vite port itself.
-# See docs/PUBLIC-ACCESS.md and deploy/HETZNER.md.
+# original Host / X-Forwarded-Proto. Never publish port 4173 itself.
+# See docs/PUBLIC-ACCESS.md and deploy/README.md.
 
 {
 	email {$ACME_EMAIL}
