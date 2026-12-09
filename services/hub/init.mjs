@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const DATA_DIR = resolve(
-  process.env.HUB_DATA_DIR || process.env.SEXTANT_HUB_DIR || 'D:/sextant-hub',
+  process.env.HUB_DATA_DIR || process.env.SEXTANT_HUB_DIR || '.gev/hub',
 );
 const DB_DIR = resolve(process.env.SEXTANT_DB_DIR || 'D:/sextant-db');
 const PIPELINE_URL = process.env.SEXTANT_PIPELINE_URL || 'http://127.0.0.1:4190';
