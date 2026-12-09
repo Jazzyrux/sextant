@@ -290,10 +290,18 @@ test('upload then restore round-trips the exact bytes', async () => {
 
 test('the download script actually calls the archive step', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(
-    new URL('../../../scripts/directories.mjs', import.meta.url),
-    'utf8',
-  );
+  // The command is a façade over layers: the archive step lives in the download
+  // and archive layers, so the check reads the whole command, not only its entry.
+  const source = (
+    await Promise.all(
+      [
+        '../../../scripts/directories.mjs',
+        '../../../scripts/directories/downloads.mjs',
+        '../../../scripts/directories/archive.mjs',
+        '../../../scripts/directories/commands.mjs',
+      ].map((file) => readFile(new URL(file, import.meta.url), 'utf8')),
+    )
+  ).join('\n');
   assert.match(source, /downloadArchive\.js/);
   assert.match(source, /await archiveAfterDownload\(entry, data\)/);
   assert.match(source, /await restoreIfArchived\(entry\.id\)/);

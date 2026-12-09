@@ -8,6 +8,7 @@ import {
   mkdirSync,
   writeFileSync,
   copyFileSync,
+  readdirSync,
   renameSync,
   rmSync,
 } from 'node:fs';
@@ -25,6 +26,13 @@ function sandbox() {
     path.join(HERE, '../../scripts/i18n.mjs'),
     path.join(root, 'scripts/i18n.mjs'),
   );
+  // The entry point is a façade; its layers live in scripts/i18n/.
+  mkdirSync(path.join(root, 'scripts/i18n'), { recursive: true });
+  for (const name of readdirSync(path.join(HERE, '../../scripts/i18n')))
+    copyFileSync(
+      path.join(HERE, '../../scripts/i18n', name),
+      path.join(root, 'scripts/i18n', name),
+    );
   writeFileSync(path.join(root, 'src/a.js'), "export const x = t('Hello');\n");
   writeFileSync(path.join(root, 'index.html'), '<p data-i18n>Hello</p>\n');
   const git = (...args) =>
