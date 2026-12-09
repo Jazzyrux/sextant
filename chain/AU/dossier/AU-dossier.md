@@ -33,7 +33,8 @@ non testés sont rassemblés au §10.
 
 - **ACN** : 9 chiffres [AU-S05], clé **modulus 10**, poids 8…1, *ASIC Messaging
   Specification*, annexe B, page 144 [AU-S06].
-- **ABN** : 11 chiffres, clé **modulus 89**, poids 10…19, « Format of the ABN » [AU-S16].
+- **ABN** : 11 chiffres, clé **modulus 89**, poids 10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19,
+  « Format of the ABN » [AU-S16].
 - **Validation à l'échelle**, fichier ASIC du 2026-12-08 : **4 468 610 ACN**, 0 échec ;
   **2 759 312 ABN** renseignés, 0 échec [AU-S24]. D'où `check_digit: documented`, établi par
   le maillon 2, pas déduit ici.
@@ -55,7 +56,7 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:03:23Z ; s 1274 lue à 01:07:20Z. Dé
 | robots | asic.gov.au, data.gov.au, abr.business.gov.au | 200 | ASIC libre [AU-S08] ; data.gov.au sauf `/data/api/` [AU-S25] ; ABR sauf 3 chemins [AU-S29] | — |
 | API ASIC | …/application-programming-interfaces-apis | 200 | DSP fermé jusqu'en 2027 [AU-S09] | API ouverte |
 | Courtiers | …/information-brokers | 200 | accès payant direct [AU-S10] | tarif public |
-| Gazette | …/asic-gazette | 200 | parution du mardi [AU-S11] | avis détaillés |
+| Gazette | …/asic-gazette | 200 | mardi, hors jours fériés [AU-S11] | avis détaillés |
 | Gazette PDF | download.asic.gov.au/…/a44_26.pdf | 200 | 26 p., 6 685 446 o [AU-S12] | réutilisation |
 | Avis publiés | publishednotices.asic.gov.au | 202 | aucun contenu (défi robot) | tout |
 | ABN Lookup | abr.business.gov.au | 200 | recherche libre [AU-S14] | export |
@@ -89,8 +90,8 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:03:23Z ; s 1274 lue à 01:07:20Z. Dé
 
 ## 6. Contraintes légales de réutilisation
 
-- **Pages ASIC** : permission écrite hors des classes listées [AU-S07]. **Gazette** : « all
-  rights are reserved » [AU-S12].
+- **Pages ASIC** : permission écrite hors des classes listées [AU-S07]. **Gazette** : « Apart
+  from any use permitted under the Copyright Act 1968, all rights are reserved » [AU-S12].
 - **Jeux de données** : ASIC Company Dataset et ABN Bulk Extract sous **CC BY 3.0 AU**
   [AU-S22, AU-S20] : usage et redistribution permis avec attribution.
 - **robots.txt** : ASIC sans interdiction [AU-S08] ; data.gov.au tout sauf `/data/api/`
@@ -105,6 +106,8 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:03:23Z ; s 1274 lue à 01:07:20Z. Dé
 
 - **30 sources re-testées** le 2026-12-09 : 28 citables, 2 écartées, 1 non citée faute de fait
   propre ; **27 citées ici**, 0 rejetée.
+- **Comptes du dossier** : 30 affirmations, 27 sources citées, 3 non citées, 8 points non
+  testés, 2 preuves d'absence.
 - Les deux jeux sont **hebdomadaires du mardi** : « updated weekly every Tuesday » depuis le
   2018-08-07 pour ASIC [AU-S22], « published weekly » pour l'ABN [AU-S18] ; métadonnée CKAN
   2026-12-08T21:36:10Z, un mardi [AU-S20]. Aucune autre cadence n'est écrite ici.
@@ -116,9 +119,13 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:03:23Z ; s 1274 lue à 01:07:20Z. Dé
 ## 8. Verdict d'état : `documented`
 
 `documented` veut dire : opérateur nommé [AU-S02], base légale lue [AU-S27], clés
-**documentées par l'opérateur et validées à l'échelle** [AU-S06, AU-S16, AU-S24], volume mesuré
-[AU-S24], licence écrite [AU-S20, AU-S22], accès par entreprise lu [AU-S15]. Le contrat ne
-nomme **aucun état supérieur** ; ce dossier n'en invente pas et s'arrête là.
+**documentées par leurs opérateurs — ASIC pour l'ACN, ABR/ATO pour l'ABN — et validées à
+l'échelle** [AU-S06, AU-S16, AU-S24], volume mesuré [AU-S24], licence écrite [AU-S20,
+AU-S22], accès par entreprise lu [AU-S15]. Le contrat ne nomme **aucun état supérieur** ; ce
+dossier n'en invente pas et s'arrête là.
+
+**Décision : GO**, plafond `documented` tenu. Usage limité aux deux jeux CC BY 3.0 AU, avec
+attribution, et à la consultation ponctuelle des pages avec provenance.
 
 ## 9. Preuves d'absence et sources écartées
 
