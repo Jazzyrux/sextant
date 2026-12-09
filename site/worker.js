@@ -169,12 +169,17 @@ function lireChaine(fichiers, iso, nom) {
   const dedans = fichiers.filter((f) => f.path.startsWith(prefixe));
   const locaux = dedans.map((f) => ({ nom: f.path.slice(prefixe.length), taille: f.size || 0 }));
   const sortie = { 1: 'step1-sources.json', 2: 'step2-sources-validees.json', 3: 'step3-dossier.json' };
-  const maillons = [1, 2, 3].map((n) => {
+  const nums = new Set([1, 2, 3]);
+  for (const f of locaux) {
+    const m = /^step(\d)[-.]/.exec(f.nom);
+    if (m) nums.add(Number(m[1]));
+  }
+  const maillons = [...nums].sort((a, b) => a - b).map((n) => {
     const fs = locaux.filter((f) => new RegExp('^step' + n + '[-.]').test(f.nom));
     return {
       n,
-      fait: locaux.some((f) => f.nom === sortie[n]),
-      attendu: sortie[n],
+      fait: sortie[n] ? locaux.some((f) => f.nom === sortie[n]) : fs.length > 0,
+      attendu: sortie[n] || null,
       fichiers: fs,
     };
   });
