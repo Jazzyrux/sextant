@@ -52,7 +52,8 @@ jobs:
           code=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:4173/)
           echo "status=$code"
           test "$code" = "200"
-          grep -q '<div id="app"' /tmp/index.html
+          # The built page mounts its views on `gev-view` shells, not on #app.
+          grep -q 'data-gev-view="business-chat"' /tmp/index.html
       - name: Container logs on failure
         if: failure()
         run: docker logs sextant-web 2>&1 || true
