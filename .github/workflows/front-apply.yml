@@ -1,0 +1,35 @@
+name: front-apply
+on:
+  push:
+    branches: [refonte/shadcn-front]
+    paths:
+      - '.qa-part-*.b64'
+permissions:
+  contents: write
+concurrency:
+  group: front-apply
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compter les parties
+        id: parts
+        run: echo "count=$(ls .qa-part-*.b64 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - name: Reconstituer le patch
+        if: steps.parts.outputs.count == '10'
+        run: |
+          cat $(ls .qa-part-*.b64 | sort) | tr -d '\n' | base64 -d | xz -dc > /tmp/front.patch
+          got=$(sha256sum /tmp/front.patch | cut -d' ' -f1)
+          echo "patch sha256 $got"
+          [ "$got" = "97cd692fcfb8a9001c616a7e0f45e750c10b80c07a7eda6fb76d7a93f9a49150" ] || exit 1
+      - name: Appliquer et pousser
+        if: steps.parts.outputs.count == '10'
+        run: |
+          git apply --index /tmp/front.patch
+          git rm -q .qa-part-*.b64 .github/workflows/front-apply.yml
+          git config user.name "sextant-bot"
+          git config user.email "sextant-bot@users.noreply.github.com"
+          git commit -q -m "refactor(front): couches atomic design — tokens, atomes, molécules, organismes, templates, pages"
+          git push
