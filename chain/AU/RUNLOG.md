@@ -85,13 +85,13 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 ```
 - entrée : step2-sources-validees.json (+ part2), step2-rejets.md. Aucun fichier des maillons
   1 et 2 n'est modifié.
-- sortie : dossier/AU-dossier.md (9 759 o), dossier/AU-sources.md (4 560 o),
-  step3-dossier.json (8 544 o)
+- sortie : dossier/AU-dossier.md (9 311 o), dossier/AU-sources.md (4 560 o),
+  step3-dossier.json (8 766 o)
 - cellule : 4 rôles — rédaction du Markdown, écriture du JSON, contrôle source par source,
   vérification finale. Le contrôle a recompté les chiffres et les 30 heures ; le vérificateur
-  a relu chaque phrase et signalé quatre défauts, tous corrigés (citation tronquée de la
+  a relu chaque phrase et signalé cinq défauts, tous corrigés (citation tronquée de la
   s 1274(2), « accès par entreprise » ambigu, heure de AF-11, 15 colonnes annoncées et 13
-  nommées).
+  nommées, « 2 écartées » contre 3 entrées d'exclusion).
 - résultat : 30 affirmations (AF-01…AF-30), 27 sources citées, 3 non citées (AU-S03 et
   AU-S13 par interdit ; AU-S19 sans fait propre), état `documented`.
 - limites écrites §10 : portail bêta dans un navigateur, contenu d'ASIC Connect, contenu des
