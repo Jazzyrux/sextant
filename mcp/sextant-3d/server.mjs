@@ -21,7 +21,7 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { lireEntree, listerBibliotheque } from './bibliotheque.mjs';
-import { chercher, lireContexte, lireIndex, lireNote, listerTachesGlobales } from './coffre.mjs';
+import { DOCUMENTS, chercher, lireContexte, lireDocument, lireIndex, lireNote, listerTachesGlobales } from './coffre.mjs';
 import { PRIMITIVES_TEST } from './primitives.mjs';
 import { rendreIsometrique } from './projection.mjs';
 import { BASE_DEFAUT, PROTOCOLE, lireGeometrie } from './revit.mjs';
@@ -204,7 +204,7 @@ const RESSOURCES = [
     title: 'Contexte du projet ATLAS / STARNET',
     description: 'À lire en premier : le contexte et l’état des six volumes, avec le renvoi vers chaque note.',
     mimeType: 'text/markdown',
-    lire: () => lireContexte(RACINE),
+    lire: () => lireDocument(RACINE, DOCUMENTS.contexte),
   },
   {
     uri: 'coffre://INDEX.md',
@@ -212,7 +212,7 @@ const RESSOURCES = [
     title: 'Index global du coffre',
     description: 'Le plan des six volumes et les neuf thèmes transverses.',
     mimeType: 'text/markdown',
-    lire: () => lireIndex(RACINE),
+    lire: () => lireDocument(RACINE, DOCUMENTS.index),
   },
   {
     uri: 'coffre://TACHES-GLOBALES.md',
@@ -220,7 +220,7 @@ const RESSOURCES = [
     title: 'Les 52 actions consolidées',
     description: 'Les 503 tâches d’origine fusionnées en 52 actions, en dix thèmes.',
     mimeType: 'text/markdown',
-    lire: () => listerTachesGlobales(RACINE),
+    lire: () => lireDocument(RACINE, DOCUMENTS.taches),
   },
 ];
 
