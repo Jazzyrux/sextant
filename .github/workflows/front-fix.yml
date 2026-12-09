@@ -1,0 +1,40 @@
+name: front fix
+
+on:
+  push:
+    paths:
+      - .qa-fix.b64
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild and check the patch
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, lzma
+          b64 = open('.qa-fix.b64').read().replace('\n', '').replace('\r', '')
+          print('b64 sha', hashlib.sha256(b64.encode()).hexdigest())
+          if hashlib.sha256(b64.encode()).hexdigest() != 'c8a307a7dfdf7c9c1e352682fe896c8cb45d3c5bc746d7d5ff468a1fc593c7c0':
+              raise SystemExit('base64 mismatch')
+          data = lzma.decompress(base64.b64decode(b64))
+          print('patch sha', hashlib.sha256(data).hexdigest(), 'bytes', len(data))
+          if hashlib.sha256(data).hexdigest() != '2b5d36c1bb726694709b9195a9defae5a9b5d6d8601e9b92d7c27c04a3403957':
+              raise SystemExit('patch mismatch')
+          open('/tmp/fix.patch', 'wb').write(data)
+          PY
+      - name: Apply
+        run: |
+          set -euo pipefail
+          git apply --index -v /tmp/fix.patch
+          git rm -q .qa-fix.b64
+          git -c user.name=sextant-bot -c user.email=sextant-bot@users.noreply.github.com commit -q -m 'feat(front): onglets en Button shadcn, une seule légende'
+          git push origin HEAD:refonte/shadcn-front
+          git show --stat --oneline HEAD
