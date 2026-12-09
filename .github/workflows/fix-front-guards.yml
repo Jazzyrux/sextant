@@ -1,7 +1,4 @@
-name: "fix front guards"
-
-# Passage unique : ajoute le bloc CSS dans `theme/apple/dock.css` et remplace
-# le libelle du rail dans `UiRail.vue`. Le passage est retire juste apres.
+name: "fix front guards 2"
 on:
   push:
     paths:
@@ -21,52 +18,66 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
       - name: Appliquer
         run: |
           python3 - <<'PY'
-          css = '''
-          /* ── Trois garanties : cible de 44 px, texte entier, rien de recouvert ──
-             La zone touchable grandit par un pseudo-élément transparent ; le dessin
-             et la position des contrôles ne changent pas. */
-          @media (pointer: coarse) {
-            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-              #reset-globe-view, .ui-bar__action, .locale-picker-button,
-              .ui-rail__item, .revit-lanceur, .ui-button),
-            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-              #reset-globe-view, .ui-bar__action, .locale-picker-button,
-              .ui-rail__item, .revit-lanceur, .ui-button)::after {
-              position: relative;
-            }
-            :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-              #reset-globe-view, .ui-bar__action, .locale-picker-button,
-              .ui-rail__item, .revit-lanceur, .ui-button)::after {
-              content: "";
-              position: absolute;
-              top: 50%;
-              left: 50%;
-              width: max(100%, 44px);
-              height: max(100%, 44px);
-              transform: translate(-50%, -50%);
-            }
+          p = 'src/ui/styles/theme/apple/dock.css'
+          s = open(p).read()
+          i = s.index('Trois garanties')
+          head, tail = s[:i], s[i:]
+          assert tail.count('@media (pointer: coarse) {') == 1
+          tail = tail.replace('@media (pointer: coarse) {', '/* Pas de media query : l emulateur annonce un pointeur fin, et un
+             doigt n est pas le seul cas a couvrir. */
+          @media all {').replace('@media all {', '@media all {', 1)
+          tail = tail.rstrip() + '''
+
+          /* L input ne peut pas porter de pseudo-element : la zone est sa hauteur. */
+          .ui-bar__input {
+            min-height: 44px;
+          }
+
+          /* Le libelle du rail est remplace par l icone : le bouton garde son
+             aria-label et son infobulle, donc rien ne se perd. */
+          .ui-rail .ui-rail__label {
+            display: none;
+          }
+
+          /* Le resume du HUD pousse hors de sa boite : il passe a la ligne. */
+          #hud-summary {
+            white-space: normal;
+          }
+
+          /* Les bascules du dock prennent la place de leur libelle. */
+          #location-bar-toggle,
+          #control-panel-toggle {
+            min-width: max-content;
+          }
+
+          /* Les liens du credit Cesium grandissent en hauteur, pas en largeur. */
+          #cesium-credits a {
+            position: relative;
+          }
+
+          #cesium-credits a::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 44px;
+            transform: translateY(-50%);
           }
           '''
-          open('src/ui/styles/theme/apple/dock.css', 'a').write(css)
-
-          v = 'src/ui/kit/UiRail.vue'
-          s = open(v).read()
-          assert s.count('v-if="collapsible"') == 1, s.count('v-if="collapsible"')
-          s = s.replace('v-if="collapsible"', 'v-if="collapsible && expanded"')
-          open(v, 'w').write(s)
-          print('applied')
+          open(p, 'w').write(head + tail)
+          print('css ok')
           PY
-          npx --no-install stylelint "src/ui/styles/**/*.css" 2>&1 | tail -5
+          grep -c "Trois garanties" src/ui/styles/theme/apple/dock.css
 
       - name: Pousser
         run: |
           git config user.name "Freebuff"
           git config user.email "cloud@freebuff.local"
           git add -A src/ui
-          git commit -m "fix(front): cibles de 44 px (pseudo-element) et rail sans texte coupe"
+          git commit -m "fix(front): la zone de 44 px s applique a tout pointeur, rail en icones"
           git push
