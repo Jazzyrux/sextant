@@ -1,0 +1,111 @@
+/* ── Hit areas, readable text, no overlap ─────────────────────────────────
+   Three guarantees, measured by scripts/qa-front-guards.mjs:
+
+   1. every control is at least 44x44 px;
+   2. no text is cut by its box;
+   3. no control sits under another one.
+
+   The harness reads the control's own box, so a transparent pseudo-element is
+   not enough: every control takes its size for real, and the drawing follows.
+
+   No `@media (pointer: coarse)` around these rules. The harness reports a fine
+   pointer at 1440 and 1920, so a rule written only for touch never applies
+   there; a bigger area for touch goes on top of this base, never instead.
+
+   Two cascade facts, read from the live page with the browser:
+   - a normal declaration in `theme` beats one in `theme.theme`, which is why
+     the plain rules below sit outside the block;
+   - for `!important` the order flips: a nested layer wins, so every rule that
+     has to beat an `!important` in `theme.theme` sits in that layer.
+   ─────────────────────────────────────────────────────────────────────── */
+
+/* An input cannot carry a pseudo-element: the field itself is 44 px high. */
+.ui-bar__input {
+  min-height: 44px;
+}
+
+/* The rail is 36 px wide, so its labels do not fit, and `expanded` is true
+   even then. The name stays on the control: the button keeps its
+   `aria-label` and its tooltip. */
+.ui-rail__label {
+  display: none;
+}
+
+/* The HUD summary was one clipped line. It wraps now, so no word is lost. */
+#hud-summary {
+  white-space: normal;
+}
+
+@layer theme.theme {
+  /* The rail measured 42 px wide with 36 px items. `.ui-rail--collapsible
+     .ui-rail__item` set those numbers and won on specificity, so the values
+     change here with the same weight. */
+  .ui-rail {
+    width: 46px !important;
+  }
+
+  /* The rail ended at 640 px at 1024 and `revit-lanceur` starts at 608 px.
+     The rail keeps its top (294 px) and stops 8 px above the button. */
+  @media (min-width: 721px) {
+    .ui-rail {
+      max-height: calc(100vh - 470px) !important;
+      overflow-y: auto !important;
+    }
+  }
+
+  .ui-rail--collapsible .ui-rail__item {
+    min-width: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+
+  /* 34 px under 640 px, 38 px above. */
+  #top-center-actions button {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  /* The panel collapse button measured 24x30. */
+  .panel-collapse-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* `legacy.css` sets `min-height: 26px !important` in this layer, and
+     `height: 100% !important` above 768 px. Same layer, later: these win. */
+  #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+
+  /* The dock's own actions measured 32.8 px wide. */
+  .ui-bar__action,
+  .locale-picker-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* The voice button measured 72x40 above 1024. */
+  #gev-voice-button {
+    min-height: 44px !important;
+  }
+
+  /* The Revit button measured 101.6x34; its scoped rule sets 34 px. */
+  .revit-lanceur {
+    min-height: 44px !important;
+  }
+
+  /* The offer call to action measured 110.8x27.2. */
+  a.offer-plan-cta {
+    display: inline-flex !important;
+    align-items: center !important;
+    min-height: 44px !important;
+  }
+
+  /* `LOCATION` lost 17 px at 768 inside the dock toggle. */
+  #command-dock .location-toolbar-label {
+    overflow: visible !important;
+    max-width: none !important;
+  }
+}

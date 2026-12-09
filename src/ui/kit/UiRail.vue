@@ -91,7 +91,7 @@ const tipHidden = (item) =>
         >
           <UiIcon :name="item.icon" />
           <span
-            v-if="collapsible"
+            v-if="collapsible && expanded"
             :ref="(element) => trackLabel(item.id, element)"
             class="ui-rail__label"
             aria-hidden="true"

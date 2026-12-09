@@ -56,3 +56,7 @@
 /* Cockpit, then the closing passes (dialogs, caption floor, targets, radii). */
 @import './theme/apple/cockpit.css' layer(theme);
 @import './theme/apple/dialogs.css' layer(theme);
+
+/* Closing pass: 44 px touch areas, text that fits, controls that stay clear
+   of each other. Last on purpose: it must win against the sheets above. */
+@import './theme/apple/hit-targets.css' layer(theme);
