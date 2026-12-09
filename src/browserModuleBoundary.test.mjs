@@ -11,8 +11,14 @@ function browserModules(directory = SRC_ROOT) {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...browserModules(absolute));
-    else if (entry.isFile() && entry.name.endsWith('.js')) files.push(absolute);
+    if (entry.isDirectory()) {
+      // Les paquets installés ne sont pas notre code : `src/front` a ses
+      // propres dépendances (vite, rollup), qui ne sont pas construites par le
+      // build racine et importent `node:` par nature. On ne scanne que le
+      // source du dépôt.
+      if (entry.name === 'node_modules') continue;
+      files.push(...browserModules(absolute));
+    } else if (entry.isFile() && entry.name.endsWith('.js')) files.push(absolute);
   }
   return files.sort();
 }
