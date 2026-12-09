@@ -1,10 +1,10 @@
 // Mesure de la mention Cesium : la voir, la lire, ne pas la couvrir.
 //
-// Deux pieges du DOM, corriges ici : le conteneur `#cesium-credits` mesure
-// 22x30 alors que ses liens font 138 px de large (la boite ne contient pas le
-// texte), et le fond de `body` est transparent. Donc la zone lue est l'union
-// des liens, et le contraste se lit sur les pixels : capture du chip, decodage
-// canvas dans la page, pixel opaque le plus clair comme fond.
+// Trois pieges, corriges ici : le conteneur `#cesium-credits` mesure 22x30
+// alors que ses liens font 138 px de large (la boite ne contient pas le
+// texte), le fond de `body` est transparent, et le texte de la mention est
+// blanc sur le globe. Donc la zone lue est l'union des liens, et le fond est
+// la couleur dominante des pixels de cette zone.
 //
 //   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-cesium-credit.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -79,8 +79,7 @@ function probe() {
   };
 }
 
-// Le pixel de fond : capture de la zone des liens, decodage canvas, pixel
-// opaque le plus clair (le texte est plus sombre que son fond).
+// Le fond : capture de la zone des liens, decodage canvas, couleur dominante.
 async function backdrop(page, rect) {
   const clip = {
     x: Math.max(0, Math.floor(rect.left)),
@@ -99,13 +98,21 @@ async function backdrop(page, rect) {
     const ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(0, 0, c.width, c.height).data;
-    let best = null;
+    const bins = new Map();
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 250) continue;
-      const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-      if (!best || l > best.l) best = { l, rgb: [d[i], d[i + 1], d[i + 2]] };
+      const k = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+      const e = bins.get(k) || { n: 0, r: 0, g: 0, b: 0 };
+      e.n += 1;
+      e.r += d[i];
+      e.g += d[i + 1];
+      e.b += d[i + 2];
+      bins.set(k, e);
     }
-    return best;
+    let best = null;
+    for (const e of bins.values()) if (!best || e.n > best.n) best = e;
+    if (!best) return null;
+    return { rgb: [Math.round(best.r / best.n), Math.round(best.g / best.n), Math.round(best.b / best.n)], n: best.n };
   }, png);
 }
 
