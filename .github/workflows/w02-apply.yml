@@ -1,12 +1,12 @@
 name: w02-apply
 
-# Transfert unique : applique un lot compressé sur cette branche, puis s'efface.
+# Transfert unique : assemble le lot en quatre parties, l'applique, puis s'efface.
 # Ce fichier n'est jamais fusionné : il disparaît dans le même commit.
 on:
   push:
     branches: [freebuff/w02-dates-origines]
     paths:
-      - 'w02-payload.b64'
+      - 'w02-part-*.b64'
 
 permissions:
   contents: write
@@ -20,13 +20,16 @@ jobs:
       - name: Appliquer le lot W02
         run: |
           set -euo pipefail
-          test -f w02-payload.b64 || { echo "lot absent"; exit 1; }
-          base64 -d w02-payload.b64 > /tmp/w02.tgz
-          echo "8fcca431ab8edb953c261513528da15776f2ba80e44af9ce80710198184524e7  /tmp/w02.tgz" | sha256sum -c -
-          tar -xzf /tmp/w02.tgz
+          if [ ! -f w02-part-4.b64 ]; then
+            echo "lot incomplet : on attend la dernière partie"
+            exit 0
+          fi
+          cat w02-part-1.b64 w02-part-2.b64 w02-part-3.b64 w02-part-4.b64 | base64 -d > /tmp/w02.txz
+          echo "b5a2392f7c47881cde0ad533d94f0c6054453c72250bb14e5ea584b3b927aeeb  /tmp/w02.txz" | sha256sum -c -
+          tar -xJf /tmp/w02.txz
           git config user.name "w02-bot"
           git config user.email "w02-bot@users.noreply.github.com"
-          git rm --quiet w02-payload.b64 .github/workflows/w02-apply.yml
+          git rm --quiet w02-part-1.b64 w02-part-2.b64 w02-part-3.b64 w02-part-4.b64 .github/workflows/w02-apply.yml
           git add -A
           git commit -m "W02 — dates, corrections et origines visibles (parcours nautique)"
           git push
