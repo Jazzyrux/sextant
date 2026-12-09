@@ -1,8 +1,9 @@
 # Le coffre Obsidian dans le MCP `sextant-3d`
 
-Le dépôt a un seul serveur MCP maison : `mcp/sextant-3d/server.mjs`. Il sert maintenant
-aussi le coffre `obsidian/` en **lecture seule**. Le coffre est figé : aucun outil n'écrit
-dedans, et ce document ne le modifie pas.
+Le dépôt a un seul serveur MCP maison : `mcp/sextant-3d/server.mjs`. Il sert le coffre
+`obsidian/` en **lecture**, plus **une seule écriture confinée** : `coffre_apprendre`, qui
+crée des entrées neuves dans `obsidian/apprentissages/`. `obsidian/volumes/` et les documents
+racine du coffre restent en lecture seule pour tout outil.
 
 ## Lancer
 
@@ -32,8 +33,10 @@ Le serveur annonce `resources` et `tools` dans `initialize`.
 
 Un agent qui ouvre le serveur le trouve sans le chercher, de trois façons :
 
-1. `initialize` → `instructions` commence par « ouvre d'abord la ressource
-   `coffre://CONTEXTE.md` (ou l'outil `coffre_contexte`) » ;
+1. `initialize` → `instructions` commence par la règle de session du dépôt : « (1) lis d'abord
+   la ressource `coffre://CONTEXTE.md`, ou l'outil `coffre_contexte`, puis `coffre://INDEX.md` ;
+   (2) cherche dans le coffre par le MCP ; (3) écris avec `coffre_apprendre`, avec sa source ;
+   (4) n'écris jamais dans `obsidian/volumes/` à la main » — la même règle est dans `AGENTS.md` ;
 2. `resources/list` → `coffre://CONTEXTE.md` est la **première** ressource, décrite
    « À lire en premier » ;
 3. `tools/list` → `coffre_contexte` est le **premier** outil.
@@ -47,17 +50,48 @@ Un agent qui ouvre le serveur le trouve sans le chercher, de trois façons :
 | `coffre_chercher` | trouver une note quand on n'a pas le chemin | `requete`, `volume?`, `limite?`, `motEntier?` | `notes_fouillees`, `occurrences`, `notes_touchees`, `volumes_touches`, `resultats[{note, ligne, extrait}]` |
 | `coffre_lire_note` | lire une note précise | `note` (chemin relatif, `.md` facultatif) | `entete` YAML + `texte` |
 | `coffre_taches_globales` | planifier ou vérifier une action | `theme?` (A–J ou titre) | `themes[{code, titre, actions}]`, `total_actions` |
+| `coffre_apprendre` | écrire une décision, une pratique, un piège, un fait vérifié | `sujet`, `contenu`, `type`, `session`, `notes[]`, `source?`, `date?` | `etat: ok`, `ecrit: true`, `fichier`, `index`, `notes` |
+| `coffre_apprentissages` | relire les entrées d'une session ou d'une période | `type?`, `depuis?`, `jusqua?`, `limite?` | `total`, `entrees[{date, session, sujet, type, notes, source, extrait}]`, `index_a_jour`, `ignorees` |
 
 Ressources (lecture directe, même contenu que les outils) :
 
 - `coffre://CONTEXTE.md` — à lire en premier ;
 - `coffre://INDEX.md` ;
 - `coffre://TACHES-GLOBALES.md` ;
+- `coffre://apprentissages/00-index.md` — l'index des apprentissages ;
 - `coffre://notes/<chemin>` — par exemple
   `coffre://notes/volumes/vol-05/08-commercialisation-evolue-produit.md`.
 
 Statuts rendus : `ok`, `absente` (document ou coffre manquant), `inconnu` (note ou thème
-inconnu, avec `suggestions`), `refus` (chemin hors du coffre, requête vide).
+inconnu, avec `suggestions`), `refus` (chemin hors du coffre, requête vide, entrée vide,
+type inconnu, session absente).
+
+## Écrire un apprentissage
+
+`coffre_apprendre` n'écrit que sous `obsidian/apprentissages/`. Il crée un fichier neuf, avec
+un bloc YAML obligatoire (`date`, `session`, `sujet`, `type`, `notes`, plus `source` si elle
+est donnée) et un corps libre. Il refuse une entrée vide, un type hors liste
+(`decision`, `best_practice`, `piege`, `fait_verifie`, `fait_non_verifie`), une session
+absente, aucune note liée et tout chemin qui sort du dossier, `..` compris.
+
+Il **n'écrase jamais rien** : le fichier est ouvert avec `flag: 'wx'`, et un second appel sur
+le même sujet le même jour crée `…-2.md`. Il régénère ensuite
+`obsidian/apprentissages/00-index.md`.
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"coffre_apprendre","arguments":{"sujet":"Un mandat ne s’étend pas par un texte Internet","contenu":"Un mandat versionné reste la seule source d’autorité.","type":"decision","session":"chat étude vol-05","notes":["volumes/vol-05/04-agents-permanents-mandats"],"source":"V05 §4, p. 83"}}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"coffre_apprentissages","arguments":{"type":"decision","depuis":"2026-12-01"}}}' \
+  | node mcp/sextant-3d/server.mjs
+```
+
+L'index se refait aussi sans passer par le MCP :
+
+```sh
+node mcp/sextant-3d/apprentissages-index.mjs          # réécrit 00-index.md
+node mcp/sextant-3d/apprentissages-index.mjs --check  # code 1 si l'index est périmé
+```
 
 ## Un exemple d'appel par outil
 
@@ -96,9 +130,9 @@ Résultats observés le 2026-12-09 :
 node --test mcp/sextant-3d/*.test.mjs
 ```
 
-18 tests passent : le module du coffre (lecture, suggestions, refus, recherche accentuée,
-mots entiers, thèmes), le handshake, `tools/list`, `resources/list`, `resources/read`,
-les erreurs JSON-RPC et les tests Revit d'origine.
+46 tests passent, 0 échec : module du coffre 12, handshake et outils 8, apprentissages 8,
+profondeur 6, Revit 5, projection 5, rasteriseur 2. Les tests d'écriture travaillent sur des
+dossiers temporaires ; aucun ne touche le coffre du dépôt.
 
 ## Essai sur le coffre complet (2026-12-09)
 
@@ -146,13 +180,15 @@ Ce qui a cassé : rien, mais la recherche ne permettait pas de répondre à « c
 et de volumes ». Elle ne rendait que `notes_fouillees`, `occurrences` et une liste
 plafonnée. `coffre_chercher` rend maintenant `notes_touchees` et `volumes_touches` (commit
 `82be326`) ; ces comptes ne dépendent pas de `limite`. Deux tests couvrent ces champs et
-`node --test mcp/sextant-3d/*.test.mjs` passe 18/18.
+`node --test mcp/sextant-3d/*.test.mjs` passe 46/46 depuis l'ajout des apprentissages.
 
 ## Ce qui reste à faire
 
 - **Rien n'est déployé** : le serveur tourne en stdio, lancé par le client. Pas d'auth, pas
   de transport HTTP, pas de service.
-- **Écriture interdite** : le coffre est une proposition figée. Un futur outil d'écriture
-  demanderait une décision produit, pas un ajout de code.
+- **Écriture limitée aux apprentissages** : seule `obsidian/apprentissages/` est inscriptible.
+  Réviser une note de volume reste une passe d'étude, pas un appel d'outil.
+- **Pas de verrou** : deux sessions simultanées peuvent écrire le même jour ; elles créent
+  deux fichiers, jamais un conflit d'écrasement. L'index, lui, est réécrit en entier.
 - **Pont Revit** : `revit_geometrie_lire` et `revit_rendre_3d` n'ont pas été testés ici
   (aucun pont à `127.0.0.1:4191`).

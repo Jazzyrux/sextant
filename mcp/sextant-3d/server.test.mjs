@@ -61,6 +61,8 @@ test('handshake, catalogue d’outils et schémas fermés', async () => {
       [
         'bibliotheque_lire',
         'bibliotheque_lister',
+        'coffre_apprendre',
+        'coffre_apprentissages',
         'coffre_chercher',
         'coffre_contexte',
         'coffre_index',
@@ -167,6 +169,63 @@ test('revit_rendre_3d écrit un SVG depuis le jeu de test et le nomme comme tel'
   } finally {
     s.fermer();
     rmSync(path.resolve(RACINE, sortie), { force: true });
+  }
+});
+
+test('coffre_apprendre refuse une entrée vide et un type inconnu, sans rien écrire', async () => {
+  const s = session();
+  try {
+    const vide = await s.envoyer({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'coffre_apprendre', arguments: { sujet: '', contenu: 'x', type: 'decision', session: 'test', notes: ['INDEX'] } },
+    });
+    assert.equal(vide.result.structuredContent.etat, 'refus');
+    assert.equal(vide.result.isError, true);
+    assert.match(vide.result.structuredContent.erreur, /sujet vide/);
+
+    const contenuVide = await s.envoyer({
+      jsonrpc: '2.0', id: 2, method: 'tools/call',
+      params: { name: 'coffre_apprendre', arguments: { sujet: 's', contenu: '   ', type: 'piege', session: 'test', notes: ['INDEX'] } },
+    });
+    assert.equal(contenuVide.result.structuredContent.etat, 'refus');
+
+    const typeInconnu = await s.envoyer({
+      jsonrpc: '2.0', id: 3, method: 'tools/call',
+      params: { name: 'coffre_apprendre', arguments: { sujet: 's', contenu: 'c', type: 'opinion', session: 'test', notes: ['INDEX'] } },
+    });
+    assert.equal(typeInconnu.error.code, -32602);
+    assert.match(typeInconnu.error.message, /doit valoir/);
+
+    const evasion = await s.envoyer({
+      jsonrpc: '2.0', id: 4, method: 'tools/call',
+      params: { name: 'coffre_apprendre', arguments: { sujet: 's', contenu: 'c', type: 'decision', session: 'test', notes: ['../../chain/AO/ENT'] } },
+    });
+    assert.equal(evasion.result.structuredContent.etat, 'refus');
+  } finally {
+    s.fermer();
+  }
+});
+
+test('coffre_apprentissages relit le dossier et filtre par type', async () => {
+  const s = session();
+  try {
+    const tout = await s.envoyer({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'coffre_apprentissages', arguments: {} } });
+    const donnees = tout.result.structuredContent;
+    assert.equal(donnees.etat, 'ok');
+    assert.equal(donnees.dossier, 'obsidian/apprentissages');
+    assert.ok(Array.isArray(donnees.entrees));
+    assert.equal(donnees.index_a_jour, true);
+
+    const filtre = await s.envoyer({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'coffre_apprentissages', arguments: { type: 'decision' } } });
+    assert.equal(filtre.result.structuredContent.etat, 'ok');
+
+    const periode = await s.envoyer({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'coffre_apprentissages', arguments: { depuis: '2026-01-01', jusqua: '2026-12-31' } } });
+    assert.equal(periode.result.structuredContent.filtre.depuis, '2026-01-01');
+
+    const mauvais = await s.envoyer({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'coffre_apprentissages', arguments: { type: 'opinion' } } });
+    assert.equal(mauvais.error.code, -32602);
+  } finally {
+    s.fermer();
   }
 });
 
