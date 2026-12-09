@@ -3,17 +3,17 @@
  * serves the built client.
  *
  * A client-only host answers every `/api/*` with 503 and the JSON code
- * `NO_SERVER` (see deploy/app-static/worker.js). A source adapter turns that
- * into `HTTP 503 <url>`, which is indistinguishable from any other 503, so the
- * store is fed by one cheap probe of `/health` instead: the static worker
- * publishes a JSON body there, the Node application returns the page.
+ * `NO_SERVER`. A source adapter turns that into `HTTP 503 <url>`, which is
+ * indistinguishable from any other 503, so the store is fed by one cheap probe
+ * of `/health` instead: a client-only host publishes a JSON body there, the
+ * application returns the page.
  *
  * The state is a module store, not a DOM or a global: panels read it, the probe
  * writes it once, and a subscriber re-renders when the answer changes.
  */
 
 export const NO_SERVER_CODE = 'NO_SERVER';
-export const CLIENT_ONLY_SITE = 'sextant-app-static';
+export const CLIENT_ONLY_SITE = 'sextant-client-only';
 
 let presence = Object.freeze({ absent: false, reason: '' });
 const listeners = new Set();

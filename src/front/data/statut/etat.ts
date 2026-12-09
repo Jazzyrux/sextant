@@ -1,6 +1,6 @@
 /**
  * Accès aux données de `/statut/` : les deux fichiers publiés par
- * `site/build.mjs` et le sha de tête de `main`.
+ * `scripts/build-statut-data.mjs` et le sha de tête de `main`.
  *
  * Cette couche ne calcule rien et ne rend rien. Elle ne rend que des objets
  * bruts, ou une erreur lisible.
