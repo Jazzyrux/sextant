@@ -4,6 +4,8 @@ on:
     branches: [refonte/shadcn-front]
     paths:
       - '.qa-part-*.b64'
+      - '.qa-trigger'
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -29,7 +31,7 @@ jobs:
         if: steps.parts.outputs.count == '10'
         run: |
           git apply --index /tmp/front.patch
-          git rm -q .qa-part-*.b64 .github/workflows/front-apply.yml
+          git rm -q .qa-part-*.b64 .qa-trigger
           git config user.name "sextant-bot"
           git config user.email "sextant-bot@users.noreply.github.com"
           git commit -q -m "refactor(front): couches atomic design — tokens, atomes, molécules, organismes, templates, pages"
