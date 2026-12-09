@@ -9,9 +9,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Une PR annule sa propre révision précédente : le retour est plus rapide.
+# Une poussée sur main va toujours au bout, même si une autre équipe pousse
+# entre-temps : sinon main n'obtient jamais de verdict.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
