@@ -28,15 +28,9 @@ jobs:
           h = 'scripts/qa-front-geometry.mjs'
           s = open(h).read()
           if 'runFrontGuards' not in s:
-              s = s.rstrip() + """
-
-// Trois garanties : cible de 44 px, texte non coupe, controle non recouvert.
-const { runFrontGuards } = await import('./qa-front-guards.mjs');
-if (!(await runFrontGuards({ url: url.split('?')[0], outDir }))) process.exitCode = 1;
-"""
-              open(h, 'w').write(s)
+              code = "\n\n// Trois garanties : cible de 44 px, texte non coupe, controle non recouvert.\nconst { runFrontGuards } = await import('./qa-front-guards.mjs');\nif (!(await runFrontGuards({ url: url.split('?')[0], outDir }))) process.exitCode = 1;\n"
+              open(h, 'w').write(s.rstrip() + code)
               print('harness patched')
-
           w = '.github/workflows/qa-front.yml'
           y = open(w).read()
           old = 'for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/credit.md"; do'
