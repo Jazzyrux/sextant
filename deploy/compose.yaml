@@ -1,0 +1,79 @@
+name: sextant
+
+# La publication unique : une machine, une image, un domaine, Caddy devant.
+#
+#   GIT_SHA=$(git rev-parse --short HEAD) SEXTANT_DOMAIN=app.example.com \
+#     ACME_EMAIL=you@example.com \
+#     docker compose --env-file .env -f deploy/compose.yaml up -d --build
+#
+# L'image `Dockerfile.prod` sert le front construit, `/api` et `/health`.
+# `network_mode: host` laisse l'application sur 127.0.0.1:4173 : seul Caddy
+# écoute sur 80/443. Les services internes (hub, StarNet, pipeline) ne sont pas
+# publiés ; `/health` les dit `not-configured` quand ils ne sont pas là.
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile.prod
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+        CESIUM_ION_TOKEN: ${CESIUM_ION_TOKEN:-}
+        MAPILLARY_CLIENT_TOKEN: ${MAPILLARY_CLIENT_TOKEN:-}
+    container_name: sextant-web
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    network_mode: host
+    user: "${SEXTANT_UID:-1000}:${SEXTANT_GID:-1000}"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 127.0.0.1
+      PORT: 4173
+      GIT_SHA: ${GIT_SHA:-unknown}
+      GEV_PUBLIC_ACCESS: "1"
+      GEV_AUTH_USER: "${GEV_AUTH_USER:-owner}"
+      GEV_ALLOWED_HOSTS: "${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
+      GEV_PUBLIC_ORIGIN: "https://${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
+      GEV_TRUST_PROXY_TLS: "1"
+      GEV_OWNER_ACCESS: "1"
+      GEV_BUSINESS_AGENTS: "1"
+    volumes:
+      # L'image tourne en `node` (uid 1000) : ce dossier doit lui appartenir.
+      - ../.gev:/app/.gev
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4173/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: sextant-caddy
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SEXTANT_DOMAIN: "${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
+      ACME_EMAIL: "${ACME_EMAIL:?Set ACME_EMAIL}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
