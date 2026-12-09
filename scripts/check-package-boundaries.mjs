@@ -5,6 +5,38 @@ import vue from '@vitejs/plugin-vue';
 import { VUE_PLUGIN_OPTIONS } from '../build/vueOptions.js';
 import { build, normalizePath } from 'vite';
 
+/**
+ * Fusionne `scripts/package-boundaries.extra.json` : des modules ajoutés à une
+ * entrée existante, puis des entrées nouvelles. Le fichier de base reste la
+ * source des 141 entrées ; l'extension ne peut que compléter. Un nom d'entrée
+ * en double ou un module déclaré deux fois pour la même entrée arrêtent tout.
+ */
+async function mergeBoundaryExtension(groups, readJson) {
+  let extra;
+  try {
+    extra = await readJson('scripts/package-boundaries.extra.json');
+  } catch (error) {
+    if (error.code === 'ENOENT') return groups;
+    throw error;
+  }
+  for (const { entry, modules } of extra.providerModules || []) {
+    const group = groups[entry];
+    if (!group)
+      throw new Error(`Boundary extension targets an unknown entry: ${entry}`);
+    for (const module of modules) {
+      if (group.modules.includes(module))
+        throw new Error(`Boundary module declared twice: ${module} (${entry})`);
+      group.modules.push(module);
+    }
+  }
+  for (const [name, group] of Object.entries(extra.entries || {})) {
+    if (Object.hasOwn(groups, name))
+      throw new Error(`Boundary entry ${name} is defined twice in the extension`);
+    groups[name] = group;
+  }
+  return groups;
+}
+
 /** Build each browser or Node export group and reject imports outside its declared ownership. */
 export async function checkPackageBoundaries(root) {
   root = await realpath(root);
@@ -12,6 +44,7 @@ export async function checkPackageBoundaries(root) {
     JSON.parse(await readFile(path.join(root, name), 'utf8'));
   const pkg = await readJson('package.json');
   const groups = await readJson('scripts/package-boundaries.json');
+  await mergeBoundaryExtension(groups, readJson);
   const declaredExports = Object.keys(pkg.exports || {}).sort();
   const classifiedExports = Object.values(groups)
     .flatMap((group) => group.exports)
