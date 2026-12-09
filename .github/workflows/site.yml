@@ -18,6 +18,8 @@ jobs:
   verifier:
     name: Reconstruire et vérifier le site
     runs-on: ubuntu-latest
+    env:
+      DECLENCHEUR: ${{ secrets.SITE_DEPLOY_HOOK }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,8 +40,6 @@ jobs:
           node --check site/verifier.mjs
 
       - name: Republier le site, si un déclencheur est configuré
-        if: ${{ github.event_name != 'pull_request' && secrets.SITE_DEPLOY_HOOK != '' }}
-        env:
-          DECLENCHEUR: ${{ secrets.SITE_DEPLOY_HOOK }}
+        if: github.event_name != 'pull_request' && env.DECLENCHEUR != ''
         run: |
           curl -fsS -X POST "$DECLENCHEUR" -o /dev/null -w 'redeploy HTTP %{http_code}\n'
