@@ -13,17 +13,34 @@ FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749
 ENV PUPPETEER_SKIP_DOWNLOAD=1
 
 WORKDIR /app
+# The server creates its own runtime directories (.gev-cache, .gev-logs,
+# .gev/) in /app. WORKDIR makes /app root-owned, so without this the process
+# cannot start as `node`.
+RUN chown node:node /app
 
 # Build arguments are the only way a static commit id reaches the image. At
 # runtime a platform variable (RENDER_GIT_COMMIT, GIT_SHA) wins over this one.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 
+# These three keys are read by `vite build` and compiled into the client
+# bundle; they are public by design (see SECURITY.md). A platform that only
+# sets runtime variables (Render translates them to build args) needs these
+# ARG lines, otherwise the bundle ships without them.
+ARG GOOGLE_MAPS_API_KEY=
+ARG CESIUM_ION_TOKEN=
+ARG MAPILLARY_CLIENT_TOKEN=
+ENV GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY
+ENV CESIUM_ION_TOKEN=$CESIUM_ION_TOKEN
+ENV MAPILLARY_CLIENT_TOKEN=$MAPILLARY_CLIENT_TOKEN
+
 COPY --chown=node:node package.json package-lock.json ./
 # `vite` and the Vue plugin are devDependencies: `--include=dev` keeps them
 # even when the platform exports NODE_ENV=production. NODE_ENV is set after
 # this layer, so the install can never be trimmed by accident.
 RUN npm ci --include=dev --no-audit --no-fund
+# Vite preview may write its dependency cache even when it serves a build.
+RUN mkdir -p node_modules/.vite && chown -R node:node node_modules/.vite
 
 COPY --chown=node:node . .
 # The build writes into dist/; the server reads it at start. `vite` is needed at
