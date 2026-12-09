@@ -10,154 +10,18 @@
  *
  * Nothing here is a second implementation of the API. The provider modules in
  * `server/providers/` stay the only source of routes.
+ *
+ * Façade (couche 5) : assembler preview, /health et l'arrêt propre.
  */
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const STARTED_AT = new Date();
-
-/**
- * 7-character commit id of the running image, or `unknown`.
- *
- * The Dockerfile defaults `GIT_SHA` to the literal `unknown`, so that value
- * must not shadow the platform's own commit (Render sets RENDER_GIT_COMMIT).
- */
-function deployedCommit() {
-  const explicit = [
-    process.env.GIT_SHA,
-    process.env.SOURCE_COMMIT,
-    process.env.RENDER_GIT_COMMIT,
-    process.env.FLY_MACHINE_VERSION,
-  ]
-    .map((value) => String(value || '').trim())
-    .find((value) => value && value !== 'unknown');
-  if (explicit) return explicit.slice(0, 7);
-  // A plain checkout run outside Docker: read the ref the branch points at.
-  // `.git` is a directory in a clone and a `gitdir:` pointer in a worktree.
-  try {
-    let gitDir = path.join(ROOT, '.git');
-    try {
-      const dotGit = readFileSync(gitDir, 'utf8');
-      if (dotGit.startsWith('gitdir: ')) {
-        gitDir = path.resolve(ROOT, dotGit.slice(8).trim());
-      }
-    } catch {
-      // `.git` is a directory: gitDir already points at it.
-    }
-    const head = readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim();
-    if (head.startsWith('ref: ')) {
-      const ref = readFileSync(path.join(gitDir, head.slice(5)), 'utf8').trim();
-      return ref.slice(0, 7);
-    }
-    return head.slice(0, 7);
-  } catch {
-    return 'unknown';
-  }
-}
+import { ROOT, trustPlatformHostname } from './config.mjs';
+import { healthPlugin } from './http.mjs';
+import { deployedCommit } from './repositories/commit.mjs';
+import { healthBody } from './services/health.mjs';
 
 const COMMIT = deployedCommit();
-
-/**
- * Trust this host's own public name, and nothing else. Host headers outside
- * this list still get 403 (a DNS-rebinding name must not reach the key
- * proxies). Render publishes the assigned name as RENDER_EXTERNAL_HOSTNAME, so
- * a blueprint deploy needs no host setting by hand.
- */
-function trustPlatformHostname() {
-  const names = [process.env.RENDER_EXTERNAL_HOSTNAME, process.env.PUBLIC_HOSTNAME]
-    .map((name) => String(name || '').trim())
-    .filter(Boolean);
-  if (!names.length) return;
-  const configured = String(process.env.GEV_ALLOWED_HOSTS || '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
-  process.env.GEV_ALLOWED_HOSTS = [...new Set([...configured, ...names])].join(',');
-}
-
-/** Probe one internal service. Never throws, never takes longer than the timeout. */
-async function probe(name, baseUrl) {
-  const url = String(baseUrl || '').trim();
-  if (!url) return { name, status: 'not-configured' };
-  const target = `${url.replace(/\/+$/, '')}/health`;
-  try {
-    const response = await fetch(target, {
-      signal: AbortSignal.timeout(800),
-      headers: { accept: 'application/json' },
-    });
-    if (!response.ok) return { name, status: 'down', url: target, http: response.status };
-    const body = await response.json().catch(() => null);
-    return {
-      name,
-      status: 'up',
-      url: target,
-      service: body?.service ?? null,
-      version: body?.version ?? null,
-    };
-  } catch (error) {
-    return { name, status: 'down', url: target, error: error?.name ?? 'error' };
-  }
-}
-
-function voiceState() {
-  const providers = [];
-  if (String(process.env.OPENAI_API_KEY || '').trim()) providers.push('openai');
-  if (String(process.env.GEMINI_API_KEY || '').trim()) providers.push('gemini');
-  return {
-    status: providers.length ? 'ready' : 'no-key',
-    providers,
-    // Speech is browser WebRTC; the server only mints short-lived secrets.
-    mode: 'browser-webrtc',
-  };
-}
-
-/**
- * `/health` middleware. Installed on the preview server before its static
- * handler, so it answers before the SPA fallback.
- */
-function healthPlugin() {
-  const handler = async (_req, res) => {
-    const [registers, starnet, pipeline] = await Promise.all([
-      probe('registers', process.env.HUB_URL || process.env.GEV_HUB_URL),
-      probe('starnet', process.env.GEV_STARNET_URL),
-      probe('pipeline', process.env.GEV_PIPELINE_URL),
-    ]);
-    const body = {
-      ok: true,
-      service: 'sextant-app',
-      version: process.env.APP_VERSION || COMMIT,
-      commit: COMMIT,
-      startedAt: STARTED_AT.toISOString(),
-      uptimeSeconds: Math.round((Date.now() - STARTED_AT.getTime()) / 1000),
-      node: process.version,
-      services: {
-        web: { status: 'up', source: 'vite-preview', root: ROOT },
-        api: { status: 'up', source: 'vite-middleware', prefix: '/api' },
-        registers,
-        voice: voiceState(),
-        realtime: voiceState(),
-        starnet,
-        pipeline,
-      },
-    };
-    const payload = JSON.stringify(body);
-    res.writeHead(200, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'Content-Length': Buffer.byteLength(payload),
-    });
-    res.end(payload);
-  };
-  return {
-    name: 'sextant-health',
-    configurePreviewServer(server) {
-      server.middlewares.use('/health', handler);
-    },
-  };
-}
 
 async function start() {
   trustPlatformHostname();
@@ -167,7 +31,7 @@ async function start() {
     root: ROOT,
     configFile: path.join(ROOT, 'vite.config.js'),
     mode: 'production',
-    plugins: [healthPlugin()],
+    plugins: [healthPlugin(() => healthBody({ root: ROOT, commit: COMMIT }))],
     // No `allowedHosts` here: the config's own GEV_ALLOWED_HOSTS list stays
     // authoritative, so this server never answers an unknown Host header.
     preview: { host, port, strictPort: true },

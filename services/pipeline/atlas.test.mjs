@@ -17,6 +17,44 @@ import {
   pointsFromGeojson,
 } from './atlas.mjs';
 
+// Le test agrège des sources publiques sans jamais toucher le réseau : chaque
+// URL connue rend sa fixture versionnée, avec le pays et le niveau réels. Une
+// source absente de cette table fait échouer le test, pas le réseau.
+const ATLAS_FIXTURES = [
+  ['trafford_schools_and_colleges', 'trafford-schools.geojson'],
+  ['trafford_electric_vehicle_charging_locations', 'trafford-ev-charging.geojson'],
+  ['/100044/', 'basel-parking.geojson'],
+  ['/100005/', 'basel-ev-charging.geojson'],
+  ['citybikesstvg_entur', 'no-rogaland-bike-share.geojson'],
+  ['etablissements-scolaires-ecoles-elementaires', 'fr-paris-schools.geojson'],
+  ['stationnement-en-ouvrage', 'fr-paris-public-parking.geojson'],
+  ['velib-emplacement-des-stations', 'fr-paris-bike-share.geojson'],
+];
+
+function fixtureFetcher() {
+  const served = [];
+  const fetchImpl = async (url) => {
+    const text = String(url);
+    const hit = ATLAS_FIXTURES.find(([needle]) => text.includes(needle));
+    if (!hit) throw new Error(`aucune fixture pour ${text}`);
+    served.push(hit[1]);
+    const body = fs.readFileSync(
+      new URL(`./atlas.fixtures/${hit[1]}`, import.meta.url),
+      'utf8',
+    );
+    return {
+      ok: true,
+      status: 200,
+      headers: {
+        get: (name) =>
+          name === 'content-length' ? String(Buffer.byteLength(body)) : null,
+      },
+      text: async () => body,
+    };
+  };
+  return { fetchImpl, served };
+}
+
 const layer = {
   id: 'test-layer',
   label: 'Couche de test',
@@ -289,12 +327,27 @@ test('le registre expose les mêmes indicateurs et ne perd aucune source', () =>
 
 test('une couche mondiale agrège ses sources sans perdre leur pays ni leur niveau', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-global-'));
+  const { fetchImpl, served } = fixtureFetcher();
   try {
     const ev = await loadAtlasSnapshot('ev-charging', {
       cacheFile: path.join(dir, 'ev.json'),
+      fetchImpl,
+      force: true,
     });
     assert.equal(ev.country, 'WORLD');
-    assert.equal(ev.count, 216);
+    // Le total reste la somme de ce que chaque source publie, chacune comptée
+    // une fois ; il ne vient plus d'un chiffre figé sur les données du jour.
+    let evPublished = 0;
+    for (const source of ev.sources)
+      evPublished += (
+        await loadSourceSnapshot(source.id, {
+          fetchImpl,
+          cacheFile: path.join(dir, `${source.id}.json`),
+          force: true,
+        })
+      ).points.length;
+    assert.equal(ev.count, evPublished);
+    assert.ok(ev.count >= 20, `ev-charging : ${ev.count}`);
     assert.equal(ev.sources.length, 2);
     assert.deepEqual(ev.countries, ['CH', 'GB']);
     assert.ok(ev.points.every((point) => point.level === 3));
@@ -310,6 +363,8 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
     ]) {
       const snapshot = await loadAtlasSnapshot(id, {
         cacheFile: path.join(dir, `${id}.json`),
+        fetchImpl,
+        force: true,
       });
       assert.equal(snapshot.sources.length, sourceIds.length, id);
       assert.equal(snapshot.countries.length, 2, id);
@@ -340,7 +395,11 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
       // depuis que ce test annonçait 1 781 points.
       const published = [];
       for (const sourceId of sourceIds) {
-        const part = await loadSourceSnapshot(sourceId);
+        const part = await loadSourceSnapshot(sourceId, {
+          fetchImpl,
+          cacheFile: path.join(dir, `${sourceId}.json`),
+          force: true,
+        });
         assert.ok(
           part.points.length >= 10,
           `${sourceId} : ${part.points.length}`,
@@ -359,6 +418,9 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
         `doublon d'agrégation : ${id}`,
       );
     }
+    // Aucune requête n'est sortie du dépôt : tout vient d'une fixture.
+    assert.ok(served.length > 0);
+    assert.ok(served.every((name) => name.endsWith('.geojson')));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
