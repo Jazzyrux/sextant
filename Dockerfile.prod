@@ -11,8 +11,6 @@ FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749
 
 # Puppeteer is only used by the QA scripts; skip its ~150MB Chromium download.
 ENV PUPPETEER_SKIP_DOWNLOAD=1
-# Vite preview reads NODE_ENV; production also disables Vue dev warnings.
-ENV NODE_ENV=production
 
 WORKDIR /app
 
@@ -22,13 +20,18 @@ ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 
 COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# `vite` and the Vue plugin are devDependencies: `--include=dev` keeps them
+# even when the platform exports NODE_ENV=production. NODE_ENV is set after
+# this layer, so the install can never be trimmed by accident.
+RUN npm ci --include=dev --no-audit --no-fund
 
 COPY --chown=node:node . .
 # The build writes into dist/; the server reads it at start. `vite` is needed at
 # runtime (preview), so node_modules stays complete.
 RUN npm run build
 
+# Vite preview reads NODE_ENV; production also disables Vue dev warnings.
+ENV NODE_ENV=production
 USER node
 ENV HOST=0.0.0.0
 ENV PORT=4173
