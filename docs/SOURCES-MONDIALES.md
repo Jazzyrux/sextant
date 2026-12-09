@@ -35,5 +35,5 @@ OpenCorporates 401 contre 403 ; `validatedAs` absent sur certaines fiches.
 et Océanie hors Australie : rien de testé. Océanie : aucun accès machine. UE/EEE : tout. Aucune
 licence de place de marché lue.
 
-**Relecture.** `bash data/sources/probe.sh /tmp/sonde` ; pert﻿es détaillées dans
+**Relecture.** `bash data/sources/probe.sh /tmp/sonde` ; pertes détaillées dans
 `data/sources/redundance.md`.
