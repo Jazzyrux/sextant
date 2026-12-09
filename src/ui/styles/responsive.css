@@ -262,12 +262,12 @@ dialog[data-panel-surface] {
     right: 16px;
     /* The rail goes edge-to-edge at this width, so its floor is what decides
        whether the required Google/Cesium credit line survives. The credit's
-       top edge sits at calc(2vh + 5rem) plus its own 28px, so a flat 100px
+       top edge sits at 18px + 160px + 28px from the edge, so a flat 100px
        floor cut into it at EVERY viewport height — the DISPLAY toggles were
        drawn straight over the notice. Track the credit's own anchor instead
        and the 12px of clear air holds regardless of height; the rail already
        scrolls (overflow-y below), so it loses reach, not content. */
-    bottom: calc(2vh + 7.5rem + var(--world-timeline-lift, 0px));
+    bottom: calc(18px + 160px + 28px + 18px + var(--world-timeline-lift, 0px));
     left: 16px;
     width: auto;
     max-height: none;
