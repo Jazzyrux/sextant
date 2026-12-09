@@ -1,0 +1,11 @@
+{
+  "outillage": {
+    "runtime": "node",
+    "modules": [
+      "src/front/vite.config.mjs",
+      "vite.config.js",
+      "vite.nautique.config.js"
+    ],
+    "external": ["node:url", "vite", "@vitejs/plugin-react", "@tailwindcss/vite"]
+  }
+}
