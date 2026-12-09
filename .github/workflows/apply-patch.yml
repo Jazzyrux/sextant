@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           cat .qa-patch/part-* | tr -d '\n' > /tmp/p.b64
-          echo "ffd41f7cba797d74130a93308f5b2a6e0e2d56adf199a6b0efa08a53d011c902  /tmp/p.b64" | sha256sum -c -
+          echo "a0e1d7a314e69a8c6633e5512bd7efe2717f25e88a938f5441fb363c98bd184c  /tmp/p.b64" | sha256sum -c -
           base64 -d /tmp/p.b64 | xz -dc > /tmp/p.patch
           wc -c /tmp/p.patch
           git apply --index /tmp/p.patch
