@@ -1,0 +1,60 @@
+name: "patch credit contract"
+
+# Passage unique : `src/creditAttribution.test.mjs` (33 Ko) et
+# `src/ui/styles/responsive.css` (14 Ko) ne tiennent pas dans un envoi.
+# Ce workflow applique deux remplacements exacts, verifie, puis pousse.
+on:
+  push:
+    paths:
+      - ".github/workflows/patch-credit-contract.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    name: "patch · contrat du credit"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/e09-credit-188
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Appliquer les deux remplacements
+        run: |
+          python3 - <<'PY'
+          t = 'src/creditAttribution.test.mjs'
+          s = open(t).read()
+          assert 'the credit keeps its 2vh base' in s
+          s = s.replace('the credit keeps its 2vh base', 'the credit clears the dock band')
+          old = '`calc(2vh + 5rem + ${lift})`'
+          assert s.count(old) == 1, s.count(old)
+          s = s.replace(old, '`calc(18px + 160px + 10px + ${lift})`')
+          open(t, 'w').write(s)
+
+          r = 'src/ui/styles/responsive.css'
+          c = open(r).read()
+          a = 'calc(2vh + 5rem) plus its own 28px'
+          assert c.count(a) == 1, c.count(a)
+          c = c.replace(a, '18px + 160px + 28px from the edge')
+          b = '    bottom: calc(2vh + 7.5rem + var(--world-timeline-lift, 0px));'
+          assert c.count(b) == 1, c.count(b)
+          c = c.replace(b, '    bottom: calc(18px + 160px + 28px + 18px + var(--world-timeline-lift, 0px));')
+          open(r, 'w').write(c)
+          print('patched')
+          PY
+
+      - name: Verifier le contrat
+        run: node --test src/creditAttribution.test.mjs
+
+      - name: Pousser
+        run: |
+          git config user.name "Freebuff"
+          git config user.email "cloud@freebuff.local"
+          git add src/creditAttribution.test.mjs src/ui/styles/responsive.css
+          git commit -m "test(credit): le contrat suit la hauteur reelle du dock et de la legende"
+          git push
