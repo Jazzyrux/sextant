@@ -1,0 +1,45 @@
+name: site-etat
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: site-etat
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    name: Reconstruire et vérifier le site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Lire le dépôt et reconstruire l'état
+        run: node site/verifier.mjs .
+
+      - name: Vérifier la syntaxe des fichiers servis
+        run: |
+          node --check site/worker.js
+          node --check site/public/app.js
+          node --check site/public/vue.js
+          node --check site/verifier.mjs
+
+      - name: Republier le site, si un déclencheur est configuré
+        if: ${{ github.event_name != 'pull_request' && secrets.SITE_DEPLOY_HOOK != '' }}
+        env:
+          DECLENCHEUR: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          curl -fsS -X POST "$DECLENCHEUR" -o /dev/null -w 'redeploy HTTP %{http_code}\n'
