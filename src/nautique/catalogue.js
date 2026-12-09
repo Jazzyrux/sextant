@@ -12,8 +12,6 @@
  * are documented in `chain/AU/`, but no dataset is installed and no import
  * code exists. The real ship–company link stays `idee_a_qualifier`.
  */
-import { DOMAIN } from './states.js';
-
 /** Merge commit of W01 on `main`, checked on 2026-12-09. */
 const SHA_W01 = '40faca6f7c722a76e842adbc6bf80c4bbdaea794';
 const CI_W01 = 'https://github.com/Jazzyrux/sextant/actions/runs/48267478589';

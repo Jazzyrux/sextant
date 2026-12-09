@@ -39,38 +39,44 @@ const CORRECTIONS = Object.freeze(
  */
 const ORIGIN_GROUPS = Object.freeze({
   wikidata: {
-    label: 'Wikidata',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Wikidata',
     kind: 'jeu de données public',
     independent: true,
     date: '2026-12-09',
   },
   'live-route': {
-    label: 'Route /api/shipwrecks',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Route /api/shipwrecks',
     kind: 'copie de la même origine',
     independent: false,
     copyOf: 'wikidata',
     date: '2026-12-09',
   },
   'asic-dossier': {
-    label: 'Dossier chain/AU (ASIC)',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Dossier chain/AU (ASIC)',
     kind: 'dossier documentaire',
     independent: true,
     date: '2026-12-09',
   },
   fixture: {
-    label: 'Fixture de démonstration',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Fixture de démonstration',
     kind: 'fiction marquée',
     independent: false,
     date: '2026-12-09',
   },
   'rapport-verification': {
-    label: 'Rapport de vérification W01',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Rapport de vérification W01',
     kind: 'rapport interne daté',
     independent: true,
     date: '2026-12-09',
   },
   'source-inconnue': {
-    label: 'Source inconnue',
+    label: // i18n-ignore: nom de source affiché tel quel
+    'Source inconnue',
     kind: 'inconnue',
     independent: false,
     date: 'inconnu',

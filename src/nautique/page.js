@@ -665,7 +665,7 @@ function renderHistoryView() {
   const host = $('#history-content');
   if (!host) return;
   host.replaceChildren();
-  let historyResult = null;
+  let historyResult;
   try {
     historyResult = answerNauticalQuestion(HISTORY_QUESTION, {
       records: state.records,
@@ -691,7 +691,7 @@ function renderHistoryView() {
   const seen = new Set();
   const corrections = [];
   for (const question of CORRECTION_QUESTIONS) {
-    let result = null;
+    let result;
     try {
       result = answerNauticalQuestion(question, {
         records: state.records,
