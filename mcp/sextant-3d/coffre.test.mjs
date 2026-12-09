@@ -89,6 +89,8 @@ test('cherche sans tenir compte de la casse ni des accents', () => {
 
   const accents = chercher(racine, { requete: 'equipes' });
   assert.equal(accents.occurrences, 2);
+  assert.equal(accents.notes_touchees, 1);
+  assert.deepEqual(accents.volumes_touches, ['vol-05']);
   assert.match(accents.resultats[0].extrait, /Équipes/);
 });
 
@@ -98,6 +100,8 @@ test('cherche dans un seul volume et plafonne les résultats', () => {
   assert.equal(borne.notes_fouillees, 5);
   assert.equal(borne.resultats.length, 1);
   assert.equal(borne.tronque, borne.occurrences > 1);
+  assert.equal(borne.notes_touchees, 2, 'les comptes ne dépendent pas de la limite');
+  assert.deepEqual(borne.volumes_touches, ['vol-05']);
   const volume = chercher(racine, { requete: 'commercial', volume: 'vol-05' });
   assert.equal(volume.notes_fouillees, 2);
 });
