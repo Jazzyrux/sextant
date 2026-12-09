@@ -49,6 +49,26 @@ const portableExport = (key) =>
 export function checkImportDirections(root) {
   root = realpathSync(root);
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  // Les groupes déclarés (`scripts/import-groups.json`) nomment leurs modules et
+  // leurs dépendances externes. Un fichier hors groupe reste un module de
+  // navigateur : il ne peut importer aucun module natif de Node. Un fichier du
+  // groupe outillage peut, mais seulement ce que le groupe déclare.
+  // La maquette de test n'a pas de déclaration : sans fichier, pas de groupe,
+  // et le contrôle reste strict. Dans le dépôt, le fichier est là et ses
+  // groupes sont vérifiés.
+  const declaration = path.join(root, 'scripts/import-groups.json');
+  const groups = existsSync(declaration)
+    ? JSON.parse(readFileSync(declaration, 'utf8'))
+    : {};
+  const groupOf = new Map();
+  for (const [name, group] of Object.entries(groups)) {
+    if (group.runtime && !['browser', 'node'].includes(group.runtime))
+      throw new Error(`Invalid group runtime: ${name}`);
+    if (!Array.isArray(group.modules) || !Array.isArray(group.external))
+      throw new Error(`Invalid group declaration: ${name}`);
+    for (const module of group.modules)
+      groupOf.set(module, { name, runtime: group.runtime || 'browser', external: group.external });
+  }
   const files = [
     ...new Set(
       execFileSync(
@@ -70,6 +90,13 @@ export function checkImportDirections(root) {
     (file) =>
       code.test(file) && !tests(file) && existsSync(path.join(root, file)),
   );
+  // Les modules d'un groupe déclaré sont analysés eux aussi, même quand ils
+  // vivent hors de `src/` et `server/` : une déclaration que rien ne lit ne
+  // vaut rien, et leurs externes doivent être vérifiés comme les autres.
+  for (const group of Object.values(groups))
+    for (const module of group.modules)
+      if (!files.includes(module) && existsSync(path.join(root, module)))
+        files.push(module);
   const errors = new Set();
   const modules = new Map();
   const relative = (file) =>
@@ -109,7 +136,14 @@ export function checkImportDirections(root) {
         target = path.resolve(root, exported);
       } else {
         record.external.push(specifier);
-        if (
+        const group = groupOf.get(file);
+        if (group) {
+          if (!group.external.includes(specifier))
+            report(
+              file,
+              `External not declared for group ${group.name}: ${specifier}`,
+            );
+        } else if (
           file.startsWith('src/') &&
           (builtins.has(specifier) || specifier.startsWith('node:'))
         )
@@ -162,6 +196,11 @@ export function checkImportDirections(root) {
   function browser(file) {
     if (browserSeen.has(file) || !code.test(file)) return;
     browserSeen.add(file);
+    // Un module d'un groupe Node (outillage) n'est pas un point d'entrée du
+    // navigateur : il n'est pas descendu, mais il reste interdit depuis le
+    // graphe navigateur (voir la garde sur les arêtes).
+    const group = groupOf.get(file);
+    if (group && group.runtime !== 'browser') return;
     const info = load(file);
     if (!info) return;
     for (const specifier of info.external) {
@@ -169,7 +208,9 @@ export function checkImportDirections(root) {
         report(file, `Browser graph reaches Node builtin: ${specifier}`);
     }
     for (const to of info.edges) {
-      if (to.startsWith('server/') || tests(to))
+      if (groupOf.has(to))
+        report(file, `Browser graph reaches a declared group: ${to}`);
+      else if (to.startsWith('server/') || tests(to))
         report(file, `Browser graph reaches non-runtime owner: ${to}`);
       else browser(to);
     }
