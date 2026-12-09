@@ -55,7 +55,7 @@ jobs:
           grep -q '<div id="app"' /tmp/index.html
       - name: Container logs on failure
         if: failure()
-        run: docker logs sextant-web
+        run: docker logs sextant-web 2>&1 || true
       - name: Stop it
         if: always()
         run: docker rm -f sextant-web || true
