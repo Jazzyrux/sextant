@@ -1,9 +1,9 @@
 /**
- * Formats partagés par les vues nautiques. Aucune valeur n'est inventée ici :
- * une date illisible s'écrit « inconnu », une valeur absente « inconnu ».
+ * Couche calcul pur : aucune donnée n'est inventée ici. Une date illisible
+ * s'écrit « inconnu », une valeur absente aussi. Aucun rendu, aucun accès.
  */
 
-export const VERDICT_LABELS: Record<string, string> = {
+export const VERDICT_LABELS = {
   // Never "lien établi": the only linked case comes from the fixture.
   lie: 'lien par fixture — non prouvé',
   'non-lie': 'lien exclu',
@@ -14,13 +14,13 @@ export const VERDICT_LABELS: Record<string, string> = {
   constat: 'constat daté',
 };
 
-export const ACCESS_LABELS: Record<string, string> = {
+export const ACCESS_LABELS = {
   public: 'oui',
   restreint: 'non',
   inconnu: 'inconnu',
 };
 
-export function formatDate(value?: string | null): string | null {
+export function formatDate(value) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
@@ -37,7 +37,7 @@ export function formatDate(value?: string | null): string | null {
   }
 }
 
-export function safeHref(value?: string | null): string | null {
+export function safeHref(value) {
   try {
     const url = new URL(String(value));
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
@@ -46,18 +46,14 @@ export function safeHref(value?: string | null): string | null {
   }
 }
 
-export function isState(value?: string): boolean {
-  return Boolean(value);
-}
-
-export function isFixtureClaim(claim: any): boolean {
+export function isFixtureClaim(claim) {
   if (!claim) return false;
   // State alone is not proof: a real source can also lack a date.
   const source = claim.source || {};
   return /fixture/i.test(String(source.name ?? '')) || /fixture/i.test(String(source.license ?? ''));
 }
 
-export function stateVariant(value?: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+export function stateVariant(value) {
   const v = String(value ?? '').toLowerCase();
   if (v === 'terminee') return 'default';
   if (v === 'a_revoir') return 'outline';
