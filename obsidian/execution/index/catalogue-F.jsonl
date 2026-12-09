@@ -1,0 +1,67 @@
+{"id":"F001","title":"Observations déclenchées par leur valeur","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F001.md"}
+{"id":"F002","title":"Cartographie des ignorances actives","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F002.md"}
+{"id":"F003","title":"Expériences aux frontières des modèles","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F003.md"}
+{"id":"F004","title":"Capteurs par conséquences croisées","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F004.md"}
+{"id":"F005","title":"Attention planétaire redistribuable","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F005.md"}
+{"id":"F006","title":"Sentinelles de mécanismes","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F006.md"}
+{"id":"F007","title":"Témoins naturels substitutifs","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F007.md"}
+{"id":"F008","title":"Mesures financées collectivement","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F008.md"}
+{"id":"F009","title":"Résolution commandée par l’action","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F009.md"}
+{"id":"F010","title":"Inconnu irréductible opérationnel","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F01","path":"execution/catalogue/F/F01/F010.md"}
+{"id":"CAT-F01","title":"F01 — NOUVELLES MANIÈRES DE CONNAÎTRE ET DE MESURER L’INCONNU","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F01/README.md"}
+{"id":"F011","title":"Ressources encore inexistantes","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F011.md"}
+{"id":"F012","title":"Compilateur d’objectifs vérifiables","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F012.md"}
+{"id":"F013","title":"Réseaux d’engagements conditionnels","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F013.md"}
+{"id":"F014","title":"Options collectives de capacité","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F014.md"}
+{"id":"F015","title":"Plans capables de substitution","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F015.md"}
+{"id":"F016","title":"Capacités composées inédites","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F016.md"}
+{"id":"F017","title":"Calendriers biophysiques des projets","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F017.md"}
+{"id":"F018","title":"Coexécution sous confidentialité","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F018.md"}
+{"id":"F019","title":"Engagements progressivement réversibles","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F019.md"}
+{"id":"F020","title":"Preuves de réalisabilité terrain","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F02","path":"execution/catalogue/F/F02/F020.md"}
+{"id":"CAT-F02","title":"F02 — COMPILATION DU MONDE EN PROJETS ET ENGAGEMENTS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F02/README.md"}
+{"id":"F021","title":"Laboratoires dispersés coordonnés","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F021.md"}
+{"id":"F022","title":"Tissus de modèles conservatifs","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F022.md"}
+{"id":"F023","title":"Expériences de désaccord","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F023.md"}
+{"id":"F024","title":"Transfert causal sous conditions","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F024.md"}
+{"id":"F025","title":"Preuves par échecs organisés","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F025.md"}
+{"id":"F026","title":"Simulateurs demandant leurs expériences","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F026.md"}
+{"id":"F027","title":"Causalités concurrentes maintenues","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F027.md"}
+{"id":"F028","title":"Synthèse scientifique fédérée","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F028.md"}
+{"id":"F029","title":"Hypothèses nouvelles instrumentables","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F029.md"}
+{"id":"F030","title":"Échelle de preuve progressive","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F03","path":"execution/catalogue/F/F03/F030.md"}
+{"id":"CAT-F03","title":"F03 — SCIENCE, CAUSALITÉ ET MODÈLES FÉDÉRÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F03/README.md"}
+{"id":"F031","title":"Coalitions de demande à seuil","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F031.md"}
+{"id":"F032","title":"Trocs de contraintes complémentaires","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F032.md"}
+{"id":"F033","title":"Rémunération des effets utiles","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F033.md"}
+{"id":"F034","title":"Entreprises temporaires de mission","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F034.md"}
+{"id":"F035","title":"Coopération sans révélation commerciale","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F035.md"}
+{"id":"F036","title":"Marchés du temps effectivement libéré","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F036.md"}
+{"id":"F037","title":"Réserves de capacité mutualisées","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F037.md"}
+{"id":"F038","title":"Garanties croisées de livraison","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F038.md"}
+{"id":"F039","title":"Apprentissage économique réciproque","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F039.md"}
+{"id":"F040","title":"Découverte de métiers collectifs","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F04","path":"execution/catalogue/F/F04/F040.md"}
+{"id":"CAT-F04","title":"F04 — COOPÉRATION ÉMERGENTE ET NOUVEAUX MARCHÉS UTILES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F04/README.md"}
+{"id":"F041","title":"Marges vivantes réinvestissables","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F041.md"}
+{"id":"F042","title":"Restaurations autoadaptatives","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F042.md"}
+{"id":"F043","title":"Usages saisonniers négociables","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F043.md"}
+{"id":"F044","title":"Réparation des dettes écologiques","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F044.md"}
+{"id":"F045","title":"Réseaux de refuges négociés","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F045.md"}
+{"id":"F046","title":"Entretien avant basculement","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F046.md"}
+{"id":"F047","title":"Boucles nutritives territoriales","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F047.md"}
+{"id":"F048","title":"Fonctions écologiques de secours","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F048.md"}
+{"id":"F049","title":"Portefeuilles de réversibilité","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F049.md"}
+{"id":"F050","title":"Détection de maladaptation","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F05","path":"execution/catalogue/F/F05/F050.md"}
+{"id":"CAT-F05","title":"F05 — SYSTÈMES RÉGÉNÉRATIFS ET ADAPTATION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F05/README.md"}
+{"id":"F051","title":"Catégories inventées par les échecs","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F051.md"}
+{"id":"F052","title":"Sélection des couches par décisions","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F052.md"}
+{"id":"F053","title":"Spécialisation négociée des agents","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F053.md"}
+{"id":"F054","title":"Instituts temporaires d’exploration","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F054.md"}
+{"id":"F055","title":"Bibliothèque des occasions manquées","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F055.md"}
+{"id":"F056","title":"Épreuves produites par le monde","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F056.md"}
+{"id":"F057","title":"Grammaire des couches composables","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F057.md"}
+{"id":"F058","title":"Questions à rendement décisionnel","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F058.md"}
+{"id":"F059","title":"Marché interne des réfutations","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F059.md"}
+{"id":"F060","title":"Extinction volontaire des compétences","type":"frontiere","statut":"idee_a_qualifier","parent":"CAT-F06","path":"execution/catalogue/F/F06/F060.md"}
+{"id":"CAT-F06","title":"F06 — INTELLIGENCE COLLECTIVE ET CATALOGUE STARNET ÉVOLUTIF","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/F/F06/README.md"}
+{"id":"CAT-F","title":"Frontières","type":"partie_catalogue","statut":"catalogue","path":"execution/catalogue/F/README.md"}
