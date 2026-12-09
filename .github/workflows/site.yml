@@ -1,5 +1,9 @@
 name: site-etat
 
+# Publie deux choses en un seul déploiement :
+#   /         l'application Sextant, construite par le build du dépôt
+#   /statut/  l'écran de contrôle (dernier commit, API, chaînes, coffre, workflows)
+
 on:
   push:
     branches: [main]
@@ -27,19 +31,28 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+          cache: npm
 
-      - name: Lire le dépôt et écrire les données
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Construire l'application (racine)
+        run: node site/build-app.mjs --out site/dist --base /sextant/
+
+      - name: Écrire les données de l'écran de contrôle (/statut/)
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node site/build.mjs --out site/dist
+        run: node site/build.mjs --out site/dist/statut
 
-      - name: Vérifier la syntaxe des fichiers servis
+      - name: Vérifier la syntaxe
         run: |
           node --check site/worker.js
           node --check site/build.mjs
+          node --check site/build-app.mjs
           node --check site/public/app.js
           node --check site/public/vue.js
+          node --check site/app/statique.js
           node --check site/verifier.mjs
 
       - uses: actions/configure-pages@v5
