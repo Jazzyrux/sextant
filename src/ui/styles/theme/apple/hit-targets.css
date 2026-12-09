@@ -1,0 +1,57 @@
+/* ── Hit areas, readable text, no overlap ─────────────────────────────────
+   Three guarantees, measured by scripts/qa-front-guards.mjs:
+
+   1. every control has a touch area of at least 44x44 px;
+   2. no text is cut by its box;
+   3. no control sits under another one.
+
+   The drawing does not change. The area grows through a transparent
+   pseudo-element, so a 36 px button still looks like a 36 px button.
+
+   No `@media (pointer: coarse)` around the base rules. The measure harness
+   reports a fine pointer, so a rule written only for touch never applies
+   there. A bigger area for touch goes on top of this base, never instead. */
+
+:is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+  #reset-globe-view, #gev-voice-button, #location-bar-toggle,
+  #control-panel-toggle, .ui-bar__action, .locale-picker-button,
+  .ui-rail__item, .revit-lanceur, .ui-button, a.offer-plan-cta) {
+  position: relative;
+}
+
+:is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+  #reset-globe-view, #gev-voice-button, #location-bar-toggle,
+  #control-panel-toggle, .ui-bar__action, .locale-picker-button,
+  .ui-rail__item, .revit-lanceur, .ui-button, a.offer-plan-cta)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* An input cannot carry a pseudo-element: the field itself is 44 px high. */
+.ui-bar__input {
+  min-height: 44px;
+}
+
+/* The rail is 36 px wide, so its labels do not fit, and `expanded` is true
+   even then. The name stays on the control: the button keeps its
+   `aria-label` and its tooltip. */
+.ui-rail__label {
+  display: none;
+}
+
+/* The HUD summary was one clipped line. It wraps now, so no word is lost. */
+#hud-summary {
+  white-space: normal;
+}
+
+/* The offer call to action sits at the end of a scrolling card. Sticky keeps
+   it whole and inside the visible part of the card at every scroll offset. */
+#offer-panel .offer-plan-cta {
+  position: sticky;
+  bottom: 8px;
+}
