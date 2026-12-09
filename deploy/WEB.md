@@ -83,11 +83,44 @@ puis `services/hub` et `services/starnet` sur le même réseau privé, avec un
 volume pour `.gev/`, et `HUB_URL` / `GEV_STARNET_URL` déclarés sur le service
 web. Aucun de ces deux services n’a besoin d’être public.
 
-## Render
+## Le socle sans Render
+
+`npm run base:up` construit le front puis démarre le superviseur existant
+(`scripts/watchdog.mjs`) en mode `web` : le hub (4310), StarNet (4180), La
+Source (4190) et le serveur publié (4173, `services/web/server.mjs`). Toutes
+les données restent dans le checkout, sous `.gev/` (`.gev/hub` pour le hub).
+Aucun compte, aucune URL Render, aucun nom de domaine n’est requis.
+
+```bash
+npm ci
+npm run base:up
+curl -sS http://127.0.0.1:4173/health | jq .
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4173/api/shipwrecks
+```
+
+La même commande suffit sur une machine à soi. `GEV_HOST=0.0.0.0` ouvre
+l’écoute à une autre interface ; ajoutez alors ce nom à `GEV_ALLOWED_HOSTS`,
+sinon l’en-tête `Host` reçoit `403`. Un arrêt par `Ctrl-C` arrête les quatre
+processus.
+
+Sans Render, tout ce qui ne dépend pas d’un hébergement extérieur marche :
+le front construit, `/api/*`, `/health`, les quatre services, les clés locales
+et les données `.gev/`. Un **domaine**, un **TLS public**, un **webhook public**
+et un **bucket** ne sont pas fournis : Stripe Checkout reste inactif tant que
+`GEV_PUBLIC_ORIGIN` n’est pas une origine https publique, et `RENDER_*` reste
+inutile. Render est une option de déploiement, jamais une dépendance du socle.
+
+Les variables lues au démarrage (`HUB_URL`, `GEV_STARNET_URL`,
+`GEV_PIPELINE_URL`) sont posées par le superviseur. Les services internes sont
+facultatifs pour `services/web` : sans eux, `/health` dit `not-configured` et
+le front reste servi.
+
+## Render (optionnel)
 
 Render est choisi parce qu’il accepte ce `Dockerfile.prod` tel quel, offre un
 palier gratuit sans carte (0,1 CPU, 512 Mo), un TLS et un nom `onrender.com`,
-et redéploie à chaque poussée sur `main`.
+et redéploie à chaque poussée sur `main`. Rien dans le socle ne lit
+`render.yaml` : le fichier ne sert qu’à ce déploiement.
 
 `render.yaml` décrit le service. Une seule action manuelle :
 
