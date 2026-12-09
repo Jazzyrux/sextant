@@ -1,0 +1,17 @@
+/* ── TEMPORAIRE : preuve que les garanties echouent ──────────────────── */
+@layer theme.theme {
+  #share-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  #hud-summary {
+    white-space: nowrap !important;
+  }
+
+  #offer-panel .offer-plan-cta {
+    position: fixed !important;
+    left: 170px !important;
+    bottom: 20px !important;
+  }
+}

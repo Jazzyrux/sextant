@@ -60,3 +60,6 @@
 /* Closing pass: 44 px touch areas, text that fits, controls that stay clear
    of each other. Last on purpose: it must win against the sheets above. */
 @import './theme/apple/hit-targets.css' layer(theme);
+
+/* TEMPORAIRE — preuve d'echec des trois garanties. A retirer. */
+@import './theme/apple/defect-proof.css' layer(theme);
