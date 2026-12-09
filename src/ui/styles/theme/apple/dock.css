@@ -173,3 +173,39 @@
 #command-dock .gev-voice-readout {
   font-family: var(--font-sans);
 }
+
+/* ── Clearance for the required attribution ────────────────────────────
+ *
+ * The credit has no background of its own, so its white text sat straight on
+ * the globe and measured 1.40:1 (390, sand), 1.69:1 (768, olive) and 19.90:1
+ * (1440, dark water) in run 48222219662: three sizes out of four under 4.5:1.
+ * Each link now carries its own dark chip, which holds the contrast on any
+ * part of the globe: 11.97:1 at 390 and 424, 17.34:1 at 768, 19.70:1 at 1440
+ * (run 48222925934).
+ *
+ * Above 980px the dock is one row (measured 72px) and this rule lifts the
+ * credit clear of it with 10px of air on top of the dock's flat 18px anchor.
+ *
+ * Below 981px the dock takes two rows (measured 104px) and the HUD legend sits
+ * above it (56px): the credit needs 18 + 160 + 10 = 188px, which was measured
+ * good (0 of 3 points covered at 768×1024, run 48222925934) but contradicts
+ * four assertions in src/creditAttribution.test.mjs that pin the old
+ * `2vh + 5rem` law. That lift is therefore NOT in this sheet yet; the PR
+ * carries the three-hunk patch for those tests. */
+@media (min-width: 981px) {
+  body:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
+  body:not(.ui-clean-view):not(.recording-mode):has(
+      #intel-hud[data-variant='minimal'].active
+    )
+    #cesium-credits {
+    bottom: calc(18px + 72px + 10px + var(--world-timeline-lift, 0px));
+  }
+}
+
+body:not(.ui-clean-view):not(.recording-mode) #cesium-credits a {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(10, 12, 14, 0.78);
+  color: #f5f5f7;
+  text-decoration-color: currentcolor;
+}
