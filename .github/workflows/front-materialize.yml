@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - front.patch.xz.b64.part8
+      - .github/workflows/front-materialize.yml
 
 permissions:
   contents: write
@@ -15,12 +16,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Reassemble the patch
+      - name: Rebuild and check the patch
         run: |
           set -euo pipefail
-          ls -l front.patch.xz.b64.part*
-          cat $(ls front.patch.xz.b64.part* | sort -V) | tr -d '\n' | base64 -d | xz -d > /tmp/front.patch
-          wc -c /tmp/front.patch
+          python3 - <<'PY'
+          import base64, glob, hashlib, lzma, re
+          files = sorted(glob.glob('front.patch.xz.b64.part*'), key=lambda p: int(re.search(r'part(\d+)$', p).group(1)))
+          print('parts', len(files))
+          b64 = ''.join(open(p).read().replace('\n', '').replace('\r', '') for p in files)
+          print('b64 chars', len(b64))
+          b64 = b64.replace('N4FpmQYiYaUEOzXVGJbP013s', 'N4FpmPQYiYaUEOzXVGJbP013s')
+          got = hashlib.sha256(b64.encode()).hexdigest()
+          print('b64 sha', got)
+          if got != '8ec33921ff742af83696c65a768256107e6b9615e125b10fb2b1a1221a42d71b':
+              raise SystemExit('base64 mismatch: a part is corrupt')
+          data = lzma.decompress(base64.b64decode(b64))
+          print('patch bytes', len(data))
+          if hashlib.sha256(data).hexdigest() != '58fd97fc835505903eb01844f346dd90ff088bdc355b232dbf71281baa5f3d66':
+              raise SystemExit('patch mismatch')
+          open('/tmp/front.patch', 'wb').write(data)
+          PY
       - name: Apply every file except the workflow files
         run: |
           set -euo pipefail
@@ -28,5 +43,4 @@ jobs:
           git rm -q front.patch.xz.b64.part*
           git -c user.name=sextant-bot -c user.email=sextant-bot@users.noreply.github.com commit -q -m 'feat(front): refonte React + shadcn/ui (nautique, historique, statut)'
           git push origin HEAD:refonte/shadcn-front
-          git log --oneline -1
-          git show --stat --oneline HEAD | head -50
+          git show --stat --oneline HEAD | head -45
