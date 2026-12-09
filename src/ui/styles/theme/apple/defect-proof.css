@@ -1,6 +1,6 @@
 /* ── TEMPORAIRE : preuve que les garanties echouent ──────────────────── */
 @layer theme.theme {
-  #share-btn {
+  #top-center-actions button#share-btn {
     width: 30px !important;
     height: 30px !important;
   }
@@ -9,9 +9,9 @@
     white-space: nowrap !important;
   }
 
-  #offer-panel .offer-plan-cta {
+  #offer-panel a.offer-plan-cta {
     position: fixed !important;
-    left: 170px !important;
-    bottom: 20px !important;
+    inset: auto auto 30px 500px !important;
+    width: 160px !important;
   }
 }
