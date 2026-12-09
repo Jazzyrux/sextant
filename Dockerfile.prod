@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+#
+# The published application: one image, one process, one port.
+#
+# `npm run build` produces `dist/`; `services/web/server.mjs` serves that build
+# AND mounts the `/api/*` middleware, then answers `GET /health`. There is no
+# second web server and no `npm run dev` in this image.
+#
+# Same Node as CI (package.json engines), pinned by digest.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+
+# Puppeteer is only used by the QA scripts; skip its ~150MB Chromium download.
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+# Vite preview reads NODE_ENV; production also disables Vue dev warnings.
+ENV NODE_ENV=production
+
+WORKDIR /app
+
+# Build arguments are the only way a static commit id reaches the image. At
+# runtime a platform variable (RENDER_GIT_COMMIT, GIT_SHA) wins over this one.
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
+
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY --chown=node:node . .
+# The build writes into dist/; the server reads it at start. `vite` is needed at
+# runtime (preview), so node_modules stays complete.
+RUN npm run build
+
+USER node
+ENV HOST=0.0.0.0
+ENV PORT=4173
+EXPOSE 4173
+
+# node:slim has no curl: probe with Node's own fetch.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(Number.parseInt(process.env.PORT,10)||4173)+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+CMD ["node", "services/web/server.mjs"]
