@@ -1,38 +1,32 @@
 # Site — état réel de Sextant
 
 Page publique, en lecture seule, en français. Elle montre ce qui est déployé aujourd'hui et rien de plus.
+URL : https://jazzyrux.github.io/sextant/
 
-## Architecture choisie, et pourquoi
+## Architecture : fichiers générés au moment du build
 
-Le dépôt est privé. Une page publique ne peut donc pas lire `api.github.com` sans jeton.
-Deux voies étaient possibles :
+Le workflow relit le dépôt et écrit `site/dist/data/etat.json` et `site/dist/data/version.json`
+à chaque poussée, puis publie `site/dist` sur GitHub Pages. Aucun jeton ne part dans la page :
+le seul jeton est celui du workflow, qui reste dans le runner.
 
-1. **fichiers générés au moment du build** — il faut alors un hôte statique, et le site reste
-   figé entre deux publications ;
-2. **une petite fonction serveur** — le jeton reste côté serveur, la page ne parle qu'à `/api/*`.
-
-C'est la **voie 2** qui est retenue. Raison : GitHub Pages est refusé sur ce dépôt privé
-(« Your current plan does not support GitHub Pages for this repository »), et la fonction
-serveur permet au site de voir une poussée sans attendre une reconstruction.
-
-- `worker.js` : sert la page et deux routes JSON, `/api/sha` et `/api/etat`.
-- `public/` : la page, le style et le script de rafraîchissement. Aucun jeton ici.
-- `verifier.mjs` : relit le dépôt et reconstruit l'état, sans réseau. C'est le contrôle de CI.
-- `essai.mjs` : essai local du Worker avec une fausse API GitHub.
-- `sites.manifest.json` : manifeste de publication.
-
-Le jeton GitHub est un **secret du Worker** (`GITHUB_TOKEN`, lecture seule sur ce dépôt).
-Il n'apparaît ni dans le HTML, ni dans le JavaScript, ni dans un fichier du dépôt, ni dans l'URL.
+- `build.mjs` : lit `obsidian/`, `chain/`, `services/registers/openapi.json`, `data/sources/layers.json`,
+l'API Actions, et écrit les fichiers du site.
+- `public/` : la page, le style, `vue.js` (rendu), `app.js` (rafraîchissement).
+- `verifier.mjs` : contrôle de CI, sans réseau.
+- `essai.mjs` : essai local des fonctions de lecture.
+- `worker.js` : module partagé des fonctions de lecture (API, coffre, chaînes, couches).
 
 ## Rafraîchissement
 
-La page demande `/api/sha` toutes les 30 s et au retour sur l'onglet (`visibilitychange`).
-Si le sha change, elle recharge `/api/etat` et met à jour l'écran seule, sans clic, en gardant
-la position de lecture. Si un appel échoue, elle garde les dernières données et affiche
-l'heure du dernier succès.
+Toutes les 30 s et au retour sur l'onglet, `app.js` demande le sha de tête de `main` à
+l'API GitHub publique. Si le sha change, la page recharge `data/etat.json` et met l'écran à jour
+sans clic, en gardant la position de lecture. Si un appel échoue, elle garde les dernières données
+et affiche l'heure du dernier succès. L'indicateur dit « à jour » ou « nouvelle version », avec l'heure.
+
+Si l'API GitHub ne répond pas, la page retombe sur le sha publié dans `data/version.json`,
+e qui permet de voir tout de même les changements déjà publiés.
 
 ## Portée
 
 Le site ne lit que : `services/registers/openapi.json`, `data/sources/layers.json`,
-`obsidian/` (lecture seule), `chain/` (lecture seule), et l'API Actions pour l'état des workflows.
-Il n'écrit rien dans ces dossiers.
+`obsidian/` (lecture seule), `chain/` (lecture seule), et l'API Actions. Il n'écrit rien dans ces dossiers.
