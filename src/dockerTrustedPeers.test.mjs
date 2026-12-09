@@ -150,7 +150,14 @@ test('Compose resolves shell and project dotenv policy before the launcher start
     );
     assert.ifError(child.error);
     assert.equal(child.status, 0, child.stderr);
-    return JSON.parse(child.stdout).services['sextant'].environment || {};
+    // The app service is `socle`. It also declares GEV_STARNET_URL and
+    // GEV_PIPELINE_URL, so only the admission policy is compared here.
+    const { environment = {} } = JSON.parse(child.stdout).services.socle;
+    return Object.fromEntries(
+      ['GEV_KEY_SETUP_TRUSTED_PEERS', 'GEV_ALLOWED_HOSTS']
+        .filter((name) => name in environment)
+        .map((name) => [name, environment[name]]),
+    );
   }
   const unset = config();
   assert.ok(unset.GEV_KEY_SETUP_TRUSTED_PEERS == null);

@@ -35,8 +35,10 @@ jobs:
       - name: Construire
         run: npm run build
 
-      - name: Tests
-        run: npm test
-
+      # Le lint coûte une minute, la suite en coûte vingt : le même gate, mais
+      # l'erreur la moins chère arrive en premier.
       - name: Lint (ESLint + Stylelint)
         run: npm run lint:all
+
+      - name: Tests
+        run: npm test
