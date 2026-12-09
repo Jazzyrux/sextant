@@ -1,0 +1,38 @@
+name: diag-tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Installer
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
+      - name: Construire
+        run: npm run build
+      - name: Lint
+        run: |
+          set -uo pipefail
+          npm run lint:all > /tmp/l.log 2>&1; code=$?
+          echo "lint exit=$code"
+          grep -nE 'error|✖' /tmp/l.log | head -10 | while IFS= read -r l; do echo "::error::LINT $l"; done
+          exit $code
+      - name: Tests
+        run: |
+          set -uo pipefail
+          npm test > /tmp/t.log 2>&1; code=$?
+          echo "npm test exit=$code (node $(node -v))"
+          grep -nE 'not ok |✖ |EADDRINUSE|Error:|Timeout' /tmp/t.log | head -15 | while IFS= read -r l; do echo "::error::TEST $l"; done
+          grep -n 'lot ' /tmp/t.log | grep -v 'exit=0' | head -5 | while IFS= read -r l; do echo "::error::LOT $l"; done
+          grep -n 'fail [1-9]' /tmp/t.log | head -5 | while IFS= read -r l; do echo "::error::FAIL $l"; done
+          tail -25 /tmp/t.log | while IFS= read -r l; do echo "::warning::TAIL $l"; done
+          exit $code

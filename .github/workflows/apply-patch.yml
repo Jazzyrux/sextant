@@ -1,0 +1,34 @@
+name: apply-patch
+on:
+  push:
+    paths: ['.qa-patch/go']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refonte/shadcn-front
+          fetch-depth: 0
+      - name: Appliquer le patch
+        run: |
+          set -euo pipefail
+          cat .qa-patch/part-* | tr -d '\n' > /tmp/p.b64
+          echo "80e98a0455ad2be9e72b021c3fa1649afab0846a0723620a747d6098a7ae6ebb  /tmp/p.b64" | sha256sum -c -
+          base64 -d /tmp/p.b64 | xz -dc > /tmp/p.patch
+          wc -c /tmp/p.patch
+          git apply --index /tmp/p.patch
+          git -c user.email=agent@local -c user.name=agent commit -q -m "feat(front): cas d'usage extraits, debordement nomme"
+          git push origin HEAD:refonte/shadcn-front
+      - name: Relancer les verifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref refonte/shadcn-front
+          gh workflow run qa-front.yml --ref refonte/shadcn-front
+          gh workflow run diag-tests.yml --ref refonte/shadcn-front
