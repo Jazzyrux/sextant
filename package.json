@@ -98,6 +98,7 @@
     "train:agent-corpus": "node scripts/starnet/build-agent-training-corpus.mjs",
     "prepare:agent-finetune": "node scripts/starnet/prepare-agent-finetune.mjs",
     "serve": "node scripts/watchdog.mjs",
+    "base:up": "npm run build && node scripts/watchdog.mjs --serve=web",
     "test:starnet": "node --test \"services/starnet/runtime/*.test.mjs\"",
     "starnet:skills": "node scripts/starnet/skills-inventory.mjs",
     "starnet:cycle": "node scripts/starnet/cycle.mjs",
