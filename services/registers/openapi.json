@@ -1,0 +1,46 @@
+{
+"openapi":"3.1.0",
+"info":{"title":"API des registres d'entreprises — Sextant","version":"1.0.0","description":"Lecture seule de chain/<ISO>/. État de source : proven | partial | untested."},
+"paths":{
+"/":{"get":{"summary":"Index : modèle de données et routes","responses":{"200":{"description":"OK"},"405":{"$ref":"#/components/responses/MethodNotAllowed"}}}},
+"/health":{"get":{"summary":"État du service","responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object"}}}},"405":{"$ref":"#/components/responses/MethodNotAllowed"}}}},
+"/openapi.json":{"get":{"summary":"Ce contrat","responses":{"200":{"description":"OpenAPI 3.1"},"405":{"$ref":"#/components/responses/MethodNotAllowed"}}}},
+"/v1/jurisdictions":{"get":{"summary":"Liste des pays","parameters":[{"name":"stage","in":"query","schema":{"type":"string","enum":["step1","step2","step3"]}},{"name":"state","in":"query","description":"État atteint ; none = aucun dossier. Valeurs admises : celles des données, plus none.","schema":{"type":"string"}}],"responses":{"200":{"description":"Liste filtrée","content":{"application/json":{"schema":{"type":"object","properties":{"count":{"type":"integer"},"filters":{"type":"object"},"jurisdictions":{"type":"array","items":{"$ref":"#/components/schemas/Jurisdiction"}}}}}}},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidParameter"}}}},
+"/v1/jurisdictions/{iso2}":{"get":{"summary":"Identité, opérateur, état atteint, plafond, provenance","parameters":[{"$ref":"#/components/parameters/Iso2"}],"responses":{"200":{"description":"Dossier du pays","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Jurisdiction"}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidIso2"}}}},
+"/v1/jurisdictions/{iso2}/sources":{"get":{"summary":"Sources avec leur état de preuve","parameters":[{"$ref":"#/components/parameters/Iso2"},{"name":"state","in":"query","schema":{"type":"string","enum":["proven","partial","untested"]}},{"name":"usable","in":"query","description":"true ou false seulement ; une source non tranchée n'est jamais rendue par ce filtre.","schema":{"type":"boolean"}}],"responses":{"200":{"description":"Sources","content":{"application/json":{"schema":{"type":"object","properties":{"iso2":{"type":"string"},"count":{"type":"integer"},"total":{"type":"integer"},"sources":{"type":"array","items":{"$ref":"#/components/schemas/Source"}}}}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidParameter"}}}},
+"/v1/jurisdictions/{iso2}/sources/{sourceId}":{"get":{"summary":"Une source : URL, code HTTP, date, licence, ce qu'elle prouve","parameters":[{"$ref":"#/components/parameters/Iso2"},{"name":"sourceId","in":"path","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Source","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Source"}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidIso2"}}}},
+"/v1/jurisdictions/{iso2}/channels":{"get":{"summary":"Canaux dérivés des sources typées","parameters":[{"$ref":"#/components/parameters/Iso2"}],"responses":{"200":{"description":"Canaux, comptés par état et par accès","content":{"application/json":{"schema":{"type":"object"}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidIso2"}}}},
+"/v1/jurisdictions/{iso2}/entities":{"get":{"summary":"Entités prouvées du pays","parameters":[{"$ref":"#/components/parameters/Iso2"}],"responses":{"200":{"description":"Entités","content":{"application/json":{"schema":{"type":"object"}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidIso2"}}}},
+"/v1/entities":{"get":{"summary":"Toutes les entités ; un pays sans entité rend 0, pas une erreur","parameters":[{"name":"jurisdiction","in":"query","schema":{"type":"string","pattern":"^[A-Za-z]{2}$"}}],"responses":{"200":{"description":"Entités","content":{"application/json":{"schema":{"type":"object"}}}},"405":{"$ref":"#/components/responses/MethodNotAllowed"},"422":{"$ref":"#/components/responses/InvalidIso2"}}}},
+"/v1/entities/{entityId}":{"get":{"summary":"Une entité avec sa provenance","parameters":[{"name":"entityId","in":"path","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Entité","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Entity"}}}},"404":{"$ref":"#/components/responses/NotFound"},"405":{"$ref":"#/components/responses/MethodNotAllowed"}}}}
+},
+"components":{
+"parameters":{"Iso2":{"name":"iso2","in":"path","required":true,"schema":{"type":"string","pattern":"^[A-Za-z]{2}$"}}},
+"responses":{
+"NotFound":{"description":"Ressource inconnue (jurisdiction_not_found, source_not_found, entity_not_found ou not_found)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
+"InvalidIso2":{"description":"Code pays mal formé (422, invalid_iso2)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
+"InvalidParameter":{"description":"Paramètre refusé (422, invalid_parameter)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
+"MethodNotAllowed":{"description":"Méthode refusée (405, method_not_allowed, Allow: GET, HEAD)","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+},
+"schemas":{
+"Error":{"type":"object","required":["error"],"properties":{"error":{"type":"object","required":["code","message"],"properties":{"code":{"type":"string"},"message":{"type":"string"},"details":{"type":["object","null"]}}}}},
+"Jurisdiction":{"type":"object","properties":{"iso2":{"type":"string"},"iso3":{"type":["string","null"]},"name":{"type":["string","null"]},"operator":{"type":"object"},"stage":{"type":"object","properties":{"reached":{"type":"string","enum":["step1","step2","step3"]},"steps":{"type":"array","items":{"type":"string"}},"complete":{"type":"boolean"}}},"state":{"type":"object","description":"reached vient du dossier ; null si aucun dossier.","properties":{"reached":{"type":["string","null"]},"ceiling":{"type":["string","null"]},"declared_in":{"type":["string","null"]},"basis":{"type":["string","null"]}}},"counts":{"type":"object","properties":{"sources":{"type":"integer"},"proven":{"type":"integer"},"partial":{"type":"integer"},"untested":{"type":"integer"},"channels":{"type":"integer"},"entities":{"type":"integer"},"claims":{"type":["integer","null"]}}},"identifiers":{"type":"object"},"provenance":{"type":"object"}}},
+"Source":{"type":"object","required":["id","state"],"properties":{
+"id":{"type":"string"},"name":{"type":["string","null"]},"operator":{"type":["string","null"]},"channel_type":{"type":["string","null"]},"url":{"type":["string","null"]},
+"access":{"type":["string","null"],"enum":["open","open_login","paywall","blocked","dead","unreached",null]},
+"contains":{"type":["string","null"]},"per_company_data":{"type":["boolean","null"]},
+"licence":{"type":"object"},
+"checked_at":{"type":["string","null"],"format":"date-time"},
+"http_code":{"type":["integer","null"],"description":"0 = aucun TCP atteint ; ce n'est pas un code HTTP."},
+"verification":{"type":["string","null"]},"verification_reason":{"type":["string","null"]},"evidence":{"type":["string","null"]},
+"state":{"type":"string","enum":["proven","partial","untested"],"description":"proven = re-testée au maillon 2 (verdict confirme/corrige, usable true) ; partial = mesurée une fois sans re-test, ou re-testée puis écartée ; untested = sonde non atteinte ou verdict unverifiable."},
+"verdict":{"type":["string","null"],"enum":["confirme","corrige","rejete","unverifiable",null]},
+"retested_at":{"type":["string","null"],"format":"date-time"},"retest_http_code":{"type":["integer","null"]},
+"usable":{"type":["boolean","null"],"description":"null = non tranché (pays sans maillon 2) ; jamais converti en true."},
+"absence_proof":{"type":"boolean"},
+"state_note":{"type":["string","null"]},"corrections":{"type":["array","null"],"items":{"type":"string"}}
+}},
+"Entity":{"type":"object","required":["id","iso2","name","state"],"properties":{"id":{"type":"string"},"iso2":{"type":"string"},"name":{"type":"string"},"register_number":{"type":["string","null"]},"register_number_scheme":{"type":["string","null"]},"tax_id":{"type":["string","null"]},"tax_id_scheme":{"type":["string","null"]},"state":{"type":"string","enum":["proven","partial","untested"]},"provenance":{"type":"object"},"limits":{"type":"array","items":{"type":"string"}}}}
+}
+}
+}
