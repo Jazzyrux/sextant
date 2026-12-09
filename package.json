@@ -32,7 +32,7 @@
     "visualization"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.nautique.config.js",
     "build:panel": "node scripts/build-panel.mjs",
     "atlas:cockpit": "node scripts/export-atlas-cockpit.mjs",
     "business:snapshot": "node scripts/export-business-snapshot.mjs",
