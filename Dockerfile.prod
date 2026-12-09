@@ -13,10 +13,12 @@ FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749
 ENV PUPPETEER_SKIP_DOWNLOAD=1
 
 WORKDIR /app
-# The server creates its own runtime directories (.gev-cache, .gev-logs,
-# .gev/) in /app. WORKDIR makes /app root-owned, so without this the process
-# cannot start as `node`.
+# Everything below runs as the image's own `node` user: npm, Vite and the
+# server all write inside /app (node_modules, .vite-temp, .gev-cache). A build
+# as root would leave node_modules unwritable and Vite preview would fail with
+# EACCES on node_modules/.vite-temp.
 RUN chown node:node /app
+USER node
 
 # Build arguments are the only way a static commit id reaches the image. At
 # runtime a platform variable (RENDER_GIT_COMMIT, GIT_SHA) wins over this one.
@@ -39,8 +41,6 @@ COPY --chown=node:node package.json package-lock.json ./
 # even when the platform exports NODE_ENV=production. NODE_ENV is set after
 # this layer, so the install can never be trimmed by accident.
 RUN npm ci --include=dev --no-audit --no-fund
-# Vite preview may write its dependency cache even when it serves a build.
-RUN mkdir -p node_modules/.vite && chown -R node:node node_modules/.vite
 
 COPY --chown=node:node . .
 # The build writes into dist/; the server reads it at start. `vite` is needed at
@@ -49,7 +49,6 @@ RUN npm run build
 
 # Vite preview reads NODE_ENV; production also disables Vue dev warnings.
 ENV NODE_ENV=production
-USER node
 ENV HOST=0.0.0.0
 ENV PORT=4173
 EXPOSE 4173
