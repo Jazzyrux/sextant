@@ -9,7 +9,7 @@ la concaténation des `sources[]` redonne les 30 entrées. Table de preuve :
 
 Sortie du maillon 2 : `chain/AU/step2-sources-validees.json` (en-tête + AU-S01…S15) et
 `chain/AU/step2-sources-validees-part2.json` (AU-S16…S30) ; corrections, exclusions et plafond
-dans `chain/AU/step2-rejets.md` ; table de la passe 2 dans `chain/AU/RUNLOG-probes-p2.md`.
+dans `chain/AU/step2-rejets.md` ; table de la passe 2 ci-dessous.
 
 ## Entrée de journal — 2026-12-09T00:19:00Z — maillon 1 — DONE_WITH_CAVEATS
 
@@ -36,8 +36,8 @@ dans `chain/AU/step2-rejets.md` ; table de la passe 2 dans `chain/AU/RUNLOG-prob
 ```
 - entrée : chain/AU/step1-sources.json + parties 2 à 4 (30 sources). Aucun fichier du
   maillon 1 n'est modifié ; la description longue reste là où elle est.
-- sortie : step2-sources-validees.json (+ part2), step2-rejets.md, RUNLOG-probes-p2.md,
-  cette entrée
+- sortie : step2-sources-validees.json (+ part2), step2-rejets.md, cette entrée avec la
+  table des sondes ci-dessous
 - cellule : 4 rôles séparés — re-test indépendant (12 URL + 2 DNS + 2 archives), audit des
   preuves (10 affirmations contrôlées une par une), écriture, vérification croisée.
   L'orchestrateur a refait lui-même les 30 sondes, retéléchargé le ZIP ASIC et relu le PDF.
@@ -58,7 +58,23 @@ dans `chain/AU/step2-rejets.md` ; table de la passe 2 dans `chain/AU/RUNLOG-prob
 - prochaine entrée : maillon 3 — le dossier AU, sur les 28 ids citables et les faits prouvés.
 ```
 
-Pointeurs (corrigés le 2026-12-09) : méthode et sondes → `chain/AU/RUNLOG-probes.md` (passe 1)
-puis `chain/AU/RUNLOG-probes-p2.md` (passe 2) ; état retenu → `chain/AU/RUNLOG-etat.md` ;
-échecs, causes datées et régime de réutilisation → `chain/AU/RUNLOG-details.md` (échecs) et
-`chain/AU/step2-rejets.md` (licences et plafond).
+### Table des sondes, passe 2 (id, code, octets, heure UTC)
+
+S01 200 108773 01:02:43Z · S02 200 81544 01:02:44Z · S03 403 4546 01:02:45Z ·
+S04 200 4827 01:02:46Z · S05 200 76234 01:02:47Z · S06 200 3754758 01:02:49Z ·
+S07 200 76386 01:02:49Z · S08 200 59 01:02:50Z · S09 200 89454 01:02:51Z ·
+S10 200 69149 01:02:52Z · S11 200 77915 01:02:53Z · S12 200 6685446 01:02:54Z ·
+S13 202 0 01:02:54Z · S14 200 10582 01:02:54Z · S15 200 16674 01:02:55Z ·
+S16 200 12925 01:02:58Z · S17 200 284 01:02:59Z · S18 200 10266 01:03:00Z ·
+S19 200 24271 01:03:01Z · S20 200 8186 01:03:02Z · S21 200 502737384 01:03:02Z ·
+S22 200 8087 01:03:03Z · S23 200 401762684 01:03:03Z · S24 200 79509098 01:03:17Z ·
+S25 200 570 01:03:18Z · S26 000 0 01:03:18Z · S27 200 2829396 01:03:18Z ·
+S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
+
+(Préfixe `AU-` pour chaque id. S03 403 Cloudflare, S13 202 sans corps, S26 et S30
+`curl: (6)` avec NXDOMAIN aux deux passes de `getent hosts`.)
+
+Pointeurs (corrigés le 2026-12-09) : méthode et sondes du maillon 1 →
+`chain/AU/RUNLOG-probes.md` ; état retenu → `chain/AU/RUNLOG-etat.md` ; échecs et causes
+datées → `chain/AU/RUNLOG-details.md` ; licences, corrections et plafond →
+`chain/AU/step2-rejets.md`.
