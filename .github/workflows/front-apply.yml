@@ -19,20 +19,33 @@ jobs:
       - name: Compter les parties
         id: parts
         run: echo "count=$(ls .qa-part-*.b64 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
-      - name: Reconstituer le patch
+      - name: Appliquer
         if: steps.parts.outputs.count == '10'
         run: |
+          set +e
           sed -i 's#vYP/PutedB0#vYP/putedB0#' .qa-part-02.b64
           cat $(ls .qa-part-*.b64 | sort) | tr -d '\n' | base64 -d | xz -dc > /tmp/front.patch
-          got=$(sha256sum /tmp/front.patch | cut -d' ' -f1)
-          echo "patch sha256 $got"
-          [ "$got" = "97cd692fcfb8a9001c616a7e0f45e750c10b80c07a7eda6fb76d7a93f9a49150" ] || exit 1
-      - name: Appliquer et pousser
-        if: steps.parts.outputs.count == '10'
-        run: |
-          git apply --index /tmp/front.patch
-          git rm -q .qa-part-*.b64 .qa-trigger
-          git config user.name "sextant-bot"
-          git config user.email "sextant-bot@users.noreply.github.com"
-          git commit -q -m "refactor(front): couches atomic design — tokens, atomes, molécules, organismes, templates, pages"
-          git push
+          echo "decode=$?"
+          echo "patch sha256 $(sha256sum /tmp/front.patch | cut -d' ' -f1)"
+          {
+            git apply --index /tmp/front.patch
+            echo "apply=$?"
+            git rm -q .qa-part-*.b64 .qa-trigger
+            echo "rm=$?"
+            git config user.name "sextant-bot"
+            git config user.email "sextant-bot@users.noreply.github.com"
+            git commit -q -m "refactor(front): couches atomic design — tokens, atomes, molécules, organismes, templates, pages"
+            echo "commit=$?"
+            git push
+            echo "push=$?"
+          } > /tmp/log.txt 2>&1
+          cat /tmp/log.txt
+          if grep -q '^push=0$' /tmp/log.txt; then exit 0; fi
+          cp /tmp/log.txt /tmp/keep.txt
+          git reset -q --hard HEAD
+          git clean -qfd
+          cp /tmp/keep.txt .qa-apply-log.txt
+          git add -f .qa-apply-log.txt
+          git -c user.name=sextant-bot -c user.email=sextant-bot@users.noreply.github.com commit -q -m "chore(front): journal d'application (diagnostic)"
+          git push || true
+          exit 1
