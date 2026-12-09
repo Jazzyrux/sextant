@@ -1,1 +1,164 @@
-__SCRIPT__
+// Mesure de la mention Cesium : la voir, la lire, ne pas la couvrir.
+//
+// Le harnais 8×2 lisait le contraste du crédit en compositant sa couleur de
+// fond sur `body`, qui est transparent : le calcul tombait sur du noir et
+// donnait 1.59:1 sans rapport avec l'écran. Le vrai fond est le globe, donc le
+// contraste se lit sur les pixels : capture du chip, décodage dans la page par
+// un canvas, puis comparaison du texte au pixel de fond le plus clair.
+
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const BASE = process.env.QA_BASE_URL || 'http://127.0.0.1:4173';
+const OUT = resolve(process.env.QA_SHOTS_DIR || 'qa-shots/front-geometry');
+const VIEWS = [
+  [390, 844],
+  [424, 900],
+  [768, 1024],
+  [1440, 900],
+];
+const THEMES = ['apple', 'cyber'];
+
+function lin(c) {
+  const v = c / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+function lum([r, g, b]) {
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function ratio(a, b) {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function rgb(text) {
+  const m = String(text).match(/-?[\d.]+/g);
+  if (!m) return null;
+  return [Number(m[0]), Number(m[1]), Number(m[2])].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+}
+
+// Couleurs et rects dans la page : les points sont les lignes de la mention
+// (les liens), pas la boîte du conteneur, qui est large et vide.
+function probe() {
+  const box = document.getElementById('cesium-credits');
+  if (!box) return { present: false };
+  const rect = box.getBoundingClientRect();
+  const lines = [...box.querySelectorAll('a')];
+  const targets = lines.length ? lines : [box];
+  const points = targets.slice(0, 3).map((el) => {
+    const r = el.getBoundingClientRect();
+    const x = Math.round(r.left + r.width / 2);
+    const y = Math.round(r.top + r.height / 2);
+    const hit = document.elementFromPoint(x, y);
+    const owner = hit ? hit.closest('#cesium-credits') : null;
+    return {
+      x,
+      y,
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      by: owner ? null : hit ? (hit.id ? `#${hit.id}` : hit.className || hit.tagName) : 'hors fenêtre',
+    };
+  });
+  const style = getComputedStyle(targets[0]);
+  return {
+    present: true,
+    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    color: style.color,
+    fontSize: style.fontSize,
+    text: (box.textContent || '').trim().slice(0, 40),
+    clipped: box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1,
+    points,
+  };
+}
+
+// Le pixel de fond : capture du chip, décodage canvas, pixel opaque le plus clair.
+async function backdrop(page, rect) {
+  const clip = {
+    x: Math.max(0, Math.floor(rect.left)),
+    y: Math.max(0, Math.floor(rect.top)),
+    width: Math.max(1, Math.ceil(rect.width)),
+    height: Math.max(1, Math.ceil(rect.height)),
+  };
+  const png = await page.screenshot({ clip, encoding: 'base64' });
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let best = null;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 250) continue;
+      const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      if (!best || l > best.l) best = { l, rgb: [d[i], d[i + 1], d[i + 2]] };
+    }
+    return best;
+  }, png);
+}
+
+const rows = [];
+const browser = await chromium.launch();
+try {
+  for (const [width, height] of VIEWS) {
+    for (const theme of THEMES) {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+      const row = { view: `${width}×${height}`, theme };
+      try {
+        await page.goto(`${BASE}/?welcome=0`, { waitUntil: 'load', timeout: 45000 });
+        await page.evaluate((t) => document.documentElement.setAttribute('data-ui-theme', t), theme);
+        await page.waitForTimeout(2500);
+        const p = await page.evaluate(probe);
+        if (!p.present) {
+          row.state = 'non mesurable';
+          row.why = 'aucun #cesium-credits dans le DOM';
+        } else {
+          const covered = p.points.filter((pt) => pt.by).length;
+          const bg = await backdrop(page, p.rect);
+          const fg = rgb(p.color);
+          row.state = 'mesuré';
+          row.covered = `${covered}/${p.points.length}`;
+          row.by = p.points.filter((pt) => pt.by).map((pt) => pt.by).join(' ; ') || '—';
+          row.font = p.fontSize;
+          row.clipped = p.clipped ? 'oui' : 'non';
+          row.bg = bg ? `rgb(${bg.rgb.join(',')})` : '—';
+          row.contrast = bg && fg ? `${ratio(fg, bg.rgb).toFixed(2)}:1` : 'non mesurable (pixel illisible)';
+          row.text = p.text || '(vide)';
+          row.points = p.points.map((pt) => `${pt.x},${pt.y} ${pt.w}×${pt.h}`).join(' | ');
+        }
+        await page.screenshot({ path: resolve(OUT, `credit-${width}x${height}-${theme}.png`) });
+      } catch (err) {
+        row.state = 'non mesurable';
+        row.why = String(err.message || err).slice(0, 120);
+      }
+      rows.push(row);
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+const head = '| Vue | Thème | État | Points couverts | Par | Police | Coupé | Fond lu | Contraste |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
+const body = rows
+  .map((r) =>
+    r.state === 'mesuré'
+      ? `| ${r.view} | ${r.theme} | mesuré | ${r.covered} | ${r.by} | ${r.font} | ${r.clipped} | ${r.bg} | ${r.contrast} |`
+      : `| ${r.view} | ${r.theme} | non mesurable | — | ${r.why} | — | — | — | — |`,
+  )
+  .join('\n');
+const detail = rows
+  .filter((r) => r.state === 'mesuré')
+  .map((r) => `- ${r.view} / ${r.theme} : texte « ${r.text} » ; points ${r.points}`)
+  .join('\n');
+const md = `# Mention Cesium — pixels, pas composition\n\n${head}\n${body}\n\n${detail}\n`;
+
+await mkdir(OUT, { recursive: true });
+await writeFile(resolve(OUT, 'credit.md'), md, 'utf8');
+console.log(md);
