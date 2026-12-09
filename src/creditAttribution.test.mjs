@@ -778,7 +778,7 @@ test('every open dock tray clears the required credit at every modelled viewport
   // Below 900px the tray widens to nearly the viewport and lands on the
   // bottom-left corner where the credit lives. The clearance is NOT one fixed
   // number: the dock is anchored at 2vh down to 721px and re-anchors to a flat
-  // 8px at 720px, while the credit keeps its 2vh base throughout.
+  // 8px at 720px, while the credit clears the dock band throughout.
   const failures = [];
   eachLift((lift) => {
     for (const scenario of TRAY_SCENARIOS) {
@@ -872,12 +872,12 @@ test('the full-width context rail clears the required credit at every modelled v
   );
 });
 
-test('the dock sits at a flat 18px while the credit keeps its 2vh base', () => {
+test('the dock sits at a flat 18px while the credit clears the dock band', () => {
   // The Apple theme (theme/apple/dock.css) is the last word on the dock
   // anchor: 18px + the world-timeline lift, at every width. The earlier
   // cascade re-anchored to 2vh down to 721px and to a flat 8px below it, so
   // the 2vh terms used to cancel in the 721–900px band. Under the theme they
-  // cancel at no width: the credit keeps its 2vh base, and the trays carry
+  // cancel at no width: the credit clears the dock band, and the trays carry
   // that difference (command-dock-sliding.css).
   const lift = 'var(--world-timeline-lift, 0px)';
   for (const width of WIDTHS) {
@@ -891,8 +891,8 @@ test('the dock sits at a flat 18px while the credit keeps its 2vh base', () => {
   }
   assert.equal(
     resolve(CREDIT_SELECTORS, 'bottom', 720, 'credit').decl.value,
-    `calc(2vh + 5rem + ${lift})`,
-    'the credit keeps its 2vh base — that asymmetry is the whole hazard',
+    `calc(18px + 160px + 10px + ${lift})`,
+    'the credit clears the dock band — that asymmetry is the whole hazard',
   );
 });
 
