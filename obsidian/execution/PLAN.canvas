@@ -1,0 +1,166 @@
+{
+  "nodes": [
+    {
+      "id": "reel",
+      "type": "file",
+      "file": "execution/conception/etat-reel.md",
+      "x": 0,
+      "y": 0,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "vagues",
+      "type": "file",
+      "file": "execution/02-feuille-de-route.md",
+      "x": 0,
+      "y": 400,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "cockpit",
+      "type": "file",
+      "file": "execution/conception/organisation-agents.md",
+      "x": 0,
+      "y": 800,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "idees",
+      "type": "file",
+      "file": "execution/conception/innovations/README.md",
+      "x": 0,
+      "y": 1200,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V01",
+      "type": "file",
+      "file": "execution/volumes/01-vision/README.md",
+      "x": 460,
+      "y": 0,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V02",
+      "type": "file",
+      "file": "execution/volumes/02-conception/README.md",
+      "x": 920,
+      "y": 0,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V03",
+      "type": "file",
+      "file": "execution/volumes/03-laboratoire/README.md",
+      "x": 460,
+      "y": 430,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V04",
+      "type": "file",
+      "file": "execution/volumes/04-intelligence/README.md",
+      "x": 920,
+      "y": 430,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V05",
+      "type": "file",
+      "file": "execution/volumes/05-commercialisation/README.md",
+      "x": 460,
+      "y": 860,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "V06",
+      "type": "file",
+      "file": "execution/volumes/06-exploitation/README.md",
+      "x": 920,
+      "y": 860,
+      "width": 400,
+      "height": 300
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-0",
+      "fromNode": "reel",
+      "toNode": "vagues",
+      "label": "preuves",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-1",
+      "fromNode": "vagues",
+      "toNode": "V01",
+      "label": "mission",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-2",
+      "fromNode": "vagues",
+      "toNode": "V02",
+      "label": "socle",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-3",
+      "fromNode": "V02",
+      "toNode": "V03",
+      "label": "données",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-4",
+      "fromNode": "V03",
+      "toNode": "V04",
+      "label": "évaluation",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-5",
+      "fromNode": "V01",
+      "toNode": "V05",
+      "label": "offre",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-6",
+      "fromNode": "V05",
+      "toNode": "V06",
+      "label": "cellule",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-7",
+      "fromNode": "V06",
+      "toNode": "idees",
+      "label": "retours",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-8",
+      "fromNode": "idees",
+      "toNode": "cockpit",
+      "label": "propositions",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "edge-9",
+      "fromNode": "cockpit",
+      "toNode": "vagues",
+      "label": "arbitrage",
+      "toEnd": "arrow"
+    }
+  ]
+}

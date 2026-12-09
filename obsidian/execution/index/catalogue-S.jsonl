@@ -1,0 +1,199 @@
+{"id":"CAT-S","title":"Études et simulations","type":"partie_catalogue","statut":"catalogue","path":"execution/catalogue/S/README.md"}
+{"id":"CAT-S01","title":"S01 — EAU, CLIMAT ET MILIEUX","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S01/README.md"}
+{"id":"S001","title":"Sécheresse prolongée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S001.md"}
+{"id":"S002","title":"Crues combinées","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S002.md"}
+{"id":"S003","title":"Restauration de zone humide","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S003.md"}
+{"id":"S004","title":"Désimperméabilisation urbaine","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S004.md"}
+{"id":"S005","title":"Érosion littorale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S005.md"}
+{"id":"S006","title":"Continuité écologique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S006.md"}
+{"id":"S007","title":"Récupération des sols","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S007.md"}
+{"id":"S008","title":"Pollution diffuse","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S008.md"}
+{"id":"S009","title":"Usages concurrents d'une nappe","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S009.md"}
+{"id":"S010","title":"Chocs environnementaux composés","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S01","path":"execution/catalogue/S/S01/S010.md"}
+{"id":"CAT-S02","title":"S02 — AGRICULTURE, ALIMENTATION ET VIVANT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S02/README.md"}
+{"id":"S011","title":"Calendriers de culture","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S011.md"}
+{"id":"S012","title":"Diversification agricole","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S012.md"}
+{"id":"S013","title":"Irrigation sous budget","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S013.md"}
+{"id":"S014","title":"Pollinisation territoriale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S014.md"}
+{"id":"S015","title":"Maladies végétales","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S015.md"}
+{"id":"S016","title":"Approvisionnement alimentaire local","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S016.md"}
+{"id":"S017","title":"Réduction du gaspillage","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S017.md"}
+{"id":"S018","title":"Chaîne du froid","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S018.md"}
+{"id":"S019","title":"Gestion forestière","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S019.md"}
+{"id":"S020","title":"Aquaculture multiusage","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S02","path":"execution/catalogue/S/S02/S020.md"}
+{"id":"CAT-S03","title":"S03 — VILLES, LOGEMENTS ET ESPACES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S03/README.md"}
+{"id":"S021","title":"Conversion de bureaux","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S021.md"}
+{"id":"S022","title":"Services dans un quartier neuf","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S022.md"}
+{"id":"S023","title":"Réemploi d'une friche","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S023.md"}
+{"id":"S024","title":"Occupation temporaire","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S024.md"}
+{"id":"S025","title":"Densification ciblée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S025.md"}
+{"id":"S026","title":"Vieillissement résidentiel","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S026.md"}
+{"id":"S027","title":"Logements vacants réactivés","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S027.md"}
+{"id":"S028","title":"Surchauffe urbaine","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S028.md"}
+{"id":"S029","title":"Équipements à usages alternés","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S029.md"}
+{"id":"S030","title":"Quartier à ressources contraintes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S03","path":"execution/catalogue/S/S03/S030.md"}
+{"id":"CAT-S04","title":"S04 — MOBILITÉ ET LOGISTIQUE DE PROXIMITÉ","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S04/README.md"}
+{"id":"S031","title":"Réseau de transport reconfiguré","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S031.md"}
+{"id":"S032","title":"Rupture d'un axe","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S032.md"}
+{"id":"S033","title":"Tournées mutualisées","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S033.md"}
+{"id":"S034","title":"Retour à vide réduit","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S034.md"}
+{"id":"S035","title":"Livraison flexible","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S035.md"}
+{"id":"S036","title":"Mobilité accessible","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S036.md"}
+{"id":"S037","title":"Stationnement reconverti","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S037.md"}
+{"id":"S038","title":"Transport à la demande","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S038.md"}
+{"id":"S039","title":"Saison touristique extrême","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S039.md"}
+{"id":"S040","title":"Multiétapes maritime-terrestre","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S04","path":"execution/catalogue/S/S04/S040.md"}
+{"id":"CAT-S05","title":"S05 — ÉNERGIE, EAU ET RESSOURCES PARTAGÉES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S05/README.md"}
+{"id":"S041","title":"Flexibilité électrique locale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S041.md"}
+{"id":"S042","title":"Stockage énergétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S042.md"}
+{"id":"S043","title":"Boucle de chaleur","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S043.md"}
+{"id":"S044","title":"Production répartie","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S044.md"}
+{"id":"S045","title":"Eau réutilisée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S045.md"}
+{"id":"S046","title":"Gestion de pénurie","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S046.md"}
+{"id":"S047","title":"Décalage énergie-calcul","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S047.md"}
+{"id":"S048","title":"Mutualisation des équipements","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S048.md"}
+{"id":"S049","title":"Ressources de secours","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S049.md"}
+{"id":"S050","title":"Transition énergétique industrielle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S05","path":"execution/catalogue/S/S05/S050.md"}
+{"id":"CAT-S06","title":"S06 — INDUSTRIE, MAINTENANCE ET FABRICATION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S06/README.md"}
+{"id":"S051","title":"Ligne reconfigurée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S051.md"}
+{"id":"S052","title":"Maintenance préventive","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S052.md"}
+{"id":"S053","title":"Atelier partagé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S053.md"}
+{"id":"S054","title":"Fabrication additive locale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S054.md"}
+{"id":"S055","title":"Conception démontable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S055.md"}
+{"id":"S056","title":"Obsolescence de composant","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S056.md"}
+{"id":"S057","title":"Réparation contre remplacement","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S057.md"}
+{"id":"S058","title":"Petit lot rentable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S058.md"}
+{"id":"S059","title":"Usine adaptable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S059.md"}
+{"id":"S060","title":"Symbiose industrielle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S06","path":"execution/catalogue/S/S06/S060.md"}
+{"id":"CAT-S07","title":"S07 — CHAÎNES D'APPROVISIONNEMENT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S07/README.md"}
+{"id":"S061","title":"Fournisseur indisponible","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S061.md"}
+{"id":"S062","title":"Retard douanier hypothétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S062.md"}
+{"id":"S063","title":"Stock de sécurité","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S063.md"}
+{"id":"S064","title":"Relocalisation partielle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S064.md"}
+{"id":"S065","title":"Approvisionnement diversifié","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S065.md"}
+{"id":"S066","title":"Commandes instables","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S066.md"}
+{"id":"S067","title":"Recyclat variable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S067.md"}
+{"id":"S068","title":"Transport perturbé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S068.md"}
+{"id":"S069","title":"Achats collectifs","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S069.md"}
+{"id":"S070","title":"Circularité complète","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S07","path":"execution/catalogue/S/S07/S070.md"}
+{"id":"CAT-S08","title":"S08 — SANTÉ PUBLIQUE ET SERVICES COLLECTIFS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S08/README.md"}
+{"id":"S071","title":"Accès aux soins","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S071.md"}
+{"id":"S072","title":"Files d'attente des services de soins","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S072.md"}
+{"id":"S073","title":"Prévention territoriale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S073.md"}
+{"id":"S074","title":"Vieillissement et accompagnement","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S074.md"}
+{"id":"S075","title":"Chaleur et services essentiels","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S075.md"}
+{"id":"S076","title":"Offre sociale coordonnée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S076.md"}
+{"id":"S077","title":"Accessibilité numérique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S077.md"}
+{"id":"S078","title":"Crise humanitaire hypothétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S078.md"}
+{"id":"S079","title":"Renoncements réduits","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S079.md"}
+{"id":"S080","title":"Services mobiles","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S08","path":"execution/catalogue/S/S08/S080.md"}
+{"id":"CAT-S09","title":"S09 — COMPÉTENCES, RECHERCHE ET APPRENTISSAGE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S09/README.md"}
+{"id":"S081","title":"Formation ciblée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S081.md"}
+{"id":"S082","title":"Reconversion professionnelle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S082.md"}
+{"id":"S083","title":"Transmission de savoir-faire","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S083.md"}
+{"id":"S084","title":"Infrastructure scientifique partagée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S084.md"}
+{"id":"S085","title":"Transfert technologique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S085.md"}
+{"id":"S086","title":"Portefeuille d'expériences","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S086.md"}
+{"id":"S087","title":"Programme éducatif territorialisé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S087.md"}
+{"id":"S088","title":"Pénurie de compétence rare","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S088.md"}
+{"id":"S089","title":"Diffusion d'une innovation","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S089.md"}
+{"id":"S090","title":"Connaissance périmée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S09","path":"execution/catalogue/S/S09/S090.md"}
+{"id":"CAT-S10","title":"S10 — COMMERCE, SERVICES ET E-COMMERCE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S10/README.md"}
+{"id":"S091","title":"Nouvelle offre locale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S091.md"}
+{"id":"S092","title":"Service composé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S092.md"}
+{"id":"S093","title":"Marché saisonnier","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S093.md"}
+{"id":"S094","title":"Livraison transfrontalière","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S094.md"}
+{"id":"S095","title":"Catalogue réduit","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S095.md"}
+{"id":"S096","title":"Abonnement de service","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S096.md"}
+{"id":"S097","title":"Réparation vendue avec produit","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S097.md"}
+{"id":"S098","title":"Offre multilingue","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S098.md"}
+{"id":"S099","title":"Groupe d'achat conditionnel","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S099.md"}
+{"id":"S100","title":"Réponse concurrentielle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S10","path":"execution/catalogue/S/S10/S100.md"}
+{"id":"CAT-S11","title":"S11 — FINANCE, ASSURANCE ET RISQUE ÉCONOMIQUE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S11/README.md"}
+{"id":"S101","title":"Trésorerie sous retards","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S101.md"}
+{"id":"S102","title":"Portefeuille d'activités","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S102.md"}
+{"id":"S103","title":"Investissement par étapes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S103.md"}
+{"id":"S104","title":"Assurance paramétrique hypothétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S104.md"}
+{"id":"S105","title":"Choc de change","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S105.md"}
+{"id":"S106","title":"Coût du capital variable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S106.md"}
+{"id":"S107","title":"Stratégie de marché historique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S107.md"}
+{"id":"S108","title":"Exécution de marché simulée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S108.md"}
+{"id":"S109","title":"Risque de modèle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S109.md"}
+{"id":"S110","title":"Choc de remboursements","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S11","path":"execution/catalogue/S/S11/S110.md"}
+{"id":"CAT-S12","title":"S12 — INSTITUTIONS ET TRANSFORMATIONS SOCIALES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S12/README.md"}
+{"id":"S111","title":"Service public mutualisé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S111.md"}
+{"id":"S112","title":"Simplification d'une démarche","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S112.md"}
+{"id":"S113","title":"Budget participatif","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S113.md"}
+{"id":"S114","title":"Nouvelle infrastructure","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S114.md"}
+{"id":"S115","title":"Règle d'urbanisme hypothétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S115.md"}
+{"id":"S116","title":"Évolution démographique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S116.md"}
+{"id":"S117","title":"Répartition de services ruraux","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S117.md"}
+{"id":"S118","title":"Coopération entre collectivités","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S118.md"}
+{"id":"S119","title":"Aide à l'adoption","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S119.md"}
+{"id":"S120","title":"Choc institutionnel hypothétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S12","path":"execution/catalogue/S/S12/S120.md"}
+{"id":"CAT-S13","title":"S13 — ESSAIS, SIMULATIONS ET VALIDATION DES AGENTS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S13/README.md"}
+{"id":"S121","title":"Nouvelle source ajoutée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S121.md"}
+{"id":"S122","title":"Source principale perdue","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S122.md"}
+{"id":"S123","title":"Rafraîchissement optimisé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S123.md"}
+{"id":"S124","title":"Erreur propagée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S124.md"}
+{"id":"S125","title":"Désaccord entre agents","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S125.md"}
+{"id":"S126","title":"Équipe par pays","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S126.md"}
+{"id":"S127","title":"Croissance du nombre d'agents","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S127.md"}
+{"id":"S128","title":"Mise à jour d'un modèle","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S128.md"}
+{"id":"S129","title":"Mode dégradé","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S129.md"}
+{"id":"S130","title":"Attaque informationnelle synthétique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S13","path":"execution/catalogue/S/S13/S130.md"}
+{"id":"CAT-S14","title":"S14 — INCERTITUDE PROFONDE ET MÉTHODES COMPARATIVES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S14/README.md"}
+{"id":"S131","title":"Monte Carlo multivariable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S131.md"}
+{"id":"S132","title":"Sensibilité globale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S132.md"}
+{"id":"S133","title":"Monde aux données rares","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S133.md"}
+{"id":"S134","title":"Scénarios adverses plausibles","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S134.md"}
+{"id":"S135","title":"Contrefactuel historique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S135.md"}
+{"id":"S136","title":"Simulation à événements discrets","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S136.md"}
+{"id":"S137","title":"Agents aux préférences différentes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S137.md"}
+{"id":"S138","title":"Dynamique de systèmes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S138.md"}
+{"id":"S139","title":"Modèles concurrents","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S139.md"}
+{"id":"S140","title":"Valeur de l'information","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S14","path":"execution/catalogue/S/S14/S140.md"}
+{"id":"CAT-S15","title":"S15 — CROISSANCE D'ATLAS ET DU RÉSEAU STARNET","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S15/README.md"}
+{"id":"S141","title":"Lancement d'un pays","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S141.md"}
+{"id":"S142","title":"Lancement d'une verticale","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S142.md"}
+{"id":"S143","title":"Réplication d'une cellule","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S143.md"}
+{"id":"S144","title":"Croissance sous budget fixe","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S144.md"}
+{"id":"S145","title":"Croissance financée par contribution","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S145.md"}
+{"id":"S146","title":"Mutualisation des équipes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S146.md"}
+{"id":"S147","title":"Séparation des revenus","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S147.md"}
+{"id":"S148","title":"Objectif de 100 millions USD de chiffre d'affaires annuel externe","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S148.md"}
+{"id":"S149","title":"Double objectif de croissance","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S149.md"}
+{"id":"S150","title":"Arrêt ou réorientation","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S15","path":"execution/catalogue/S/S15/S150.md"}
+{"id":"CAT-S16","title":"S16 — TRANSFORMATIONS LONGUES ET MONDES ALTERNATIFS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S16/README.md"}
+{"id":"S151","title":"Territoire hautement circulaire","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S151.md"}
+{"id":"S152","title":"Société aux temps d'attente réduits","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S152.md"}
+{"id":"S153","title":"Production distribuée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S153.md"}
+{"id":"S154","title":"Monde à coopération accrue","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S154.md"}
+{"id":"S155","title":"Climat changeant sur plusieurs décennies","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S155.md"}
+{"id":"S156","title":"Automatisation partielle généralisée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S156.md"}
+{"id":"S157","title":"Monde à information plus accessible","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S157.md"}
+{"id":"S158","title":"Monde à ressources fortement limitées","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S158.md"}
+{"id":"S159","title":"Futurs incompatibles","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S159.md"}
+{"id":"S160","title":"Trajectoire révisable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S16","path":"execution/catalogue/S/S16/S160.md"}
+{"id":"CAT-S17","title":"S17 — RÉACTIONS AUX RECOMMANDATIONS ET COMPORTEMENTS STRATÉGIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S17/README.md"}
+{"id":"S161","title":"Recommandations convergentes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S161.md"}
+{"id":"S162","title":"Fournisseur soudainement privilégié","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S162.md"}
+{"id":"S163","title":"Stocks exagérés","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S163.md"}
+{"id":"S164","title":"Demandes fictives","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S164.md"}
+{"id":"S165","title":"Réservations opportunistes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S165.md"}
+{"id":"S166","title":"Prévisions autoréalisatrices","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S166.md"}
+{"id":"S167","title":"Fatigue des alertes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S167.md"}
+{"id":"S168","title":"Imitation entre agents","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S168.md"}
+{"id":"S169","title":"Pénurie rendue publique","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S169.md"}
+{"id":"S170","title":"Répartition alternative des recommandations","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S17","path":"execution/catalogue/S/S17/S170.md"}
+{"id":"CAT-S18","title":"S18 — MÉCANISMES DE COOPÉRATION ET CRÉATION DE CAPACITÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/S/S18/README.md"}
+{"id":"S171","title":"Seuil de précommandes","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S171.md"}
+{"id":"S172","title":"Options de ressources combinées","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S172.md"}
+{"id":"S173","title":"Achat d'information collectif","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S173.md"}
+{"id":"S174","title":"Contrat de résultat mesurable","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S174.md"}
+{"id":"S175","title":"Partage des gains d'une symbiose","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S175.md"}
+{"id":"S176","title":"Coalition de petits prestataires","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S176.md"}
+{"id":"S177","title":"Création d'un métier intermédiaire","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S177.md"}
+{"id":"S178","title":"Ressource construite par demande groupée","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S178.md"}
+{"id":"S179","title":"Communs soutenus par activités commerciales","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S179.md"}
+{"id":"S180","title":"Coopération sans acteur central","type":"etude","statut":"idee_a_qualifier","parent":"CAT-S18","path":"execution/catalogue/S/S18/S180.md"}

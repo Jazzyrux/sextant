@@ -1,0 +1,991 @@
+{"id":"C01.01","title":"Population résidente","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.01.md"}
+{"id":"C01.02","title":"Densités habitées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.02.md"}
+{"id":"C01.03","title":"Présence diurne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.03.md"}
+{"id":"C01.04","title":"Présence nocturne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.04.md"}
+{"id":"C01.05","title":"Population institutionnelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.05.md"}
+{"id":"C01.06","title":"Résidents temporaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.06.md"}
+{"id":"C01.07","title":"Population insuffisamment recensée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.07.md"}
+{"id":"C01.08","title":"Concentrations résidentielles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.08.md"}
+{"id":"C01.09","title":"Périmètres statistiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.09.md"}
+{"id":"C01.10","title":"Pressions de présence","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C01","path":"execution/catalogue/C/C01/C01.10.md"}
+{"id":"CAT-C01","title":"C01 — POPULATIONS RÉSIDENTES ET PRÉSENTES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C01/README.md"}
+{"id":"C02.01","title":"Pyramides des âges","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.01.md"}
+{"id":"C02.02","title":"Naissances enregistrées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.02.md"}
+{"id":"C02.03","title":"Décès enregistrés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.03.md"}
+{"id":"C02.04","title":"Espérance de vie","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.04.md"}
+{"id":"C02.05","title":"Fécondité agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.05.md"}
+{"id":"C02.06","title":"Vieillissement relatif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.06.md"}
+{"id":"C02.07","title":"Cohortes nombreuses","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.07.md"}
+{"id":"C02.08","title":"Dépendance démographique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.08.md"}
+{"id":"C02.09","title":"Âges de transition","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.09.md"}
+{"id":"C02.10","title":"Décalages générationnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C02","path":"execution/catalogue/C/C02/C02.10.md"}
+{"id":"CAT-C02","title":"C02 — STRUCTURES DÉMOGRAPHIQUES ET TRANSITIONS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C02/README.md"}
+{"id":"C03.01","title":"Taille des ménages","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.01.md"}
+{"id":"C03.02","title":"Ménages isolés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.02.md"}
+{"id":"C03.03","title":"Familles monoparentales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.03.md"}
+{"id":"C03.04","title":"Cohabitations intergénérationnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.04.md"}
+{"id":"C03.05","title":"Colocations déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.05.md"}
+{"id":"C03.06","title":"Garde alternée agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.06.md"}
+{"id":"C03.07","title":"Fragmentation résidentielle familiale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.07.md"}
+{"id":"C03.08","title":"Charges familiales déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.08.md"}
+{"id":"C03.09","title":"Entrées en autonomie résidentielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.09.md"}
+{"id":"C03.10","title":"Besoins de coordination familiale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C03","path":"execution/catalogue/C/C03/C03.10.md"}
+{"id":"CAT-C03","title":"C03 — MÉNAGES, FAMILLES ET COHABITATIONS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C03/README.md"}
+{"id":"C04.01","title":"Flux migratoires internationaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.01.md"}
+{"id":"C04.02","title":"Mobilités résidentielles intérieures","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.02.md"}
+{"id":"C04.03","title":"Durées d'installation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.03.md"}
+{"id":"C04.04","title":"Retours résidentiels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.04.md"}
+{"id":"C04.05","title":"Ancrage territorial","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.05.md"}
+{"id":"C04.06","title":"Dispositifs d'accueil","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.06.md"}
+{"id":"C04.07","title":"Mobilités étudiantes internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.07.md"}
+{"id":"C04.08","title":"Mobilités professionnelles internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.08.md"}
+{"id":"C04.09","title":"Obstacles à l'installation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.09.md"}
+{"id":"C04.10","title":"Intentions de mobilité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C04","path":"execution/catalogue/C/C04/C04.10.md"}
+{"id":"CAT-C04","title":"C04 — MIGRATIONS, ANCRAGES ET ACCUEIL","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C04/README.md"}
+{"id":"C05.01","title":"Budgets temps","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.01.md"}
+{"id":"C05.02","title":"Horaires décalés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.02.md"}
+{"id":"C05.03","title":"Temps domestique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.03.md"}
+{"id":"C05.04","title":"Temps de sociabilité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.04.md"}
+{"id":"C05.05","title":"Désynchronisation des horaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.05.md"}
+{"id":"C05.06","title":"Jours de repos","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.06.md"}
+{"id":"C05.07","title":"Temps d'attente quotidien","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.07.md"}
+{"id":"C05.08","title":"Pauvreté temporelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.08.md"}
+{"id":"C05.09","title":"Rythmes saisonniers sociaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.09.md"}
+{"id":"C05.10","title":"Fenêtres de disponibilité collective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C05","path":"execution/catalogue/C/C05/C05.10.md"}
+{"id":"CAT-C05","title":"C05 — TEMPS QUOTIDIENS ET RYTHMES SOCIAUX","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C05/README.md"}
+{"id":"C06.01","title":"Revenus médians","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.01.md"}
+{"id":"C06.02","title":"Distribution des revenus","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.02.md"}
+{"id":"C06.03","title":"Dépenses contraintes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.03.md"}
+{"id":"C06.04","title":"Paniers de consommation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.04.md"}
+{"id":"C06.05","title":"Reste à vivre","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.05.md"}
+{"id":"C06.06","title":"Épargne déclarée agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.06.md"}
+{"id":"C06.07","title":"Endettement des ménages agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.07.md"}
+{"id":"C06.08","title":"Vulnérabilité budgétaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.08.md"}
+{"id":"C06.09","title":"Arbitrages de consommation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.09.md"}
+{"id":"C06.10","title":"Écarts de pouvoir d'achat","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C06","path":"execution/catalogue/C/C06/C06.10.md"}
+{"id":"CAT-C06","title":"C06 — NIVEAUX DE VIE ET BUDGETS DES MÉNAGES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C06/README.md"}
+{"id":"C07.01","title":"Non-recours aux aides","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.01.md"}
+{"id":"C07.02","title":"Renoncements aux soins","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.02.md"}
+{"id":"C07.03","title":"Renoncements à la formation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.03.md"}
+{"id":"C07.04","title":"Renoncements culturels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.04.md"}
+{"id":"C07.05","title":"Renoncements numériques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.05.md"}
+{"id":"C07.06","title":"Besoins sans demande exprimée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.06.md"}
+{"id":"C07.07","title":"Discriminations déclarées agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.07.md"}
+{"id":"C07.08","title":"Cumuls de désavantages","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.08.md"}
+{"id":"C07.09","title":"Solutions informelles déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.09.md"}
+{"id":"C07.10","title":"Zones sans enquête récente","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C07","path":"execution/catalogue/C/C07/C07.10.md"}
+{"id":"CAT-C07","title":"C07 — INÉGALITÉS, RENONCEMENTS ET BESOINS INVISIBLES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C07/README.md"}
+{"id":"C08.01","title":"Accessibilité physique déclarée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.01.md"}
+{"id":"C08.02","title":"Accessibilité sensorielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.02.md"}
+{"id":"C08.03","title":"Accessibilité cognitive","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.03.md"}
+{"id":"C08.04","title":"Accueil sans équipement numérique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.04.md"}
+{"id":"C08.05","title":"Services accompagnés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.05.md"}
+{"id":"C08.06","title":"Participation associative agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.06.md"}
+{"id":"C08.07","title":"Isolement social agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.07.md"}
+{"id":"C08.08","title":"Coûts d'accessibilité cumulés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.08.md"}
+{"id":"C08.09","title":"Conditions d'accueil des aidants","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.09.md"}
+{"id":"C08.10","title":"Écarts entre accessibilité annoncée et vécue","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C08","path":"execution/catalogue/C/C08/C08.10.md"}
+{"id":"CAT-C08","title":"C08 — ACCESSIBILITÉ ET PARTICIPATION SOCIALE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C08/README.md"}
+{"id":"C09.01","title":"Incidence des maladies","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.01.md"}
+{"id":"C09.02","title":"Prévalence des affections chroniques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.02.md"}
+{"id":"C09.03","title":"Mortalité par grandes causes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.03.md"}
+{"id":"C09.04","title":"Santé maternelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.04.md"}
+{"id":"C09.05","title":"Santé infantile","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.05.md"}
+{"id":"C09.06","title":"Santé buccodentaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.06.md"}
+{"id":"C09.07","title":"Santé visuelle et auditive","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.07.md"}
+{"id":"C09.08","title":"Années vécues en bonne santé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.08.md"}
+{"id":"C09.09","title":"Multimorbidité agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.09.md"}
+{"id":"C09.10","title":"Inégalités de santé évitables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C09","path":"execution/catalogue/C/C09/C09.10.md"}
+{"id":"CAT-C09","title":"C09 — SANTÉ PUBLIQUE ET ÉTATS DE SANTÉ AGRÉGÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C09/README.md"}
+{"id":"C10.01","title":"Couverture vaccinale agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.01.md"}
+{"id":"C10.02","title":"Participation aux dépistages","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.02.md"}
+{"id":"C10.03","title":"Activité physique déclarée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.03.md"}
+{"id":"C10.04","title":"Habitudes alimentaires agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.04.md"}
+{"id":"C10.05","title":"Sommeil populationnel","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.05.md"}
+{"id":"C10.06","title":"Expositions professionnelles agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.06.md"}
+{"id":"C10.07","title":"Littératie en santé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.07.md"}
+{"id":"C10.08","title":"Campagnes de prévention","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.08.md"}
+{"id":"C10.09","title":"Obstacles à la prévention","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.09.md"}
+{"id":"C10.10","title":"Évaluation des programmes préventifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C10","path":"execution/catalogue/C/C10/C10.10.md"}
+{"id":"CAT-C10","title":"C10 — PRÉVENTION ET DÉTERMINANTS DE SANTÉ","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C10/README.md"}
+{"id":"C11.01","title":"Établissements de soins","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.01.md"}
+{"id":"C11.02","title":"Spécialités proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.02.md"}
+{"id":"C11.03","title":"Densité professionnelle sanitaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.03.md"}
+{"id":"C11.04","title":"Délais de rendez-vous agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.04.md"}
+{"id":"C11.05","title":"Conditions financières d'accueil","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.05.md"}
+{"id":"C11.06","title":"Permanences de soins","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.06.md"}
+{"id":"C11.07","title":"Consultations à distance","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.07.md"}
+{"id":"C11.08","title":"Interprétariat médical disponible","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.08.md"}
+{"id":"C11.09","title":"Bassins insuffisamment desservis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.09.md"}
+{"id":"C11.10","title":"Interruptions d'accès agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C11","path":"execution/catalogue/C/C11/C11.10.md"}
+{"id":"CAT-C11","title":"C11 — ACCÈS AUX SOINS ET OFFRES SANITAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C11/README.md"}
+{"id":"C12.01","title":"Délais entre étapes de soins","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.01.md"}
+{"id":"C12.02","title":"Orientations entre structures","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.02.md"}
+{"id":"C12.03","title":"Ruptures de suivi agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.03.md"}
+{"id":"C12.04","title":"Parcours coordonnés proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.04.md"}
+{"id":"C12.05","title":"Répétitions d'examens agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.05.md"}
+{"id":"C12.06","title":"Compréhension des consignes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.06.md"}
+{"id":"C12.07","title":"Accompagnement après hospitalisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.07.md"}
+{"id":"C12.08","title":"Charge administrative des soins","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.08.md"}
+{"id":"C12.09","title":"Expérience collective des patients","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.09.md"}
+{"id":"C12.10","title":"Réseaux de coordination sanitaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C12","path":"execution/catalogue/C/C12/C12.10.md"}
+{"id":"CAT-C12","title":"C12 — PARCOURS DE SOINS ET COORDINATION COLLECTIVE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C12/README.md"}
+{"id":"C13.01","title":"Bien-être psychologique agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.01.md"}
+{"id":"C13.02","title":"Détresse psychologique populationnelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.02.md"}
+{"id":"C13.03","title":"Stress professionnel déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.03.md"}
+{"id":"C13.04","title":"Solitude ressentie agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.04.md"}
+{"id":"C13.05","title":"Dispositifs d'écoute","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.05.md"}
+{"id":"C13.06","title":"Soutien aux proches","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.06.md"}
+{"id":"C13.07","title":"Obstacles au soutien psychologique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.07.md"}
+{"id":"C13.08","title":"Prévention psychosociale collective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.08.md"}
+{"id":"C13.09","title":"Soutien communautaire déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.09.md"}
+{"id":"C13.10","title":"Besoins territoriaux de soutien","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C13","path":"execution/catalogue/C/C13/C13.10.md"}
+{"id":"CAT-C13","title":"C13 — SANTÉ MENTALE ET SOUTIEN COLLECTIF","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C13/README.md"}
+{"id":"C14.01","title":"Autonomie fonctionnelle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.01.md"}
+{"id":"C14.02","title":"Services d'aide quotidienne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.02.md"}
+{"id":"C14.03","title":"Accueil temporaire adapté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.03.md"}
+{"id":"C14.04","title":"Aidance informelle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.04.md"}
+{"id":"C14.05","title":"Épuisement des aidants agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.05.md"}
+{"id":"C14.06","title":"Adaptation du logement proposée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.06.md"}
+{"id":"C14.07","title":"Activités favorisant l'autonomie","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.07.md"}
+{"id":"C14.08","title":"Risques de rupture d'accompagnement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.08.md"}
+{"id":"C14.09","title":"Préférences de vieillissement agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.09.md"}
+{"id":"C14.10","title":"Coordination gérontologique locale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C14","path":"execution/catalogue/C/C14/C14.10.md"}
+{"id":"CAT-C14","title":"C14 — VIEILLISSEMENT, AUTONOMIE ET AIDANCE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C14/README.md"}
+{"id":"C15.01","title":"Modes d'accueil de la petite enfance","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.01.md"}
+{"id":"C15.02","title":"Demandes de garde non satisfaites","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.02.md"}
+{"id":"C15.03","title":"Activités périscolaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.03.md"}
+{"id":"C15.04","title":"Participation aux loisirs jeunesse","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.04.md"}
+{"id":"C15.05","title":"Temps de trajet scolaire agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.05.md"}
+{"id":"C15.06","title":"Soutien à la parentalité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.06.md"}
+{"id":"C15.07","title":"Ruptures de scolarité agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.07.md"}
+{"id":"C15.08","title":"Espaces d'expression jeunesse","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.08.md"}
+{"id":"C15.09","title":"Besoins déclarés des jeunes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.09.md"}
+{"id":"C15.10","title":"Incompatibilités garde-travail","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C15","path":"execution/catalogue/C/C15/C15.10.md"}
+{"id":"CAT-C15","title":"C15 — ENFANCE, JEUNESSE ET ENVIRONNEMENTS ÉDUCATIFS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C15/README.md"}
+{"id":"C16.01","title":"Prestations sociales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.01.md"}
+{"id":"C16.02","title":"Guichets d'accompagnement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.02.md"}
+{"id":"C16.03","title":"Délais de traitement agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.03.md"}
+{"id":"C16.04","title":"Motifs de dossiers incomplets","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.04.md"}
+{"id":"C16.05","title":"Médiation sociale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.05.md"}
+{"id":"C16.06","title":"Aide alimentaire organisée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.06.md"}
+{"id":"C16.07","title":"Accompagnement vers le logement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.07.md"}
+{"id":"C16.08","title":"Continuité des droits agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.08.md"}
+{"id":"C16.09","title":"Charge des justificatifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.09.md"}
+{"id":"C16.10","title":"Résolution des demandes sociales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C16","path":"execution/catalogue/C/C16/C16.10.md"}
+{"id":"CAT-C16","title":"C16 — PROTECTION SOCIALE ET ACCOMPAGNEMENT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C16/README.md"}
+{"id":"C17.01","title":"Établissements d'enseignement initial","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.01.md"}
+{"id":"C17.02","title":"Programmes scolaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.02.md"}
+{"id":"C17.03","title":"Effectifs scolaires agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.03.md"}
+{"id":"C17.04","title":"Calendriers scolaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.04.md"}
+{"id":"C17.05","title":"Options et spécialités scolaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.05.md"}
+{"id":"C17.06","title":"Taille des groupes éducatifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.06.md"}
+{"id":"C17.07","title":"Accompagnement éducatif adapté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.07.md"}
+{"id":"C17.08","title":"Résultats éducatifs agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.08.md"}
+{"id":"C17.09","title":"Continuités entre cycles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.09.md"}
+{"id":"C17.10","title":"Écarts territoriaux d'offre éducative","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C17","path":"execution/catalogue/C/C17/C17.10.md"}
+{"id":"CAT-C17","title":"C17 — ENSEIGNEMENT INITIAL ET ÉTABLISSEMENTS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C17/README.md"}
+{"id":"C18.01","title":"Établissements supérieurs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.01.md"}
+{"id":"C18.02","title":"Diplômes proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.02.md"}
+{"id":"C18.03","title":"Accréditations des formations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.03.md"}
+{"id":"C18.04","title":"Frais de formation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.04.md"}
+{"id":"C18.05","title":"Bourses et aides étudiantes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.05.md"}
+{"id":"C18.06","title":"Parcours étudiants agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.06.md"}
+{"id":"C18.07","title":"Passerelles entre cursus","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.07.md"}
+{"id":"C18.08","title":"Services de vie étudiante","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.08.md"}
+{"id":"C18.09","title":"Insertion des diplômés agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.09.md"}
+{"id":"C18.10","title":"Compatibilité formation-projet déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C18","path":"execution/catalogue/C/C18/C18.10.md"}
+{"id":"CAT-C18","title":"C18 — ENSEIGNEMENT SUPÉRIEUR ET VIE ÉTUDIANTE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C18/README.md"}
+{"id":"C19.01","title":"Formations professionnelles courtes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.01.md"}
+{"id":"C19.02","title":"Certifications professionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.02.md"}
+{"id":"C19.03","title":"Reconnaissance des acquis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.03.md"}
+{"id":"C19.04","title":"Équivalences internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.04.md"}
+{"id":"C19.05","title":"Financements de reconversion","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.05.md"}
+{"id":"C19.06","title":"Formats compatibles avec l'emploi","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.06.md"}
+{"id":"C19.07","title":"Abandons en formation agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.07.md"}
+{"id":"C19.08","title":"Actualisation des qualifications","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.08.md"}
+{"id":"C19.09","title":"Coût complet d'une reconversion","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.09.md"}
+{"id":"C19.10","title":"Parcours de qualification manquants","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C19","path":"execution/catalogue/C/C19/C19.10.md"}
+{"id":"CAT-C19","title":"C19 — FORMATION CONTINUE ET QUALIFICATIONS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C19/README.md"}
+{"id":"C20.01","title":"Ressources pédagogiques ouvertes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.01.md"}
+{"id":"C20.02","title":"Formats d'apprentissage proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.02.md"}
+{"id":"C20.03","title":"Prérequis pédagogiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.03.md"}
+{"id":"C20.04","title":"Adaptations des supports","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.04.md"}
+{"id":"C20.05","title":"Exercices et évaluations disponibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.05.md"}
+{"id":"C20.06","title":"Difficultés d'apprentissage agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.06.md"}
+{"id":"C20.07","title":"Couverture d'un programme","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.07.md"}
+{"id":"C20.08","title":"Accompagnement par tutorat","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.08.md"}
+{"id":"C20.09","title":"Usages collectifs des ressources","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.09.md"}
+{"id":"C20.10","title":"Zones de savoir peu accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C20","path":"execution/catalogue/C/C20/C20.10.md"}
+{"id":"CAT-C20","title":"C20 — PÉDAGOGIES, RESSOURCES ET ACCÈS AU SAVOIR","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C20/README.md"}
+{"id":"C21.01","title":"Manuels remplacés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.01.md"}
+{"id":"C21.02","title":"Protocoles professionnels révisés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.02.md"}
+{"id":"C21.03","title":"Ressources pédagogiques vieillissantes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.03.md"}
+{"id":"C21.04","title":"Terminologies abandonnées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.04.md"}
+{"id":"C21.05","title":"Concepts homonymes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.05.md"}
+{"id":"C21.06","title":"Savoirs pratiques documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.06.md"}
+{"id":"C21.07","title":"Savoirs insuffisamment transmis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.07.md"}
+{"id":"C21.08","title":"Domaines de validité des méthodes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.08.md"}
+{"id":"C21.09","title":"Dépendances aux références anciennes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.09.md"}
+{"id":"C21.10","title":"Controverses de définition","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C21","path":"execution/catalogue/C/C21/C21.10.md"}
+{"id":"CAT-C21","title":"C21 — SAVOIRS VIVANTS ET OBSOLESCENCE DES CONNAISSANCES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C21/README.md"}
+{"id":"C22.01","title":"Unités de recherche","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.01.md"}
+{"id":"C22.02","title":"Projets scientifiques financés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.02.md"}
+{"id":"C22.03","title":"Appels scientifiques ouverts","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.03.md"}
+{"id":"C22.04","title":"Collaborations institutionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.04.md"}
+{"id":"C22.05","title":"Production scientifique agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.05.md"}
+{"id":"C22.06","title":"Questions scientifiques ouvertes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.06.md"}
+{"id":"C22.07","title":"Services scientifiques proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.07.md"}
+{"id":"C22.08","title":"Spécialisations territoriales scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.08.md"}
+{"id":"C22.09","title":"Mobilités de recherche organisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.09.md"}
+{"id":"C22.10","title":"Diversité des collaborations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C22","path":"execution/catalogue/C/C22/C22.10.md"}
+{"id":"CAT-C22","title":"C22 — PROGRAMMES DE RECHERCHE ET COLLECTIFS SCIENTIFIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C22/README.md"}
+{"id":"C23.01","title":"Articles scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.01.md"}
+{"id":"C23.02","title":"Prépublications","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.02.md"}
+{"id":"C23.03","title":"Corrections scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.03.md"}
+{"id":"C23.04","title":"Rétractations scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.04.md"}
+{"id":"C23.05","title":"Études de réplication","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.05.md"}
+{"id":"C23.06","title":"Résultats négatifs publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.06.md"}
+{"id":"C23.07","title":"Synthèses de preuves","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.07.md"}
+{"id":"C23.08","title":"Protocoles préenregistrés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.08.md"}
+{"id":"C23.09","title":"Applicabilité des résultats","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.09.md"}
+{"id":"C23.10","title":"Désaccords entre études","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C23","path":"execution/catalogue/C/C23/C23.10.md"}
+{"id":"CAT-C23","title":"C23 — PUBLICATIONS SCIENTIFIQUES ET QUALITÉ DES PREUVES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C23/README.md"}
+{"id":"C24.01","title":"Jeux de données scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.01.md"}
+{"id":"C24.02","title":"Codes de recherche publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.02.md"}
+{"id":"C24.03","title":"Cahiers reproductibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.03.md"}
+{"id":"C24.04","title":"Protocoles expérimentaux ouverts","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.04.md"}
+{"id":"C24.05","title":"Référentiels d'évaluation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.05.md"}
+{"id":"C24.06","title":"Collections scientifiques consultables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.06.md"}
+{"id":"C24.07","title":"Programmes de sciences participatives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.07.md"}
+{"id":"C24.08","title":"Obligations de partage scientifique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.08.md"}
+{"id":"C24.09","title":"Matériaux manquants pour reproduction","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.09.md"}
+{"id":"C24.10","title":"Réutilisations scientifiques documentées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C24","path":"execution/catalogue/C/C24/C24.10.md"}
+{"id":"CAT-C24","title":"C24 — SCIENCE OUVERTE ET RESSOURCES DE RECHERCHE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C24/README.md"}
+{"id":"C25.01","title":"Demandes de brevets publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.01.md"}
+{"id":"C25.02","title":"Familles de brevets","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.02.md"}
+{"id":"C25.03","title":"Territoires de protection","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.03.md"}
+{"id":"C25.04","title":"Statuts des titres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.04.md"}
+{"id":"C25.05","title":"Revendications publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.05.md"}
+{"id":"C25.06","title":"Antériorités citées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.06.md"}
+{"id":"C25.07","title":"Licences proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.07.md"}
+{"id":"C25.08","title":"Oppositions et décisions publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.08.md"}
+{"id":"C25.09","title":"Concentrations technologiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.09.md"}
+{"id":"C25.10","title":"Espaces techniques peu couverts","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C25","path":"execution/catalogue/C/C25/C25.10.md"}
+{"id":"CAT-C25","title":"C25 — BREVETS, INVENTIONS ET PROPRIÉTÉ INDUSTRIELLE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C25/README.md"}
+{"id":"C26.01","title":"Technologies transférables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.01.md"}
+{"id":"C26.02","title":"Maturité technologique déclarée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.02.md"}
+{"id":"C26.03","title":"Démonstrateurs documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.03.md"}
+{"id":"C26.04","title":"Partenariats d'expérimentation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.04.md"}
+{"id":"C26.05","title":"Adoption sectorielle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.05.md"}
+{"id":"C26.06","title":"Freins à l'adoption","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.06.md"}
+{"id":"C26.07","title":"Incubateurs spécialisés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.07.md"}
+{"id":"C26.08","title":"Transferts annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.08.md"}
+{"id":"C26.09","title":"Expérimentations abandonnées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.09.md"}
+{"id":"C26.10","title":"Distance entre invention et usage","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C26","path":"execution/catalogue/C/C26/C26.10.md"}
+{"id":"CAT-C26","title":"C26 — TRANSFERT TECHNOLOGIQUE ET ADOPTION DES INNOVATIONS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C26/README.md"}
+{"id":"C27.01","title":"Langues officielles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.01.md"}
+{"id":"C27.02","title":"Langues pratiquées agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.02.md"}
+{"id":"C27.03","title":"Écritures et orthographes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.03.md"}
+{"id":"C27.04","title":"Langues des signes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.04.md"}
+{"id":"C27.05","title":"Terminologies sectorielles multilingues","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.05.md"}
+{"id":"C27.06","title":"Transcriptions et translittérations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.06.md"}
+{"id":"C27.07","title":"Compréhension écrite agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.07.md"}
+{"id":"C27.08","title":"Ressources pour langues peu dotées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.08.md"}
+{"id":"C27.09","title":"Pertes d'information en traduction","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.09.md"}
+{"id":"C27.10","title":"Préférences linguistiques territoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C27","path":"execution/catalogue/C/C27/C27.10.md"}
+{"id":"CAT-C27","title":"C27 — LANGUES, ÉCRITURES ET COMPRÉHENSION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C27/README.md"}
+{"id":"C28.01","title":"Fréquentation culturelle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.01.md"}
+{"id":"C28.02","title":"Pratiques artistiques amateurs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.02.md"}
+{"id":"C28.03","title":"Lecture et usages éditoriaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.03.md"}
+{"id":"C28.04","title":"Pratiques musicales collectives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.04.md"}
+{"id":"C28.05","title":"Sociabilités traditionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.05.md"}
+{"id":"C28.06","title":"Usages alimentaires culturels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.06.md"}
+{"id":"C28.07","title":"Transmission culturelle familiale agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.07.md"}
+{"id":"C28.08","title":"Décalages entre offre et pratiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.08.md"}
+{"id":"C28.09","title":"Dépenses culturelles agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.09.md"}
+{"id":"C28.10","title":"Modalités culturelles d'accueil","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C28","path":"execution/catalogue/C/C28/C28.10.md"}
+{"id":"CAT-C28","title":"C28 — PRATIQUES CULTURELLES ET SOCIABILITÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C28/README.md"}
+{"id":"C29.01","title":"Catalogues d'œuvres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.01.md"}
+{"id":"C29.02","title":"Éditions et versions artistiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.02.md"}
+{"id":"C29.03","title":"Traductions d'œuvres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.03.md"}
+{"id":"C29.04","title":"Adaptations déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.04.md"}
+{"id":"C29.05","title":"Conditions de diffusion","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.05.md"}
+{"id":"C29.06","title":"Domaine public documenté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.06.md"}
+{"id":"C29.07","title":"Accessibilité des œuvres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.07.md"}
+{"id":"C29.08","title":"Commandes et résidences artistiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.08.md"}
+{"id":"C29.09","title":"Circulation internationale des œuvres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.09.md"}
+{"id":"C29.10","title":"Lacunes de représentation culturelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C29","path":"execution/catalogue/C/C29/C29.10.md"}
+{"id":"CAT-C29","title":"C29 — ŒUVRES, CRÉATIONS ET DROITS CULTURELS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C29/README.md"}
+{"id":"C30.01","title":"Bibliothèques et médiathèques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.01.md"}
+{"id":"C30.02","title":"Musées et centres d'interprétation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.02.md"}
+{"id":"C30.03","title":"Théâtres et salles de spectacle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.03.md"}
+{"id":"C30.04","title":"Cinémas et cinémathèques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.04.md"}
+{"id":"C30.05","title":"Centres culturels associatifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.05.md"}
+{"id":"C30.06","title":"Médiation culturelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.06.md"}
+{"id":"C30.07","title":"Prêt et circulation des collections","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.07.md"}
+{"id":"C30.08","title":"Tarifications culturelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.08.md"}
+{"id":"C30.09","title":"Publics culturels agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.09.md"}
+{"id":"C30.10","title":"Continuités culturelles territoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C30","path":"execution/catalogue/C/C30/C30.10.md"}
+{"id":"CAT-C30","title":"C30 — INSTITUTIONS CULTURELLES ET SERVICES AUX PUBLICS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C30/README.md"}
+{"id":"C31.01","title":"Monuments protégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.01.md"}
+{"id":"C31.02","title":"Ensembles architecturaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.02.md"}
+{"id":"C31.03","title":"Sites archéologiques accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.03.md"}
+{"id":"C31.04","title":"Patrimoine industriel documenté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.04.md"}
+{"id":"C31.05","title":"Patrimoine maritime public","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.05.md"}
+{"id":"C31.06","title":"Objets de collections publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.06.md"}
+{"id":"C31.07","title":"Restaurations patrimoniales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.07.md"}
+{"id":"C31.08","title":"Provenances documentées des collections","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.08.md"}
+{"id":"C31.09","title":"Restitutions et circulations patrimoniales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.09.md"}
+{"id":"C31.10","title":"Patrimoine insuffisamment inventorié","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C31","path":"execution/catalogue/C/C31/C31.10.md"}
+{"id":"CAT-C31","title":"C31 — PATRIMOINE MATÉRIEL ET COLLECTIONS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C31/README.md"}
+{"id":"C32.01","title":"Savoir-faire artisanaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.01.md"}
+{"id":"C32.02","title":"Traditions orales partagées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.02.md"}
+{"id":"C32.03","title":"Répertoires musicaux traditionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.03.md"}
+{"id":"C32.04","title":"Danses et expressions collectives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.04.md"}
+{"id":"C32.05","title":"Calendriers rituels publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.05.md"}
+{"id":"C32.06","title":"Techniques culinaires transmises","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.06.md"}
+{"id":"C32.07","title":"Apprentissages intergénérationnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.07.md"}
+{"id":"C32.08","title":"Restrictions culturelles de réutilisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.08.md"}
+{"id":"C32.09","title":"Fragilités de transmission","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.09.md"}
+{"id":"C32.10","title":"Revitalisations culturelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C32","path":"execution/catalogue/C/C32/C32.10.md"}
+{"id":"CAT-C32","title":"C32 — PATRIMOINE IMMATÉRIEL ET TRANSMISSION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C32/README.md"}
+{"id":"C33.01","title":"Frontières historiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.01.md"}
+{"id":"C33.02","title":"Noms historiques des lieux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.02.md"}
+{"id":"C33.03","title":"Transformations des institutions","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.03.md"}
+{"id":"C33.04","title":"Chronologies économiques territoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.04.md"}
+{"id":"C33.05","title":"Routes historiques d'échange","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.05.md"}
+{"id":"C33.06","title":"Séries démographiques historiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.06.md"}
+{"id":"C33.07","title":"Transformations des droits collectifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.07.md"}
+{"id":"C33.08","title":"Mémoires des mobilités","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.08.md"}
+{"id":"C33.09","title":"Commémorations publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.09.md"}
+{"id":"C33.10","title":"Lectures historiques divergentes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C33","path":"execution/catalogue/C/C33/C33.10.md"}
+{"id":"CAT-C33","title":"C33 — HISTOIRE DES TERRITOIRES ET DES SOCIÉTÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C33/README.md"}
+{"id":"C34.01","title":"Fonds d'archives publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.01.md"}
+{"id":"C34.02","title":"Versions successives des textes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.02.md"}
+{"id":"C34.03","title":"Rectificatifs administratifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.03.md"}
+{"id":"C34.04","title":"Cartes officielles historiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.04.md"}
+{"id":"C34.05","title":"Documents rendus publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.05.md"}
+{"id":"C34.06","title":"Changements de nomenclature","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.06.md"}
+{"id":"C34.07","title":"Séries interrompues","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.07.md"}
+{"id":"C34.08","title":"Lacunes archivistiques déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.08.md"}
+{"id":"C34.09","title":"Conditions de reproduction archivistique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.09.md"}
+{"id":"C34.10","title":"Historique des interprétations officielles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C34","path":"execution/catalogue/C/C34/C34.10.md"}
+{"id":"CAT-C34","title":"C34 — ARCHIVES ET VERSIONS DES DOCUMENTS OFFICIELS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C34/README.md"}
+{"id":"C35.01","title":"Institutions nationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.01.md"}
+{"id":"C35.02","title":"Collectivités territoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.02.md"}
+{"id":"C35.03","title":"Organismes publics spécialisés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.03.md"}
+{"id":"C35.04","title":"Autorités indépendantes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.04.md"}
+{"id":"C35.05","title":"Organigrammes institutionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.05.md"}
+{"id":"C35.06","title":"Compétences partagées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.06.md"}
+{"id":"C35.07","title":"Délégations de service","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.07.md"}
+{"id":"C35.08","title":"Réformes institutionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.08.md"}
+{"id":"C35.09","title":"Participation aux décisions publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.09.md"}
+{"id":"C35.10","title":"Zones d'ambiguïté administrative","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C35","path":"execution/catalogue/C/C35/C35.10.md"}
+{"id":"CAT-C35","title":"C35 — INSTITUTIONS ET RÉPARTITION DES COMPÉTENCES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C35/README.md"}
+{"id":"C36.01","title":"Catalogues de démarches","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.01.md"}
+{"id":"C36.02","title":"Pièces justificatives requises","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.02.md"}
+{"id":"C36.03","title":"Canaux de dépôt","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.03.md"}
+{"id":"C36.04","title":"Langues administratives disponibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.04.md"}
+{"id":"C36.05","title":"Délais administratifs observés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.05.md"}
+{"id":"C36.06","title":"Tarifs et exonérations administratifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.06.md"}
+{"id":"C36.07","title":"Recours et contestations possibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.07.md"}
+{"id":"C36.08","title":"Démarches interrompues agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.08.md"}
+{"id":"C36.09","title":"Redondances de justificatifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.09.md"}
+{"id":"C36.10","title":"Continuité des services pendant fermeture","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C36","path":"execution/catalogue/C/C36/C36.10.md"}
+{"id":"CAT-C36","title":"C36 — SERVICES PUBLICS ET PARCOURS ADMINISTRATIFS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C36/README.md"}
+{"id":"C37.01","title":"Juridictions et compétences","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.01.md"}
+{"id":"C37.02","title":"Décisions publiques anonymisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.02.md"}
+{"id":"C37.03","title":"Jurisprudences thématiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.03.md"}
+{"id":"C37.04","title":"Délais judiciaires agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.04.md"}
+{"id":"C37.05","title":"Aide à l'accès au droit","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.05.md"}
+{"id":"C37.06","title":"Médiation et conciliation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.06.md"}
+{"id":"C37.07","title":"Aides aux frais de justice","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.07.md"}
+{"id":"C37.08","title":"Procédures simplifiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.08.md"}
+{"id":"C37.09","title":"Résultats judiciaires agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.09.md"}
+{"id":"C37.10","title":"Obstacles territoriaux à la justice","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C37","path":"execution/catalogue/C/C37/C37.10.md"}
+{"id":"CAT-C37","title":"C37 — JUSTICE PUBLIQUE ET ACCÈS AU DROIT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C37/README.md"}
+{"id":"C38.01","title":"Textes applicables par activité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.01.md"}
+{"id":"C38.02","title":"Dates d'entrée en vigueur","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.02.md"}
+{"id":"C38.03","title":"Régimes transitoires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.03.md"}
+{"id":"C38.04","title":"Normes techniques référencées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.04.md"}
+{"id":"C38.05","title":"Autorisations professionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.05.md"}
+{"id":"C38.06","title":"Obligations d'information commerciale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.06.md"}
+{"id":"C38.07","title":"Règles de protection des consommateurs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.07.md"}
+{"id":"C38.08","title":"Régimes de reconnaissance mutuelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.08.md"}
+{"id":"C38.09","title":"Consultations réglementaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.09.md"}
+{"id":"C38.10","title":"Divergences réglementaires documentaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C38","path":"execution/catalogue/C/C38/C38.10.md"}
+{"id":"CAT-C38","title":"C38 — RÉGLEMENTATIONS ET NORMES D'ACTIVITÉ","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C38/README.md"}
+{"id":"C39.01","title":"Budgets votés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.01.md"}
+{"id":"C39.02","title":"Dépenses exécutées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.02.md"}
+{"id":"C39.03","title":"Recettes publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.03.md"}
+{"id":"C39.04","title":"Programmes de subvention","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.04.md"}
+{"id":"C39.05","title":"Appels d'offres publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.05.md"}
+{"id":"C39.06","title":"Attributions de contrats","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.06.md"}
+{"id":"C39.07","title":"Modifications de marchés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.07.md"}
+{"id":"C39.08","title":"Délais de paiement publics agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.08.md"}
+{"id":"C39.09","title":"Rapports d'audit publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.09.md"}
+{"id":"C39.10","title":"Dépendance aux financements publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C39","path":"execution/catalogue/C/C39/C39.10.md"}
+{"id":"CAT-C39","title":"C39 — BUDGETS, ACHATS ET FINANCEMENTS PUBLICS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C39/README.md"}
+{"id":"C40.01","title":"Organisations intergouvernementales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.01.md"}
+{"id":"C40.02","title":"Accords de coopération","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.02.md"}
+{"id":"C40.03","title":"Traités et conventions","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.03.md"}
+{"id":"C40.04","title":"Jumelages territoriaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.04.md"}
+{"id":"C40.05","title":"Programmes d'aide internationale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.05.md"}
+{"id":"C40.06","title":"Financements humanitaires agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.06.md"}
+{"id":"C40.07","title":"Besoins humanitaires agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.07.md"}
+{"id":"C40.08","title":"Dispositifs d'assistance accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.08.md"}
+{"id":"C40.09","title":"Médiations et accords de paix","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.09.md"}
+{"id":"C40.10","title":"Écarts entre aide annoncée et reçue","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C40","path":"execution/catalogue/C/C40/C40.10.md"}
+{"id":"CAT-C40","title":"C40 — COOPÉRATION INTERNATIONALE ET ACTION HUMANITAIRE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C40/README.md"}
+{"id":"C41.01","title":"Associations déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.01.md"}
+{"id":"C41.02","title":"Initiatives citoyennes publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.02.md"}
+{"id":"C41.03","title":"Missions de bénévolat","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.03.md"}
+{"id":"C41.04","title":"Bénévolat agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.04.md"}
+{"id":"C41.05","title":"Calendriers électoraux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.05.md"}
+{"id":"C41.06","title":"Résultats électoraux agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.06.md"}
+{"id":"C41.07","title":"Participation aux consultations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.07.md"}
+{"id":"C41.08","title":"Budgets participatifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.08.md"}
+{"id":"C41.09","title":"Réseaux d'entraide ouverts","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.09.md"}
+{"id":"C41.10","title":"Obstacles à l'engagement collectif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C41","path":"execution/catalogue/C/C41/C41.10.md"}
+{"id":"CAT-C41","title":"C41 — VIE CIVIQUE ET INITIATIVES COLLECTIVES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C41/README.md"}
+{"id":"C42.01","title":"Dénominations légales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.01.md"}
+{"id":"C42.02","title":"Identifiants d'immatriculation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.02.md"}
+{"id":"C42.03","title":"Formes juridiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.03.md"}
+{"id":"C42.04","title":"Dates de constitution","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.04.md"}
+{"id":"C42.05","title":"Noms commerciaux publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.05.md"}
+{"id":"C42.06","title":"Marques exploitées déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.06.md"}
+{"id":"C42.07","title":"Sièges sociaux déclarés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.07.md"}
+{"id":"C42.08","title":"Statuts administratifs d'entité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.08.md"}
+{"id":"C42.09","title":"Catégories institutionnelles d'entreprise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.09.md"}
+{"id":"C42.10","title":"Identités transnationales reliées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C42","path":"execution/catalogue/C/C42/C42.10.md"}
+{"id":"CAT-C42","title":"C42 — IDENTITÉ DES ENTREPRISES ET REGISTRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C42/README.md"}
+{"id":"C43.01","title":"Filiales déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.01.md"}
+{"id":"C43.02","title":"Participations publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.02.md"}
+{"id":"C43.03","title":"Contrôle organisationnel documenté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.03.md"}
+{"id":"C43.04","title":"Périmètres de consolidation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.04.md"}
+{"id":"C43.05","title":"Coentreprises annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.05.md"}
+{"id":"C43.06","title":"Réseaux de franchise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.06.md"}
+{"id":"C43.07","title":"Groupements professionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.07.md"}
+{"id":"C43.08","title":"Services mutualisés de groupe","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.08.md"}
+{"id":"C43.09","title":"Sociétés associées documentées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.09.md"}
+{"id":"C43.10","title":"Complexité organisationnelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C43","path":"execution/catalogue/C/C43/C43.10.md"}
+{"id":"CAT-C43","title":"C43 — GROUPES, FILIALES ET LIENS ORGANISATIONNELS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C43/README.md"}
+{"id":"C44.01","title":"Immatriculations nouvelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.01.md"}
+{"id":"C44.02","title":"Changements de dénomination","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.02.md"}
+{"id":"C44.03","title":"Transformations juridiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.03.md"}
+{"id":"C44.04","title":"Modifications de capital publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.04.md"}
+{"id":"C44.05","title":"Fusions annoncées ou réalisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.05.md"}
+{"id":"C44.06","title":"Scissions et apports documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.06.md"}
+{"id":"C44.07","title":"Dissolutions enregistrées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.07.md"}
+{"id":"C44.08","title":"Réactivations administratives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.08.md"}
+{"id":"C44.09","title":"Procédures collectives publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.09.md"}
+{"id":"C44.10","title":"Dépôts documentaires périodiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C44","path":"execution/catalogue/C/C44/C44.10.md"}
+{"id":"CAT-C44","title":"C44 — ÉVÉNEMENTS DE LA VIE DES ENTREPRISES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C44/README.md"}
+{"id":"C45.01","title":"Établissements identifiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.01.md"}
+{"id":"C45.02","title":"Fonctions des implantations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.02.md"}
+{"id":"C45.03","title":"Activités principales locales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.03.md"}
+{"id":"C45.04","title":"Activités secondaires déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.04.md"}
+{"id":"C45.05","title":"Horaires commerciaux annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.05.md"}
+{"id":"C45.06","title":"Fermetures saisonnières déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.06.md"}
+{"id":"C45.07","title":"Relocalisations d'établissement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.07.md"}
+{"id":"C45.08","title":"Appartenances à une enseigne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.08.md"}
+{"id":"C45.09","title":"Présence commerciale sans accueil physique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.09.md"}
+{"id":"C45.10","title":"Occupation commerciale agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C45","path":"execution/catalogue/C/C45/C45.10.md"}
+{"id":"CAT-C45","title":"C45 — ÉTABLISSEMENTS ET PRÉSENCES COMMERCIALES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C45/README.md"}
+{"id":"C46.01","title":"Millésimes des registres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.01.md"}
+{"id":"C46.02","title":"Périmètres d'inclusion","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.02.md"}
+{"id":"C46.03","title":"Corrections rétroactives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.03.md"}
+{"id":"C46.04","title":"Doublons officiellement signalés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.04.md"}
+{"id":"C46.05","title":"Identifiants remplacés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.05.md"}
+{"id":"C46.06","title":"Champs partiellement diffusés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.06.md"}
+{"id":"C46.07","title":"Enregistrements absents d'une version","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.07.md"}
+{"id":"C46.08","title":"Couverture des correspondances internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.08.md"}
+{"id":"C46.09","title":"Décalages entre registres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.09.md"}
+{"id":"C46.10","title":"Informations économiques non renseignées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C46","path":"execution/catalogue/C/C46/C46.10.md"}
+{"id":"CAT-C46","title":"C46 — QUALITÉ ET HISTOIRE DES REGISTRES ÉCONOMIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C46/README.md"}
+{"id":"C47.01","title":"Références commerciales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.01.md"}
+{"id":"C47.02","title":"Variantes de produits","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.02.md"}
+{"id":"C47.03","title":"Unités de vente","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.03.md"}
+{"id":"C47.04","title":"Composition déclarée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.04.md"}
+{"id":"C47.05","title":"Origines revendiquées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.05.md"}
+{"id":"C47.06","title":"Catégories marchandes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.06.md"}
+{"id":"C47.07","title":"Certifications produit annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.07.md"}
+{"id":"C47.08","title":"Restrictions d'usage publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.08.md"}
+{"id":"C47.09","title":"Gammes et collections","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.09.md"}
+{"id":"C47.10","title":"Comparabilité des références","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C47","path":"execution/catalogue/C/C47/C47.10.md"}
+{"id":"CAT-C47","title":"C47 — CATALOGUES DE PRODUITS ET OFFRES COMMERCIALES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C47/README.md"}
+{"id":"C48.01","title":"Compatibilités déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.01.md"}
+{"id":"C48.02","title":"Versions prises en charge","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.02.md"}
+{"id":"C48.03","title":"Pièces de remplacement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.03.md"}
+{"id":"C48.04","title":"Formats et interfaces requis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.04.md"}
+{"id":"C48.05","title":"Consommables compatibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.05.md"}
+{"id":"C48.06","title":"Durées de support annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.06.md"}
+{"id":"C48.07","title":"Fin de commercialisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.07.md"}
+{"id":"C48.08","title":"Réparabilité documentée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.08.md"}
+{"id":"C48.09","title":"Dépendances à des composants discontinués","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.09.md"}
+{"id":"C48.10","title":"Incompatibilités de génération","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C48","path":"execution/catalogue/C/C48/C48.10.md"}
+{"id":"CAT-C48","title":"C48 — COMPATIBILITÉ ET CYCLE DE VIE DES PRODUITS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C48/README.md"}
+{"id":"C49.01","title":"Catalogues de prestations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.01.md"}
+{"id":"C49.02","title":"Territoires desservis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.02.md"}
+{"id":"C49.03","title":"Conditions d'éligibilité au service","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.03.md"}
+{"id":"C49.04","title":"Prérequis côté client","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.04.md"}
+{"id":"C49.05","title":"Unités de facturation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.05.md"}
+{"id":"C49.06","title":"Contenu des forfaits","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.06.md"}
+{"id":"C49.07","title":"Délais de préparation annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.07.md"}
+{"id":"C49.08","title":"Capacités déclarées des prestataires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.08.md"}
+{"id":"C49.09","title":"Livrables contractuels annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.09.md"}
+{"id":"C49.10","title":"Engagements de service publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C49","path":"execution/catalogue/C/C49/C49.10.md"}
+{"id":"CAT-C49","title":"C49 — SERVICES, PRESTATIONS ET CONDITIONS D'INTERVENTION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C49/README.md"}
+{"id":"C50.01","title":"Langues de réalisation effective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.01.md"}
+{"id":"C50.02","title":"Langues des documents contractuels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.02.md"}
+{"id":"C50.03","title":"Langues du support après prestation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.03.md"}
+{"id":"C50.04","title":"Interprétariat associé au service","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.04.md"}
+{"id":"C50.05","title":"Conventions de mesure utilisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.05.md"}
+{"id":"C50.06","title":"Compatibilité des fuseaux horaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.06.md"}
+{"id":"C50.07","title":"Calendriers culturels pris en compte","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.07.md"}
+{"id":"C50.08","title":"Préférences d'accueil explicitement acceptées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.08.md"}
+{"id":"C50.09","title":"Accompagnement de compréhension","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.09.md"}
+{"id":"C50.10","title":"Écarts entre accueil commercial et exécution","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C50","path":"execution/catalogue/C/C50/C50.10.md"}
+{"id":"CAT-C50","title":"C50 — COMPATIBILITÉ LINGUISTIQUE ET CULTURELLE DES SERVICES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C50/README.md"}
+{"id":"C51.01","title":"Boutiques numériques déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.01.md"}
+{"id":"C51.02","title":"Zones de vente acceptées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.02.md"}
+{"id":"C51.03","title":"Catalogues localisés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.03.md"}
+{"id":"C51.04","title":"Minimums de commande","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.04.md"}
+{"id":"C51.05","title":"Disponibilité commerciale annoncée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.05.md"}
+{"id":"C51.06","title":"Délais promis de livraison","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.06.md"}
+{"id":"C51.07","title":"Abonnements marchands","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.07.md"}
+{"id":"C51.08","title":"Ventes groupées et lots","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.08.md"}
+{"id":"C51.09","title":"Rôles des intervenants commerciaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.09.md"}
+{"id":"C51.10","title":"Parcours d'achat agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C51","path":"execution/catalogue/C/C51/C51.10.md"}
+{"id":"CAT-C51","title":"C51 — COMMERCE ÉLECTRONIQUE ET CANAUX DE VENTE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C51/README.md"}
+{"id":"C52.01","title":"Conditions de retour","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.01.md"}
+{"id":"C52.02","title":"Coûts de retour annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.02.md"}
+{"id":"C52.03","title":"Garanties commerciales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.03.md"}
+{"id":"C52.04","title":"Réseaux de réparation agréés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.04.md"}
+{"id":"C52.05","title":"Modalités de remboursement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.05.md"}
+{"id":"C52.06","title":"Délais de résolution agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.06.md"}
+{"id":"C52.07","title":"Motifs de retour agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.07.md"}
+{"id":"C52.08","title":"Rappels de produits publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.08.md"}
+{"id":"C52.09","title":"Services de seconde vie","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.09.md"}
+{"id":"C52.10","title":"Frictions après achat","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C52","path":"execution/catalogue/C/C52/C52.10.md"}
+{"id":"CAT-C52","title":"C52 — RETOURS, GARANTIES ET APRÈS-VENTE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C52/README.md"}
+{"id":"C53.01","title":"Périmètres des places de marché","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.01.md"}
+{"id":"C53.02","title":"Conditions d'admission des vendeurs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.02.md"}
+{"id":"C53.03","title":"Commissions des plateformes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.03.md"}
+{"id":"C53.04","title":"Critères de classement annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.04.md"}
+{"id":"C53.05","title":"Signification des labels internes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.05.md"}
+{"id":"C53.06","title":"Règles de règlement des différends","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.06.md"}
+{"id":"C53.07","title":"Responsabilités contractuelles des plateformes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.07.md"}
+{"id":"C53.08","title":"Délais d'activation agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.08.md"}
+{"id":"C53.09","title":"Dépendance commerciale aux plateformes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.09.md"}
+{"id":"C53.10","title":"Coûts complets d'intermédiation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C53","path":"execution/catalogue/C/C53/C53.10.md"}
+{"id":"CAT-C53","title":"C53 — PLACES DE MARCHÉ ET INTERMÉDIATION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C53/README.md"}
+{"id":"C54.01","title":"Échanges internationaux de marchandises","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.01.md"}
+{"id":"C54.02","title":"Échanges internationaux de services","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.02.md"}
+{"id":"C54.03","title":"Classifications douanières","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.03.md"}
+{"id":"C54.04","title":"Droits et préférences tarifaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.04.md"}
+{"id":"C54.05","title":"Règles d'origine","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.05.md"}
+{"id":"C54.06","title":"Documents commerciaux requis","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.06.md"}
+{"id":"C54.07","title":"Conditions de vente internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.07.md"}
+{"id":"C54.08","title":"Exigences de commercialisation locale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.08.md"}
+{"id":"C54.09","title":"Accompagnement à l'exportation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.09.md"}
+{"id":"C54.10","title":"Diversification des débouchés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C54","path":"execution/catalogue/C/C54/C54.10.md"}
+{"id":"CAT-C54","title":"C54 — COMMERCE INTERNATIONAL ET OFFRES TRANSFRONTALIÈRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C54/README.md"}
+{"id":"C55.01","title":"Emploi sectoriel agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.01.md"}
+{"id":"C55.02","title":"Chômage agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.02.md"}
+{"id":"C55.03","title":"Taux d'activité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.03.md"}
+{"id":"C55.04","title":"Offres d'emploi publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.04.md"}
+{"id":"C55.05","title":"Saisonnalité des recrutements","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.05.md"}
+{"id":"C55.06","title":"Délais de recrutement agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.06.md"}
+{"id":"C55.07","title":"Sous-emploi agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.07.md"}
+{"id":"C55.08","title":"Instabilité contractuelle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.08.md"}
+{"id":"C55.09","title":"Bassins de recrutement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.09.md"}
+{"id":"C55.10","title":"Offres possiblement périmées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C55","path":"execution/catalogue/C/C55/C55.10.md"}
+{"id":"CAT-C55","title":"C55 — MARCHÉS DU TRAVAIL ET RECRUTEMENT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C55/README.md"}
+{"id":"C56.01","title":"Référentiels métiers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.01.md"}
+{"id":"C56.02","title":"Qualifications exigées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.02.md"}
+{"id":"C56.03","title":"Compétences déclarées des organisations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.03.md"}
+{"id":"C56.04","title":"Preuves attendues de compétence","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.04.md"}
+{"id":"C56.05","title":"Évaluations pratiques proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.05.md"}
+{"id":"C56.06","title":"Proximité entre métiers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.06.md"}
+{"id":"C56.07","title":"Vocabulaires professionnels équivalents","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.07.md"}
+{"id":"C56.08","title":"Compétences peu reconnues agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.08.md"}
+{"id":"C56.09","title":"Compétences en obsolescence","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.09.md"}
+{"id":"C56.10","title":"Besoins de complément de qualification","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C56","path":"execution/catalogue/C/C56/C56.10.md"}
+{"id":"CAT-C56","title":"C56 — MÉTIERS, COMPÉTENCES ET PREUVES PROFESSIONNELLES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C56/README.md"}
+{"id":"C57.01","title":"Formats d'organisation agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.01.md"}
+{"id":"C57.02","title":"Prévisibilité des horaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.02.md"}
+{"id":"C57.03","title":"Interruptions du travail","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.03.md"}
+{"id":"C57.04","title":"Temps de coordination","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.04.md"}
+{"id":"C57.05","title":"Travail invisible déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.05.md"}
+{"id":"C57.06","title":"Autonomie professionnelle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.06.md"}
+{"id":"C57.07","title":"Dispositifs de dialogue collectif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.07.md"}
+{"id":"C57.08","title":"Accès à la formation interne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.08.md"}
+{"id":"C57.09","title":"Charge de documentation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.09.md"}
+{"id":"C57.10","title":"Incompatibilités organisationnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C57","path":"execution/catalogue/C/C57/C57.10.md"}
+{"id":"CAT-C57","title":"C57 — ORGANISATION DU TRAVAIL ET CONDITIONS COLLECTIVES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C57/README.md"}
+{"id":"C58.01","title":"Entrées dans l'emploi","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.01.md"}
+{"id":"C58.02","title":"Changements de secteur","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.02.md"}
+{"id":"C58.03","title":"Changements de métier","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.03.md"}
+{"id":"C58.04","title":"Retours après interruption","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.04.md"}
+{"id":"C58.05","title":"Reconversions réalisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.05.md"}
+{"id":"C58.06","title":"Mobilités géographiques professionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.06.md"}
+{"id":"C58.07","title":"Maintien en emploi des seniors","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.07.md"}
+{"id":"C58.08","title":"Durées de recherche d'emploi","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.08.md"}
+{"id":"C58.09","title":"Compétences collectives sous-utilisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.09.md"}
+{"id":"C58.10","title":"Résultats des accompagnements professionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C58","path":"execution/catalogue/C/C58/C58.10.md"}
+{"id":"CAT-C58","title":"C58 — TRANSITIONS PROFESSIONNELLES ET PARCOURS AGRÉGÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C58/README.md"}
+{"id":"C59.01","title":"Rémunérations professionnelles agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.01.md"}
+{"id":"C59.02","title":"Fourchettes salariales annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.02.md"}
+{"id":"C59.03","title":"Tarifs de prestations professionnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.03.md"}
+{"id":"C59.04","title":"Prix unitaires comparables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.04.md"}
+{"id":"C59.05","title":"Coûts complets des abonnements","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.05.md"}
+{"id":"C59.06","title":"Variations saisonnières des prix","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.06.md"}
+{"id":"C59.07","title":"Frais annexes documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.07.md"}
+{"id":"C59.08","title":"Promotions observées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.08.md"}
+{"id":"C59.09","title":"Accessibilité financière des services","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.09.md"}
+{"id":"C59.10","title":"Écarts de prix territoriaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C59","path":"execution/catalogue/C/C59/C59.10.md"}
+{"id":"CAT-C59","title":"C59 — PRIX, RÉMUNÉRATIONS ET COÛTS COMPARABLES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C59/README.md"}
+{"id":"C60.01","title":"Modèles d'activité documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.01.md"}
+{"id":"C60.02","title":"Entreprises coopératives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.02.md"}
+{"id":"C60.03","title":"Réseaux d'indépendants","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.03.md"}
+{"id":"C60.04","title":"Offres de franchise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.04.md"}
+{"id":"C60.05","title":"Entreprises proposées à la reprise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.05.md"}
+{"id":"C60.06","title":"Programmes d'accompagnement entrepreneurial","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.06.md"}
+{"id":"C60.07","title":"Difficultés de création agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.07.md"}
+{"id":"C60.08","title":"Mutualisations entre petites entreprises","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.08.md"}
+{"id":"C60.09","title":"Parcours entrepreneuriaux agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.09.md"}
+{"id":"C60.10","title":"Contraintes de réplication d'activité","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C60","path":"execution/catalogue/C/C60/C60.10.md"}
+{"id":"CAT-C60","title":"C60 — ENTREPRENEURIAT ET FORMES D'ACTIVITÉ","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C60/README.md"}
+{"id":"C61.01","title":"Production économique territoriale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.01.md"}
+{"id":"C61.02","title":"Valeur ajoutée sectorielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.02.md"}
+{"id":"C61.03","title":"Productivité agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.03.md"}
+{"id":"C61.04","title":"Investissement productif agrégé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.04.md"}
+{"id":"C61.05","title":"Consommation finale agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.05.md"}
+{"id":"C61.06","title":"Inflation par composante","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.06.md"}
+{"id":"C61.07","title":"Revenus économiques territoriaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.07.md"}
+{"id":"C61.08","title":"Spécialisation économique locale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.08.md"}
+{"id":"C61.09","title":"Changements de régime économique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.09.md"}
+{"id":"C61.10","title":"Révisions des comptes économiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C61","path":"execution/catalogue/C/C61/C61.10.md"}
+{"id":"CAT-C61","title":"C61 — ÉCONOMIE AGRÉGÉE ET DYNAMIQUES SECTORIELLES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C61/README.md"}
+{"id":"C62.01","title":"Comptes d'entreprise publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.01.md"}
+{"id":"C62.02","title":"Périmètres des indicateurs financiers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.02.md"}
+{"id":"C62.03","title":"Levées de fonds annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.03.md"}
+{"id":"C62.04","title":"Financements professionnels proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.04.md"}
+{"id":"C62.05","title":"Échéanciers de dette publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.05.md"}
+{"id":"C62.06","title":"Délais de paiement interentreprises agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.06.md"}
+{"id":"C62.07","title":"Besoins de trésorerie sectoriels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.07.md"}
+{"id":"C62.08","title":"Garanties de financement proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.08.md"}
+{"id":"C62.09","title":"Refus de financement agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.09.md"}
+{"id":"C62.10","title":"Comparabilité des performances financières","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C62","path":"execution/catalogue/C/C62/C62.10.md"}
+{"id":"CAT-C62","title":"C62 — FINANCEMENT ET COMPTES PUBLICS DES ENTREPRISES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C62/README.md"}
+{"id":"C63.01","title":"Instruments cotés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.01.md"}
+{"id":"C63.02","title":"Prix de marché agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.02.md"}
+{"id":"C63.03","title":"Volumes échangés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.03.md"}
+{"id":"C63.04","title":"Liquidité observée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.04.md"}
+{"id":"C63.05","title":"Volatilité historique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.05.md"}
+{"id":"C63.06","title":"Indices financiers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.06.md"}
+{"id":"C63.07","title":"Opérations sur titres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.07.md"}
+{"id":"C63.08","title":"Calendriers des marchés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.08.md"}
+{"id":"C63.09","title":"Mandats des fonds publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.09.md"}
+{"id":"C63.10","title":"Concentrations des portefeuilles publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C63","path":"execution/catalogue/C/C63/C63.10.md"}
+{"id":"CAT-C63","title":"C63 — MARCHÉS FINANCIERS ET INSTRUMENTS PUBLICS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C63/README.md"}
+{"id":"C64.01","title":"Familles de contrats d'assurance","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.01.md"}
+{"id":"C64.02","title":"Exclusions contractuelles publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.02.md"}
+{"id":"C64.03","title":"Franchises et plafonds annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.03.md"}
+{"id":"C64.04","title":"Conditions de déclenchement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.04.md"}
+{"id":"C64.05","title":"Primes d'assurance agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.05.md"}
+{"id":"C64.06","title":"Sinistralité agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.06.md"}
+{"id":"C64.07","title":"Délais d'indemnisation agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.07.md"}
+{"id":"C64.08","title":"Services d'assistance associés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.08.md"}
+{"id":"C64.09","title":"Lacunes de couverture collective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.09.md"}
+{"id":"C64.10","title":"Procédures de médiation assurantielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C64","path":"execution/catalogue/C/C64/C64.10.md"}
+{"id":"CAT-C64","title":"C64 — ASSURANCE ET COUVERTURES COLLECTIVES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C64/README.md"}
+{"id":"C65.01","title":"Moyens de paiement acceptés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.01.md"}
+{"id":"C65.02","title":"Prestataires de paiement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.02.md"}
+{"id":"C65.03","title":"Frais de traitement publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.03.md"}
+{"id":"C65.04","title":"Délais de versement annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.04.md"}
+{"id":"C65.05","title":"Volumes de paiement agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.05.md"}
+{"id":"C65.06","title":"Répartition des instruments de paiement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.06.md"}
+{"id":"C65.07","title":"Échecs de paiement agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.07.md"}
+{"id":"C65.08","title":"Remboursements transactionnels agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.08.md"}
+{"id":"C65.09","title":"Conditions de paiement transfrontalier","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.09.md"}
+{"id":"C65.10","title":"Frictions de paiement territoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C65","path":"execution/catalogue/C/C65/C65.10.md"}
+{"id":"CAT-C65","title":"C65 — PAIEMENTS ET STATISTIQUES DE TRANSACTION","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C65/README.md"}
+{"id":"C66.01","title":"Protocoles publics documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.01.md"}
+{"id":"C66.02","title":"Actifs numériques référencés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.02.md"}
+{"id":"C66.03","title":"Règles d'émission","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.03.md"}
+{"id":"C66.04","title":"Calendriers de déblocage annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.04.md"}
+{"id":"C66.05","title":"Activité des réseaux agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.05.md"}
+{"id":"C66.06","title":"Réserves déclarées des actifs adossés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.06.md"}
+{"id":"C66.07","title":"Gouvernance des protocoles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.07.md"}
+{"id":"C66.08","title":"Migrations et changements de version","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.08.md"}
+{"id":"C66.09","title":"Conditions d'accès aux services crypto","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.09.md"}
+{"id":"C66.10","title":"Dépendances économiques des actifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C66","path":"execution/catalogue/C/C66/C66.10.md"}
+{"id":"CAT-C66","title":"C66 — CRYPTOACTIFS ET PROTOCOLES PUBLICS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C66/README.md"}
+{"id":"C67.01","title":"Monnaies locales documentées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.01.md"}
+{"id":"C67.02","title":"Réseaux d'échange réciproque","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.02.md"}
+{"id":"C67.03","title":"Institutions de microfinance","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.03.md"}
+{"id":"C67.04","title":"Épargne coopérative proposée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.04.md"}
+{"id":"C67.05","title":"Transferts internationaux des ménages agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.05.md"}
+{"id":"C67.06","title":"Coûts de transfert annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.06.md"}
+{"id":"C67.07","title":"Financement participatif par don","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.07.md"}
+{"id":"C67.08","title":"Prêts participatifs proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.08.md"}
+{"id":"C67.09","title":"Offres de finance solidaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.09.md"}
+{"id":"C67.10","title":"Finance à partage des résultats","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C67","path":"execution/catalogue/C/C67/C67.10.md"}
+{"id":"CAT-C67","title":"C67 — FINANCE INCLUSIVE ET MONNAIES COMPLÉMENTAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C67/README.md"}
+{"id":"C68.01","title":"Sites officiels d'organisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.01.md"}
+{"id":"C68.02","title":"Portails sectoriels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.02.md"}
+{"id":"C68.03","title":"Annuaires professionnels publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.03.md"}
+{"id":"C68.04","title":"Points de contact organisationnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.04.md"}
+{"id":"C68.05","title":"Pages de service en ligne","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.05.md"}
+{"id":"C68.06","title":"Versions linguistiques des sites","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.06.md"}
+{"id":"C68.07","title":"Déclarations d'accessibilité numérique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.07.md"}
+{"id":"C68.08","title":"Redirections de présence numérique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.08.md"}
+{"id":"C68.09","title":"Archives web consultables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.09.md"}
+{"id":"C68.10","title":"Identités numériques contradictoires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C68","path":"execution/catalogue/C/C68/C68.10.md"}
+{"id":"CAT-C68","title":"C68 — SITES WEB ET PRÉSENCES NUMÉRIQUES PUBLIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C68/README.md"}
+{"id":"C69.01","title":"Catalogues de données ouvertes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.01.md"}
+{"id":"C69.02","title":"Dictionnaires de variables","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.02.md"}
+{"id":"C69.03","title":"Licences de réutilisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.03.md"}
+{"id":"C69.04","title":"Calendriers de publication","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.04.md"}
+{"id":"C69.05","title":"Formats de téléchargement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.05.md"}
+{"id":"C69.06","title":"Profondeur historique disponible","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.06.md"}
+{"id":"C69.07","title":"Granularités géographiques proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.07.md"}
+{"id":"C69.08","title":"Versions retirées ou remplacées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.08.md"}
+{"id":"C69.09","title":"Champs non comparables entre territoires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.09.md"}
+{"id":"C69.10","title":"Thèmes sans données documentées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C69","path":"execution/catalogue/C/C69/C69.10.md"}
+{"id":"CAT-C69","title":"C69 — DONNÉES OUVERTES ET CATALOGUES DOCUMENTAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C69/README.md"}
+{"id":"C70.01","title":"Médias déclarés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.01.md"}
+{"id":"C70.02","title":"Flux RSS et Atom","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.02.md"}
+{"id":"C70.03","title":"Agences d'information","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.03.md"}
+{"id":"C70.04","title":"Rubriques et spécialités éditoriales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.04.md"}
+{"id":"C70.05","title":"Dates éditoriales distinctes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.05.md"}
+{"id":"C70.06","title":"Corrections journalistiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.06.md"}
+{"id":"C70.07","title":"Types de contenus éditoriaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.07.md"}
+{"id":"C70.08","title":"Reprises d'une même dépêche","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.08.md"}
+{"id":"C70.09","title":"Couverture médiatique territoriale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.09.md"}
+{"id":"C70.10","title":"Conditions d'accès aux actualités","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C70","path":"execution/catalogue/C/C70/C70.10.md"}
+{"id":"CAT-C70","title":"C70 — MÉDIAS, ACTUALITÉS ET FLUX RSS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C70/README.md"}
+{"id":"C71.01","title":"Maisons d'édition","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.01.md"}
+{"id":"C71.02","title":"Publications périodiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.02.md"}
+{"id":"C71.03","title":"Identifiants bibliographiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.03.md"}
+{"id":"C71.04","title":"Rapports institutionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.04.md"}
+{"id":"C71.05","title":"Études professionnelles diffusées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.05.md"}
+{"id":"C71.06","title":"Livres blancs commerciaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.06.md"}
+{"id":"C71.07","title":"Formats éditoriaux accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.07.md"}
+{"id":"C71.08","title":"Publications épuisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.08.md"}
+{"id":"C71.09","title":"Rééditions et mises à jour","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.09.md"}
+{"id":"C71.10","title":"Angles documentaires sous-traités","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C71","path":"execution/catalogue/C/C71/C71.10.md"}
+{"id":"CAT-C71","title":"C71 — ÉDITION, RAPPORTS ET PUBLICATIONS PROFESSIONNELLES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C71/README.md"}
+{"id":"C72.01","title":"Communautés professionnelles ouvertes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.01.md"}
+{"id":"C72.02","title":"Forums de support publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.02.md"}
+{"id":"C72.03","title":"Questions récurrentes agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.03.md"}
+{"id":"C72.04","title":"Questions restées sans réponse","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.04.md"}
+{"id":"C72.05","title":"Réponses reconnues par la communauté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.05.md"}
+{"id":"C72.06","title":"Règles de modération publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.06.md"}
+{"id":"C72.07","title":"Ressources collectivement maintenues","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.07.md"}
+{"id":"C72.08","title":"Langues des échanges agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.08.md"}
+{"id":"C72.09","title":"Besoins récurrents mal documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.09.md"}
+{"id":"C72.10","title":"Rencontres communautaires annoncées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C72","path":"execution/catalogue/C/C72/C72.10.md"}
+{"id":"CAT-C72","title":"C72 — COMMUNAUTÉS PUBLIQUES ET ÉCHANGES DE SAVOIRS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C72/README.md"}
+{"id":"C73.01","title":"Catalogues de logiciels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.01.md"}
+{"id":"C73.02","title":"Versions logicielles publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.02.md"}
+{"id":"C73.03","title":"Licences logicielles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.03.md"}
+{"id":"C73.04","title":"Documentations d'interface","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.04.md"}
+{"id":"C73.05","title":"Guides de migration","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.05.md"}
+{"id":"C73.06","title":"Fonctions dépréciées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.06.md"}
+{"id":"C73.07","title":"Compatibilités logicielles déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.07.md"}
+{"id":"C73.08","title":"Canaux de maintenance","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.08.md"}
+{"id":"C73.09","title":"Extensions et intégrations documentées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.09.md"}
+{"id":"C73.10","title":"Lacunes de documentation logicielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C73","path":"execution/catalogue/C/C73/C73.10.md"}
+{"id":"CAT-C73","title":"C73 — LOGICIELS PUBLICS ET DOCUMENTATIONS NUMÉRIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C73/README.md"}
+{"id":"C74.01","title":"Canaux publicitaires proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.01.md"}
+{"id":"C74.02","title":"Inventaires de sponsoring","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.02.md"}
+{"id":"C74.03","title":"Tarifs de diffusion annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.03.md"}
+{"id":"C74.04","title":"Contraintes des créations publicitaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.04.md"}
+{"id":"C74.05","title":"Performances de campagnes agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.05.md"}
+{"id":"C74.06","title":"Mentions commerciales affichées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.06.md"}
+{"id":"C74.07","title":"Langues de diffusion proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.07.md"}
+{"id":"C74.08","title":"Accessibilité des contenus commerciaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.08.md"}
+{"id":"C74.09","title":"Saturation publicitaire collective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.09.md"}
+{"id":"C74.10","title":"Retours commerciaux agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C74","path":"execution/catalogue/C/C74/C74.10.md"}
+{"id":"CAT-C74","title":"C74 — COMMUNICATION COMMERCIALE ET DIFFUSION DE CONTENUS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C74/README.md"}
+{"id":"C75.01","title":"Salons professionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.01.md"}
+{"id":"C75.02","title":"Congrès scientifiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.02.md"}
+{"id":"C75.03","title":"Appels à communication","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.03.md"}
+{"id":"C75.04","title":"Organismes exposants annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.04.md"}
+{"id":"C75.05","title":"Sessions et ateliers spécialisés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.05.md"}
+{"id":"C75.06","title":"Rencontres commerciales organisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.06.md"}
+{"id":"C75.07","title":"Langues des interventions","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.07.md"}
+{"id":"C75.08","title":"Ressources après événement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.08.md"}
+{"id":"C75.09","title":"Participation événementielle agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.09.md"}
+{"id":"C75.10","title":"Chevauchements de calendriers professionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C75","path":"execution/catalogue/C/C75/C75.10.md"}
+{"id":"CAT-C75","title":"C75 — ÉVÉNEMENTS PROFESSIONNELS ET SCIENTIFIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C75/README.md"}
+{"id":"C76.01","title":"Festivals programmés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.01.md"}
+{"id":"C76.02","title":"Foires et célébrations locales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.02.md"}
+{"id":"C76.03","title":"Jours fériés officiels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.03.md"}
+{"id":"C76.04","title":"Programmations itinérantes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.04.md"}
+{"id":"C76.05","title":"Appels à participation artistique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.05.md"}
+{"id":"C76.06","title":"Parcours de festival accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.06.md"}
+{"id":"C76.07","title":"Fréquentation festive agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.07.md"}
+{"id":"C76.08","title":"Reports et annulations culturels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.08.md"}
+{"id":"C76.09","title":"Saisonnalités culturelles croisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.09.md"}
+{"id":"C76.10","title":"Périodes sans programmation comparable","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C76","path":"execution/catalogue/C/C76/C76.10.md"}
+{"id":"CAT-C76","title":"C76 — FÊTES, FESTIVALS ET CALENDRIERS CULTURELS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C76/README.md"}
+{"id":"C77.01","title":"Clubs sportifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.01.md"}
+{"id":"C77.02","title":"Fédérations et règles sportives","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.02.md"}
+{"id":"C77.03","title":"Séances de pratique proposées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.03.md"}
+{"id":"C77.04","title":"Encadrement qualifié déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.04.md"}
+{"id":"C77.05","title":"Sport adapté proposé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.05.md"}
+{"id":"C77.06","title":"Prêt de matériel sportif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.06.md"}
+{"id":"C77.07","title":"Participation sportive agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.07.md"}
+{"id":"C77.08","title":"Abandons de pratique agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.08.md"}
+{"id":"C77.09","title":"Initiations et essais sportifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.09.md"}
+{"id":"C77.10","title":"Continuité des parcours sportifs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C77","path":"execution/catalogue/C/C77/C77.10.md"}
+{"id":"CAT-C77","title":"C77 — PRATIQUES SPORTIVES ET ENCADREMENT","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C77/README.md"}
+{"id":"C78.01","title":"Calendriers de compétition","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.01.md"}
+{"id":"C78.02","title":"Formats des compétitions","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.02.md"}
+{"id":"C78.03","title":"Résultats publics des équipes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.03.md"}
+{"id":"C78.04","title":"Équipes et organisations engagées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.04.md"}
+{"id":"C78.05","title":"Conditions d'accès des spectateurs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.05.md"}
+{"id":"C78.06","title":"Diffusions sportives autorisées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.06.md"}
+{"id":"C78.07","title":"Modifications du calendrier sportif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.07.md"}
+{"id":"C78.08","title":"Affluence sportive agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.08.md"}
+{"id":"C78.09","title":"Déplacements des publics agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.09.md"}
+{"id":"C78.10","title":"Retombées territoriales candidates","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C78","path":"execution/catalogue/C/C78/C78.10.md"}
+{"id":"CAT-C78","title":"C78 — COMPÉTITIONS SPORTIVES ET PUBLICS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C78/README.md"}
+{"id":"C79.01","title":"Arrivées touristiques agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.01.md"}
+{"id":"C79.02","title":"Nuitées et durées de séjour","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.02.md"}
+{"id":"C79.03","title":"Origines des visiteurs agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.03.md"}
+{"id":"C79.04","title":"Motifs de séjour déclarés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.04.md"}
+{"id":"C79.05","title":"Dépenses touristiques agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.05.md"}
+{"id":"C79.06","title":"Saisonnalité des visites","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.06.md"}
+{"id":"C79.07","title":"Satisfaction touristique agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.07.md"}
+{"id":"C79.08","title":"Visites sans nuitée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.08.md"}
+{"id":"C79.09","title":"Concentration des fréquentations","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.09.md"}
+{"id":"C79.10","title":"Intentions de retour agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C79","path":"execution/catalogue/C/C79/C79.10.md"}
+{"id":"CAT-C79","title":"C79 — TOURISME ET COMPORTEMENTS DE VISITE AGRÉGÉS","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C79/README.md"}
+{"id":"C80.01","title":"Tourisme de savoir-faire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.01.md"}
+{"id":"C80.02","title":"Tourisme scientifique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.02.md"}
+{"id":"C80.03","title":"Parcours de mémoire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.03.md"}
+{"id":"C80.04","title":"Offres intergénérationnelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.04.md"}
+{"id":"C80.05","title":"Séjours hors saison","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.05.md"}
+{"id":"C80.06","title":"Extensions de séjour professionnel","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.06.md"}
+{"id":"C80.07","title":"Visites à faible intensité physique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.07.md"}
+{"id":"C80.08","title":"Alternatives en cas d'intempéries","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.08.md"}
+{"id":"C80.09","title":"Accompagnement des formalités de visite","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.09.md"}
+{"id":"C80.10","title":"Continuités d'accueil touristique","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C80","path":"execution/catalogue/C/C80/C80.10.md"}
+{"id":"CAT-C80","title":"C80 — OFFRES TOURISTIQUES SINGULIÈRES ET ACCUEIL","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C80/README.md"}
+{"id":"C81.01","title":"Capacités d'accueil temporaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.01.md"}
+{"id":"C81.02","title":"Exercices de préparation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.02.md"}
+{"id":"C81.03","title":"Transport adapté de secours","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.03.md"}
+{"id":"C81.04","title":"Interprétariat d'urgence","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.04.md"}
+{"id":"C81.05","title":"Chaînes de volontariat","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.05.md"}
+{"id":"C81.06","title":"Points d'information de crise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.06.md"}
+{"id":"C81.07","title":"Besoins de continuité collective","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.07.md"}
+{"id":"C81.08","title":"Délais de remise en service","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.08.md"}
+{"id":"C81.09","title":"Réserves collectives déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.09.md"}
+{"id":"C81.10","title":"Lacunes de préparation territoriale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C81","path":"execution/catalogue/C/C81/C81.10.md"}
+{"id":"CAT-C81","title":"C81 — PROTECTION CIVILE ET CONTINUITÉ COLLECTIVE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C81/README.md"}
+{"id":"C82.01","title":"Offres vétérinaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.01.md"}
+{"id":"C82.02","title":"Continuité vétérinaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.02.md"}
+{"id":"C82.03","title":"Hébergement animalier","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.03.md"}
+{"id":"C82.04","title":"Transport animalier adapté","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.04.md"}
+{"id":"C82.05","title":"Refuges et associations animalières","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.05.md"}
+{"id":"C82.06","title":"Espaces acceptant les animaux","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.06.md"}
+{"id":"C82.07","title":"Accessibilité des services animaliers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.07.md"}
+{"id":"C82.08","title":"Populations animales domestiques agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.08.md"}
+{"id":"C82.09","title":"Besoins de garde volontairement exprimés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.09.md"}
+{"id":"C82.10","title":"Saisonnalité de l'accueil animalier","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C82","path":"execution/catalogue/C/C82/C82.10.md"}
+{"id":"CAT-C82","title":"C82 — ANIMAUX DE COMPAGNIE ET SERVICES VÉTÉRINAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C82/README.md"}
+{"id":"C83.01","title":"Équipements funéraires publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.01.md"}
+{"id":"C83.02","title":"Capacités funéraires publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.02.md"}
+{"id":"C83.03","title":"Offres d'accompagnement funéraire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.03.md"}
+{"id":"C83.04","title":"Compatibilités rituelles déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.04.md"}
+{"id":"C83.05","title":"Transport funéraire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.05.md"}
+{"id":"C83.06","title":"Accessibilité des lieux de mémoire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.06.md"}
+{"id":"C83.07","title":"Patrimoine mémoriel","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.07.md"}
+{"id":"C83.08","title":"Délais des démarches funéraires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.08.md"}
+{"id":"C83.09","title":"Accompagnement du deuil","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.09.md"}
+{"id":"C83.10","title":"Besoins collectifs de mémoire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C83","path":"execution/catalogue/C/C83/C83.10.md"}
+{"id":"CAT-C83","title":"C83 — RITES, MÉMOIRE ET SERVICES FUNÉRAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C83/README.md"}
+{"id":"C84.01","title":"Périmètres de représentation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.01.md"}
+{"id":"C84.02","title":"Mandats institutionnels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.02.md"}
+{"id":"C84.03","title":"Coalitions publiquement déclarées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.03.md"}
+{"id":"C84.04","title":"Délibérations publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.04.md"}
+{"id":"C84.05","title":"Programmes politiques publiés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.05.md"}
+{"id":"C84.06","title":"Suivi des engagements publics","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.06.md"}
+{"id":"C84.07","title":"Financement politique déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.07.md"}
+{"id":"C84.08","title":"Écarts de représentation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.08.md"}
+{"id":"C84.09","title":"Changements institutionnels proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.09.md"}
+{"id":"C84.10","title":"Trajectoires de politiques publiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C84","path":"execution/catalogue/C/C84/C84.10.md"}
+{"id":"CAT-C84","title":"C84 — REPRÉSENTATION POLITIQUE ET DÉCISIONS PUBLIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C84/README.md"}
+{"id":"C85.01","title":"Statuts territoriaux documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.01.md"}
+{"id":"C85.02","title":"Représentations diplomatiques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.02.md"}
+{"id":"C85.03","title":"Restrictions internationales publiées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.03.md"}
+{"id":"C85.04","title":"Dépendances stratégiques agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.04.md"}
+{"id":"C85.05","title":"Coopérations industrielles internationales","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.05.md"}
+{"id":"C85.06","title":"Alignements institutionnels observés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.06.md"}
+{"id":"C85.07","title":"Différends documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.07.md"}
+{"id":"C85.08","title":"Diversification géographique possible","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.08.md"}
+{"id":"C85.09","title":"Exposition aux changements de règles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.09.md"}
+{"id":"C85.10","title":"Canaux de coopération ouverts","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C85","path":"execution/catalogue/C/C85/C85.10.md"}
+{"id":"CAT-C85","title":"C85 — GÉOPOLITIQUE ET INTERDÉPENDANCES INTERNATIONALES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C85/README.md"}
+{"id":"C86.01","title":"Événements de conflit agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.01.md"}
+{"id":"C86.02","title":"Cessez-le-feu annoncés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.02.md"}
+{"id":"C86.03","title":"Effets sur les services civils","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.03.md"}
+{"id":"C86.04","title":"Programmes de reconstruction","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.04.md"}
+{"id":"C86.05","title":"Besoins matériels de relèvement","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.05.md"}
+{"id":"C86.06","title":"Reprise des activités civiles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.06.md"}
+{"id":"C86.07","title":"Continuité éducative en crise","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.07.md"}
+{"id":"C86.08","title":"Initiatives publiques de réconciliation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.08.md"}
+{"id":"C86.09","title":"Effets économiques de reconstruction","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.09.md"}
+{"id":"C86.10","title":"Lacunes documentaires des crises","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C86","path":"execution/catalogue/C/C86/C86.10.md"}
+{"id":"CAT-C86","title":"C86 — CONFLITS, PAIX ET RECONSTRUCTION CIVILE","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C86/README.md"}
+{"id":"C87.01","title":"Communs fonciers documentés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.01.md"}
+{"id":"C87.02","title":"Bibliothèques d'objets","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.02.md"}
+{"id":"C87.03","title":"Ateliers communautaires","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.03.md"}
+{"id":"C87.04","title":"Ressources documentaires communes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.04.md"}
+{"id":"C87.05","title":"Gouvernance des communs","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.05.md"}
+{"id":"C87.06","title":"Charge d'entretien collectif","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.06.md"}
+{"id":"C87.07","title":"Usages collectifs agrégés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.07.md"}
+{"id":"C87.08","title":"Risques de surexploitation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.08.md"}
+{"id":"C87.09","title":"Contributions insuffisamment reconnues","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.09.md"}
+{"id":"C87.10","title":"Durabilité d'un commun","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C87","path":"execution/catalogue/C/C87/C87.10.md"}
+{"id":"CAT-C87","title":"C87 — COMMUNS ET RESSOURCES COLLECTIVEMENT GÉRÉES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C87/README.md"}
+{"id":"C88.01","title":"Activité économique non enregistrée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.01.md"}
+{"id":"C88.02","title":"Autoproduction des ménages","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.02.md"}
+{"id":"C88.03","title":"Troc organisé","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.03.md"}
+{"id":"C88.04","title":"Banques de temps","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.04.md"}
+{"id":"C88.05","title":"Valeur des soins non rémunérés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.05.md"}
+{"id":"C88.06","title":"Réparation communautaire","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.06.md"}
+{"id":"C88.07","title":"Chaînes de réemploi informelles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.07.md"}
+{"id":"C88.08","title":"Écart entre richesse et transactions","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.08.md"}
+{"id":"C88.09","title":"Parcours d'accompagnement à la formalisation","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.09.md"}
+{"id":"C88.10","title":"Besoins d'intermédiation légère","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C88","path":"execution/catalogue/C/C88/C88.10.md"}
+{"id":"CAT-C88","title":"C88 — ÉCONOMIES INFORMELLES ET ÉCHANGES NON MONÉTAIRES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C88/README.md"}
+{"id":"C89.01","title":"Univers numériques persistants","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.01.md"}
+{"id":"C89.02","title":"Biens numériques proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.02.md"}
+{"id":"C89.03","title":"Événements virtuels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.03.md"}
+{"id":"C89.04","title":"Activité numérique communautaire agrégée","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.04.md"}
+{"id":"C89.05","title":"Outils de création virtuelle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.05.md"}
+{"id":"C89.06","title":"Interopérabilité des actifs numériques","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.06.md"}
+{"id":"C89.07","title":"Services pour communautés de jeu","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.07.md"}
+{"id":"C89.08","title":"Dépendances aux plateformes","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.08.md"}
+{"id":"C89.09","title":"Liens entre événements physiques et virtuels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.09.md"}
+{"id":"C89.10","title":"Économies de biens virtuels","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C89","path":"execution/catalogue/C/C89/C89.10.md"}
+{"id":"CAT-C89","title":"C89 — MONDES VIRTUELS, JEUX ET ÉCONOMIES NUMÉRIQUES","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C89/README.md"}
+{"id":"C90.01","title":"Ambiances olfactives agrégées","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.01.md"}
+{"id":"C90.02","title":"Profils gustatifs des offres","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.02.md"}
+{"id":"C90.03","title":"Confort sonore déclaré","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.03.md"}
+{"id":"C90.04","title":"Charge sensorielle des parcours","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.04.md"}
+{"id":"C90.05","title":"Ambiances lumineuses perçues","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.05.md"}
+{"id":"C90.06","title":"Expériences tactiles accessibles","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.06.md"}
+{"id":"C90.07","title":"Contrastes sensoriels saisonniers","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.07.md"}
+{"id":"C90.08","title":"Parcours sensoriels proposés","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.08.md"}
+{"id":"C90.09","title":"Diversité culinaire territoriale","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.09.md"}
+{"id":"C90.10","title":"Espaces de récupération sensorielle","type":"couche","statut":"idee_a_qualifier","parent":"CAT-C90","path":"execution/catalogue/C/C90/C90.10.md"}
+{"id":"CAT-C90","title":"C90 — PAYSAGES SENSORIELS ET EXPÉRIENCES DES LIEUX","type":"famille_catalogue","statut":"catalogue","path":"execution/catalogue/C/C90/README.md"}
+{"id":"CAT-C","title":"Mondes humains","type":"partie_catalogue","statut":"catalogue","path":"execution/catalogue/C/README.md"}
