@@ -6,7 +6,7 @@
  * moteur et nomme ce qui reste inconnu.
  */
 import * as React from 'react';
-import { BookOpenIcon, CompassIcon, ExternalLinkIcon, Loader2Icon, SearchIcon } from 'lucide-react';
+import { CompassIcon, ExternalLinkIcon, Loader2Icon, SearchIcon } from 'lucide-react';
 import extract from '../../../data/nautique/australia-wrecks.json';
 import { answerNauticalQuestion } from '../../nautique/engine';
 import { CAPABILITIES } from '../../nautique/catalogue';
@@ -16,14 +16,6 @@ import { REGISTER_FIXTURE } from '../../nautique/register-fixture';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -72,54 +64,6 @@ function isRecord(value: any): boolean {
 function currentView(): ViewName {
   const name = window.location.hash.replace(/^#\/?/, '');
   return (VIEWS as readonly string[]).includes(name) ? (name as ViewName) : 'parcours';
-}
-
-function LegendDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="front-target w-full sm:w-auto">
-          <BookOpenIcon aria-hidden="true" />
-          Comment lire la réponse
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Comment lire la réponse</DialogTitle>
-          <DialogDescription>
-            Chaque mot de cette page a un sens vérifiable.
-          </DialogDescription>
-        </DialogHeader>
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="font-medium">États</dt>
-            <dd className="text-muted-foreground">{STATES.join(' · ')}</dd>
-          </div>
-          <div>
-            <dt className="font-medium">Droits</dt>
-            <dd className="text-muted-foreground">
-              Accès public, redistribution et apprentissage sont trois questions séparées. Une
-              valeur dont la redistribution n’est pas établie est masquée ; sa provenance reste
-              visible.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-medium">Inconnu</dt>
-            <dd className="text-muted-foreground">
-              « inconnu » est une réponse. Elle dit ce qu’il faudrait pour connaître la valeur.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-medium">Fixture</dt>
-            <dd className="text-muted-foreground">
-              Une fixture prouve un comportement, jamais une performance réelle. Les ACN affichés
-              sont fictifs, même si leur contrôle mod 10 est réel.
-            </dd>
-          </div>
-        </dl>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 export function App() {
@@ -280,18 +224,16 @@ export function App() {
             </p>
             <nav aria-label="Vues du parcours" className="mt-4 flex flex-wrap gap-1">
               {VIEWS.map((name) => (
-                <a
+                <Button
                   key={name}
-                  href={`#${name}`}
-                  aria-current={view === name ? 'page' : undefined}
-                  className={`front-target inline-flex items-center rounded-md px-3 text-sm font-medium ${
-                    view === name
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                  }`}
+                  asChild
+                  variant={view === name ? 'default' : 'ghost'}
+                  className="front-target px-3"
                 >
-                  {VIEW_LABELS[name]}
-                </a>
+                  <a href={`#${name}`} aria-current={view === name ? 'page' : undefined}>
+                    {VIEW_LABELS[name]}
+                  </a>
+                </Button>
               ))}
             </nav>
           </div>
@@ -445,7 +387,14 @@ export function App() {
                         valeur.
                       </p>
                     </div>
-                    <LegendDialog />
+                    <Separator />
+                    <div>
+                      <p className="font-medium">Fixture</p>
+                      <p className="text-muted-foreground">
+                        Une fixture prouve un comportement, jamais une performance réelle. Les ACN
+                        affichés sont fictifs, même si leur contrôle mod 10 est réel.
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
               </aside>
