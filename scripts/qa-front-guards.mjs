@@ -1,4 +1,5 @@
-// Trois garanties du front, mesurees sur le build reel :
+// Trois garanties du front, mesurees sur le build reel, sur les trois pages
+// portees : l application du globe (inchangee), /nautique.html et /statut/.
 //
 //   1. toute cible interactive offre 44x44 px de zone cliquable, meme quand le
 //      dessin reste plus petit (un pseudo-element peut porter la zone) ;
@@ -18,6 +19,17 @@ const VIEWS = [
   [1440, 900],
 ];
 const THEMES = ['apple', 'cyber'];
+// Le globe est gelé : il ne lit pas `data-ui-theme` et garde son propre thème.
+// Les deux thèmes sont donc exigés sur les pages que la refonte controle ; le
+// globe reste mesuré pour les trois garanties, dans les deux cellules.
+const THEME_PAGES = new Set(['nautique', 'statut']);
+// La racine est le build du globe : sa mesure ne change pas. Les deux pages
+// portees sur React + shadcn sont mesurees avec la meme regle.
+const PAGES = [
+  { name: 'app', path: '/?welcome=0', settle: 2500 },
+  { name: 'nautique', path: '/nautique.html', settle: 1200 },
+  { name: 'statut', path: '/statut/', settle: 1200 },
+];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function probe() {
@@ -96,7 +108,13 @@ function probe() {
         miss,
       });
     }
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // Un centre hors de la fenetre n'est pas mesurable : `elementFromPoint`
+    // rend `null` pour un bouton qui chevauche le bord bas, ce qui n'est pas
+    // une occlusion. La mesure de geometrie applique deja cette regle.
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx <= 0 || cy <= 0 || cx >= vw || cy >= vh) continue;
+    const hit = document.elementFromPoint(cx, cy);
     if (!inside(hit, el)) covered.push({ el: name(el), by: hit ? name(hit) : 'rien' });
   }
 
@@ -116,7 +134,31 @@ function probe() {
     clipped.push({ el: name(el), text: text.slice(0, 24), over: el.scrollWidth - el.clientWidth });
   }
 
-  return { coarse, small, clipped, covered };
+  // Les éléments qui dépassent le bord droit de la fenêtre. Ils servent à
+  // nommer un débordement : sans eux le rapport ne dit que « +N px ».
+  const wide = [...document.querySelectorAll('body *')]
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        el: name(el),
+        w: Math.round(r.width * 10) / 10,
+        right: Math.round(r.right * 10) / 10,
+        pos: getComputedStyle(el).position,
+      };
+    })
+    .filter((x) => x.pos !== 'fixed' && x.w > 0 && x.right > vw + 0.5)
+    .sort((a, b) => b.right - a.right)
+    .slice(0, 4);
+
+  return {
+    coarse,
+    small,
+    clipped,
+    covered,
+    wide,
+    overflowX: document.documentElement.scrollWidth - innerWidth,
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+  };
 }
 
 export async function runFrontGuards({ url, outDir }) {
@@ -124,26 +166,33 @@ export async function runFrontGuards({ url, outDir }) {
   const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const rows = [];
   try {
-    for (const [width, height] of VIEWS) {
-      for (const theme of THEMES) {
-        const page = await browser.newPage();
-        await page.setViewport({
-          width,
-          height,
-          deviceScaleFactor: 1,
-          hasTouch: width <= 1024,
-          isMobile: false,
-        });
-        try {
-          await page.goto(`${base}/?welcome=0`, { waitUntil: 'load', timeout: 45000 });
-          await page.evaluate((t) => document.documentElement.setAttribute('data-ui-theme', t), theme);
-          await wait(2500);
-          const p = await page.evaluate(probe);
-          rows.push({ view: `${width}×${height}`, theme, ...p });
-        } catch (err) {
-          rows.push({ view: `${width}×${height}`, theme, error: String(err.message || err).slice(0, 120) });
+    for (const pageDef of PAGES) {
+      for (const [width, height] of VIEWS) {
+        for (const theme of THEMES) {
+          const page = await browser.newPage();
+          await page.setViewport({
+            width,
+            height,
+            deviceScaleFactor: 1,
+            hasTouch: width <= 1024,
+            isMobile: false,
+          });
+          const row = {
+            page: pageDef.name,
+            view: `${width}×${height}`,
+            theme,
+          };
+          try {
+            await page.goto(`${base}${pageDef.path}`, { waitUntil: 'load', timeout: 45000 });
+            await page.evaluate((t) => document.documentElement.setAttribute('data-ui-theme', t), theme);
+            await wait(pageDef.settle);
+            const p = await page.evaluate(probe);
+            rows.push({ ...row, ...p });
+          } catch (err) {
+            rows.push({ ...row, error: String(err.message || err).slice(0, 120) });
+          }
+          await page.close();
         }
-        await page.close();
       }
     }
   } finally {
@@ -155,29 +204,65 @@ export async function runFrontGuards({ url, outDir }) {
   const covered = rows.filter((r) => r.covered?.length);
   const errors = rows.filter((r) => r.error);
 
+  // Le thème forcé doit changer l'accent, sinon la cellule ne mesure qu'un
+  // thème et la couverture « 2 thèmes » serait fausse.
+  const accents = new Map();
+  for (const r of rows) {
+    if (!r.page || !r.accent) continue;
+    if (!accents.has(r.page)) accents.set(r.page, new Map());
+    accents.get(r.page).set(r.theme, r.accent);
+  }
+  const themeBroken = [...accents.entries()].filter(
+    ([page, values]) => THEME_PAGES.has(page) && values.get('apple') === values.get('cyber'),
+  );
+
   const md = [];
-  md.push('# Trois garanties');
+  md.push('# Trois garanties — application, nautique, statut');
   md.push('');
-  md.push('| Garantie | Cellules en échec |');
-  md.push('| --- | --- |');
-  md.push(`| Cible 44 px | ${small.length} |`);
-  md.push(`| Texte non coupé | ${clipped.length} |`);
-  md.push(`| Contrôle non recouvert | ${covered.length} |`);
+  md.push('| Page | Garantie | Cellules en échec |');
+  md.push('| --- | --- | --- |');
+  for (const pageDef of PAGES) {
+    md.push(`| ${pageDef.name} | Cible 44 px | ${small.filter((r) => r.page === pageDef.name).length} |`);
+    md.push(`| ${pageDef.name} | Texte non coupé | ${clipped.filter((r) => r.page === pageDef.name).length} |`);
+    md.push(`| ${pageDef.name} | Contrôle non recouvert | ${covered.filter((r) => r.page === pageDef.name).length} |`);
+    md.push(`| ${pageDef.name} | Non mesurable | ${errors.filter((r) => r.page === pageDef.name).length} |`);
+  }
   md.push('');
   for (const r of small)
-    md.push(`- ${r.view} / ${r.theme} · cible : ${r.small.map((t) => `${t.el} ${t.w}×${t.h} (${t.miss} coin(s) hors zone)`).join(' ; ')}`);
+    md.push(`- ${r.page} · ${r.view} / ${r.theme} · cible : ${r.small.map((t) => `${t.el} ${t.w}×${t.h} (${t.miss} coin(s) hors zone)`).join(' ; ')}`);
   for (const r of clipped)
-    md.push(`- ${r.view} / ${r.theme} · coupé : ${r.clipped.map((t) => `${t.el} « ${t.text} » +${t.over}px`).join(' ; ')}`);
+    md.push(`- ${r.page} · ${r.view} / ${r.theme} · coupé : ${r.clipped.map((t) => `${t.el} « ${t.text} » +${t.over}px`).join(' ; ')}`);
   for (const r of covered)
-    md.push(`- ${r.view} / ${r.theme} · recouvert : ${r.covered.map((t) => `${t.el} par ${t.by}`).join(' ; ')}`);
-  for (const r of errors) md.push(`- ${r.view} / ${r.theme} · non mesurable : ${r.error}`);
+    md.push(`- ${r.page} · ${r.view} / ${r.theme} · recouvert : ${r.covered.map((t) => `${t.el} par ${t.by}`).join(' ; ')}`);
+  for (const r of errors) md.push(`- ${r.page} · ${r.view} / ${r.theme} · non mesurable : ${r.error}`);
+  for (const [pageName] of themeBroken)
+    md.push(`- ${pageName} · le thème forcé ne change pas \`--accent\` : une seule couleur mesurée.`);
+  // Le débordement horizontal est une garantie comme les trois autres : il est
+  // écrit dans le rapport AVANT `writeFile`, et il nomme l'élément le plus
+  // large avec sa taille, son bord droit et la garantie violée. Avant, ces
+  // lignes étaient ajoutées après l'écriture : le job échouait sans nommer la
+  // cellule, ce qui rendait l'échec illisible.
+  const overflow = rows.filter((r) => Number(r.overflowX) > 0);
+  for (const r of overflow) {
+    const wide = (r.wide ?? [])
+      .map((t) => `${t.el} ${t.w}×? px, bord droit à ${t.right} px`)
+      .join(' ; ');
+    md.push(
+      `- ${r.page} · ${r.view} / ${r.theme} · garantie « aucun débordement horizontal » violée : +${r.overflowX} px` +
+        (wide
+          ? ` — éléments plus larges que la fenêtre : ${wide}`
+          : ' — aucun élément seul ne dépasse : la largeur vient d\'un cumul de marges'),
+    );
+  }
+
   const markdown = md.join('\n');
 
   await mkdir(outDir, { recursive: true });
   await writeFile(path.join(outDir, 'guards.md'), markdown + '\n', 'utf8');
   console.log(markdown);
 
-  const ok = !small.length && !clipped.length && !covered.length && !errors.length;
+  const ok =
+    !small.length && !clipped.length && !covered.length && !errors.length && !overflow.length && !themeBroken.length;
   if (!ok) console.error('Garanties : échec.');
   return ok;
 }

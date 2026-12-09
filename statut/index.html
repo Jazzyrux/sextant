@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sextant — état réel du projet</title>
+  <meta
+    name="description"
+    content="État réel et vérifiable du projet ATLAS / Sextant : API de registres, chaînes pays, coffre, workflows."
+  />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <script>
+    try {
+      var t = localStorage.getItem('sextant-theme');
+      var d = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', d);
+      document.documentElement.setAttribute('data-ui-theme', d ? 'cyber' : 'apple');
+    } catch (e) {
+      document.documentElement.setAttribute('data-ui-theme', 'apple');
+    }
+  </script>
+</head>
+<body>
+  <a class="fixed -left-[9999px] top-0 z-50 inline-flex min-h-11 items-center rounded-md bg-background px-4 text-foreground ring-2 ring-ring focus:left-4 focus:top-4" href="#main">Aller au contenu</a>
+  <div id="root"></div>
+  <noscript>Cette page a besoin de JavaScript pour lire l’état du projet.</noscript>
+  <script type="module" src="/src/front/statut/main.tsx"></script>
+</body>
+</html>

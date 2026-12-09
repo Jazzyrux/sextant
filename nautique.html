@@ -7,176 +7,21 @@
   <meta name="description" content="Parcours borné : une question sur un navire des eaux australiennes, une réponse courte, la fiche de preuve de chaque affirmation et son périmètre." />
   <meta name="theme-color" content="#f7f7f5" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-  <link rel="stylesheet" href="/src/nautique/page.css" />
+  <script>
+    try {
+      var t = localStorage.getItem('sextant-theme');
+      var d = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', d);
+      document.documentElement.setAttribute('data-ui-theme', d ? 'cyber' : 'apple');
+    } catch (e) {
+      document.documentElement.setAttribute('data-ui-theme', 'apple');
+    }
+  </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Aller au contenu</a>
-
-  <header class="site-head">
-    <p class="eyebrow">Sextant · domaine pilote · pays #6</p>
-    <h1>Nautique — Australie</h1>
-    <p class="lede">
-      Posez une question bornée sur un navire des eaux australiennes. Vous
-      recevez une réponse courte, puis la preuve de chaque affirmation
-      décisive. Ce qui n’est pas prouvé est écrit « inconnu ».
-    </p>
-    <nav class="views" aria-label="Vues du parcours">
-      <a href="#parcours" data-view-link="parcours">Parcours</a>
-      <a href="#historique" data-view-link="historique">Historique</a>
-      <a href="#perimetre" data-view-link="perimetre">Périmètre</a>
-      <a href="#catalogue" data-view-link="catalogue">Catalogue</a>
-      <a href="#questions" data-view-link="questions">Questions</a>
-    </nav>
-  </header>
-
-  <p class="fixture-banner" role="note">
-    <strong>Fixtures visibles.</strong>
-    Les données de registre affichées sont des fixtures. Une fixture prouve un
-    comportement, jamais une performance réelle. Le dossier <code>chain/AU</code>
-    documente le registre ASIC, mais le jeu de données n’est pas installé dans
-    cette instance.
-  </p>
-
-  <section class="perimeter-strip" aria-labelledby="perimeter-strip-title">
-    <h2 id="perimeter-strip-title">Périmètre, en permanence</h2>
-    <div class="perimeter-cols">
-      <div>
-        <h3>Ce que le domaine traite</h3>
-        <ul id="handles-short"></ul>
-      </div>
-      <div>
-        <h3>Ce qu’il ne traite pas</h3>
-        <ul id="rejects-short"></ul>
-      </div>
-    </div>
-  </section>
-
-  <main id="main">
-    <section class="view" id="view-parcours" data-view="parcours">
-      <div class="layout">
-        <div class="layout-main">
-          <h2>La question</h2>
-          <form id="ask-form" novalidate>
-            <label for="ask-input">Votre question, en français</label>
-            <div class="ask-row">
-              <input
-                id="ask-input"
-                name="q"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                minlength="3"
-                maxlength="300"
-                aria-describedby="ask-hint"
-                placeholder="Ex. : le Batavia est-il lié à une société australienne enregistrée ?"
-              />
-              <button type="submit">Demander</button>
-            </div>
-            <p class="hint" id="ask-hint">
-              Une seule question à la fois. Le domaine répond sur les navires
-              des eaux australiennes et sur le registre australien.
-            </p>
-          </form>
-
-          <div class="examples" aria-label="Questions d’exemple">
-            <button type="button" class="chip" data-question="Le Batavia est-il lié à une société australienne enregistrée ?">Batavia et registre</button>
-            <button type="button" class="chip" data-question="Que dit le registre sur l’épave du Dunbar ?">Dunbar et registre</button>
-            <button type="button" class="chip" data-question="Parle-moi de l’épave du HMAS Sydney.">Épave du HMAS Sydney</button>
-            <button type="button" class="chip" data-question="Quel temps fait-il à Sydney ?">Question hors domaine</button>
-          </div>
-
-          <p class="data-source" id="data-source" aria-live="polite">
-            Données : chargement de la source…
-          </p>
-
-          <div id="result" class="result" aria-live="polite" aria-atomic="false"></div>
-        </div>
-
-        <aside class="layout-aside" aria-labelledby="aside-title">
-          <h2 id="aside-title">Comment lire la réponse</h2>
-          <dl class="legend">
-            <dt>États</dt>
-            <dd id="states-legend"></dd>
-            <dt>Droits</dt>
-            <dd>
-              Accès public, redistribution et apprentissage sont trois
-              questions séparées. Une valeur dont la redistribution n’est pas
-              établie est masquée ; sa provenance reste visible.
-            </dd>
-            <dt>Inconnu</dt>
-            <dd>
-              « inconnu » est une réponse. Elle dit ce qu’il faudrait pour
-              connaître la valeur.
-            </dd>
-          </dl>
-        </aside>
-      </div>
-    </section>
-
-    <section class="view" id="view-historique" data-view="historique" hidden>
-      <h2>Historique d’une réponse</h2>
-      <p class="muted">
-        Une réponse passée et une réponse actuelle peuvent différer. Cette vue
-        montre les deux versions datées, puis les corrections de registre. Une
-        copie de la même origine n’est jamais une confirmation indépendante.
-      </p>
-      <div id="history-content"></div>
-    </section>
-
-    <section class="view" id="view-perimetre" data-view="perimetre" hidden>
-      <h2>Périmètre du domaine</h2>
-      <p class="muted">
-        Le domaine est borné. Une question hors de ce périmètre reçoit un refus
-        explicite, jamais une réponse présentée comme validée.
-      </p>
-      <div class="perimeter-cols">
-        <div class="card">
-          <h3>Ce que le domaine traite</h3>
-          <ul id="handles-full"></ul>
-        </div>
-        <div class="card">
-          <h3>Ce qu’il ne traite pas</h3>
-          <ul id="rejects-full"></ul>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Limites connues du moteur</h3>
-        <ul id="perimeter-limits"></ul>
-      </div>
-      <p class="muted" id="perimeter-limit"></p>
-    </section>
-
-    <section class="view" id="view-catalogue" data-view="catalogue" hidden>
-      <h2>Catalogue du premier domaine</h2>
-      <p class="muted">
-        Chaque capacité garde son statut réel. Un statut ne monte que sur une
-        preuve, jamais sur une intention.
-      </p>
-      <div id="catalogue-list" class="cards"></div>
-    </section>
-
-    <section class="view" id="view-questions" data-view="questions" hidden>
-      <h2>Jeu de questions annoté</h2>
-      <p class="muted" id="questions-summary"></p>
-      <ol id="questions-list" class="questions"></ol>
-    </section>
-  </main>
-
-  <footer class="site-foot">
-    <h2>Sources et limites</h2>
-    <p id="extract-meta"></p>
-    <p>
-      Les épaves viennent de la route <code>/api/shipwrecks</code> de
-      l’application, ou, si elle ne répond pas, de l’extrait réel Wikidata daté
-      ci-dessus. Le registre australien réel n’est pas installé : seule la
-      fixture est affichée, et elle est marquée.
-    </p>
-    <p>
-      Une fixture prouve un comportement, jamais une performance réelle.
-      Aucun chiffre n’est inventé : une donnée absente s’écrit « inconnu ».
-    </p>
-  </footer>
-
-  <script type="module" src="/src/nautique/page.js"></script>
+  <a class="fixed -left-[9999px] top-0 z-50 inline-flex min-h-11 items-center rounded-md bg-background px-4 text-foreground ring-2 ring-ring focus:left-4 focus:top-4" href="#main">Aller au contenu</a>
+  <div id="root"></div>
+  <noscript>Cette page a besoin de JavaScript. Le parcours nautique calcule la réponse à partir de l’extrait réel daté.</noscript>
+  <script type="module" src="/src/front/nautique/main.tsx"></script>
 </body>
 </html>

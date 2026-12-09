@@ -35,7 +35,10 @@ jobs:
           cache: npm
 
       - name: Installer les dépendances
-        run: npm ci --no-audit --no-fund
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
 
       - name: Construire l'application (racine)
         run: node site/build-app.mjs --out site/dist --base /sextant/
@@ -43,7 +46,10 @@ jobs:
       - name: Écrire les données de l'écran de contrôle (/statut/)
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node site/build.mjs --out site/dist/statut
+        run: |
+          node site/build.mjs --out /tmp/statut-data
+          mkdir -p site/dist/statut/data
+          cp /tmp/statut-data/data/etat.json /tmp/statut-data/data/version.json site/dist/statut/data/
 
       - name: Vérifier la syntaxe
         run: |

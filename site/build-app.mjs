@@ -52,6 +52,22 @@ if (existsSync(decale) && !existsSync(voulu)) {
   console.log('cesium        : fichiers remontés sous', voulu);
 }
 
+// Le front React (nautique + /statut/) est construit dans le même dossier, avec
+// la même base. Il vient APRÈS le build du globe : `vite.nautique.config.js` a
+// `emptyOutDir: false`, donc `index.html` et les deux chunks du globe gardent
+// leurs octets. Il vient AVANT la correction des chemins d'images, pour que
+// `/logo.svg` devienne `<base>/logo.svg` aussi dans ces deux pages.
+const front = spawnSync(
+  VITE,
+  ['build', '--config', 'vite.nautique.config.js', '--base', BASE, '--outDir', OUT, '--logLevel', 'warn'],
+  { cwd: ROOT, stdio: 'inherit', env: process.env },
+);
+if (front.status !== 0) {
+  console.error('ROUGE : la construction du front React a échoué');
+  process.exit(front.status || 1);
+}
+console.log('front         : nautique et statut construits dans', OUT);
+
 // Un navigateur demande /favicon.ico quand aucune icône ne répond. L'icône PNG
 // du dépôt sert de réponse pour éviter un 404 à la racine.
 const ico = join(OUT, 'favicon.ico');

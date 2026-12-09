@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+/**
+ * Géométrie des deux pages React + Tailwind + shadcn/ui : `/nautique.html` et
+ * `/statut/`, sur 8 vues × 2 thèmes, mesurées sur le build réel.
+ *
+ * `scripts/qa-front-geometry.mjs` garde sa mesure du globe, inchangée. Ce
+ * script-ci ajoute les pages portées : une cible tactile de 44 px, aucun texte
+ * coupé, aucun contrôle recouvert, aucun débordement horizontal, et le thème
+ * forcé par `data-ui-theme` change bien l'accent.
+ *
+ *   npm run build && node site/build.mjs --out dist/statut
+ *   npx vite preview --host 127.0.0.1 --port 4173
+ *   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-front-react.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const base = (process.env.QA_BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
+const outDir = path.resolve(root, process.env.QA_SHOTS_DIR || 'qa-shots/front-react');
+const PAGES = [
+  { name: 'nautique', path: '/nautique.html' },
+  { name: 'statut', path: '/statut/' },
+];
+const VIEWPORTS = [
+  { name: 'phone-360', width: 360, height: 640, touch: true },
+  { name: 'phone-390', width: 390, height: 844, touch: true },
+  { name: 'phone-424', width: 424, height: 900, touch: true },
+  { name: 'tablet-768', width: 768, height: 1024, touch: true },
+  { name: 'tablet-1024', width: 1024, height: 768, touch: true },
+  { name: 'desktop-1280', width: 1280, height: 800, touch: false },
+  { name: 'desktop-1440', width: 1440, height: 900, touch: false },
+  { name: 'desktop-1920', width: 1920, height: 1080, touch: false },
+];
+const THEMES = [
+  { name: 'apple', attr: null },
+  { name: 'cyber', attr: 'cyber' },
+];
+
+fs.mkdirSync(outDir, { recursive: true });
+
+function probe(page) {
+  return page.evaluate(() => {
+    const round = (v) => Math.round(v * 100) / 100;
+    const painted = (el) => {
+      const b = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return (
+        b.width > 0.5 &&
+        b.height > 0.5 &&
+        s.display !== 'none' &&
+        s.visibility !== 'hidden' &&
+        Number(s.opacity) > 0.01
+      );
+    };
+    const name = (el) =>
+      (el.id && `#${el.id}`) ||
+      (typeof el.className === 'string' && el.className.trim().split(/\s+/)[0]) ||
+      el.tagName.toLowerCase();
+
+    const controls = [
+      ...document.querySelectorAll('a[href], button, [role="button"], input, select, textarea, summary'),
+    ].filter(painted);
+    const occluded = [];
+    const small = [];
+    for (const el of controls) {
+      const b = el.getBoundingClientRect();
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      if (x <= 0 || y <= 0 || x >= innerWidth || y >= innerHeight) continue;
+      if (Math.min(b.width, b.height) < 44)
+        small.push({ el: name(el), w: round(b.width), h: round(b.height) });
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+      occluded.push({ el: name(el), by: name(hit) });
+    }
+
+    const clipped = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const text = [...el.childNodes]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent.trim())
+        .join(' ')
+        .trim();
+      if (!text) continue;
+      if (el.scrollWidth <= el.clientWidth + 1) continue;
+      const s = getComputedStyle(el);
+      if (s.overflowX === 'visible') continue;
+      const b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1) continue;
+      clipped.push({ el: name(el), text: text.slice(0, 40), px: el.scrollWidth - el.clientWidth });
+    }
+
+    return {
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      coarse: matchMedia('(pointer: coarse)').matches,
+      occluded: { checked: controls.length, count: occluded.length, list: occluded.slice(0, 4) },
+      small: { applicable: matchMedia('(pointer: coarse)').matches, count: small.length, list: small.slice(0, 4) },
+      clipped: { count: clipped.length, list: clipped.slice(0, 4) },
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+}
+
+const browser = await puppeteer.launch({
+  headless: true,
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const cells = [];
+try {
+  for (const pageDef of PAGES) {
+    for (const theme of THEMES) {
+      for (const vp of VIEWPORTS) {
+        const page = await browser.newPage();
+        page.setDefaultTimeout(45_000);
+        const cell = { page: pageDef.name, theme: theme.name, vp, data: null, error: null };
+        try {
+          await page.setViewport({
+            width: vp.width,
+            height: vp.height,
+            isMobile: vp.touch,
+            hasTouch: vp.touch,
+            deviceScaleFactor: 1,
+          });
+          await page.goto(`${base}${pageDef.path}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+          await page.waitForFunction(
+            () => document.querySelectorAll('button, a[href]').length > 3,
+            { timeout: 20_000 },
+          );
+          await page.evaluate(
+            (attr) =>
+              attr
+                ? document.documentElement.setAttribute('data-ui-theme', attr)
+                : document.documentElement.removeAttribute('data-ui-theme'),
+            theme.attr,
+          );
+          await new Promise((res) => setTimeout(res, 1200));
+          cell.data = await probe(page);
+          await page.screenshot({
+            path: path.join(outDir, `${pageDef.name}-${vp.name}-${theme.name}.png`),
+            captureBeyondViewport: false,
+          });
+        } catch (error) {
+          cell.error = String(error?.message || error);
+        }
+        await page.close();
+        cells.push(cell);
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+const accentAt = (pageName, themeName) =>
+  cells.find(
+    (c) => c.page === pageName && c.theme === themeName && c.vp.name === 'desktop-1440',
+  )?.data?.accent;
+const themeApplied = Object.fromEntries(
+  PAGES.map((p) => [
+    p.name,
+    Boolean(
+      accentAt(p.name, 'apple') &&
+        accentAt(p.name, 'cyber') &&
+        accentAt(p.name, 'apple') !== accentAt(p.name, 'cyber'),
+    ),
+  ]),
+);
+
+const rows = cells.map((c) => {
+  const d = c.data;
+  return {
+    page: c.page,
+    vp: `${c.vp.width}×${c.vp.height}`,
+    theme: c.theme,
+    error: c.error,
+    accent: d?.accent || '—',
+    occluded: d ? `${d.occluded.count}/${d.occluded.checked}` : '—',
+    occludedList: d?.occluded.list || [],
+    small: d ? (d.small.applicable ? String(d.small.count) : `pointeur fin (${d.small.count})`) : '—',
+    smallList: d?.small.list || [],
+    clipped: d?.clipped.count ?? '—',
+    clippedList: d?.clipped.list || [],
+    overflowX: d?.overflowX ?? '—',
+  };
+});
+
+const num = (v) => Number(String(v).split('/')[0].replace(/\D/g, '') || 0);
+const bad = rows.filter(
+  (r) =>
+    r.error ||
+    num(r.occluded) ||
+    (r.small !== '—' && !String(r.small).startsWith('pointeur') && num(r.small)) ||
+    num(r.clipped) ||
+    num(r.overflowX) ||
+    !themeApplied[r.page],
+);
+
+const md = [];
+md.push('# Géométrie du front React — nautique et statut');
+md.push('');
+md.push(`- URL : ${base}`);
+md.push(`- Passage : ${new Date().toISOString()}`);
+md.push(
+  `- ${PAGES.length} pages × ${VIEWPORTS.length} vues × ${THEMES.length} thèmes = ${rows.length} cellules ; ${bad.length} en échec`,
+);
+for (const p of PAGES) md.push(`- Thème forcé sur ${p.name} : ${themeApplied[p.name]}`);
+md.push('');
+md.push('| Page | Vue | Thème | Erreur | Recouverts | <44 px | Coupé | Débord. X | Accent |');
+md.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const r of rows)
+  md.push(
+    `| ${r.page} | ${r.vp} | ${r.theme} | ${r.error ? 'oui' : 'non'} | ${r.occluded} | ${r.small} | ${r.clipped} | ${r.overflowX} | ${r.accent} |`,
+  );
+for (const r of rows) {
+  if (r.occludedList.length)
+    md.push(
+      `- ${r.page} · ${r.vp} / ${r.theme} · recouverts : ${r.occludedList.map((o) => `${o.el} par ${o.by}`).join(' ; ')}`,
+    );
+  if (r.smallList.length)
+    md.push(
+      `- ${r.page} · ${r.vp} / ${r.theme} · < 44 px : ${r.smallList.map((t) => `${t.el} ${t.w}×${t.h}`).join(' ; ')}`,
+    );
+  if (r.clippedList.length)
+    md.push(
+      `- ${r.page} · ${r.vp} / ${r.theme} · coupés : ${r.clippedList.map((t) => `${t.el} « ${t.text} » +${t.px}px`).join(' ; ')}`,
+    );
+  if (r.error) md.push(`- ${r.page} · ${r.vp} / ${r.theme} · non mesurable : ${r.error}`);
+}
+const markdown = md.join('\n');
+fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ themeApplied, cells: rows }, null, 2));
+fs.writeFileSync(path.join(outDir, 'report.md'), markdown);
+console.log(markdown);
+if (!rows.some((r) => !r.error)) {
+  console.error('Aucune cellule mesurée : les pages ne se chargent pas.');
+  process.exit(1);
+}
+if (bad.length) {
+  console.error('Géométrie des pages React : échec.');
+  process.exit(1);
+}

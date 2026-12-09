@@ -8,10 +8,17 @@ on:
   pull_request:
     paths:
       - "src/ui/**"
+      - "src/front/**"
+      - "src/nautique/**"
       - "src/*.test.mjs"
+      - "nautique.html"
+      - "statut/**"
+      - "components.json"
+      - "vite.nautique.config.js"
       - "scripts/qa-front-geometry.mjs"
       - "scripts/qa-cesium-credit.mjs"
       - "scripts/qa-front-guards.mjs"
+      - "scripts/qa-front-react.mjs"
       - ".github/workflows/qa-front.yml"
 
 permissions:
@@ -39,10 +46,24 @@ jobs:
           cache: npm
 
       - name: Installer
-        run: npm ci
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
 
       - name: Construire
         run: npm run build
+
+      # /statut/ lit ./data/etat.json. Le fichier est produit ici pour que la
+      # mesure porte sur les tableaux réels, pas sur l'état d'erreur. On ne copie
+      # que les données : `site/build.mjs` copie aussi l'ancienne page statique.
+      - name: Écrire les données de /statut/
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node site/build.mjs --out /tmp/statut-data
+          mkdir -p dist/statut/data
+          cp /tmp/statut-data/data/etat.json /tmp/statut-data/data/version.json dist/statut/data/
 
       - name: Servir le build
         run: |
@@ -59,6 +80,10 @@ jobs:
       - name: Mesurer
         run: node scripts/qa-front-geometry.mjs
 
+      # Les deux pages portées : nautique et /statut/, 8 vues × 2 thèmes.
+      - name: Mesurer le front React
+        run: node scripts/qa-front-react.mjs
+
       # Le contraste du crédit se lit sur les pixels : le fond de `body` est
       # transparent, donc le composer donnait un chiffre sans rapport.
       - name: Mesurer la mention Cesium
@@ -73,10 +98,26 @@ jobs:
           await runFrontGuards({ url: process.env.QA_BASE_URL, outDir:
           process.env.QA_SHOTS_DIR }); if (!ok) process.exit(1)"
 
+      # Un échec de garantie doit se lire sans télécharger l'artefact :
+      # chaque ligne en défaut devient une annotation du job, visible dans
+      # l'onglet Checks de la pull request.
+      - name: Détail des garanties
+        if: always()
+        run: |
+          set -uo pipefail
+          f="$QA_SHOTS_DIR/guards.md"
+          if [ ! -f "$f" ]; then exit 0; fi
+          n=0
+          while IFS= read -r line; do
+            echo "::error::$line"
+            n=$((n + 1))
+            if [ "$n" -ge 40 ]; then break; fi
+          done < <(grep -E '^- |^\| [a-z]+ \| .* \| [1-9]' "$f" || true)
+
       - name: Résumé du passage
         if: always()
         run: |
-          for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/credit.md" "$QA_SHOTS_DIR/guards.md"; do
+          for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/report-front.md" "$QA_SHOTS_DIR/credit.md" "$QA_SHOTS_DIR/guards.md"; do
             if [ -f "$part" ]; then
               cat "$part" >> "$GITHUB_STEP_SUMMARY"
               echo "----- $part -----"
