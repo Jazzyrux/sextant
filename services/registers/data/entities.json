@@ -1,0 +1,32 @@
+{
+  "note": "Entités réelles, transcrites d'un dossier de chaîne, jamais inventées. Chaque entité porte l'id de la source validée et l'id de l'affirmation du dossier qui la soutient. Ne pas ajouter d'entité sans preuve : une entité sans source est une donnée inventée.",
+  "entities": [
+    {
+      "id": "AO-ENT-01",
+      "iso2": "AO",
+      "name": "SONANGOL EXPLORACAO & PRODUCAO, SA",
+      "register_number": "15342-26/260330",
+      "register_number_scheme": "matricula (registre commercial, transcrit au GUE)",
+      "tax_id": "5410002725",
+      "tax_id_scheme": "NIF",
+      "state": "proven",
+      "provenance": {
+        "chain": "AO",
+        "dossier": "chain/AO/step3-dossier.json",
+        "claim_id": "AF-07",
+        "claim_id_note": "Identifiant recopié tel quel dans chain/AO/step3-dossier.json (la cellule AO a réutilisé le préfixe AF).",
+        "claim_text": "AF-07 — Un enregistrement reel a ete relu : SONANGOL EXPLORACAO & PRODUCAO, SA, matricula 15342-26/260330, NIF 5410002725.",
+        "source_ids": ["AO-S04"],
+        "tested_at": "2026-12-08T22:43:26Z",
+        "source_url": null,
+        "source_url_note": "L'URL exacte de la fiche est décrite dans chain/AO/dossier/AO-sources.md (AO-S04) ; elle n'est pas recopiée ici sans re-test."
+      },
+      "limits": [
+        "Fiche lue sur le GUE le 2026-12-08T22:43:26Z (AO-S04), re-testée au maillon 2.",
+        "Aucune validation du NIF par l'émetteur : la consultation AGT était en maintenance (AO-S13).",
+        "Aucune clé de contrôle publiée pour le NIF ni pour la matricula : état du pays plafonné à catalogued.",
+        "Une seule fiche : ce n'est pas un échantillon, encore moins un volume de registre."
+      ]
+    }
+  ]
+}
