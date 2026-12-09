@@ -15,6 +15,7 @@ import { createServer } from './server.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SOURCE_STATES = ['proven', 'partial', 'untested'];
+export const STAGES = Object.freeze(['step1', 'step2', 'step3']);
 
 /** Démarre l'API sur 127.0.0.1:0 et rend les appels HTTP prêts à l'emploi. */
 export async function startApi() {
@@ -49,6 +50,37 @@ export function chainFileExists(iso2, name) {
 
 export function readChainJson(iso2, name) {
   return JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'chain', iso2, name), 'utf8'));
+}
+
+/**
+ * L'état que les fichiers de `chain/<iso2>/` déclarent réellement.
+ *
+ * Le maillon atteint vient de la présence des fichiers, l'état et le plafond
+ * sont lus dans le dossier pays. Un test qui compare l'API à ceci ne casse pas
+ * quand un nouveau maillon est produit.
+ */
+export function chainState(iso2) {
+  const hasStep2 = chainFileExists(iso2, 'step2-sources-validees.json');
+  const hasStep3 = chainFileExists(iso2, 'step3-dossier.json');
+  const steps = ['step1'];
+  if (hasStep2) steps.push('step2');
+  if (hasStep3) steps.push('step3');
+  const step2 = hasStep2 ? readChainJson(iso2, 'step2-sources-validees.json') : null;
+  const step3 = hasStep3 ? readChainJson(iso2, 'step3-dossier.json') : null;
+  const ceiling = step3
+    ? step3.state_ceiling_reached === true
+      ? (step3.state ?? null)
+      : (step2?.ceiling ?? null)
+    : (step2?.ceiling ?? null);
+  return {
+    reached: steps[steps.length - 1],
+    steps,
+    complete: steps.length === STAGES.length,
+    state: step3 ? (step3.state ?? null) : null,
+    ceiling,
+    hasStep2,
+    hasStep3,
+  };
 }
 
 export function assertErrorEnvelope(response, expectedStatus, expectedCode) {
