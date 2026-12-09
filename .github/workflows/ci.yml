@@ -48,5 +48,11 @@ jobs:
       - name: Lint (ESLint + Stylelint)
         run: npm run lint:all
 
+      # Le contrôle des frontières de modules coûte deux minutes : il passe
+      # avant la suite, qui en coûte vingt. Une règle que personne n'exécute ne
+      # tient pas.
+      - name: Frontières des modules
+        run: npm run check:boundaries
+
       - name: Tests
         run: npm test
