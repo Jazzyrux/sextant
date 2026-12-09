@@ -181,16 +181,22 @@
  * (MGRS + Revit launcher) on two-row layouts. Every rule that lifted
  * `#cesium-credits` guessed a rem value, so the required Cesium credit landed
  * inside the dock at 768×1024 (measured 3 of 3 sample points covered,
- * 465px² of overlap, run 48218819585) and, once lifted out, on the HUD legend
- * (1 of 3 points covered by `revit-lanceur__mot`, run 48220593991).
+ * 465px² of overlap, run 48218819585) and then on the HUD legend (1 of 3
+ * points covered, run 48220593991).
  *
  * `--dock-band` and `--hud-band` state the measured heights; the credit clears
  * both bands plus 10px of air. Measured: dock 72px at 1024/1280/1440/1920 and
  * 104px at 768; HUD legend 56px at 768. Phones keep the mobile-sheet rule;
- * this one starts at 641px. */
+ * this one starts at 641px.
+ *
+ * Geometry alone was not enough: the credit has no background, so its white
+ * text sat straight on the globe and measured 1.40:1 (390, sand), 1.69:1 (768)
+ * and 19.90:1 (1440, dark water) in run 48222219662. Each link now carries its
+ * own dark chip, which holds the contrast on any part of the globe. */
 :root {
   --dock-band: 72px;
   --hud-band: 0px;
+  --credit-chip: rgba(10, 12, 14, 0.78);
 }
 
 @media (max-width: 980px) {
@@ -206,4 +212,12 @@
       18px + var(--dock-band) + var(--hud-band) + 10px + var(--world-timeline-lift, 0px)
     );
   }
+}
+
+body:not(.ui-clean-view):not(.recording-mode) #cesium-credits a {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--credit-chip);
+  color: #f5f5f7;
+  text-decoration-color: currentcolor;
 }
