@@ -14,10 +14,13 @@ export function CatalogueView({ capabilities }: { capabilities: any[] }) {
         Chaque capacité garde son statut réel. Un statut ne monte que sur une preuve, jamais sur une
         intention.
       </p>
+      {/* `grid-cols-1` est nécessaire : sans gabarit de colonnes, la colonne
+          implicite se dimensionne au contenu et les cartes faisaient 472 px
+          dans une fenêtre de 390 px (mesuré par `qa-front`). */}
       {capabilities.length ? (
-        <div id="catalogue-list" className="grid gap-4 md:grid-cols-2">
+        <div id="catalogue-list" className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {capabilities.map((capability) => (
-            <Card key={capability.id}>
+            <Card key={capability.id} className="min-w-0">
               <CardHeader>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <CardTitle className="text-base">
@@ -30,13 +33,17 @@ export function CatalogueView({ capabilities }: { capabilities: any[] }) {
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {capability.limits ? (
-                  <p className="break-words">Limites : {capability.limits}</p>
+                  <p className="break-words [overflow-wrap:anywhere]">
+                    Limites : {capability.limits}
+                  </p>
                 ) : null}
                 {capability.proof ? (
-                  <p className="break-words text-muted-foreground">Preuve : {capability.proof}</p>
+                  <p className="break-words text-muted-foreground [overflow-wrap:anywhere]">
+                    Preuve : {capability.proof}
+                  </p>
                 ) : null}
                 {capability.preuveManquante ? (
-                  <p className="break-words text-muted-foreground">
+                  <p className="break-words text-muted-foreground [overflow-wrap:anywhere]">
                     Preuve manquante : {capability.preuveManquante}
                   </p>
                 ) : null}

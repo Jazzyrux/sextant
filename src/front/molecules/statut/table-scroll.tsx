@@ -17,7 +17,7 @@ export function TableScroll({
   minWidth?: string;
 }) {
   return (
-    <div className="w-full max-w-full overflow-x-auto rounded-md border">
+    <div className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border">
       <Table style={{ minWidth }}>{children}</Table>
     </div>
   );

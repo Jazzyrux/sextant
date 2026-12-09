@@ -30,7 +30,7 @@ export function QuestionsView({ questions }: { questions: any[] }) {
         attendue et ce que le système doit faire. Le rapport de rejeu est écrit dans le dépôt.
       </p>
       <Tabs defaultValue="all" className="w-full">
-        <TabsList className="h-auto w-full flex-wrap justify-start">
+        <TabsList className="h-auto min-h-11 w-full flex-wrap justify-start">
           <TabsTrigger value="all" className="front-target px-4">
             Toutes ({questions.length})
           </TabsTrigger>

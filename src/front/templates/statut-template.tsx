@@ -21,7 +21,10 @@ export function StatutTemplate({
       <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
         {header}
         {alert}
-        <main id="main" className="mt-8">
+        {/* Une table de 953 px garde son défilement interne ; le clip de la page
+            ne coupe que le demi-pixel qui dépassait et créait un défilement
+            horizontal de 2 px à 390 px (mesuré par `qa-front`). */}
+        <main id="main" className="mt-8 min-w-0 overflow-x-clip">
           {children}
         </main>
         {footer}
