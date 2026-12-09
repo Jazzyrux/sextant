@@ -11,7 +11,7 @@
 ]},"corrections_applied":[
 {"id":"K1","control":"C6","file":"chain/AU/dossier/AU-dossier.md","section":"§8","status":"applied","final":"cles documentees par leurs operateurs — ASIC pour l'ACN, ABR/ATO pour l'ABN — et validees a l'echelle"},
 {"id":"K2","control":"C1","file":"chain/AU/dossier/AU-dossier.md + chain/AU/step3-dossier.json","section":"§3, AF-08","status":"applied","final":"poids 10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19"},
-{"id":"K3","control":"C1","file":"chain/AU/step3-dossier.json","section":"AF-18","stual":"applied","status":"applied","final":"ASIC n'accepte pas de nouvelles demandes au service DSP jusqu'en 2027"},
+{"id":"K3","control":"C1","file":"chain/AU/step3-dossier.json","section":"AF-18","status":"applied","final":"ASIC n'accepte pas de nouvelles demandes au service DSP jusqu'en 2027"},
 {"id":"K4","control":"C1","file":"chain/AU/dossier/AU-dossier.md + chain/AU/step3-dossier.json","section":"§4, AF-23","status":"applied","final":"gazette hebdomadaire du mardi, hors jours feries"},
 {"id":"K5","control":"C2","file":"chain/AU/dossier/AU-dossier.md + chain/AU/step3-dossier.json","section":"§6, AF-24","status":"applied","final":"« Apart from any use permitted under the Copyright Act 1968, all rights are reserved »"},
 {"id":"K6","control":"C1","file":"chain/AU/step3-dossier.json","section":"AF-30","status":"applied","final":"Aucune recherche par entreprise sans navigateur ; seules une fiche ABN et les fichiers en masse ont ete lus"},

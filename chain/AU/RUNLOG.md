@@ -87,11 +87,9 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 ```
 - entrée : step2-sources-validees.json (+ part2), step2-rejets.md. Aucun fichier des maillons
   1 et 2 n'est modifié.
-- sortie : dossier/AU-dossier.md (9 311 o), dossier/AU-sources.md (4 560 o),
-  step3-dossier.json (8 766 o)
+- sortie : dossier/AU-dossier.md, dossier/AU-sources.md (4 560 o), step3-dossier.json
 - cellule : 4 rôles — rédaction du Markdown, écriture du JSON, contrôle source par source,
-  vérification finale. Le contrôle a recompté les chiffres et les 30 heures ; le vérificateur
-  a relu chaque phrase et signalé cinq défauts, tous corrigés.
+  vérification finale.
 - résultat : 30 affirmations (AF-01…AF-30), 27 sources citées, 3 non citées (AU-S03 et
   AU-S13 par interdit ; AU-S19 sans fait propre), état `documented`.
 - limites écrites §10 : portail bêta dans un navigateur, contenu d'ASIC Connect, contenu des
@@ -107,8 +105,8 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 ```
 - entrée : AU-dossier.md, AU-sources.md, step3-dossier.json, step2*, RUNLOG (maillon 3),
   docs/CHAINE-AO.md
-- sortie : dossier/AU-controle.md (6 573 o), dossier/AU-controle.json (8 500 o environ),
-  cette entrée. Le dossier lui-même est corrigé, pas réécrit : 3 passes tracées.
+- sortie : dossier/AU-controle.md (7 089 o), dossier/AU-controle.json (8 868 o), cette
+  entrée. Le dossier est corrigé, pas réécrit : 3 passes tracées.
 - cellule : 4 rôles séparés — affirmations contre les sources, citations contre les PDF,
   forme et renvois, vérificateur indépendant qui signe ou refuse.
 - passe 1 : 6 verts, 3 oranges, 0 rouge. 2 défauts bloquants : §8 attribuait les deux clés
@@ -120,7 +118,8 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 - verdict : utilisable tel quel, signé par le vérificateur indépendant.
 - comptes finaux : 30 affirmations, 27 sources citées, 3 non citées, 8 points non testés,
   2 preuves d'absence, 0 rejetée. État `documented`, plafond tenu.
-- tailles : dossier 9 893 o, sources 4 560 o, JSON 9 074 o, contrôle JSON 8 500 o environ.
+- tailles : dossier 9 893 o, sources 4 560 o, machine 9 074 o, contrôle MD 7 089 o,
+  contrôle JSON 8 868 o.
 - prochaine entrée : pays #6 — l'Australie peut servir telle quelle.
 ```
 
