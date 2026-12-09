@@ -1,7 +1,7 @@
 name: w02-apply
 
-# Transfert unique : assemble le lot en huit parties, vérifie chaque empreinte,
-# applique le lot, puis s'efface. Ce fichier n'est jamais fusionné.
+# Transfert unique : assemble le lot en huit parties binaires (l'API décode le
+# base64 à l'envoi), vérifie les empreintes, applique, puis s'efface.
 on:
   push:
     branches: [freebuff/w02-dates-origines]
@@ -24,16 +24,18 @@ jobs:
             echo "lot incomplet : on attend la dernière partie"
             exit 0
           fi
-          echo "1f237ec7e7725e28407e4c7d36e1599a778f6c352b90395fb5cfc93cb641af28  w02-part-1.b64" >> /tmp/sums.txt
-          echo "5d4667364269d00170dae9cc79a61522c4cbb22663a7bdf4ca715ff1e7d8ba11  w02-part-2.b64" >> /tmp/sums.txt
-          echo "a77c40fa5ac5e910dd0f82f90e97b12f916d1ed89002ca93084e1297d63ed487  w02-part-3.b64" >> /tmp/sums.txt
-          echo "a8b32b0158941a86493f6315fb9faa99b4641d856262d737a5125ae62bb55fc2  w02-part-4.b64" >> /tmp/sums.txt
-          echo "7c3e725650af0e21076d07484a965e86d7a6aec67d917a52c4bb65d8c0422c41  w02-part-5.b64" >> /tmp/sums.txt
-          echo "c6739c989c7937db512f91c11c88e67a3e6292cba50ef6e42f2c80210b7421c4  w02-part-6.b64" >> /tmp/sums.txt
-          echo "031afd80284a27560d6682cbe01ecb1c37277c2aec3f493babfc1316e734bbf2  w02-part-7.b64" >> /tmp/sums.txt
-          echo "42dc6a6bbaeff3eb2436c0e26f25b03c92a78aa7aeb51a949703cbfe519177a3  w02-part-8.b64" >> /tmp/sums.txt
+          cat > /tmp/sums.txt <<'EOF'
+          882647f82727b7128568207ecd6b9858a719bfe6dc475d6503f31394dd287806  w02-part-1.b64
+          272794fda18ee4abe33ad1b41df51dba44187cb90e138a0af0d0669698176974  w02-part-2.b64
+          9e660f64c9d475eca27ddfb44aefdabada07c167986f66cca65e50b9b2fb12c9  w02-part-3.b64
+          412a4bf6a3db73ec62f96fef3a17f4e40542292338a051aafd523611e5ab4829  w02-part-4.b64
+          8b4b0c93724bc744eeab8a88b56c8dfd02c4e1a5aacb00cfdf21c98c638fdff7  w02-part-5.b64
+          84b4d4bf0d816950bbeb14b6221a84bf6fc06e55a8b5ebf6e7bbafeb1ad772a4  w02-part-6.b64
+          0f71f4e6fd63a2bb26201763488f9ee4491655bc00e4f732d53aae6e65f39b53  w02-part-7.b64
+          edeb6d097c224431aea74ff9462967be59ecfefe806a4c57594bed8b7ceb205d  w02-part-8.b64
+          EOF
           sha256sum -c /tmp/sums.txt
-          cat w02-part-1.b64 w02-part-2.b64 w02-part-3.b64 w02-part-4.b64 w02-part-5.b64 w02-part-6.b64 w02-part-7.b64 w02-part-8.b64 | base64 -d > /tmp/w02.txz
+          cat w02-part-1.b64 w02-part-2.b64 w02-part-3.b64 w02-part-4.b64 w02-part-5.b64 w02-part-6.b64 w02-part-7.b64 w02-part-8.b64 > /tmp/w02.txz
           echo "b5a2392f7c47881cde0ad533d94f0c6054453c72250bb14e5ea584b3b927aeeb  /tmp/w02.txz" | sha256sum -c -
           tar -xJf /tmp/w02.txz
           git config user.name "w02-bot"
