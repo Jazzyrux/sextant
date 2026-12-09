@@ -11,6 +11,9 @@ Sortie du maillon 2 : `chain/AU/step2-sources-validees.json` (en-tête + AU-S01�
 `chain/AU/step2-sources-validees-part2.json` (AU-S16…S30) ; corrections, exclusions et plafond
 dans `chain/AU/step2-rejets.md` ; table de la passe 2 ci-dessous.
 
+Sortie du maillon 3 : `chain/AU/dossier/AU-dossier.md`, `chain/AU/dossier/AU-sources.md`,
+`chain/AU/step3-dossier.json`.
+
 ## Entrée de journal — 2026-12-09T00:19:00Z — maillon 1 — DONE_WITH_CAVEATS
 
 ```
@@ -77,7 +80,28 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 (Préfixe `AU-` pour chaque id. S03 403 Cloudflare, S13 202 sans corps, S26 et S30
 `curl: (6)` avec NXDOMAIN aux deux passes de `getent hosts`.)
 
+## Entrée de journal — 2026-12-09T01:40:00Z — maillon 3 — DONE_WITH_CEILING
+
+```
+- entrée : step2-sources-validees.json (+ part2), step2-rejets.md. Aucun fichier des maillons
+  1 et 2 n'est modifié.
+- sortie : dossier/AU-dossier.md (9 680 o), dossier/AU-sources.md (4 560 o),
+  step3-dossier.json (8 485 o)
+- cellule : 4 rôles — rédaction du Markdown, écriture du JSON, contrôle source par source,
+  vérification finale. Un contrôleur indépendant a vérifié les 30 affirmations et recompté les
+  chiffres ; un vérificateur a relu et signalé ce qui n'était pas adossé.
+- résultat : 30 affirmations (AF-01…AF-30), 27 sources citées, 3 non citées (AU-S03 et
+  AU-S13 par interdit ; AU-S19 sans fait propre), état `documented`.
+- limites écrites §10 : portail bêta dans un navigateur, contenu d'ASIC Connect, contenu des
+  avis publiés, contenu XML de l'extrait ABN, API ABN avec un GUID réel, extraits ASIC
+  payants, noms commerciaux, données personnelles (Privacy Act 1988 non traité).
+- condition de passage : remplie — chaque affirmation porte un id citable et une date ;
+  chaque chiffre se retrouve dans le maillon 2 ; aucun état supérieur au plafond.
+- prochaine entrée : maillon 4 — relecture de l'ensemble, cohérence des trois fichiers et
+  décision d'usage.
+```
+
 Pointeurs (corrigés le 2026-12-09) : méthode et sondes du maillon 1 →
 `chain/AU/RUNLOG-probes.md` ; état retenu → `chain/AU/RUNLOG-etat.md` ; échecs et causes
 datées → `chain/AU/RUNLOG-details.md` ; licences, corrections et plafond →
-`chain/AU/step2-rejets.md`.
+`chain/AU/step2-rejets.md` ; dossier et table de preuve → `chain/AU/dossier/`.
