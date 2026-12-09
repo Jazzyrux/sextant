@@ -1,0 +1,69 @@
+name: deploy-image
+
+# Guard the published image. Render deploys `main` itself (render.yaml,
+# autoDeploy: true), so this workflow does not deploy: it builds the same image,
+# starts it, and refuses a build that does not answer /health and a real /api
+# route. A red run here means Render would publish a broken version.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/web/**'
+      - 'server/**'
+      - 'src/**'
+      - 'build/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'Dockerfile.prod'
+      - 'compose.prod.yaml'
+      - 'render.yaml'
+      - '.github/workflows/deploy-image.yml'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the published image
+        run: |
+          if ! docker build -f Dockerfile.prod --build-arg GIT_SHA=${{ github.sha }} -t sextant-web:ci . > /tmp/build.log 2>&1; then
+            tail -60 /tmp/build.log
+            exit 1
+          fi
+          tail -5 /tmp/build.log
+      - name: Start it on the published port
+        run: docker run -d --name sextant-web -p 4173:4173 sextant-web:ci
+      - name: Wait for /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          echo "container: $(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' sextant-web)"
+          docker logs --tail 40 sextant-web 2>&1 || true
+          cat /tmp/health.json 2>/dev/null || true
+          node -e "const h=require('/tmp/health.json'); if(!h.ok||!h.commit||h.commit==='unknown') process.exit(1); if(h.commit!=='${{ github.sha }}'.slice(0,7)) { console.error('commit mismatch',h.commit); process.exit(1) }"
+      - name: The API answers with real data, not 503
+        run: |
+          code=$(curl -sS -o /tmp/shipwrecks.json -w '%{http_code}' http://127.0.0.1:4173/api/shipwrecks)
+          echo "status=$code bytes=$(wc -c < /tmp/shipwrecks.json)"
+          test "$code" = "200"
+          test "$(wc -c < /tmp/shipwrecks.json)" -gt 1000
+      - name: The application opens at the root
+        run: |
+          code=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:4173/)
+          echo "status=$code"
+          test "$code" = "200"
+          # The built page mounts its views on `gev-view` shells, not on #app.
+          grep -q 'data-gev-view="business-chat"' /tmp/index.html
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs sextant-web 2>&1 || true
+      - name: Stop it
+        if: always()
+        run: docker rm -f sextant-web || true

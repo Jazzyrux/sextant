@@ -1,0 +1,60 @@
+# syntax=docker/dockerfile:1
+#
+# The published application: one image, one process, one port.
+#
+# `npm run build` produces `dist/`; `services/web/server.mjs` serves that build
+# AND mounts the `/api/*` middleware, then answers `GET /health`. There is no
+# second web server and no `npm run dev` in this image.
+#
+# Same Node as CI (package.json engines), pinned by digest.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+
+# Puppeteer is only used by the QA scripts; skip its ~150MB Chromium download.
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+
+WORKDIR /app
+# Everything below runs as the image's own `node` user: npm, Vite and the
+# server all write inside /app (node_modules, .vite-temp, .gev-cache). A build
+# as root would leave node_modules unwritable and Vite preview would fail with
+# EACCES on node_modules/.vite-temp.
+RUN chown node:node /app
+USER node
+
+# Build arguments are the only way a static commit id reaches the image. At
+# runtime a platform variable (RENDER_GIT_COMMIT, GIT_SHA) wins over this one.
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
+
+# These three keys are read by `vite build` and compiled into the client
+# bundle; they are public by design (see SECURITY.md). A platform that only
+# sets runtime variables (Render translates them to build args) needs these
+# ARG lines, otherwise the bundle ships without them.
+ARG GOOGLE_MAPS_API_KEY=
+ARG CESIUM_ION_TOKEN=
+ARG MAPILLARY_CLIENT_TOKEN=
+ENV GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY
+ENV CESIUM_ION_TOKEN=$CESIUM_ION_TOKEN
+ENV MAPILLARY_CLIENT_TOKEN=$MAPILLARY_CLIENT_TOKEN
+
+COPY --chown=node:node package.json package-lock.json ./
+# `vite` and the Vue plugin are devDependencies: `--include=dev` keeps them
+# even when the platform exports NODE_ENV=production. NODE_ENV is set after
+# this layer, so the install can never be trimmed by accident.
+RUN npm ci --include=dev --no-audit --no-fund
+
+COPY --chown=node:node . .
+# The build writes into dist/; the server reads it at start. `vite` is needed at
+# runtime (preview), so node_modules stays complete.
+RUN npm run build
+
+# Vite preview reads NODE_ENV; production also disables Vue dev warnings.
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=4173
+EXPOSE 4173
+
+# node:slim has no curl: probe with Node's own fetch.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(Number.parseInt(process.env.PORT,10)||4173)+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+CMD ["node", "services/web/server.mjs"]
