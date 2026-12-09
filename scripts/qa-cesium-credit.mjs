@@ -1,10 +1,10 @@
 // Mesure de la mention Cesium : la voir, la lire, ne pas la couvrir.
 //
-// Le harnais 8×2 lisait le contraste du crédit en compositant sa couleur de
-// fond sur `body`, qui est transparent : le calcul tombait sur du noir et
-// donnait 1.59:1 sans rapport avec l'écran. Le vrai fond est le globe, donc le
-// contraste se lit sur les pixels : capture du chip, décodage dans la page par
-// un canvas, puis comparaison du texte au pixel de fond le plus clair.
+// Deux pieges du DOM, corriges ici : le conteneur `#cesium-credits` mesure
+// 22x30 alors que ses liens font 138 px de large (la boite ne contient pas le
+// texte), et le fond de `body` est transparent. Donc la zone lue est l'union
+// des liens, et le contraste se lit sur les pixels : capture du chip, decodage
+// canvas dans la page, pixel opaque le plus clair comme fond.
 //
 //   QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-cesium-credit.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -42,14 +42,17 @@ function rgb(text) {
   return [Number(m[0]), Number(m[1]), Number(m[2])].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 }
 
-// Couleurs et rects dans la page : les points sont les lignes de la mention
-// (les liens), pas la boîte du conteneur, qui est large et vide.
+// Les points testes sont les liens (les lignes de la mention), pas la boite.
 function probe() {
   const box = document.getElementById('cesium-credits');
   if (!box) return { present: false };
-  const rect = box.getBoundingClientRect();
   const lines = [...box.querySelectorAll('a')];
   const targets = lines.length ? lines : [box];
+  const rects = targets.map((el) => el.getBoundingClientRect());
+  const left = Math.min(...rects.map((r) => r.left));
+  const top = Math.min(...rects.map((r) => r.top));
+  const right = Math.max(...rects.map((r) => r.right));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
   const points = targets.slice(0, 3).map((el) => {
     const r = el.getBoundingClientRect();
     const x = Math.round(r.left + r.width / 2);
@@ -67,16 +70,17 @@ function probe() {
   const style = getComputedStyle(targets[0]);
   return {
     present: true,
-    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    rect: { left, top, width: right - left, height: bottom - top },
     color: style.color,
     fontSize: style.fontSize,
     text: (box.textContent || '').trim().slice(0, 40),
-    clipped: box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1,
+    clipped: targets.some((el) => el.scrollWidth > el.clientWidth + 1),
     points,
   };
 }
 
-// Le pixel de fond : capture du chip, décodage canvas, pixel opaque le plus clair.
+// Le pixel de fond : capture de la zone des liens, decodage canvas, pixel
+// opaque le plus clair (le texte est plus sombre que son fond).
 async function backdrop(page, rect) {
   const clip = {
     x: Math.max(0, Math.floor(rect.left)),
