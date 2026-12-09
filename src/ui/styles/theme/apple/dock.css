@@ -217,3 +217,28 @@ body:not(.ui-clean-view):not(.recording-mode) #cesium-credits a {
   color: #f5f5f7;
   text-decoration-color: currentcolor;
 }
+
+/* ── Trois garanties : cible de 44 px, texte entier, rien de recouvert ──
+   La zone touchable grandit par un pseudo-élément transparent ; le dessin
+   et la position des contrôles ne changent pas. */
+@media (pointer: coarse) {
+  :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+    #reset-globe-view, .ui-bar__action, .locale-picker-button,
+    .ui-rail__item, .revit-lanceur, .ui-button),
+  :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+    #reset-globe-view, .ui-bar__action, .locale-picker-button,
+    .ui-rail__item, .revit-lanceur, .ui-button)::after {
+    position: relative;
+  }
+  :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
+    #reset-globe-view, .ui-bar__action, .locale-picker-button,
+    .ui-rail__item, .revit-lanceur, .ui-button)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
