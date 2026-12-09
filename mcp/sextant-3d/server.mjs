@@ -3,13 +3,16 @@
  * `sextant-3d` — an MCP server for the agent, not for the product.
  *
  * JSON-RPC 2.0, one message per line, diagnostics on stderr only. It exposes
- * the front-end library of `src/ui/bibliotheque/` and a headless 3D render of a
- * Revit bridge's published geometry. Zero dependencies: it runs on the Node
- * that already runs the checkout.
+ * the front-end library of `src/ui/bibliotheque/`, a headless 3D render of a
+ * Revit bridge's published geometry, and the read-only Obsidian vault of the
+ * project (`obsidian/`). Zero dependencies: it runs on the Node that already
+ * runs the checkout.
  *
  *   node mcp/sextant-3d/server.mjs [--root <checkout>] [--base <bridge url>]
  *
  * The client that should use it is configured in `.mcp.json` at the root.
+ *
+ * READ-ONLY VAULT: `obsidian/` is frozen. No tool writes into it.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +21,7 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { lireEntree, listerBibliotheque } from './bibliotheque.mjs';
+import { chercher, lireContexte, lireIndex, lireNote, listerTachesGlobales } from './coffre.mjs';
 import { PRIMITIVES_TEST } from './primitives.mjs';
 import { rendreIsometrique } from './projection.mjs';
 import { BASE_DEFAUT, PROTOCOLE, lireGeometrie } from './revit.mjs';
@@ -38,6 +42,65 @@ const log = (ligne) => process.stderr.write(`[${NOM}] ${ligne}\n`);
 // ---------------------------------------------------------------- tools
 
 const OUTILS = [
+  {
+    name: 'coffre_contexte',
+    title: 'Contexte du projet ATLAS / STARNET (point d’entrée)',
+    description:
+      'Point d’entrée du coffre : lit obsidian/CONTEXTE.md, le contexte du projet et l’état des six volumes. À appeler en premier quand une session reprend ATLAS / STARNET ; il évite d’ouvrir les 112 notes. Statuts : ok, absente.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: () => lireContexte(RACINE),
+  },
+  {
+    name: 'coffre_index',
+    title: 'Index global du coffre',
+    description:
+      'Lit obsidian/INDEX.md : les six volumes, leurs pages et leurs comptes, plus les neuf thèmes transverses. À appeler quand on cherche où une question est traitée, ou la liste des notes d’un thème. Statuts : ok, absente.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: () => lireIndex(RACINE),
+  },
+  {
+    name: 'coffre_chercher',
+    title: 'Chercher dans les notes du coffre',
+    description:
+      'Cherche une chaîne dans toutes les notes .md du coffre, sans tenir compte de la casse ni des accents, et rend la note, la ligne et un extrait. À appeler quand on ne connaît pas la note exacte (sigle, chiffre, nom) ; restreindre avec volume ("vol-05"). motEntier=true pour un sigle ("GUE" ne prend alors plus « distinguer »). Statut : ok, refus.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        requete: { type: 'string', minLength: 1, description: 'Chaîne cherchée, par exemple « commercialisation » ou « GUE ».' },
+        volume: { type: 'string', description: 'Limite la recherche à volumes/<volume>/ (par exemple vol-05).' },
+        limite: { type: 'integer', minimum: 1, maximum: 100, description: 'Nombre de résultats rendus (défaut 20).' },
+        motEntier: { type: 'boolean', description: 'Ne garder que les mots entiers (utile pour un sigle).' },
+      },
+      required: ['requete'],
+      additionalProperties: false,
+    },
+    run: ({ requete, volume, limite, motEntier }) => chercher(RACINE, { requete, volume, limite, motEntier }),
+  },
+  {
+    name: 'coffre_lire_note',
+    title: 'Lire une note du coffre',
+    description:
+      'Lit une note précise par son chemin relatif au coffre, par exemple « volumes/vol-05/08-commercialisation-evolue-produit ». Rend l’en-tête YAML et le texte. À appeler quand le chemin vient de l’index ou d’une recherche. Statuts : ok, inconnu (+ suggestions), refus.',
+    inputSchema: {
+      type: 'object',
+      properties: { note: { type: 'string', minLength: 1, description: 'Chemin relatif au coffre, avec ou sans .md.' } },
+      required: ['note'],
+      additionalProperties: false,
+    },
+    run: ({ note }) => lireNote(RACINE, { note }),
+  },
+  {
+    name: 'coffre_taches_globales',
+    title: 'Lister les 52 actions globales',
+    description:
+      'Lit obsidian/TACHES-GLOBALES.md et rend les 52 actions consolidées, groupées par thème A–J, avec leur code et leur texte. À appeler pour planifier ou vérifier une tâche ; filtrer avec theme ("A" ou "Autorisation et mandats"). Statuts : ok, inconnu, absente.',
+    inputSchema: {
+      type: 'object',
+      properties: { theme: { type: 'string', description: 'Code ou titre du thème (A à J).' } },
+      additionalProperties: false,
+    },
+    run: ({ theme }) => listerTachesGlobales(RACINE, { theme }),
+  },
   {
     name: 'bibliotheque_lister',
     title: 'Lister la bibliothèque front',
@@ -132,6 +195,48 @@ const OUTILS = [
 
 const parNom = new Map(OUTILS.map((outil) => [outil.name, outil]));
 
+// ---------------------------------------------------------------- resources
+
+const RESSOURCES = [
+  {
+    uri: 'coffre://CONTEXTE.md',
+    name: 'CONTEXTE',
+    title: 'Contexte du projet ATLAS / STARNET',
+    description: 'À lire en premier : le contexte et l’état des six volumes, avec le renvoi vers chaque note.',
+    mimeType: 'text/markdown',
+    lire: () => lireContexte(RACINE),
+  },
+  {
+    uri: 'coffre://INDEX.md',
+    name: 'INDEX',
+    title: 'Index global du coffre',
+    description: 'Le plan des six volumes et les neuf thèmes transverses.',
+    mimeType: 'text/markdown',
+    lire: () => lireIndex(RACINE),
+  },
+  {
+    uri: 'coffre://TACHES-GLOBALES.md',
+    name: 'TACHES-GLOBALES',
+    title: 'Les 52 actions consolidées',
+    description: 'Les 503 tâches d’origine fusionnées en 52 actions, en dix thèmes.',
+    mimeType: 'text/markdown',
+    lire: () => listerTachesGlobales(RACINE),
+  },
+];
+
+async function lireRessource(uri) {
+  if (typeof uri !== 'string') return null;
+  const fixe = RESSOURCES.find((ressource) => ressource.uri === uri);
+  if (fixe) {
+    const lu = fixe.lire();
+    return lu.etat === 'ok' ? { uri, mimeType: fixe.mimeType, text: lu.texte } : null;
+  }
+  const prefixe = 'coffre://notes/';
+  if (!uri.startsWith(prefixe)) return null;
+  const lu = lireNote(RACINE, { note: decodeURIComponent(uri.slice(prefixe.length)) });
+  return lu.etat === 'ok' ? { uri, mimeType: 'text/markdown', text: lu.texte } : null;
+}
+
 // ---------------------------------------------------------------- JSON-RPC
 
 function erreur(id, code, message, data) {
@@ -154,6 +259,7 @@ function schemaValide(schema, args) {
     if (valeur === undefined) continue;
     if (attendu.type === 'string' && typeof valeur !== 'string') return `${cle} doit être une chaîne`;
     if (attendu.type === 'integer' && !Number.isInteger(valeur)) return `${cle} doit être un entier`;
+    if (attendu.type === 'boolean' && typeof valeur !== 'boolean') return `${cle} doit être un booléen`;
     if (attendu.enum && !attendu.enum.includes(valeur)) return `${cle} doit valoir ${attendu.enum.join(' | ')}`;
     if (typeof attendu.minimum === 'number' && valeur < attendu.minimum) return `${cle} doit être ≥ ${attendu.minimum}`;
     if (typeof attendu.maximum === 'number' && valeur > attendu.maximum) return `${cle} doit être ≤ ${attendu.maximum}`;
@@ -169,13 +275,23 @@ async function traiter(message) {
     case 'initialize':
       return resultat(id, {
         protocolVersion: typeof params?.protocolVersion === 'string' ? params.protocolVersion : PROTOCOLE,
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: NOM, version: VERSION },
         instructions:
-          'Bibliothèque front de Sextant (composants/objets) et rendu 3D hors navigateur de la géométrie publiée par un pont Revit. Aucune coordonnée n’est inventée : un pont sans géométrie le dit.',
+          'Coffre Obsidian du projet ATLAS / STARNET : ouvre d’abord la ressource coffre://CONTEXTE.md (ou l’outil coffre_contexte), puis coffre://INDEX.md. Cherche avec coffre_chercher, lis une note avec coffre_lire_note, liste les actions avec coffre_taches_globales. Le coffre est figé : rien ne s’écrit. Le serveur sert aussi la bibliothèque front de Sextant (composants/objets) et un rendu 3D hors navigateur de la géométrie publiée par un pont Revit ; aucune coordonnée n’est inventée.',
       });
     case 'ping':
       return resultat(id, {});
+    case 'resources/list':
+      return resultat(id, {
+        resources: RESSOURCES.map(({ uri, name, title, description, mimeType }) => ({ uri, name, title, description, mimeType })),
+      });
+    case 'resources/read': {
+      const uri = params?.uri;
+      const lu = await lireRessource(uri);
+      if (!lu) return erreur(id, -32602, `ressource inconnue : ${String(uri)}`, { ressources: [...RESSOURCES.map((ressource) => ressource.uri), 'coffre://notes/<chemin>'] });
+      return resultat(id, { contents: [lu] });
+    }
     case 'tools/list':
       return resultat(id, {
         tools: OUTILS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })),
