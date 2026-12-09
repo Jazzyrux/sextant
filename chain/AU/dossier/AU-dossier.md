@@ -23,13 +23,14 @@ re-test). Les points non testés sont rassemblés au §10.
   « ASIC must, subject to this Act, keep such registers as it considers necessary in such form
   as it thinks fit » [AU-S27]. Le corps a été lu dans l'édition du 2026-09-19 de la même loi
   (document_6) le 2026-12-09 à 01:07:20Z.
-- La même section ouvre l'inspection : « A person may: (a) inspect any document lodged with
-  ASIC » [AU-S27].
+- La même section ouvre l'inspection, **avec des exclusions** : « A person may: (a) inspect any
+  document lodged with ASIC, not being: … » — la suite énumère les documents exclus (certains
+  avis, dossiers de fonds de placement, demandes d'agrément) [AU-S27].
 - ASIC écrit qu'une partie du registre est gratuite : « Some information on the register is
   available for free » [AU-S02].
 - Les sociétés portent un **ACN de 9 chiffres** [AU-S05]. L'**ABN de 11 chiffres** est délivré
   par l'**Australian Taxation Office**, pas par ASIC [AU-S16, AU-S05]. Le fichier ASIC porte
-  les deux colonnes [AU-S23] ; les deux numéros ne se déduisent pas l'un de l'autre.
+  les deux colonnes [AU-S23].
 - La loi sur l'ABN est publiée au Federal Register of Legislation [AU-S28].
 
 ## 3. Identifiants et clés de contrôle
@@ -44,14 +45,15 @@ re-test). Les points non testés sont rassemblés au §10.
 
 ## 4. Canaux d'accès réellement testés
 
-Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-sources.md`.
+Sondes du **2026-12-09**, 01:02:43Z → 01:03:23Z ; lecture de la s 1274 à 01:07:20Z. Codes et
+tailles : `AU-sources.md`.
 
 | Canal | URL | HTTP | Donne | Refuse |
 |---|---|---|---|---|
 | Annuaire | asic.gov.au/online-services/search-asic-registers | 200 | registres [AU-S01] | données d'entreprise |
 | Sociétés | …/company-and-organisation-registers | 200 | clause de gratuité [AU-S02] | export |
 | ASIC Connect | connectonline.asic.gov.au/…/SearchRegisters.jspx | 403 | aucun contenu (Cloudflare) | tout |
-| Portail bêta | service.asic.gov.au/companysearch/ | 200 | coquille JavaScript 4 778 o [AU-S04] | donnée sans navigateur |
+| Portail bêta | service.asic.gov.au/companysearch/ | 200 | coquille JavaScript 4 778 o de corps (4 827 o avec la redirection) [AU-S04] | donnée sans navigateur |
 | ACN | …/australian-company-number-acn | 200 | 9 chiffres, ATO [AU-S05] | liste de sociétés |
 | Spécification | download.asic.gov.au/…/messspec.pdf | 200 | annexe B, modulus 10 [AU-S06] | — |
 | Copyright | asic.gov.au/copyright | 200 | permission requise [AU-S07] | licence générale |
@@ -78,15 +80,18 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-source
 
 ## 5. Données disponibles et ce qu'elles ne contiennent pas
 
-- **Fichier ASIC**, 15 colonnes lues dans l'en-tête : nom, ACN, type, classe, sous-classe,
-  statut, dates de création et de radiation, État d'origine, numéro d'État, « modified since
-  last report », indicateur de nom courant, ABN [AU-S23].
+- **Fichier ASIC**, 15 colonnes dans l'ordre de l'en-tête : Company Name, ACN, Type, Class,
+  Sub Class, Status, Date of Registration, Date of Deregistration, Previous State of
+  Registration, State Registration number, Modified since last report, Current Name Indicator,
+  ABN, Current Name, Current Name Start Date [AU-S23].
 - **Extrait ABN** : deux ZIP de 502 737 384 et 502 491 387 o, XML, CC BY 3.0 AU
   [AU-S20, AU-S21] ; contenu **non ouvert** (§10).
 - **Fiche par entreprise** : ABN Lookup rend nom, statut, type d'entité et GST [AU-S15]. Seule
   lecture par entreprise obtenue sans navigateur.
 - **Absent du fichier ASIC**, mesuré : adresse, dirigeants, capital, actionnariat. C'est un
   instantané hebdomadaire, pas une fiche complète [AU-S23].
+- **Pas de recherche par entreprise** : les fichiers donnent les 4 468 610 enregistrements en
+  masse, pas une recherche ; aucun moteur sans navigateur n'a été obtenu [AU-S23].
 - **Absent** : un volume du registre ABN. 4 468 610 compte les lignes du fichier ASIC [AU-S24].
 
 ## 6. Contraintes légales de réutilisation
@@ -104,7 +109,8 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-source
 
 ## 7. Qualité et fraîcheur
 
-- **30 sources re-testées** le 2026-12-09 ; **28 citables**, 2 écartées, **0 rejetée**.
+- **30 sources re-testées** le 2026-12-09 : 28 citables, 2 écartées, 1 non citée faute de fait
+  propre ; **27 citées dans ce dossier**, 0 rejetée.
 - Les deux jeux sont **hebdomadaires du mardi** : « updated weekly every Tuesday » depuis le
   7 août 2018 pour ASIC [AU-S22], « published weekly » pour l'ABN [AU-S18] ; métadonnée CKAN
   2026-12-08T21:36:10Z, un mardi [AU-S20]. Aucune autre cadence n'est écrite ici.
