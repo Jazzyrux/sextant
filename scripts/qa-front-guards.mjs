@@ -19,6 +19,10 @@ const VIEWS = [
   [1440, 900],
 ];
 const THEMES = ['apple', 'cyber'];
+// Le globe est gelé : il ne lit pas `data-ui-theme` et garde son propre thème.
+// Les deux thèmes sont donc exigés sur les pages que la refonte controle ; le
+// globe reste mesuré pour les trois garanties, dans les deux cellules.
+const THEME_PAGES = new Set(['nautique', 'statut']);
 // La racine est le build du globe : sa mesure ne change pas. Les deux pages
 // portees sur React + shadcn sont mesurees avec la meme regle.
 const PAGES = [
@@ -192,7 +196,7 @@ export async function runFrontGuards({ url, outDir }) {
     accents.get(r.page).set(r.theme, r.accent);
   }
   const themeBroken = [...accents.entries()].filter(
-    ([, values]) => values.get('apple') === values.get('cyber'),
+    ([page, values]) => THEME_PAGES.has(page) && values.get('apple') === values.get('cyber'),
   );
 
   const md = [];
