@@ -5,24 +5,21 @@
    2. no text is cut by its box;
    3. no control sits under another one.
 
-   The drawing does not change. The area grows through a transparent
-   pseudo-element, so a 36 px button still looks like a 36 px button.
-
    No `@media (pointer: coarse)` around the base rules. The measure harness
    reports a fine pointer, so a rule written only for touch never applies
    there. A bigger area for touch goes on top of this base, never instead. */
 
+/* First step: the drawing stays the same, a transparent pseudo-element grows
+   the area. It works everywhere the parent does not clip. */
 :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-  #reset-globe-view, #gev-voice-button, #location-bar-toggle,
-  #control-panel-toggle, .ui-bar__action, .locale-picker-button,
-  .ui-rail__item, .revit-lanceur, .ui-button, a.offer-plan-cta) {
+  #reset-globe-view, #control-panel-toggle, .locale-picker-button,
+  .revit-lanceur, .ui-button, a.offer-plan-cta) {
   position: relative;
 }
 
 :is(#share-btn, #clear-selected-layers, #tilt-map-view, #north-up-view,
-  #reset-globe-view, #gev-voice-button, #location-bar-toggle,
-  #control-panel-toggle, .ui-bar__action, .locale-picker-button,
-  .ui-rail__item, .revit-lanceur, .ui-button, a.offer-plan-cta)::after {
+  #reset-globe-view, #control-panel-toggle, .locale-picker-button,
+  .revit-lanceur, .ui-button, a.offer-plan-cta)::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -32,9 +29,28 @@
   transform: translate(-50%, -50%);
 }
 
+/* Second step: a bar or a rail that clips cannot grow the area, so these
+   controls take the size for real. */
+.ui-bar__action,
+.ui-rail__item,
+.bc-send {
+  min-width: 44px;
+}
+
+.dock-tray-toggle,
+#gev-voice-button,
+#location-bar-toggle {
+  min-height: 44px;
+}
+
 /* An input cannot carry a pseudo-element: the field itself is 44 px high. */
 .ui-bar__input {
   min-height: 44px;
+}
+
+/* The dock toggle holds its label instead of cutting 17 px of it. */
+#location-bar-toggle {
+  min-width: max-content;
 }
 
 /* The rail is 36 px wide, so its labels do not fit, and `expanded` is true
@@ -49,9 +65,16 @@
   white-space: normal;
 }
 
-/* The offer call to action sits at the end of a scrolling card. Sticky keeps
-   it whole and inside the visible part of the card at every scroll offset. */
+/* The rail used to reach the `revit-lanceur` button. It stops above it. */
+@media (min-width: 721px) {
+  .ui-rail {
+    bottom: 96px;
+  }
+}
+
+/* The offer card holds its call to action whole inside the scroll box. */
 #offer-panel .offer-plan-cta {
   position: sticky;
-  bottom: 8px;
+  bottom: 0;
+  margin-bottom: 6px;
 }
