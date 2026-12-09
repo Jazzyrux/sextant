@@ -45,11 +45,12 @@ jobs:
           import('./scripts/qa-front-guards.mjs'); const ok =
           await runFrontGuards({ url: process.env.QA_BASE_URL, outDir:
           process.env.QA_SHOTS_DIR }); console.log('OK=' + ok);"
-      - name: Publier le détail en annotations
+      - name: Verdict
         if: always()
         run: |
           f="$QA_SHOTS_DIR/guards.md"
-          if [ ! -f "$f" ]; then echo '::error::pas de guards.md'; exit 0; fi
-          while IFS= read -r line; do
-            echo "::error::$line"
-          done < <(sed -n '1,60p' "$f")
+          echo "::warning::alertes dans $f"
+          if [ -f "$f" ]; then
+            grep -E '^- ' "$f" | head -8 | while IFS= read -r l; do echo "::error::$l"; done
+            grep -E '^\| statut' "$f" | while IFS= read -r l; do echo "::notice::$l"; done
+          fi
