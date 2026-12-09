@@ -9,17 +9,17 @@ on:
 permissions:
   contents: read
   actions: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: site-etat
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  verifier:
-    name: Reconstruire et vérifier le site
+  build:
+    name: Construire le site
     runs-on: ubuntu-latest
-    env:
-      DECLENCHEUR: ${{ secrets.SITE_DEPLOY_HOOK }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,17 +29,33 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Lire le dépôt et reconstruire l'état
-        run: node site/verifier.mjs .
+      - name: Lire le dépôt et écrire les données
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node site/build.mjs --out site/dist
 
       - name: Vérifier la syntaxe des fichiers servis
         run: |
           node --check site/worker.js
+          node --check site/build.mjs
           node --check site/public/app.js
           node --check site/public/vue.js
           node --check site/verifier.mjs
 
-      - name: Republier le site, si un déclencheur est configuré
-        if: github.event_name != 'pull_request' && env.DECLENCHEUR != ''
-        run: |
-          curl -fsS -X POST "$DECLENCHEUR" -o /dev/null -w 'redeploy HTTP %{http_code}\n'
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    name: Publier sur GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
