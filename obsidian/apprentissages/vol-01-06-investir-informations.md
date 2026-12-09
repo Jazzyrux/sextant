@@ -118,7 +118,7 @@ Deux tests vérifiables découlent de la section :
 - **L'affirmation sur les données démographiques est un jugement.** La page écrit qu'elles ne
   résoudraient pas l'incertitude opérationnelle ; aucun test ne le montre.
 - **Le lien entre information et décision est supposé stable.** Rien n'indique que la décision
-  resterait la même après réception de l'information, ni que l'acheteur l'applique.
+  resterait la même après réception de l'information, ni que l'acheteur l'appliquerait.
 - **La qualité du réseau d'observation n'est pas traitée** : ni sélection, ni contrôle, ni
   responsabilité en cas d'information fausse (p. 7).
 

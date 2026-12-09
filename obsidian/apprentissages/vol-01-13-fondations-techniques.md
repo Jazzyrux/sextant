@@ -140,8 +140,9 @@ décision au prototype.
 - **Les protocoles suffiraient à l'interopérabilité.** La page nomme A2A, UCP et AP2 sans
   montrer une seule interaction réelle entre deux partenaires. Une existence documentée n'est
   pas une intégration testée.
-- **L'architecture en cinq blocs serait implémentable en l'état.** Aucune version de
-  composant, aucun prototype exécuté. Le document ne constate aucun déploiement (p. 1).
+- **L'architecture en cinq blocs serait implémentable en l'état.** Aucun prototype, aucune
+  mesure sur un prototype, aucune version de composant. Le document ne constate aucun déploiement
+  (p. 1).
 - **PostgreSQL/PostGIS conviendrait.** La page le propose comme candidat et renvoie la preuve
   au prototype : c'est une hypothèse, pas un résultat.
 - **L'état hors du contexte du modèle suffirait à changer de modèle.** Rien ne prouve qu'une
