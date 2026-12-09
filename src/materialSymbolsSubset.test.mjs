@@ -31,8 +31,13 @@ function sourceFiles(directory = SRC_ROOT) {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...sourceFiles(absolute));
-    else if (
+    if (entry.isDirectory()) {
+      // Les paquets installés ne sont pas notre markup : `src/front` a ses
+      // propres dépendances (react-dom, vite), qui nomment des glyphes sans
+      // jamais passer par la police d'icônes du document.
+      if (entry.name === 'node_modules') continue;
+      files.push(...sourceFiles(absolute));
+    } else if (
       entry.isFile() &&
       /\.(js|mjs|html|vue)$/.test(entry.name) &&
       !entry.name.endsWith('.test.mjs')
