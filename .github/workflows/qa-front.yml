@@ -11,6 +11,7 @@ on:
       - "src/*.test.mjs"
       - "scripts/qa-front-geometry.mjs"
       - "scripts/qa-cesium-credit.mjs"
+      - "scripts/qa-front-guards.mjs"
       - ".github/workflows/qa-front.yml"
 
 permissions:
@@ -63,10 +64,19 @@ jobs:
       - name: Mesurer la mention Cesium
         run: node scripts/qa-cesium-credit.mjs
 
+      # Trois garanties qui bloquent le job : cible de 44 px, texte non coupé,
+      # contrôle non recouvert. Elles vivent à côté du harnais, dans le même job.
+      - name: Garanties du front
+        run: >-
+          node --input-type=module -e "const { runFrontGuards } = await
+          import('./scripts/qa-front-guards.mjs'); const ok =
+          await runFrontGuards({ url: process.env.QA_BASE_URL, outDir:
+          process.env.QA_SHOTS_DIR }); if (!ok) process.exit(1)"
+
       - name: Résumé du passage
         if: always()
         run: |
-          for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/credit.md"; do
+          for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/credit.md" "$QA_SHOTS_DIR/guards.md"; do
             if [ -f "$part" ]; then
               cat "$part" >> "$GITHUB_STEP_SUMMARY"
               echo "----- $part -----"
