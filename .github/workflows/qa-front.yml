@@ -1,11 +1,10 @@
 name: "QA · géométrie du front"
 
 # Mesure, pas portail : la porte qui bloque reste `ci.yml`.
-# Ce passage installe, construit, sert le build réel, mesure quatre tailles,
-# puis publie le rapport en artefact et en résumé de passage.
-
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - "src/ui/**"
@@ -18,12 +17,11 @@ permissions:
 
 concurrency:
   group: qa-front-${{ github.ref }}
-  # Sur une PR, un nouveau passage remplace l'ancien. Sur main, il va au bout.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   geometry:
-    name: "mesure · 4 vues"
+    name: "mesure · 8 vues × 2 thèmes"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
