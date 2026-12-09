@@ -19,14 +19,22 @@ import { preview } from 'vite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const STARTED_AT = new Date();
 
-/** 7-character commit id of the running image, or `unknown`. */
+/**
+ * 7-character commit id of the running image, or `unknown`.
+ *
+ * The Dockerfile defaults `GIT_SHA` to the literal `unknown`, so that value
+ * must not shadow the platform's own commit (Render sets RENDER_GIT_COMMIT).
+ */
 function deployedCommit() {
-  const explicit =
-    process.env.GIT_SHA ||
-    process.env.SOURCE_COMMIT ||
-    process.env.RENDER_GIT_COMMIT ||
-    process.env.FLY_MACHINE_VERSION;
-  if (explicit && String(explicit).trim()) return String(explicit).trim().slice(0, 7);
+  const explicit = [
+    process.env.GIT_SHA,
+    process.env.SOURCE_COMMIT,
+    process.env.RENDER_GIT_COMMIT,
+    process.env.FLY_MACHINE_VERSION,
+  ]
+    .map((value) => String(value || '').trim())
+    .find((value) => value && value !== 'unknown');
+  if (explicit) return explicit.slice(0, 7);
   // A plain checkout run outside Docker: read the ref the branch points at.
   // `.git` is a directory in a clone and a `gitdir:` pointer in a worktree.
   try {
