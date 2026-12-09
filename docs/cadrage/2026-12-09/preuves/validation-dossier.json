@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-09",
+  "audited_sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "links_checked": 220,
+  "broken_local_links": 0,
+  "backlog_tasks": 30,
+  "unknown_existing_task_ids": 0,
+  "dependency_cycles": 0,
+  "independent_review": {
+    "result": "favorable après corrections de cohérence",
+    "corrections_applied": [
+      "B04 conserve les jobs/runs et états de services ; la persistance mission reste B08",
+      "A10 conditionne B10 puis la clôture P000",
+      "UI capacité/dossier mission classée P1 dans note produit",
+      "Contrat de job ciblé P1 dans note Starnet"
+    ]
+  },
+  "mcp_tests_after_recording": {
+    "pass": 46,
+    "fail": 0
+  },
+  "apprentissages_index": "à jour",
+  "application_source_modified": false,
+  "limitations": "Revue documentaire et tests MCP ; aucune correction applicative dans ce dossier."
+}

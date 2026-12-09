@@ -1,0 +1,146 @@
+{
+  "audited_sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "date": "2026-12-09",
+  "files": [
+    {
+      "path": "00-note-globale.md",
+      "bytes": 21061,
+      "sha256": "5c21898054136dbe29cef3992ab238636f763f2ee73fcd6d4a9d84200c3f3982"
+    },
+    {
+      "path": "01-P000.md",
+      "bytes": 10245,
+      "sha256": "bac5e142678bd3cb51ea9129752b3c97f40cf213419fffe3d0c3313aabbb0509"
+    },
+    {
+      "path": "02-runtime-et-execution.md",
+      "bytes": 7892,
+      "sha256": "cf616b054ff46a98a18f9523cfe660bf219f0fc57c5c738e09e51bca4a1cf064"
+    },
+    {
+      "path": "03-donnees-et-preuves.md",
+      "bytes": 8799,
+      "sha256": "65adcfa5619b69b8771eac00fbe7140241bc7f6fbf46de334a0fffac3409ab36"
+    },
+    {
+      "path": "04-produit-et-scenarios.md",
+      "bytes": 6184,
+      "sha256": "6612dc5d1a6b614841a11703f1148bb2fe3332171dfb5ea4dd5a4d1210e7b8f1"
+    },
+    {
+      "path": "05-laboratoire-et-modeles.md",
+      "bytes": 6644,
+      "sha256": "a3ff28d4db4071e5025e8d8b6f711cb7187bb6d6e58c29964940314b1c42e693"
+    },
+    {
+      "path": "06-starnet-et-economie.md",
+      "bytes": 6675,
+      "sha256": "cf8f1303cb3cb6618ee7a21a9d1d72d1eb9f4c3c0ea74cb749681fdc0d387265"
+    },
+    {
+      "path": "07-livraison-et-recette.md",
+      "bytes": 8191,
+      "sha256": "00760b6da6c0e4751a4ba6c2060f923b87ddcd8467938adfdd23b33610a10ec7"
+    },
+    {
+      "path": "08-ordre-freebuff.md",
+      "bytes": 6435,
+      "sha256": "2991605d465506d0018fb182a2f18713dd096b3fd34fc317ce99300f3a914a97"
+    },
+    {
+      "path": "09-backlog.csv",
+      "bytes": 12222,
+      "sha256": "88b4df13be068438ff05fa5ddbb3480042b17e67d6959978e65702ff4da463db"
+    },
+    {
+      "path": "09-backlog.json",
+      "bytes": 25434,
+      "sha256": "3f54f2992d36741a2762a022d1698e9e82b4f18a0214a3c71b9d8afbb1cf930b"
+    },
+    {
+      "path": "10-preuves.md",
+      "bytes": 9301,
+      "sha256": "575d8983bad515413bbf96f979eef7a873a33d689f1e57caf95a3a5a3ea56706"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3685,
+      "sha256": "e17d4d973ab7f417261f27143ec121b5caf95b648dec37288bbd3687a7709fa0"
+    },
+    {
+      "path": "annexes/audit-donnees.md",
+      "bytes": 20033,
+      "sha256": "540c06987464aafb8790a0c631ad962ed45573a4cb149d1a1db07e369cbdceee"
+    },
+    {
+      "path": "annexes/audit-runtime.md",
+      "bytes": 17482,
+      "sha256": "2229d43e6c82820f14597ae65a56dda7e07386e397069b6b5d7f9e535f27c906"
+    },
+    {
+      "path": "annexes/audit-vision.md",
+      "bytes": 23818,
+      "sha256": "4637f51790bf66fe841dd3a13b552fa0523bd7ee0a0c11a809f9b9e6866566e3"
+    },
+    {
+      "path": "preuves/audit-donnees-resultats.json",
+      "bytes": 6277,
+      "sha256": "7a0397479c0ba5d1e017f740fbb76f2b773d13090bfd45b225fc11beffa7f8f0"
+    },
+    {
+      "path": "preuves/audit-runtime-resultats.json",
+      "bytes": 849,
+      "sha256": "2305fc565fc493e685a6ec6df0d9474e61cd4e37e642bf6b6b12987a65fd92e9"
+    },
+    {
+      "path": "preuves/build-resume.txt",
+      "bytes": 1965,
+      "sha256": "70f6a9a3b06a2b36b23393f391382885a024556e5867777e5b38c7fc35616557"
+    },
+    {
+      "path": "preuves/consignation-coffre.json",
+      "bytes": 2099,
+      "sha256": "e09d253e59dec5d4ef06ac8df0265eb8073967521d01fc2fe5ca551f019a5e2d"
+    },
+    {
+      "path": "preuves/github-snapshot.json",
+      "bytes": 21245,
+      "sha256": "6d10e45015d8e768850c390072cae07a6484b15a66c892821808712f0d4e5437"
+    },
+    {
+      "path": "preuves/pages-etat.json",
+      "bytes": 11360,
+      "sha256": "4fde68c1e5d541277314395a50782995931b2011c3a06138ec99e6aacfb561e3"
+    },
+    {
+      "path": "preuves/pages-version.json",
+      "bytes": 108,
+      "sha256": "3a3dee853d68db81fb2b561df9e4e6d8eaa1aecf562fd63147378c999ef29385"
+    },
+    {
+      "path": "preuves/reproduire-donnees.mjs",
+      "bytes": 3318,
+      "sha256": "39193af64c00f08ac05c15e627f9a0cf08d435e280bcb63e5c13d06111f7a490"
+    },
+    {
+      "path": "preuves/reproduire-runtime.mjs",
+      "bytes": 3671,
+      "sha256": "47e2714f864fa14109bdf86cc0138b1a20fcc33a3724f8bf3568b418f086a10d"
+    },
+    {
+      "path": "preuves/tests-donnees.txt",
+      "bytes": 3733,
+      "sha256": "eab4add3e2ce74ce3789e7e247b62f0d6f28297cf207fce8ca0b7e7256a23925"
+    },
+    {
+      "path": "preuves/tests-mcp.txt",
+      "bytes": 3460,
+      "sha256": "ed4c500e4e523afcb8ecae20d1dca09ac573005678335fc437f375d9517fe370"
+    },
+    {
+      "path": "preuves/validation-dossier.json",
+      "bytes": 857,
+      "sha256": "bc0045cd98b3468aa7763862655afecae7c58522cccfc34b55b3eaa401dd494a"
+    }
+  ]
+}

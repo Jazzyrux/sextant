@@ -1,0 +1,799 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "repository": "Jazzyrux/sextant",
+  "audited_sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "note": "Backlog de cadrage : les tickets de correction ne sont pas résolus par la publication documentaire. Les tâches restent rattachées aux IDs existants des volumes. A11 ne bloque que l’intégration de la PR32 ; B14 précède le raccordement du composant dormant.",
+  "priority_semantics": {
+    "P000": "Résultat de programme, pas une tâche technique unique",
+    "P0": "Réparation d’une preuve fausse ou condition de la prochaine livraison de référence",
+    "P1": "Capacité et usage du pilote ; certaines préparations peuvent avancer parallèlement aux P0",
+    "P2": "Transfert et échelle après preuve"
+  },
+  "goal": {
+    "id": "P000",
+    "status": "open",
+    "result": "Rendre démontrable un cycle ATLAS complet, de l’observation sourcée à une décision puis à son résultat, sur le socle Sextant existant.",
+    "acceptance_note": "01-P000.md",
+    "closure_task": "C02",
+    "gate_states": {
+      "G0": "not_accepted",
+      "G1": "not_accepted",
+      "G2": "not_accepted",
+      "G3": "not_observed",
+      "G4": "not_observed"
+    }
+  },
+  "tasks": [
+    {
+      "id": "A00",
+      "priority": "P0",
+      "owner_function": "DIRECTION + QA",
+      "title": "Fixer la référence d’exécution et rapprocher les changements depuis l’audit",
+      "depends_on": [],
+      "existing_task_ids": [
+        "V02-E01-T01",
+        "V02-E06-T03"
+      ],
+      "acceptance": "SHA et environnement nommés ; deux diagnostics conservés ; chaque défaut encore présent ou déjà corrigé justifié ; aucun état historique pris pour le présent.",
+      "scope_files": [
+        "AGENTS.md",
+        "docs/cadrage/2026-12-09/README.md"
+      ],
+      "note": "08-ordre-freebuff.md",
+      "phase": "correction",
+      "status": "ready",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A01",
+      "priority": "P0",
+      "owner_function": "PLATFORM",
+      "title": "Refuser le succès d’un processus terminé en erreur",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V02-E05-T03",
+        "V06-E05-T01"
+      ],
+      "acceptance": "Exit 0, exit 7 et erreur spawn donnent chacun le statut attendu ; scheduler et store ne valident aucun exit non nul ; preuve métier séparée.",
+      "scope_files": [
+        "services/starnet/runtime/harness.mjs",
+        "services/starnet/runtime/scheduler.mjs"
+      ],
+      "note": "02-runtime-et-execution.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A02",
+      "priority": "P0",
+      "owner_function": "PLATFORM",
+      "title": "Traiter timeout, annulation et signal déjà interrompu",
+      "depends_on": [
+        "A01"
+      ],
+      "existing_task_ids": [
+        "V02-E05-T03",
+        "V06-E05-T03"
+      ],
+      "acceptance": "Timeout et cancel distincts, jamais code zéro de succès ; aucun nouveau travail après abort ; arrêt des processus défini et vérifié.",
+      "scope_files": [
+        "services/starnet/runtime/harness.mjs"
+      ],
+      "note": "02-runtime-et-execution.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A03",
+      "priority": "P0",
+      "owner_function": "PLATFORM",
+      "title": "Protéger la reprise et refuser toute clôture obsolète",
+      "depends_on": [
+        "A02"
+      ],
+      "existing_task_ids": [
+        "V01-E04-T02",
+        "V02-E05-T03"
+      ],
+      "acceptance": "Deux workers, expiration et reprise : fin ancienne refusée atomiquement ; renouvellement de bail ; idempotence métier ; crash puis reprise sans doublon.",
+      "scope_files": [
+        "services/starnet/runtime/db.mjs",
+        "services/starnet/runtime/scheduler.mjs",
+        "config/runtime.json"
+      ],
+      "note": "02-runtime-et-execution.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A04",
+      "priority": "P0",
+      "owner_function": "PLATFORM + QA",
+      "title": "Rendre la validation humaine atteignable par son vrai chemin HTTP",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V03-E06-T01",
+        "V05-E06-T01"
+      ],
+      "acceptance": "POST city/rate atteint son handler, applique garde et validation, produit un reçu lié au run ; test HTTP de la route de l’interface.",
+      "scope_files": [
+        "services/starnet/server.mjs"
+      ],
+      "note": "02-runtime-et-execution.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A05",
+      "priority": "P0",
+      "owner_function": "DATA",
+      "title": "Conserver périmètre, origine et licence entre extrait et live",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V01-E02-T03",
+        "V02-E04-T03"
+      ],
+      "acceptance": "Mélange AU/hors AU et Wikidata/EMODnet : comptage, origines et licences exacts ; même sens connecté/hors ligne ; aucune origine fixée arbitrairement.",
+      "scope_files": [
+        "src/nautique/engine.js",
+        "src/nautique/page.js",
+        "server/providers/shipwrecks.js"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A06",
+      "priority": "P0",
+      "owner_function": "DATA + PRODUIT",
+      "title": "Appliquer les droits à toute sortie sérialisée et visuelle",
+      "depends_on": [
+        "A05"
+      ],
+      "existing_task_ids": [
+        "V04-E02-T01",
+        "V02-E01-T03"
+      ],
+      "acceptance": "Valeur interdite absente de answer, claim.text, value, vessel, carte, copie, export, historique ; raison et provenance autorisées conservées.",
+      "scope_files": [
+        "src/nautique/engine.js",
+        "src/nautique/page.js"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A07",
+      "priority": "P0",
+      "owner_function": "DATA",
+      "title": "Comparer de vrais snapshots ou déclarer la comparaison indisponible",
+      "depends_on": [
+        "A06"
+      ],
+      "existing_task_ids": [
+        "V02-E04-T01",
+        "V04-E02-T03",
+        "V01-E05-T03"
+      ],
+      "acceptance": "Deux contenus immuables accessibles et hashés ; diff par identité ; ancien record absent ne donne jamais unchanged ; couverture séparée du changement de valeur.",
+      "scope_files": [
+        "src/nautique/engine.js",
+        "data/nautique/versions.json"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A08",
+      "priority": "P0",
+      "owner_function": "LAB + PLATFORM",
+      "title": "Séparer lacune détectée, remédiation et amélioration prouvée",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V04-E06-T01",
+        "V03-E06-T01"
+      ],
+      "acceptance": "missing ne devient jamais gain réalisé ; pas de promotion sans avant/après, cas retenus, coût et revue distincte ; événements historiques qualifiés.",
+      "scope_files": [
+        "services/starnet/runtime/coverageSignal.js",
+        "services/starnet/runtime/evolutionLoop.js"
+      ],
+      "note": "05-laboratoire-et-modeles.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A09",
+      "priority": "P0",
+      "owner_function": "LIVRAISON",
+      "title": "Rendre les versions et statuts de preuve exacts",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V02-E05-T01",
+        "V05-E06-T01"
+      ],
+      "acceptance": "Commit construit, servi et tête main séparés ; statuts datés liés au SHA ; pas de workflow éternellement in_progress après verdict ; capacité down ne devient pas prête.",
+      "scope_files": [
+        "site/app/statique.js",
+        "site/build.mjs",
+        "site/public/app.js",
+        "services/web/server.mjs"
+      ],
+      "note": "07-livraison-et-recette.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A10",
+      "priority": "P0",
+      "owner_function": "LIVRAISON",
+      "title": "Conditionner la prochaine publication de référence aux contrôles requis",
+      "depends_on": [
+        "A09"
+      ],
+      "existing_task_ids": [
+        "V02-E05-T01",
+        "V02-E05-T02"
+      ],
+      "acceptance": "Chemin de livraison empêche publication de la référence si contrôles requis échouent ; règles et résultat du même SHA lisibles ; plan retour documenté.",
+      "scope_files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/site.yml",
+        "render.yaml"
+      ],
+      "note": "07-livraison-et-recette.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "A11",
+      "priority": "P0",
+      "owner_function": "LIVRAISON",
+      "title": "Verrouiller le sous-projet front avant intégration de la PR32",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V02-E05-T01"
+      ],
+      "acceptance": "Si PR32 est retenue : lockfile effectif + installation déterministe du front dans CI et image, recette des routes et moteurs ; si différée, état explicite et aucun blocage artificiel du pilote.",
+      "scope_files": [
+        "src/front/package.json",
+        ".github/workflows/ci.yml",
+        "Dockerfile.prod"
+      ],
+      "note": "07-livraison-et-recette.md",
+      "phase": "correction",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B01",
+      "priority": "P1",
+      "owner_function": "DATA + PRODUIT",
+      "title": "Implémenter le contrat commun de fait et relation sur trois familles",
+      "depends_on": [
+        "A00"
+      ],
+      "existing_task_ids": [
+        "V01-E02-T01",
+        "V01-E02-T03",
+        "V02-E04-T01",
+        "V04-E01-T03"
+      ],
+      "acceptance": "Nautique, entreprise et mesure partagent source/version/droits/portée/dates/nature ; états d’exécution séparés ; adaptateurs réutilisent store, graph et fieldSources existants.",
+      "scope_files": [
+        "src/nautique",
+        "services/pipeline/mcp.mjs",
+        "services/starnet/intel",
+        "services/starnet/agents/merge.js"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B02",
+      "priority": "P1",
+      "owner_function": "DATA",
+      "title": "Corriger fraîcheur, valeurs vides, dates et degrés de confirmation",
+      "depends_on": [
+        "B01"
+      ],
+      "existing_task_ids": [
+        "V02-E04-T03",
+        "V04-E02-T02",
+        "V04-E03-T02"
+      ],
+      "acceptance": "Mesure périmée visible ; vide reste inconnu ; dates fait/connaissance/collecte/lecture distinctes ; preuve individuelle séparée de sonde de groupe ; compteurs datés.",
+      "scope_files": [
+        "src/live/adapters.mjs",
+        "src/live/registry.mjs",
+        "src/live/layer.mjs",
+        "services/pipeline/mcp.mjs"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B03",
+      "priority": "P1",
+      "owner_function": "PLATFORM + DATA",
+      "title": "Arrêter la collecte à son budget global",
+      "depends_on": [
+        "A02"
+      ],
+      "existing_task_ids": [
+        "V02-E06-T02"
+      ],
+      "acceptance": "Signal déjà aborté respecté ; aucune affectation après échéance ; failed et non démarré distingués ; diagnostic pool ne lance plus de deuxième vague tardive.",
+      "scope_files": [
+        "src/live/adapters.mjs"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B04",
+      "priority": "P1",
+      "owner_function": "PLATFORM + LIVRAISON",
+      "title": "Attester le démarrage du système complet et sa persistance",
+      "depends_on": [
+        "A03",
+        "A09"
+      ],
+      "existing_task_ids": [
+        "V02-E01-T01",
+        "V05-E01-T01",
+        "V05-E01-T03"
+      ],
+      "acceptance": "Inventaire services, sidecar, versions, URLs privées et volumes ; un job atteint résultat et reçu ; redémarrage conserve jobs, runs, file et état des services ; secrets exclus des preuves.",
+      "scope_files": [
+        "config/runtime.json",
+        "scripts/watchdog.mjs",
+        "compose.yaml",
+        "compose.prod.yaml",
+        "services/web/server.mjs"
+      ],
+      "note": "02-runtime-et-execution.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B05",
+      "priority": "P1",
+      "owner_function": "PLATFORM + FINOPS",
+      "title": "Raccorder identité, mandat, limites et coût au job du pilote",
+      "depends_on": [
+        "B04"
+      ],
+      "existing_task_ids": [
+        "V02-E01-T02",
+        "V02-E01-T03",
+        "V02-E06-T02",
+        "V06-E01-T03"
+      ],
+      "acceptance": "Job porte responsable, capacités autorisées, plafond et arrêt ; secrets minimaux ; commande hors mandat refusée ; coûts et assistance capturés avant exposition/exécution engagée.",
+      "scope_files": [
+        "services/starnet/runtime",
+        "services/starnet/server.mjs"
+      ],
+      "note": "06-starnet-et-economie.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B06",
+      "priority": "P1",
+      "owner_function": "PRODUIT + DATA",
+      "title": "Relier entités, moyens, capacités et contraintes du cas choisi",
+      "depends_on": [
+        "B01",
+        "A05",
+        "A06",
+        "A07"
+      ],
+      "existing_task_ids": [
+        "V01-E02-T01",
+        "V01-E03-T01",
+        "V01-E03-T02"
+      ],
+      "acceptance": "Trois types d’entités au moins et relations sourcées ; existence, aptitude, disponibilité et acceptation distinctes ; aucune liaison réelle fondée sur fixture.",
+      "scope_files": [
+        "services/starnet/intel/graph.js",
+        "data/atlas",
+        "src/nautique"
+      ],
+      "note": "04-produit-et-scenarios.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B07",
+      "priority": "P1",
+      "owner_function": "PRODUIT + LAB",
+      "title": "Comparer deux scénarios sous hypothèses explicites",
+      "depends_on": [
+        "B06"
+      ],
+      "existing_task_ids": [
+        "V01-E03-T02",
+        "V01-E03-T03",
+        "V01-E04-T03",
+        "V03-E04-T01"
+      ],
+      "acceptance": "Deux options réutilisant mêmes faits versionnés ; contraintes dures/préférences/inconnus ; scénario infaisable expliqué ; variation de paramètre change la conclusion ; décision conservée.",
+      "scope_files": [
+        "services/starnet/intel/studyModel.js",
+        "data/atlas"
+      ],
+      "note": "04-produit-et-scenarios.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B08",
+      "priority": "P1",
+      "owner_function": "PRODUIT + PLATFORM",
+      "title": "Persister demande, décision, mission, engagements et reçu",
+      "depends_on": [
+        "B07",
+        "A04",
+        "B04"
+      ],
+      "existing_task_ids": [
+        "V01-E04-T01",
+        "V01-E04-T02",
+        "V01-E05-T01",
+        "V01-E05-T03"
+      ],
+      "acceptance": "Transitions proposées/acceptées/réalisées/annulées contrôlées ; auteur et pièces ; redémarrage sans perte ; message généré et prestation réalisée comptés distinctement.",
+      "scope_files": [
+        "data/atlas",
+        "services/starnet/core/atlasCockpit.js",
+        "services/starnet/runtime"
+      ],
+      "note": "04-produit-et-scenarios.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B09",
+      "priority": "P1",
+      "owner_function": "DATA + LAB",
+      "title": "Propager une correction sans réécrire les décisions passées",
+      "depends_on": [
+        "A07",
+        "B08"
+      ],
+      "existing_task_ids": [
+        "V01-E05-T03",
+        "V02-E04-T03",
+        "V03-E06-T03"
+      ],
+      "acceptance": "Ancienne décision rejouable avec versions originales ; nouvelle preuve reliée ; dossiers affectés signalés ; revue et annulation d’une conclusion possible.",
+      "scope_files": [
+        "services/starnet/intel",
+        "data/atlas"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B10",
+      "priority": "P1",
+      "owner_function": "QA + DIRECTION",
+      "title": "Passer G0/G1/G2 sur le cycle complet et ses échecs",
+      "depends_on": [
+        "A03",
+        "A04",
+        "A07",
+        "A08",
+        "A09",
+        "B02",
+        "B03",
+        "B05",
+        "B08",
+        "B09",
+        "A10"
+      ],
+      "existing_task_ids": [
+        "V01-E06-T01",
+        "V03-E06-T01",
+        "V03-E06-T02"
+      ],
+      "acceptance": "Recette de 01-P000 rejouée par vérificateur distinct sur SHA livré ; deux scénarios et cas négatifs ; reprise ; statut démonstrateur maintenu tant qu’usage réel absent.",
+      "scope_files": [
+        "docs/cadrage/2026-12-09/01-P000.md"
+      ],
+      "note": "07-livraison-et-recette.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B11",
+      "priority": "P1",
+      "owner_function": "PRODUIT + FINOPS",
+      "title": "Définir la méthode de référence et la mesure utilisateur",
+      "depends_on": [],
+      "existing_task_ids": [
+        "V01-E01-T02",
+        "V01-E06-T03",
+        "V05-E02-T01"
+      ],
+      "acceptance": "Question utile, résultat attendu, méthode actuelle, temps/coût/erreurs et critères fixés avant observation ; assistance tracée ; aucune donnée de disponibilité inventée.",
+      "scope_files": [
+        "data/atlas/missions.json"
+      ],
+      "note": "01-P000.md",
+      "phase": "pilote",
+      "status": "ready",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B12",
+      "priority": "P1",
+      "owner_function": "LAB + ML",
+      "title": "Qualifier modèles existants et choisir une référence simple",
+      "depends_on": [
+        "A08"
+      ],
+      "existing_task_ids": [
+        "V04-E01-T01",
+        "V04-E03-T01",
+        "V04-E05-T01",
+        "V04-E06-T01"
+      ],
+      "acceptance": "Tâche, corpus, date, pays/langue, seuil, abstention, coût d’erreur, métriques enregistrées/réévaluées séparées ; modèle retenu seulement si utile au pilote.",
+      "scope_files": [
+        "services/starnet/agents/models",
+        "services/starnet/agents/specialists.js",
+        "services/starnet/intel/studyModel.js"
+      ],
+      "note": "05-laboratoire-et-modeles.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B13",
+      "priority": "P1",
+      "owner_function": "STARNET + FINOPS",
+      "title": "Mesurer un coût par résultat et les responsabilités de bureaux",
+      "depends_on": [
+        "B05",
+        "B11"
+      ],
+      "existing_task_ids": [
+        "V05-E01-T02",
+        "V05-E03-T03",
+        "V05-E06-T01",
+        "V06-E05-T02"
+      ],
+      "acceptance": "Bureaux reliés à fonctions réelles ; unités/travaux/résultats distincts ; coûts API calcul stockage humains capture ; aucun revenu interne ou hypothétique compté externe.",
+      "scope_files": [
+        "services/starnet/core/offices.js",
+        "services/starnet/runtime",
+        "data/starnet"
+      ],
+      "note": "06-starnet-et-economie.md",
+      "phase": "pilote",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "B14",
+      "priority": "P1",
+      "owner_function": "DATA",
+      "title": "Réparer le détecteur de changements avant son raccordement",
+      "depends_on": [
+        "A07",
+        "B01"
+      ],
+      "existing_task_ids": [
+        "V02-E04-T03",
+        "V01-E05-T03"
+      ],
+      "acceptance": "query reçoit le contrat attendu ; test avec vraie base ; absent/partiel/non vu/cessation sourcée distincts ; aucune fermeture conclue d’un snapshot manquant.",
+      "scope_files": [
+        "services/starnet/agents/detection-de-changement.js",
+        "services/starnet/agents/store.js"
+      ],
+      "note": "03-donnees-et-preuves.md",
+      "phase": "raccordement",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "C01",
+      "priority": "P1",
+      "owner_function": "PRODUIT + QA",
+      "title": "Observer G3 sur un cas utilisateur assisté",
+      "depends_on": [
+        "B10",
+        "B11",
+        "B13"
+      ],
+      "existing_task_ids": [
+        "V01-E06-T02",
+        "V05-E04-T03",
+        "V06-E02-T03"
+      ],
+      "acceptance": "Utilisateur distinct de l’implémentation, données autorisées, décision réellement utile, assistance et résultat acceptés/refusés documentés ; preuve liée au run.",
+      "scope_files": [
+        "data/atlas"
+      ],
+      "note": "01-P000.md",
+      "phase": "usage",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "C02",
+      "priority": "P1",
+      "owner_function": "DIRECTION + QA",
+      "title": "Conclure G4 et le statut P000 selon le résultat observé",
+      "depends_on": [
+        "C01"
+      ],
+      "existing_task_ids": [
+        "V03-E06-T01",
+        "V01-E06-T03",
+        "V06-E02-T03"
+      ],
+      "acceptance": "Résultat prévu par contrat observé, référence comparée, coût et limites ; refus utile qualifié comme tel ; aucune mission fictive ou simple génération de texte présentée comme opération réelle.",
+      "scope_files": [
+        "docs/cadrage/2026-12-09/01-P000.md"
+      ],
+      "note": "01-P000.md",
+      "phase": "usage",
+      "status": "blocked",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "C03",
+      "priority": "P2",
+      "owner_function": "PRODUIT + DATA + LAB",
+      "title": "Transférer le noyau à un second domaine",
+      "depends_on": [
+        "C02",
+        "B12"
+      ],
+      "existing_task_ids": [
+        "V03-E04-T02",
+        "V04-E05-T02",
+        "V05-E05-T03"
+      ],
+      "acceptance": "Automatisation d’entreprise ou infrastructure sur mêmes contrats, adaptation explicitée ; changement de domaine sans moteur entièrement ad hoc ; qualité/coût remesurés.",
+      "scope_files": [
+        "services/starnet",
+        "data/atlas"
+      ],
+      "note": "04-produit-et-scenarios.md",
+      "phase": "extension",
+      "status": "deferred",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "id": "C04",
+      "priority": "P2",
+      "owner_function": "STARNET + FINOPS",
+      "title": "Étendre pays, sources et cellules selon travail et économie",
+      "depends_on": [
+        "C03"
+      ],
+      "existing_task_ids": [
+        "V02-E06-T01",
+        "V06-E04-T01",
+        "V06-E04-T02",
+        "V06-E04-T03"
+      ],
+      "acceptance": "Chaque extension apporte file utile, accès, responsabilité, données qualifiées, coût de support, limite et arrêt ; aucune expansion fondée sur simple nombre de cellules.",
+      "scope_files": [
+        "services/starnet/core/offices.js",
+        "data/starnet"
+      ],
+      "note": "06-starnet-et-economie.md",
+      "phase": "extension",
+      "status": "deferred",
+      "delivery_sha": null,
+      "evidence": [],
+      "reviewer": null
+    }
+  ]
+}

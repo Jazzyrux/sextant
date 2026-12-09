@@ -3,12 +3,13 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 41. Types : decision (2), best_practice (10), piege (11), fait_verifie (15), fait_non_verifie (3).
+Entrées : 46. Types : decision (3), best_practice (11), piege (11), fait_verifie (18), fait_non_verifie (3).
 
 ## decision
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | decision | Direction P000 : démontrer un cycle ATLAS complet avec preuves et résultat observé | audit direction ATLAS P000 — demande de Jules du 9 décembre 2026 | [[execution/01-synthese]] [[execution/02-feuille-de-route]] [[execution/conception/experience-cible]] | [[apprentissages/2026-12-09-direction-p000-demontrer-un-cycle-atlas-complet-avec-preuves]] |
 | 2026-12-09 | decision | Publier le coffre enrichi dans Sextant public et préserver ses sources | conversion-atlas-obsidian-20261209 | [[execution/README]] [[execution/conception/README]] | [[apprentissages/2026-12-09-publier-le-coffre-enrichi-dans-sextant-public-et-preserver-s]] |
 | 2026-12-09 | decision | Une note de profondeur par section numérotée du volume 01, pas une par page | étude de profondeur vol-01 | [[apprentissages/vol-01-03-compilateur-de-projets]] | [[apprentissages/2026-12-09-une-note-de-profondeur-par-section-numerotee-du-volume-01-pa]] |
 
@@ -24,6 +25,7 @@ Entrées : 41. Types : decision (2), best_practice (10), piege (11), fait_verifi
 | 2026-12-09 | best_practice | LECTURE-06 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-06]] | [[apprentissages/2026-12-09-lecture-06-cadrer-une-capacite-verifiable]] |
 | 2026-12-09 | best_practice | LECTURE-07 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-07]] | [[apprentissages/2026-12-09-lecture-07-cadrer-une-capacite-verifiable]] |
 | 2026-12-09 | best_practice | Publier le dénominateur avec tout taux de réussite | étude de profondeur vol-01 | [[apprentissages/vol-01-15-pilote-quatre-etapes]] | [[apprentissages/2026-12-09-publier-le-denominateur-avec-tout-taux-de-reussite]] |
+| 2026-12-09 | best_practice | Une preuve de livraison relie code environnement et usage avec leurs versions | audit direction ATLAS P000 — demande de Jules du 9 décembre 2026 | [[execution/05-etat-et-preuves]] [[execution/conception/architecture-incrementale]] | [[apprentissages/2026-12-09-une-preuve-de-livraison-relie-code-environnement-et-usage-av]] |
 | 2026-12-09 | best_practice | Une tension cite les deux pages et une phrase réelle de chaque côté | étude de profondeur vol-01 | [[apprentissages/vol-01-02-carte-des-possibilites]] [[apprentissages/vol-01-18-decisions-de-construction]] | [[apprentissages/2026-12-09-une-tension-cite-les-deux-pages-et-une-phrase-reelle-de-chaq]] |
 | 2026-12-09 | best_practice | Vérifier chaque citation contre la page extraite, pas contre la note de volume | étude de profondeur vol-01 | [[apprentissages/vol-01-19-references]] [[apprentissages/vol-01-13-fondations-techniques]] | [[apprentissages/2026-12-09-verifier-chaque-citation-contre-la-page-extraite-pas-contre-]] |
 
@@ -47,6 +49,9 @@ Entrées : 41. Types : decision (2), best_practice (10), piege (11), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | fait_verifie | Audit données a2e47ab : provenance historique et masquage exigent des corrections | audit direction ATLAS P000 — demande de Jules du 9 décembre 2026 | [[execution/conception/etat-reel]] [[execution/05-etat-et-preuves]] [[execution/volumes/02-conception/taches/V02-E04-T01]] | [[apprentissages/2026-12-09-audit-donnees-a2e47ab-provenance-historique-et-masquage-exig]] |
+| 2026-12-09 | fait_verifie | Audit runtime a2e47ab : des échecs produisent de faux succès et des clôtures obsolètes | audit direction ATLAS P000 — demande de Jules du 9 décembre 2026 | [[execution/conception/etat-reel]] [[execution/05-etat-et-preuves]] | [[apprentissages/2026-12-09-audit-runtime-a2e47ab-des-echecs-produisent-de-faux-succes-e]] |
+| 2026-12-09 | fait_verifie | État du programme : socle réel mais cycle de valeur ATLAS encore non démontré | audit direction ATLAS P000 — demande de Jules du 9 décembre 2026 | [[execution/conception/etat-reel]] [[execution/01-synthese]] [[volumes/vol-01/01-la-frontiere-concurrentielle]] | [[apprentissages/2026-12-09-etat-du-programme-socle-reel-mais-cycle-de-valeur-atlas-enco]] |
 | 2026-12-09 | fait_verifie | La contribution d’une mission de 3 000 AUD est de 35 AUD dans l’exemple du dossier | étude de profondeur vol-01 | [[apprentissages/vol-01-16-economie-par-mission]] | [[apprentissages/2026-12-09-la-contribution-d-une-mission-de-3-000-aud-est-de-35-aud-dan]] |
 | 2026-12-09 | fait_verifie | Le coffre enrichi conserve les sources et passe ses contrôles structurels | conversion-atlas-obsidian-20261209 | [[execution/QUALITE]] [[execution/sources/README]] | [[apprentissages/2026-12-09-le-coffre-enrichi-conserve-les-sources-et-passe-ses-controle]] |
 | 2026-12-09 | fait_verifie | Le noyau de données du volume 01 compte sept objets | étude de profondeur vol-01 | [[apprentissages/vol-01-12-noyau-de-donnees]] | [[apprentissages/2026-12-09-le-noyau-de-donnees-du-volume-01-compte-sept-objets]] |
