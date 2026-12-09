@@ -1,7 +1,8 @@
-// Cycle de la page : lecture, sondage du sha, mise à jour sans clic.
-// Le rendu est dans vue.js. La page ne parle qu'à la petite fonction serveur.
+// Cycle de la page : lecture des fichiers publiés, sondage du sha, mise à jour sans clic.
+// Le rendu est dans vue.js. Aucun jeton ici : tout est public.
 
 const INTERVALLE = 30000;
+const DEPOT = 'Jazzyrux/sextant';
 const $ = (id) => document.getElementById(id);
 
 let etat = null;
@@ -34,7 +35,7 @@ function message(texte, visible) {
 
 async function charger() {
   try {
-    const data = await lire('./api/etat');
+    const data = await lire('./data/etat.json');
     if (!data || !data.commit) throw new Error('données incomplètes');
     etat = data;
     shaAffiche = data.commit.sha;
@@ -53,12 +54,32 @@ async function charger() {
   }
 }
 
+// 1) le sha de tête par l'API GitHub publique ; 2) à défaut, le sha publié avec le site.
+async function shaDeTete() {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://api.github.com/repos/' + DEPOT + '/commits/main', {
+      headers: { accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: ctl.signal,
+    });
+    clearTimeout(t);
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.sha) return j.sha;
+    }
+  } catch (e) { /* on passe au fichier publié */ }
+  const v = await lire('./data/version.json');
+  return v && v.sha ? v.sha : null;
+}
+
 async function sonder() {
   if (!etat) { await charger(); return; }
   try {
-    const t = await lire('./api/sha');
-    if (!t || !t.sha) throw new Error('sha absent');
-    if (t.sha !== shaAffiche) {
+    const sha = await shaDeTete();
+    if (!sha) throw new Error('sha absent');
+    if (sha !== shaAffiche) {
       indicateur('neuf');
       await charger();
     } else {
