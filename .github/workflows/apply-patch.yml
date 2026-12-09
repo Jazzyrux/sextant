@@ -18,11 +18,11 @@ jobs:
         run: |
           set -euo pipefail
           cat .qa-patch/part-* | tr -d '\n' > /tmp/p.b64
-          echo "80e98a0455ad2be9e72b021c3fa1649afab0846a0723620a747d6098a7ae6ebb  /tmp/p.b64" | sha256sum -c -
+          echo "ffd41f7cba797d74130a93308f5b2a6e0e2d56adf199a6b0efa08a53d011c902  /tmp/p.b64" | sha256sum -c -
           base64 -d /tmp/p.b64 | xz -dc > /tmp/p.patch
           wc -c /tmp/p.patch
           git apply --index /tmp/p.patch
-          git -c user.email=agent@local -c user.name=agent commit -q -m "feat(front): cas d'usage extraits, debordement nomme"
+          git -c user.email=agent@local -c user.name=agent commit -q -m "fix(front): table statut contenue, catalogue en une colonne"
           git push origin HEAD:refonte/shadcn-front
       - name: Relancer les verifications
         env:
@@ -31,4 +31,3 @@ jobs:
           set -euo pipefail
           gh workflow run ci.yml --ref refonte/shadcn-front
           gh workflow run qa-front.yml --ref refonte/shadcn-front
-          gh workflow run diag-tests.yml --ref refonte/shadcn-front

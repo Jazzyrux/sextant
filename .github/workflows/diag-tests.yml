@@ -8,25 +8,21 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - name: Installer
-        run: npm ci --include=dev --no-audit --no-fund
-      - name: Installer le front React
-        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
-      - name: Construire
-        run: npm run build
-      - name: Tests
+      - name: Tout
         run: |
           set -uo pipefail
-          npm test > /tmp/t.log 2>&1; code=$?
-          echo "::error::npm test exit=$code node=$(node -v) cpus=$(nproc)"
-          grep -nE 'not ok |EADDRINUSE|Error:|Timeout' /tmp/t.log | head -8 | cut -c1-900 | while IFS= read -r l; do echo "::error::TEST $l"; done
-          grep -n 'lot ' /tmp/t.log | grep -v 'exit=0' | head -5 | cut -c1-900 | while IFS= read -r l; do echo "::error::LOT $l"; done
-          node -e "const s=require('fs').readFileSync('/tmp/t.log','utf8').split(String.fromCharCode(10)).filter(Boolean).slice(-25).join(' | ');console.log('::error::TAIL '+s.slice(0,900))"
+          npm ci --include=dev --no-audit --no-fund > /tmp/i.log 2>&1; i=$?
+          npm install --prefix src/front --no-package-lock --no-audit --no-fund > /tmp/f.log 2>&1; f=$?
+          npm run build > /tmp/b.log 2>&1; b=$?
+          npm run lint:all > /tmp/l.log 2>&1; l=$?
+          npm test > /tmp/t.log 2>&1; t=$?
+          echo "::error::codes install=$i front=$f build=$b lint=$l test=$t node=$(node -v)"
+          for n in b l t; do node -e "const fs=require('fs');let s='';try{s=fs.readFileSync('/tmp/'+process.argv[1]+'.log','utf8')}catch(e){};const tail=s.split(String.fromCharCode(10)).filter(Boolean).slice(-20).join(' | ');console.log('::error::'+process.argv[1]+' TAIL '+tail.slice(0,900))" $n; done
           exit 0
