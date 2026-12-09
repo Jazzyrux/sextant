@@ -1,0 +1,70 @@
+[
+  {
+    "etat": "ok",
+    "ecrit": true,
+    "fichier": "obsidian/apprentissages/2026-12-09-audit-runtime-a2e47ab-des-echecs-produisent-de-faux-succes-e.md",
+    "date": "2026-12-09",
+    "type": "fait_verifie",
+    "notes": [
+      "execution/conception/etat-reel",
+      "execution/05-etat-et-preuves"
+    ],
+    "octets": 1283,
+    "index": "obsidian/apprentissages/00-index.md"
+  },
+  {
+    "etat": "ok",
+    "ecrit": true,
+    "fichier": "obsidian/apprentissages/2026-12-09-audit-donnees-a2e47ab-provenance-historique-et-masquage-exig.md",
+    "date": "2026-12-09",
+    "type": "fait_verifie",
+    "notes": [
+      "execution/conception/etat-reel",
+      "execution/05-etat-et-preuves",
+      "execution/volumes/02-conception/taches/V02-E04-T01"
+    ],
+    "octets": 1458,
+    "index": "obsidian/apprentissages/00-index.md"
+  },
+  {
+    "etat": "ok",
+    "ecrit": true,
+    "fichier": "obsidian/apprentissages/2026-12-09-etat-du-programme-socle-reel-mais-cycle-de-valeur-atlas-enco.md",
+    "date": "2026-12-09",
+    "type": "fait_verifie",
+    "notes": [
+      "execution/conception/etat-reel",
+      "execution/01-synthese",
+      "volumes/vol-01/01-la-frontiere-concurrentielle"
+    ],
+    "octets": 1406,
+    "index": "obsidian/apprentissages/00-index.md"
+  },
+  {
+    "etat": "ok",
+    "ecrit": true,
+    "fichier": "obsidian/apprentissages/2026-12-09-direction-p000-demontrer-un-cycle-atlas-complet-avec-preuves.md",
+    "date": "2026-12-09",
+    "type": "decision",
+    "notes": [
+      "execution/01-synthese",
+      "execution/02-feuille-de-route",
+      "execution/conception/experience-cible"
+    ],
+    "octets": 1357,
+    "index": "obsidian/apprentissages/00-index.md"
+  },
+  {
+    "etat": "ok",
+    "ecrit": true,
+    "fichier": "obsidian/apprentissages/2026-12-09-une-preuve-de-livraison-relie-code-environnement-et-usage-av.md",
+    "date": "2026-12-09",
+    "type": "best_practice",
+    "notes": [
+      "execution/05-etat-et-preuves",
+      "execution/conception/architecture-incrementale"
+    ],
+    "octets": 1341,
+    "index": "obsidian/apprentissages/00-index.md"
+  }
+]

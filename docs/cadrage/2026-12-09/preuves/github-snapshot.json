@@ -1,0 +1,624 @@
+{
+  "repo": "Jazzyrux/sextant",
+  "head": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "branches": [
+    {
+      "name": "atlas/conception-evolution",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-01-vision",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-02-conception",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-03-laboratoire",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-04-intelligence",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-05-commercialisation",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "atlas/volume-06-exploitation",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "ci/full-gate",
+      "commit": {
+        "sha": "0e1219cf2eca9d880a548695b882606d7c211bd0",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/0e1219cf2eca9d880a548695b882606d7c211bd0"
+      },
+      "protected": false
+    },
+    {
+      "name": "ci/keep-main-runs",
+      "commit": {
+        "sha": "db85f2bdbad729f8e88c29931feb961236a31231",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/db85f2bdbad729f8e88c29931feb961236a31231"
+      },
+      "protected": false
+    },
+    {
+      "name": "coffre/mcp-apprentissages",
+      "commit": {
+        "sha": "0925eadd94a5c9c3103ff1db85b4ac2bde374456",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/0925eadd94a5c9c3103ff1db85b4ac2bde374456"
+      },
+      "protected": false
+    },
+    {
+      "name": "docs/atlas-starnet-vault-20261209",
+      "commit": {
+        "sha": "3afbec695513f1926bcd03549e56b2acdc755548",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3afbec695513f1926bcd03549e56b2acdc755548"
+      },
+      "protected": false
+    },
+    {
+      "name": "feat/api-registres-v1",
+      "commit": {
+        "sha": "31d3a878889012463f158e2f466ac88b78b92f0b",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/31d3a878889012463f158e2f466ac88b78b92f0b"
+      },
+      "protected": false
+    },
+    {
+      "name": "fix/apple-theme-live-selectors",
+      "commit": {
+        "sha": "67cf0a4b9cbae05de710f8a07e1dd90516f72533",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/67cf0a4b9cbae05de710f8a07e1dd90516f72533"
+      },
+      "protected": false
+    },
+    {
+      "name": "fix/e09-credit-188",
+      "commit": {
+        "sha": "981bdc1cda3a55e25e6109bd4196556da25777e1",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/981bdc1cda3a55e25e6109bd4196556da25777e1"
+      },
+      "protected": false
+    },
+    {
+      "name": "fix/front-guards",
+      "commit": {
+        "sha": "212148bbaa803cda24faa7be36dd572b6d0d72d8",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/212148bbaa803cda24faa7be36dd572b6d0d72d8"
+      },
+      "protected": false
+    },
+    {
+      "name": "fix/layout-chrome-debordements",
+      "commit": {
+        "sha": "a074dbc270adf4cc994f5ad6e80b59ce10b900c8",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/a074dbc270adf4cc994f5ad6e80b59ce10b900c8"
+      },
+      "protected": false
+    },
+    {
+      "name": "fix/register-tests-chain-driven",
+      "commit": {
+        "sha": "f1cd2b06d3667bc3424f19798bb180a59724b1b5",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/f1cd2b06d3667bc3424f19798bb180a59724b1b5"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/vol-04-etude",
+      "commit": {
+        "sha": "504a64c1e99c99fb4ed540f99b7c8153b56cba2a",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/504a64c1e99c99fb4ed540f99b7c8153b56cba2a"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/vol-05-etude",
+      "commit": {
+        "sha": "5a6112c7fe3929adf8ff4f0119c18c13e5c9cbe4",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/5a6112c7fe3929adf8ff4f0119c18c13e5c9cbe4"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/vol-06-etude",
+      "commit": {
+        "sha": "8ef5c35aea43bcea397690b6a8c9fd6841fbe8b6",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/8ef5c35aea43bcea397690b6a8c9fd6841fbe8b6"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/w01-nautique",
+      "commit": {
+        "sha": "9640cff7a2226a38e5e67d48883a686b5a49013c",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/9640cff7a2226a38e5e67d48883a686b5a49013c"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/w02-dates-origines",
+      "commit": {
+        "sha": "1aade36fc0afcbc0af4c084bc17e5988c55bd4cc",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/1aade36fc0afcbc0af4c084bc17e5988c55bd4cc"
+      },
+      "protected": false
+    },
+    {
+      "name": "freebuff/84d3e02d43b8ba3fa206e313",
+      "commit": {
+        "sha": "aa1a04a0df0a70412daca119358d94f5583ad098",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/aa1a04a0df0a70412daca119358d94f5583ad098"
+      },
+      "protected": false
+    },
+    {
+      "name": "main",
+      "commit": {
+        "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/a2e47abd984a15f0dc46bf48549992433dce1eb5"
+      },
+      "protected": false
+    },
+    {
+      "name": "prod/image-et-render",
+      "commit": {
+        "sha": "145a25a8b8d48c7839b69cf345540ec2c5b6a610",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/145a25a8b8d48c7839b69cf345540ec2c5b6a610"
+      },
+      "protected": false
+    },
+    {
+      "name": "qa/front-8-views-themes",
+      "commit": {
+        "sha": "bbc0025a9756f0e324151db88821cf8b887bb32d",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/bbc0025a9756f0e324151db88821cf8b887bb32d"
+      },
+      "protected": false
+    },
+    {
+      "name": "qa/front-geometry",
+      "commit": {
+        "sha": "a8aec9b303b666a1b7a3a2abdb4e40d5b08f5c0d",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/a8aec9b303b666a1b7a3a2abdb4e40d5b08f5c0d"
+      },
+      "protected": false
+    },
+    {
+      "name": "refonte/shadcn-front",
+      "commit": {
+        "sha": "0f58e22695fdaf6ada532ad573e543e10e442313",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/0f58e22695fdaf6ada532ad573e543e10e442313"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/app-cache",
+      "commit": {
+        "sha": "cac6bece7ef9d5341ae7d6361e049cb53904080f",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/cac6bece7ef9d5341ae7d6361e049cb53904080f"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/app-racine",
+      "commit": {
+        "sha": "b33f086fefaac59240b685b980a69db0c3a873eb",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/b33f086fefaac59240b685b980a69db0c3a873eb"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/app-span",
+      "commit": {
+        "sha": "420bf1024b049af45263b47ed95cb04fcb642cf8",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/420bf1024b049af45263b47ed95cb04fcb642cf8"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/app-suivi",
+      "commit": {
+        "sha": "3f2bc976512abe2fd1eca3774a85100421967384",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/3f2bc976512abe2fd1eca3774a85100421967384"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/etat-pages",
+      "commit": {
+        "sha": "e0fa7249544fd99badc122ce6574eb8e24f77b08",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/e0fa7249544fd99badc122ce6574eb8e24f77b08"
+      },
+      "protected": false
+    },
+    {
+      "name": "site/etat-reel",
+      "commit": {
+        "sha": "f1d1877c8239cab928a5c479e421af20c0e07c21",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/f1d1877c8239cab928a5c479e421af20c0e07c21"
+      },
+      "protected": false
+    },
+    {
+      "name": "source/pdf-text",
+      "commit": {
+        "sha": "d5a8038ffa1b67dacd750442fd27a4722411f3e2",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/d5a8038ffa1b67dacd750442fd27a4722411f3e2"
+      },
+      "protected": false
+    },
+    {
+      "name": "sources/carte-mondiale",
+      "commit": {
+        "sha": "107431403bb386d4789a8028d514f62144ca546d",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/107431403bb386d4789a8028d514f62144ca546d"
+      },
+      "protected": false
+    },
+    {
+      "name": "sources/trous-combles",
+      "commit": {
+        "sha": "0939a2fc9eb4b8eb72bcef1f947da84d0876013d",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/0939a2fc9eb4b8eb72bcef1f947da84d0876013d"
+      },
+      "protected": false
+    },
+    {
+      "name": "vol-01-profondeur",
+      "commit": {
+        "sha": "f6f1343ee7ef71a26b647e4881c0cb4f4c0ce28f",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/f6f1343ee7ef71a26b647e4881c0cb4f4c0ce28f"
+      },
+      "protected": false
+    },
+    {
+      "name": "vol-01-study",
+      "commit": {
+        "sha": "82460eb736e04a7daccb65c22130d6af39d20ef5",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/82460eb736e04a7daccb65c22130d6af39d20ef5"
+      },
+      "protected": false
+    },
+    {
+      "name": "vol-02-study",
+      "commit": {
+        "sha": "4bef3c979c73ded96d943171636766ba0c374b1c",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/4bef3c979c73ded96d943171636766ba0c374b1c"
+      },
+      "protected": false
+    },
+    {
+      "name": "vol-03-study",
+      "commit": {
+        "sha": "d6b5e4890ac603bd551587d9fee4acaa2ca877a8",
+        "url": "https://api.github.com/repos/Jazzyrux/sextant/commits/d6b5e4890ac603bd551587d9fee4acaa2ca877a8"
+      },
+      "protected": false
+    }
+  ],
+  "main_runs": [
+    {
+      "id": 48276972674,
+      "name": "API registres",
+      "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48276972674",
+      "created_at": "2026-12-09T10:02:29Z"
+    },
+    {
+      "id": 48276972733,
+      "name": "site-etat",
+      "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48276972733",
+      "created_at": "2026-12-09T10:02:29Z"
+    },
+    {
+      "id": 48276972798,
+      "name": "deploy-image",
+      "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48276972798",
+      "created_at": "2026-12-09T10:02:29Z"
+    },
+    {
+      "id": 48276972859,
+      "name": "ci",
+      "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48276972859",
+      "created_at": "2026-12-09T10:02:29Z"
+    },
+    {
+      "id": 48276973027,
+      "name": "QA · géométrie du front",
+      "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48276973027",
+      "created_at": "2026-12-09T10:02:29Z"
+    },
+    {
+      "id": 48272275908,
+      "name": "site-etat",
+      "sha": "a40d9a7c9514e264af2b74e38141c08ba7a712b8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48272275908",
+      "created_at": "2026-12-09T09:35:16Z"
+    },
+    {
+      "id": 48272275953,
+      "name": "API registres",
+      "sha": "a40d9a7c9514e264af2b74e38141c08ba7a712b8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48272275953",
+      "created_at": "2026-12-09T09:35:16Z"
+    },
+    {
+      "id": 48272275975,
+      "name": "ci",
+      "sha": "a40d9a7c9514e264af2b74e38141c08ba7a712b8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48272275975",
+      "created_at": "2026-12-09T09:35:16Z"
+    },
+    {
+      "id": 48272275875,
+      "name": "QA · géométrie du front",
+      "sha": "a40d9a7c9514e264af2b74e38141c08ba7a712b8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48272275875",
+      "created_at": "2026-12-09T09:35:16Z"
+    },
+    {
+      "id": 48267478635,
+      "name": "site-etat",
+      "sha": "40faca6f7c722a76e842adbc6bf80c4bbdaea794",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48267478635",
+      "created_at": "2026-12-09T09:07:20Z"
+    },
+    {
+      "id": 48267478576,
+      "name": "API registres",
+      "sha": "40faca6f7c722a76e842adbc6bf80c4bbdaea794",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48267478576",
+      "created_at": "2026-12-09T09:07:20Z"
+    },
+    {
+      "id": 48267478612,
+      "name": "deploy-image",
+      "sha": "40faca6f7c722a76e842adbc6bf80c4bbdaea794",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48267478612",
+      "created_at": "2026-12-09T09:07:20Z"
+    },
+    {
+      "id": 48267478589,
+      "name": "ci",
+      "sha": "40faca6f7c722a76e842adbc6bf80c4bbdaea794",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48267478589",
+      "created_at": "2026-12-09T09:07:20Z"
+    },
+    {
+      "id": 48267478614,
+      "name": "QA · géométrie du front",
+      "sha": "40faca6f7c722a76e842adbc6bf80c4bbdaea794",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48267478614",
+      "created_at": "2026-12-09T09:07:20Z"
+    },
+    {
+      "id": 48247337377,
+      "name": "deploy-image",
+      "sha": "8888a9c0d7b8793da0d22a7d85c9971ca474844b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48247337377",
+      "created_at": "2026-12-09T06:53:22Z"
+    },
+    {
+      "id": 48247337350,
+      "name": "API registres",
+      "sha": "8888a9c0d7b8793da0d22a7d85c9971ca474844b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48247337350",
+      "created_at": "2026-12-09T06:53:22Z"
+    },
+    {
+      "id": 48247337583,
+      "name": "site-etat",
+      "sha": "8888a9c0d7b8793da0d22a7d85c9971ca474844b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48247337583",
+      "created_at": "2026-12-09T06:53:22Z"
+    },
+    {
+      "id": 48247337560,
+      "name": "QA · géométrie du front",
+      "sha": "8888a9c0d7b8793da0d22a7d85c9971ca474844b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48247337560",
+      "created_at": "2026-12-09T06:53:22Z"
+    },
+    {
+      "id": 48247337346,
+      "name": "ci",
+      "sha": "8888a9c0d7b8793da0d22a7d85c9971ca474844b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48247337346",
+      "created_at": "2026-12-09T06:53:22Z"
+    },
+    {
+      "id": 48230947861,
+      "name": "QA · géométrie du front",
+      "sha": "61f548b4d7547b3272dd98f4fd1b05a8cbbd06e8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48230947861",
+      "created_at": "2026-12-09T04:46:01Z"
+    },
+    {
+      "id": 48230947862,
+      "name": "deploy-image",
+      "sha": "61f548b4d7547b3272dd98f4fd1b05a8cbbd06e8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48230947862",
+      "created_at": "2026-12-09T04:46:01Z"
+    },
+    {
+      "id": 48230947957,
+      "name": "API registres",
+      "sha": "61f548b4d7547b3272dd98f4fd1b05a8cbbd06e8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48230947957",
+      "created_at": "2026-12-09T04:46:01Z"
+    },
+    {
+      "id": 48230948423,
+      "name": "site-etat",
+      "sha": "61f548b4d7547b3272dd98f4fd1b05a8cbbd06e8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48230948423",
+      "created_at": "2026-12-09T04:46:01Z"
+    },
+    {
+      "id": 48230947964,
+      "name": "ci",
+      "sha": "61f548b4d7547b3272dd98f4fd1b05a8cbbd06e8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48230947964",
+      "created_at": "2026-12-09T04:46:01Z"
+    },
+    {
+      "id": 48227403411,
+      "name": "ci",
+      "sha": "0df85ca5cec64afc5d70585ae2cfcd97e3cecdb3",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227403411",
+      "created_at": "2026-12-09T04:17:55Z"
+    },
+    {
+      "id": 48227403107,
+      "name": "QA · géométrie du front",
+      "sha": "0df85ca5cec64afc5d70585ae2cfcd97e3cecdb3",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227403107",
+      "created_at": "2026-12-09T04:17:55Z"
+    },
+    {
+      "id": 48227403132,
+      "name": "API registres",
+      "sha": "0df85ca5cec64afc5d70585ae2cfcd97e3cecdb3",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227403132",
+      "created_at": "2026-12-09T04:17:55Z"
+    },
+    {
+      "id": 48227403203,
+      "name": "site-etat",
+      "sha": "0df85ca5cec64afc5d70585ae2cfcd97e3cecdb3",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227403203",
+      "created_at": "2026-12-09T04:17:55Z"
+    },
+    {
+      "id": 48227235515,
+      "name": "QA · géométrie du front",
+      "sha": "f2bb779391a88b763b63ca60d57f8107975d2cbb",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227235515",
+      "created_at": "2026-12-09T04:16:35Z"
+    },
+    {
+      "id": 48227235592,
+      "name": "API registres",
+      "sha": "f2bb779391a88b763b63ca60d57f8107975d2cbb",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Jazzyrux/sextant/actions/runs/48227235592",
+      "created_at": "2026-12-09T04:16:35Z"
+    }
+  ],
+  "rulesets": [],
+  "pr32": {
+    "number": 32,
+    "title": "Refonte du front en React + Tailwind + shadcn/ui (hors globe Cesium)",
+    "state": "open",
+    "draft": false,
+    "html_url": "https://github.com/Jazzyrux/sextant/pull/32",
+    "created_at": "2026-12-09T11:20:13Z",
+    "updated_at": "2026-12-09T12:27:51Z",
+    "mergeable": true,
+    "mergeable_state": "unstable",
+    "changed_files": 38,
+    "additions": 3726,
+    "deletions": 236,
+    "head_sha": "0f58e22695fdaf6ada532ad573e543e10e442313",
+    "base_sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5"
+  },
+  "note": "Instantané lu pendant audit du 9 décembre 2026 UTC ; les états distants peuvent évoluer."
+}

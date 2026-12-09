@@ -1,0 +1,207 @@
+{
+  "syntheticDiagnostic": true,
+  "auditedSha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "foreignRecordCount": {
+    "answer": "L’extrait contient 1 enregistrements, relevé le 9 décembre 2026 à 07:54 UTC. Ce compte porte sur l’extrait, pas sur toutes les épaves d’Australie.",
+    "claims": [
+      {
+        "id": "extract:couverture",
+        "text": "L’extrait utilisé contient 1 enregistrements réels d’épaves australiennes.",
+        "valueLabel": "Couverture de l’extrait",
+        "value": "1",
+        "identifier": {
+          "type": "Extrait",
+          "value": "data/nautique/australia-wrecks.json"
+        },
+        "source": {
+          "name": "Wikidata Query Service",
+          "law": "CC0 1.0 — domaine public volontaire",
+          "versionDate": "2026-12-09",
+          "license": "CC0-1.0",
+          "url": "https://query.wikidata.org/",
+          "access": "public",
+          "redistribution": "établi",
+          "learning": "établi"
+        },
+        "state": "terminee",
+        "mask": null,
+        "unknown": null,
+        "origins": [
+          "wikidata"
+        ]
+      }
+    ]
+  },
+  "wrongOrigin": {
+    "answer": "1 origine — Wikidata — ce n’est pas un consensus. Origine : Wikidata, relevé du 9 décembre 2026 à 07:54 UTC. La position et la date de naufrage viennent de la même fiche : elles ne comptent pas comme une seconde origine.",
+    "origins": {
+      "count": 1,
+      "independent": false,
+      "consensus": false,
+      "label": "1 origine — Wikidata — ce n’est pas un consensus",
+      "groups": [
+        {
+          "id": "wikidata",
+          "label": "Wikidata",
+          "kind": "jeu de données public",
+          "date": "2026-12-09",
+          "independent": true,
+          "counts": true,
+          "copyOf": null
+        }
+      ]
+    }
+  },
+  "falseHistory": {
+    "versions": [
+      {
+        "id": "v1",
+        "label": "Extrait Wikidata daté (rejeu hors ligne)",
+        "date": "2026-12-09T07:47:19.877Z",
+        "records": 67,
+        "originId": "wikidata",
+        "route": "data/nautique/australia-wrecks.json",
+        "source": "Wikidata Query Service",
+        "license": "CC0-1.0",
+        "synthetic": false
+      },
+      {
+        "id": "v2",
+        "label": "Route /api/shipwrecks (copie en direct)",
+        "date": "2026-12-09T07:54:00.000Z",
+        "records": 7979,
+        "originId": "wikidata",
+        "route": "/api/shipwrecks",
+        "source": "services/web/server.mjs",
+        "license": "CC0-1.0",
+        "synthetic": false,
+        "note": "Copie de la même origine Wikidata ; la route peut aussi inclure EMODnet, non mesuré ici. 7 979 enregistrements au relevé du 2026-12-09 07:54 (COMMANDES.md)."
+      }
+    ],
+    "same": [
+      {
+        "field": "Nom",
+        "value": "Test Wreck"
+      },
+      {
+        "field": "Identifiant",
+        "value": "emodnet:british-wreck"
+      },
+      {
+        "field": "Position",
+        "value": "50, -2"
+      },
+      {
+        "field": "Date de naufrage",
+        "value": "1910"
+      }
+    ],
+    "changed": [
+      {
+        "field": "Couverture",
+        "before": "1 enregistrements",
+        "after": "7 979 enregistrements",
+        "beforeDate": "2026-12-09T07:47:19.877Z",
+        "afterDate": "2026-12-09T07:54:00.000Z",
+        "beforeSource": "Extrait Wikidata daté (rejeu hors ligne) (data/nautique/australia-wrecks.json)",
+        "afterSource": "Route /api/shipwrecks (copie en direct) (/api/shipwrecks)",
+        "why": "La route en direct sert plus d’enregistrements que l’extrait hors ligne. Même origine Wikidata : ce n’est pas une confirmation indépendante, et ce n’est pas une correction."
+      }
+    ],
+    "note": "Deux versions datées de la même origine ; ce n’est pas une correction. Aucune valeur n’est inventée : un champ absent reste « inconnu »."
+  },
+  "maskedValueLeak": {
+    "answer": "Position connue : 50, -2 (latitude, longitude). Le lien avec une société australienne reste inconnu.",
+    "positionClaim": {
+      "id": "emodnet:british-wreck:position",
+      "text": "La position enregistrée est 50, -2 (latitude, longitude).",
+      "valueLabel": "Position",
+      "value": null,
+      "identifier": {
+        "type": "Identifiant source",
+        "value": "emodnet:british-wreck"
+      },
+      "source": {
+        "name": "EMODnet Human Activities — Cultural Heritage (Ship wrecks)",
+        "law": "CC BY 4.0 — attribution",
+        "versionDate": "2026-12-09",
+        "license": "CC BY 4.0",
+        "url": "https://emodnet.ec.europa.eu/en/human-activities",
+        "access": "public",
+        "redistribution": "non établi",
+        "learning": "a_qualifier"
+      },
+      "state": "terminee",
+      "mask": {
+        "reason": "Droit de redistribution non établi pour « EMODnet Human Activities — Cultural Heritage (Ship wrecks) » : valeur masquée, provenance conservée."
+      },
+      "unknown": null,
+      "origins": [
+        "wikidata"
+      ]
+    },
+    "vessel": {
+      "id": "emodnet:british-wreck",
+      "name": "Test Wreck",
+      "source": "emodnet",
+      "year": 1910,
+      "lat": 50,
+      "lon": -2,
+      "url": null
+    }
+  },
+  "groupBudget": {
+    "budgetMs": 5,
+    "elapsedMs": 48,
+    "meta": {
+      "protocol": "http-json",
+      "grouped": true,
+      "members": 24,
+      "available": 24,
+      "sampled": false,
+      "answered": 12,
+      "failed": 12,
+      "tripUpdates": 0,
+      "alerts": 0
+    }
+  },
+  "staleEmptyOsem": {
+    "features": [
+      {
+        "id": "box",
+        "lat": 1,
+        "lon": 2,
+        "at": "2020-01-01T00:00:00Z",
+        "props": {
+          "name": "stale",
+          "sensors": 1,
+          "titles": "temp",
+          "temp": 0
+        }
+      }
+    ],
+    "meta": {
+      "protocol": "osem",
+      "sensors": 1
+    }
+  },
+  "absentNotClosed": {
+    "newActors": [],
+    "closedActors": [
+      {
+        "siren": "x",
+        "nom": "Still open but source unavailable"
+      }
+    ],
+    "modifiedActors": [],
+    "coverage": {
+      "previousCount": 1,
+      "currentCount": 0,
+      "delta": -1
+    }
+  },
+  "brokenChangeStore": {
+    "name": "TypeError",
+    "message": "The \"sql\" argument must be a string."
+  }
+}

@@ -1,0 +1,545 @@
+{
+ "genere_le": "2026-12-09T10:03:12.737Z",
+ "depot": "Jazzyrux/sextant",
+ "commit": {
+  "sha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "court": "a2e47ab",
+  "message": "W02 — dates, corrections et origines visibles (parcours nautique) (#31)",
+  "date": "2026-12-09T21:02:26+11:00",
+  "auteur": "Jazzyrux"
+ },
+ "api": {
+  "titre": "API des registres d'entreprises — Sextant",
+  "version": "1.0.0",
+  "openapi": "3.1.0",
+  "lecture": "services/registers/openapi.json",
+  "endpoints": [
+   {
+    "methode": "GET",
+    "chemin": "/",
+    "resume": "Index : modèle de données et routes"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/health",
+    "resume": "État du service"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/openapi.json",
+    "resume": "Ce contrat"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/entities",
+    "resume": "Toutes les entités ; un pays sans entité rend 0, pas une erreur"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/entities/{entityId}",
+    "resume": "Une entité avec sa provenance"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions",
+    "resume": "Liste des pays"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions/{iso2}",
+    "resume": "Identité, opérateur, état atteint, plafond, provenance"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions/{iso2}/channels",
+    "resume": "Canaux dérivés des sources typées"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions/{iso2}/entities",
+    "resume": "Entités prouvées du pays"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions/{iso2}/sources",
+    "resume": "Sources avec leur état de preuve"
+   },
+   {
+    "methode": "GET",
+    "chemin": "/v1/jurisdictions/{iso2}/sources/{sourceId}",
+    "resume": "Une source : URL, code HTTP, date, licence, ce qu'elle prouve"
+   }
+  ],
+  "nombre": 11
+ },
+ "coffre": {
+  "volumes": [
+   {
+    "id": "01",
+    "titre": "ATLAS, infrastructure de coordination du monde réel",
+    "notes": 22
+   },
+   {
+    "id": "02",
+    "titre": "Conception équipes permanentes et déploiement mondial",
+    "notes": 17
+   },
+   {
+    "id": "03",
+    "titre": "Laboratoire, études, recherches et simulations",
+    "notes": 22
+   },
+   {
+    "id": "04",
+    "titre": "Intelligence du monde et apprentissage continu",
+    "notes": 20
+   },
+   {
+    "id": "05",
+    "titre": "Starnet et commercialisation",
+    "notes": 25
+   },
+   {
+    "id": "06",
+    "titre": "Réseau indépendant d’exploitation autonome",
+    "notes": 23
+   }
+  ],
+  "notes_total": 129,
+  "notes_racine": 12,
+  "taches": {
+   "total": 52,
+   "faites": 0,
+   "lecture": "obsidian/TACHES-GLOBALES.md"
+  },
+  "apprentissages": 61
+ },
+ "chaines": [
+  {
+   "iso": "AO",
+   "nom": "Angola",
+   "present": true,
+   "fichiers": [
+    {
+     "nom": "dossier/AO-controle.json",
+     "taille": 5860
+    },
+    {
+     "nom": "dossier/AO-controle.md",
+     "taille": 7555
+    },
+    {
+     "nom": "dossier/AO-dossier.md",
+     "taille": 10095
+    },
+    {
+     "nom": "dossier/AO-sources.md",
+     "taille": 4761
+    },
+    {
+     "nom": "raw/step2-channels.md",
+     "taille": 7839
+    },
+    {
+     "nom": "raw/step2-data.md",
+     "taille": 9330
+    },
+    {
+     "nom": "raw/step2-qa.md",
+     "taille": 7412
+    },
+    {
+     "nom": "RUNLOG.md",
+     "taille": 13556
+    },
+    {
+     "nom": "step1-sources.json",
+     "taille": 35188
+    },
+    {
+     "nom": "step2-rejets.md",
+     "taille": 5556
+    },
+    {
+     "nom": "step2-sources-validees.json",
+     "taille": 9248
+    },
+    {
+     "nom": "step3-dossier.json",
+     "taille": 9430
+    }
+   ],
+   "maillons": [
+    {
+     "n": 1,
+     "fait": true,
+     "attendu": "step1-sources.json",
+     "fichiers": [
+      {
+       "nom": "step1-sources.json",
+       "taille": 35188
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "fait": true,
+     "attendu": "step2-sources-validees.json",
+     "fichiers": [
+      {
+       "nom": "step2-rejets.md",
+       "taille": 5556
+      },
+      {
+       "nom": "step2-sources-validees.json",
+       "taille": 9248
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "fait": true,
+     "attendu": "step3-dossier.json",
+     "fichiers": [
+      {
+       "nom": "step3-dossier.json",
+       "taille": 9430
+      }
+     ]
+    }
+   ],
+   "atteint": "catalogued",
+   "plafond_atteint": "oui",
+   "affirmations": 30,
+   "dossier": "chain/AO/step3-dossier.json"
+  },
+  {
+   "iso": "AU",
+   "nom": "Australie",
+   "present": true,
+   "fichiers": [
+    {
+     "nom": "dossier/AU-controle.json",
+     "taille": 8850
+    },
+    {
+     "nom": "dossier/AU-controle.md",
+     "taille": 7089
+    },
+    {
+     "nom": "dossier/AU-dossier.md",
+     "taille": 9893
+    },
+    {
+     "nom": "dossier/AU-sources.md",
+     "taille": 4560
+    },
+    {
+     "nom": "RUNLOG-details.md",
+     "taille": 939
+    },
+    {
+     "nom": "RUNLOG-etat.md",
+     "taille": 502
+    },
+    {
+     "nom": "RUNLOG-probes.md",
+     "taille": 3268
+    },
+    {
+     "nom": "RUNLOG.md",
+     "taille": 8252
+    },
+    {
+     "nom": "step1-sources-part2.json",
+     "taille": 5772
+    },
+    {
+     "nom": "step1-sources-part3.json",
+     "taille": 6499
+    },
+    {
+     "nom": "step1-sources-part4.json",
+     "taille": 6289
+    },
+    {
+     "nom": "step1-sources.json",
+     "taille": 9122
+    },
+    {
+     "nom": "step2-rejets.md",
+     "taille": 5056
+    },
+    {
+     "nom": "step2-sources-validees-part2.json",
+     "taille": 3313
+    },
+    {
+     "nom": "step2-sources-validees.json",
+     "taille": 7787
+    },
+    {
+     "nom": "step3-dossier.json",
+     "taille": 9074
+    }
+   ],
+   "maillons": [
+    {
+     "n": 1,
+     "fait": true,
+     "attendu": "step1-sources.json",
+     "fichiers": [
+      {
+       "nom": "step1-sources-part2.json",
+       "taille": 5772
+      },
+      {
+       "nom": "step1-sources-part3.json",
+       "taille": 6499
+      },
+      {
+       "nom": "step1-sources-part4.json",
+       "taille": 6289
+      },
+      {
+       "nom": "step1-sources.json",
+       "taille": 9122
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "fait": true,
+     "attendu": "step2-sources-validees.json",
+     "fichiers": [
+      {
+       "nom": "step2-rejets.md",
+       "taille": 5056
+      },
+      {
+       "nom": "step2-sources-validees-part2.json",
+       "taille": 3313
+      },
+      {
+       "nom": "step2-sources-validees.json",
+       "taille": 7787
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "fait": true,
+     "attendu": "step3-dossier.json",
+     "fichiers": [
+      {
+       "nom": "step3-dossier.json",
+       "taille": 9074
+      }
+     ]
+    }
+   ],
+   "atteint": "documented",
+   "plafond_atteint": "oui",
+   "affirmations": 30,
+   "dossier": "chain/AU/step3-dossier.json"
+  }
+ ],
+ "sources": {
+  "verifie_le": null,
+  "regle": "couche mondiale relaie la source locale ; ne la vaut pas pour l'identite legale",
+  "retenues": [
+   {
+    "id": "L01",
+    "nom": "GLEIF API LEI",
+    "type": "registre",
+    "http": 200,
+    "licence": "CC0 1.0",
+    "couverture": "{\"AO\":86,\"AU\":54152,\"cle\":\"pagination.total\"}",
+    "verifie": true
+   },
+   {
+    "id": "L02",
+    "nom": "GLEIF golden copy",
+    "type": "registre",
+    "http": 200,
+    "licence": "CC0 1.0",
+    "couverture": "{\"lei_total\":3520821,\"cle\":\"record_count\"}",
+    "verifie": true
+   },
+   {
+    "id": "L03",
+    "nom": "GLEIF liste RA",
+    "type": "registre",
+    "http": 200,
+    "licence": "CC0 1.0",
+    "couverture": "{\"ra_total\":1138,\"cle\":\"pagination.total\"}",
+    "verifie": true
+   },
+   {
+    "id": "L06",
+    "nom": "BRIS UE/EEE",
+    "type": "interconnexion",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "non verifie : liste pays en JS, absente du corps",
+    "verifie": true
+   },
+   {
+    "id": "L08",
+    "nom": "Banque mondiale",
+    "type": "statistique",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"obs_par_pays\":66,\"AO_2024\":1.55,\"AU_2024\":18.06,\"cle\":\"IC.BUS.NDNS.ZS\"}",
+    "verifie": true
+   },
+   {
+    "id": "L09",
+    "nom": "ONU SDG API",
+    "type": "statistique",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"series\":713,\"series_firmes\":2,\"cle\":\"Series/List\"}",
+    "verifie": true
+   },
+   {
+    "id": "L10",
+    "nom": "data.gov.au CKAN",
+    "type": "place_marche",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"paquets_ABN\":871,\"cle\":\"result.count\"}",
+    "verifie": true
+   },
+   {
+    "id": "L11",
+    "nom": "data.europa.eu",
+    "type": "place_marche",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"resultats\":84600,\"cle\":\"result.count\"}",
+    "verifie": true
+   },
+   {
+    "id": "L13",
+    "nom": "dados.gov.pt",
+    "type": "place_marche",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"jeux\":1799,\"cle\":\"total\"}",
+    "verifie": true
+   },
+   {
+    "id": "L14",
+    "nom": "open.africa CKAN",
+    "type": "place_marche",
+    "http": 200,
+    "licence": "non lue",
+    "couverture": "{\"paquets\":58,\"cle\":\"result.count\"}",
+    "verifie": true
+   }
+  ],
+  "ecartees": [
+   {
+    "id": "L04",
+    "nom": "OpenCorporates API",
+    "type": "agregateur",
+    "http": 401,
+    "licence": "ODbL (doc)",
+    "couverture": "non verifie",
+    "verifie": true
+   },
+   {
+    "id": "L05",
+    "nom": "OpenCorporates web",
+    "type": "agregateur",
+    "http": 403,
+    "licence": "non lue",
+    "couverture": "non verifie",
+    "verifie": true
+   },
+   {
+    "id": "L07",
+    "nom": "e-Justice Find a company",
+    "type": "portail",
+    "http": 403,
+    "licence": "non lue",
+    "couverture": "non verifie",
+    "verifie": true
+   },
+   {
+    "id": "L12",
+    "nom": "catalog.data.gov",
+    "type": "place_marche",
+    "http": 404,
+    "licence": "non lue",
+    "couverture": "non verifie",
+    "verifie": true
+   },
+   {
+    "id": "L15",
+    "nom": "EBR",
+    "type": "interconnexion",
+    "http": "000",
+    "licence": "non lue",
+    "couverture": "non verifie",
+    "verifie": true
+   }
+  ],
+  "pays": [
+   {
+    "iso2": "AO",
+    "nom": "Angola",
+    "autorite": "GUE",
+    "plafond": "catalogued",
+    "replis": 3,
+    "non_prouve": 3
+   },
+   {
+    "iso2": "AU",
+    "nom": "Australie",
+    "autorite": "ASIC",
+    "plafond": "non tranche",
+    "replis": 4,
+    "non_prouve": 3
+   }
+  ]
+ },
+ "workflows": [
+  {
+   "nom": "deploy-image",
+   "conclusion": "in_progress",
+   "statut": "in_progress",
+   "lien": "https://github.com/Jazzyrux/sextant/actions/runs/48276972798",
+   "date": "2026-12-09T10:02:29Z"
+  },
+  {
+   "nom": "QA · géométrie du front",
+   "conclusion": "in_progress",
+   "statut": "in_progress",
+   "lien": "https://github.com/Jazzyrux/sextant/actions/runs/48276973027",
+   "date": "2026-12-09T10:02:29Z"
+  },
+  {
+   "nom": "site-etat",
+   "conclusion": "in_progress",
+   "statut": "in_progress",
+   "lien": "https://github.com/Jazzyrux/sextant/actions/runs/48276972733",
+   "date": "2026-12-09T10:02:29Z"
+  },
+  {
+   "nom": "ci",
+   "conclusion": "in_progress",
+   "statut": "in_progress",
+   "lien": "https://github.com/Jazzyrux/sextant/actions/runs/48276972859",
+   "date": "2026-12-09T10:02:29Z"
+  },
+  {
+   "nom": "API registres",
+   "conclusion": "success",
+   "statut": "completed",
+   "lien": "https://github.com/Jazzyrux/sextant/actions/runs/48276972674",
+   "date": "2026-12-09T10:02:29Z"
+  }
+ ]
+}

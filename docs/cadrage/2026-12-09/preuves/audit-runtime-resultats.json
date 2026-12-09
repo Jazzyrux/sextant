@@ -1,0 +1,38 @@
+{
+  "auditedSha": "a2e47abd984a15f0dc46bf48549992433dce1eb5",
+  "node": "v24.22.3",
+  "results": [
+    {
+      "id": "RT-01",
+      "case": "nonzero-exit",
+      "jobStatus": "done",
+      "runStatus": "succeeded",
+      "exitCode": 7,
+      "defect": true
+    },
+    {
+      "id": "RT-02",
+      "case": "timeout",
+      "resolved": true,
+      "exitCode": 0,
+      "elapsedMs": 1008,
+      "defect": true
+    },
+    {
+      "id": "RT-03",
+      "case": "stale-worker-finish",
+      "secondClaimedSameJob": true,
+      "jobAfterStaleFinish": "done",
+      "secondRunStatus": "running",
+      "refused": false,
+      "defect": true
+    },
+    {
+      "id": "RT-04",
+      "case": "owner-rating-route",
+      "status": 405,
+      "error": "StarNet expose des lectures ; les commandes passent par les routes agents.",
+      "defect": true
+    }
+  ]
+}
