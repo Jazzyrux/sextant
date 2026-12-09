@@ -9,15 +9,32 @@
 import * as React from 'react';
 import { DEPOT, lireEtat, shaDeTete, type Etat } from '@/data/statut/etat';
 import { heure } from '@/mechanics/statut/format.mjs';
+import { paysServis } from './parse-etat.mjs';
 
 export type Mode = 'attente' | 'ok' | 'neuf' | 'alerte';
 
 const INTERVALLE = 30_000;
 
+/** La pastille d'état de l'en-tête : une variante et un texte, rien de plus. */
+export type Pastille = {
+  variant: 'default' | 'secondary' | 'destructive';
+  label: string;
+};
+
+/** Le mode de chargement, traduit une fois pour l'en-tête. */
+export function pastilleDeMode(mode: Mode, texte: string): Pastille {
+  if (mode === 'ok') return { variant: 'default', label: texte };
+  if (mode === 'alerte') return { variant: 'destructive', label: texte };
+  return { variant: 'secondary', label: texte };
+}
+
 export type EtatVue = {
   etat: Etat | null;
   mode: Mode;
   texte: string;
+  pastille: Pastille;
+  pays: any[];
+  depot: string;
   dernierSucces: Date | null;
   erreur: string | null;
   chargement: boolean;
@@ -110,7 +127,18 @@ export function useEtat(): EtatVue {
     };
   }, [charger, sonder]);
 
-  return { etat, mode, texte, dernierSucces, erreur, chargement, charger };
-}
+  const pays = React.useMemo(() => paysServis(etat), [etat]);
 
-export { DEPOT };
+  return {
+    etat,
+    mode,
+    texte,
+    pastille: pastilleDeMode(mode, texte),
+    pays,
+    depot: DEPOT,
+    dernierSucces,
+    erreur,
+    chargement,
+    charger,
+  };
+}

@@ -1,20 +1,21 @@
 /**
- * Organisme : la vue historique d'une réponse. Il appelle la couche calcul
- * `buildHistory` ; il n'appelle jamais le moteur directement.
+ * Organisme : la vue historique d'une réponse. Il reçoit le résultat déjà
+ * composé par la couche calcul ; il n'appelle ni le moteur ni un cas d'usage.
  */
-import * as React from 'react';
 import { Separator } from '@/components/ui/separator';
-import { buildHistory } from '@/mechanics/nautique/history.mjs';
 import { formatDate } from '@/mechanics/format.mjs';
 import { CorrectionsBlock } from './corrections-block';
 import { HistoryBlock } from './history-block';
 
-export function HistoryView({ records, dataState }: { records: any[]; dataState: any }) {
-  const { result, corrections, error } = React.useMemo(
-    () => buildHistory(records, dataState),
-    [records, dataState],
-  );
-
+export function HistoryView({
+  result,
+  corrections,
+  error,
+}: {
+  result: any;
+  corrections: any[];
+  error: string | null;
+}) {
   if (error) {
     return (
       <section className="space-y-4">

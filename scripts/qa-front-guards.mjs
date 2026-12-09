@@ -134,11 +134,28 @@ function probe() {
     clipped.push({ el: name(el), text: text.slice(0, 24), over: el.scrollWidth - el.clientWidth });
   }
 
+  // Les éléments qui dépassent le bord droit de la fenêtre. Ils servent à
+  // nommer un débordement : sans eux le rapport ne dit que « +N px ».
+  const wide = [...document.querySelectorAll('body *')]
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        el: name(el),
+        w: Math.round(r.width * 10) / 10,
+        right: Math.round(r.right * 10) / 10,
+        pos: getComputedStyle(el).position,
+      };
+    })
+    .filter((x) => x.pos !== 'fixed' && x.w > 0 && x.right > vw + 0.5)
+    .sort((a, b) => b.right - a.right)
+    .slice(0, 4);
+
   return {
     coarse,
     small,
     clipped,
     covered,
+    wide,
     overflowX: document.documentElement.scrollWidth - innerWidth,
     accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
   };
@@ -220,15 +237,30 @@ export async function runFrontGuards({ url, outDir }) {
   for (const r of errors) md.push(`- ${r.page} · ${r.view} / ${r.theme} · non mesurable : ${r.error}`);
   for (const [pageName] of themeBroken)
     md.push(`- ${pageName} · le thème forcé ne change pas \`--accent\` : une seule couleur mesurée.`);
+  // Le débordement horizontal est une garantie comme les trois autres : il est
+  // écrit dans le rapport AVANT `writeFile`, et il nomme l'élément le plus
+  // large avec sa taille, son bord droit et la garantie violée. Avant, ces
+  // lignes étaient ajoutées après l'écriture : le job échouait sans nommer la
+  // cellule, ce qui rendait l'échec illisible.
+  const overflow = rows.filter((r) => Number(r.overflowX) > 0);
+  for (const r of overflow) {
+    const wide = (r.wide ?? [])
+      .map((t) => `${t.el} ${t.w}×? px, bord droit à ${t.right} px`)
+      .join(' ; ');
+    md.push(
+      `- ${r.page} · ${r.view} / ${r.theme} · garantie « aucun débordement horizontal » violée : +${r.overflowX} px` +
+        (wide
+          ? ` — éléments plus larges que la fenêtre : ${wide}`
+          : ' — aucun élément seul ne dépasse : la largeur vient d\'un cumul de marges'),
+    );
+  }
+
   const markdown = md.join('\n');
 
   await mkdir(outDir, { recursive: true });
   await writeFile(path.join(outDir, 'guards.md'), markdown + '\n', 'utf8');
   console.log(markdown);
 
-  const overflow = rows.filter((r) => Number(r.overflowX) > 0);
-  for (const r of overflow)
-    md.push(`- ${r.page} · ${r.view} / ${r.theme} · débordement horizontal : +${r.overflowX} px`);
   const ok =
     !small.length && !clipped.length && !covered.length && !errors.length && !overflow.length && !themeBroken.length;
   if (!ok) console.error('Garanties : échec.');

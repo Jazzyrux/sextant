@@ -1,15 +1,12 @@
 /**
- * Page : la donnée branchée sur le template. Elle appelle les cas d'usage
- * (données, question, historique) et rien d'autre. Aucun calcul ici.
+ * Page : la donnée branchée sur le template. Elle appelle les cas d'usage et
+ * choisit la vue ; elle ne calcule rien et ne coordonne rien.
  */
-import * as React from 'react';
 import { CAPABILITIES } from '../../nautique/catalogue';
 import { QUESTIONS } from '../../nautique/questions';
-import { DOMAIN } from '../../nautique/states';
-import { EXTRACT_META } from '@/data/nautique/extract';
-import { dataSourceLine, extractMetaLine } from '@/mechanics/nautique/describe.mjs';
-import { useAsk } from '@/mechanics/nautique/use-ask';
-import { useNautiqueData } from '@/mechanics/nautique/use-data';
+import { DOMAIN, STATES } from '../../nautique/states';
+import { useHistory } from '@/mechanics/nautique/use-history';
+import { useNautique } from '@/mechanics/nautique/use-nautique';
 import { useView } from '@/mechanics/use-view';
 import { LegendCard } from '@/molecules/legend-card';
 import { AskPanel } from '@/organisms/nautique/ask-panel';
@@ -35,28 +32,8 @@ const VIEW_LABELS: Record<ViewName, string> = {
 
 export function App() {
   const view = useView<ViewName>(VIEWS, 'parcours');
-  const { records, dataState, liveError, liveLoading } = useNautiqueData();
-  const { question, setQuestion, hint, result, error, pending, ask, reask, inputRef } = useAsk({
-    records,
-    dataState,
-  });
-
-  // Une question déjà posée est rejouée quand les données live arrivent.
-  const replayed = React.useRef(false);
-  React.useEffect(() => {
-    if (liveLoading || replayed.current) return;
-    replayed.current = true;
-    reask();
-  }, [liveLoading, reask]);
-
-  const dataSource = dataSourceLine({
-    mode: dataState.mode,
-    fetchedAt: dataState.fetchedAt,
-    count: records.length,
-    license: EXTRACT_META.license,
-    loading: liveLoading,
-    error: liveError,
-  });
+  const nautique = useNautique();
+  const history = useHistory(nautique.records, nautique.dataState);
 
   return (
     <NautiqueTemplate
@@ -65,27 +42,27 @@ export function App() {
       view={view}
       banner={<FixtureNotice />}
       strip={<PerimeterStrip domain={DOMAIN} />}
-      footer={<SourcesFooter extractMeta={extractMetaLine(EXTRACT_META)} />}
+      footer={<SourcesFooter extractMeta={nautique.extractMeta} />}
     >
       {view === 'parcours' ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <AskPanel
-            question={question}
-            onQuestion={setQuestion}
-            onAsk={ask}
-            hint={hint}
-            dataSource={dataSource}
-            pending={pending}
-            result={result}
-            error={error}
-            inputRef={inputRef}
+            question={nautique.question}
+            onQuestion={nautique.setQuestion}
+            onAsk={nautique.ask}
+            hint={nautique.hint}
+            dataSource={nautique.dataSource}
+            pending={nautique.pending}
+            result={nautique.result}
+            error={nautique.error}
+            inputRef={nautique.inputRef}
           />
           <aside aria-labelledby="aside-title" className="space-y-3">
-            <LegendCard />
+            <LegendCard states={STATES} />
           </aside>
         </div>
       ) : null}
-      {view === 'historique' ? <HistoryView records={records} dataState={dataState} /> : null}
+      {view === 'historique' ? <HistoryView {...history} /> : null}
       {view === 'perimetre' ? <PerimeterView domain={DOMAIN} /> : null}
       {view === 'catalogue' ? <CatalogueView capabilities={CAPABILITIES} /> : null}
       {view === 'questions' ? <QuestionsView questions={QUESTIONS} /> : null}

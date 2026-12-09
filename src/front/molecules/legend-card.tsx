@@ -1,12 +1,12 @@
 /**
  * Molécule : la carte « Comment lire la réponse » de la colonne latérale.
- * Elle explique le vocabulaire ; elle n'affiche aucune donnée de registre.
+ * Elle explique le vocabulaire ; les états lui arrivent en propriété, elle ne
+ * lit aucun catalogue.
  */
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { STATES } from '../../nautique/states';
 
-export function LegendCard() {
+export function LegendCard({ states }: { states: string[] }) {
   return (
     <Card>
       <CardHeader>
@@ -18,7 +18,7 @@ export function LegendCard() {
         <div>
           <p className="font-medium">États</p>
           <p className="text-muted-foreground" id="states-legend">
-            {STATES.join(' · ')}
+            {states.join(' · ')}
           </p>
         </div>
         <Separator />

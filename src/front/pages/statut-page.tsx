@@ -1,11 +1,10 @@
 /**
  * La page `/statut/` : elle branche l'état sur la disposition, et rien de plus.
  *
- * Elle appelle le cas d'usage (`useEtat`), puis passe les zones déjà rendues au
+ * Elle appelle le cas d'usage (`useEtat`) et passe les zones déjà rendues au
  * template. Aucun accès aux fichiers, aucun calcul de vue ici.
  */
 import { useEtat } from '@/mechanics/statut/use-etat';
-import { paysServis } from '@/mechanics/statut/parse-etat.mjs';
 import { Section } from '@/molecules/statut/section';
 import { ApiSection } from '@/organisms/statut/api-section';
 import { ChainesSection } from '@/organisms/statut/chaines-section';
@@ -14,29 +13,20 @@ import { CommitCard } from '@/organisms/statut/commit-card';
 import { DonneesIndisponibles } from '@/organisms/statut/donnees-indisponibles';
 import { SourcesSection } from '@/organisms/statut/sources-section';
 import { StatutFooter } from '@/organisms/statut/statut-footer';
-import { StatutHeader, type Pastille } from '@/organisms/statut/statut-header';
+import { StatutHeader } from '@/organisms/statut/statut-header';
 import { WorkflowsSection } from '@/organisms/statut/workflows-section';
 import { StatutTemplate } from '@/templates/statut-template';
 
 export function App() {
-  const { etat, mode, texte, dernierSucces, erreur, chargement, charger } = useEtat();
-  const pays = paysServis(etat);
-
-  const pastilleMode: Pastille =
-    mode === 'ok'
-      ? { variant: 'default', label: texte }
-      : mode === 'neuf'
-        ? { variant: 'secondary', label: texte }
-        : mode === 'alerte'
-          ? { variant: 'destructive', label: texte }
-          : { variant: 'secondary', label: texte };
+  const { etat, pastille, pays, depot, texte, dernierSucces, erreur, chargement, charger } =
+    useEtat();
 
   return (
     <StatutTemplate
       header={
         <StatutHeader
           texte={texte}
-          pastille={pastilleMode}
+          pastille={pastille}
           versionCourt={etat?.commit?.court}
           dernierSucces={dernierSucces}
           chargement={chargement}
@@ -48,7 +38,9 @@ export function App() {
           <DonneesIndisponibles erreur={erreur} onCharger={() => void charger()} />
         ) : undefined
       }
-      footer={<StatutFooter genereLe={etat?.genere_le} commitCourt={etat?.commit?.court} />}
+      footer={
+        <StatutFooter depot={depot} genereLe={etat?.genere_le} commitCourt={etat?.commit?.court} />
+      }
     >
       <Section id="s-commit" title="Dernier commit de main">
         <CommitCard commit={etat?.commit} />
