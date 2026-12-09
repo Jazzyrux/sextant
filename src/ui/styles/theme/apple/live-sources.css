@@ -232,7 +232,7 @@ body .live-sources-panel-inner > .ui-panel__head {
 /* Le panneau sources rend ses onglets et son filtre avec les primitives de la
  * bibliothèque : les mêmes jetons s'appliquent à `.bib-onglets` et
  * `.bib-champ__saisie`, sinon le thème Apple ne peignait plus ces contrôles. */
-#live-sources-panel :is(.ls-tabs, .bib-onglets) {
+#live-sources-panel .bib-onglets {
   gap: 2px;
   padding: 3px;
   border: 1px solid transparent;
@@ -240,7 +240,7 @@ body .live-sources-panel-inner > .ui-panel__head {
   background: var(--apple-material-fill);
 }
 
-#live-sources-panel :is(.ls-tabs button, .bib-onglet) {
+#live-sources-panel .bib-onglet {
   padding: 6px 8px;
   border-radius: 9px;
   font-family: var(--font-sans);
@@ -250,7 +250,7 @@ body .live-sources-panel-inner > .ui-panel__head {
   color: var(--text-secondary);
 }
 
-#live-sources-panel :is(.ls-tabs button.on, .bib-onglet--actif) {
+#live-sources-panel .bib-onglet--actif {
   background: var(--apple-material-strong);
   color: var(--text-primary);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
@@ -265,7 +265,7 @@ body .live-sources-panel-inner > .ui-panel__head {
 
 #live-sources-panel .ls-filters,
 #live-sources-panel .ls-chip,
-#live-sources-panel .live-sources-search input {
+#live-sources-panel .bib-champ__saisie {
   border-radius: var(--radius-menu);
   font-family: var(--font-sans);
   letter-spacing: 0;
@@ -325,19 +325,19 @@ body .live-sources-panel-inner > .ui-panel__head {
   opacity: 0.6;
 }
 
-#live-sources-panel .live-sources-search {
+#live-sources-panel :has(> .bib-champ__saisie) {
   border: 1px solid var(--apple-hairline-soft);
   border-radius: var(--radius-row);
   background: var(--apple-material-fill);
 }
 
-#live-sources-panel :is(.live-sources-search input, .bib-champ__saisie) {
+#live-sources-panel .bib-champ__saisie {
   background: transparent !important;
   border: 0 !important;
   color: var(--text-primary) !important;
 }
 
-#live-sources-panel .live-sources-search input::placeholder {
+#live-sources-panel .bib-champ__saisie::placeholder {
   color: var(--text-dim);
 }
 
