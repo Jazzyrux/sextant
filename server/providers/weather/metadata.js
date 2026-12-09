@@ -19,7 +19,7 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
   const stack = [];
   let leaf = null;
   let tags = 0;
-  for (const match of xml.matchAll(/<\\/?(?:[\\w.-]+:)?Layer\\b[^>]*>/g)) {
+  for (const match of xml.matchAll(/<\/?(?:[\w.-]+:)?Layer\b[^>]*>/g)) {
     if (++tags > 2048) throw failure('invalid_weather_metadata');
     if (!match[0].startsWith('</')) {
       if (stack.length) stack.at(-1).nested = true;
@@ -32,7 +32,7 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
       if (opened.nested) continue;
       const candidate = xml.slice(opened.start, match.index);
       const name = candidate
-        .match(/<(?:[\\w.-]+:)?Name\\s*>([^<]+)<\\/(?:[\\w.-]+:)?Name>/)?.[1]
+        .match(/<(?:[\w.-]+:)?Name\s*>([^<]+)<\/(?:[\w.-]+:)?Name>/)?.[1]
         ?.trim();
       if (name === spec.layer) {
         if (leaf !== null) throw failure('invalid_weather_metadata');
@@ -42,7 +42,7 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
   }
   if (stack.length || !leaf) throw failure('invalid_weather_metadata');
   const box = leaf.match(
-    /<(?:[\\w.-]+:)?EX_GeographicBoundingBox\\s*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?EX_GeographicBoundingBox>/,
+    /<(?:[\w.-]+:)?EX_GeographicBoundingBox\s*>([\s\S]*?)<\/(?:[\w.-]+:)?EX_GeographicBoundingBox>/,
   )?.[1];
   const bounds = {};
   for (const [key, tag] of Object.entries({
@@ -53,7 +53,7 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
   })) {
     const value = box
       ?.match(
-        new RegExp(`<(?:[\\\\w.-]+:)?${tag}\\\\s*>([^<]+)</(?:[\\\\w.-]+:)?${tag}>`),
+        new RegExp(`<(?:[\\w.-]+:)?${tag}\\s*>([^<]+)</(?:[\\w.-]+:)?${tag}>`),
       )?.[1]
       ?.trim();
     bounds[key] = value ? Number(value) : NaN;
@@ -70,12 +70,12 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
     throw failure('invalid_weather_metadata');
   const dimensions = [
     ...leaf.matchAll(
-      /<(?:[\\w.-]+:)?Dimension\\b([^>]*)>([^<]*)<\\/(?:[\\w.-]+:)?Dimension>/g,
+      /<(?:[\w.-]+:)?Dimension\b([^>]*)>([^<]*)<\/(?:[\w.-]+:)?Dimension>/g,
     ),
-  ].filter((entry) => /\\bname\\s*=\\s*["']time["']/.test(entry[1]));
+  ].filter((entry) => /\bname\s*=\s*["']time["']/.test(entry[1]));
   if (
     dimensions.length !== 1 ||
-    !/\\bunits\\s*=\\s*["']ISO8601["']/.test(dimensions[0][1])
+    !/\bunits\s*=\s*["']ISO8601["']/.test(dimensions[0][1])
   )
     throw failure('invalid_weather_metadata');
   const raw = dimensions[0][2].trim().split(',');
@@ -85,7 +85,7 @@ export function parseWeatherCapabilities(xml, product, nowMs = Date.now()) {
   if (times.some((value) => !value || Date.parse(value) > nowMs + 5 * 60_000))
     throw failure('invalid_weather_metadata');
   const defaultTime = observationTime(
-    dimensions[0][1].match(/\\bdefault\\s*=\\s*["']([^"']+)["']/)?.[1],
+    dimensions[0][1].match(/\bdefault\s*=\s*["']([^"']+)["']/)?.[1],
   );
   if (!defaultTime || !times.includes(defaultTime))
     throw failure('invalid_weather_metadata');
