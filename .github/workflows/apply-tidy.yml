@@ -1,0 +1,58 @@
+name: apply-tidy
+on:
+  push:
+    paths: ['.qa-fix/go']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refonte/gate-couches
+          fetch-depth: 0
+      - name: Corriger le commentaire avec journal
+        run: |
+          set -uo pipefail
+          cat > /tmp/tidy.cjs <<'JS'
+          const fs = require('fs');
+          const p = 'scripts/check-import-directions.mjs';
+          const s = fs.readFileSync(p, 'utf8');
+          const old = [
+            '  // La maquette de test n a pas de declaration : sans fichier, il n y a pas',
+            '  // de groupe, et le controle reste strict. Dans le depot, le fichier est la',
+            '  // et ses groupes sont verifies.',
+          ].join('\n');
+          const neu = [
+            "  // La maquette de test n'a pas de déclaration : sans fichier, pas de groupe,",
+            '  // et le contrôle reste strict. Dans le dépôt, le fichier est là et ses',
+            '  // groupes sont vérifiés.',
+          ].join('\n');
+          if (!s.includes(old)) throw new Error('motif absent');
+          fs.writeFileSync(p, s.replace(old, neu));
+          console.log('tidy ok');
+          JS
+          {
+            set -eux
+            node /tmp/tidy.cjs
+            sed -n '52,60p' scripts/check-import-directions.mjs
+            node scripts/check-import-directions.mjs
+            rm -rf .qa-fix .github/workflows/apply-tidy.yml
+            git add -A
+            git -c user.email=agent@local -c user.name=agent commit -q -m "chore(frontieres): commentaire en francais correct"
+            git push origin HEAD:refonte/gate-couches
+          } 2>&1 | tee /tmp/log || {
+            tail=$(tail -c 1500 /tmp/log | tr '\n' '|' | sed 's/%/%25/g')
+            echo "::error::$tail"
+            exit 1
+          }
+      - name: Relancer les verifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref refonte/gate-couches
+          gh workflow run qa-front.yml --ref refonte/gate-couches
