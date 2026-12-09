@@ -1,12 +1,14 @@
 /**
  * Couche accès aux données du parcours nautique : l'extrait daté embarqué.
- * Aucun calcul, aucun rendu : ce fichier lit et normalise la source.
+ * Aucun calcul, aucun rendu : ce fichier lit la source et la passe au module
+ * pur `mechanics/nautique/records.mjs`.
  */
 import extract from '../../../../data/nautique/australia-wrecks.json';
+import { recordsOf } from '@/mechanics/nautique/records.mjs';
 
 const source = extract as any;
 
-export const EXTRACT_RECORDS: any[] = Array.isArray(source.records) ? source.records : [];
+export const EXTRACT_RECORDS: any[] = recordsOf(source);
 
 export const EXTRACT_STATE = Object.freeze({
   mode: 'extract',
@@ -20,13 +22,3 @@ export const EXTRACT_META = {
   license: source.license ?? 'inconnue',
   source: source.source ?? 'inconnue',
 };
-
-/** Un enregistrement utilisable : un identifiant et deux coordonnées finies. */
-export function isRecord(value: any): boolean {
-  return (
-    Boolean(value) &&
-    typeof value.id === 'string' &&
-    Number.isFinite(value.lat) &&
-    Number.isFinite(value.lon)
-  );
-}

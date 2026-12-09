@@ -1,40 +1,33 @@
 /**
  * Couche état du parcours nautique : la question tapée, l'indice, la réponse
- * courante et l'erreur. Le calcul lui-même est dans `ask.mjs`.
+ * courante et l'erreur. Les transitions sont dans `ask-state.mjs`, le calcul
+ * dans `ask.mjs` : ce fichier ne fait que les brancher.
  */
 import * as React from 'react';
-import { askNautique, HINT_IDLE, HINT_TOO_SHORT, isTooShort } from './ask.mjs';
+import { askNautique, isTooShort, normalizeQuestion } from './ask.mjs';
+import { ASK_INITIAL, askReducer } from './ask-state.mjs';
 
 type AskOptions = { quiet?: boolean };
 
 export function useAsk({ records, dataState }: { records: any[]; dataState: any }) {
-  const [question, setQuestion] = React.useState('');
-  const [hint, setHint] = React.useState(HINT_IDLE);
-  const [result, setResult] = React.useState<any>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [pending, setPending] = React.useState(false);
+  const [state, dispatch] = React.useReducer(askReducer, ASK_INITIAL);
   const lastQuestion = React.useRef<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   const ask = React.useCallback(
     (raw: string, options: AskOptions = {}) => {
-      const text = String(raw ?? '').trim();
+      const text = normalizeQuestion(raw);
       if (isTooShort(text)) {
-        setHint(HINT_TOO_SHORT);
+        dispatch({ type: 'too-short' });
         inputRef.current?.focus();
         return;
       }
-      setHint(HINT_IDLE);
       lastQuestion.current = text;
-      if (!options.quiet) setPending(true);
+      dispatch({ type: 'begin', quiet: options.quiet });
       try {
-        setResult(askNautique(text, { records, dataState }));
-        setError(null);
+        dispatch({ type: 'ok', result: askNautique(text, { records, dataState }) });
       } catch (e) {
-        setResult(null);
-        setError(e instanceof Error ? e.message : String(e));
-      } finally {
-        setPending(false);
+        dispatch({ type: 'fail', error: e instanceof Error ? e.message : String(e) });
       }
     },
     [records, dataState],
@@ -46,5 +39,17 @@ export function useAsk({ records, dataState }: { records: any[]; dataState: any 
     if (last) ask(last, { quiet: true });
   }, [ask]);
 
-  return { question, setQuestion, hint, result, error, pending, ask, reask, inputRef };
+  const setQuestion = React.useCallback((text: string) => dispatch({ type: 'change', text }), []);
+
+  return {
+    question: state.question,
+    setQuestion,
+    hint: state.hint,
+    result: state.result,
+    error: state.error,
+    pending: state.pending,
+    ask,
+    reask,
+    inputRef,
+  };
 }

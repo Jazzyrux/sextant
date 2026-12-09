@@ -5,6 +5,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { countOut, filterQuestions } from '@/mechanics/nautique/questions.mjs';
 
 export function QuestionsView({ questions }: { questions: any[] }) {
   if (!questions.length) {
@@ -17,11 +18,8 @@ export function QuestionsView({ questions }: { questions: any[] }) {
       </section>
     );
   }
-  const out = questions.filter((question) => question.scope === 'out').length;
-  const rows = (filter: 'all' | 'in' | 'out') =>
-    questions.filter(
-      (q) => filter === 'all' || (filter === 'out' ? q.scope === 'out' : q.scope !== 'out'),
-    );
+  const out = countOut(questions);
+  const rows = (filter: 'all' | 'in' | 'out') => filterQuestions(questions, filter);
   return (
     <section className="space-y-4">
       <h2 className="text-2xl font-semibold tracking-tight">Jeu de questions annoté</h2>
