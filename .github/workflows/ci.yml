@@ -33,7 +33,12 @@ jobs:
           cache: npm
 
       - name: Installer les dépendances
-        run: npm ci
+        run: npm ci --include=dev --no-audit --no-fund
+
+      # Le front React a son propre manifeste, à versions exactes. Le verrou du
+      # dépôt et son `npm ci` ne changent pas : le globe garde sa construction.
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
 
       - name: Construire
         run: npm run build
