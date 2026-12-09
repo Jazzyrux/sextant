@@ -1,0 +1,55 @@
+name: apply-front
+on:
+  push:
+    paths: ['.qa-front/go']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refonte/couches-front
+          fetch-depth: 0
+      - name: Extraire, deplacer, verifier
+        run: |
+          set -uo pipefail
+          {
+            set -eux
+            printf '%s  %s\n' \
+              b8b2eec5784d426a657e86d1e1e8361c069d387700b5b17bf954698c970ffd8a .qa-front/part-0 \
+              f2a78395189047cd876f1a69021f39b892cfd6144306b7e09a3e25b51a1067c8 .qa-front/part-1 \
+              8f7ddf35043956a60ef1b0c1332484b07ce519d8d5b2823bbd8f2e8571537f2f .qa-front/part-2 \
+              2bf0d7fc2370f4f911b63f77eea0314c0c0beb12e36fb9299067dcd21d2e17cf .qa-front/part-3 \
+              | sha256sum -c -
+            cat .qa-front/part-0 .qa-front/part-1 .qa-front/part-2 .qa-front/part-3 > /tmp/p.b64
+            base64 -d /tmp/p.b64 | xz -dc | tar -xzf -
+            git mv src/front/mechanics/nautique/use-data.ts src/front/data/nautique/use-data.ts
+            git mv src/front/mechanics/nautique/use-nautique.ts src/front/data/nautique/use-nautique.ts
+            git mv src/front/mechanics/statut/use-etat.ts src/front/data/statut/use-etat.ts
+            sed -i "s|@/data/nautique/extract|./extract|; s|@/data/nautique/live|./live|; s|Couche état du parcours|Couche données du parcours|" src/front/data/nautique/use-data.ts
+            sed -i "s|@/data/nautique/extract|./extract|; s|from './describe.mjs'|from '../../mechanics/nautique/describe.mjs'|; s|from './use-ask'|from '../../mechanics/nautique/use-ask'|" src/front/data/nautique/use-nautique.ts
+            sed -i "s|@/data/statut/etat|./etat|; s|from './etat-vue.mjs'|from '../../mechanics/statut/etat-vue.mjs'|; s|from './parse-etat.mjs'|from '../../mechanics/statut/parse-etat.mjs'|" src/front/data/statut/use-etat.ts
+            sed -i "s|@/mechanics/nautique/use-nautique|@/data/nautique/use-nautique|" src/front/pages/nautique-page.tsx
+            sed -i "s|@/mechanics/statut/use-etat|@/data/statut/use-etat|" src/front/pages/statut-page.tsx
+            node scripts/check-front-layers.mjs
+            node --test src/tooling/frontLayers.test.mjs
+            rm -rf .qa-front .github/workflows/apply-front.yml
+            git add -A
+            git -c user.email=agent@local -c user.name=agent commit -q -m "refactor(front): les hooks d'acces aux donnees rejoignent data"
+            git push origin HEAD:refonte/couches-front
+          } 2>&1 | tee /tmp/log || {
+            tail=$(tail -c 1500 /tmp/log | tr '\n' '|' | sed 's/%/%25/g')
+            echo "::error::$tail"
+            exit 1
+          }
+      - name: Relancer les verifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref refonte/couches-front
+          gh workflow run qa-front.yml --ref refonte/couches-front
