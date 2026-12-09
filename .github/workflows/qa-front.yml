@@ -10,6 +10,7 @@ on:
       - "src/ui/**"
       - "src/*.test.mjs"
       - "scripts/qa-front-geometry.mjs"
+      - "scripts/qa-cesium-credit.mjs"
       - ".github/workflows/qa-front.yml"
 
 permissions:
@@ -57,14 +58,22 @@ jobs:
       - name: Mesurer
         run: node scripts/qa-front-geometry.mjs
 
+      # Le contraste du crédit se lit sur les pixels : le fond de `body` est
+      # transparent, donc le composer donnait un chiffre sans rapport.
+      - name: Mesurer la mention Cesium
+        run: node scripts/qa-cesium-credit.mjs
+
       - name: Résumé du passage
         if: always()
         run: |
-          if [ -f "$QA_SHOTS_DIR/report.md" ]; then
-            cat "$QA_SHOTS_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"
-            echo "----- rapport -----"
-            cat "$QA_SHOTS_DIR/report.md"
-          else
+          for part in "$QA_SHOTS_DIR/report.md" "$QA_SHOTS_DIR/credit.md"; do
+            if [ -f "$part" ]; then
+              cat "$part" >> "$GITHUB_STEP_SUMMARY"
+              echo "----- $part -----"
+              cat "$part"
+            fi
+          done
+          if [ ! -f "$QA_SHOTS_DIR/report.md" ]; then
             echo "Aucun rapport produit : voir le journal du serveur." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "----- serveur de prévisualisation -----"
