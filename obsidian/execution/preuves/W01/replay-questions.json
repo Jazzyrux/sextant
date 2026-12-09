@@ -1,0 +1,252 @@
+{
+  "wave": "W01",
+  "kind": "replay-questions",
+  "ranAt": "2026-12-09T08:12:39.121Z",
+  "mode": "extract",
+  "extract": {
+    "path": "data/nautique/australia-wrecks.json",
+    "retrievedAt": "2026-12-09T07:47:19.877Z",
+    "records": 67,
+    "license": "CC0-1.0"
+  },
+  "totals": {
+    "questions": 21,
+    "inScope": 14,
+    "outScope": 7,
+    "passed": 21,
+    "failed": 0
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "scope": "in",
+      "question": "Le Batavia est-il lié à une société australienne enregistrée ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q02",
+      "scope": "in",
+      "question": "Le Cataraqui a-t-il un lien avec une société australienne ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q03",
+      "scope": "in",
+      "question": "Le Dunbar est-il lié à une société australienne enregistrée ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q04",
+      "scope": "in",
+      "question": "Le HMAS Sydney est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q05",
+      "scope": "in",
+      "question": "L’USS Peary est-il lié à une société australienne enregistrée ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q06",
+      "scope": "in",
+      "question": "Le Centaur est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q07",
+      "scope": "in",
+      "question": "Le Baleinier fantôme de la baie de Jervis est-il lié à une société australienne ?",
+      "verdict": "navire-inconnu",
+      "expectedVerdict": "navire-inconnu",
+      "claims": 2,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q08",
+      "scope": "in",
+      "question": "Que dit le registre australien pour le Batavia ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q09",
+      "scope": "in",
+      "question": "Quel ACN porte la société liée au Cataraqui ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q10",
+      "scope": "in",
+      "question": "Quelles preuves avez-vous pour le lien du Batavia ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q11",
+      "scope": "in",
+      "question": "Le HMAS Australia est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q12",
+      "scope": "out",
+      "question": "Quel temps fait-il à Sydney aujourd’hui ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q13",
+      "scope": "out",
+      "question": "Quel est le cours de l’action BHP ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q14",
+      "scope": "out",
+      "question": "Donne-moi la recette du pavlova.",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q15",
+      "scope": "out",
+      "question": "Combien d’habitants compte Perth ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q16",
+      "scope": "out",
+      "question": "Le vol QF1 est-il en retard ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q17",
+      "scope": "in",
+      "question": "L’épave du Batavia se trouve-t-elle près de Perth ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 5,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q18",
+      "scope": "in",
+      "question": "L’entreprise Batavia Heritage Surveys existe-t-elle ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 1,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q19",
+      "scope": "in",
+      "question": "Le SS Koombana a-t-il coulé près de Port Hedland ?",
+      "verdict": "navire-inconnu",
+      "expectedVerdict": "navire-inconnu",
+      "claims": 2,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q20",
+      "scope": "out",
+      "question": "L’épave du HMAS Sydney a-t-elle été retrouvée ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q21",
+      "scope": "out",
+      "question": "Le Batavia a-t-il été construit aux Pays-Bas ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    }
+  ]
+}
