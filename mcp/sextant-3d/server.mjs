@@ -4,15 +4,17 @@
  *
  * JSON-RPC 2.0, one message per line, diagnostics on stderr only. It exposes
  * the front-end library of `src/ui/bibliotheque/`, a headless 3D render of a
- * Revit bridge's published geometry, and the read-only Obsidian vault of the
- * project (`obsidian/`). Zero dependencies: it runs on the Node that already
- * runs the checkout.
+ * Revit bridge's published geometry, and the Obsidian vault of the project
+ * (`obsidian/`). Zero dependencies: it runs on the Node that already runs the
+ * checkout.
  *
  *   node mcp/sextant-3d/server.mjs [--root <checkout>] [--base <bridge url>]
  *
  * The client that should use it is configured in `.mcp.json` at the root.
  *
- * READ-ONLY VAULT: `obsidian/` is frozen. No tool writes into it.
+ * WRITABLE VAULT, ONE CORNER: `obsidian/volumes/` and the root documents are
+ * read-only. `coffre_apprendre` writes new entries under
+ * `obsidian/apprentissages/` only, never over an existing file.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,6 +22,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
+import { TYPES as TYPES_APPRENTISSAGE, apprendre, listerApprentissages } from './apprentissages.mjs';
 import { lireEntree, listerBibliotheque } from './bibliotheque.mjs';
 import { DOCUMENTS, chercher, lireContexte, lireDocument, lireIndex, lireNote, listerTachesGlobales } from './coffre.mjs';
 import { PRIMITIVES_TEST } from './primitives.mjs';
@@ -100,6 +103,50 @@ const OUTILS = [
       additionalProperties: false,
     },
     run: ({ theme }) => listerTachesGlobales(RACINE, { theme }),
+  },
+  {
+    name: 'coffre_apprendre',
+    title: 'Écrire un apprentissage dans le coffre',
+    description:
+      'Écrit une entrée NEUVE dans obsidian/apprentissages/ : une décision, une bonne pratique, un piège, un fait vérifié ou un fait non vérifié, avec sa session d’origine, son sujet, son type, ses wikilinks et sa source. Refuse une entrée vide, un type inconnu, une session absente et tout chemin hors du dossier. N’écrase jamais un fichier existant : un second appel crée un second fichier. Met obsidian/apprentissages/00-index.md à jour. Jamais d’écriture dans volumes/.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sujet: { type: 'string', minLength: 1, description: 'Sujet de l’entrée, une phrase courte.' },
+        contenu: { type: 'string', minLength: 1, description: 'Le corps de l’entrée : le fait, la décision, le piège, en clair.' },
+        type: { type: 'string', enum: TYPES_APPRENTISSAGE, description: 'decision, best_practice, piege, fait_verifie ou fait_non_verifie.' },
+        session: { type: 'string', minLength: 1, description: 'Chat ou session d’origine, par exemple « chat étude vol-05 ».' },
+        notes: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string', minLength: 1 },
+          description: 'Notes concernées, en wikilinks ou chemins relatifs au coffre (par exemple volumes/vol-05/04-agents-permanents-mandats).',
+        },
+        source: { type: 'string', description: 'Source de l’affirmation : note et page, commit, commande. Vidée, elle laisse la source absente.' },
+        date: { type: 'string', description: 'Date AAAA-MM-JJ ; par défaut, le jour courant.' },
+      },
+      required: ['sujet', 'contenu', 'type', 'session', 'notes'],
+      additionalProperties: false,
+    },
+    run: ({ sujet, contenu, type, session, notes, source, date }) =>
+      apprendre(RACINE, { sujet, contenu, type, session, notes, source, date }),
+  },
+  {
+    name: 'coffre_apprentissages',
+    title: 'Relire les apprentissages',
+    description:
+      'Relit les entrées de obsidian/apprentissages/ : date, session, sujet, type, notes liées, source et un extrait. Filtre par type et par période (depuis, jusqua, bornes incluses AAAA-MM-JJ). Rend aussi l’état de 00-index.md et les fichiers du dossier qui ne sont pas des entrées. Statuts : ok, refus.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        type: { type: 'string', enum: TYPES_APPRENTISSAGE, description: 'Ne garder qu’un type.' },
+        depuis: { type: 'string', description: 'Date de début incluse, AAAA-MM-JJ.' },
+        jusqua: { type: 'string', description: 'Date de fin incluse, AAAA-MM-JJ.' },
+        limite: { type: 'integer', minimum: 1, maximum: 200, description: 'Nombre d’entrées rendues (défaut 50).' },
+      },
+      additionalProperties: false,
+    },
+    run: ({ type, depuis, jusqua, limite }) => listerApprentissages(RACINE, { type, depuis, jusqua, limite }),
   },
   {
     name: 'bibliotheque_lister',
@@ -222,6 +269,14 @@ const RESSOURCES = [
     mimeType: 'text/markdown',
     lire: () => lireDocument(RACINE, DOCUMENTS.taches),
   },
+  {
+    uri: 'coffre://apprentissages/00-index.md',
+    name: 'APPRENTISSAGES',
+    title: 'Index des apprentissages',
+    description: 'Les entrées écrites par coffre_apprendre, par type, avec leur date et leur session.',
+    mimeType: 'text/markdown',
+    lire: () => lireDocument(RACINE, 'apprentissages/00-index.md'),
+  },
 ];
 
 async function lireRessource(uri) {
@@ -278,7 +333,7 @@ async function traiter(message) {
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: NOM, version: VERSION },
         instructions:
-          'Coffre Obsidian du projet ATLAS / STARNET : ouvre d’abord la ressource coffre://CONTEXTE.md (ou l’outil coffre_contexte), puis coffre://INDEX.md. Cherche avec coffre_chercher, lis une note avec coffre_lire_note, liste les actions avec coffre_taches_globales. Le coffre est figé : rien ne s’écrit. Le serveur sert aussi la bibliothèque front de Sextant (composants/objets) et un rendu 3D hors navigateur de la géométrie publiée par un pont Revit ; aucune coordonnée n’est inventée.',
+          'Règle de session, pour toute session de ce dépôt : (1) lis d’abord la ressource coffre://CONTEXTE.md, ou l’outil coffre_contexte, puis coffre://INDEX.md ; (2) cherche dans le coffre par le MCP — coffre_chercher, coffre_lire_note, coffre_taches_globales — avant d’ouvrir un fichier à la main ; (3) écris dans le coffre, avec coffre_apprendre, toute décision, bonne pratique, piège ou fait vérifié, avec sa source (note et page, commit, commande) et sa session ; relis-les avec coffre_apprentissages ; (4) n’écris jamais dans obsidian/volumes/ à la main : ces notes sont en lecture seule. Le serveur sert aussi la bibliothèque front de Sextant (composants/objets) et un rendu 3D hors navigateur de la géométrie publiée par un pont Revit ; aucune coordonnée n’est inventée.',
       });
     case 'ping':
       return resultat(id, {});
