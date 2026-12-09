@@ -102,3 +102,169 @@ export function installCctvRoutes(
         res.end(JSON.stringify({ cameras: health.list() }));
         return;
       }
+
+      if (url.pathname.startsWith('/stream/')) {
+        const cameraId =
+          decodeURIComponent(url.pathname.replace('/stream/', '').trim()) ||
+          'camera';
+        const source = sourceById.get(cameraId);
+        const payload = buildStreamPayload(source, cameraId);
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(payload));
+        return;
+      }
+
+      if (url.pathname.startsWith('/media/')) {
+        const parsed = parseMediaPath(url.pathname);
+        if (!parsed) {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+        const { cameraId, segmentPath, segmentIndex } = parsed;
+        const source = sourceById.get(cameraId);
+        const mediaUrl = source?.url || '';
+        const feedType = normalizeFeedType(source?.feedType || 'image');
+        // Live feeds only. A still camera is served by /frame, whose fetch
+        // keeps redirects on the registered origin, accepts only raster
+        // images and caps the body; relaying it here would bypass all three.
+        if (!isVideoFeedType(feedType) && feedType !== 'mjpeg') {
+          res.writeHead(404, {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+          });
+          res.end(
+            JSON.stringify({
+              error: 'No live media for this camera; use the frame endpoint',
+            }),
+          );
+          return;
+        }
+        const leaseId = url.searchParams.get('lease');
+        if (feedType === 'hls' && !/^[a-f0-9-]{36}$/i.test(leaseId || '')) {
+          res.writeHead(400);
+          res.end();
+          return;
+        }
+        if (req.method === 'DELETE') {
+          if (leaseId) puller.release(cameraId, leaseId);
+          res.writeHead(204);
+          res.end();
+          return;
+        }
+        if (req.method !== 'GET') {
+          res.writeHead(405);
+          res.end();
+          return;
+        }
+        if (feedType === 'hls') {
+          if (
+            !/^https?:\/\//i.test(mediaUrl) ||
+            !/\.m3u8(?:\?|$)/i.test(mediaUrl)
+          ) {
+            res.writeHead(503, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                error:
+                  'This stream requires an unsupported transport; use the frame fallback',
+              }),
+            );
+            return;
+          }
+          if (segmentPath) {
+            const body = puller.getSegment(
+              cameraId,
+              url.searchParams.get('session'),
+              Number(segmentIndex),
+              leaseId,
+            );
+            res.writeHead(body ? 200 : 404, {
+              'Content-Type': 'video/mp2t',
+              'Cache-Control': 'no-store',
+            });
+            res.end(body || undefined);
+            return;
+          }
+          const downstream = watchDownstreamClose(res);
+          let entry;
+          const cancelPending = () => {
+            if (entry) puller.release(cameraId, leaseId);
+          };
+          try {
+            entry = await puller.ensure(cameraId, mediaUrl, leaseId);
+            if (downstream.closed) {
+              cancelPending();
+              return;
+            }
+            downstream.signal.addEventListener('abort', cancelPending, {
+              once: true,
+            });
+            if (!(await puller.waitReady(entry, downstream.signal)))
+              throw new Error('Stream unavailable');
+            const playlist = await puller.buildPlaylist(
+              entry,
+              cameraId,
+              leaseId,
+            );
+            if (downstream.closed) return;
+            if (!playlist) throw new Error('Stream unavailable');
+            health.set(cameraId, {
+              status: 'ok',
+              sourceKind: 'live',
+              label: source?.provider || 'Configured source',
+              message: 'Live HLS connected',
+            });
+            res.writeHead(200, {
+              'Content-Type': 'application/vnd.apple.mpegurl',
+              'Cache-Control': 'no-store',
+              'X-CCTV-Source': 'hls-pull',
+              'X-CCTV-Session': entry.token,
+            });
+            res.end(playlist);
+          } catch {
+            health.set(cameraId, {
+              status: 'degraded',
+              sourceKind: 'fallback',
+              label: source?.provider || 'Configured source',
+              message: 'Live HLS unavailable',
+            });
+            if (!downstream.closed) {
+              res.writeHead(503, {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-store',
+                'Retry-After': '2',
+              });
+              res.end(JSON.stringify({ error: 'Live stream unavailable' }));
+            }
+          } finally {
+            downstream.signal.removeEventListener('abort', cancelPending);
+          }
+          return;
+        }
+        if (segmentPath || req.method !== 'GET') {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+
+        if (!mediaUrl || !/^https?:\/\//i.test(mediaUrl)) {
+          health.set(cameraId, {
+            status: 'degraded',
+            sourceKind: 'fallback',
+            label: source?.provider || 'No upstream URL',
+            message: 'No stream URL configured',
+          });
+          res.writeHead(404, {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+          });
+          res.end(
+            JSON.stringify({
+              error: 'No media URL configured for this camera',
+            }),
+          );
+          return;
+        }
