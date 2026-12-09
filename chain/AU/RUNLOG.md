@@ -48,13 +48,16 @@ dans `chain/AU/step2-rejets.md` ; table de la passe 2 ci-dessous.
   l'URL citée. Trois erreurs sur quatre venaient d'un extrait de moteur de recherche.
 - C1 tranchée : page « published weekly », mise à jour 2026-12-08T21:36:10Z, un mardi ;
   pas de contradiction. Contenu XML toujours non ouvert.
+- C2 tranchée (révision 01:35Z) : le maillon 1 écrivait « mensuel » pour le jeu ASIC ; la
+  fiche CKAN dit « From 7 August 2018, the Company dataset will be updated weekly every
+  Tuesday ». La mention est retirée ; les deux jeux sont hebdomadaires du mardi.
 - contrôles lourds : ZIP ASIC retéléchargé (4 468 610 lignes, 0 ACN et 0 ABN invalides) ;
   archives en HEAD 79 509 098 et 502 737 384 o ; s 1274 lue dans document_6 ;
   api.asic.gov.au et www.gazette.gov.au NXDOMAIN deux fois.
 - plafond : `documented`, justifié par les critères écrits (opérateur, base légale, clés
   documentées et validées, volume mesuré, licence CC BY 3.0 AU). Aucun état supérieur nommé.
-- condition de passage : remplie — 30 codes HTTP ou causes DNS, 4 corrections tracées,
-  C1 tranchée, plafond justifié, rejets 0 % (< 30 %).
+- condition de passage : remplie — 30 codes HTTP ou causes DNS, 4 corrections et 2
+  contradictions tracées, plafond justifié, rejets 0 % (< 30 %).
 - prochaine entrée : maillon 3 — le dossier AU, sur les 28 ids citables et les faits prouvés.
 ```
 
