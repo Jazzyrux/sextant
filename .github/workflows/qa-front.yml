@@ -98,6 +98,22 @@ jobs:
           await runFrontGuards({ url: process.env.QA_BASE_URL, outDir:
           process.env.QA_SHOTS_DIR }); if (!ok) process.exit(1)"
 
+      # Un échec de garantie doit se lire sans télécharger l'artefact :
+      # chaque ligne en défaut devient une annotation du job, visible dans
+      # l'onglet Checks de la pull request.
+      - name: Détail des garanties
+        if: always()
+        run: |
+          set -uo pipefail
+          f="$QA_SHOTS_DIR/guards.md"
+          if [ ! -f "$f" ]; then exit 0; fi
+          n=0
+          while IFS= read -r line; do
+            echo "::error::$line"
+            n=$((n + 1))
+            if [ "$n" -ge 40 ]; then break; fi
+          done < <(grep -E '^- |^\| [a-z]+ \| .* \| [1-9]' "$f" || true)
+
       - name: Résumé du passage
         if: always()
         run: |
