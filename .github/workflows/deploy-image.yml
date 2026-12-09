@@ -30,7 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the published image
-        run: docker build -f Dockerfile.prod --build-arg GIT_SHA=${{ github.sha }} -t sextant-web:ci .
+        run: |
+          if ! docker build -f Dockerfile.prod --build-arg GIT_SHA=${{ github.sha }} -t sextant-web:ci . > /tmp/build.log 2>&1; then
+            tail -60 /tmp/build.log
+            exit 1
+          fi
+          tail -5 /tmp/build.log
       - name: Start it on the published port
         run: docker run -d --name sextant-web -p 4173:4173 sextant-web:ci
       - name: Wait for /health
@@ -39,7 +44,9 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/health > /tmp/health.json; then break; fi
             sleep 2
           done
-          cat /tmp/health.json
+          echo "container: $(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' sextant-web)"
+          docker logs --tail 40 sextant-web 2>&1 || true
+          cat /tmp/health.json 2>/dev/null || true
           node -e "const h=require('/tmp/health.json'); if(!h.ok||!h.commit||h.commit==='unknown') process.exit(1); if(h.commit!=='${{ github.sha }}'.slice(0,7)) { console.error('commit mismatch',h.commit); process.exit(1) }"
       - name: The API answers with real data, not 503
         run: |
