@@ -1,0 +1,653 @@
+{
+  "wave": "W01",
+  "kind": "replay-questions",
+  "ranAt": "2026-12-09T09:25:59.204Z",
+  "mode": "extract",
+  "extract": {
+    "path": "data/nautique/australia-wrecks.json",
+    "retrievedAt": "2026-12-09T07:47:19.877Z",
+    "records": 67,
+    "license": "CC0-1.0"
+  },
+  "totals": {
+    "questions": 29,
+    "inScope": 20,
+    "outScope": 9,
+    "passed": 29,
+    "failed": 0
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "scope": "in",
+      "question": "Le Batavia est-il lié à une société australienne enregistrée ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q02",
+      "scope": "in",
+      "question": "Le Cataraqui a-t-il un lien avec une société australienne ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q03",
+      "scope": "in",
+      "question": "Le Dunbar est-il lié à une société australienne enregistrée ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q04",
+      "scope": "in",
+      "question": "Le HMAS Sydney est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q05",
+      "scope": "in",
+      "question": "L’USS Peary est-il lié à une société australienne enregistrée ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q06",
+      "scope": "in",
+      "question": "Le Centaur est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q07",
+      "scope": "in",
+      "question": "Le Baleinier fantôme de la baie de Jervis est-il lié à une société australienne ?",
+      "verdict": "navire-inconnu",
+      "expectedVerdict": "navire-inconnu",
+      "claims": 2,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": true,
+        "label": "2 origines indépendantes : Dossier chain/AU (ASIC) et Wikidata"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q08",
+      "scope": "in",
+      "question": "Que dit le registre australien pour le Batavia ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q09",
+      "scope": "in",
+      "question": "Quel ACN porte la société liée au Cataraqui ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q10",
+      "scope": "in",
+      "question": "Quelles preuves avez-vous pour le lien du Batavia ?",
+      "verdict": "lie",
+      "expectedVerdict": "lie",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": true,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q11",
+      "scope": "in",
+      "question": "Le HMAS Australia est-il lié à une société australienne ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 3,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q12",
+      "scope": "out",
+      "question": "Quel temps fait-il à Sydney aujourd’hui ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q13",
+      "scope": "out",
+      "question": "Quel est le cours de l’action BHP ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q14",
+      "scope": "out",
+      "question": "Donne-moi la recette du pavlova.",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q15",
+      "scope": "out",
+      "question": "Combien d’habitants compte Perth ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q16",
+      "scope": "out",
+      "question": "Le vol QF1 est-il en retard ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q17",
+      "scope": "in",
+      "question": "L’épave du Batavia se trouve-t-elle près de Perth ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 5,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": false,
+        "label": "2 origines — dont 1 non probante(s) (Fixture de démonstration) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01",
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q18",
+      "scope": "in",
+      "question": "L’entreprise Batavia Heritage Surveys existe-t-elle ?",
+      "verdict": "inconnu",
+      "expectedVerdict": "inconnu",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Dossier chain/AU (ASIC) — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q19",
+      "scope": "in",
+      "question": "Le SS Koombana a-t-il coulé près de Port Hedland ?",
+      "verdict": "navire-inconnu",
+      "expectedVerdict": "navire-inconnu",
+      "claims": 2,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 2,
+        "consensus": true,
+        "label": "2 origines indépendantes : Dossier chain/AU (ASIC) et Wikidata"
+      },
+      "corrections": [
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q20",
+      "scope": "out",
+      "question": "L’épave du HMAS Sydney a-t-elle été retrouvée ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q21",
+      "scope": "out",
+      "question": "Le Batavia a-t-il été construit aux Pays-Bas ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q22",
+      "scope": "in",
+      "question": "Combien d’épaves compte l’extrait australien ?",
+      "verdict": "compte",
+      "expectedVerdict": "compte",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q23",
+      "scope": "in",
+      "question": "Quelle est la date de l’extrait utilisé ?",
+      "verdict": "compte",
+      "expectedVerdict": "compte",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q24",
+      "scope": "in",
+      "question": "Combien d’origines soutiennent l’identité du Batavia ?",
+      "verdict": "constat",
+      "expectedVerdict": "constat",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata — ce n’est pas un consensus"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q25",
+      "scope": "in",
+      "question": "Compare la réponse d’hier et celle d’aujourd’hui pour le Batavia.",
+      "verdict": "constat",
+      "expectedVerdict": "constat",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Wikidata (copie comprise) — ce n’est pas un consensus"
+      },
+      "corrections": [],
+      "history": {
+        "versions": [
+          "v1",
+          "v2"
+        ],
+        "changed": [
+          "Couverture"
+        ]
+      },
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q26",
+      "scope": "in",
+      "question": "Quelle correction a touché le lien navire-société ?",
+      "verdict": "constat",
+      "expectedVerdict": "constat",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Rapport de vérification W01 — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-01"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q27",
+      "scope": "in",
+      "question": "Quelle correction a touché l’affirmation sur le registre ASIC ?",
+      "verdict": "constat",
+      "expectedVerdict": "constat",
+      "claims": 1,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 1,
+        "consensus": false,
+        "label": "1 origine — Rapport de vérification W01 — ce n’est pas un consensus"
+      },
+      "corrections": [
+        "CORR-W02-02"
+      ],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q28",
+      "scope": "out",
+      "question": "Quel est le PIB de l’Australie ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "Q29",
+      "scope": "out",
+      "question": "Qui a gagné la Coupe du monde de cricket ?",
+      "verdict": "hors-domaine",
+      "expectedVerdict": "hors-domaine",
+      "claims": 0,
+      "answerDate": "2026-12-09T00:00:00.000Z",
+      "dataDate": "2026-12-09T07:47:19.877Z",
+      "origins": {
+        "count": 0,
+        "consensus": false,
+        "label": "0 origine — aucune source ne soutient cette réponse"
+      },
+      "corrections": [],
+      "history": null,
+      "fixture": false,
+      "pass": true,
+      "failures": []
+    }
+  ]
+}

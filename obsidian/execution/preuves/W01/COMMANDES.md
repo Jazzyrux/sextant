@@ -74,6 +74,36 @@ Vérifié dans le navigateur de prévisualisation, page `/nautique.html` :
 Captures produites localement (`parcours-batavia.png`, `catalogue.png`) : elles
 ne sont pas versionnées dans la PR, qui ne porte que du texte.
 
+## W02 — dates, origines, historique, corrections (2026-12-09)
+
+```bash
+node scripts/nautique-extract.mjs --check
+# ok: 67 real records, retrieved 2026-12-09T07:47:19.877Z
+node --test src/nautique/engine.test.mjs
+# ℹ tests 28  ℹ pass 28  ℹ fail 0
+node scripts/replay-questions-nautique.mjs --write
+# 29/29 pass (20 dans le domaine, 9 hors domaine)
+# evidence written to obsidian/execution/preuves/W01/replay-questions.json
+```
+
+La preuve W01 (21/21) reste dans `preuves/W01/replay-questions.json`, telle
+qu'observée à W01. La preuve W02 (29/29) est copiée dans
+`preuves/W02/replay-questions.json` : le script écrit toujours dans le chemin
+W01, le fichier a donc été recopié tel quel.
+
+```bash
+PORT=3015 node services/web/server.mjs &
+curl -s http://127.0.0.1:3015/api/shipwrecks -o /tmp/sw.json -w '%{http_code} %{size_download}\n'
+# 200 3629867
+node -e "const j=require('/tmp/sw.json');const a=j.shipwrecks||j.records||j;console.log(a.length)"
+# 7979
+```
+
+Deux versions datées, même origine Wikidata : l'extrait hors ligne (67
+enregistrements, 07:47 UTC) et la route en direct (7 979, 07:54 UTC). Ce n'est
+pas une correction. Les deux corrections réelles sont dans
+`data/nautique/corrections.json`.
+
 ## Ce qui n'a pas pu être exécuté ici
 
 - `qa-front` complet : Chrome a démarré après installation des bibliothèques,

@@ -14,7 +14,14 @@ import { QUESTIONS } from './questions.js';
 import { DOMAIN, STATES } from './states.js';
 import { REGISTER_FIXTURE } from './register-fixture.js';
 
-const VIEWS = Object.freeze(['parcours', 'perimetre', 'catalogue', 'questions']);
+const VIEWS = Object.freeze(['parcours', 'historique', 'perimetre', 'catalogue', 'questions']);
+// Reference questions: the history view is computed by the same engine as the
+// journey, never written by hand here.
+const HISTORY_QUESTION = 'Compare la réponse d’hier et celle d’aujourd’hui pour le Batavia.';
+const CORRECTION_QUESTIONS = [
+  'Quelle correction a touché le lien navire-société ?',
+  'Quelle correction a touché l’affirmation sur le registre ASIC ?',
+];
 const LIVE_TIMEOUT_MS = 20_000;
 
 const VERDICT_LABELS = Object.freeze({
@@ -24,6 +31,8 @@ const VERDICT_LABELS = Object.freeze({
   inconnu: 'inconnu',
   'navire-inconnu': 'navire inconnu',
   'hors-domaine': 'hors périmètre',
+  compte: 'comptage de l’extrait',
+  constat: 'constat daté',
 });
 
 const ACCESS_LABELS = Object.freeze({
@@ -87,10 +96,12 @@ function formatDate(value) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
+  // Une date de registre sans heure s'affiche sans heure : pas de « 00:00 » inventé.
+  const hasTime = /T\d{2}:\d{2}/.test(String(value));
   try {
     return new Intl.DateTimeFormat('fr-FR', {
       dateStyle: 'long',
-      timeStyle: 'short',
+      ...(hasTime ? { timeStyle: 'short' } : {}),
       timeZone: 'UTC',
     }).format(date);
   } catch {
@@ -231,6 +242,7 @@ async function loadLive() {
     clearTimeout(timer);
     state.liveLoading = false;
     renderDataSource();
+    renderHistoryView();
     if (state.lastQuestion) ask(state.lastQuestion, { quiet: true });
   }
 }
@@ -253,6 +265,177 @@ function vesselLine(vessel) {
   const href = safeHref(vessel.url);
   if (href) parts.push(' · ', el('a', { href, target: '_blank', rel: 'noreferrer noopener', text: 'notice' }));
   return el('p', { class: 'vessel' }, ...parts);
+}
+
+function dateBadge(kind, label, value) {
+  const formatted = formatDate(value);
+  return el(
+    'span',
+    { class: `date-badge date-${kind}` },
+    el('span', { class: 'date-label', text: label }),
+    el('span', { class: 'date-value', text: formatted ?? 'date inconnue' }),
+  );
+}
+
+function datesBlock(result) {
+  // Two dates, two badges. The data date is never merged with the answer date.
+  const block = el(
+    'div',
+    { class: 'answer-dates', 'aria-label': 'Dates de la donnée et de la réponse' },
+    dateBadge('data', 'Donnée', result.dataDate),
+    dateBadge('answer', 'Réponse', result.answerDate),
+  );
+  if (Array.isArray(result.corrections) && result.corrections.length) {
+    block.append(
+      el('p', {
+        class: 'dates-correction-note',
+        text:
+          'Cette réponse reprend une correction datée. La date de l’extrait ci-dessus ' +
+          'n’est pas la date de la correction : chaque valeur corrigée porte sa propre ' +
+          'date sous « Corrections de registre ».',
+      }),
+    );
+  }
+  return block;
+}
+
+function originsBlock(origins) {
+  if (!origins || !Number.isFinite(origins.count)) return null;
+  const groups = Array.isArray(origins.groups) ? origins.groups : [];
+  const block = el('section', { class: 'origins', 'aria-label': 'Origines de la conclusion' });
+  block.append(el('h3', { text: 'Origines qui soutiennent la conclusion' }));
+  block.append(el('p', { class: 'origins-label', text: origins.label || 'inconnu' }));
+  if (origins.count <= 1) {
+    block.append(
+      el('p', {
+        class: 'origins-warning',
+        text: 'Une seule origine : ce n’est pas un consensus.',
+      }),
+    );
+  }
+  if (groups.length) {
+    const list = el('ul', { class: 'origin-list' });
+    for (const group of groups) {
+      const date = formatDate(group.date) ?? group.date ?? 'date inconnue';
+      list.append(
+        el(
+          'li',
+          { class: 'origin-group' },
+          el('strong', { text: group.label || group.id || 'origine sans nom' }),
+          ` · ${group.kind || 'nature inconnue'} · ${date}` +
+            (group.copyOf ? ` · copie de ${group.copyOf}, non indépendante` : ' · indépendante'),
+        ),
+      );
+    }
+    block.append(list);
+  }
+  return block;
+}
+
+function correctionsBlock(corrections) {
+  if (!Array.isArray(corrections) || !corrections.length) return null;
+  const block = el('section', { class: 'corrections', 'aria-label': 'Corrections de registre' });
+  block.append(el('h3', { text: 'Corrections de registre' }));
+  for (const correction of corrections) {
+    const old = correction.old || {};
+    const fresh = correction.new || {};
+    const card = el('article', { class: 'correction', id: correction.id || null });
+    card.append(el('p', { class: 'correction-task', text: correction.taskLabel || correction.taskId || 'tâche non nommée' }));
+    const dl = el('dl', { class: 'correction-rows' });
+    dl.append(
+      el('dt', { text: 'Affirmation originale' }),
+      el(
+        'dd',
+        { class: 'correction-old' },
+        el('span', { class: 'date-value', text: formatDate(old.date) ?? old.date ?? 'date inconnue' }),
+        ` · ${old.reading || 'affirmation originale'} · ${old.value ?? 'valeur inconnue'} · source : ${old.source || 'inconnue'}`,
+      ),
+      el('dt', { text: 'Correction datée' }),
+      el(
+        'dd',
+        { class: 'correction-new' },
+        el('span', { class: 'date-value', text: formatDate(fresh.date) ?? fresh.date ?? 'date inconnue' }),
+        ` · ${fresh.reading || 'correction datée'} · ${fresh.value ?? 'valeur inconnue'} · source : ${fresh.source || 'inconnue'}` +
+          (fresh.sha ? ` · sha ${fresh.sha}` : ''),
+      ),
+    );
+    card.append(dl);
+    if (correction.why) card.append(el('p', { class: 'correction-why', text: `Pourquoi : ${correction.why}` }));
+    if (correction.origin) card.append(el('p', { class: 'correction-origin', text: `Correction enregistrée par : ${correction.origin}` }));
+    card.append(el('p', { class: 'keep-original', text: 'L’affirmation originale reste visible.' }));
+    block.append(card);
+  }
+  return block;
+}
+
+function historyBlock(history) {
+  if (!history) return null;
+  const block = el('section', { class: 'history-block', 'aria-label': 'Historique d’une réponse' });
+  block.append(el('h3', { text: 'Deux versions datées de la même origine' }));
+  block.append(
+    el('p', {
+      class: 'history-note',
+      text:
+        'Ces deux versions sont datées et marquées. Ce ne sont pas des corrections : ' +
+        'c’est la même origine Wikidata, relevée deux fois.',
+    }),
+  );
+  const versions = Array.isArray(history.versions) ? history.versions : [];
+  if (versions.length) {
+    const table = el('table', { class: 'history-table' });
+    table.append(
+      el(
+        'thead',
+        {},
+        el(
+          'tr',
+          {},
+          ...['Version', 'Date', 'Route', 'Enregistrements', 'Origine'].map((title) =>
+            el('th', { scope: 'col', text: title }),
+          ),
+        ),
+      ),
+    );
+    const body = el('tbody');
+    for (const version of versions) {
+      body.append(
+        el(
+          'tr',
+          {},
+          el('th', { scope: 'row', text: version.label || version.id || 'version' }),
+          el('td', { text: formatDate(version.date) ?? version.date ?? 'date inconnue' }),
+          el('td', { text: version.route || 'inconnue' }),
+          el('td', { text: Number.isFinite(version.records) ? String(version.records) : 'inconnu' }),
+          el('td', { text: version.originId || 'inconnue' }),
+        ),
+      );
+    }
+    table.append(body);
+    block.append(table);
+  }
+  const same = Array.isArray(history.same) ? history.same : [];
+  if (same.length) {
+    const list = el('ul', { class: 'history-same' });
+    for (const field of same)
+      list.append(el('li', { text: `${field.field} : ${field.value} (identique dans les deux versions)` }));
+    block.append(el('h4', { text: 'Ce qui ne change pas' }), list);
+  }
+  const changed = Array.isArray(history.changed) ? history.changed : [];
+  if (changed.length) {
+    const list = el('ul', { class: 'history-changed' });
+    for (const change of changed) {
+      const item = el('li', {});
+      item.append(el('strong', { text: change.field || 'champ sans nom' }), ' : ');
+      item.append(`« ${change.before ?? 'inconnu'} » (${formatDate(change.beforeDate) ?? change.beforeDate ?? 'date inconnue'} · ${change.beforeSource || 'source inconnue'})`);
+      item.append(' → ');
+      item.append(`« ${change.after ?? 'inconnu'} » (${formatDate(change.afterDate) ?? change.afterDate ?? 'date inconnue'} · ${change.afterSource || 'source inconnue'})`);
+      if (change.why) item.append(el('span', { class: 'change-why', text: ` Pourquoi : ${change.why}` }));
+      list.append(item);
+    }
+    block.append(el('h4', { text: 'Ce qui change, avec les deux dates et les deux sources' }), list);
+  }
+  if (history.note) block.append(el('p', { class: 'muted', text: history.note }));
+  return block;
 }
 
 function claimCard(claim) {
@@ -415,7 +598,20 @@ function renderResult(result) {
   card.append(head);
   card.append(el('p', { class: 'answer-text', text: result.answer || 'Aucune réponse rendue.' }));
   if (result.vessel) card.append(vesselLine(result.vessel));
+  card.append(datesBlock(result));
   box.append(card);
+
+  const origins = originsBlock(result.origins);
+  if (origins) box.append(origins);
+
+  const history = historyBlock(result.history);
+  if (history) box.append(history);
+
+  // A correction is shown in the answer only when the question is about it.
+  // Every other answer keeps the history view as the single place for corrections.
+  const corrections =
+    result.verdict === 'constat' ? correctionsBlock(result.corrections) : null;
+  if (corrections) box.append(corrections);
 
   if (result.refusal) box.append(refusalPanel(result));
 
@@ -463,6 +659,57 @@ function renderCatalogue() {
     if (capability.proof) card.append(el('p', { class: 'proof', text: `Preuve : ${capability.proof}` }));
     node.append(card);
   }
+}
+
+function renderHistoryView() {
+  const host = $('#history-content');
+  if (!host) return;
+  host.replaceChildren();
+  let historyResult = null;
+  try {
+    historyResult = answerNauticalQuestion(HISTORY_QUESTION, {
+      records: state.records,
+      register: REGISTER_FIXTURE,
+      dataState: state.dataState,
+    });
+  } catch (error) {
+    host.append(el('p', { class: 'empty', text: `Historique indisponible : ${error?.message ?? error}` }));
+    return;
+  }
+  if (!historyResult?.history) {
+    host.append(el('p', { class: 'empty', text: 'Aucun historique daté n’est disponible pour cette question.' }));
+    return;
+  }
+  host.append(historyBlock(historyResult.history));
+  host.append(
+    el('p', {
+      class: 'muted',
+      text: `La réponse actuelle du moteur date du ${formatDate(historyResult.answerDate) ?? 'inconnu'}. La donnée qu’elle utilise date du ${formatDate(historyResult.dataDate) ?? 'inconnu'}.`,
+    }),
+  );
+
+  const seen = new Set();
+  const corrections = [];
+  for (const question of CORRECTION_QUESTIONS) {
+    let result = null;
+    try {
+      result = answerNauticalQuestion(question, {
+        records: state.records,
+        register: REGISTER_FIXTURE,
+        dataState: state.dataState,
+      });
+    } catch {
+      result = null;
+    }
+    for (const correction of result?.corrections ?? []) {
+      if (seen.has(correction.id)) continue;
+      seen.add(correction.id);
+      corrections.push(correction);
+    }
+  }
+  const block = correctionsBlock(corrections);
+  if (block) host.append(block);
+  else host.append(el('p', { class: 'empty', text: 'Aucune correction de registre n’est enregistrée.' }));
 }
 
 function renderQuestions() {
@@ -583,6 +830,7 @@ function boot() {
   renderDataSource();
   renderCatalogue();
   renderQuestions();
+  renderHistoryView();
   showView(currentView());
   window.addEventListener('hashchange', () => showView(currentView()));
 

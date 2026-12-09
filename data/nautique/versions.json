@@ -1,0 +1,28 @@
+{
+  "note": "Deux versions datées de la même origine Wikidata. v2 est la copie servie par la route /api/shipwrecks : ce n'est pas une origine indépendante, et ce n'est pas une correction. Aucune valeur n'est inventée : un champ inconnu reste inconnu.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "Extrait Wikidata daté (rejeu hors ligne)",
+      "date": "2026-12-09T07:47:19.877Z",
+      "records": 67,
+      "originId": "wikidata",
+      "route": "data/nautique/australia-wrecks.json",
+      "source": "Wikidata Query Service",
+      "license": "CC0-1.0",
+      "synthetic": false
+    },
+    {
+      "id": "v2",
+      "label": "Route /api/shipwrecks (copie en direct)",
+      "date": "2026-12-09T07:54:00.000Z",
+      "records": 7979,
+      "originId": "wikidata",
+      "route": "/api/shipwrecks",
+      "source": "services/web/server.mjs",
+      "license": "CC0-1.0",
+      "synthetic": false,
+      "note": "Copie de la même origine Wikidata ; la route peut aussi inclure EMODnet, non mesuré ici. 7 979 enregistrements au relevé du 2026-12-09 07:54 (COMMANDES.md)."
+    }
+  ]
+}

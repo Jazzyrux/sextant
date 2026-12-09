@@ -22,6 +22,7 @@
     </p>
     <nav class="views" aria-label="Vues du parcours">
       <a href="#parcours" data-view-link="parcours">Parcours</a>
+      <a href="#historique" data-view-link="historique">Historique</a>
       <a href="#perimetre" data-view-link="perimetre">Périmètre</a>
       <a href="#catalogue" data-view-link="catalogue">Catalogue</a>
       <a href="#questions" data-view-link="questions">Questions</a>
@@ -110,6 +111,16 @@
           </dl>
         </aside>
       </div>
+    </section>
+
+    <section class="view" id="view-historique" data-view="historique" hidden>
+      <h2>Historique d’une réponse</h2>
+      <p class="muted">
+        Une réponse passée et une réponse actuelle peuvent différer. Cette vue
+        montre les deux versions datées, puis les corrections de registre. Une
+        copie de la même origine n’est jamais une confirmation indépendante.
+      </p>
+      <div id="history-content"></div>
     </section>
 
     <section class="view" id="view-perimetre" data-view="perimetre" hidden>

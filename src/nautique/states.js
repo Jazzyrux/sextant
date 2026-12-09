@@ -27,6 +27,8 @@ export const VERDICTS = Object.freeze([
   'inconnu',
   'navire-inconnu',
   'hors-domaine',
+  'compte',
+  'constat',
 ]);
 
 export const DOMAIN = Object.freeze({
@@ -48,7 +50,9 @@ export const DOMAIN = Object.freeze({
     'La météo, les vols, les marchés financiers, la population, la cuisine.',
   ],
   limits: [
-    'Le moteur lit des tournures déterministes : un nom de navire, le lien de registre, la position. Une question libre sans nom de navire n’est pas comprise.',
+    'Le moteur lit des tournures déterministes : un nom de navire, le lien de registre, la position, un comptage de l’extrait, une date, une origine, une correction. Une question libre sans nom de navire n’est pas comprise.',
     'Le refus est lexical : un sujet non prévu qui nomme un navire peut passer pour une question du domaine. La réponse le dit quand elle ne répond pas à la question posée.',
+    'Les ACN affichés sont fictifs. Seul leur contrôle mod 10 est réel : aucun lien réel navire-société n’est prouvé.',
+    'L’historique porte sur deux versions datées de la même origine, pas sur une chronologie complète. Une copie n’est pas une confirmation indépendante.',
   ],
 });
