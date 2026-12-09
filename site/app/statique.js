@@ -1,12 +1,3 @@
-// Version statique du site (GitHub Pages) : aucun serveur d'application derrière
-// cette page. Ce fichier est ajouté à la sortie du build par site/build-app.mjs.
-//
-// Il fait deux choses, sans toucher au code de l'application :
-// 1. il répond aux appels serveur de la page (/api/…, /health) par un refus JSON
-//    immédiat, pour que l'application prenne son chemin de repli au lieu de
-//    recevoir des 404 du serveur de fichiers ;
-// 2. il affiche une bande qui dit ce qui ne marche pas ici et où lire l'état du
-//    projet.
 (function () {
   var script = document.currentScript;
   var base = script ? new URL('.', script.src).pathname : '/sextant/';
@@ -42,8 +33,6 @@
     };
   }
 
-  // Les diagnostics de la voix envoient un journal par `sendBeacon` : ici il n'y
-  // a pas de journal, donc rien à envoyer, et pas de 404 dans la console.
   if (navigator.sendBeacon) {
     var beacon = navigator.sendBeacon.bind(navigator);
     navigator.sendBeacon = function (url) {
@@ -72,7 +61,8 @@
       '<b>Version statique.</b> Cette page est publiée par GitHub Pages : ' +
       'l’API des registres, la parole et les flux temps réel du serveur ne tournent pas ici. ' +
       'La carte et l’interface fonctionnent avec les fichiers publiés. ' +
-      '<a href="' + base + 'statut/" style="color:#7fd8f7">État du projet</a>.';
+      '<a href="' + base + 'statut/" style="color:#7fd8f7">État du projet</a> ' +
+      '<span id="statique-version" style="white-space:nowrap"></span>';
     var x = document.createElement('button');
     x.type = 'button';
     x.textContent = '✕';
@@ -91,5 +81,66 @@
     document.addEventListener('DOMContentLoaded', bande);
   } else {
     bande();
+  }
+
+  var DEPOT = 'Jazzyrux/sextant';
+  var INTERVALLE = 30000;
+  var shaVu = null;
+
+  function version() {
+    return document.getElementById('statique-version');
+  }
+
+  function direNouvelle(sha) {
+    var v = version();
+    if (!v) return;
+    v.textContent = 'Nouvelle version publiée (' + String(sha).slice(0, 7) + '). ';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Recharger';
+    b.style.cssText =
+      'margin-left:6px;background:#7fd8f7;color:#08202b;border:0;border-radius:6px;' +
+      'padding:3px 9px;font:inherit;font-weight:600;cursor:pointer;';
+    b.onclick = function () {
+      location.reload();
+    };
+    v.appendChild(b);
+  }
+
+  async function sonder() {
+    try {
+      var r = await vraiFetch('https://api.github.com/repos/' + DEPOT + '/commits/main', {
+        headers: { accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+      });
+      if (!r.ok) return;
+      var j = await r.json();
+      if (!j || !j.sha) return;
+      if (!shaVu) {
+        shaVu = j.sha;
+        var v = version();
+        if (v) v.textContent = 'Version publiée : ' + j.sha.slice(0, 7) + '. ';
+        return;
+      }
+      if (j.sha !== shaVu) direNouvelle(j.sha);
+    } catch (e) {
+      /* réseau absent : la page garde ce qu'elle affiche */
+    }
+  }
+
+  function suivreTete() {
+    sonder();
+    setInterval(function () {
+      if (!document.hidden) sonder();
+    }, INTERVALLE);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) sonder();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', suivreTete);
+  } else {
+    suivreTete();
   }
 })();
