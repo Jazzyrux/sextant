@@ -50,7 +50,7 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-source
 |---|---|---|---|---|
 | Annuaire | asic.gov.au/online-services/search-asic-registers | 200 | registres [AU-S01] | données d'entreprise |
 | Sociétés | …/company-and-organisation-registers | 200 | clause de gratuité [AU-S02] | export |
-| ASIC Connect | connectonline.asic.gov.au/…/SearchRegisters.jspx | 403 | néant [AU-S03] | tout (Cloudflare) |
+| ASIC Connect | connectonline.asic.gov.au/…/SearchRegisters.jspx | 403 | aucun contenu (Cloudflare) | tout |
 | Portail bêta | service.asic.gov.au/companysearch/ | 200 | coquille JavaScript 4 778 o [AU-S04] | donnée sans navigateur |
 | ACN | …/australian-company-number-acn | 200 | 9 chiffres, ATO [AU-S05] | liste de sociétés |
 | Spécification | download.asic.gov.au/…/messspec.pdf | 200 | annexe B, modulus 10 [AU-S06] | — |
@@ -60,7 +60,7 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-source
 | Courtiers | …/information-brokers | 200 | accès payant direct [AU-S10] | tarif public |
 | Gazette | …/asic-gazette | 200 | parution du mardi [AU-S11] | avis détaillés |
 | Gazette PDF | download.asic.gov.au/…/a44_26.pdf | 200 | 26 p., 6 685 446 o [AU-S12] | réutilisation |
-| Avis publiés | publishednotices.asic.gov.au | 202 | néant [AU-S13] | tout (défi robot) |
+| Avis publiés | publishednotices.asic.gov.au | 202 | aucun contenu (défi robot) | tout |
 | ABN Lookup | abr.business.gov.au | 200 | recherche libre [AU-S14] | export par entreprise |
 | Fiche ABN | …/ABN/View?abn=49004028077 | 200 | fiche BHP, 16 674 o [AU-S15] | API |
 | Format ABN | …/Help/AbnFormat | 200 | modulus 89 [AU-S16] | — |
@@ -107,10 +107,10 @@ Sondes du **2026-12-09**, 01:02:43Z → 01:07:20Z. Codes et tailles : `AU-source
 - **30 sources re-testées** le 2026-12-09 ; **28 citables**, 2 écartées, **0 rejetée**.
 - Les deux jeux sont **hebdomadaires du mardi** : « updated weekly every Tuesday » depuis le
   7 août 2018 pour ASIC [AU-S22], « published weekly » pour l'ABN [AU-S18] ; métadonnée CKAN
-  2026-12-08T21:36:10Z, un mardi [AU-S20]. Ni mensuels, ni temps réel.
+  2026-12-08T21:36:10Z, un mardi [AU-S20]. Aucune autre cadence n'est écrite ici.
 - **Corrections du maillon 2** : « 18 registres » retiré ; `per_company_data` de AU-S04 à
   `null` ; gazette citée sans lecture, lue depuis (26 p.) ; 871 → 5 paquets pour l'URL CKAN
-  citée ; « mensuel » pour ASIC corrigé en hebdomadaire (C2).
+  citée ; cadence ASIC corrigée en hebdomadaire (C2).
 - **Fraîcheur du contenu ABN** : non vérifiée, XML non ouvert (§10).
 
 ## 8. Verdict d'état : `documented`
@@ -136,8 +136,8 @@ Huit points hors de portée de cette machine ou hors périmètre. Ce ne sont pas
 
 1. **Portail bêta ASIC** (`service.asic.gov.au/companysearch/`) : jamais exécuté dans un
    navigateur ; la coquille ne prouve aucune donnée [AU-S04].
-2. **ASIC Connect** : contenu inconnu, 403 non contourné [AU-S03].
-3. **Avis publiés** : contenu inconnu, 202 sans corps [AU-S13].
+2. **ASIC Connect** : contenu inconnu, refus Cloudflare non contourné.
+3. **Avis publiés** : contenu inconnu, réponse 202 sans corps.
 4. **Contenu XML de l'extrait ABN** : jamais ouvert ; ni champs, ni qualité, ni fraîcheur.
 5. **API ABN avec un GUID réel** : refus mesuré sans GUID seulement [AU-S17].
 6. **Extraits ASIC payants** : ni achetés, ni testés [AU-S10].
