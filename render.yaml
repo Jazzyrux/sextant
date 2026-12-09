@@ -1,0 +1,53 @@
+# Render blueprint — the published application.
+#
+# Render builds `Dockerfile.prod`, starts one web service and redeploys on every
+# push to `main` (`autoDeploy: true`). No GitHub Actions secret is needed for
+# the deploy itself. Free plan, one Docker web service, HTTP health check.
+#
+# Apply it once: Render dashboard -> New -> Blueprint -> this repository.
+# Then fill the `sync: false` variables in the dashboard (they are never read
+# from this file, so no secret is stored in the repository).
+services:
+  - type: web
+    name: sextant
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile.prod
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Speech and typed chat. Without them /health says "no-key" and the app
+      # stays usable: the voice and AI panels name the key they need.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Client-side map providers (public by design, scoped in the console).
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: CESIUM_ION_TOKEN
+        sync: false
+      - key: MAPILLARY_CLIENT_TOKEN
+        sync: false
+      # Live layers that need a key; all optional.
+      - key: AISSTREAM_API_KEY
+        sync: false
+      - key: FIRMS_MAP_KEY
+        sync: false
+      - key: TOMTOM_API_KEY
+        sync: false
+      # The public hostname Render assigns, plus any custom domain. The app
+      # refuses unknown Host headers; 0.0.0.0 binding alone does not trust them.
+      - key: GEV_ALLOWED_HOSTS
+        sync: false
+      # The registers API (services/hub). Leave unset until it runs somewhere
+      # this service can reach; /health then reports "not-configured".
+      - key: HUB_URL
+        sync: false
+      - key: HUB_TOKEN
+        sync: false
