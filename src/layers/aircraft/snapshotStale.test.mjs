@@ -188,7 +188,7 @@ for (const variant of variants) {
     t.mock.timers.tick(10 * SEC);
     h.poll(light(30, 80), t0);
     assert.equal(h.history.length, 2);
-    assert.equal(h.staleHolds, false);
+    assert.equal(h.history[0].staleHolds, false);
     assert.equal(h.appended.length, 1);
   });
 }
