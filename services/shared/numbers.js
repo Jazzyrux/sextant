@@ -23,6 +23,13 @@ export function num(value) {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
+/** Variante stricte : chaîne vide, `null` et `undefined` donnent `null`. */
+export function numOrNull(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
 export function stat(value) {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;

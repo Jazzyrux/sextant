@@ -1,3 +1,4 @@
+import { finite } from '../../shared/numbers.js';
 /**
  * Rows to companies — the last step every non-file source needs.
  *
@@ -162,12 +163,6 @@ function text(value, max = 400) {
   return clean ? clean.slice(0, max) : null;
 }
 
-function number(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(String(value).replace(',', '.'));
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
 const lowerRows = new WeakMap();
 
 /** Header case is the producer's choice: CompanyName, COMPANY_NAME and
@@ -194,7 +189,7 @@ function pick(row, keys) {
 }
 
 function coordinate(row, keys, limit) {
-  const value = number(pick(row, keys));
+  const value = finite(pick(row, keys));
   if (value === null || Math.abs(value) > limit) return null;
   return value;
 }
@@ -227,7 +222,7 @@ export function companiesFromRows(
       !text(pick(row, COUNTRY_KEYS), 3) &&
       !text(pick(row, ADDRESS_KEYS), 400) &&
       !text(pick(row, WEBSITE_KEYS), 600) &&
-      !      text(pick(row, ID_KEYS), 120)
+      !text(pick(row, ID_KEYS), 120)
     )
       continue;
     const identifier = text(pick(row, ID_KEYS), 120);
@@ -301,7 +296,14 @@ export function findRows(payload, depth = 0) {
       }
     }
   }
-  for (const key of ['structuredContent', 'data', 'results', 'items', 'records', 'rows']) {
+  for (const key of [
+    'structuredContent',
+    'data',
+    'results',
+    'items',
+    'records',
+    'rows',
+  ]) {
     if (payload[key]) {
       const rows = findRows(payload[key], depth + 1);
       if (rows.length) return rows;
