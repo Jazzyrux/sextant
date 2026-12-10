@@ -25,6 +25,8 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { finite, levelForXp } from '../../shared/numbers.js';
+export { levelForXp };
 
 const XP_PER_DELTA = 10;
 const MAX_DELTA = 5;
@@ -33,17 +35,9 @@ const LEVEL_K = 25;
 function workspaceOf(root, workspace) {
   if (workspace) return resolve(root, workspace);
   const configured = String(process.env.STARNET_WORKSPACE || '').trim();
-  return configured ? resolve(root, configured) : join(root, '.starnet-workspace');
-}
-
-function finite(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
-export function levelForXp(xp) {
-  const value = Math.max(0, Math.floor(Number(xp) || 0));
-  return Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * value) / LEVEL_K)) / 2));
+  return configured
+    ? resolve(root, configured)
+    : join(root, '.starnet-workspace');
 }
 
 /**
@@ -53,7 +47,9 @@ export function levelForXp(xp) {
 export function xpForUnits(units) {
   const measured = Math.max(0, Math.floor(Number(units) || 0));
   if (!measured) return 0;
-  return Math.min(MAX_DELTA, Math.max(1, Math.ceil(measured / 2))) * XP_PER_DELTA;
+  return (
+    Math.min(MAX_DELTA, Math.max(1, Math.ceil(measured / 2))) * XP_PER_DELTA
+  );
 }
 
 function lastTimestamp(file) {
@@ -96,7 +92,10 @@ export function recordRoleProduction({
   detail = null,
   status = 'ok',
 } = {}) {
-  const code = String(country || '').trim().toUpperCase().slice(0, 2);
+  const code = String(country || '')
+    .trim()
+    .toUpperCase()
+    .slice(0, 2);
   const roleId = String(role || '').trim();
   const measured = Math.max(0, Math.floor(Number(units) || 0));
   const xp = xpForUnits(measured);
@@ -123,7 +122,12 @@ export function recordRoleProduction({
   };
   const delta = Math.min(MAX_DELTA, Math.max(1, Math.round(xp / XP_PER_DELTA)));
   const entries = [
-    { agentId, id: `work:${runId}`, delta, size: measured >= 9 ? 'large' : measured >= 3 ? 'medium' : 'small' },
+    {
+      agentId,
+      id: `work:${runId}`,
+      delta,
+      size: measured >= 9 ? 'large' : measured >= 3 ? 'medium' : 'small',
+    },
   ];
   // L'orchestrateur de l'étage gagne un point quand son étage produit : il a
   // maintenu le rôle en activité, sans s'attribuer le volume du rôle.
@@ -158,7 +162,7 @@ export function recordRoleProduction({
       units: measured,
       xp,
       delta,
-      level: levelForXp(xp),
+      level: levelForXp(xp, LEVEL_K),
     };
   } catch {
     return null;
