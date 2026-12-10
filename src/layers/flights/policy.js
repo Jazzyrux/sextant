@@ -1,3 +1,34 @@
+import {
+  followsClock,
+  FLEET_DR_INTERVAL_MS,
+} from '../aircraft/policy.js';
+
+export {
+  GROUND_SCALE,
+  PLANE_MODEL_URL,
+  MODEL_MIN_PX,
+  TRACKED_MODEL_MIN_PX,
+  TRACKED_MODEL_MAX_PX,
+  MODEL_SCALE,
+  COCKPIT_MODEL_MAX,
+  MODEL_HEADING_OFFSET_DEG,
+  MODEL_COLOR_BLEND_AMOUNT,
+  COCKPIT_CONTACT_SIZE_PX,
+  TRACKED_BILLBOARD_SCALE_BY_DISTANCE,
+  TRAIL_MAX_POINTS,
+  LANDED_SPEED_MAX_MPS,
+  FLEET_DR_INTERVAL_MS,
+  ROTATION_REFRESH_MS,
+  COURSE_MAX_DPS,
+  COURSE_SLEW_DT_MAX_SEC,
+  DR_CORRECTION_MS,
+  TRACKED_MODEL_MAX_LOAD_FAILS,
+  TRACKED_MODEL_RETRY_BACKOFF_MS,
+  IR_RELOAD_BATCH,
+  STALE_ALPHA,
+  followsClock,
+} from '../aircraft/policy.js';
+
 import * as Cesium from 'cesium';
 import { EMERGENCY_TINT_CSS } from '../../data/aircraftEmergency.js';
 
@@ -12,55 +43,10 @@ export const MIL_TINT = Cesium.Color.fromCssColorString('#FFB800');
 export const EMERGENCY_TINT =
   Cesium.Color.fromCssColorString(EMERGENCY_TINT_CSS);
 
-// --- Ground traffic (owner reversal 2026-07-03: "absolutely we should see planes
-// taxiing and landing") -----------------------------------------------------------
-// Present-but-grounded planes are RENDERED instead of being skipped: same class
-// silhouette + rotation pipeline, clickable/trackable/detectable, sticky metadata
-// updating normally. Landing/takeoff is a TRANSITION — the on_ground flip restyles
-// the existing billboard in place, never a removal. Ground planes draw no trails
-// and are excluded from the ambient enrichment sweep (click-to-enrich still
-// works). In 3D mode they take model slots like airborne planes (owner decision
-// 2026-07-03 — no air/ground distinction), placed by the one-shot ground snap
-// (see _modelDisplayPosition).
-//
-// TINT: full-strength, same pipeline as airborne (white / amber-military /
-// cyan-tracked). Day 1 shipped a slate-gray 50%-alpha "muted" ground tint; the
-// owner killed it the same day ("just leave them as white, dude … in NYC I can
-// barely see them, extremely grayed out"). "On the ground" reads from the ×0.8
-// scale + missing trail; "feed-dropped, coasting" stays the 45%-alpha stale
-// fade — a full-alpha ground icon can never be confused with it.
-/** Ground billboards render slightly smaller so airport clutter stays visually minor. */
-
-export const GROUND_SCALE = 0.8;
-
-// --- 3D model rendering (B3) ---------------------------------------------------------
-// When enabled, aircraft render as 3D glTF models once the camera is below MODEL_ALT_CEIL_M
-// (zoomed in); higher up they stay flat billboards. Eligibility is FRUSTUM-based (on-screen), and
-// the slots go to either the nearest planes ('proximity') or every in-view plane ('all'), each
-// backed by a hard cap so a draw-call explosion can't tank the frame (no instancing yet).
-
-export const PLANE_MODEL_URL = '/models/airplane.glb';
-
 export const MODEL_ALT_CEIL_M = 1000000;
-// m: below this camera altitude, draw 3D models. Raised from 800 km to 1 Mm
-// so the regional zoom band keeps the real airframes; the nearest MODEL_MAX
-// in view still bound the draw-call cost, and MODEL_MIN_PX prevents far models
-// from ballooning.
-
-export const MODEL_MIN_PX = 24;
-// floor so distant models stay visible WITHOUT ballooning into a giant
-// min-pixel blob (was 54 — far planes at the All radius became white
-// star-bursts); ~matches the 2D icon size so the model↔billboard read is consistent
-
-export const TRACKED_MODEL_MIN_PX = 40;
-// keep the glTF silhouette comparable to the selected 2D glyph at handoff
-
-export const TRACKED_MODEL_MAX_PX = 200;
 // owner-selected close-range tracked-target feel
 
 export const MODEL_NATIVE_RADIUS_M = 34.41;
-
-export const MODEL_SCALE = 1;
 // airplane.glb is transform-applied and baked to real-world meters
 // Per-mode caps. Each model is its own draw call (no instancing yet), so these bound the frame cost.
 
@@ -87,9 +73,6 @@ export const MODEL_PROX_ADD_M = 220000;
 // real class airframes through the terminal area.
 
 export const MODEL_PROX_KEEP_M = 260000;
-// proximity: KEEP modeled planes out to 260 km (hysteresis above ADD)
-
-export const COCKPIT_MODEL_MAX = 60;
 // max concurrent GLBs in cockpit (never raises the map cap)
 
 export const MODEL_ALL_ADD_M = 600000;
@@ -97,14 +80,6 @@ export const MODEL_ALL_ADD_M = 600000;
 // silhouettes instead of collapsing the whole fleet back to points.
 
 export const MODEL_ALL_KEEP_M = 700000;
-// all: KEEP modeled planes out to 700 km (hysteresis above ADD)
-
-export const MODEL_HEADING_OFFSET_DEG = 180;
-// airplane.glb nose is opposite Cesium heading-0
-// Owner launch-polish direction: models should read as clean light silhouettes,
-// with only a weak diffuse contribution from the existing approved textures.
-
-export const MODEL_COLOR_BLEND_AMOUNT = 0.94;
 
 // Grounded-model belly offset: airplane.glb's centred origin sits 6.719 m ABOVE its
 // lowest vertex (glTF Y-up scene AABB with node transforms applied — same reader as
@@ -117,17 +92,8 @@ export const MODEL_BELLY_OFFSET_NATIVE = 6.719;
 
 export const CYAN_TRANSPARENT = Cesium.Color.CYAN.withAlpha(0);
 
-export const COCKPIT_CONTACT_SIZE_PX = 6;
-
 export const COCKPIT_CIVILIAN_COLOR =
   Cesium.Color.fromCssColorString('#DCEEFF');
-
-export const TRACKED_BILLBOARD_SCALE_BY_DISTANCE = new Cesium.NearFarScalar(
-  1000,
-  3.0,
-  8000000,
-  0.5,
-);
 
 // ---------------------------------------------------------------------------
 // Track-history trail state (PRD WS-F F1/F4): a fading polyline behind the
@@ -139,10 +105,6 @@ export const TRACKED_BILLBOARD_SCALE_BY_DISTANCE = new Cesium.NearFarScalar(
 /** @constant {string} Civilian trail hue (PRD F4, pinned). */
 
 export const TRAIL_COLOR = '#00d4ff';
-
-/** @constant {number} Combined cap on trail vertices (backfill + live accumulation). */
-
-export const TRAIL_MAX_POINTS = 2000;
 
 // ---------------------------------------------------------------------------
 // Render-behind smoothing (PRD WS-C C2 — approved product decision):
@@ -156,10 +118,6 @@ export const TRAIL_MAX_POINTS = 2000;
 /** @constant {number} Display latency in seconds (= one poll interval). */
 
 export const RENDER_DELAY_SEC = 30;
-
-/** Whether the layer shows the world clock's time instead of the live feed:
- *  its source declares a timeline and the clock is away from live. */
-export const followsClock = (state) => state.timeline?.active() === true;
 
 /** How far behind the time contacts are drawn: RENDER_DELAY_SEC live, none
  *  following the clock, whose snapshots are loaded ahead of the time. */
@@ -182,40 +140,6 @@ export const displayDelayMs = (state) =>
 /** @constant {number} Max baro altitude (m, MSL) for the landed fast cull. */
 
 export const LANDED_ALT_MAX_M = 150;
-
-/** @constant {number} Max ground speed (m/s) for the landed fast cull (~45 kts). */
-
-export const LANDED_SPEED_MAX_MPS = 23;
-
-/** @constant {number} Missed-poll allowance for likely-landed planes (1 = removed on the first missed poll). */
-
-// Field-test rounds 1+3 (2026-07-06): below-ground floor clamp scope. Only
-// contacts rendering below the alt ceiling are ever clamped/warmed (terrain
-// tops out well under it outside the extreme Himalaya; cruise traffic can't
-// be below ground and costs zero lookups). The radius bounds the FLEET clamp
-// to viewer-visible traffic — clamping thousands of global contacts would
-// need unbounded terrain resolution (the tracked contact clamps regardless).
-/** @constant {number} Max render altitude (m, ellipsoidal) eligible for the ground-floor clamp. */
-
-/** @constant {number} Max viewer distance (km) for the fleet ground-floor clamp. */
-
-// ---------------------------------------------------------------------------
-// Icon orientation (2026-06-10 playtest fix): rotation is computed by
-// projecting each aircraft's course vector into WINDOW coordinates
-// (iconOrientation.js) with alignedAxis always ZERO — exact at every camera
-// pitch/heading, including tracked-entity orbit mode. Rotation passes run on
-// the fleet tick only when the camera pose changed (or 1s drift catch-up).
-// The same tick horizon-culls billboards: with the Cesium globe hidden there
-// is no far-side depth, so planes otherwise show through the planet.
-// ---------------------------------------------------------------------------
-
-/** @constant {number} Fleet dead-reckoning tick interval (ms) — ~12Hz, not per-frame. */
-
-export const FLEET_DR_INTERVAL_MS = 80;
-
-/** @constant {number} Max ms between rotation passes while the camera is idle. */
-
-export const ROTATION_REFRESH_MS = 1000;
 
 /**
  * @constant {number} Dead-reckoning cadence (ms) for contacts hidden behind the
@@ -247,15 +171,6 @@ export function hiddenContactDrPhase(id) {
     hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
   return hash % HIDDEN_CONTACT_DR_TICKS;
 }
-
-/** Max course slew (deg/s) — well above real turns (≤4°/s), hides fix-boundary
- *  steps. Scaled down toward COURSE_MIN_DPS at low speed (courseSlewCapDps). */
-
-export const COURSE_MAX_DPS = 60;
-
-/** Never spend a long render stall's full elapsed time in one visible course step. */
-
-export const COURSE_SLEW_DT_MAX_SEC = 0.25;
 
 // ---------------------------------------------------------------------------
 // adsbdb enrichment (best-effort, fail-silent). Bounded fan-out: max 4
@@ -322,30 +237,6 @@ export const ENRICH_AMBIENT_REFILL_WINDOW_MS = 5 * 60 * 1000;
 /** Max new ambient enqueues per poll sweep (≈ rate × poll interval). */
 
 export const ENRICH_AMBIENT_PER_SWEEP = 150;
-
-// ---------------------------------------------------------------------------
-// Tracked-display reconciliation. _deadReckon gives the RAW position from real
-// fixes; at the warm-up→interpolation handoff (and on feed glitches / backfill
-// splices) that raw value can step discontinuously. We absorb a step into a
-// correction offset that decays to zero over DR_CORRECTION_MS, so the tracked
-// icon, camera, and trail head never visibly jump — with ZERO steady-state lag
-// (the correction stays ~0 whenever motion is already continuous).
-// ---------------------------------------------------------------------------
-
-export const DR_CORRECTION_MS = 900;
-
-/** Bounded on-demand loading for the tracked model. The tracked regime is
- *  DEFAULT-ON and its driver runs every `scene.preUpdate`, so a missing or
- *  corrupt GLB — or a dead network — would otherwise spin load→reject at frame
- *  rate for as long as the contact stays selected. Failures are counted PER
- *  SELECTION: a short backoff absorbs a transient blip, then the layer stops
- *  asking until the operator selects something else. The billboard is the
- *  visual throughout (the handoff only fades it once a model actually renders),
- *  so a latched failure degrades to exactly the pre-3D presentation. */
-
-export const TRACKED_MODEL_MAX_LOAD_FAILS = 3;
-
-export const TRACKED_MODEL_RETRY_BACKOFF_MS = 1500;
 
 /** @constant {number} Cap on NEW cells the display corridors may add to one
  *  poll's warm/sample batch — a view full of ground traffic must not balloon
@@ -475,21 +366,3 @@ export const FLOOR_EASE_EPSILON_M = 0.02;
  *  airborne long enough to have gone anywhere. */
 
 export const FLOOR_SEED_GRACE_MS = 90_000;
-
-/** Flip the whole 3D fleet's boost state by dropping models so the eligibility
- *  pass reloads them with creation-time boost options (both directions — a
- *  boosted model must not stay flat white back in Normal). Destroying 350
- *  GPU-backed models synchronously inside the style handler stalls the render
- *  thread (review P1; same failure the cockpit path documents), so the release
- *  is BATCHED through the fleet tick: each tick drops a bounded slice, showing
- *  each plane's billboard first (gap-proof per plane, no double-image window).
- *  Models are tagged with the boost state they loaded under, so queue entries
- *  whose model already matches the current state (rapid style cycling, or a
- *  reload that already happened) are skipped. In-flight loads are invalidated
- *  immediately (cheap gen bumps); the tracked model is a single primitive and
- *  reloads synchronously. */
-
-export const IR_RELOAD_BATCH = 40;
-
-/** Alpha of a contact that has missed an update or lost its signal: the stale fade, for the fleet and the tracked aircraft alike. */
-export const STALE_ALPHA = 0.45;

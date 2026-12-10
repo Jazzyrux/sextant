@@ -10,6 +10,7 @@ import {
 import flightsLayer from './flights.js';
 import aisLiveVesselsLayer from './aisLiveVessels.js';
 import { createFirmsHeatmapLayer } from './firmsHeatmap.js';
+import { readLayerSource } from '../testSupport/readLayerSource.mjs';
 
 const ORDER = ['cctv', 'firms', 'bikeshare', 'ais', 'military', 'flights'];
 
@@ -110,7 +111,12 @@ test('flights, AIS, and FIRMS enable paths are wired through the shared sprite r
   assert.deepEqual(calls, [viewer, viewer, viewer]);
 
   const firmsLayer = createFirmsHeatmapLayer({ id: 'firms', name: 'FIRMS' });
-  assert.match(flightsLayer.enable.toString(), /restoreSpriteOrderOnEnable\('flights', viewer\)/);
+  assert.match(flightsLayer.enable.toString(), /restoreSpritesOnEnable\(viewer\)/);
+  assert.match(
+    readLayerSource(new URL('./flights.js', import.meta.url)),
+    /restoreSpriteOrderOnEnable\('flights', viewer\)/,
+    'the civil layer restores sprite order through the shared restorer',
+  );
   assert.match(aisLiveVesselsLayer.enable.toString(), /restoreSpriteOrderOnEnable\('ais', activeViewer\)/);
   assert.match(firmsLayer.enable.toString(), /restoreSpriteOrderOnEnable\('firms', viewer\)/);
   assert.match(
