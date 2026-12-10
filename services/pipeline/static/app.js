@@ -1,12 +1,8 @@
+import { count, toast } from './ui.js';
+
 const $ = (selector) => document.querySelector(selector);
-const numberFormat = new Intl.NumberFormat('fr-FR');
 
 let lastStatus = null;
-
-function count(value) {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numberFormat.format(numeric) : '—';
-}
 
 function list(payload, ...keys) {
   if (Array.isArray(payload)) return payload;
@@ -30,15 +26,6 @@ async function getJson(path, timeoutMs = 25_000) {
   } finally {
     clearTimeout(timer);
   }
-}
-
-function toast(message, bad = false) {
-  const node = $('#toast');
-  node.textContent = message;
-  node.classList.toggle('bad', bad);
-  node.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => node.classList.remove('show'), 4200);
 }
 
 function renderStatus(status) {
