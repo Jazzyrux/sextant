@@ -11,6 +11,9 @@ export async function healthBody({ root, commit }) {
     probe('starnet', process.env.GEV_STARNET_URL),
     probe('pipeline', process.env.GEV_PIPELINE_URL),
   ]);
+  // Le web répond ici même : c'est un fait, pas une sonde réseau qui
+  // s'appellerait elle-même.
+  const webCheckedAt = new Date().toISOString();
   return {
     ok: true,
     service: 'sextant-app',
@@ -20,7 +23,13 @@ export async function healthBody({ root, commit }) {
     uptimeSeconds: Math.round((Date.now() - STARTED_AT.getTime()) / 1000),
     node: process.version,
     services: {
-      web: { status: 'up', source: 'vite-preview', root },
+      web: {
+        status: 'up',
+        source: 'vite-preview',
+        root,
+        checkedAt: webCheckedAt,
+        lastContactAt: webCheckedAt,
+      },
       api: { status: 'up', source: 'vite-middleware', prefix: '/api' },
       registers,
       voice: voiceState(),
