@@ -15,8 +15,7 @@
  * per cycle by default) so a 1 GB register cannot starve the web server.
  */
 
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { BULK_BLOCKED, BULK_DIRECTORIES } from './bulkDirectories.js';
 import { buildCountryUnits } from './countryArmy.js';
 import {
@@ -26,6 +25,7 @@ import {
   importBulkProduct,
 } from './censusImporters.js';
 import { readJson } from '../../shared/readers.js';
+import { writeJson } from '../../shared/write.js';
 
 export const CENSUS_CORPS_VERSION = 1;
 export const CENSUS_CORPS_INTERVAL_MS = 15 * 60_000;
@@ -46,13 +46,6 @@ export function censusCorpsPath(file) {
 
 export function censusDbPath(file) {
   return resolve(file || process.env.GEV_CENSUS_DB || '.gev/census.sqlite');
-}
-
-function writeJson(path, value) {
-  mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
-  renameSync(temporary, path);
 }
 
 function emptyState() {
