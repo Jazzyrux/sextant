@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { createArmyLifecycle } from './armyLifecycle.js';
 import { SECTOR_IDS, SECTOR_VOCABULARY } from './sectors.js';
 import { WORLD_REGISTERS } from './worldRegisters.js';
 import { readMacroWorldSnapshot } from './macroWorld.js';
@@ -488,10 +489,7 @@ const unitsWithStats = (units, state) =>
     roles: unit.roles,
   }));
 
-let timer = null;
-let interval = null;
-let startedAt = null;
-let runInFlight = null;
+const army = createArmyLifecycle();
 let intervalMs = COUNTRY_ARMY_INTERVAL_MS;
 let sourceProbe = null;
 
@@ -499,7 +497,7 @@ export function countryArmyStatus({
   state = readCountryArmyState(),
   units = buildCountryUnits(),
   store = null,
-  running = Boolean(timer || interval),
+  running = army.running,
 } = {}) {
   const enriched = unitsWithStats(units, state);
   const stats = statsForCountries(store, units.map((unit) => unit.country));
@@ -518,7 +516,7 @@ export function countryArmyStatus({
   return {
     version: COUNTRY_ARMY_VERSION,
     running,
-    startedAt,
+    startedAt: army.startedAt,
     intervalMs,
     nextRunAt:
       state.lastRunAt && intervalMs
@@ -597,39 +595,23 @@ export function startCountryArmy({
     return countryArmyStatus({ store: agents?.store, running: false });
   if (process.env.GEV_COUNTRY_ARMY === '0' || !agents)
     return countryArmyStatus({ store: agents?.store, running: false });
-  if (timer || interval)
+  if (army.running)
     return countryArmyStatus({
       store: agents.store,
       running: true,
     });
   intervalMs = Math.max(60_000, Number(requestedInterval) || COUNTRY_ARMY_INTERVAL_MS);
   sourceProbe = requestedSourceProbe;
-  startedAt = new Date().toISOString();
-  const run = () => {
-    if (runInFlight) return;
-    runInFlight = runCountryArmyCycle({ agents, sourceProbe })
-      .catch(() => {})
-      .finally(() => {
-        runInFlight = null;
-      });
-  };
-  timer = setTimeout(() => {
-    timer = null;
-    run();
-    interval = setInterval(run, intervalMs);
-    interval.unref?.();
-  }, Math.max(0, initialDelayMs));
-  timer.unref?.();
+  army.start({
+    delayMs: Math.max(0, initialDelayMs),
+    intervalMs,
+    run: () => runCountryArmyCycle({ agents, sourceProbe }),
+  });
   return countryArmyStatus({ store: agents.store, running: true });
 }
 
 export function stopCountryArmy({ store = null } = {}) {
-  if (timer) clearTimeout(timer);
-  if (interval) clearInterval(interval);
-  timer = null;
-  interval = null;
-  startedAt = null;
-  runInFlight = null;
+  army.stop();
   sourceProbe = null;
   return countryArmyStatus({ store, running: false });
 }
