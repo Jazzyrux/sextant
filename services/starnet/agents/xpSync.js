@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+import { readJsonLines } from './jsonLines.js';
 import { levelForXp } from './productionLedger.js';
 
 const DEFAULT_INTERVAL_MS = 60_000;
@@ -21,20 +22,6 @@ const DEFAULT_INTERVAL_MS = 60_000;
 function workspaceOf(root, workspace) {
   const configured = workspace || process.env.STARNET_WORKSPACE || '';
   return configured ? resolve(root, configured) : join(root, '.starnet-workspace');
-}
-
-function readLines(file) {
-  if (!existsSync(file)) return [];
-  const rows = [];
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      rows.push(JSON.parse(line));
-    } catch {
-      // une ligne torn ne doit pas empêcher de lire les suivantes
-    }
-  }
-  return rows;
 }
 
 /**
@@ -53,7 +40,7 @@ export function syncProductionXp({ root = process.cwd(), workspace = null } = {}
 
   const ledger = new Map();
   let latestTs = 0;
-  for (const row of readLines(ratingsFile)) {
+  for (const row of readJsonLines(ratingsFile)) {
     if (row?.source !== 'starnet-city-production') continue;
     latestTs = Math.max(latestTs, Number(row?.ts) || 0);
     for (const entry of Array.isArray(row.entries) ? row.entries : []) {

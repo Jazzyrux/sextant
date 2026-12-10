@@ -26,13 +26,13 @@
  */
 
 import {
-  existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { readJsonLines } from './jsonLines.js';
 import {
   buildAgentTrainingCorpus,
   parseSkillMarkdown,
@@ -197,20 +197,6 @@ function jsonLines(records) {
     : '';
 }
 
-function readExamples(file) {
-  if (!existsSync(file)) return [];
-  const rows = [];
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      rows.push(JSON.parse(line));
-    } catch {
-      // A truncated last line is dropped; the next build rewrites the file.
-    }
-  }
-  return rows;
-}
-
 function readManifest(root) {
   try {
     return JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
@@ -250,7 +236,7 @@ export function writeTrainingSet({
   const trainPath = join(root, 'train.jsonl');
   const validationPath = join(root, 'validation.jsonl');
   const kept = resumable
-    ? { train: readExamples(trainPath), validation: readExamples(validationPath) }
+    ? { train: readJsonLines(trainPath), validation: readJsonLines(validationPath) }
     : { train: [], validation: [] };
   const known = new Set(
     [...kept.train, ...kept.validation].map((row) => row.id).filter(Boolean),
