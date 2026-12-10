@@ -76,11 +76,17 @@
     },
     {
       "entry": "civil-flight-records",
-      "modules": ["src/layers/aircraft/records.js", "src/layers/aircraft/policy.js"]
+      "modules": [
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/policy.js"
+      ]
     },
     {
       "entry": "military-flight-records",
-      "modules": ["src/layers/aircraft/records.js", "src/layers/aircraft/policy.js"]
+      "modules": [
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/policy.js"
+      ]
     },
     {
       "entry": "application-components",
@@ -120,5 +126,28 @@
         "src/layers/aircraft/lifecycle.js"
       ]
     }
-  ]
+  ],
+  "entries": {
+    "weather-provider": {
+      "runtime": "node",
+      "exports": ["./server/providers/weather"],
+      "modules": [
+        "server/providers/weather.js",
+        "server/providers/weather/handler.js",
+        "server/providers/weather/limiter.js",
+        "server/providers/weather/metadata.js",
+        "server/providers/weather/products.js",
+        "server/providers/weather/service.js",
+        "server/providers/weather/source.js",
+        "server/providers/weather/tile-store.js",
+        "server/providers/weather/units.js",
+        "server/providers/weather/upstream.js",
+        "src/sources/windBody.js",
+        "src/i18n/marker.js",
+        "src/sources/httpBody.js",
+        "server/providers/common/http.js"
+      ],
+      "external": []
+    }
+  }
 }
