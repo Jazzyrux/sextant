@@ -4,6 +4,7 @@ import { discoverFromCatalog } from './administrativeDivisions.js';
 import { loadCommuneIndex, pointsFromOfficialPlaces } from './communeIndex.js';
 import { layerMetrics, normalizeLayerPoint } from './layerItems.js';
 import { mcpDatasetRecords } from './mcpDataRead.js';
+import { extractRecords } from '../../shared/records.js';
 import { withFileLock } from './stateLock.js';
 
 /**
@@ -1401,22 +1402,6 @@ export function jsonStatPoints(payload, meta, gazetteer = null) {
       name: `jsonstat:${ids[geoIndex]}`,
     },
   };
-}
-
-function extractRecords(payload) {
-  if (Array.isArray(payload)) return payload;
-  for (const candidate of [
-    payload?.data,
-    payload?.results,
-    payload?.records,
-    payload?.result?.records,
-    payload?.result?.results,
-    payload?.result?.data,
-    payload?.features,
-  ]) {
-    if (Array.isArray(candidate)) return candidate;
-  }
-  return [];
 }
 
 /**
