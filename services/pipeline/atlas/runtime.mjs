@@ -7,6 +7,7 @@ import {
   INDICATOR_BY_SOURCE,
 } from '../../../src/layers/atlas/indicators.js';
 import { finite } from '../../shared/numbers.js';
+import { insideBbox } from '../../shared/bbox.js';
 import {
   CKAN_CENSUS_SOURCE_DEFS,
   COUNTRY_LABELS,
@@ -250,14 +251,6 @@ function positionOf(geometry) {
     return { ...best, basis: 'multipolygon-centroid', estimated: true };
   }
   return null;
-}
-
-function insideBbox(lat, lon, bbox) {
-  if (!Array.isArray(bbox) || bbox.length !== 4) return true;
-  const [west, south, east, north] = bbox.map(Number);
-  if (![west, south, east, north].every(Number.isFinite)) return true;
-  if (lat < south || lat > north) return false;
-  return west <= east ? lon >= west && lon <= east : lon >= west || lon <= east;
 }
 
 /**
