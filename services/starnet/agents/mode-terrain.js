@@ -8,6 +8,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
+import { readJsonLines } from './jsonLines.js';
 import { openBusinessStore } from './store.js';
 
 export const TERRAIN_DEFAULTS = Object.freeze({
@@ -51,15 +52,6 @@ function writeJson(path, data) {
 function appendLine(path, line) {
   ensureDir(dirname(path));
   writeFileSync(path, line + '\n', { flag: 'a', encoding: 'utf8' });
-}
-
-function readLines(path) {
-  try {
-    const content = readFileSync(path, 'utf8').trim();
-    return content ? content.split('\n').map(JSON.parse) : [];
-  } catch {
-    return [];
-  }
 }
 
 /**
@@ -156,14 +148,14 @@ export function createSyncQueue(options = {}) {
   }
 
   function readQueue(limit = batchSize) {
-    const all = readLines(queuePath);
+    const all = readJsonLines(queuePath);
     return all.slice(0, limit);
   }
 
   function removeProcessed(ids) {
     if (!ids.length) return;
     const idSet = new Set(ids);
-    const all = readLines(queuePath);
+    const all = readJsonLines(queuePath);
     const remaining = all.filter((r) => !idSet.has(r.id));
     // Rewrite queue
     if (existsSync(queuePath)) rmSync(queuePath);
@@ -175,7 +167,7 @@ export function createSyncQueue(options = {}) {
   // failing operation would be retried forever.
   function persistRetries(counts) {
     if (!counts.size) return;
-    const all = readLines(queuePath);
+    const all = readJsonLines(queuePath);
     const next = all.map((row) =>
       counts.has(row.id) ? { ...row, retries: counts.get(row.id) } : row,
     );
@@ -198,12 +190,12 @@ export function createSyncQueue(options = {}) {
   }
 
   function readConflicts(unresolvedOnly = true) {
-    const all = readLines(conflictsPath);
+    const all = readJsonLines(conflictsPath);
     return unresolvedOnly ? all.filter((c) => !c.resolved) : all;
   }
 
   function markConflictResolved(id, resolution) {
-    const all = readLines(conflictsPath);
+    const all = readJsonLines(conflictsPath);
     const idx = all.findIndex((c) => c.id === id);
     if (idx === -1) return false;
     all[idx] = { ...all[idx], resolved: true, resolution, resolvedAt: new Date().toISOString() };

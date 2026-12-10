@@ -21,9 +21,12 @@
  * single label — both would produce a number that means nothing.
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readJsonLines } from './jsonLines.js';
 import { TRAINING_ROOT } from './trainingSet.js';
+
+export { readJsonLines };
 
 const TOKEN_PATTERN = /[a-z0-9à-öø-ÿ]{2,}/g;
 const MAX_TOKENS = 400;
@@ -34,20 +37,6 @@ export function tokenize(text) {
     0,
     MAX_TOKENS,
   );
-}
-
-export function readJsonLines(file) {
-  if (!existsSync(file)) return [];
-  const records = [];
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      records.push(JSON.parse(line));
-    } catch {
-      // A malformed line is skipped: the count reported is the count usable.
-    }
-  }
-  return records;
 }
 
 /** What the model is asked to predict: which agent spoke. */

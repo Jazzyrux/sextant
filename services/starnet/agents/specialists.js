@@ -12,7 +12,7 @@
  * Stripe keys are set, and the API says so.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { modelArtifactLoader } from './modelArtifact.js';
 import { classifyCompanyName, sectorModelInfo } from './sectorModel.js';
 import { tokenizeCompanyName } from './sectorModel.js';
 
@@ -55,25 +55,14 @@ export const SPECIALIST_BUNDLES = Object.freeze([
   },
 ]);
 
-let cached = null;
+const specialistModel = modelArtifactLoader(
+  () => process.env.GEV_SPECIALISTS_MODEL || MODEL_URL,
+);
 
-export function loadSpecialistModel(
-  path = process.env.GEV_SPECIALISTS_MODEL || MODEL_URL,
-) {
-  if (cached) return cached;
-  const file = path instanceof URL ? path : new URL(`file://${path}`);
-  if (!existsSync(file)) return null;
-  try {
-    cached = JSON.parse(readFileSync(file, 'utf8'));
-    return cached;
-  } catch {
-    return null;
-  }
-}
+/** Read the artifact once; a missing model is a normal state, not an error. */
+export const loadSpecialistModel = specialistModel.load;
 
-export function resetSpecialistCache() {
-  cached = null;
-}
+export const resetSpecialistCache = specialistModel.reset;
 
 function vocabularyFor(model) {
   return new Map(

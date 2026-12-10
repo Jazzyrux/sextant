@@ -11,7 +11,7 @@
  * is produced by `scripts/train-sector-model.mjs`; see `training/README.md`.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { modelArtifactLoader } from './modelArtifact.js';
 
 const MODEL_URL = new URL('./models/sector-model.json', import.meta.url);
 const NACE_SECTORS = Object.freeze([
@@ -64,22 +64,12 @@ export function tokenizeCompanyName(name) {
   return tokens;
 }
 
-let cached = null;
+const sectorModel = modelArtifactLoader(
+  () => process.env.GEV_SECTOR_MODEL || MODEL_URL,
+);
 
 /** Read the artifact once; a missing model is a normal state, not an error. */
-export function loadSectorModel(
-  path = process.env.GEV_SECTOR_MODEL || MODEL_URL,
-) {
-  if (cached) return cached;
-  const file = path instanceof URL ? path : new URL(`file://${path}`);
-  if (!existsSync(file)) return null;
-  try {
-    cached = JSON.parse(readFileSync(file, 'utf8'));
-    return cached;
-  } catch {
-    return null;
-  }
-}
+export const loadSectorModel = sectorModel.load;
 
 /** Classify a name, or return null when no model has been trained. */
 export function classifyCompanyName(name, { model = loadSectorModel() } = {}) {
@@ -134,6 +124,4 @@ export function sectorModelInfo(model = loadSectorModel()) {
 }
 
 /** Test seam: forget the cached artifact after a retrain in the same process. */
-export function resetSectorModelCache() {
-  cached = null;
-}
+export const resetSectorModelCache = sectorModel.reset;
