@@ -10,11 +10,20 @@
  * déplacée vers (0, 0). Une source en échec n'efface pas les autres points.
  */
 
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson } from '../shared/readers.js';
 import { finite } from '../shared/numbers.js';
+import {
+  featuresOf,
+  fetchGeojsonText,
+  pick,
+  pickAll,
+  slug,
+  textOf,
+  uniquePoints,
+  writeSnapshotAtomic,
+} from './geojson.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -23,8 +32,6 @@ const ROOT = path.resolve(
 const DEFAULT_CACHE_DIR = path.join(ROOT, '.gev', 'pipeline', 'places');
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const USER_AGENT = 'Sextant pipeline places';
-const MAX_BYTES = 8 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 45_000;
 
 /**
  * Les deux thèmes, avec la fiche qui les publie et les colonnes réellement
@@ -93,50 +100,6 @@ function cacheFileFor(id) {
   return path.join(DEFAULT_CACHE_DIR, `${id}.json`);
 }
 
-function textOf(value) {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
-}
-
-function pick(properties, keys = []) {
-  for (const key of keys) {
-    const value = textOf(properties?.[key]);
-    if (value) return value;
-  }
-  return '';
-}
-
-function pickAll(properties, keys = []) {
-  const values = [];
-  for (const key of keys) {
-    const value = textOf(properties?.[key]);
-    if (value && !values.includes(value)) values.push(value);
-  }
-  return values.join(' · ');
-}
-
-function fold(value) {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
-function slug(value) {
-  return fold(value).replace(/\s+/g, '-').slice(0, 120) || 'place';
-}
-
-function featuresOf(payload) {
-  if (!payload || typeof payload !== 'object') return [];
-  if (payload.type === 'FeatureCollection' && Array.isArray(payload.features))
-    return payload.features;
-  if (payload.type === 'Feature') return [payload];
-  if (Array.isArray(payload)) return payload.flatMap(featuresOf);
-  return [];
-}
-
 /** Le point qu'une feature GeoJSON porte, ou la raison de son absence. */
 export function placeFromFeature(feature, source) {
   const properties = feature?.properties || {};
@@ -170,7 +133,7 @@ export function placeFromFeature(feature, source) {
 
   return {
     point: {
-      id: `place:${source.id}:${nativeId || slug(identity)}`,
+      id: `place:${source.id}:${nativeId || slug(identity, 'place')}`,
       name,
       label: [name, locality || postcode].filter(Boolean).join(' · '),
       address: street || null,
@@ -195,27 +158,6 @@ export function placeFromFeature(feature, source) {
       fetchedAt: null,
     },
   };
-}
-
-async function fetchText(url, { fetchImpl = globalThis.fetch } = {}) {
-  const response = await fetchImpl(url, {
-    redirect: 'follow',
-    headers: {
-      Accept: 'application/geo+json, application/json, */*',
-      'User-Agent': USER_AGENT,
-    },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const declared = Number(response.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BYTES)
-    throw new Error(
-      `fichier de ${Math.round(declared / (1024 * 1024))} Mo (plafond ${Math.round(MAX_BYTES / (1024 * 1024))} Mo)`,
-    );
-  const body = await response.text();
-  if (Buffer.byteLength(body) > MAX_BYTES)
-    throw new Error('fichier au-delà du plafond');
-  return body;
 }
 
 function publicSource(source) {
@@ -276,7 +218,10 @@ export async function buildPlaceSnapshot(
   const skipped = [];
   const errors = [];
   try {
-    const body = await fetchText(theme.resourceUrl, { fetchImpl });
+    const body = await fetchGeojsonText(theme.resourceUrl, {
+      fetchImpl,
+      userAgent: USER_AGENT,
+    });
     const features = featuresOf(JSON.parse(body));
     if (!features.length) throw new Error('aucune feature GeoJSON');
     for (const feature of features) {
@@ -302,16 +247,8 @@ export async function buildPlaceSnapshot(
     });
   }
 
-  const unique = new Map();
-  let duplicates = 0;
-  for (const point of points) {
-    if (unique.has(point.id)) {
-      duplicates += 1;
-      continue;
-    }
-    unique.set(point.id, point);
-  }
-  const sorted = [...unique.values()].sort((left, right) =>
+  const { points: unique, duplicates } = uniquePoints(points);
+  const sorted = unique.sort((left, right) =>
     String(left.name).localeCompare(String(right.name), 'fr'),
   );
   const snapshot = summarize(
@@ -330,12 +267,7 @@ export async function buildPlaceSnapshot(
   // answers again. A genuinely empty source is still cached when no error was
   // recorded.
   const worthCaching = snapshot.count > 0 || errors.length === 0;
-  if (target && worthCaching) {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    const temporary = `${target}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify(snapshot));
-    fs.renameSync(temporary, target);
-  }
+  if (target && worthCaching) writeSnapshotAtomic(target, snapshot);
   return snapshot;
 }
 

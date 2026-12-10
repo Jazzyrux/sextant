@@ -16,11 +16,21 @@
  * pas les points des autres : l'erreur est consignée dans `errors`.
  */
 
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson } from '../shared/readers.js';
 import { finite } from '../shared/numbers.js';
+import {
+  featuresOf,
+  fetchGeojsonText,
+  fold,
+  pick,
+  pickAll,
+  slug,
+  textOf,
+  uniquePoints,
+  writeSnapshotAtomic,
+} from './geojson.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -33,8 +43,6 @@ const DEFAULT_CACHE = path.join(
 );
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const USER_AGENT = 'Sextant pipeline defibrillators';
-const MAX_BYTES = 8 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 45_000;
 
 /**
  * Les trois jeux retenus, avec la fiche qui les publie et les colonnes que
@@ -104,41 +112,6 @@ export const DEFIBRILLATOR_SOURCES = Object.freeze([
   },
 ]);
 
-function textOf(value) {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
-}
-
-function pick(properties, keys = []) {
-  for (const key of keys) {
-    const value = textOf(properties?.[key]);
-    if (value) return value;
-  }
-  return '';
-}
-
-function pickAll(properties, keys = []) {
-  const values = [];
-  for (const key of keys) {
-    const value = textOf(properties?.[key]);
-    if (value && !values.includes(value)) values.push(value);
-  }
-  return values.join(' · ');
-}
-
-function fold(value) {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
-function slug(value) {
-  return fold(value).replace(/\s+/g, '-').slice(0, 120) || 'site';
-}
-
 /**
  * L'accès réellement publié. « 24/7 », « libre accès » ou « öffentlich »
  * signifient un accès public ; une plage horaire, « restricted » ou le
@@ -163,15 +136,6 @@ export function defibrillatorAccessOf({ availability, notes } = {}) {
   // Une plage horaire (« 08:00-17:00 »), une consigne ou un commentaire décrit
   // une disponibilité conditionnelle : l'accès n'est pas public.
   return 'restricted';
-}
-
-function featuresOf(payload) {
-  if (!payload || typeof payload !== 'object') return [];
-  if (payload.type === 'FeatureCollection' && Array.isArray(payload.features))
-    return payload.features;
-  if (payload.type === 'Feature') return [payload];
-  if (Array.isArray(payload)) return payload.flatMap(featuresOf);
-  return [];
 }
 
 /**
@@ -213,7 +177,7 @@ export function pointFromFeature(feature, source) {
 
   return {
     point: {
-      id: `defib:${source.id}:${nativeId || slug(identity)}`,
+      id: `defib:${source.id}:${nativeId || slug(identity, 'site')}`,
       name,
       label: [name, locality || postcode].filter(Boolean).join(' · '),
       address: address || null,
@@ -237,27 +201,6 @@ export function pointFromFeature(feature, source) {
       fetchedAt: null,
     },
   };
-}
-
-async function fetchText(url, { fetchImpl = globalThis.fetch } = {}) {
-  const response = await fetchImpl(url, {
-    redirect: 'follow',
-    headers: {
-      Accept: 'application/geo+json, application/json, */*',
-      'User-Agent': USER_AGENT,
-    },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const declared = Number(response.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BYTES)
-    throw new Error(
-      `fichier de ${Math.round(declared / (1024 * 1024))} Mo (plafond ${Math.round(MAX_BYTES / (1024 * 1024))} Mo)`,
-    );
-  const body = await response.text();
-  if (Buffer.byteLength(body) > MAX_BYTES)
-    throw new Error('fichier au-delà du plafond');
-  return body;
 }
 
 function publicSource(source) {
@@ -328,7 +271,10 @@ export async function buildDefibrillatorSnapshot({
   await Promise.all(
     sources.map(async (source) => {
       try {
-        const body = await fetchText(source.resourceUrl, { fetchImpl });
+        const body = await fetchGeojsonText(source.resourceUrl, {
+          fetchImpl,
+          userAgent: USER_AGENT,
+        });
         const features = featuresOf(JSON.parse(body));
         if (!features.length) throw new Error('aucune feature GeoJSON');
         for (const feature of features) {
@@ -357,16 +303,8 @@ export async function buildDefibrillatorSnapshot({
     }),
   );
 
-  const unique = new Map();
-  let duplicates = 0;
-  for (const point of points) {
-    if (unique.has(point.id)) {
-      duplicates += 1;
-      continue;
-    }
-    unique.set(point.id, point);
-  }
-  const sorted = [...unique.values()].sort((left, right) => {
+  const { points: unique, duplicates } = uniquePoints(points);
+  const sorted = unique.sort((left, right) => {
     if (left.country !== right.country)
       return String(left.country).localeCompare(String(right.country));
     if (left.source !== right.source)
@@ -383,12 +321,7 @@ export async function buildDefibrillatorSnapshot({
   );
   snapshot.points = sorted;
   snapshot.cached = false;
-  if (cacheFile) {
-    fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
-    const temporary = `${cacheFile}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify(snapshot));
-    fs.renameSync(temporary, cacheFile);
-  }
+  if (cacheFile) writeSnapshotAtomic(cacheFile, snapshot);
   return snapshot;
 }
 
