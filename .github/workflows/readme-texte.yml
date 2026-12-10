@@ -1,0 +1,37 @@
+name: texte-readme
+
+# Atelier temporaire : réécrit le paragraphe « Production supervisor » du
+# README sur la branche de la PR. Le fichier est supprimé ensuite.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: texte-une-publication
+
+      - name: Remplacer le paragraphe
+        run: |
+          python3 - <<'PY'
+          import io
+          p = 'README.md'
+          s = io.open(p, encoding='utf-8').read()
+          old = "`compose.yaml` uses `restart: unless-stopped` and a small init process. For a\nbare-metal install, `deploy/systemd/sextant.service` restarts the same Vite/API\nprocess with `Restart=always` and enables it at boot. The country army and the\nother agents run inside that process, so they resume with it and reload their\npersisted state."
+          new = "`compose.yaml` uses `restart: unless-stopped` and a small init process. On the\npublished machine, `deploy/systemd/sextant.service` is a systemd `oneshot` with\n`RemainAfterExit=yes`: at boot it runs `docker compose --env-file\n/opt/sextant/.env -f /opt/sextant/deploy/compose.yaml up -d --build`, reads\n`GIT_SHA` from the checkout, and leaves the application on `127.0.0.1:4173` with\nonly Caddy on 80/443. The country army and the other agents run inside that\nprocess, so they resume with it and reload their persisted state."
+          assert s.count(old) == 1, 'occurrences: %d' % s.count(old)
+          io.open(p, 'w', encoding='utf-8').write(s.replace(old, new))
+          PY
+
+      - name: Committer et pousser
+        run: |
+          git config user.name "Sextant docs"
+          git config user.email "docs@sextant.local"
+          git add README.md
+          git commit -m "README : l'unité systemd lance Compose, pas un Vite nu"
+          git push origin HEAD:texte-une-publication
