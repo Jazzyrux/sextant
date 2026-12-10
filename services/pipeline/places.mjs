@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson } from '../shared/readers.js';
 import { finite } from '../shared/numbers.js';
+import { insideBbox } from '../shared/bbox.js';
 import {
   featuresOf,
   fetchGeojsonText,
@@ -345,17 +346,7 @@ export function filterPlacePoints(
     .filter(
       (point) => !categories || categories.includes(String(point.category)),
     )
-    .filter((point) => {
-      if (!box || box.some((value) => !Number.isFinite(value))) return true;
-      const [west, south, east, north] = box;
-      return (
-        point.lat >= south &&
-        point.lat <= north &&
-        (west <= east
-          ? point.lon >= west && point.lon <= east
-          : point.lon >= west || point.lon <= east)
-      );
-    })
+    .filter((point) => insideBbox(point.lat, point.lon, box))
     .slice(0, Math.max(1, Math.min(Number(limit) || 5000, 20_000)));
 }
 

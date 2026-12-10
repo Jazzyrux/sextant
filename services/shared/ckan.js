@@ -14,6 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { insideBbox } from './bbox.js';
+
 /* ------------------------------------------------------------------ */
 /* URLs publiques                                                      */
 /* ------------------------------------------------------------------ */
@@ -207,14 +209,7 @@ export function pointFromRecord(record) {
   return { lat, lon, label };
 }
 
-export function insideBbox(lat, lon, bbox) {
-  if (!Array.isArray(bbox) || bbox.length !== 4) return true;
-  const [west, south, east, north] = bbox.map(Number);
-  if (![west, south, east, north].every(Number.isFinite)) return true;
-  if (lat < south || lat > north) return false;
-  // A box that crosses the antimeridian has west > east.
-  return west <= east ? lon >= west && lon <= east : lon >= west || lon <= east;
-}
+export { insideBbox };
 
 /** Les lignes géoréférencées du silo, dans la forme `layer-point/1`. */
 export function readSiloPoints({
