@@ -154,7 +154,7 @@ Chaque affirmation porte une marque :
 | --- | --- | --- |
 | Des offres, des quotas et un encaissement | `server/billing/plans.js` ; `docs/COMMERCIAL.md` | « the page cannot advertise a price or a quota the API does not enforce » **[D]** |
 | Stripe Checkout, portail, webhook signé | `server/billing/stripe.js` ; `docs/COMMERCIAL.md` | routes `/api/billing/*` **[D]** |
-| Un site commercial séparé | `site/` ; `npm run site:build` | deux URLs de production et de prévisualisation **[D]** |
+| Un site commercial séparé | supprimé | l'offre est servie par l'application (`/api/billing/plans`), une seule publication **[D]** |
 | Un serveur MCP pour l'outil | `mcp/sextant-3d` | dossier présent **[M]** |
 | Des mandats et une autonomie bornée | `docs/STARNET.md` | rôles, roster, revue humaine **[D]** |
 
