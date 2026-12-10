@@ -25,6 +25,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { createArmyLifecycle } from './armyLifecycle.js';
 import {
   DIVISION_LEVELS,
   discoverDivisions,
@@ -955,7 +956,7 @@ export function acquisitionStatus({
   state = readAcquisitionState(),
   plan = buildAcquisitionPlan(),
   running = countryAcquisitionRunning(),
-  startedAt: startedAtArg = startedAt,
+  startedAt: startedAtArg = army.startedAt,
   intervalMs = ACQUISITION_ARMY_INTERVAL_MS,
 } = {}) {
   const merged = mergePlan(
@@ -1050,10 +1051,7 @@ export function acquisitionStatus({
   };
 }
 
-let timer = null;
-let interval = null;
-let startedAt = null;
-let runInFlight = null;
+const army = createArmyLifecycle();
 let options = {};
 
 /** Start the 24/7 army with the app. One cycle never overlaps another. */
@@ -1070,7 +1068,7 @@ export function startCountryAcquisitionArmy({
   if (process.env.GEV_ACQUISITION_ARMY === '0')
     return acquisitionStatus({ running: false });
   options = { ...options, ...rest };
-  if (timer || interval || runInFlight)
+  if (army.running || army.inFlight)
     return acquisitionStatus({ running: true });
   // The national macro snapshot is the input for every country's macro unit.
   // Starting it here makes the acquisition army self-sufficient in the app.
@@ -1079,43 +1077,24 @@ export function startCountryAcquisitionArmy({
     60_000,
     Number(requestedInterval) || ACQUISITION_ARMY_INTERVAL_MS,
   );
-  startedAt = new Date().toISOString();
-  const run = () => {
-    if (runInFlight) return;
-    runInFlight = runAcquisitionCycle(options)
-      .catch(() => {})
-      .finally(() => {
-        runInFlight = null;
-      });
-  };
-  timer = setTimeout(
-    () => {
-      timer = null;
-      run();
-      interval = setInterval(run, every);
-      interval.unref?.();
-    },
-    Math.max(0, initialDelayMs),
-  );
-  timer.unref?.();
+  army.start({
+    delayMs: Math.max(0, initialDelayMs),
+    intervalMs: every,
+    run: () => runAcquisitionCycle(options),
+  });
   return acquisitionStatus({
     running: true,
-    startedAt,
+    startedAt: army.startedAt,
     intervalMs: every,
   });
 }
 
 export function stopCountryAcquisitionArmy() {
-  if (timer) clearTimeout(timer);
-  if (interval) clearInterval(interval);
-  timer = null;
-  interval = null;
-  startedAt = null;
-  runInFlight = null;
+  army.stop();
   options = {};
   return acquisitionStatus({ running: false });
 }
 
 export function countryAcquisitionRunning() {
-  return Boolean(timer || interval || runInFlight);
+  return army.running || Boolean(army.inFlight);
 }
