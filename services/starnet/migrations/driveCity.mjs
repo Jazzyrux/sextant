@@ -18,6 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cellIdOf } from '../../shared/cells.js';
+import { readJson } from '../../shared/readers.js';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
@@ -47,14 +48,6 @@ function arg(name, fallback = null) {
 
 function has(name) {
   return process.argv.includes(`--${name}`);
-}
-
-function readJson(path, fallback = null) {
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return fallback;
-  }
 }
 
 function readJsonl(path) {

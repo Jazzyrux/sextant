@@ -11,10 +11,11 @@
  * lance aucun cycle et n'écrit aucun chiffre : il observe ce qui tourne.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import http from 'node:http';
 import { crewRoster } from './crew.js';
+import { readJson } from '../../shared/readers.js';
 
 export const CHANTIER_VERSION = 1;
 export const CHANTIER_ID = 'inventaire-starnet';
@@ -24,15 +25,6 @@ const DEFAULT_EXPECTED = Object.freeze({
   cells: 223,
   forgeAgents: 5,
 });
-
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
 
 function fileMeta(root, path) {
   const full = resolve(root, path);
@@ -138,8 +130,8 @@ export async function chantierInventory({
 } = {}) {
   const wanted = { ...DEFAULT_EXPECTED, ...expected };
   const crew = crewRoster({ root, workspace });
-  const roster = readJson(join(workspace, 'agent.roster.json'));
-  const save = readJson(join(workspace, 'agent.save.json'));
+  const roster = readJson(join(workspace, 'agent.roster.json'), null);
+  const save = readJson(join(workspace, 'agent.save.json'), null);
   const savedAgents = Array.isArray(save?.doc?.agents) ? save.doc.agents : null;
   const rosterRows = Array.isArray(roster?.agents) ? roster.agents : null;
   if (!rosterRows) return emptyInventory();
@@ -162,9 +154,9 @@ export async function chantierInventory({
   const models = [...new Set(rosterRows.map((row) => String(row?.model || '').trim()).filter(Boolean))];
   const forgeRows = rosterRows.filter((row) => String(row?.agentId || '').startsWith('integration-forge'));
   const forgeCell = crew.byFaction?.['integration-forge'] || null;
-  const factionsState = readJson(join(root, '.gev', 'agents', 'factions.json'));
-  const teamsState = readJson(join(root, '.gev', 'agents', 'integration-army.json'));
-  const goal = readJson(join(root, '.gev', 'starnet', 'goal.json'));
+  const factionsState = readJson(join(root, '.gev', 'agents', 'factions.json'), null);
+  const teamsState = readJson(join(root, '.gev', 'agents', 'integration-army.json'), null);
+  const goal = readJson(join(root, '.gev', 'starnet', 'goal.json'), null);
   const forgeTeam = teamsState?.teams?.FORGE || null;
   const roadmapPhases = countJsonFiles(root, 'data/roadmap');
 

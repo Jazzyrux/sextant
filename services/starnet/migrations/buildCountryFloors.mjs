@@ -24,6 +24,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readJson as readJsonText } from '../../shared/readers.js';
+
+function readJson(file) {
+  try {
+    return readJsonText(file);
+  } catch (error) {
+    fail(`illisible : ${file} (${error.message})`);
+  }
+}
 
 const ROOT = process.cwd();
 const SAVE = path.resolve(ROOT, '.starnet-workspace/agent.save.json');
@@ -48,13 +57,6 @@ const FACILITIES = [
 function fail(message) {
   console.error('REFUS : ' + message);
   process.exit(1);
-}
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    fail('illisible : ' + file + ' (' + error.message + ')');
-  }
 }
 function codeOf(name) {
   return String(name || '').split('·').pop().trim().toUpperCase();

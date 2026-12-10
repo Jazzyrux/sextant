@@ -15,8 +15,8 @@
  *    the gap is visible instead of being hidden behind a future promise.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readJson } from '../../shared/readers.js';
 
 export const STARNET_OFFICES_VERSION = 1;
 
@@ -98,15 +98,6 @@ export const OFFICES = Object.freeze([
 
 export const OFFICE_BY_ID = new Map(OFFICES.map((office) => [office.id, office]));
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function countEntries(value) {
   if (!value) return 0;
   if (Array.isArray(value)) return value.length;
@@ -129,17 +120,17 @@ function acquisitionOffice(root) {
       root,
       process.env.GEV_COUNTRY_ARMY_STATE,
       '.gev/agents/country-army.json',
-    ),
+    ), null
   );
   const integration = readJson(
     statePath(
       root,
       process.env.GEV_INTEGRATION_ARMY_STATE,
       '.gev/agents/integration-army.json',
-    ),
+    ), null
   );
   const factionsState = readJson(
-    statePath(root, process.env.GEV_FACTIONS_STATE, '.gev/agents/factions.json'),
+    statePath(root, process.env.GEV_FACTIONS_STATE, '.gev/agents/factions.json'), null
   );
   const units = countEntries(army?.units);
   const teams = countEntries(integration?.teams);
@@ -166,8 +157,8 @@ function acquisitionOffice(root) {
 }
 
 function sourceOffice(root) {
-  const state = readJson(join(root, '.gev', 'pipeline', 'state.json'));
-  const census = readJson(join(root, '.gev', 'sources', 'census.json'));
+  const state = readJson(join(root, '.gev', 'pipeline', 'state.json'), null);
+  const census = readJson(join(root, '.gev', 'sources', 'census.json'), null);
   return {
     staffed: Boolean(state),
     status: state ? 'staffed' : 'empty',
@@ -187,10 +178,10 @@ function sourceOffice(root) {
 
 function nightOffice(root) {
   const steward = readJson(
-    statePath(root, process.env.GEV_STEWARD_FILE, '.gev/steward/state.json'),
+    statePath(root, process.env.GEV_STEWARD_FILE, '.gev/steward/state.json'), null
   );
   const ledger = readJson(
-    statePath(root, process.env.GEV_CODE_LEDGER, '.gev/smith/ledger.json'),
+    statePath(root, process.env.GEV_CODE_LEDGER, '.gev/smith/ledger.json'), null
   );
   const tasks = Object.values(ledger?.tasks || {});
   const kept = tasks.filter((task) => task?.applied === true);
@@ -215,7 +206,7 @@ function nightOffice(root) {
 }
 
 function declaredOffice(root, office) {
-  const custom = readJson(join(root, '.gev', 'starnet', 'offices', `${office.id}.json`));
+  const custom = readJson(join(root, '.gev', 'starnet', 'offices', `${office.id}.json`), null);
   if (!custom) {
     return {
       staffed: false,
