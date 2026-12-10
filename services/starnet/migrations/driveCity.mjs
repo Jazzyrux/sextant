@@ -17,6 +17,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { cellIdOf } from '../../shared/cells.js';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
@@ -189,17 +190,14 @@ function iso(value) {
 }
 
 function cellOf(agentId) {
-  if (agentId === 'agent') return { id: 'nova', code: 'NOVA', name: 'NOVA' };
-  if (agentId.startsWith('faction-')) {
-    const code = agentId.split('-')[1]?.toUpperCase() || '?';
-    return { id: `faction-${code.toLowerCase()}`, code, name: code };
+  const id = cellIdOf(agentId);
+  if (id === 'nova') return { id: 'nova', code: 'NOVA', name: 'NOVA' };
+  if (id === 'nuit') return { id: 'nuit', code: 'NUIT', name: 'Quart de nuit' };
+  if (id.startsWith('faction-') || id.startsWith('integration-')) {
+    const prefix = id.startsWith('faction-') ? 'faction' : 'integration';
+    const code = id.split('-')[1]?.toUpperCase() || '?';
+    return { id: `${prefix}-${code.toLowerCase()}`, code, name: code };
   }
-  if (agentId.startsWith('integration-')) {
-    const code = agentId.split('-')[1]?.toUpperCase() || '?';
-    return { id: `integration-${code.toLowerCase()}`, code, name: code };
-  }
-  if (agentId.startsWith('night-')) return { id: 'nuit', code: 'NUIT', name: 'Quart de nuit' };
-  if (agentId === 'agent') return { id: 'nova', code: 'NOVA', name: 'NOVA' };
   return { id: 'autres', code: '?', name: 'Cellule inconnue' };
 }
 
