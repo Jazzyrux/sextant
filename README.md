@@ -235,11 +235,13 @@ the container.
 
 ### Production supervisor (restart after a crash or reboot)
 
-`compose.yaml` uses `restart: unless-stopped` and a small init process. For a
-bare-metal install, `deploy/systemd/sextant.service` restarts the same Vite/API
-process with `Restart=always` and enables it at boot. The country army and the
-other agents run inside that process, so they resume with it and reload their
-persisted state.
+`compose.yaml` uses `restart: unless-stopped` and a small init process. On the
+published machine, `deploy/systemd/sextant.service` is a systemd `oneshot` with
+`RemainAfterExit=yes`: at boot it runs `docker compose --env-file
+/opt/sextant/.env -f /opt/sextant/deploy/compose.yaml up -d --build`, reads
+`GIT_SHA` from the checkout, and leaves the application on `127.0.0.1:4173` with
+only Caddy on 80/443. The country army and the other agents run inside that
+process, so they resume with it and reload their persisted state.
 
 The install, environment file, health checks and update commands are in
 [deploy/README.md](deploy/README.md).
