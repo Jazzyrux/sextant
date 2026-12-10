@@ -4,12 +4,42 @@ import { readResponseJsonCapped } from '../../sources/httpBody.js';
 // the weather layer translates them where it shows them (t / translateKnown).
 const msg = (text) => text;
 
-const WEATHER_PRODUCTS = Object.freeze([
+// Hors ligne, l'interface garde les quatre identifiants historiques. Dès que
+// `/api/weather/products` répond, le catalogue du proxy les remplace : le
+// client ne décide plus seul quels produits existent.
+const DEFAULT_WEATHER_PRODUCTS = Object.freeze([
   'radar',
   'clouds',
   'clouds-regional',
   'lightning',
 ]);
+let weatherProducts = new Set(DEFAULT_WEATHER_PRODUCTS);
+
+/** Les identifiants acceptés : catalogue lu, ou repli historique. */
+export function weatherProductIds() {
+  return [...weatherProducts];
+}
+
+/** Lit le catalogue du proxy ; garde le repli si la route ne répond pas. */
+export async function loadWeatherProducts({
+  fetchImpl = (...args) => globalThis.fetch(...args),
+} = {}) {
+  try {
+    const response = await fetchImpl('/api/weather/products', {
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (!response.ok) return weatherProductIds();
+    const body = await response.json();
+    const ids = (Array.isArray(body?.products) ? body.products : [])
+      .map((product) => product?.id)
+      .filter((id) => typeof id === 'string' && id);
+    if (ids.length) weatherProducts = new Set(ids);
+  } catch {
+    // Une route muette ne doit pas éteindre la couche : le repli reste.
+  }
+  return weatherProductIds();
+}
 
 /** Only bounded, explicit observations may become imagery requests. */
 export function validateWeatherSnapshot(value, product) {
@@ -66,7 +96,7 @@ export function weatherImageUrl(
   { width, height } = {},
   bbox = null,
 ) {
-  if (!WEATHER_PRODUCTS.includes(product) || !Number.isFinite(Date.parse(time)))
+  if (!weatherProducts.has(product) || !Number.isFinite(Date.parse(time)))
     throw new Error('Invalid weather frame');
   let box = '';
   if (bbox !== null) {
@@ -96,7 +126,7 @@ export function weatherImageUrl(
 }
 
 export function weatherTileUrl(product, time, { size } = {}) {
-  if (!WEATHER_PRODUCTS.includes(product) || !Number.isFinite(Date.parse(time)))
+  if (!weatherProducts.has(product) || !Number.isFinite(Date.parse(time)))
     throw new Error('Invalid weather frame');
   if (size !== undefined && ![256, 512, 1024].includes(size))
     throw new Error('Invalid weather tile size');
@@ -180,7 +210,7 @@ export function createWeatherSource({
 } = {}) {
   return {
     async getSnapshot({ product = 'radar', signal } = {}) {
-      if (!WEATHER_PRODUCTS.includes(product))
+      if (!weatherProducts.has(product))
         throw new Error('Unknown weather product');
       const controller = new AbortController();
       const abort = () => controller.abort(signal.reason);
