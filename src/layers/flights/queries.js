@@ -17,6 +17,7 @@ import {
   followsClock,
 } from './policy.js';
 import { emergencyBroadcastPhrase } from '../../data/aircraftEmergency.js';
+import { createSharedQueries } from '../aircraft/queries.js';
 
 export function createQueries({
   flightState,
@@ -38,6 +39,7 @@ export function createQueries({
   } = services.focus;
   const { setAircraftRecessionParams, getAircraftRecessionParams } =
     services.recession;
+  const { _toCleanText, _normalizeTrackedIcao } = createSharedQueries();
 
   /**
    * Cheap equirectangular distance (km) — plenty accurate for the ~150 km
@@ -76,17 +78,6 @@ export function createQueries({
       Number.isFinite(info.velocity) &&
       info.velocity < LANDED_SPEED_MAX_MPS
     );
-  }
-
-  /**
-   * Normalize a value to a trimmed string. A whitespace-only field ("   ") is
-   * truthy, so every label chain must trim FIRST and then fall through.
-   * @param {*} value - Any value (typically a metadata string or null).
-   * @returns {string} Trimmed string, or '' if falsy.
-   */
-
-  function _toCleanText(value) {
-    return String(value || '').trim();
   }
 
   /**
@@ -217,13 +208,6 @@ export function createQueries({
           ? { ...info.photo }
           : null,
     };
-  }
-
-  function _normalizeTrackedIcao(candidate) {
-    const normalized = String(candidate ?? '')
-      .trim()
-      .toLowerCase();
-    return normalized || null;
   }
 
   /**

@@ -6,19 +6,12 @@ import {
   courseBetweenCartesians,
   COURSE_HOLD_SPEED_MPS,
   floorCoastedPosition,
-  staleCoastLimitSeconds,
-  staleCoastSecondsFrom,
-  staleHoldsForFix,
   arcOffsetEnu,
   courseSlewCapDps,
   limitCourseStep,
   COAST_MAX_SPEED_MPS,
 } from '../../data/motionModel.js';
 import { CLASS_SCALE_2D } from '../../data/aircraftClass.js';
-import {
-  modelVisualAnchor,
-  modelAnchorWorld,
-} from '../../data/modelVisualAnchor.js';
 import {
   displayDelayMs,
   followsClock,
@@ -30,15 +23,36 @@ import {
   COURSE_SLEW_DT_MAX_SEC,
   COURSE_MAX_DPS,
 } from './policy.js';
+import { createSharedMotion } from '../aircraft/motion.js';
 
 export function createMotion({
   flightState,
   services,
   parts,
-  layer,
-  resolveAsset,
+  layer: _layer,
+  resolveAsset: _resolveAsset,
 }) {
   const { trackedModelScaleForPixelCap } = services.camera;
+  const cachedGroundFloor = services.groundFloor?.cachedGroundFloor;
+
+  // Parts shared with the other aircraft family (aircraft/motion.js).
+  const {
+    _coastPlan,
+    _signalLost,
+    _isTrackWarmingUp,
+    _trackedDisplayCached,
+    _trackedVisualCached,
+    _trackedModelCenterWorld,
+    _trackedModelEnvelopeM,
+    _trackedTrailCached,
+    _resetTrackedDisplay,
+  } = createSharedMotion({
+    flightState,
+    parts,
+    cachedGroundFloor,
+    displayDelayMs,
+  });
+
   const {
     nearFarScalarValueAtDistance,
     clearFocusTarget,
@@ -150,7 +164,6 @@ export function createMotion({
     // fix, then stop, dimmed as SIGNAL LOST. A contact last heard on or near
     // the ground holds there instead, and a coast never goes below the ground.
     const { coastSec } = _coastPlan(newest, info, elapsedSec);
-    const cachedGroundFloor = services.groundFloor?.cachedGroundFloor;
     _extrapolateFix(
       newest,
       info,
@@ -159,73 +172,6 @@ export function createMotion({
       (info && info.turnRateDps) || 0,
     );
     return coastSec > 0 ? floorCoastedPosition(out, cachedGroundFloor) : out;
-  }
-
-  /**
-   * How far a contact coasts past its newest fix at a display time
-   * `elapsedSec` after it: up to five minutes, or not at all for a contact
-   * that holds at a report on or near the ground. The hold decision is made once
-   * per report and kept on it.
-   * @param {{epochMs?: number, time: Cesium.JulianDate}} newest
-   * @param {object|undefined} info - The contact's record.
-   * @param {number} elapsedSec
-   * @returns {{coastSec: number, holds: boolean}}
-   */
-  function _coastPlan(newest, info, elapsedSec) {
-    const coastLimitSec = staleCoastLimitSeconds({
-      // `epochMs` is captured once when the poll is normalized. Avoid allocating
-      // a Date per aircraft on every fleet tick.
-      fixEpochMs: Number.isFinite(newest.epochMs)
-        ? newest.epochMs
-        : Cesium.JulianDate.toDate(newest.time).getTime(),
-      lastContactEpochMs: info?.lastContactEpochMs,
-      // Five minutes of flight after the last report, as flights.
-      minimumSec: 300,
-      maximumSec: 300,
-    });
-    const holds = staleHoldsForFix(newest, {
-      onGround: info?.onGround,
-      cachedGroundFloor: services.groundFloor?.cachedGroundFloor,
-    });
-    return {
-      coastSec: staleCoastSecondsFrom({
-        newest,
-        elapsedSec,
-        coastLimitSec,
-        holds,
-      }),
-      holds,
-    };
-  }
-
-  /**
-   * Whether a contact has stopped where its coast ended (or held at its last
-   * report) with no newer report, and since when it has had none.
-   * @param {string} icao24
-   * @returns {{reportEpochMs: number, holds: boolean}|null} Null while a
-   *   report is ahead of the display time or the contact is still coasting.
-   */
-  function _signalLost(icao24) {
-    const newest = flightState._positionHistory.get(icao24)?.at(-1);
-    if (!newest) return null;
-    const newestMs = Number.isFinite(newest.epochMs)
-      ? newest.epochMs
-      : Cesium.JulianDate.toDate(newest.time).getTime();
-    const elapsedSec =
-      (flightState.now() - displayDelayMs(flightState) - newestMs) / 1000;
-    if (!(elapsedSec > 0)) return null;
-    const { coastSec, holds } = _coastPlan(
-      newest,
-      flightState.records.data.get(icao24),
-      elapsedSec,
-    );
-    if (!(elapsedSec > coastSec)) return null;
-    return {
-      reportEpochMs: Number.isFinite(newest.reportEpochMs)
-        ? newest.reportEpochMs
-        : newestMs,
-      holds,
-    };
   }
 
   /**
@@ -280,17 +226,6 @@ export function createMotion({
    * @returns {boolean}
    */
 
-  function _isTrackWarmingUp() {
-    if (!flightState._trackedIcao) return false;
-    const history = flightState._positionHistory.get(flightState._trackedIcao);
-    if (!history || history.length === 0) return true;
-    const renderTime = Cesium.JulianDate.addSeconds(
-      julianAt(flightState.now()),
-      -displayDelayMs(flightState) / 1000,
-      flightState._scratchWarmupTime,
-    );
-    return Cesium.JulianDate.lessThan(renderTime, history[0].time);
-  }
 
   /** Resolve the selected aircraft's actual rendered square extent this frame. */
 
@@ -437,12 +372,6 @@ export function createMotion({
    *  a later frameNumber, so recomputing _trackedDisplayPosition there jitters the label against the
    *  now-stable plane. Null when no valid fix (callers fall back to the billboard position). */
 
-  function _trackedDisplayCached() {
-    return flightState._drReconcileValid &&
-      flightState._drReconcileIcao === flightState._trackedIcao
-      ? flightState._cachedDRPosition
-      : null;
-  }
 
   /**
    * The position the tracked aircraft is VISUALLY at this frame — the translation its 3D
@@ -453,25 +382,6 @@ export function createMotion({
    * follow-camera anti-jitter contract untouched.
    */
 
-  function _trackedVisualCached() {
-    if (
-      flightState._trackedIcao &&
-      parts.rendering._modelOwnsVisual(flightState._trackedIcao)
-    ) {
-      const spec = parts.rendering._modelSpec(
-        flightState.records.data.get(flightState._trackedIcao)?.klass,
-      );
-      return modelVisualAnchor(
-        flightState._trackedModel.modelMatrix,
-        spec.visualCenterNative,
-        Number.isFinite(flightState._trackedModel.computedScale)
-          ? flightState._trackedModel.computedScale
-          : spec.scale,
-        flightState._trackedVisualPos,
-      );
-    }
-    return _trackedDisplayCached();
-  }
 
   /** The tracked model's rendered bounding radius (m), or 0 when no model of this
    *  contact is drawing. Carries Cesium's effective `computedScale`, which may be
@@ -481,57 +391,11 @@ export function createMotion({
    *  contact is drawing. This is the centre the rendered bounding sphere is
    *  measured from, so the trail clip and the envelope agree on one frame. */
 
-  function _trackedModelCenterWorld() {
-    if (
-      !flightState._trackedIcao ||
-      !flightState._trackedModel ||
-      !parts.rendering._modelOwnsVisual(flightState._trackedIcao)
-    )
-      return null;
-    return Cesium.Matrix4.getTranslation(
-      flightState._trackedModel.modelMatrix,
-      flightState._scratchTrailClip,
-    );
-  }
 
-  function _trackedModelEnvelopeM() {
-    if (
-      !flightState._trackedIcao ||
-      !flightState._trackedModel ||
-      !parts.rendering._modelOwnsVisual(flightState._trackedIcao)
-    )
-      return 0;
-    const spec = parts.rendering._modelSpec(
-      flightState.records.data.get(flightState._trackedIcao)?.klass,
-    );
-    const scale = Number.isFinite(flightState._trackedModel.computedScale)
-      ? flightState._trackedModel.computedScale
-      : spec.scale;
-    return spec.nativeRadiusM * scale;
-  }
 
   /** Trail endpoint for the rendered tracked owner. Brackets/readouts stay on
    * the visual centre; only the trail moves to the model's aft-belly hardpoint. */
 
-  function _trackedTrailCached() {
-    if (
-      flightState._trackedIcao &&
-      parts.rendering._modelOwnsVisual(flightState._trackedIcao)
-    ) {
-      const spec = parts.rendering._modelSpec(
-        flightState.records.data.get(flightState._trackedIcao)?.klass,
-      );
-      // Through the model's OWN render chain (modelVisualAnchor's hand-rolled
-      // half-correction put this offset on the lateral axis — see
-      // modelAnchorWorld).
-      return modelAnchorWorld(
-        flightState._trackedModel,
-        spec.trailAnchorNative,
-        flightState._trackedTrailPos,
-      );
-    }
-    return _trackedDisplayCached();
-  }
 
   /** Smoothed world course for the tracked aircraft this frame. Reads the
    *  frame-cached course (set by _trackedDisplayPosition — the follow-camera's
@@ -580,16 +444,6 @@ export function createMotion({
    *  entry belongs to the AIRCRAFT (not to the tracked session) and must
    *  survive the handoff back to the fleet pass. */
 
-  function _resetTrackedDisplay() {
-    flightState._drReconcileValid = false;
-    flightState._drReconcileIcao = null;
-    flightState._cachedDRFrame = -1;
-    flightState._cachedDRPosition = null;
-    flightState._cachedDRCourse = null;
-    flightState._cachedDRSpeedMps = null;
-    flightState._cachedDRHold = false;
-    flightState._trackedCourseMs = 0;
-  }
   return {
     _deadReckon,
     _signalLost,

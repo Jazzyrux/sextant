@@ -1,4 +1,5 @@
 import * as Cesium from 'cesium';
+import { createSharedController } from '../aircraft/controller.js';
 
 export function createController({
   flightState,
@@ -7,11 +8,7 @@ export function createController({
   layer,
   resolveAsset,
 }) {
-  function _abortActiveUpdates() {
-    for (const controller of flightState.feed._activeUpdateControllers)
-      controller.abort();
-    flightState.feed._activeUpdateControllers.clear();
-  }
+  const { _abortActiveUpdates } = createSharedController({ flightState });
 
   function _flightQuery(viewer) {
     const cartographic = viewer?.camera?.positionCartographic;

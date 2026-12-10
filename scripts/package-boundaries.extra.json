@@ -15,7 +15,13 @@
       "modules": [
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
-        "src/layers/aircraft/layer.js"
+        "src/layers/aircraft/layer.js",
+        "src/layers/aircraft/tracking.js",
+        "src/layers/aircraft/rendering.js",
+        "src/layers/aircraft/motion.js",
+        "src/layers/aircraft/queries.js",
+        "src/layers/aircraft/controller.js",
+        "src/layers/aircraft/testing.js"
       ]
     },
     {
@@ -23,7 +29,14 @@
       "modules": [
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
-        "src/layers/aircraft/layer.js"
+        "src/layers/aircraft/layer.js",
+        "src/layers/aircraft/tracking.js",
+        "src/layers/aircraft/rendering.js",
+        "src/layers/aircraft/motion.js",
+        "src/layers/aircraft/queries.js",
+        "src/layers/aircraft/controller.js",
+        "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/classification.js"
       ]
     },
     {
@@ -31,7 +44,14 @@
       "modules": [
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
-        "src/layers/aircraft/layer.js"
+        "src/layers/aircraft/layer.js",
+        "src/layers/aircraft/tracking.js",
+        "src/layers/aircraft/rendering.js",
+        "src/layers/aircraft/motion.js",
+        "src/layers/aircraft/queries.js",
+        "src/layers/aircraft/controller.js",
+        "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/classification.js"
       ]
     },
     {
@@ -48,6 +68,12 @@
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
         "src/layers/aircraft/layer.js",
+        "src/layers/aircraft/tracking.js",
+        "src/layers/aircraft/rendering.js",
+        "src/layers/aircraft/motion.js",
+        "src/layers/aircraft/queries.js",
+        "src/layers/aircraft/controller.js",
+        "src/layers/aircraft/testing.js",
         "src/app/layers/aircraftLayer.js"
       ]
     },
@@ -57,7 +83,13 @@
         "src/app/layers/aircraftLayer.js",
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
-        "src/layers/aircraft/layer.js"
+        "src/layers/aircraft/layer.js",
+        "src/layers/aircraft/tracking.js",
+        "src/layers/aircraft/rendering.js",
+        "src/layers/aircraft/motion.js",
+        "src/layers/aircraft/queries.js",
+        "src/layers/aircraft/controller.js",
+        "src/layers/aircraft/testing.js"
       ]
     }
   ]

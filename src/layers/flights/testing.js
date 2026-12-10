@@ -1,5 +1,6 @@
 import * as Cesium from 'cesium';
 import { CYAN_TRANSPARENT } from './policy.js';
+import { createSharedTesting } from '../aircraft/testing.js';
 
 export function createTesting({
   flightState,
@@ -8,6 +9,13 @@ export function createTesting({
   layer,
   resolveAsset,
 }) {
+  const {
+    _setCockpitDetectionSubjectForTest,
+    _trackedModelRegimeActiveForTest,
+    _updateTrackedModelForTest,
+    _driveFleetModelHandoffForTest,
+  } = createSharedTesting({ flightState, parts });
+
   /** Test seam for the display-floor clamp (unit-tested against real Cesium math
    *  with seeded mesh cells — the drift mechanism is otherwise only reachable
    *  through a live poll + render loop). */
@@ -149,45 +157,12 @@ export function createTesting({
     return parts.tracking._applyPendingTrackingRestore();
   }
 
-  /** Set the exact Cockpit subject through the production state transition for focused tests. */
-
-  function _setCockpitDetectionSubjectForTest(active, subjectId = null) {
-    parts.tracking._applyCockpitState({ active, subjectId });
-  }
-
-  /** Evaluate the TRACKED contact's zoom regime through the production predicate.
-   *  The decision is latch-bearing (default-on, hysteretic, cockpit/TR-3B-suppressed)
-   *  and otherwise only observable through a live scene, so tests drive it here. */
-
-  function _trackedModelRegimeActiveForTest() {
-    return parts.tracking._trackedModelRegimeActive();
-  }
-
-  /** Run one frame of the production tracked-model driver (normally a
-   *  `scene.preUpdate` listener) so tests can pin its bounded load retries. */
-
-  function _updateTrackedModelForTest() {
-    return parts.rendering._updateTrackedModel();
-  }
-
   /** Evaluate the production tracked-billboard handoff colour for focused tests. */
 
   function _trackedBillboardColorForTest() {
     return parts.rendering._modelOwnsVisual(flightState._trackedIcao)
       ? CYAN_TRANSPARENT
       : Cesium.Color.CYAN;
-  }
-
-  /** Drive the exact fleet billboard-to-model handoff used by `_fleetTick`. */
-
-  function _driveFleetModelHandoffForTest({ icao24, position, course = 0 }) {
-    return parts.rendering._driveFleetModelHandoff(
-      icao24,
-      flightState._models.get(icao24),
-      flightState._billboards.get(icao24),
-      position,
-      course,
-    );
   }
 
   /** Forget every enrichment lookup and the dispatch clock, so a test that
