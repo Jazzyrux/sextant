@@ -3,13 +3,12 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 44. Types : decision (4), best_practice (10), piege (12), fait_verifie (15), fait_non_verifie (3).
+Entrées : 43. Types : decision (3), best_practice (10), piege (12), fait_verifie (15), fait_non_verifie (3).
 
 ## decision
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-10 | decision | Doublons vols civils et militaires: un seul module aircraft | freebuff/d0e7ac6c0c7a8653ef4bf853 | [[INDEX]] [[apprentissages/00-index]] | [[apprentissages/2026-12-10-doublons-vols-civils-et-militaires-un-seul-module-aircraft]] |
 | 2026-12-10 | decision | Les deux armees periodiques partagent armyLifecycle.js | doublons groupe 5, lot 11b | [[sextant]] [[agents]] | [[apprentissages/2026-12-10-les-deux-armees-periodiques-partagent-armylifecycle-js]] |
 | 2026-12-09 | decision | Publier le coffre enrichi dans Sextant public et préserver ses sources | conversion-atlas-obsidian-20261209 | [[execution/README]] [[execution/conception/README]] | [[apprentissages/2026-12-09-publier-le-coffre-enrichi-dans-sextant-public-et-preserver-s]] |
 | 2026-12-09 | decision | Une note de profondeur par section numérotée du volume 01, pas une par page | étude de profondeur vol-01 | [[apprentissages/vol-01-03-compilateur-de-projets]] | [[apprentissages/2026-12-09-une-note-de-profondeur-par-section-numerotee-du-volume-01-pa]] |
