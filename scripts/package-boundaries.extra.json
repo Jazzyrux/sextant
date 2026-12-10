@@ -9,6 +9,56 @@
         "server/providers/cctv/shape.js",
         "server/providers/cctv/routes.js"
       ]
+    },
+    {
+      "entry": "aircraft-mechanics",
+      "modules": [
+        "src/layers/aircraft/clockFollow.js",
+        "src/layers/aircraft/ingestion.js",
+        "src/layers/aircraft/layer.js"
+      ]
+    },
+    {
+      "entry": "civil-flights",
+      "modules": [
+        "src/layers/aircraft/clockFollow.js",
+        "src/layers/aircraft/ingestion.js",
+        "src/layers/aircraft/layer.js"
+      ]
+    },
+    {
+      "entry": "military-flights",
+      "modules": [
+        "src/layers/aircraft/clockFollow.js",
+        "src/layers/aircraft/ingestion.js",
+        "src/layers/aircraft/layer.js"
+      ]
+    },
+    {
+      "entry": "civil-flight-ingestion",
+      "modules": ["src/layers/aircraft/ingestion.js"]
+    },
+    {
+      "entry": "military-flight-ingestion",
+      "modules": ["src/layers/aircraft/ingestion.js"]
+    },
+    {
+      "entry": "application-components",
+      "modules": [
+        "src/layers/aircraft/clockFollow.js",
+        "src/layers/aircraft/ingestion.js",
+        "src/layers/aircraft/layer.js",
+        "src/app/layers/aircraftLayer.js"
+      ]
+    },
+    {
+      "entry": "application-layer-construction",
+      "modules": [
+        "src/app/layers/aircraftLayer.js",
+        "src/layers/aircraft/clockFollow.js",
+        "src/layers/aircraft/ingestion.js",
+        "src/layers/aircraft/layer.js"
+      ]
     }
   ]
 }
