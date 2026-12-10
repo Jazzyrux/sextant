@@ -23,13 +23,7 @@
  * `blocked`, `open` and `retrying` are said as they are.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
   buildAcquisitionPlan,
@@ -51,6 +45,7 @@ import {
   runJarvisHelpers,
 } from './jarvis.js';
 import { recordRoleProduction } from './productionLedger.js';
+import { readJson } from '../../shared/readers.js';
 
 export const FACTIONS_VERSION = 1;
 // Chaque étage pays a son orchestrateur (le chef de faction). Il ne visite plus
@@ -286,15 +281,6 @@ export function reviveRole(country, roleId, { stateFile = null, now = Date.now()
   return { country: code, role: roleId, revived: true, status: role.status };
 }
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -328,7 +314,7 @@ function emptyState() {
 }
 
 export function readFactionState(file) {
-  const parsed = readJson(statePath(file));
+  const parsed = readJson(statePath(file), null);
   if (!parsed || typeof parsed !== 'object') return emptyState();
   return {
     ...emptyState(),
