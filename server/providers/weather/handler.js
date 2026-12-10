@@ -1,5 +1,5 @@
 /**
- * Couche 4 — interface. Les trois routes `/api/weather` et la forme HTTP.
+ * Couche 4 — interface. Les quatre routes `/api/weather`, dont le catalogue.
  *
  * Elle lit la requête, contrôle la liste blanche des paramètres, appelle le
  * service et écrit la réponse. Aucune règle NOAA ici.
@@ -24,14 +24,16 @@ export function createWeatherHandler(service) {
       const url = new URL(req.url, 'http://localhost');
       if (req.method !== 'GET')
         return json(res, 405, { error: 'method_not_allowed' });
-      if (!['/manifest', '/tile', '/image'].includes(url.pathname))
+      if (!['/products', '/manifest', '/tile', '/image'].includes(url.pathname))
         return json(res, 404, { error: 'not_found' });
       const allowed =
-        url.pathname === '/manifest'
-          ? ['product']
-          : url.pathname === '/image'
-            ? ['product', 'time', 'size', 'bbox']
-            : ['product', 'time', 'z', 'x', 'y', 'size'];
+        url.pathname === '/products'
+          ? []
+          : url.pathname === '/manifest'
+            ? ['product']
+            : url.pathname === '/image'
+              ? ['product', 'time', 'size', 'bbox']
+              : ['product', 'time', 'z', 'x', 'y', 'size'];
       if (
         req.url.length > 512 ||
         [...url.searchParams.keys()].some(
@@ -40,6 +42,8 @@ export function createWeatherHandler(service) {
         )
       )
         return json(res, 400, { error: 'invalid_weather_query' });
+      if (url.pathname === '/products')
+        return json(res, 200, service.products());
       const product = url.searchParams.get('product');
       if (!Object.hasOwn(PRODUCTS, product))
         return json(res, 400, { error: 'unknown_weather_product' });
