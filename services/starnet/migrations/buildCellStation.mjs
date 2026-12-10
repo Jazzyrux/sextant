@@ -25,13 +25,14 @@ import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { cellIdOf } from '../../shared/cells.js';
 import { readJson } from '../../shared/readers.js';
+import { harnessAlive } from './harness.mjs';
+import { roleRank, roomStyle } from './stationStyle.mjs';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
 const SAVE = join(WORKSPACE, 'agent.save.json');
 const ROSTER = join(WORKSPACE, 'agent.roster.json');
 const RECEIPT = join(ROOT, '.gev', 'starnet', 'cell-station.json');
-const HARNESS = 'http://127.0.0.1:8787';
 const CITY_NAME = 'STARNET CITÉ';
 
 const X0 = 24;
@@ -80,35 +81,12 @@ function cellY(row) {
   return row * CELL_H + Math.floor(row / BLOCK_ROWS) * GAP;
 }
 
-function roleRank(agentId) {
-  const id = String(agentId || '');
-  if (/^faction-[a-z0-9]+$/.test(id)) return 0;
-  if (id.endsWith('-team') && !id.includes('-team-')) return 1;
-  if (id.includes('-role-')) return 2;
-  if (id.includes('-team-')) return 3;
-  if (id.endsWith('-unit')) return 4;
-  if (id.startsWith('night-')) return 5;
-  return 6;
-}
-
 function roomRect(x, y, w, h) {
   return { x1: x, y1: y, x2: x + w - 1, y2: y + h - 1 };
 }
 
 function overlap(a, b) {
   return a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
-}
-
-async function harnessAlive() {
-  try {
-    const response = await fetch(`${HARNESS}/api/version`, {
-      signal: AbortSignal.timeout(900),
-      headers: { 'X-StarNet-Token': process.env.STARNET_API_TOKEN || 'sextant-dev-token' },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 function backup(label) {
@@ -118,20 +96,6 @@ function backup(label) {
   copyFileSync(SAVE, join(dir, 'agent.save.json'));
   copyFileSync(ROSTER, join(dir, 'agent.roster.json'));
   return dir;
-}
-
-function roomStyle(kind, hash) {
-  const styles = {
-    hab: ['hull', 'cobalt', 'teal', 'ash', 'bone', 'walnut'],
-    bridge: ['cobalt', 'onyx', 'royal'],
-    lab: ['sterile', 'teal', 'cobalt', 'bone'],
-    factory: ['rust', 'ash', 'onyx'],
-    quarters: ['verdant', 'bone', 'ash'],
-    storage: ['walnut', 'ash', 'rust'],
-    corridor: ['corridor'],
-  };
-  const list = styles[kind] || styles.hab;
-  return list[hash % list.length];
 }
 
 function buildStation(save, roster) {

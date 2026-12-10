@@ -38,6 +38,7 @@ import {
 import { join } from 'node:path';
 import { readJson as readJsonText } from '../../shared/readers.js';
 import { hash } from '../../shared/numbers.js';
+import { harnessAlive } from './harness.mjs';
 
 function readJson(file) {
   try {
@@ -54,7 +55,6 @@ const SAVE = join(WORKSPACE, 'agent.save.json');
 // workspace (AppData) et que la liste complète vient du dépôt.
 const ROSTER = process.env.STARNET_ROSTER || join(WORKSPACE, 'agent.roster.json');
 const RECEIPT = join(ROOT, '.gev', 'starnet', 'city-staffing.json');
-const HARNESS = 'http://127.0.0.1:8787';
 const APPLY = process.argv.includes('--apply');
 const FORCE = process.argv.includes('--force');
 
@@ -85,18 +85,6 @@ function writeJson(file, value) {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, JSON.stringify(value), 'utf8');
   renameSync(temp, file);
-}
-
-async function harnessAlive() {
-  try {
-    const response = await fetch(`${HARNESS}/api/version`, {
-      headers: { 'X-StarNet-Token': process.env.STARNET_API_TOKEN || 'sextant-dev-token' },
-      signal: AbortSignal.timeout(900),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 function colorFor(id) {

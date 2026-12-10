@@ -1,7 +1,7 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { readJson } from '../../shared/readers.js';
 import { numOrNull } from '../../shared/numbers.js';
+import { writeJson } from '../../shared/write.js';
 
 /**
  * The worldwide macro agent.
@@ -210,13 +210,6 @@ function clean(value, max = 300) {
   if (value === null || value === undefined) return null;
   const text = String(value).replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, max) : null;
-}
-
-function writeJson(path, value) {
-  mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value)}\n`);
-  renameSync(temporary, path);
 }
 
 /** Read the last World Bank snapshot without touching the network. */
