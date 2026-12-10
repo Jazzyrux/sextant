@@ -3,6 +3,9 @@ name: texte-readme
 # Atelier temporaire : réécrit le paragraphe « Production supervisor » du
 # README sur la branche de la PR. Le fichier est supprimé ensuite.
 on:
+  push:
+    paths:
+      - '.github/workflows/readme-texte.yml'
   workflow_dispatch:
 
 permissions:
