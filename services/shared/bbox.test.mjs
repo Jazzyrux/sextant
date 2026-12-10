@@ -184,17 +184,20 @@ test('le passage MCP, une fois bboxOf appliqué, donne le même verdict', () => 
   assert.ok(compared > 10_000, `seulement ${compared} comparaisons`);
 });
 
-test('un point sans latitude est le seul écart connu entre les six copies', () => {
+test('écart assumé : une coordonnée non finie n’est dans aucune boîte', () => {
   // `lat < south || lat > north` est faux pour NaN : ckan.js et runtime.mjs
-  // laissent alors la longitude décider, le prédicat en ligne refuse le point.
-  // Aucun appelant ne peut produire cette latitude : pointFromRecord, fini()
-  // et le contrôle GeoJSON refusent une coordonnée non finie avant le filtre.
+  // laissaient alors la longitude décider. `bbox.js` refuse le point, comme le
+  // prédicat en ligne. Aucun appelant ne peut produire cette valeur :
+  // pointFromRecord, finite() et le contrôle GeoJSON refusent une coordonnée
+  // non finie avant le filtre. L'écart est donc assumé, pas subi.
   const box = [-10, 40, 10, 50];
   assert.equal(fromCkan(Number.NaN, 0, box), true);
   assert.equal(fromAtlas(Number.NaN, 0, box), true);
   assert.equal(fromInlineFilter({ lat: Number.NaN, lon: 0 }, box), false);
   assert.equal(fromBusinessRows({ lat: Number.NaN, lon: 0 }, box), false);
-  assert.equal(insideBbox(Number.NaN, 0, box), true);
+  assert.equal(insideBbox(Number.NaN, 0, box), false);
+  assert.equal(insideBbox(0, Number.NaN, box), false);
+  assert.equal(insideBbox(Number.POSITIVE_INFINITY, 0, box), false);
 });
 
 test('la borne est incluse, le point juste dehors est exclu', () => {
