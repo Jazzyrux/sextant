@@ -6,43 +6,17 @@
  * omit the large candidate payloads so the screen can list the whole roster.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { readJson } from '../../shared/readers.js';
+import { count, num, iso } from '../../shared/numbers.js';
 
 export const STARNET_REGISTRY_VERSION = 1;
-
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function finite(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
 
 function text(value, max = 180) {
   return typeof value === 'string' && value.trim()
     ? value.trim().slice(0, max)
     : null;
-}
-
-function iso(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const number = typeof value === 'number' ? value : Date.parse(String(value));
-  if (!Number.isFinite(number)) return null;
-  const date = new Date(number < 1e12 ? number * 1000 : number);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-function count(value) {
-  if (!value) return 0;
-  if (Array.isArray(value)) return value.length;
-  return typeof value === 'object' ? Object.keys(value).length : 0;
 }
 
 function normalize(value) {
@@ -56,8 +30,8 @@ function roleRow(id, role) {
   return {
     id,
     status: text(role?.status, 24) || 'unknown',
-    attempts: finite(role?.attempts),
-    failures: finite(role?.failures),
+    attempts: num(role?.attempts),
+    failures: num(role?.failures),
     busy: role?.busy === true,
     lastRunAt: iso(role?.lastRunAt),
     lastResult: text(role?.lastResult, 180),
@@ -72,8 +46,8 @@ function factionRow(faction) {
   return {
     country: text(faction?.country, 8) || '—',
     name: text(faction?.name, 80) || '—',
-    cycle: finite(faction?.cycle),
-    revivals: finite(faction?.revivals),
+    cycle: num(faction?.cycle),
+    revivals: num(faction?.revivals),
     lastRunAt: iso(faction?.lastRunAt),
     mission: faction?.mission
       ? {
@@ -87,7 +61,8 @@ function factionRow(faction) {
     roleCount: roles.length,
     working: roles.filter((role) => role.status === 'ok').length,
     blocked: roles.filter(
-      (role) => role.status === 'blocked' || role.status === 'error' || role.lastError,
+      (role) =>
+        role.status === 'blocked' || role.status === 'error' || role.lastError,
     ).length,
     jarvis: faction?.jarvis
       ? {
@@ -107,16 +82,19 @@ export function factionRoster({
   query = '',
   limit = null,
 } = {}) {
-  const state = readJson(join(root, '.gev', 'agents', 'factions.json'));
+  const state = readJson(join(root, '.gev', 'agents', 'factions.json'), null);
   const all = Object.values(state?.factions || {})
     .map(factionRow)
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   const needle = normalize(query);
   const filtered = needle
-    ? all.filter((row) => normalize(`${row.name} ${row.country}`).includes(needle))
+    ? all.filter((row) =>
+        normalize(`${row.name} ${row.country}`).includes(needle),
+      )
     : all;
   const max = Number(limit);
-  const shown = Number.isFinite(max) && max > 0 ? filtered.slice(0, max) : filtered;
+  const shown =
+    Number.isFinite(max) && max > 0 ? filtered.slice(0, max) : filtered;
   return {
     version: STARNET_REGISTRY_VERSION,
     available: Boolean(state),
@@ -135,12 +113,12 @@ function countryUnit(unit) {
     name: text(unit?.name, 80) || '—',
     sector: text(unit?.sector, 40),
     lastRunAt: iso(unit?.lastRunAt),
-    seeded: finite(unit?.seeded),
-    censusRuns: finite(unit?.censusRuns),
-    quantitativeRuns: finite(unit?.quantitativeRuns),
-    qualitativeRuns: finite(unit?.qualitativeRuns),
-    sourceRuns: finite(unit?.sourceRuns),
-    tasksSeeded: finite(unit?.tasksSeeded),
+    seeded: num(unit?.seeded),
+    censusRuns: num(unit?.censusRuns),
+    quantitativeRuns: num(unit?.quantitativeRuns),
+    qualitativeRuns: num(unit?.qualitativeRuns),
+    sourceRuns: num(unit?.sourceRuns),
+    tasksSeeded: num(unit?.tasksSeeded),
     lastHarvest: text(unit?.lastHarvest, 40),
     lastEnrich: text(unit?.lastEnrich, 40),
   };
@@ -153,19 +131,25 @@ function integrationTeam(team) {
     scope: text(team?.scope, 40),
     focus: text(team?.focus, 60),
     status: text(team?.status, 30) || 'unknown',
-    runs: finite(team?.runs),
+    runs: num(team?.runs),
     lastRunAt: iso(team?.lastRunAt),
     lastError: text(team?.lastError, 180),
-    assigned: finite(team?.assigned),
-    reviewed: finite(team?.reviewed),
-    roles: Array.isArray(team?.roles) ? team.roles.map((role) => text(role, 40)).filter(Boolean) : [],
+    assigned: num(team?.assigned),
+    reviewed: num(team?.reviewed),
+    roles: Array.isArray(team?.roles)
+      ? team.roles.map((role) => text(role, 40)).filter(Boolean)
+      : [],
   };
 }
 
 export function armyRoster({ root = process.cwd() } = {}) {
-  const countryState = readJson(join(root, '.gev', 'agents', 'country-army.json'));
+  const countryState = readJson(
+    join(root, '.gev', 'agents', 'country-army.json'),
+    null,
+  );
   const integrationState = readJson(
     join(root, '.gev', 'agents', 'integration-army.json'),
+    null,
   );
   const units = Object.values(countryState?.units || {})
     .map(countryUnit)
@@ -180,7 +164,7 @@ export function armyRoster({ root = process.cwd() } = {}) {
     country: {
       available: Boolean(countryState),
       total: units.length,
-      runs: finite(countryState?.runs),
+      runs: num(countryState?.runs),
       lastRunAt: iso(countryState?.lastRunAt),
       source: '.gev/agents/country-army.json',
       units,
@@ -188,10 +172,10 @@ export function armyRoster({ root = process.cwd() } = {}) {
     integration: {
       available: Boolean(integrationState),
       total: teams.length,
-      runs: finite(integrationState?.runs),
+      runs: num(integrationState?.runs),
       lastRunAt: iso(integrationState?.lastRunAt),
-      assigned: finite(integrationState?.assigned),
-      skipped: finite(integrationState?.skipped),
+      assigned: num(integrationState?.assigned),
+      skipped: num(integrationState?.skipped),
       sources: count(integrationState?.sources),
       source: '.gev/agents/integration-army.json',
       teams,
@@ -232,7 +216,11 @@ export function systemInventory({ root = process.cwd() } = {}) {
   const tests = rows.filter((row) => row.test);
   const areas = new Map();
   for (const row of modules) {
-    const current = areas.get(row.area) || { area: row.area, modules: 0, bytes: 0 };
+    const current = areas.get(row.area) || {
+      area: row.area,
+      modules: 0,
+      bytes: 0,
+    };
     current.modules += 1;
     current.bytes += row.bytes;
     areas.set(row.area, current);
@@ -258,7 +246,9 @@ export function systemInventory({ root = process.cwd() } = {}) {
     modules: modules.length,
     tests: tests.length,
     bytes: modules.reduce((sum, row) => sum + row.bytes, 0),
-    areas: [...areas.values()].sort((a, b) => a.area.localeCompare(b.area, 'fr')),
+    areas: [...areas.values()].sort((a, b) =>
+      a.area.localeCompare(b.area, 'fr'),
+    ),
     models,
     items: modules.sort((a, b) => a.path.localeCompare(b.path, 'fr')),
     testItems: tests.sort((a, b) => a.path.localeCompare(b.path, 'fr')),

@@ -25,7 +25,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { finite, levelForXp } from '../../shared/numbers.js';
+import { num, levelForXp } from '../../shared/numbers.js';
 export { levelForXp };
 
 const XP_PER_DELTA = 10;
@@ -59,7 +59,7 @@ function lastTimestamp(file) {
     for (let index = lines.length - 1; index >= 0; index -= 1) {
       try {
         const row = JSON.parse(lines[index]);
-        const stamp = finite(row?.ts);
+        const stamp = num(row?.ts);
         if (stamp !== null) return stamp;
       } catch {
         // une ligne torn ne doit pas empêcher d'écrire la suivante
@@ -107,7 +107,7 @@ export function recordRoleProduction({
   const run = {
     agentId,
     runId,
-    startedAt: finite(startedAt) ?? endedAt,
+    startedAt: num(startedAt) ?? endedAt,
     endedAt,
     durationMs: age,
     reason: 'done',

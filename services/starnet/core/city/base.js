@@ -12,12 +12,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readJson } from '../../../shared/readers.js';
 import {
   count,
-  finite,
+  num,
   hash,
   iso,
   levelForXp,
 } from '../../../shared/numbers.js';
-export { finite, count, iso, levelForXp };
+export { num as finite, count, iso, levelForXp };
 export { readJson };
 
 export const CITY_VERSION = 3;
