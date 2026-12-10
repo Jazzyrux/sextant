@@ -32,11 +32,20 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readFileSync,
   renameSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { readJson as readJsonText } from '../../shared/readers.js';
+import { hash } from '../../shared/numbers.js';
+
+function readJson(file) {
+  try {
+    return readJsonText(file);
+  } catch (error) {
+    fail(`illisible : ${file} (${error.message})`);
+  }
+}
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
@@ -71,14 +80,6 @@ function fail(message) {
   process.exit(1);
 }
 
-function readJson(file) {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } catch (error) {
-    fail(`illisible : ${file} (${error.message})`);
-  }
-}
-
 function writeJson(file, value) {
   mkdirSync(join(file, '..'), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
@@ -96,15 +97,6 @@ async function harnessAlive() {
   } catch {
     return false;
   }
-}
-
-function hash(value) {
-  let result = 2166136261;
-  for (const char of String(value)) {
-    result ^= char.charCodeAt(0);
-    result = Math.imul(result, 16777619);
-  }
-  return result >>> 0;
 }
 
 function colorFor(id) {
