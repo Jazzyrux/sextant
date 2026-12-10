@@ -4,8 +4,9 @@
  * `finite` lit une mesure courante : la virgule est un séparateur décimal.
  * `stat` lit une statistique publiée : la virgule sépare les milliers, et les
  * symboles monétaires, espaces et espaces insécables sont ignorés.
- * `num` lit un champ brut : `Number` seul, sans virgule décimale.
- * Un champ vide, nul ou illisible donne `null`, jamais zéro.
+ * `num` lit un champ brut : `Number` seul, sans virgule décimale ; une chaîne
+ * vide vaut `0`, comme `Number('')`.
+ * Un champ nul ou illisible donne `null`, jamais zéro.
  */
 
 export function finite(value) {
@@ -17,7 +18,7 @@ export function finite(value) {
 
 /** Lecture stricte : `Number` seul, sans virgule décimale et sans symbole. */
 export function num(value) {
-  if (value === null || value === undefined || value === '') return null;
+  if (value === null || value === undefined) return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }

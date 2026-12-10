@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readJson } from '../shared/readers.js';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -38,14 +39,6 @@ const NATIONAL_PORTALS = Object.freeze([
   ['cl', 'datos.gob.cl', 'https://datos.gob.cl'],
   ['ie', 'data.gov.ie', 'https://data.gov.ie'],
 ]);
-
-function readJson(file, fallback = null) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return fallback;
-  }
-}
 
 function portalFromBase(id, label, base, source = 'registre') {
   const url = new URL(base);
