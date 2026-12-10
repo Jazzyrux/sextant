@@ -17,13 +17,7 @@
  * one country never stops the other 217.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createArmyLifecycle } from './armyLifecycle.js';
 import {
@@ -49,6 +43,7 @@ import {
   startMacroWorldAgent,
   WORLD_INDICATORS,
 } from './macroWorld.js';
+import { readJson } from '../../shared/readers.js';
 
 export const ACQUISITION_ARMY_VERSION = 1;
 export const RELAUNCH_COOLDOWN_MS = 5 * 60_000;
@@ -100,15 +95,6 @@ function censusDbPath(file) {
   return resolve(file || process.env.GEV_CENSUS_DB || '.gev/census.sqlite');
 }
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -139,7 +125,7 @@ function emptyState() {
 }
 
 export function readAcquisitionState(file) {
-  const parsed = readJson(armyPath(file));
+  const parsed = readJson(armyPath(file), null);
   if (!parsed || typeof parsed !== 'object') return emptyState();
   return {
     ...emptyState(),
