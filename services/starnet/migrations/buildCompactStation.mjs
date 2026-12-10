@@ -14,6 +14,7 @@
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { cellIdOf } from '../../shared/cells.js';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
@@ -63,15 +64,6 @@ function cellX(col) {
 
 function cellY(row) {
   return row * CELL_H + Math.floor(row / 4) * GAP;
-}
-
-function cellIdOf(agentId) {
-  const id = String(agentId || '');
-  if (id === 'agent') return 'nova';
-  if (id.startsWith('faction-')) return id.split('-').slice(0, 2).join('-');
-  if (id.startsWith('integration-')) return id.split('-').slice(0, 2).join('-');
-  if (id.startsWith('night-')) return 'nuit';
-  return 'autres';
 }
 
 function roleRank(agentId) {

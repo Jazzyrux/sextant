@@ -12,6 +12,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { cellIdOf } from '../../shared/cells.js';
 
 function readJson(path) {
   if (!existsSync(path)) return null;
@@ -31,15 +32,6 @@ function iso(value) {
 }
 
 const idOf = (row) => String(row?.agentId || '');
-
-function cellOf(id) {
-  const value = String(id || '');
-  if (value.startsWith('faction-')) return value.split('-').slice(0, 2).join('-');
-  if (value.startsWith('integration-')) return value.split('-').slice(0, 2).join('-');
-  if (value.startsWith('night-')) return 'nuit';
-  if (value === 'agent') return '';
-  return value ? 'autres' : '';
-}
 
 function kindOf(id) {
   const value = String(id || '');
@@ -97,8 +89,11 @@ export function crewRoster({
   for (const row of rows) {
     const id = idOf(row);
     const kind = kindOf(id);
-    const cell = cellOf(id);
-    if (cell) cells.add(cell);
+    const cell = cellIdOf(id);
+    // NOVA est un héros, pas une cellule : `city.js` la sort du décompte de la
+    // même façon. Le nombre de cellules reste donc celui des factions, des
+    // équipes d'intégration et du quart de nuit.
+    if (cell && cell !== 'nova') cells.add(cell);
     if (kind === 'role') roles += 1;
     if (kind === 'unit') units += 1;
     if (kind === 'team') teams += 1;
