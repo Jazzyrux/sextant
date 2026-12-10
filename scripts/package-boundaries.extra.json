@@ -21,7 +21,11 @@
         "src/layers/aircraft/motion.js",
         "src/layers/aircraft/queries.js",
         "src/layers/aircraft/controller.js",
-        "src/layers/aircraft/testing.js"
+        "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/policy.js",
+        "src/layers/aircraft/state.js",
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/lifecycle.js"
       ]
     },
     {
@@ -36,6 +40,10 @@
         "src/layers/aircraft/queries.js",
         "src/layers/aircraft/controller.js",
         "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/policy.js",
+        "src/layers/aircraft/state.js",
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/lifecycle.js",
         "src/layers/aircraft/classification.js"
       ]
     },
@@ -51,6 +59,10 @@
         "src/layers/aircraft/queries.js",
         "src/layers/aircraft/controller.js",
         "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/policy.js",
+        "src/layers/aircraft/state.js",
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/lifecycle.js",
         "src/layers/aircraft/classification.js"
       ]
     },
@@ -61,6 +73,14 @@
     {
       "entry": "military-flight-ingestion",
       "modules": ["src/layers/aircraft/ingestion.js"]
+    },
+    {
+      "entry": "civil-flight-records",
+      "modules": ["src/layers/aircraft/records.js", "src/layers/aircraft/policy.js"]
+    },
+    {
+      "entry": "military-flight-records",
+      "modules": ["src/layers/aircraft/records.js", "src/layers/aircraft/policy.js"]
     },
     {
       "entry": "application-components",
@@ -74,6 +94,10 @@
         "src/layers/aircraft/queries.js",
         "src/layers/aircraft/controller.js",
         "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/policy.js",
+        "src/layers/aircraft/state.js",
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/lifecycle.js",
         "src/app/layers/aircraftLayer.js"
       ]
     },
@@ -89,7 +113,11 @@
         "src/layers/aircraft/motion.js",
         "src/layers/aircraft/queries.js",
         "src/layers/aircraft/controller.js",
-        "src/layers/aircraft/testing.js"
+        "src/layers/aircraft/testing.js",
+        "src/layers/aircraft/policy.js",
+        "src/layers/aircraft/state.js",
+        "src/layers/aircraft/records.js",
+        "src/layers/aircraft/lifecycle.js"
       ]
     }
   ]

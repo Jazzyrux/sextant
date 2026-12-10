@@ -465,13 +465,19 @@ test('aircraft brackets stay prompt because the aircraft layers hold the render 
     assert.ok(enable, `${file}: enable() is still identifiable`);
     assert.match(
       enable,
-      /holdContinuousRender\('(flights|military)'\)/,
+      /holdContinuousRender\(variant\.id\)/,
       `${file}: enabling the layer must hold continuous render — detection no longer ` +
       'holds one, so this is what keeps its AIR brackets repainting on a parked scene',
     );
+    // The shared enable passes the family id; the family still owns that id.
     assert.match(
       source,
-      /releaseContinuousRender\('(flights|military)'\)/,
+      /id: '(flights|military)',/,
+      `${file}: the family keeps its own render-hold id`,
+    );
+    assert.match(
+      source,
+      /releaseContinuousRender\(variant\.id\)/,
       `${file}: and the hold must be released, or the governor can never idle`,
     );
   }

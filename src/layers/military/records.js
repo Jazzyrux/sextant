@@ -9,62 +9,24 @@ import {
   TRACKED_RETENTION_MS,
 } from './recordPolicy.js';
 
+import { createAircraftRecords } from '../aircraft/records.js';
+
+/** Military records keep no airframe facts across a reset: only its shape. */
+const variant = {
+  limits: {
+    MISSING_POLL_LIMIT,
+    LANDED_MISSING_POLL_LIMIT,
+    TRACKED_RETENTION_MS,
+  },
+};
+
 /** Portable military aircraft metadata and bounded missing-poll retention. */
-export class MilitaryFlightRecords {
-  constructor({
-    geoidHeight,
-    cachedGroundFloor,
-    floorAltitudeM,
-    now = () => Date.now(),
-  }) {
-    this.services = { geoidHeight, cachedGroundFloor, floorAltitudeM };
-    /** The time records are judged at: the layer's clock. */
-    this.now = now;
-    this.data = new Map();
-    this.missingPolls = new Map();
-    // Contacts whose last poll re-sent a fix no newer than the one before.
-    this.fixRepeated = new Set();
-    this.lastSnapshotMs = null;
-    this.snapshotAdvanced = true;
-    this.geoidNCache = new Map();
-    this.geoidReady = false;
-  }
-  /**
-   * Start reading a snapshot taken at `observedAtMs`. A fix re-sent in a
-   * newer snapshot marks its contact as not updated; the same snapshot read
-   * again does not.
-   * @param {number} observedAtMs
-   */
-  beginSnapshot(observedAtMs) {
-    this.snapshotAdvanced =
-      !Number.isFinite(observedAtMs) ||
-      !Number.isFinite(this.lastSnapshotMs) ||
-      observedAtMs > this.lastSnapshotMs;
-    if (Number.isFinite(observedAtMs))
-      this.lastSnapshotMs = Math.max(
-        this.lastSnapshotMs ?? -Infinity,
-        observedAtMs,
-      );
-  }
-
-  /** Note a received fix: the newest fix time, and whether it advanced. */
-  _noteFix(id, prevMeta, fixEpochMs) {
-    const prevFixMs = prevMeta?.newestFixMs;
-    // A fix counts as new only when it moves on by a second: feeds that
-    // derive fix time from receipt (readsb `now − seen_pos`, 0.1 s) jitter.
-    if (!Number.isFinite(prevFixMs) || fixEpochMs >= prevFixMs + 1000) {
-      this.fixRepeated.delete(id);
-      return fixEpochMs;
-    }
-    if (this.snapshotAdvanced) this.fixRepeated.add(id);
-    return prevFixMs;
-  }
-
+export class MilitaryFlightRecords extends createAircraftRecords(variant) {
   receive(
     aircraft,
     { observedAtMs, floorWarmPoints: _floorWarmPoints, modelOwnsVisual },
   ) {
-    const { geoidHeight, cachedGroundFloor, floorAltitudeM } = this.services;
+    const { cachedGroundFloor, floorAltitudeM } = this.services;
     const { id: icao24, longitude: lon, latitude: lat } = aircraft;
     this.missingPolls.delete(icao24);
     const prevMeta = this.data.get(icao24);
@@ -93,11 +55,7 @@ export class MilitaryFlightRecords {
     // geoid undulation N: cached per-aircraft (negligible drift — see
     // task brief) once the geoid grid has loaded; unavailable pre-load
     // just means the baro fallback branch below adds N=0 for a beat.
-    let geoidN = this.geoidNCache.get(icao24);
-    if (geoidN === undefined && this.geoidReady) {
-      geoidN = geoidHeight(lat, lon);
-      this.geoidNCache.set(icao24, geoidN);
-    }
+    const geoidN = this.geoidUndulation(icao24, lat, lon);
 
     // GROUND-SNAP INTERPLAY (brief item 3 — "don't double-correct"): a
     // grounded plane's MODEL already rides groundSnap.js's one-shot tileset
@@ -236,54 +194,5 @@ export class MilitaryFlightRecords {
       groundFlipped,
       fixEpochMs,
     };
-  }
-  absence(
-    id,
-    { complete, retainIds, likelyLanded, tracked = false, nowMs = this.now() },
-  ) {
-    const misses = (this.missingPolls.get(id) || 0) + 1;
-    // The tracked contact has missed an update: it is stale from the first
-    // one, and kept (so the camera keeps its target) until ten minutes after
-    // its newest fix, whatever the snapshot says. With no fix time known it
-    // takes the ordinary limits below.
-    const meta = this.data.get(id);
-    const fixMs = meta?.newestFixMs ?? meta?.observedReceiptMs;
-    if (tracked && Number.isFinite(fixMs)) {
-      if (nowMs - fixMs < TRACKED_RETENTION_MS) {
-        this.missingPolls.set(id, misses);
-        return 'stale';
-      }
-      this.missingPolls.delete(id);
-      return 'remove';
-    }
-    // Partial admissions and position-less rows do not prove absence, but
-    // retention remains bounded; a likely-landed position-less contact
-    // still takes the landed limit.
-    if (
-      (!complete || (retainIds?.has(id) && !likelyLanded)) &&
-      nowMs - (this.data.get(id)?.observedReceiptMs ?? 0) < 300000
-    )
-      return 'retain';
-    const limit = likelyLanded ? LANDED_MISSING_POLL_LIMIT : MISSING_POLL_LIMIT;
-    if (misses < limit) {
-      this.missingPolls.set(id, misses);
-      return 'stale';
-    }
-    this.missingPolls.delete(id);
-    return 'remove';
-  }
-  /** Forget every observation, as when the world clock jumps to another time. */
-  reset() {
-    this.data.clear();
-    this.missingPolls.clear();
-    this.fixRepeated.clear();
-    this.lastSnapshotMs = null;
-    this.snapshotAdvanced = true;
-  }
-  forget(id) {
-    this.data.delete(id);
-    this.missingPolls.delete(id);
-    this.fixRepeated.delete(id);
-    this.geoidNCache.delete(id);
   }
 }
