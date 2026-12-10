@@ -12,6 +12,7 @@ import {
   DETAIL_IMAGE,
   MAX_IMAGE_BYTES,
   HOUR,
+  weatherProductCatalog,
 } from './products.js';
 import {
   failure,
@@ -41,13 +42,18 @@ export function createWeatherService({
   const tileFailures = new Map();
 
   /** Valide la forme de la demande avant toute lecture amont. */
-  function prepare({ product, pathname, size: rawSize, bbox: rawBbox, coords }) {
+  function prepare({
+    product,
+    pathname,
+    size: rawSize,
+    bbox: rawBbox,
+    coords,
+  }) {
     const wholeImage = pathname === '/image';
     const detailBox = wholeImage ? weatherImageBbox(rawBbox) : null;
     const largest = detailBox ? DETAIL_IMAGE : PRODUCTS[product].image;
     const size =
-      rawSize ??
-      (wholeImage ? `${largest.width}x${largest.height}` : '256');
+      rawSize ?? (wholeImage ? `${largest.width}x${largest.height}` : '256');
     if (
       wholeImage
         ? !IMAGE_SIZES.includes(size) ||
@@ -55,16 +61,12 @@ export function createWeatherService({
         : !['256', '512', '1024'].includes(size)
     )
       throw failure(
-        wholeImage
-          ? 'invalid_weather_image_size'
-          : 'invalid_weather_tile_size',
+        wholeImage ? 'invalid_weather_image_size' : 'invalid_weather_tile_size',
         400,
       );
     const resolvedCoords = wholeImage ? null : coords;
     if (
-      resolvedCoords?.some(
-        (value) => !/^(?:0|[1-9]\d{0,2})$/.test(value ?? ''),
-      )
+      resolvedCoords?.some((value) => !/^(?:0|[1-9]\d{0,2})$/.test(value ?? ''))
     )
       throw failure('invalid_weather_tile', 400);
     const tileBounds = resolvedCoords
@@ -195,5 +197,10 @@ export function createWeatherService({
     }
   }
 
-  return { manifest, image };
+  /** Le catalogue déclaré : aucune lecture amont, aucune métadonnée. */
+  function products() {
+    return weatherProductCatalog();
+  }
+
+  return { manifest, image, products };
 }

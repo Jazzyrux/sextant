@@ -1,6 +1,9 @@
 /**
  * Couche 1 — données déclarées. Les produits NOAA nowCOAST et leurs bornes.
  * Aucune logique : un autre fichier lit ces constantes.
+ *
+ * `radar` ne couvre que les États-Unis (CONUS) : ailleurs sur le globe,
+ * l'absence de pluie observée n'est pas une panne.
  */
 export const BASE = 'https://nowcoast.noaa.gov/geoserver/observations/';
 export const HOUR = 3600_000;
@@ -54,8 +57,30 @@ export const PRODUCTS = Object.freeze({
   }),
 });
 
+/**
+ * Le catalogue publié par `/api/weather/products`. Les identifiants et leurs
+ * champs ne changent pas : le client lit ce que la couche déclare déjà.
+ */
+export function weatherProductCatalog() {
+  return {
+    schemaVersion: 1,
+    products: Object.entries(PRODUCTS).map(([id, spec]) => ({
+      id,
+      title: spec.title,
+      coverage: spec.coverage,
+      description: spec.description,
+      attribution: spec.attribution ?? 'NOAA/NWS/NESDIS nowCOAST',
+      image: { ...spec.image },
+    })),
+  };
+}
+
 // Whole-extent images: 2:1 sizes up to each product's largest (the default).
-export const IMAGE_SIZES = Object.freeze(['1024x512', '2048x1024', '4096x2048']);
+export const IMAGE_SIZES = Object.freeze([
+  '1024x512',
+  '2048x1024',
+  '4096x2048',
+]);
 // Detail windows: any product up to 4096×2048 (the default).
 export const DETAIL_IMAGE = Object.freeze({ width: 4096, height: 2048 });
 export const BBOX_STEP = 0.25;

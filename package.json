@@ -161,6 +161,9 @@
     "./server/providers/live": {
       "node": "./server/providers/live.js"
     },
+    "./server/providers/weather": {
+      "node": "./server/providers/weather.js"
+    },
     "./sources/adsb-lol": "./src/data/adsbLolFallback.js",
     "./sources/planespotters": "./src/data/planespottersPhoto.js",
     "./server/providers/places": {
