@@ -1,3 +1,4 @@
+import { finite } from '../../shared/numbers.js';
 /**
  * One point shape for every layer, whatever produced it.
  *
@@ -17,8 +18,16 @@
  */
 
 export const LAYER_METRICS = Object.freeze({
-  population: Object.freeze({ key: 'population', label: 'habitants', short: 'hab.' }),
-  companies: Object.freeze({ key: 'companies', label: 'entreprises', short: 'entreprises' }),
+  population: Object.freeze({
+    key: 'population',
+    label: 'habitants',
+    short: 'hab.',
+  }),
+  companies: Object.freeze({
+    key: 'companies',
+    label: 'entreprises',
+    short: 'entreprises',
+  }),
   establishments: Object.freeze({
     key: 'establishments',
     label: 'établissements',
@@ -29,7 +38,9 @@ export const LAYER_METRICS = Object.freeze({
 
 /** The metric a point carries, with its measured value when there is one. */
 export function metricOf(point) {
-  const declared = String(point?.metric || point?.metricKey || '').toLowerCase();
+  const declared = String(
+    point?.metric || point?.metricKey || '',
+  ).toLowerCase();
   if (LAYER_METRICS[declared]) {
     const value = finite(point?.value);
     return {
@@ -38,7 +49,8 @@ export function metricOf(point) {
     };
   }
   const population = finite(point?.population);
-  if (population !== null) return { ...LAYER_METRICS.population, value: population };
+  if (population !== null)
+    return { ...LAYER_METRICS.population, value: population };
   const value = finite(point?.value);
   if (value !== null) return { ...LAYER_METRICS.records, value };
   return { key: 'none', label: null, short: null, value: null };
@@ -82,10 +94,4 @@ export function layerMetrics(points = []) {
     }
   }
   return { total: points.length, metrics };
-}
-
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(String(value).replace(',', '.'));
-  return Number.isFinite(numeric) ? numeric : null;
 }

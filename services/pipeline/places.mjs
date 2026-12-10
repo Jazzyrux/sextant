@@ -13,6 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readJson } from '../shared/readers.js';
+import { finite } from '../shared/numbers.js';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -89,21 +91,6 @@ export function placeSource(id) {
 
 function cacheFileFor(id) {
   return path.join(DEFAULT_CACHE_DIR, `${id}.json`);
-}
-
-function readJson(file, fallback = null) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return fallback;
-  }
-}
-
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const numeric = Number(String(value).replace(',', '.').trim());
-  return Number.isFinite(numeric) ? numeric : null;
 }
 
 function textOf(value) {
@@ -251,7 +238,8 @@ function summarize(points, skipped, errors, generatedAt, duplicates, source) {
   const sources = {};
   const categories = {};
   for (const point of points) {
-    if (point.country) countries[point.country] = (countries[point.country] || 0) + 1;
+    if (point.country)
+      countries[point.country] = (countries[point.country] || 0) + 1;
     sources[point.sourceId] = (sources[point.sourceId] || 0) + 1;
     const category = point.category || 'non classé';
     categories[category] = (categories[category] || 0) + 1;
@@ -369,7 +357,13 @@ export async function loadPlaceSnapshot(
   const age = cached?.generatedAt
     ? now.getTime() - Date.parse(cached.generatedAt)
     : Infinity;
-  if (!force && cached && Number.isFinite(age) && age >= 0 && age < CACHE_TTL_MS)
+  if (
+    !force &&
+    cached &&
+    Number.isFinite(age) &&
+    age >= 0 &&
+    age < CACHE_TTL_MS
+  )
     return { ...cached, cached: true };
   try {
     const built = await buildPlaceSnapshot(theme.id, {
@@ -413,9 +407,12 @@ export function filterPlacePoints(
         .map((value) => value.trim())
         .filter(Boolean)
     : null;
-  const box = Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
+  const box =
+    Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
   return (snapshot?.points || [])
-    .filter((point) => !categories || categories.includes(String(point.category)))
+    .filter(
+      (point) => !categories || categories.includes(String(point.category)),
+    )
     .filter((point) => {
       if (!box || box.some((value) => !Number.isFinite(value))) return true;
       const [west, south, east, north] = box;

@@ -21,9 +21,10 @@
  *   node services/starnet/migrations/buildCellStation.mjs --apply --force
  */
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cellIdOf } from '../../shared/cells.js';
+import { readJson } from '../../shared/readers.js';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
@@ -70,10 +71,6 @@ const ROOM_KINDS = {
   storage: 'storage',
   corridor: 'corridor',
 };
-
-function readJson(path) {
-  return JSON.parse(readFileSync(path, 'utf8'));
-}
 
 function cellX(col) {
   return col * CELL_W + Math.floor(col / BLOCK_COLS) * GAP;

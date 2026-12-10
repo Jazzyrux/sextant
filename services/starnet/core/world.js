@@ -8,19 +8,10 @@
  * it does not improvise a revenue, a country count or a source.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readJson } from '../../shared/readers.js';
 
 export const STARNET_WORLD_VERSION = 1;
-
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
 
 function finite(value) {
   const number = Number(value);
@@ -35,8 +26,8 @@ function macroDir(root) {
 }
 
 export function readGlobeFacts({ root = process.cwd() } = {}) {
-  const snapshot = readJson(join(macroDir(root), 'world-snapshot.json'));
-  const state = readJson(join(macroDir(root), 'world-state.json'));
+  const snapshot = readJson(join(macroDir(root), 'world-snapshot.json'), null);
+  const state = readJson(join(macroDir(root), 'world-state.json'), null);
   const countries = Array.isArray(snapshot?.countries) ? snapshot.countries.length : null;
   return {
     available: Boolean(snapshot),
@@ -53,7 +44,7 @@ export function readGlobeFacts({ root = process.cwd() } = {}) {
 }
 
 export function readSourceFacts({ root = process.cwd() } = {}) {
-  const state = readJson(join(root, '.gev', 'pipeline', 'state.json'));
+  const state = readJson(join(root, '.gev', 'pipeline', 'state.json'), null);
   return {
     available: Boolean(state),
     scanned: finite(state?.scanned),
@@ -70,7 +61,7 @@ export function readSourceFacts({ root = process.cwd() } = {}) {
 
 export function readMlFacts({ root = process.cwd() } = {}) {
   const model = readJson(
-    resolve(root, process.env.GEV_TRAINING_DIR || '.gev/training', 'model.json'),
+    resolve(root, process.env.GEV_TRAINING_DIR || '.gev/training', 'model.json'), null
   );
   return {
     available: Boolean(model),

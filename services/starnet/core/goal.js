@@ -8,8 +8,9 @@
  * it is.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { readJson } from '../../shared/readers.js';
 
 export const STARNET_GOAL_VERSION = 1;
 export const STARNET_TARGET_USD = 10_000_000;
@@ -19,19 +20,10 @@ export function goalPath(root = process.cwd()) {
   return resolve(root, process.env.GEV_STARNET_GOAL || STARNET_GOAL_FILE);
 }
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 /** Create the goal file once; an existing target is never overwritten. */
 export function ensureGoal({ root = process.cwd(), targetUsd = STARNET_TARGET_USD } = {}) {
   const file = goalPath(root);
-  const existing = readJson(file);
+  const existing = readJson(file, null);
   if (existing?.version === STARNET_GOAL_VERSION) return existing;
   const goal = {
     version: STARNET_GOAL_VERSION,

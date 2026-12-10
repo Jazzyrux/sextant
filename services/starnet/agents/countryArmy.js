@@ -1,10 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createArmyLifecycle } from './armyLifecycle.js';
 import { SECTOR_IDS, SECTOR_VOCABULARY } from './sectors.js';
 import { WORLD_REGISTERS } from './worldRegisters.js';
 import { readMacroWorldSnapshot } from './macroWorld.js';
 import { countryRollup } from './countryRollup.js';
+import { readJson } from '../../shared/readers.js';
+import { numOrNull } from '../../shared/numbers.js';
 
 /**
  * The country army: one infantry unit per country, orchestrated by one HQ.
@@ -57,15 +59,6 @@ export function countryArmyPath() {
   return resolve(process.cwd(), '.gev', 'agents', 'country-army.json');
 }
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -78,12 +71,6 @@ function countryCode(value) {
     .trim()
     .toUpperCase()
     .slice(0, 2);
-}
-
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
 }
 
 /**
@@ -105,8 +92,8 @@ export function buildCountryUnits({
       iso3: country.iso3 || null,
       name: country.name || code,
       capital: country.capital || null,
-      lat: finite(country.lat),
-      lon: finite(country.lon),
+      lat: numOrNull(country.lat),
+      lon: numOrNull(country.lon),
       positionBasis: country.positionBasis || 'capital',
       register: null,
       registerAccess: null,
@@ -122,8 +109,8 @@ export function buildCountryUnits({
       iso3: null,
       name: register.name || code,
       capital: null,
-      lat: finite(register.lat),
-      lon: finite(register.lon),
+      lat: numOrNull(register.lat),
+      lon: numOrNull(register.lon),
       positionBasis: 'register-directory',
       register: null,
       registerAccess: null,
@@ -133,8 +120,8 @@ export function buildCountryUnits({
     units.set(code, {
       ...current,
       name: current.name || register.name || code,
-      lat: current.lat ?? finite(register.lat),
-      lon: current.lon ?? finite(register.lon),
+      lat: current.lat ?? numOrNull(register.lat),
+      lon: current.lon ?? numOrNull(register.lon),
       register: register.register || current.register,
       registerAccess: register.access || current.registerAccess,
       adapter: current.adapter || ADAPTERS[code] || null,
@@ -161,7 +148,8 @@ export function buildCountryUnits({
     }))
     .sort(
       (left, right) =>
-        right.priority - left.priority || left.country.localeCompare(right.country),
+        right.priority - left.priority ||
+        left.country.localeCompare(right.country),
     );
 }
 
@@ -171,7 +159,9 @@ function sectorTerm(sector) {
 
 function englishSectorTerm(sector) {
   const terms = SECTOR_VOCABULARY[sector]?.terms || [];
-  return terms.find((term) => /^[\x00-\x7F]+$/.test(term)) || terms[0] || sector;
+  return (
+    terms.find((term) => /^[\x00-\x7F]+$/.test(term)) || terms[0] || sector
+  );
 }
 
 /** Build a bounded set of tasks for one country unit and one sector. */
@@ -217,7 +207,11 @@ export function buildCountryTasks(
     nextRunAt: at,
     priority: Math.min(50, basePriority + 1),
   });
-  if (unit.roles?.census && Number.isFinite(unit.lat) && Number.isFinite(unit.lon)) {
+  if (
+    unit.roles?.census &&
+    Number.isFinite(unit.lat) &&
+    Number.isFinite(unit.lon)
+  ) {
     tasks.push({
       id: `army:osm:${unit.country}:${sector}`,
       source: 'osm',
@@ -284,7 +278,7 @@ function emptyState() {
 }
 
 export function readCountryArmyState(file = countryArmyPath()) {
-  const state = readJson(file);
+  const state = readJson(file, null);
   if (!state || state.version !== COUNTRY_ARMY_VERSION) return emptyState();
   return {
     ...emptyState(),
@@ -357,7 +351,9 @@ async function executeCountryArmyCycle({
 } = {}) {
   if (!agents?.runHarvestCycle || !agents?.runEnrichCycle)
     throw new TypeError('The country army needs the business agents');
-  const requested = String(country || '').trim().toUpperCase();
+  const requested = String(country || '')
+    .trim()
+    .toUpperCase();
   const roster = (units || buildCountryUnits()).filter(
     (unit) => !requested || unit.country === requested,
   );
@@ -377,9 +373,7 @@ async function executeCountryArmyCycle({
     const tasks = buildCountryTasks(unit, { sector, at: now });
     let seeded = 0;
     try {
-      seeded = unit.country
-        ? agents.store?.seedTasks?.(tasks) || 0
-        : 0;
+      seeded = unit.country ? agents.store?.seedTasks?.(tasks) || 0 : 0;
     } catch (error) {
       errors.push({
         country: unit.country,
@@ -440,8 +434,7 @@ async function executeCountryArmyCycle({
       lastSector: sector,
       seeded: (previous.seeded || 0) + seeded,
       censusRuns: (previous.censusRuns || 0) + (harvest ? 1 : 0),
-      quantitativeRuns:
-        (previous.quantitativeRuns || 0) + (enrich ? 1 : 0),
+      quantitativeRuns: (previous.quantitativeRuns || 0) + (enrich ? 1 : 0),
       qualitativeRuns: (previous.qualitativeRuns || 0) + (enrich ? 1 : 0),
       sourceRuns: (previous.sourceRuns || 0) + (sources ? 1 : 0),
       tasksSeeded: seeded,
@@ -475,7 +468,8 @@ async function executeCountryArmyCycle({
   }
   state.runs += 1;
   state.lastRunAt = new Date(now).toISOString();
-  state.sectorCursor = (state.sectorCursor + selected.length) % SECTOR_IDS.length;
+  state.sectorCursor =
+    (state.sectorCursor + selected.length) % SECTOR_IDS.length;
   state.lastUnits = results.map((result) => result.country);
   state.errors = [...state.errors, ...errors].slice(-20);
   if (persist) writeJson(stateFile, state);
@@ -500,7 +494,10 @@ export function countryArmyStatus({
   running = army.running,
 } = {}) {
   const enriched = unitsWithStats(units, state);
-  const stats = statsForCountries(store, units.map((unit) => unit.country));
+  const stats = statsForCountries(
+    store,
+    units.map((unit) => unit.country),
+  );
   const withStats = enriched.map((unit) => ({
     ...unit,
     ...(stats.get(unit.country) || {}),
@@ -586,8 +583,9 @@ export function countryArmyStatus({
  */
 export function startCountryArmy({
   agents,
-  intervalMs: requestedInterval = Number(process.env.GEV_COUNTRY_ARMY_INTERVAL_MS) ||
-    COUNTRY_ARMY_INTERVAL_MS,
+  intervalMs: requestedInterval = Number(
+    process.env.GEV_COUNTRY_ARMY_INTERVAL_MS,
+  ) || COUNTRY_ARMY_INTERVAL_MS,
   initialDelayMs = Number(process.env.GEV_COUNTRY_ARMY_DELAY_MS) || 12_000,
   sourceProbe: requestedSourceProbe = null,
 } = {}) {
@@ -600,7 +598,10 @@ export function startCountryArmy({
       store: agents.store,
       running: true,
     });
-  intervalMs = Math.max(60_000, Number(requestedInterval) || COUNTRY_ARMY_INTERVAL_MS);
+  intervalMs = Math.max(
+    60_000,
+    Number(requestedInterval) || COUNTRY_ARMY_INTERVAL_MS,
+  );
   sourceProbe = requestedSourceProbe;
   army.start({
     delayMs: Math.max(0, initialDelayMs),

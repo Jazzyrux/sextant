@@ -1,11 +1,7 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { readJson } from '../../shared/readers.js';
+import { numOrNull } from '../../shared/numbers.js';
 
 /**
  * The worldwide macro agent.
@@ -204,14 +200,8 @@ export function countryIso2(value) {
   return COUNTRY_CODE_ALIASES[code] || code;
 }
 
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
 function coordinate(value, min, max) {
-  const numeric = finite(value);
+  const numeric = numOrNull(value);
   if (numeric === null || numeric < min || numeric > max) return null;
   return numeric;
 }
@@ -229,25 +219,16 @@ function writeJson(path, value) {
   renameSync(temporary, path);
 }
 
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 /** Read the last World Bank snapshot without touching the network. */
 export function readMacroWorldSnapshot(file = macroWorldSnapshotPath()) {
-  const snapshot = readJson(file);
+  const snapshot = readJson(file, null);
   if (snapshot?.version !== MACRO_WORLD_VERSION) return null;
   return snapshot;
 }
 
 /** Read the persisted agent state, including cursor and discovered sources. */
 export function readMacroWorldState(file = macroWorldStatePath()) {
-  const state = readJson(file);
+  const state = readJson(file, null);
   if (!state || state.version !== MACRO_WORLD_VERSION)
     return {
       version: MACRO_WORLD_VERSION,
@@ -308,8 +289,8 @@ export function parseWorldBankIndicator(payload, indicatorId) {
     .map((row) => ({
       iso3: String(row?.countryiso3code || '').toUpperCase(),
       countryName: clean(row?.country?.value, 120),
-      year: finite(row?.date),
-      value: finite(row?.value),
+      year: numOrNull(row?.date),
+      value: numOrNull(row?.value),
     }))
     .filter(
       (row) => row.iso3 && row.value !== null && Number.isFinite(row.year),
@@ -356,8 +337,7 @@ export function worldSnapshotStatus(snapshot) {
     ),
   ).length;
   const withPosition = countries.filter(
-    (country) =>
-      Number.isFinite(country.lat) && Number.isFinite(country.lon),
+    (country) => Number.isFinite(country.lat) && Number.isFinite(country.lon),
   ).length;
   return {
     available: Boolean(countries.length),
@@ -612,7 +592,7 @@ export async function loadMacroWorldPortals({
   now = Date.now(),
   timeoutMs = 45_000,
 } = {}) {
-  const cached = readJson(file);
+  const cached = readJson(file, null);
   if (
     cached?.portals &&
     !force &&
@@ -977,7 +957,9 @@ export async function runMacroWorldCycle({
     dataGeneratedAt: snapshot?.generatedAt || previous.dataGeneratedAt || null,
     portalCatalogAt:
       portals.length > 0
-        ? readJson(portalsFile)?.generatedAt || previous.portalCatalogAt || null
+        ? readJson(portalsFile, null)?.generatedAt ||
+          previous.portalCatalogAt ||
+          null
         : previous.portalCatalogAt || null,
     portalCursor:
       searchablePortals.length > 0

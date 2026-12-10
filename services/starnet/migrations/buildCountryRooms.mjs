@@ -29,6 +29,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { readJson as readJsonText } from '../../shared/readers.js';
+
+function readJson(file) {
+  try {
+    return readJsonText(file);
+  } catch (error) {
+    fail(`illisible : ${file} (${error.message})`);
+  }
+}
 
 const require = createRequire(import.meta.url);
 const WM = require('../../../starnet-harness/frontend/app/worldmodel.js');
@@ -157,10 +166,6 @@ const DECOR = {
 function fail(message) {
   console.error('REFUS : ' + message);
   process.exit(1);
-}
-function readJson(file) {
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
-  catch (error) { fail('illisible : ' + file + ' (' + error.message + ')'); }
 }
 function codeOf(name) {
   const parts = String(name || '').split('·');

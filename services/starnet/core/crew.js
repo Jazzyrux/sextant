@@ -10,18 +10,9 @@
  * internationales et le quart de nuit sont des cellules hors pays.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cellIdOf } from '../../shared/cells.js';
-
-function readJson(path) {
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return null;
-  }
-}
+import { readJson } from '../../shared/readers.js';
 
 function iso(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -50,8 +41,8 @@ export function crewRoster({
   root = process.cwd(),
   workspace = process.env.STARNET_WORKSPACE || join(root, '.starnet-workspace'),
 } = {}) {
-  const roster = readJson(join(workspace, 'agent.roster.json'));
-  const evidence = readJson(join(root, '.gev', 'starnet', 'migration-factions.json'));
+  const roster = readJson(join(workspace, 'agent.roster.json'), null);
+  const evidence = readJson(join(root, '.gev', 'starnet', 'migration-factions.json'), null);
   const rows = Array.isArray(roster?.agents) ? roster.agents : null;
   if (!rows) {
     return {

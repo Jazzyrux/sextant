@@ -4,8 +4,8 @@ import { discoverFromCatalog } from './administrativeDivisions.js';
 import { loadCommuneIndex, pointsFromOfficialPlaces } from './communeIndex.js';
 import { layerMetrics, normalizeLayerPoint } from './layerItems.js';
 import { mcpDatasetRecords } from './mcpDataRead.js';
-import { extractRecords } from '../../shared/records.js';
 import { withFileLock } from './stateLock.js';
+import { finite } from '../../shared/numbers.js';
 
 /**
  * Country macro integration — the "constructeur-connecteur" role, for real.
@@ -163,12 +163,6 @@ function normalize(value) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
-}
-
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(String(value).replace(',', '.'));
-  return Number.isFinite(numeric) ? numeric : null;
 }
 
 function clean(value) {
@@ -1402,6 +1396,26 @@ export function jsonStatPoints(payload, meta, gazetteer = null) {
       name: `jsonstat:${ids[geoIndex]}`,
     },
   };
+}
+
+/**
+ * Les lignes d'une charge utile. Cette copie reste locale : `shared/records.js`
+ * lit aussi `rows`, et l'ajouter ici changerait les lectures de ce module.
+ */
+function extractRecords(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const candidate of [
+    payload?.data,
+    payload?.results,
+    payload?.records,
+    payload?.result?.records,
+    payload?.result?.results,
+    payload?.result?.data,
+    payload?.features,
+  ]) {
+    if (Array.isArray(candidate)) return candidate;
+  }
+  return [];
 }
 
 /**

@@ -19,6 +19,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
+import { readJson } from '../shared/readers.js';
+import { stat } from '../shared/numbers.js';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -155,17 +157,6 @@ export function readZipCsv(buffer, matcher = /\.csv$/i) {
   throw new Error('archive ZIP sans CSV');
 }
 
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const cleaned = String(value)
-    .replace(/\u00a0/g, ' ')
-    .replace(/[$£€\s]/g, '')
-    .replace(/,/g, '');
-  const numeric = Number(cleaned);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
 function yearOf(value) {
   const match = String(value ?? '').match(/(19|20)\d{2}/);
   return match ? Number(match[0]) : null;
@@ -179,14 +170,6 @@ function fold(value) {
     .replace(/[’']/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-}
-
-function readJson(file, fallback = null) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return fallback;
-  }
 }
 
 /**
@@ -204,8 +187,8 @@ export function loadGazetteer(country, {
   for (const state of Array.isArray(states) ? states : []) {
     if (String(state.country_code || '').toUpperCase() !== code) continue;
     const name = String(state.name || '').trim();
-    const lat = finite(state.latitude);
-    const lon = finite(state.longitude);
+    const lat = stat(state.latitude);
+    const lon = stat(state.longitude);
     if (!name || lat === null || lon === null) continue;
     provinces.set(fold(name), {
       name,
@@ -219,12 +202,12 @@ export function loadGazetteer(country, {
     const properties = feature?.properties || {};
     if (String(properties.ISO_A2 || '').toUpperCase() !== code) continue;
     const name = String(properties.NAME || properties.NAMEASCII || '').trim();
-    const lat = finite(properties.LATITUDE);
-    const lon = finite(properties.LONGITUDE);
+    const lat = stat(properties.LATITUDE);
+    const lon = stat(properties.LONGITUDE);
     if (!name || lat === null || lon === null) continue;
     const key = fold(name);
     const previous = cities.get(key);
-    const population = finite(properties.POP_MAX) || 0;
+    const population = stat(properties.POP_MAX) || 0;
     if (!previous || population > previous.population) {
       cities.set(key, {
         name,
@@ -287,7 +270,7 @@ async function officialRate(countryCode, year, options = {}) {
     );
     const rows = Array.isArray(payload?.[1]) ? payload[1] : [];
     const row = rows.find((entry) => Number(entry?.date) === Number(year));
-    const rate = finite(row?.value);
+    const rate = stat(row?.value);
     return rate && rate > 0 ? rate : null;
   } catch {
     return null;
@@ -299,9 +282,9 @@ function countryPoints(world) {
   const skipped = [];
   for (const country of Array.isArray(world?.countries) ? world.countries : []) {
     const gdp = country?.values?.gdpUsd;
-    const value = finite(gdp?.value);
-    const lat = finite(country?.lat);
-    const lon = finite(country?.lon);
+    const value = stat(gdp?.value);
+    const lat = stat(country?.lat);
+    const lon = stat(country?.lon);
     if (value === null || value <= 0) {
       skipped.push({ name: country?.name || country?.iso3, reason: 'sans PIB' });
       continue;
@@ -374,7 +357,7 @@ export function canadaGdpPoints(csvText, {
     const parts = canadaGeoParts(geo);
     if (!parts) continue;
     const year = yearOf(row.REF_DATE);
-    const value = finite(row.VALUE);
+    const value = stat(row.VALUE);
     if (year === null || value === null) continue;
     if (sourceYear !== null && year !== sourceYear) continue;
     const previous = latest.get(geo);
@@ -460,7 +443,7 @@ export function geelongGdpPoints(payload, {
   const column = Object.keys(row).find((key) =>
     /^Greater Geelong/i.test(key),
   );
-  const valueMillion = finite(column ? row[column] : null);
+  const valueMillion = stat(column ? row[column] : null);
   const place = gazetteer.resolve('Geelong', { level: 'city' });
   if (valueMillion === null || !place)
     return {
