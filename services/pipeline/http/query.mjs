@@ -1,5 +1,7 @@
 /* Couche 4 — lecture des paramètres de requête. Aucune règle métier. */
 
+import { bboxOf } from '../../shared/bbox.js';
+
 /** Un plafond explicite : absent prend le défaut, `0` reste « tout ». */
 export function limitParam(url, name, fallback) {
   const raw = url.searchParams.get(name);
@@ -10,10 +12,7 @@ export function limitParam(url, name, fallback) {
 
 /** Une bbox `west,south,east,north` ; illisible vaut « pas de bbox ». */
 export function bboxParam(url) {
-  const raw = url.searchParams.get('bbox');
-  if (!raw) return null;
-  const parts = raw.split(',').map((part) => Number(part.trim()));
-  return parts.length === 4 && parts.every(Number.isFinite) ? parts : null;
+  return bboxOf(url.searchParams.get('bbox'));
 }
 
 /** Un booléen d'URL : `1` ou `true`. */

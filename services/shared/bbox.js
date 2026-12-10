@@ -9,6 +9,8 @@
  *
  * Un `bbox` absent, incomplet ou illisible ne filtre rien : la fonction rend
  * `true`. Une coordonnée non finie n'est dans aucune boîte : elle rend `false`.
+ *
+ * `bboxOf` lit la boîte une seule fois pour tous : paramètre d'URL, passage MCP.
  */
 
 export function insideBbox(lat, lon, bbox) {
@@ -19,4 +21,23 @@ export function insideBbox(lat, lon, bbox) {
   if (lat < south || lat > north) return false;
   // A box that crosses the antimeridian has west > east.
   return west <= east ? lon >= west && lon <= east : lon >= west || lon <= east;
+}
+
+/**
+ * Lit une boîte `west,south,east,north`, en tableau ou en texte.
+ *
+ * Rend `null` quand la valeur manque, ne porte pas quatre nombres ou en porte
+ * un illisible : l'appelant ne filtre alors rien. Le texte est découpé sur la
+ * virgule, chaque partie est émondée puis convertie.
+ */
+export function bboxOf(value) {
+  if (!value) return null;
+  const parts = Array.isArray(value)
+    ? value
+    : String(value)
+        .split(',')
+        .map((part) => part.trim());
+  if (parts.length !== 4) return null;
+  const numbers = parts.map(Number);
+  return numbers.every(Number.isFinite) ? numbers : null;
 }
