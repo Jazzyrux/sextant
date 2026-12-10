@@ -1,5 +1,6 @@
+import { count, toast } from './ui.js';
+
 const $ = (selector) => document.querySelector(selector);
-const numberFormat = new Intl.NumberFormat('fr-FR');
 
 const STATE_LABEL = {
   waiting: 'en attente',
@@ -10,11 +11,6 @@ const STATE_LABEL = {
   completed: 'terminée',
   error: 'erreur',
 };
-
-function count(value) {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numberFormat.format(numeric) : '—';
-}
 
 function bytes(value) {
   const numeric = Number(value);
@@ -51,15 +47,6 @@ async function getJson(path, timeoutMs = 30_000) {
   } finally {
     clearTimeout(timer);
   }
-}
-
-function toast(message, bad = false) {
-  const node = $('#toast');
-  node.textContent = message;
-  node.classList.toggle('bad', bad);
-  node.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => node.classList.remove('show'), 4200);
 }
 
 function renderChain(cnpj) {
