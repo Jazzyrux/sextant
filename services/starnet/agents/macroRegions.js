@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeSnapshotTo } from './macroData.js';
 
 /**
  * Macro régionale européenne — Eurostat NUTS 3 × centroïdes GISCO.
@@ -195,11 +196,7 @@ function readSnapshotFile() {
 }
 
 function writeSnapshotFile(snapshot) {
-  const file = macroRegionsPath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify(snapshot));
-  fs.renameSync(temporary, file);
+  writeSnapshotTo(macroRegionsPath(), snapshot);
 }
 
 export function readMacroRegionsSnapshot() {

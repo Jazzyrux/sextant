@@ -12,6 +12,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { LOCAL_HEADER, zipMembers } from './zipArchive.js';
 export { zipMembers } from './zipArchive.js';
+import { parseCsvLine } from './censusImporters.js';
 import { companiesFromRows } from './companyRows.js';
 import { SECTOR_IDS, inferSector } from './sectors.js';
 import { companyKey } from './store.js';
@@ -20,37 +21,6 @@ function countOf(text, character) {
   let total = 0;
   for (const char of text) if (char === character) total += 1;
   return total;
-}
-
-/** One delimited line, quotes and doubled quotes included. */
-function parseLine(line, delimiter) {
-  const cells = [];
-  let cell = '';
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (quoted) {
-      if (char === '"') {
-        if (line[index + 1] === '"') {
-          cell += '"';
-          index += 1;
-        } else quoted = false;
-      } else cell += char;
-      continue;
-    }
-    if (char === '"') {
-      quoted = true;
-      continue;
-    }
-    if (char === delimiter) {
-      cells.push(cell);
-      cell = '';
-      continue;
-    }
-    cell += char;
-  }
-  cells.push(cell);
-  return cells;
 }
 
 /**
@@ -68,12 +38,12 @@ export function parseDelimited(text, { limit = 500_000 } = {}) {
       countOf(sample, candidate) > countOf(sample, best) ? candidate : best,
     ',',
   );
-  const header = parseLine(sample, delimiter).map((cell) =>
+  const header = parseCsvLine(sample, delimiter).map((cell) =>
     cell.trim().toLowerCase(),
   );
   const rows = [];
   for (let index = 1; index < lines.length && rows.length < limit; index += 1) {
-    const cells = parseLine(lines[index], delimiter);
+    const cells = parseCsvLine(lines[index], delimiter);
     if (cells.length < 2) continue;
     if (cells.every((cell) => cell.trim() === '')) continue;
     const row = {};
