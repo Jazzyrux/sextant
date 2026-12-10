@@ -1,5 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { createArmyLifecycle } from './armyLifecycle.js';
 import { SECTOR_IDS, SECTOR_VOCABULARY } from './sectors.js';
 import { WORLD_REGISTERS } from './worldRegisters.js';
@@ -7,6 +6,7 @@ import { readMacroWorldSnapshot } from './macroWorld.js';
 import { countryRollup } from './countryRollup.js';
 import { readJson } from '../../shared/readers.js';
 import { numOrNull } from '../../shared/numbers.js';
+import { writeJson } from '../../shared/write.js';
 
 /**
  * The country army: one infantry unit per country, orchestrated by one HQ.
@@ -57,13 +57,6 @@ export function countryArmyPath() {
   if (configured && configured.trim())
     return resolve(process.cwd(), configured.trim());
   return resolve(process.cwd(), '.gev', 'agents', 'country-army.json');
-}
-
-function writeJson(path, value) {
-  mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value)}\n`);
-  renameSync(temporary, path);
 }
 
 function countryCode(value) {

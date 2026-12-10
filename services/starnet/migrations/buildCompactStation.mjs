@@ -16,13 +16,14 @@ import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { cellIdOf } from '../../shared/cells.js';
 import { readJson } from '../../shared/readers.js';
+import { harnessAlive } from './harness.mjs';
+import { roleRank, roomStyle } from './stationStyle.mjs';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
 const SAVE = join(WORKSPACE, 'agent.save.json');
 const ROSTER = join(WORKSPACE, 'agent.roster.json');
 const RECEIPT = join(ROOT, '.gev', 'starnet', 'compact-station.json');
-const HARNESS = 'http://127.0.0.1:8787';
 const CITY_NAME = 'STARNET CITÉ · COMPACTE';
 
 const X0 = 24;
@@ -61,43 +62,6 @@ function cellX(col) {
 
 function cellY(row) {
   return row * CELL_H + Math.floor(row / 4) * GAP;
-}
-
-function roleRank(agentId) {
-  const id = String(agentId || '');
-  if (/^faction-[a-z0-9]+$/.test(id)) return 0;
-  if (id.endsWith('-team') && !id.includes('-team-')) return 1;
-  if (id.includes('-role-')) return 2;
-  if (id.includes('-team-')) return 3;
-  if (id.endsWith('-unit')) return 4;
-  if (id.startsWith('night-')) return 5;
-  return 6;
-}
-
-function roomStyle(kind, hash) {
-  const styles = {
-    hab: ['hull', 'cobalt', 'teal', 'ash', 'bone', 'walnut'],
-    bridge: ['cobalt', 'onyx', 'royal'],
-    lab: ['sterile', 'teal', 'cobalt', 'bone'],
-    factory: ['rust', 'ash', 'onyx'],
-    quarters: ['verdant', 'bone', 'ash'],
-    storage: ['walnut', 'ash', 'rust'],
-    corridor: ['corridor'],
-  };
-  const list = styles[kind] || styles.hab;
-  return list[hash % list.length];
-}
-
-async function harnessAlive() {
-  try {
-    const response = await fetch(`${HARNESS}/api/version`, {
-      signal: AbortSignal.timeout(900),
-      headers: { 'X-StarNet-Token': process.env.STARNET_API_TOKEN || 'sextant-dev-token' },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 function backup(label) {
