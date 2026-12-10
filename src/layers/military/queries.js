@@ -15,6 +15,7 @@ import {
   followsClock,
 } from './policy.js';
 import { emergencyBroadcastPhrase } from '../../data/aircraftEmergency.js';
+import { createSharedQueries } from '../aircraft/queries.js';
 
 export function createQueries({
   flightState,
@@ -26,6 +27,7 @@ export function createQueries({
   const { tr3bAircraftClass, tr3bTypeLabel } = services.aircraftPresentation;
   const { formatFlightLevel } = services.labels;
   const { applyTrackedCameraFrame } = services.camera;
+  const { _toCleanText, _normalizeTrackedIcao } = createSharedQueries();
 
   /**
    * Coerce a value to a finite number, returning null if not possible.
@@ -41,16 +43,6 @@ export function createQueries({
       return Number.isFinite(n) ? n : null;
     }
     return null;
-  }
-
-  /**
-   * Safely convert a value to a trimmed string, defaulting to '' for falsy inputs.
-   * @param {*} value - Raw value to stringify
-   * @returns {string} Trimmed string
-   */
-
-  function _toCleanText(value) {
-    return String(value || '').trim();
   }
 
   /**
@@ -151,13 +143,6 @@ export function createQueries({
       emergency: info?.emergency ? { ...info.emergency } : null,
       emergencyBroadcast: emergencyBroadcastPhrase(info?.emergency),
     };
-  }
-
-  function _normalizeTrackedIcao(candidate) {
-    const normalized = String(candidate ?? '')
-      .trim()
-      .toLowerCase();
-    return normalized || null;
   }
 
   /**

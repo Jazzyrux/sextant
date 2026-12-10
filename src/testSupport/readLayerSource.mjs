@@ -45,9 +45,23 @@ export function readLayerSource(file) {
                         ? '../layers/cctv'
                         : '../layers/vessels',
   );
-  return readdirSync(directory)
+  const sources = readdirSync(directory)
     .filter((name) => name.endsWith('.js'))
     .sort()
     .map((name) => readFileSync(join(directory, name), 'utf8'))
     .join('\n');
+  // The two flight families keep their common parts in src/layers/aircraft/.
+  // A structural assertion that pins a moved body must read that owner too,
+  // or it would pass on text that no longer contains the decision.
+  if (basename(path) === 'flights.js' || basename(path) === 'militaryFlights.js') {
+    const shared = join(dirname(path), '../layers/aircraft');
+    return [
+      sources,
+      ...readdirSync(shared)
+        .filter((name) => name.endsWith('.js'))
+        .sort()
+        .map((name) => readFileSync(join(shared, name), 'utf8')),
+    ].join('\n');
+  }
+  return sources;
 }

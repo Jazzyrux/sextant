@@ -8,6 +8,7 @@ import {
   trailAnchorForModel,
 } from '../../data/modelVisualAnchor.js';
 import * as Cesium from 'cesium';
+import { createSharedRendering } from '../aircraft/rendering.js';
 import { selectModelEligible } from '../../data/modelEligibility.js';
 import { cyberSonarBaseAlpha } from '../../cyberSonar.js';
 import { cockpitContactDotImage } from '../../data/cockpitContactDot.js';
@@ -74,14 +75,39 @@ export function createRendering({
   const { applyAircraftBillboardTreatment, applyAircraftModelTreatment } =
     services.recession;
 
-  /** Depth-test policy for aircraft billboards (mirror of flights.js — see the
-   *  full rationale there). Round 5 (owner directive 2026-07-06): EVERY contact
-   *  renders depth-test-free at every distance — a uniform always-visible rule;
-   *  the fleet tick's horizon occluder still removes far-side contacts. */
-
-  function _groundDepthDistance() {
-    return Number.POSITIVE_INFINITY;
-  }
+  // Model helpers shared with the civil family; only the values that differ
+  // between civil and military traffic arrive here.
+  const {
+    _specKeyFor,
+    _groundDepthDistance,
+    _cockpitBillboardScaleByDistance,
+    _modelRegimeActive,
+    _modelAddDistM,
+    _modelKeepDistM,
+    _groundSampleExclusions,
+    _modelDisplayPosition,
+    _modelIsRendering,
+    _syncModelToClass,
+    _reloadModelsForIrBoost,
+    _drainIrReloadQueue,
+    _releaseModel,
+    _cleanupModelGen,
+    _releaseModels,
+    _releaseTrackedModel,
+  } = createSharedRendering({
+    flightState,
+    distances: {
+      MODEL_ALL_ADD_M,
+      MODEL_PROX_ADD_M,
+      MODEL_ALL_KEEP_M,
+      MODEL_PROX_KEEP_M,
+    },
+    hooks: {
+      modelAltCeilM: MODEL_ALT_CEIL_M,
+      irReloadBatch: IR_RELOAD_BATCH,
+      modelSpec: _modelSpec,
+    },
+  });
 
   function _modelSpec(klass) {
     let spec = flightState._specCache.get(klass);
@@ -132,10 +158,6 @@ export function createRendering({
     // Match commercial flights and preserve the established close-range 3×
     // default. Smaller owner-visible scaling must be proposed separately.
     return new Cesium.NearFarScalar(1000, 3.0, 8000000, 0.5);
-  }
-
-  function _cockpitBillboardScaleByDistance() {
-    return new Cesium.NearFarScalar(1000, 1.15, 8000000, 0.65);
   }
 
   function _militaryBillboardScale(icao24) {
@@ -208,22 +230,6 @@ export function createRendering({
     return isEmergency(info?.emergency) ? EMERGENCY_ICON_COLOR : MIL_ICON_COLOR;
   }
 
-  /** The FLEET's 3D-model regime: models3d enabled AND the camera zoomed in past the altitude
-   *  ceiling. Since 2026-08-22 the toggle DEFAULTS ON in `proximity`, which is itself the
-   *  budget: models only appear below MODEL_ALT_CEIL_M and only for the nearest MODEL_MAX in
-   *  view. The toggle still OWNS the fleet — an operator who wants every in-view plane arms
-   *  `all`, and one who wants none turns 3D off — this predicate is unchanged. The TRACKED
-   *  contact does not route through here: it is one model, it is what the camera is aimed at,
-   *  and it takes its own default-on, hysteretic zoom regime
-   *  (`_trackedModelRegimeActive`). Mirror of flights.js. */
-
-  function _modelRegimeActive() {
-    if (!flightState._models3dEnabled) return false;
-    const h =
-      flightState._viewer?.camera?.positionCartographic?.height ?? Infinity;
-    return h < MODEL_ALT_CEIL_M;
-  }
-
   /** Active model cap — the eligibility pre-pass AND _ensureModel's admission checks must use the
    *  SAME value, else 'all' (MODEL_MAX_ALL) marks planes eligible that _ensureModel refuses at the
    *  lower MODEL_MAX, silently degrading 'all' to 'proximity'. */
@@ -235,20 +241,6 @@ export function createRendering({
     return flightState._cockpitContactMode
       ? Math.min(COCKPIT_MODEL_MAX, mapCap)
       : mapCap;
-  }
-
-  /** Active ADD/KEEP radii (m) — mode-aware ('all' reaches ~to the horizon). Mirror of flights.js. */
-
-  function _modelAddDistM() {
-    return flightState._models3dMode === 'all'
-      ? MODEL_ALL_ADD_M
-      : MODEL_PROX_ADD_M;
-  }
-
-  function _modelKeepDistM() {
-    return flightState._models3dMode === 'all'
-      ? MODEL_ALL_KEEP_M
-      : MODEL_PROX_KEEP_M;
   }
 
   /** World model matrix from a position + course heading (pitch/roll 0; ENU frame). Writes into
@@ -272,52 +264,6 @@ export function createRendering({
       flightState._scratchModelHpr,
       Cesium.Ellipsoid.WGS84,
       undefined,
-      result,
-    );
-  }
-
-  /** Everything scene.sampleHeight must NOT hit when snapping a grounded model (mirror of
-   *  flights.js): the vertical pick ray at a plane's own lat/lon otherwise lands on its
-   *  (or a parked neighbor's) billboard/model instead of the tile skin. Exclusion matches
-   *  picked-object IDs — every billboard AND model here carries its icao as `id` — plus
-   *  the tracked entity object itself. Built lazily, only when a sample actually fires. */
-
-  function _groundSampleExclusions() {
-    const out = [...flightState._billboards.keys()];
-    if (flightState._trackedEntity) out.push(flightState._trackedEntity);
-    return out;
-  }
-
-  /** Position a 3D MODEL renders at (mirror of flights.js — see the full rationale there).
-   *  Grounded planes ride a ONE-SHOT cached scene.sampleHeight of the photoreal tile skin
-   *  (groundSnap.js; taxiing >50 m retires it to a bounded last-known) plus the belly
-   *  offset so they sit on their
-   *  gear; airborne planes pass through. Until the FIRST sample lands, callers keep the
-   *  depth-test-free billboard visible and the model hidden while this returns null; a
-   *  contact that has already resolved once holds that measurement through a later
-   *  outage inside groundSnap's drift bound, so taxiing does not pop it back to 2D. */
-
-  function _modelDisplayPosition(icao24, pos, result) {
-    const meta = flightState.records.data.get(icao24);
-    if (!meta || !meta.onGround) return pos;
-    const h = flightState._groundSnap.heightFor(
-      flightState._viewer,
-      icao24,
-      pos,
-      _groundSampleExclusions,
-    );
-    if (h == null) return null;
-    const carto = Cesium.Cartographic.fromCartesian(
-      pos,
-      Cesium.Ellipsoid.WGS84,
-      flightState._scratchGroundCarto,
-    );
-    carto.height = h + _modelSpec(meta.klass).bellyM;
-    return Cesium.Cartesian3.fromRadians(
-      carto.longitude,
-      carto.latitude,
-      carto.height,
-      Cesium.Ellipsoid.WGS84,
       result,
     );
   }
@@ -376,72 +322,8 @@ export function createRendering({
     return _modelIsRendering(flightState._models.get(icao24));
   }
 
-  /** `show` is sufficient evidence of a safe placement because only the handoff and
-   *  the tracked driver ever set it true, and both do so after committing a matrix;
-   *  everything else — admission, unresolved ground, an unready glTF, the limb cull,
-   *  a regime exit — only ever clears it. Mirror of flights.js. */
-
-  function _modelIsRendering(model) {
-    return !!model && model.ready === true && model.show === true;
-  }
-
   /** Spec identity for a LOADED model — mirror of flights.js: URL and scale
    *  together (same-URL classes differ by scale). */
-
-  const _specKeyFor = (klass) => {
-    const spec = _modelSpec(klass);
-    return `${spec.url}@${spec.scale}`;
-  };
-
-  /** Class-change model sync — mirror of flights.js: drop a live model or
-   *  in-flight load whose spec no longer matches the class, re-showing the
-   *  fleet billboard FIRST (gap-proof) and covering the tracked standalone. */
-
-  function _syncModelToClass(icao24) {
-    const key = _specKeyFor(flightState.records.data.get(icao24)?.klass);
-    const current = flightState._models.get(icao24);
-    if (
-      (current && current._gevSpecKey !== key) ||
-      (!current && flightState._modelPending.has(icao24))
-    ) {
-      const bb = flightState._billboards.get(icao24);
-      if (bb && icao24 !== flightState._trackedIcao) bb.show = true;
-      _releaseModel(icao24);
-    }
-    if (
-      icao24 === flightState._trackedIcao &&
-      flightState._trackedModel &&
-      flightState._trackedModel._gevSpecKey !== key
-    ) {
-      _releaseTrackedModel();
-    }
-  }
-
-  function _reloadModelsForIrBoost() {
-    flightState._irReloadQueue = [...flightState._models.keys()];
-    for (const icao of flightState._modelPending) {
-      if (!flightState._models.has(icao))
-        flightState._modelGen.set(
-          icao,
-          (flightState._modelGen.get(icao) || 0) + 1,
-        );
-    }
-    _releaseTrackedModel();
-  }
-
-  function _drainIrReloadQueue() {
-    if (!flightState._irReloadQueue) return;
-    const batch = flightState._irReloadQueue.splice(0, IR_RELOAD_BATCH);
-    for (const icao of batch) {
-      const model = flightState._models.get(icao);
-      if (!model || model._gevIrBoost === flightState._irBoost) continue; // already right state
-      const bb = flightState._billboards.get(icao);
-      if (bb && icao !== flightState._trackedIcao) bb.show = true;
-      _releaseModel(icao);
-    }
-    if (flightState._irReloadQueue.length === 0)
-      flightState._irReloadQueue = null;
-  }
 
   /** Lazily create the glTF model for an aircraft (fire-and-forget; billboard shows until ready). */
 
@@ -547,95 +429,6 @@ export function createRendering({
     flightState._modelCollection.add(model);
     flightState._models.set(icao24, model);
     flightState._planeModelLoaded = true; // GLB is cached now — the tracked entity's model can fade in its billboard
-  }
-
-  /** Remove the 3D model for ONE aircraft (removal / track handoff).
-   *  Bumps the load generation so any in-flight load for this icao is rejected on completion. */
-
-  function _releaseModel(icao24) {
-    const m = flightState._models.get(icao24);
-    const pending = flightState._modelPending.has(icao24);
-    // Only bump the generation when there's something to invalidate (an in-flight load or a
-    // live model) — so removing never-modeled aircraft doesn't grow _modelGen.
-    if (m || pending) {
-      flightState._modelGen.set(
-        icao24,
-        (flightState._modelGen.get(icao24) || 0) + 1,
-      );
-    }
-    if (m) {
-      if (
-        flightState._modelCollection &&
-        !flightState._modelCollection.isDestroyed()
-      ) {
-        try {
-          flightState._modelCollection.remove(m);
-        } catch {
-          /* gone */
-        }
-      }
-      flightState._models.delete(icao24);
-    }
-    // Do NOT clear _modelPending here — the in-flight load's OWN post-await removes it. Keeping
-    // it (a) prevents a duplicate load from starting and (b) keeps the bumped gen entry alive so
-    // the resolving load's gen-check still rejects it.
-    _cleanupModelGen(icao24);
-  }
-
-  /** Drop an icao's generation entry once nothing references it (no live model, no in-flight
-   *  load) — keeps _modelGen bounded. Shared by _releaseModel + both _ensureModel exit paths. */
-
-  function _cleanupModelGen(icao24) {
-    if (
-      !flightState._modelPending.has(icao24) &&
-      !flightState._models.has(icao24)
-    )
-      flightState._modelGen.delete(icao24);
-  }
-
-  /** Remove all live models (toggle-off / zoom-out); billboards take back over next tick. */
-
-  function _releaseModels() {
-    flightState._irReloadQueue = null; // a full release supersedes any pending boost-flip drain
-    // Invalidate in-flight loads so a completion after this bulk release can't add a model.
-    for (const icao of flightState._modelPending)
-      flightState._modelGen.set(
-        icao,
-        (flightState._modelGen.get(icao) || 0) + 1,
-      );
-    if (
-      flightState._modelCollection &&
-      !flightState._modelCollection.isDestroyed()
-    ) {
-      for (const m of flightState._models.values()) {
-        try {
-          flightState._modelCollection.remove(m);
-        } catch {
-          /* gone */
-        }
-      }
-    }
-    flightState._models.clear();
-  }
-
-  /** Destroy the standalone tracked-aircraft model and invalidate any in-flight load. */
-
-  function _releaseTrackedModel() {
-    flightState._trackedModelGen++;
-    flightState._trackedModelLoading = false;
-    if (flightState._trackedModel) {
-      if (
-        flightState._modelCollection &&
-        !flightState._modelCollection.isDestroyed()
-      ) {
-        try {
-          flightState._modelCollection.remove(flightState._trackedModel);
-        } catch {
-          /* gone */
-        }
-      }
-      flightState._trackedModel = null;
-    }
   }
 
   /** Per-frame driver for the standalone tracked model (see flights.js for the rationale). The

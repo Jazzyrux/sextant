@@ -1,3 +1,5 @@
+import { createSharedController } from '../aircraft/controller.js';
+
 export function createController({
   flightState,
   services,
@@ -5,10 +7,6 @@ export function createController({
   layer,
   resolveAsset,
 }) {
-  function _abortActiveUpdates() {
-    for (const controller of flightState.feed._activeUpdateControllers)
-      controller.abort();
-    flightState.feed._activeUpdateControllers.clear();
-  }
+  const { _abortActiveUpdates } = createSharedController({ flightState });
   return { _abortActiveUpdates };
 }
