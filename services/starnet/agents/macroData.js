@@ -551,13 +551,21 @@ export async function buildMacroSnapshot({
   };
 }
 
-export function writeMacroSnapshot(snapshot) {
-  const target = macroSnapshotPath();
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  const temporary = `${target}.${process.pid}.tmp`;
+/**
+ * Write one snapshot atomically: the temporary file carries the pid, so two
+ * processes writing at once cannot interleave, and the rename makes either the
+ * old file or the new one visible, never half a file.
+ */
+export function writeSnapshotTo(file, snapshot) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, JSON.stringify(snapshot));
-  fs.renameSync(temporary, target);
-  return target;
+  fs.renameSync(temporary, file);
+  return file;
+}
+
+export function writeMacroSnapshot(snapshot) {
+  return writeSnapshotTo(macroSnapshotPath(), snapshot);
 }
 
 export function readMacroSnapshot() {
