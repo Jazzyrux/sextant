@@ -1,6 +1,6 @@
-import { readRequestBodyCapped } from '../../../server/providers/common/request.js';
 import { sameSiteGated } from '../../../server/providers/common/same-site.js';
 import { businessBilling, businessIntel as intel } from './businesses.js';
+import { jsonBody, sendJson } from './http.js';
 
 /**
  * `/api/intel/*` — studies, routes, sectorisation, reference comparison and the
@@ -9,26 +9,6 @@ import { businessBilling, businessIntel as intel } from './businesses.js';
  * Reads are open to the local app; anything that builds or writes (a graph, a
  * source declaration, an analysis run) goes through the same-site gate.
  */
-
-const MAX_BODY_BYTES = 64 * 1024;
-
-function sendJson(res, status, body) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-  });
-  res.end(JSON.stringify(body));
-}
-
-async function jsonBody(req, res) {
-  try {
-    const text = (await readRequestBodyCapped(req, MAX_BODY_BYTES)).toString();
-    return JSON.parse(text || '{}');
-  } catch {
-    sendJson(res, 400, { error: 'Invalid JSON body' });
-    return null;
-  }
-}
 
 function fail(res, error) {
   return sendJson(res, error.status || 400, {

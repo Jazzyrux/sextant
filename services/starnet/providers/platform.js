@@ -1,6 +1,6 @@
-import { readRequestBodyCapped } from '../../../server/providers/common/request.js';
 import { sameSiteGated } from '../../../server/providers/common/same-site.js';
 import { platform } from '../platform/index.js';
+import { jsonBody, sendJson } from './http.js';
 
 /**
  * `/api/platform/*` — the extension catalog, live connector health, skill
@@ -10,26 +10,6 @@ import { platform } from '../platform/index.js';
  * requests) go through the same-site gate like every other local endpoint that
  * does work on the owner's behalf.
  */
-
-const MAX_BODY_BYTES = 64 * 1024;
-
-function sendJson(res, status, body) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-  });
-  res.end(JSON.stringify(body));
-}
-
-async function jsonBody(req, res) {
-  try {
-    const text = (await readRequestBodyCapped(req, MAX_BODY_BYTES)).toString();
-    return JSON.parse(text || '{}');
-  } catch {
-    sendJson(res, 400, { error: 'Invalid JSON body' });
-    return null;
-  }
-}
 
 /**
  * @returns {import('vite').Plugin}

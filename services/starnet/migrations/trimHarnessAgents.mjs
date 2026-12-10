@@ -19,31 +19,19 @@
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { harnessAlive } from './harness.mjs';
 
 const ROOT = process.cwd();
 const WORKSPACE = process.env.STARNET_WORKSPACE || join(ROOT, '.starnet-workspace');
 const SAVE = join(WORKSPACE, 'agent.save.json');
 const ROSTER = join(WORKSPACE, 'agent.roster.json');
 const RECEIPT = join(ROOT, '.gev', 'starnet', 'harness-agents.json');
-const HARNESS = 'http://127.0.0.1:8787';
 
 const apply = process.argv.includes('--apply');
 const noBackup = process.argv.includes('--no-backup');
 
 function idOf(agent) {
   return String(agent?.id || agent?.agentId || '');
-}
-
-async function harnessAlive() {
-  try {
-    const response = await fetch(`${HARNESS}/api/version`, {
-      signal: AbortSignal.timeout(900),
-      headers: { 'X-StarNet-Token': process.env.STARNET_API_TOKEN || 'sextant-dev-token' },
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 function backup(label) {
