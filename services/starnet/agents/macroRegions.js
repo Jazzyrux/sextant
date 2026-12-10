@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeSnapshotTo } from './macroData.js';
+import { numOrNull } from '../../shared/numbers.js';
 
 /**
  * Macro régionale européenne — Eurostat NUTS 3 × centroïdes GISCO.
@@ -65,12 +66,6 @@ export function macroRegionsPath() {
   return path.join(macroCacheDir(), 'regions.json');
 }
 
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
 async function fetchJson(url, fetchImpl) {
   if (typeof fetchImpl !== 'function')
     throw new TypeError('A fetch implementation is required');
@@ -107,7 +102,10 @@ export function eurostatRegions(json) {
   const timeAt = dimensions.indexOf('time');
   if (geoAt < 0) return rows;
   const codeByPosition = new Map(
-    Object.entries(geoIndex).map(([code, position]) => [Number(position), code]),
+    Object.entries(geoIndex).map(([code, position]) => [
+      Number(position),
+      code,
+    ]),
   );
   const yearByPosition = new Map(
     Object.entries(timeIndex).map(([year, position]) => [
@@ -119,7 +117,7 @@ export function eurostatRegions(json) {
     ? values.map((value, index) => [index, value])
     : Object.entries(values).map(([key, value]) => [Number(key), value]);
   for (const [flat, value] of entries) {
-    const population = finite(value);
+    const population = numOrNull(value);
     if (population === null || population <= 0) continue;
     const position = new Array(dimensions.length).fill(0);
     let rest = Number(flat);
@@ -131,7 +129,7 @@ export function eurostatRegions(json) {
     const code = codeByPosition.get(position[geoAt]);
     if (!code || code.length !== 5) continue;
     const year =
-      timeAt >= 0 ? yearByPosition.get(position[timeAt]) ?? null : null;
+      timeAt >= 0 ? (yearByPosition.get(position[timeAt]) ?? null) : null;
     const current = rows.get(code);
     if (current && (current.year ?? 0) >= (year ?? 0)) continue;
     rows.set(code, { population, year });
@@ -154,8 +152,8 @@ export function joinRegions(populations, geojson) {
     const population = populations.get(code);
     if (!population) continue;
     const coordinates = feature?.geometry?.coordinates || [];
-    const lon = finite(properties.LON) ?? finite(coordinates[0]);
-    const lat = finite(properties.LAT) ?? finite(coordinates[1]);
+    const lon = numOrNull(properties.LON) ?? numOrNull(coordinates[0]);
+    const lat = numOrNull(properties.LAT) ?? numOrNull(coordinates[1]);
     if (lat === null || lon === null) continue;
     if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
     const country = String(properties.CNTR_CODE || code.slice(0, 2))
@@ -259,7 +257,10 @@ export function queryRegionPoints(
   const filtered = wanted
     ? all.filter((point) => point.country === wanted)
     : all;
-  const cap = Math.max(1, Math.min(Number(limit) || MACRO_REGIONS_SOURCE_LIMIT, 20_000));
+  const cap = Math.max(
+    1,
+    Math.min(Number(limit) || MACRO_REGIONS_SOURCE_LIMIT, 20_000),
+  );
   const countries = new Set(all.map((point) => point.country));
   return {
     points: filtered.slice(0, cap),
@@ -277,7 +278,8 @@ export function macroRegionsStatus(snapshot = readSnapshotFile()) {
     available: Boolean(snapshot) && points.length > 0,
     status: points.length ? (snapshot.stale ? 'stale' : 'ready') : 'empty',
     generatedAt,
-    stale: Boolean(snapshot?.stale) || (age !== null && age > MACRO_REGIONS_TTL_MS),
+    stale:
+      Boolean(snapshot?.stale) || (age !== null && age > MACRO_REGIONS_TTL_MS),
     points: points.length,
     countries: countries.size,
     withPopulation: points.filter((point) => Number.isFinite(point.population))

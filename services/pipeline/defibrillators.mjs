@@ -19,6 +19,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readJson } from '../shared/readers.js';
+import { finite } from '../shared/numbers.js';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -101,21 +103,6 @@ export const DEFIBRILLATOR_SOURCES = Object.freeze([
     },
   },
 ]);
-
-function readJson(file, fallback = null) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return fallback;
-  }
-}
-
-function finite(value) {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const numeric = Number(String(value).replace(',', '.').trim());
-  return Number.isFinite(numeric) ? numeric : null;
-}
 
 function textOf(value) {
   if (value === null || value === undefined) return '';
@@ -202,8 +189,7 @@ export function pointFromFeature(feature, source) {
   const coordinates = geometry.coordinates;
   const lon = Array.isArray(coordinates) ? finite(coordinates[0]) : null;
   const lat = Array.isArray(coordinates) ? finite(coordinates[1]) : null;
-  if (lat === null || lon === null)
-    return { reason: 'coordonnée absente' };
+  if (lat === null || lon === null) return { reason: 'coordonnée absente' };
   if (lat < -90 || lat > 90 || lon < -180 || lon > 180)
     return { reason: 'coordonnée invalide' };
 
@@ -269,7 +255,8 @@ async function fetchText(url, { fetchImpl = globalThis.fetch } = {}) {
       `fichier de ${Math.round(declared / (1024 * 1024))} Mo (plafond ${Math.round(MAX_BYTES / (1024 * 1024))} Mo)`,
     );
   const body = await response.text();
-  if (Buffer.byteLength(body) > MAX_BYTES) throw new Error('fichier au-delà du plafond');
+  if (Buffer.byteLength(body) > MAX_BYTES)
+    throw new Error('fichier au-delà du plafond');
   return body;
 }
 
@@ -299,7 +286,8 @@ function summarize(
   const sources = {};
   const access = {};
   for (const point of points) {
-    if (point.country) countries[point.country] = (countries[point.country] || 0) + 1;
+    if (point.country)
+      countries[point.country] = (countries[point.country] || 0) + 1;
     sources[point.sourceId] = (sources[point.sourceId] || 0) + 1;
     access[point.access] = (access[point.access] || 0) + 1;
   }
@@ -422,7 +410,13 @@ export async function loadDefibrillatorSnapshot({
   const age = cached?.generatedAt
     ? now.getTime() - Date.parse(cached.generatedAt)
     : Infinity;
-  if (!force && cached && Number.isFinite(age) && age >= 0 && age < CACHE_TTL_MS)
+  if (
+    !force &&
+    cached &&
+    Number.isFinite(age) &&
+    age >= 0 &&
+    age < CACHE_TTL_MS
+  )
     return { ...cached, cached: true };
   try {
     return await buildDefibrillatorSnapshot({
@@ -459,11 +453,10 @@ export function filterDefibrillatorPoints(
         .map((value) => value.trim())
         .filter(Boolean)
     : null;
-  const box = Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
+  const box =
+    Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
   return (snapshot?.points || [])
-    .filter(
-      (point) => !countries || countries.includes(String(point.country)),
-    )
+    .filter((point) => !countries || countries.includes(String(point.country)))
     .filter((point) => !sources || sources.includes(String(point.sourceId)))
     .filter((point) => {
       if (!box || box.some((value) => !Number.isFinite(value))) return true;
@@ -495,7 +488,8 @@ export function defibrillatorStatus(snapshot) {
     withoutCoordinates: snapshot.withoutCoordinates || 0,
     duplicates: snapshot.duplicates || 0,
     errors: snapshot.errors || [],
-    sourceCatalog: snapshot.sourceCatalog || DEFIBRILLATOR_SOURCES.map(publicSource),
+    sourceCatalog:
+      snapshot.sourceCatalog || DEFIBRILLATOR_SOURCES.map(publicSource),
   };
 }
 
