@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { insideBbox } from './bbox.js';
+import { bboxOf, insideBbox } from './bbox.js';
 
 /* ---------------------------------------------------------------- */
 /* Les six versions d'avant, recopiées mot pour mot                    */
@@ -54,7 +54,7 @@ function fromInlineFilter(point, bbox) {
 }
 
 // 6. le passage MCP des entreprises
-function bboxOf(value) {
+function bboxOfBefore(value) {
   if (!value) return null;
   const parts = Array.isArray(value)
     ? value
@@ -166,7 +166,7 @@ test('le passage MCP, une fois bboxOf appliqué, donne le même verdict', () => 
   const differences = [];
   let compared = 0;
   for (const [name, box] of BOXES) {
-    const normalized = bboxOf(box);
+    const normalized = bboxOfBefore(box);
     // MCP ne filtre rien quand bboxOf rend null : rien à comparer.
     if (normalized === null) continue;
     const difference = firstDifference(
@@ -198,6 +198,78 @@ test('écart assumé : une coordonnée non finie n’est dans aucune boîte', ()
   assert.equal(insideBbox(Number.NaN, 0, box), false);
   assert.equal(insideBbox(0, Number.NaN, box), false);
   assert.equal(insideBbox(Number.POSITIVE_INFINITY, 0, box), false);
+});
+
+test('différentiel du lot 17 : tous les points comptés, aucun écart fini', (t) => {
+  const finite = [];
+  const nonFinite = [];
+  let compared = 0;
+  for (const [name, box] of BOXES) {
+    // La latitude `NaN` manque à la grille : c'est justement le seul écart admis.
+    const points = pointsFor(box);
+    points.push(
+      { lat: Number.NaN, lon: 0 },
+      { lat: Number.NaN, lon: 5 },
+      { lat: 0, lon: Number.NaN },
+    );
+    for (const point of points) {
+      for (const [versionName, version] of VERSIONS.slice(0, 5)) {
+        compared += 1;
+        const expected = version(point, box);
+        const actual = insideBbox(point.lat, point.lon, box);
+        if (actual === expected) continue;
+        const entry = `${name} ${versionName} lat=${point.lat} lon=${point.lon}`;
+        const target =
+          Number.isFinite(point.lat) && Number.isFinite(point.lon)
+            ? finite
+            : nonFinite;
+        target.push(entry);
+      }
+    }
+  }
+  t.diagnostic(
+    `${compared} comparaisons, ${finite.length} écart(s) sur coordonnées finies, ${nonFinite.length} écart(s) sur coordonnée non finie`,
+  );
+  assert.deepEqual(finite, []);
+  assert.ok(compared > 100_000, `seulement ${compared} comparaisons`);
+  // Le seul écart admis : une latitude `NaN` laissait la copie de ckan.js et
+  // celle de runtime.mjs décider sur la longitude. Tout le reste est identique.
+  for (const entry of nonFinite)
+    assert.match(entry, / lat=NaN /, `écart non admis : ${entry}`);
+});
+
+test('bboxOf rend exactement ce que rendait la lecture du MCP', () => {
+  const VALUES = [
+    '1,2,3,4',
+    ' 1 , 2 , 3 , 4 ',
+    '1,2,3',
+    '1,2,3,4,5',
+    '',
+    ' ',
+    'a,b,c,d',
+    '0,0,0,0',
+    '-180,-90,180,90',
+    '170,-10,-170,10',
+    '1,2,3,Infinity',
+    [1, 2, 3, 4],
+    ['1', '2', '3', '4'],
+    [0, 0, 0],
+    [0, 0, 0, 0, 0],
+    [1, 2, 3, Number.NaN],
+    [],
+    null,
+    undefined,
+    Number.NaN,
+    'NaN,2,3,4',
+  ];
+  for (const value of VALUES) {
+    assert.deepEqual(bboxOf(value), bboxOfBefore(value), String(value));
+  }
+  // Toutes les boîtes de la grille passent la lecture sans changement.
+  for (const [, box] of BOXES) {
+    if (typeof box === 'string' || Array.isArray(box))
+      assert.deepEqual(bboxOf(box), bboxOfBefore(box), String(box));
+  }
 });
 
 test('la borne est incluse, le point juste dehors est exclu', () => {

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { ATLAS_LAYERS, loadAtlasSnapshot } from './atlas.mjs';
+import { bboxOf } from '../shared/bbox.js';
 
 export const ATLAS_SQL_SCHEMA = 'atlas-sqlite/1';
 export const ATLAS_SQL_DEFAULT_FILE =
@@ -23,20 +24,14 @@ export function atlasSqlFile(file = ATLAS_SQL_DEFAULT_FILE) {
   return path.resolve(file);
 }
 
+/** La même boîte qu'`insideBbox`, en clause SQL : lecture et antiméridien partagés. */
 function insideBboxSql(bbox) {
-  if (!Array.isArray(bbox) || bbox.length !== 4) return null;
-  const [west, south, east, north] = bbox.map(Number);
-  if (![west, south, east, north].every(Number.isFinite)) return null;
+  const box = bboxOf(bbox);
+  if (!box) return null;
+  const [west, south, east, north] = box;
   const lat = 'lat BETWEEN ? AND ?';
-  const lon =
-    west <= east ? 'lon BETWEEN ? AND ?' : '(lon >= ? OR lon <= ?)';
-  return {
-    sql: `${lat} AND ${lon}`,
-    values:
-      west <= east
-        ? [south, north, west, east]
-        : [south, north, west, east],
-  };
+  const lon = west <= east ? 'lon BETWEEN ? AND ?' : '(lon >= ? OR lon <= ?)';
+  return { sql: `${lat} AND ${lon}`, values: [south, north, west, east] };
 }
 
 function parseList(value) {

@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { readJson } from '../shared/readers.js';
 import { stat } from '../shared/numbers.js';
+import { insideBbox } from '../shared/bbox.js';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -667,17 +668,7 @@ export function filterGdpPoints(
   return (snapshot?.points || [])
     .filter((point) => !levels || levels.includes(point.level))
     .filter((point) => !countries || countries.includes(String(point.country)))
-    .filter((point) => {
-      if (!box || box.some((value) => !Number.isFinite(value))) return true;
-      const [west, south, east, north] = box;
-      return (
-        point.lat >= south &&
-        point.lat <= north &&
-        (west <= east
-          ? point.lon >= west && point.lon <= east
-          : point.lon >= west || point.lon <= east)
-      );
-    })
+    .filter((point) => insideBbox(point.lat, point.lon, box))
     .slice(0, Math.max(1, Math.min(Number(limit) || 5000, 20_000)));
 }
 

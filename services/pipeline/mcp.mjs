@@ -11,6 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { atlasCockpitSnapshot } from '../starnet/core/atlasCockpit.js';
+import { bboxOf, insideBbox } from '../shared/bbox.js';
 import {
   analyzeCkanPortal,
   ckanSiloStatus,
@@ -72,18 +73,6 @@ function rpcError(id, code, message) {
 function number(value, fallback = 0) {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : fallback;
-}
-
-function bboxOf(value) {
-  if (!value) return null;
-  const parts = Array.isArray(value)
-    ? value
-    : String(value)
-        .split(',')
-        .map((part) => part.trim());
-  if (parts.length !== 4) return null;
-  const numbers = parts.map(Number);
-  return numbers.every(Number.isFinite) ? numbers : null;
 }
 
 const COMPANY_SELECT = `id, source, source_id, name, legal_name, country, city,
@@ -985,17 +974,7 @@ export function createPipelineMcp({
     const bbox = bboxOf(args.bbox);
     const points = rows
       .filter((row) => row?.lat != null && row?.lon != null)
-      .filter((row) => {
-        if (!bbox) return true;
-        const [west, south, east, north] = bbox;
-        return (
-          row.lat >= south &&
-          row.lat <= north &&
-          (west <= east
-            ? row.lon >= west && row.lon <= east
-            : row.lon >= west || row.lon <= east)
-        );
-      })
+      .filter((row) => insideBbox(row.lat, row.lon, bbox))
       .map((row) => ({
         id: `business:${row.id}`,
         label: row.name || row.id,
