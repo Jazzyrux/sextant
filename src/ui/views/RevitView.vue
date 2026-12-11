@@ -350,8 +350,10 @@ onBeforeUnmount(() => {
 .revit-lanceur {
   position: fixed;
   /* Au-dessus de la ligne de crédit obligatoire (posée à ~90px du bas) : à
-     84px le lanceur peignait sur « Powered by Esri / Data attribution ». */
-  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 126px);
+     84px le lanceur peignait sur « Powered by Esri / Data attribution ».
+     134px laisse 8px entre le lanceur (bas à 766px) et la mention (haut à
+     774px) ; à 126px les deux bords se touchaient. */
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 134px);
   inset-inline-start: var(--space-3);
   z-index: 60;
   display: inline-flex;

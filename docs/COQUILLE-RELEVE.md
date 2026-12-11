@@ -100,3 +100,32 @@ partie interface. Elle doit :
 - reprendre les jetons de `src/front/index.css` : `--radius: .75rem`, surfaces
   `background`/`card`, ombre de panneau, `front-target` à 44 px ;
 - donner les captures avant/après aux deux largeurs dans `docs/captures/`.
+
+## 5. Corrections du relevé (lot 2a)
+
+Trois « écarts » du relevé n'en sont pas, vérifiés dans le code :
+
+| Relevé | Réalité |
+| --- | --- |
+| lien DISMISS mesuré 87 × 12 | `.first-run-dismiss::before` dessine une cible de 44 px de haut ; la boîte visible fait 12 px. Pas une faute. |
+| `#corner-actions` et `#locale-picker` au même rectangle | Le sélecteur de langue est un enfant de la rangée. Pas un chevauchement. |
+| dock téléphone 150 × 90, rayon 999 px | C'est le conteneur ; la pilule est dessinée par le thème Apple. Pas un défaut. |
+
+Deux écarts réels corrigés, mesurés sur le build local à 1440 × 900 :
+
+| Élément | Avant | Après |
+| --- | --- | --- |
+| `.revit-lanceur` | 12, 730, 104, 44 — bord bas 774 = haut de la mention | 12, 722, 104, 44 — 8 px d'écart |
+| `#top-center-actions` | 594, 138, 252, 44 — 7 px sous la barre | 594, 142, 252, 44 — 12 px |
+
+Une faute de cible corrigée : `#street-level-panel` — `OFF` 48 × 30, puces fournisseurs 30 px, segments 24 px → `min-height: 44px` sur chaque bouton du panneau.
+
+## 6. Ce qui bloque la coquille React
+
+Le lot 2a n'a pas livré la coquille React. Trois faits, mesurés dans l'arbre :
+
+1. `SceneChromeView.vue` ne rend pas que la coquille : il rend `#cesiumContainer`, les deux toiles d'overlay et neuf téléportations (anneau céleste, annotations, direction, découpe d'imagerie, data packs, interactions de scène, marqueur de vent, rejeu de mission, timeline). Retirer la vue retire le conteneur du globe.
+2. `BusinessChatView.vue` porte deux consoles entières : `PlatformPanel` (261 lignes) et `IntelPanel` (907 lignes). La barre ne peut pas partir seule.
+3. `npm test` ne charge que les `.vue` (`build/registerVue.js`). Aucun test Node ne peut importer un `.tsx` : porter une vue en React, c'est perdre son test (`firstRunLauncherView.test.mjs`, 190 lignes de comportement) ou le réécrire en navigateur.
+
+Le découpage qui marche, pour le lot 2b : sortir de `SceneChromeView` les téléportations dans un composant `SceneSurfaces.vue` qui reste monté, puis remplacer la coquille seule ; faire de même pour la barre de chat, dont le fil et les deux consoles restent une île Vue jusqu'au lot 3.

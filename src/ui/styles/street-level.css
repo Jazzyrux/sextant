@@ -607,3 +607,11 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
     min-height: 0;
   }
 }
+
+/* Every control in this panel is a touch target. The OFF button measured
+ * 48×30, the provider chips 30 high and the segmented row 24 high, under the
+ * 44px the rest of the shell keeps. The height comes from the control, so the
+ * panel's own rows keep their spacing. */
+#street-level-panel :is(button, .sl-status) {
+  min-height: 44px;
+}

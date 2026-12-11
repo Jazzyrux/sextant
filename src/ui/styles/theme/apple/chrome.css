@@ -98,7 +98,9 @@
   /* Under the question bar, at the bottom the bar publishes for itself: a fixed
      64px put this row on the bar's command sub-row once the bar grew a second
      line. */
-  top: calc(var(--bc-bar-bottom, 56px) + 8px);
+  /* 12px, not 8: the bar's own bottom edge and the actions row were 7px
+     apart, which read as one crowded block. The bar publishes its bottom. */
+  top: calc(var(--bc-bar-bottom, 56px) + 12px);
   gap: var(--space-2);
 }
 
