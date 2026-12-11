@@ -15,10 +15,15 @@ import type { Chaine } from '@/data/statut/etat';
 import { tailleKo } from '@/mechanics/statut/format.mjs';
 import { StatutBadge } from '@/molecules/statut/statut-badge';
 import { TableScroll } from '@/molecules/statut/table-scroll';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export function ChainesSection({ chaines }: { chaines?: (Chaine | null)[] }) {
   const list = (chaines || []).filter((c): c is Chaine => Boolean(c));
-  if (!list.length) return <p className="text-sm text-muted-foreground">Aucune chaîne lisible.</p>;
+  if (!list.length) {
+    return (
+      <ZoneIndisponible raison="Aucune chaîne pays n’a pu être lue : /api/* répond 404 sur ce domaine." />
+    );
+  }
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       {list.map((chaine) => {

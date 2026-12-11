@@ -13,10 +13,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Etat } from '@/data/statut/etat';
 import { TableScroll } from '@/molecules/statut/table-scroll';
 import { quand } from '@/mechanics/statut/format.mjs';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export function SourcesSection({ sources }: { sources?: Etat['sources'] }) {
   if (!sources) {
-    return <p className="text-sm text-muted-foreground">Liste des sources non lisible.</p>;
+    return (
+      <ZoneIndisponible raison="La liste des sources n’a pas pu être lue : /api/* répond 404 sur ce domaine." />
+    );
   }
   const retenues = sources.retenues || [];
   const ecartees = sources.ecartees || [];
