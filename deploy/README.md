@@ -78,6 +78,24 @@ GIT_SHA=$(git -C /opt/sextant rev-parse --short HEAD) \
   docker compose -f /opt/sextant/deploy/compose.yaml up -d --build
 ```
 
+## 6. Republier à chaque poussée sur `main`
+
+`.github/workflows/deploy-image.yml` ne tourne que sur `push: main`. Il construit
+l'image avec `GIT_SHA` dans l'environnement, la lance sur 4173, puis contrôle
+`/health` : si le `commit` rendu n'est pas celui de la poussée, le job s'arrête
+et rien n'est envoyé. Une image refusée ne reçoit aucun nom dans le registre.
+
+L'image acceptée est publiée sur `ghcr.io/jazzyrux/sextant:<sha>` et `:main`.
+C'est la même publication qu'au point 2, avec le même `deploy/compose.yaml` :
+sur la machine, `up -d --build` la reconstruit depuis le dépôt, et `pull` prend
+l'image déjà vérifiée.
+
+```bash
+export SEXTANT_IMAGE=ghcr.io/jazzyrux/sextant:<sha>
+docker compose --env-file .env -f deploy/compose.yaml pull
+docker compose --env-file .env -f deploy/compose.yaml up -d
+```
+
 ## Ce qui n'est pas publié
 
 `services/hub` (4310), `services/starnet` (4180) et `services/pipeline` (4190)
