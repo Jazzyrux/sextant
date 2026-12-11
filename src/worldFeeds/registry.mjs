@@ -117,6 +117,40 @@ export const LOCAL_ENTRIES = Object.freeze([
     }),
   }),
   Object.freeze({
+    id: 'displacement',
+    kind: 'layer',
+    label: msg('Displacement Flows'),
+    category: 'societe',
+    provider: 'UNHCR Refugee Population Statistics Database',
+    // CC BY 4.0: attribution is required, in this exact form.
+    attribution: msg(
+      'Source : UNHCR Refugee Population Statistics Database, CC BY 4.0',
+    ),
+    license: 'CC BY 4.0 (UNHCR)',
+    licenseUrl:
+      'https://www.unhcr.org/what-we-do/data-and-publications/data-and-statistics/terms-use-datasets',
+    access: 'live',
+    reader: 'json-records',
+    unit: 'fiches',
+    // One API page, latest complete year, all origins and all asylums.
+    sourceUrl:
+      'https://api.unhcr.org/population/v1/population/?limit=10000&year=2024&coo_all=true&coa_all=true',
+    maxBytes: 6_000_000,
+    timeoutMs: 90_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+    items: 'items',
+    fields: Object.freeze({
+      year: 'year',
+      origin: 'coo_name',
+      asylum: 'coa_name',
+      refugees: 'refugees',
+      asylumSeekers: 'asylum_seekers',
+      idps: 'idps',
+      returnedRefugees: 'returned_refugees',
+      stateless: 'stateless',
+    }),
+  }),
+  Object.freeze({
     id: 'minerals',
     kind: 'layer',
     label: msg('Critical Minerals'),

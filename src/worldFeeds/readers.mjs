@@ -528,6 +528,40 @@ export function readSanctionsXml(text) {
   };
 }
 
+/**
+ * A JSON page whose rows are records, not points: `items` is the array, and
+ * `fields` maps each field the layer carries to its key in the source. A key
+ * the row does not publish stays empty; nothing is computed or invented. The
+ * API publishes no coordinates, so no point is built here.
+ */
+export function readJsonRecords(
+  document,
+  { items = 'items', fields = {}, uniqueBy = '' } = {},
+) {
+  const rows = Array.isArray(document?.[items]) ? document[items] : null;
+  if (!rows) throw new Error(`JSON: reponse sans tableau ${items}`);
+  const keys = Object.keys(fields);
+  if (!keys.length) throw new Error('JSON: aucun champ demande');
+  const records = [];
+  const seen = new Set();
+  for (const row of rows) {
+    const record = {};
+    for (const key of keys)
+      record[key] =
+        row?.[fields[key]] === undefined || row?.[fields[key]] === null
+          ? ''
+          : String(row[fields[key]]).trim();
+    if (uniqueBy) {
+      const identity = record[uniqueBy];
+      if (!identity || seen.has(identity)) continue;
+      seen.add(identity);
+    }
+    records.push(record);
+    if (records.length >= MAX_RECORDS) break;
+  }
+  return { count: records.length, points: [], records, meta: {} };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -555,6 +589,8 @@ export function readEntry(entry, payload) {
       return readCsvByHeader(payload, entry);
     case 'sanctions-xml':
       return readSanctionsXml(payload);
+    case 'json-records':
+      return readJsonRecords(payload, entry);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

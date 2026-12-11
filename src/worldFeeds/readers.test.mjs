@@ -18,6 +18,7 @@ import {
   readODataCount,
   readOpen511,
   readSafecast,
+  readJsonRecords,
   readSanctionsXml,
   readSaskAlert,
 } from './readers.mjs';
@@ -375,6 +376,53 @@ test('a CSV with coordinates becomes points, and a row without one is not placed
   assert.match(result.points[0].link, /dep_id=1$/);
   // An empty link cell adds no link, and no row is moved to 0,0.
   assert.equal(result.points[1].link, undefined);
+});
+
+test('the JSON records reader keeps the source values and builds no point', () => {
+  const document = {
+    items: [
+      {
+        year: 2024,
+        coo_name: 'Afghanistan',
+        coa_name: 'Albania',
+        refugees: 5,
+        asylum_seekers: 0,
+        idps: '0',
+        returned_refugees: '0',
+        stateless: '0',
+      },
+      {
+        year: 2024,
+        coo_name: 'Afghanistan',
+        coa_name: 'Egypt',
+        refugees: 45,
+        asylum_seekers: 408,
+        stateless: '-',
+      },
+    ],
+  };
+  const result = readJsonRecords(document, {
+    fields: {
+      year: 'year',
+      origin: 'coo_name',
+      asylum: 'coa_name',
+      refugees: 'refugees',
+      stateless: 'stateless',
+    },
+  });
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.points, []);
+  assert.equal(result.records[0].origin, 'Afghanistan');
+  assert.equal(result.records[0].refugees, '5');
+  // A key the row does not publish stays empty, and '-' stays '-': the
+  // source's own token, never turned into a zero.
+  assert.equal(result.records[1].stateless, '-');
+  assert.equal(result.records[1].asylum, 'Egypt');
+  assert.throws(
+    () => readJsonRecords({}, { fields: { year: 'year' } }),
+    /items/,
+  );
+  assert.throws(() => readJsonRecords({ items: [] }, { fields: {} }), /champ/);
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {

@@ -77,6 +77,7 @@ export function createCatalogueEntriesLayer({
   let points = [];
   let count = 0;
   let lastRead = null;
+  let records = [];
   let publishedAt = null;
   let readAt = null;
   let error = null;
@@ -151,7 +152,7 @@ export function createCatalogueEntriesLayer({
     };
     if (!isReadable(entry)) {
       report.reason = reasonOf(entry);
-      return { report, rows: [] };
+      return { report, rows: [], recordRows: [] };
     }
     try {
       const response = await fetchImpl(
@@ -161,18 +162,23 @@ export function createCatalogueEntriesLayer({
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload?.ok === false) {
         report.reason = payload?.reason || `HTTP ${response.status}`;
-        return { report, rows: [] };
+        report.http = response.status;
+        report.failedAt = Date.now();
+        return { report, rows: [], recordRows: [] };
       }
       const rows = Array.isArray(payload.points) ? payload.points : [];
+      const recordRows = Array.isArray(payload.records) ? payload.records : [];
       report.read = true;
       report.count = Number(payload.count) || rows.length;
       report.attribution = payload.attribution || null;
       report.publishedAt = payload.meta?.['Report Date'] || null;
       report.readAt = Number(payload.readAt) || null;
-      return { report, rows };
+      return { report, rows, recordRows };
     } catch (readError) {
       report.reason = readError.message;
-      return { report, rows: [], error: readError };
+      report.http = null;
+      report.failedAt = Date.now();
+      return { report, rows: [], recordRows: [], error: readError };
     }
   }
 
@@ -181,9 +187,15 @@ export function createCatalogueEntriesLayer({
     inflight = (async () => {
       const nextReports = [];
       const nextPoints = [];
+      const nextRecords = [];
       let failure = null;
       for (const entryId of entries) {
-        const { report, rows, error: readError } = await readEntry(entryId);
+        const {
+          report,
+          rows,
+          recordRows,
+          error: readError,
+        } = await readEntry(entryId);
         if (readError && !failure) failure = readError;
         nextReports.push(report);
         for (const point of rows)
@@ -192,9 +204,18 @@ export function createCatalogueEntriesLayer({
             entry: entryId,
             entryLabel: report.label,
           });
+        // A list of records carries no position: it is kept as a record, never
+        // placed at 0,0 and never counted as a drawn point.
+        for (const record of recordRows)
+          nextRecords.push({
+            ...record,
+            entry: entryId,
+            entryLabel: report.label,
+          });
       }
       reports = nextReports;
       points = nextPoints;
+      records = nextRecords;
       // The figure is what the entries published, not the capped draw set: a
       // source that returns 300 000 rows must not read as 2 000 points.
       count = nextReports.reduce(
@@ -297,6 +318,7 @@ export function createCatalogueEntriesLayer({
     destroy() {
       enabled = false;
       points = [];
+      records = [];
       if (collection && viewer) {
         try {
           viewer.scene.primitives.remove(collection);
@@ -321,6 +343,8 @@ export function createCatalogueEntriesLayer({
       const readable = reports.filter((report) => report.access === 'live');
       return {
         count,
+        located: points.length,
+        records: records.length,
         // The drawable points are capped; the source total is what it says.
         sourceCount: reports.reduce(
           (sum, report) => sum + (report.read ? report.count : 0),
@@ -344,7 +368,9 @@ export function createCatalogueEntriesLayer({
 
     getAnalystRecords(maxCount = 200) {
       if (!enabled) return [];
-      return points.slice(0, maxCount).map((point) => ({ ...point }));
+      return [...records, ...points]
+        .slice(0, maxCount)
+        .map((row) => ({ ...row }));
     },
   };
 }
