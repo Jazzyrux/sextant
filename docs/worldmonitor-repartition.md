@@ -505,6 +505,6 @@ Un document seul ne change aucun comportement. Mesuré sur ce commit, le 11 déc
 | Construction nautique | `vite build --config vite.nautique.config.js` | **échec** : `@vitejs/plugin-react` absent de `package.json` et du verrou. Défaut du dépôt, antérieur à ce lot, sans rapport avec un fichier Markdown |
 | Sonde amont | `node tools/world-feeds/probe.mjs` | **impossible** : le fichier n'existe pas (`MODULE_NOT_FOUND`) |
 | Catalogue intact | `sha256sum src/worldFeeds/catalogue.json` | `f643fd81f3fc346a5dafcaad2115fdfe8010efdf13a4d3deba1d407c30bd56da`, identique avant et après |
-| Portée | `git status --short` | un seul fichier ajouté : `docs/worldmonitor-repartition.md` |
+| Portée | `git show --stat HEAD` | un seul fichier : `docs/worldmonitor-repartition.md`. `git status` peut lister des fichiers locaux non suivis (clé de déploiement, dossier) : ils ne sont jamais versionnés |
 
 La CI `build · tests · lint` est en échec depuis le 10 décembre, avant ce lot. Le second passage de `npm run build` en est une cause visible : le greffon `@vitejs/plugin-react` n'est déclaré nulle part. Ce lot ne le répare pas, comme demandé.
