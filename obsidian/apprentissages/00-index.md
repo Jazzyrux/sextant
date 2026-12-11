@@ -3,13 +3,14 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 46. Types : decision (5), best_practice (10), piege (13), fait_verifie (15), fait_non_verifie (3).
+Entrées : 47. Types : decision (6), best_practice (10), piege (13), fait_verifie (15), fait_non_verifie (3).
 
 ## decision
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-11 | decision | Consolidation des couches : un fichier par groupe, ids inchangés | freebuff/d5b088bd90e3d891956b0d20 | [[CONTEXTE]] [[INDEX]] | [[apprentissages/2026-12-11-consolidation-des-couches-un-fichier-par-groupe-ids-inchange]] |
+| 2026-12-11 | decision | OpenSanctions et IODA refusés : licence non commerciale ou absente | freebuff/d5b088bd90e3d891956b0d20 | [[CONTEXTE]] [[INDEX]] | [[apprentissages/2026-12-11-opensanctions-et-ioda-refuses-licence-non-commerciale-ou-abs]] |
 | 2026-12-10 | decision | Doublons vols civils et militaires: un seul module aircraft | freebuff/d0e7ac6c0c7a8653ef4bf853 | [[INDEX]] [[apprentissages/00-index]] | [[apprentissages/2026-12-10-doublons-vols-civils-et-militaires-un-seul-module-aircraft]] |
 | 2026-12-10 | decision | Les deux armees periodiques partagent armyLifecycle.js | doublons groupe 5, lot 11b | [[sextant]] [[agents]] | [[apprentissages/2026-12-10-les-deux-armees-periodiques-partagent-armylifecycle-js]] |
 | 2026-12-09 | decision | Publier le coffre enrichi dans Sextant public et préserver ses sources | conversion-atlas-obsidian-20261209 | [[execution/README]] [[execution/conception/README]] | [[apprentissages/2026-12-09-publier-le-coffre-enrichi-dans-sextant-public-et-preserver-s]] |
