@@ -21,6 +21,10 @@ services:
         GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
         CESIUM_ION_TOKEN: ${CESIUM_ION_TOKEN:-}
         MAPILLARY_CLIENT_TOKEN: ${MAPILLARY_CLIENT_TOKEN:-}
+    # L'image vérifiée sur poussée `main` : `docker compose pull` la prend du
+    # registre, `docker compose build` la reconstruit ici. Même service, même
+    # chemin.
+    image: ${SEXTANT_IMAGE:-ghcr.io/jazzyrux/sextant:main}
     container_name: sextant-web
     restart: unless-stopped
     init: true
