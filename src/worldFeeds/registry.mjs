@@ -81,6 +81,15 @@ export const WORLD_ENTRIES = Object.freeze([...WORLD_LAYERS, ...WORLD_FEEDS]);
  */
 // The query is the entry's public address: it names the class, the point and
 // the two words a row shows. Wikidata answers in JSON and needs no key.
+const WIKIDATA_CENTRAL_BANKS = [
+  'SELECT ?label ?coord ?note WHERE {',
+  '  ?item wdt:P31/wdt:P279* wd:Q66344; wdt:P625 ?coord; rdfs:label ?label.',
+  '  FILTER(LANG(?label) = "en")',
+  '  OPTIONAL { ?item wdt:P17 ?country. ?country rdfs:label ?note.',
+  '    FILTER(LANG(?note) = "en") }',
+  '}',
+].join('\n');
+
 const WIKIDATA_STOCK_EXCHANGES = [
   'SELECT ?label ?coord ?note WHERE {',
   '  ?item wdt:P31/wdt:P279* wd:Q11691; wdt:P625 ?coord; rdfs:label ?label.',
@@ -91,6 +100,25 @@ const WIKIDATA_STOCK_EXCHANGES = [
 ].join('\n');
 
 export const LOCAL_ENTRIES = Object.freeze([
+  Object.freeze({
+    id: 'central-banks',
+    kind: 'layer',
+    label: msg('Central Banks'),
+    category: 'economie',
+    provider: 'Wikidata',
+    attribution: msg('Source : Wikidata, CC0 1.0'),
+    license: 'CC0 1.0 (Wikidata)',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    access: 'live',
+    reader: 'wikidata',
+    unit: 'banques centrales',
+    sourceUrl: `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(WIKIDATA_CENTRAL_BANKS)}`,
+    // Wikidata answers 403 to an agent that names no contact point.
+    userAgent: 'Sextant/1.0 (https://github.com/Jazzyrux/sextant)',
+    maxBytes: 2_000_000,
+    timeoutMs: 60_000,
+    cacheMs: 12 * 60 * 60 * 1000,
+  }),
   Object.freeze({
     id: 'stock-exchanges',
     kind: 'layer',
