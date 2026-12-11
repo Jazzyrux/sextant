@@ -18,14 +18,16 @@
  * le relevé mesurerait alors le releveur.
  */
 import { createWorldFeedsHandler } from '../../server/providers/worldFeeds.js';
-import { WORLD_LAYERS } from '../../src/worldFeeds/registry.mjs';
+import { WORLD_LAYERS, worldEntry } from '../../src/worldFeeds/registry.mjs';
 
 const USER_AGENT = 'ATLAS/0.3 (sextant; releve du catalogue)';
 const TIMEOUT_MS = 45_000;
 const MAX_BYTES = 32 * 1024 * 1024;
 
 const wanted = new Set(process.argv.slice(2));
-const rows = WORLD_LAYERS.filter(
+// The effective entry, not the catalogue row: a local entry that replaces a
+// frozen one is what the application reads, so it is what the probe measures.
+const rows = WORLD_LAYERS.map((entry) => worldEntry(entry.id)).filter(
   (entry) => wanted.size === 0 || wanted.has(entry.id),
 );
 
@@ -42,7 +44,11 @@ async function measure(url) {
     const body = await response.arrayBuffer();
     return { http: response.status, bytes: body.byteLength };
   } catch (error) {
-    return { http: null, bytes: null, error: error?.message || 'requete echouee' };
+    return {
+      http: null,
+      bytes: null,
+      error: error?.message || 'requete echouee',
+    };
   } finally {
     clearTimeout(timer);
   }
