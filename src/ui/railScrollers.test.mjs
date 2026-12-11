@@ -12,6 +12,8 @@ test('every scroller the rail measuring pass lifts restores its scroll offset', 
   const css = read('./styles/layers.css');
   const templates = [
     read('./views/ContextView.vue'),
+    read('../front/molecules/rail/panneau-rail.tsx'),
+    read('../front/organisms/rails/panneaux/context-panneau.tsx'),
     read('./views/LayerPanelsView.vue'),
     read('./views/panels/CctvPanel.vue'),
     read('./views/panels/StreetLevelPanel.vue'),
@@ -24,9 +26,19 @@ test('every scroller the rail measuring pass lifts restores its scroll offset', 
   assert.ok(lifted.length > 0, 'measuring CSS lists lifted scrollers');
   for (const className of lifted) {
     const tag = templates.match(
-      new RegExp(`<div class="${className}"[^>]*>`),
+      new RegExp(`<div (?:class|className)="${className}"[^>]*>`),
     )?.[0];
     if (!tag) continue;
     assert.match(tag, /data-rail-scroller/, `${className} restores its scroll`);
   }
+  // The React panel shell tags its inner scroller, and the Context body keeps
+  // the tag beside its scroll skin, as the Vue view did.
+  assert.match(
+    read('../front/molecules/rail/panneau-rail.tsx'),
+    /data-rail-scroller=/,
+  );
+  assert.match(
+    read('../front/organisms/rails/panneaux/context-panneau.tsx'),
+    /className="cyber-panel-body ui-scroll"\s+data-rail-scroller=""/,
+  );
 });

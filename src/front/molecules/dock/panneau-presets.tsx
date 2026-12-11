@@ -3,7 +3,7 @@ import { t } from '../../../i18n/index.js';
 import { classesPanneau, motsTiroir, type EtatPanneau } from '../../lib/panneaux.ts';
 import { BoutonEpingle } from './bouton-epingle.tsx';
 import { BoutonStyle } from './bouton-style.tsx';
-import { BoutonUi } from './bouton-ui.tsx';
+import { BoutonUi } from '../bouton-ui.tsx';
 
 type Any = Record<string, any>;
 

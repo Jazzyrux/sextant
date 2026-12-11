@@ -3,10 +3,13 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// The islands resolve React from `src/front`: mount from the same copy.
+import { createElement } from '../front/node_modules/react/index.js';
+import { flushSync } from '../front/node_modules/react-dom/index.js';
+import { createRoot } from '../front/node_modules/react-dom/client.js';
 import { createPinia } from 'pinia';
-import { createApp, nextTick } from 'vue';
 import { useRadioStore } from './stores/radio.js';
-import RadioPanel from './views/panels/RadioPanel.vue';
+import { PanneauRadio } from '../front/organisms/rails/panneaux/radio.tsx';
 import {
   renderRadioState,
   showRadioEnableBusy,
@@ -17,6 +20,19 @@ import { LocalSdrControls } from './localSdrControls.js';
 // Core's classes on an element, without the kit's `ui-` classes.
 const coreClasses = (el) =>
   [...el.classList].filter((name) => !name.startsWith('ui-')).join(' ');
+// React renders a store write on a later task, so the panel's own turn is a
+// macrotask.
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+// React tracks an input's value on the node: set it through the native setter
+// so the input event is seen as a change, as a person's typing is.
+const setInputValue = (input, value) => {
+  const setter = Object.getOwnPropertyDescriptor(
+    input.ownerDocument.defaultView.HTMLInputElement.prototype,
+    'value',
+  ).set;
+  setter.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+};
 
 // The directory the panel searches is the owner's tuned band; this fixture
 // gives it the same bounded rows the layer returns.
@@ -46,9 +62,9 @@ function fixture(t) {
   document.body.replaceChildren();
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
-  const app = createApp(RadioPanel).use(pinia);
-  app.mount(host);
-  t.after(() => app.unmount());
+  const root = createRoot(host);
+  flushSync(() => root.render(createElement(PanneauRadio, { pinia })));
+  t.after(() => root.unmount());
   const $ = (id) => document.getElementById(id);
   let lifecycle = null;
   const owner = {
@@ -78,7 +94,7 @@ function fixture(t) {
       audioState: 'stopped',
       ...state,
     });
-    await nextTick();
+    await flush();
   };
   const setLifecycle = (next) => (lifecycle = next);
   return { $, owner, render, setLifecycle, store: owner.store };
@@ -210,7 +226,7 @@ test('a volume the person is dragging is not rewritten; its readout follows the 
   volume.focus();
   volume.value = '30';
   showRadioVolume.call(owner, 30);
-  await nextTick();
+  await flush();
   assert.equal($('radio-volume-value').textContent, '30%');
   await render({ volume: 0.9 });
   assert.equal(volume.value, '30');
@@ -267,7 +283,7 @@ test('a toggle that ends mid-transition does not leave Enable marked idle', asyn
   await render({});
   const enable = $('radio-enable-btn');
   showRadioEnableBusy.call(owner, true);
-  await nextTick();
+  await flush();
   assert.equal(enable.getAttribute('aria-busy'), 'true');
   setLifecycle({
     lifecycleState: 'enabling',
@@ -277,7 +293,7 @@ test('a toggle that ends mid-transition does not leave Enable marked idle', asyn
   await render({});
   // The toggle was refused while the lifecycle is still enabling.
   showRadioEnableBusy.call(owner, false);
-  await nextTick();
+  await flush();
   assert.equal(enable.getAttribute('aria-busy'), 'false');
   await render({});
   assert.equal(
@@ -328,7 +344,7 @@ test('the RTL-SDR card renders what LocalSdrControls presents', async (t) => {
   });
   t.after(() => controls.destroy());
   const frame = () => new Promise((resolve) => setTimeout(resolve, 40));
-  await nextTick();
+  await flush();
   assert.equal($('sdr-connection-state').getAttribute('class'), null);
   assert.equal($('sdr-connect-btn').textContent, 'CONNECT');
   assert.equal($('sdr-connect-btn').disabled, false);
@@ -372,9 +388,8 @@ test('the RTL-SDR card renders what LocalSdrControls presents', async (t) => {
   const volume = $('sdr-volume');
   assert.equal(volume.disabled, false);
   volume.focus();
-  volume.value = '35';
-  volume.dispatchEvent(new Event('input'));
-  await nextTick();
+  setInputValue(volume, '35');
+  await flush();
   assert.deepEqual(receiver.volumes, [0.35]);
   assert.equal($('sdr-volume-value').textContent, '35%');
   receiver.emit({ volume: 0.6 });
@@ -455,9 +470,8 @@ test('the panel searches the published directory and picks a station', async (t)
     document.querySelector('.radio-preset-name').textContent,
     'KJAZ',
   );
-  input.value = 'sao';
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  await nextTick();
+  setInputValue(input, 'sao');
+  await flush();
   assert.equal(document.querySelectorAll('.radio-preset').length, 1);
   assert.equal(
     document.querySelector('.radio-preset-name').textContent,
@@ -467,12 +481,12 @@ test('the panel searches the published directory and picks a station', async (t)
   input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
   );
-  await nextTick();
+  await flush();
   assert.deepEqual(picked, ['s2']);
   input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
   );
-  await nextTick();
+  await flush();
   assert.equal(input.value, '');
   assert.equal(document.querySelectorAll('.radio-preset').length, 3);
 });

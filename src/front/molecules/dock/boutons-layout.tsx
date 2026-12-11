@@ -1,5 +1,5 @@
 import { t } from '../../../i18n/index.js';
-import { BoutonUi } from './bouton-ui.tsx';
+import { BoutonUi } from '../bouton-ui.tsx';
 
 /**
  * Dock and minimize for an assistant panel (chat or voice). The owner places

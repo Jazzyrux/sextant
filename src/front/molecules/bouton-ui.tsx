@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useClasses } from '../../lib/pont.ts';
+import { useClasses } from '../lib/pont.ts';
 
 /**
  * The kit's button, as the Vue one renders it: the button is the root, its

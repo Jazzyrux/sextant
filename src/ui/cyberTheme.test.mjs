@@ -23,24 +23,37 @@ import { VisualSettings } from './visualSettings.js';
 import { STYLES } from './visualPresets.js';
 
 test('CCTV and Context keep their headers outside Cyber-only scroll bodies', () => {
-  for (const file of ['panels/CctvPanel.vue', 'ContextView.vue']) {
+  // The CCTV panel is Vue, the Context panel is a React island: both bodies
+  // wear the shared scrollbar skin where Cyber makes them scroll. The library
+  // refactor added `bib-contrat` (the typography contract) to the CCTV body,
+  // so pin the two classes that carry the skin plus the scroller hook.
+  for (const [file, source, bodyRe, railRe] of [
+    [
+      'panels/CctvPanel.vue',
+      '<RailPanel ',
+      /<div class="([^"]*)" data-rail-scroller>/,
+      'class="cyber-panel-body',
+    ],
+    [
+      '../../front/organisms/rails/panneaux/context-panneau.tsx',
+      '<PanneauRail',
+      /<div\s+className="([^"]*)"\s+data-rail-scroller="">/,
+      'className="cyber-panel-body',
+    ],
+  ]) {
     const markup = readFileSync(
       new URL(`./views/${file}`, import.meta.url),
       'utf8',
     );
-    // The body wears the shared scrollbar skin where Cyber makes it scroll. The
-    // library refactor added `bib-contrat` (the typography contract) to the CCTV
-    // body, so pin the two classes that carry the skin plus the scroller hook.
-    const body = /<div class="([^"]*)" data-rail-scroller>/.exec(markup);
+    const body = bodyRe.exec(markup);
     assert.ok(body, 'the rail body exposes data-rail-scroller');
     const bodyClasses = body[1].split(/\s+/);
     assert.ok(bodyClasses.includes('cyber-panel-body'));
     assert.ok(bodyClasses.includes('ui-scroll'));
     assert.ok(
-      // The header is RailPanel's; the body is its first content.
-      markup.indexOf('<RailPanel ') > -1 &&
-        markup.indexOf('<RailPanel ') <
-          markup.indexOf('class="cyber-panel-body'),
+      // The header is the panel shell's; the body is its first content.
+      markup.indexOf(source) > -1 &&
+        markup.indexOf(source) < markup.indexOf(railRe),
     );
   }
   const shared = readFileSync(

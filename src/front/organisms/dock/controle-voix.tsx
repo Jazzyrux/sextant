@@ -2,11 +2,11 @@ import * as React from 'react';
 import { formatNumber, t } from '../../../i18n/index.js';
 import { ASSISTANT_NAME } from '../../../voice/control.js';
 import { useClasses } from '../../lib/pont.ts';
-import { BoutonUi } from '../../molecules/dock/bouton-ui.tsx';
+import { BoutonUi } from '../../molecules/bouton-ui.tsx';
 import { BoutonsLayout } from '../../molecules/dock/boutons-layout.tsx';
 import { CarteVoix } from '../../molecules/dock/carte-voix.tsx';
 import { PanneauChat } from '../../molecules/dock/panneau-chat.tsx';
-import { SelectUi } from '../../molecules/dock/select-ui.tsx';
+import { SelectUi } from '../../molecules/select-ui.tsx';
 import { VisualiseurVoix } from '../../molecules/dock/visualiseur-voix.tsx';
 
 type Any = Record<string, any>;

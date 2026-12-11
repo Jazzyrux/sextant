@@ -3,7 +3,7 @@ import { t } from '../../../i18n/index.js';
 import { ASSISTANT_NAME } from '../../../voice/control.js';
 import { useMagasin } from '../../lib/pont.ts';
 import { useVoiceStore } from '../../../ui/stores/voice.js';
-import { BoutonUi } from './bouton-ui.tsx';
+import { BoutonUi } from '../bouton-ui.tsx';
 import { BoutonsLayout } from './boutons-layout.tsx';
 
 type Any = Record<string, any>;

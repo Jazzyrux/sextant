@@ -118,23 +118,22 @@ test('a transition keeps focus and Tab on both tabs until it settles', async (t)
 test('the panel carries the mode beside the classes its chrome writes', async (t) => {
   const { $, controls, sync } = fixture(t);
   const panel = $('global-context-panel');
-  panel.classList.remove('collapsed');
   controls._contextMode = 'flights';
   await sync();
-  // Without an owner the button, and the kit class, keep the start state.
+  // Without an owner the panel, and the kit classes, keep the start state;
+  // the mode's class joins them.
   assert.equal(
     panel.className,
-    'ui-panel ui-panel--frame panel-collapsible ui-panel--collapsed context-enabled',
+    'ui-panel ui-panel--frame panel-collapsible collapsed ui-panel--collapsed context-enabled',
   );
   assert.equal(panel.getAttribute('data-context-mode'), 'flights');
   assert.equal($('context-flights-view').hidden, false);
 
-  panel.classList.add('collapsed');
   controls._contextMode = null;
   await sync();
   assert.equal(
     panel.className,
-    'ui-panel ui-panel--frame panel-collapsible ui-panel--collapsed collapsed',
+    'ui-panel ui-panel--frame panel-collapsible collapsed ui-panel--collapsed',
   );
   assert.equal(panel.getAttribute('data-context-mode'), 'none');
   assert.equal($('context-mode-standby').hidden, false);

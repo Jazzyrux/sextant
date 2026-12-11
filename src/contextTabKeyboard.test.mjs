@@ -9,7 +9,7 @@ const radioBindings = readRadioSource(
   'utf8',
 );
 const contextView = readRadioSource(
-  new URL('./ui/views/ContextView.vue', import.meta.url),
+  new URL('./front/organisms/rails/panneaux/context-panneau.tsx', import.meta.url),
   'utf8',
 );
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,9 @@ test('Contacts and Space Missions both participate in the ordinary Tab sequence'
     'global-context-flights-btn',
     'global-context-missions-btn',
   ]) {
-    const tag = contextView.match(new RegExp(`<button id="${id}"[^>]*>`))?.[0];
+    const tag = contextView.match(
+      new RegExp(`<button[\\s\\S]*?\\s+id="${id}"[^>]*>`),
+    )?.[0];
     assert.ok(tag, `${id} is missing from the view`);
     assert.doesNotMatch(tag, /:tabindex|:disabled|\sdisabled/);
   }
@@ -108,7 +110,7 @@ test('Context async action buttons remain focused while busy', () => {
     radioBindings.indexOf('this._storeToken = this.store?.connect?.('),
   );
   const radioPanel = readFileSync(
-    new URL('./ui/views/panels/RadioPanel.vue', import.meta.url),
+    new URL('./front/organisms/rails/panneaux/radio.tsx', import.meta.url),
     'utf8',
   );
   const clear = clearSelectedLayers.toString();
@@ -116,11 +118,11 @@ test('Context async action buttons remain focused while busy', () => {
   assert.match(init, /if \(this\._installationsSearchBusy\) return;/);
   assert.doesNotMatch(init, /\.disabled\s*=\s*true/);
   const search = contextView.match(
-    /<button id="installations-search-btn"[^>]*>/,
+    /<button[\s\S]*?\s+id="installations-search-btn"[^>]*>/,
   )?.[0];
   assert.ok(search, 'nearby sites search is missing');
-  assert.doesNotMatch(search, /:disabled|\sdisabled/);
-  assert.match(search, /:aria-busy=/);
+  assert.doesNotMatch(search, /:disabled|\sdisabled=/);
+  assert.match(search, /aria-busy=/);
   assert.match(radio, /trigger\.getAttribute\('aria-busy'\) === 'true'/);
   assert.doesNotMatch(radio, /trigger\.disabled\s*=\s*true/);
   const cockpitRadio = readFileSync(
@@ -134,10 +136,12 @@ test('Context async action buttons remain focused while busy', () => {
   assert.doesNotMatch(cockpitEnable, /disabled(?!=")|:disabled/);
   assert.match(cockpitEnable, /:aria-busy=/);
   // The Radio view never disables its Enable button; it marks it busy.
-  const enable = radioPanel.match(/<UiButton id="radio-enable-btn"[^>]*>/)?.[0];
+  const enable = radioPanel.match(
+    /<BoutonUi[\s\S]*?\s+id="radio-enable-btn"[^>]*>/,
+  )?.[0];
   assert.ok(enable, 'Radio Enable button is missing');
-  assert.doesNotMatch(enable, /disabled(?!=")|:disabled/);
-  assert.match(enable, /:aria-busy=/);
+  assert.doesNotMatch(enable, /\sdisabled=/);
+  assert.match(enable, /aria-busy=/);
   assert.match(clear, /this\.setClearBusy\(true\)/);
   // The globe actions view marks the clear button busy, never disabled.
   const globeActions = readFileSync(
