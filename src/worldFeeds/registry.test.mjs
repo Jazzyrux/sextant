@@ -8,16 +8,57 @@ import {
   WORLD_LAYERS,
   catalogueSummary,
   isReadable,
+  isRefused,
   publicCatalogue,
   worldEntry,
 } from './registry.mjs';
 
 test('the catalogue keeps every layer and feed of the source, once', () => {
   assert.equal(WORLD_LAYERS.length, 63);
-  assert.equal(WORLD_FEEDS.length, 1005);
+  assert.equal(WORLD_FEEDS.length, 1305);
   assert.equal(new Set(WORLD_LAYERS.map((entry) => entry.id)).size, 63);
-  assert.equal(new Set(WORLD_FEEDS.map((entry) => entry.id)).size, 1005);
-  assert.equal(new Set(WORLD_FEEDS.map((entry) => entry.url)).size, 1005);
+  assert.equal(new Set(WORLD_FEEDS.map((entry) => entry.id)).size, 1305);
+  assert.equal(new Set(WORLD_FEEDS.map((entry) => entry.url)).size, 1305);
+});
+
+test('the five other editions add their feeds, each once, and keep the first 1 005', () => {
+  const extra = WORLD_FEEDS.filter((entry) => entry.edition !== 'full');
+  assert.equal(extra.length, 300);
+  assert.equal(WORLD_FEEDS.filter((entry) => entry.edition === 'full').length, 1005);
+  // A feed already listed by the full edition is not listed twice.
+  assert.deepEqual(
+    [...new Set(extra.map((entry) => entry.edition))].sort(),
+    ['commodity', 'energy', 'finance', 'happy', 'tech'],
+  );
+  for (const entry of extra) assert.match(entry.category, /^[a-z]+-[a-z0-9-]+$/);
+});
+
+test('a feed the measurement saw refuse says its code; a readable one says nothing', () => {
+  const refused = WORLD_FEEDS.filter((entry) => entry.probe);
+  assert.equal(refused.length, 61);
+  for (const entry of refused) {
+    assert.equal(isRefused(entry), true, entry.id);
+    assert.notEqual(entry.probe.http, 200, entry.id);
+  }
+  assert.equal(WORLD_FEEDS.filter((entry) => !entry.probe).length, 1244);
+  assert.equal(catalogueSummary().refusedFeeds, 61);
+});
+
+test('no feed is given a stored 200: a count is read live or it is not stated', () => {
+  for (const entry of WORLD_FEEDS) if (entry.probe) assert.notEqual(entry.probe.http, 200, entry.id);
+});
+
+test('a feed measured not readable is not in the catalogue at all', () => {
+  for (const url of [
+    'https://venturebeat.com/feed/',
+    'https://www.eu-startups.com/feed/',
+    'https://finance.yahoo.com/rss/topstories',
+    'https://www.coindesk.com/arc/outboundfeeds/rss/',
+    'https://www.arabianbusiness.com/news-sitemap.xml',
+    'https://www.positive.news/feed/',
+    'https://www.eia.gov/rss/press_room.xml',
+  ])
+    assert.equal(WORLD_FEEDS.some((entry) => entry.url === url), false, url);
 });
 
 test('every layer carries a measured verdict, so none states an unmeasured state', () => {
@@ -74,7 +115,7 @@ test('a multi-source layer names the role of each address', () => {
 test('summary counts derive from the measured rows', () => {
   const summary = catalogueSummary();
   assert.equal(summary.layers, 63);
-  assert.equal(summary.feeds, 1005);
+  assert.equal(summary.feeds, 1305);
   assert.equal(
     summary.liveLayers + summary.keyLayers + summary.unavailableLayers,
     63,
@@ -95,7 +136,7 @@ test('the four layers the brief names as key-gated stay key-gated', () => {
 test('the served catalogue carries no reader internals', () => {
   const served = publicCatalogue();
   assert.equal(served.layers.length, 63);
-  assert.equal(served.feeds.length, 1005);
+  assert.equal(served.feeds.length, 1305);
   for (const entry of served.layers) {
     assert.equal(entry.kind, 'layer');
     assert.equal(Object.hasOwn(entry, 'reader'), false);
@@ -103,7 +144,15 @@ test('the served catalogue carries no reader internals', () => {
     // The panel may show what was measured, never the body that was measured.
     if (entry.probe) assert.deepEqual(Object.keys(entry.probe).sort(), ['bytes', 'http']);
   }
-  for (const entry of served.feeds) assert.equal(entry.kind, 'feed');
+  for (const entry of served.feeds) {
+    assert.equal(entry.kind, 'feed');
+    // A refused feed publishes the code it answered, never a count.
+    if (entry.probe) {
+      assert.deepEqual(Object.keys(entry.probe).sort(), ['bytes', 'http']);
+      assert.notEqual(entry.probe.http, 200, entry.id);
+    }
+    assert.equal(Object.hasOwn(entry, 'count'), false, entry.id);
+  }
 });
 
 test('lookup is exact: an unknown id is null', () => {

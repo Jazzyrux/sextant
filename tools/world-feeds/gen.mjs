@@ -1,6 +1,24 @@
 import fs from 'node:fs';
-const ROOT = 'refs/worldmonitor';
+import path from 'node:path';
+
+/**
+ * Régénère `src/worldFeeds/catalogue.json` depuis une copie de lecture amont.
+ *
+ * La copie amont n'entre jamais dans le dépôt : elle sert une fois à relever des
+ * faits (identifiant de couche, libellé, adresse de flux, fournisseur, licence),
+ * puis elle est jetée.
+ *
+ *   git init /tmp/wm && cd /tmp/wm && git remote add origin https://github.com/koala73/worldmonitor.git
+ *   git fetch --depth 1 origin 9c010efef93229aa91ba00e3f4911321ec04e2da && git checkout FETCH_HEAD
+ *   WM_ROOT=/tmp/wm node tools/world-feeds/gen.mjs
+ *
+ * Un flux mesuré non lisible (`tools/world-feeds/excluded-feeds.json`) n'entre
+ * pas dans le catalogue : le registre ne liste que ce qu'il peut lire.
+ */
+const ROOT = process.env.WM_ROOT || 'refs/worldmonitor';
 const OUT = 'src/worldFeeds/catalogue.json';
+const EXCLUSIONS = 'tools/world-feeds/excluded-feeds.json';
+
 const layersSrc = fs.readFileSync(`${ROOT}/src/config/map-layer-definitions.ts`, 'utf8');
 const block = layersSrc.slice(layersSrc.indexOf('export const LAYER_REGISTRY'));
 const rows = [...block.matchAll(/^\s+([a-zA-Z0-9_]+):\s+def\('([a-zA-Z0-9_]+)',\s+'([^']*)',\s+'([^']*)',\s+'([^']*)'(.*)$/gm)];
@@ -58,30 +76,44 @@ for (const row of rows) {
 }
 const catalogSrc = fs.readFileSync(`${ROOT}/shared/news-catalog.server.generated.ts`, 'utf8');
 const catalog = JSON.parse(catalogSrc.slice(catalogSrc.indexOf('= {') + 2).replace(/;\s*$/, ''));
+const excluded = fs.existsSync(EXCLUSIONS)
+  ? new Set(JSON.parse(fs.readFileSync(EXCLUSIONS, 'utf8')).excluded.map((entry) => entry.url))
+  : new Set();
 function kebabFeed(name, index) {
   const slug = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
   return `${slug || 'flux'}-${index}`;
 }
+// One row per URL, once: the six editions repeat each other, and the full
+// edition is read first so its identifiers stay the ones already published.
 const feeds = [];
 const seenUrl = new Set();
-for (const [category, list] of Object.entries(catalog.variantFeeds.full)) {
-  for (const feed of list) {
-    if (seenUrl.has(feed.url)) continue;
-    seenUrl.add(feed.url);
-    let host = '';
-    try { host = new URL(feed.url).hostname; } catch { continue; }
-    const fact = byHost.get(host);
-    feeds.push({
-      id: kebabFeed(feed.name, seenUrl.size), name: feed.name, url: feed.url, host,
-      category: kebab(category),
-      provider: fact?.provider || host,
-      attribution: fact?.attribution || `Credit ${host} et lien vers le flux d'origine.`,
-      license: fact?.license || 'Conditions de l editeur; a verifier avant rediffusion',
-      access: 'live',
-    });
+const skipped = [];
+for (const [edition, groups] of Object.entries(catalog.variantFeeds)) {
+  for (const [category, list] of Object.entries(groups)) {
+    for (const feed of list) {
+      if (seenUrl.has(feed.url)) continue;
+      seenUrl.add(feed.url);
+      let host = '';
+      try { host = new URL(feed.url).hostname; } catch { continue; }
+      if (excluded.has(feed.url)) { skipped.push(feed.url); continue; }
+      const fact = byHost.get(host);
+      feeds.push({
+        id: kebabFeed(feed.name, feeds.length + skipped.length + 1),
+        name: feed.name,
+        url: feed.url,
+        host,
+        category: edition === 'full' ? kebab(category) : kebab(`${edition}-${category}`),
+        edition,
+        provider: fact?.provider || host,
+        attribution: fact?.attribution || `Credit ${host} et lien vers le flux d'origine.`,
+        license: fact?.license || 'Conditions de l editeur; a verifier avant rediffusion',
+        access: 'live',
+      });
+    }
   }
 }
 const payload = { version: 1, origin: 'worldmonitor 2.11.11 : faits de catalogue (couches, flux, fournisseurs, licences). Aucun code repris.', layers, feeds };
 fs.writeFileSync(OUT, JSON.stringify(payload, null, 1) + '\n');
 const tally = layers.reduce((acc, l) => ({ ...acc, [l.access]: (acc[l.access] || 0) + 1 }), {});
-console.log(JSON.stringify({ layers: layers.length, feeds: feeds.length, ...tally }));
+const editions = feeds.reduce((acc, f) => ({ ...acc, [f.edition]: (acc[f.edition] || 0) + 1 }), {});
+console.log(JSON.stringify({ layers: layers.length, feeds: feeds.length, editions, exclus: skipped.length, ...tally }));

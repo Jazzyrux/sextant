@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { AIRCRAFT_REGIONS, createWorldFeedsHandler } from './worldFeeds.js';
-import { WORLD_LAYERS } from '../../src/worldFeeds/registry.mjs';
+import { WORLD_FEEDS, WORLD_LAYERS } from '../../src/worldFeeds/registry.mjs';
 
 function response(body, status = 200, headers = {}) {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
@@ -45,10 +45,11 @@ test('the catalogue route serves the registry without touching the network', asy
   assert.equal(status, 200);
   assert.equal(calls, 0);
   assert.equal(payload.layers.length, 63);
-  assert.equal(payload.feeds.length, 1005);
+  assert.equal(payload.feeds.length, 1305);
   assert.equal(payload.summary.liveLayers, 12);
   assert.equal(payload.summary.keyLayers, 10);
   assert.equal(payload.summary.unavailableLayers, 41);
+  assert.equal(payload.summary.refusedFeeds, 61);
   assert.equal(
     payload.layers.find((entry) => entry.id === 'ais').reason.includes('AISStream'),
     true,
@@ -194,6 +195,36 @@ test('a source that refuses is reported with the observed status', async () => {
   const { payload } = await ask('/read?id=natural');
   assert.equal(payload.ok, false);
   assert.match(payload.reason, /403/);
+});
+
+test('a feed of another edition is read by the same route and the same reader', async () => {
+  const extra = WORLD_FEEDS.find((entry) => entry.edition === 'tech' && !entry.probe);
+  assert.ok(extra, 'un flux tech lisible');
+  const asked = [];
+  const ask = harness(async (url) => {
+    asked.push(url);
+    return response('<rss><channel><item/><item/></channel></rss>');
+  });
+  const { payload } = await ask(`/read?id=${encodeURIComponent(extra.id)}`);
+  assert.deepEqual(asked, [extra.url]);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.count, 2);
+  assert.equal(payload.unit, 'articles');
+});
+
+test('a measured refusal is served with its code, and no count at all', async () => {
+  const refused = WORLD_FEEDS.find((entry) => entry.probe?.http === 403);
+  assert.ok(refused, 'un flux refuse 403');
+  const asked = [];
+  const ask = harness(async (url) => {
+    asked.push(url);
+    return response('nope', 403, { 'Content-Type': 'text/plain' });
+  });
+  const { payload } = await ask(`/read?id=${encodeURIComponent(refused.id)}`);
+  assert.deepEqual(asked, [refused.url]);
+  assert.equal(payload.ok, false);
+  assert.match(payload.reason, /403/);
+  assert.equal(Object.hasOwn(payload, 'count'), false);
 });
 
 test('an unknown entry is a 404, and a feed is read as a feed', async () => {

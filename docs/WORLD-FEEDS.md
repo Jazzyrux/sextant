@@ -13,12 +13,13 @@ les modules d'ATLAS.
 
 ## Le registre et le relevé
 
-`src/worldFeeds/catalogue.json` porte les faits de catalogue et ne change pas
-(sha256 `f643fd81…bd56da`). `src/worldFeeds/measurements.json` porte le **relevé
-mesuré** : une requête réelle par adresse, son code HTTP, sa taille, son
-échantillon borné et le verdict qui en découle. `src/worldFeeds/registry.mjs`
-fusionne les deux, et c'est la mesure qui décide de l'état d'accès, jamais le
-libellé de la couche.
+`src/worldFeeds/catalogue.json` porte les faits de catalogue : **63 couches et
+1 305 flux**, sha256 `5d48ba33…c064852e`. Il se régénère par
+`WM_ROOT=/tmp/wm node tools/world-feeds/gen.mjs` depuis une copie de lecture
+amont. `src/worldFeeds/measurements.json` porte le **relevé mesuré** : une
+requête réelle par adresse, son code HTTP, sa taille, son échantillon borné et
+le verdict qui en découle. `src/worldFeeds/registry.mjs` fusionne les deux, et
+c'est la mesure qui décide de l'état d'accès, jamais le libellé de la couche.
 
 | Champ | Sens |
 | --- | --- |
@@ -58,6 +59,26 @@ l'éditeur). Aucune couche à clé n'est présentée comme alimentée.
 Deux couches répondent 200 mais ne se lisent pas honnêtement : `sanctions`
 (129 168 826 octets, au-delà du plafond) et `displacement` (69 pages sans
 total). Elles restent `unavailable`, avec le code et la taille observés.
+
+## Les flux, six éditions
+
+L'édition `full` donne 1 005 flux. Les cinq autres éditions (`tech`, `finance`,
+`commodity`, `happy`, `energy`) ajoutent 300 flux que le catalogue ne portait
+pas : **1 305 flux**, une URL une fois, chacun avec son champ `edition`. Une
+rubrique d'une édition autre que `full` porte le nom de l'édition
+(`tech-startups`, `finance-crypto`, `happy-nature`…).
+
+Mesure du 2026-12-11, une requête réelle par URL sans clé puis une seconde chance
+aux URL non-200 : **300 flux intégrés**, **7 écartés** avec leur code, listés
+dans `tools/world-feeds/excluded-feeds.json` (2 × 403, 2 × 404, 1 × 405, 2 × 429).
+Un flux écarté n'entre pas dans le catalogue : le registre ne liste que ce qu'il
+peut lire.
+
+Parmi les 1 305 flux du catalogue, **61 ont répondu non-200** au relevé :
+33 × 403, 5 × 404, 1 × 406, 7 × 429, 2 × 502, 1 × 503, 2 × 520 et 10
+injoignables. Le relevé porte leur code dans `measurements.json` ; le panneau
+affiche `relevé HTTP 403` et la date du relevé, et la lecture de ce flux répond
+`ok:false` avec le code observé, jamais un zéro.
 
 ## Les lecteurs, un par famille
 
@@ -132,4 +153,5 @@ n'existe pas.
 ```bash
 node --test src/worldFeeds/*.test.mjs server/providers/worldFeeds.test.mjs
 node tools/world-feeds/probe.mjs          # relevé réel, 63 couches
+WM_ROOT=/tmp/wm node tools/world-feeds/gen.mjs   # régénère le catalogue
 ```

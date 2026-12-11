@@ -12,6 +12,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import RailPanel from '../../rail/RailPanel.vue';
 import { t } from '../../../i18n/index.js';
+import { isRefused } from '../../../worldFeeds/registry.mjs';
 import { gestionnaire } from '../../bibliotheque/etat/contexte.js';
 
 const LAYER_ID = 'world-feeds';
@@ -54,6 +55,11 @@ function formatTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function probeLabel(entry) {
+  if (!entry.probe) return '';
+  return entry.probe.http ? `HTTP ${entry.probe.http}` : t('injoignable');
 }
 
 async function readEntry(entry) {
@@ -129,6 +135,7 @@ onUnmounted(() => {
           <span>{{ summary.liveLayers }} {{ t('lisibles sans clé') }}</span>
           <span>{{ summary.keyLayers }} {{ t('avec clé') }}</span>
           <span>{{ summary.unavailableLayers }} {{ t('sans source') }}</span>
+          <span v-if="summary.refusedFeeds">{{ summary.refusedFeeds }} {{ t('flux en refus') }}</span>
         </div>
 
         <div class="wf-tabs">
@@ -163,6 +170,11 @@ onUnmounted(() => {
           </template>
 
           <template v-else>
+            <!-- A measured refusal is shown with its code and its date, before
+                 the live read: a feed that refused is not a feed at zero. -->
+            <p v-if="selected.probe" class="wf-unavailable">
+              {{ t('Relevé du') }} {{ summary.measuredAt }} : {{ probeLabel(selected) }}
+            </p>
             <p v-if="reading">{{ t('Lecture en cours…') }}</p>
             <p><span>{{ t('Dernière lecture') }}</span> {{ formatTime(readout?.readAt) }}</p>
             <p v-if="readout?.ok === false" class="wf-unavailable">
@@ -187,8 +199,8 @@ onUnmounted(() => {
             >
               <span class="wf-label">{{ entry.label }}</span>
               <span class="wf-meta">{{ entry.category }} · {{ entry.provider }}</span>
-              <span class="wf-badge" :data-access="entry.access">
-                {{ entry.access === 'live' ? t('sans clé') : entry.access === 'key' ? t('clé requise') : t('source indisponible') }}
+              <span class="wf-badge" :data-access="isRefused(entry) ? 'refused' : entry.access">
+                {{ entry.access === 'key' ? t('clé requise') : isRefused(entry) ? `${t('relevé')} ${probeLabel(entry)}` : entry.access === 'live' ? t('sans clé') : t('source indisponible') }}
               </span>
             </button>
           </li>
@@ -267,6 +279,10 @@ onUnmounted(() => {
 }
 .wf-badge[data-access='live'] {
   opacity: 1;
+}
+.wf-badge[data-access='refused'] {
+  opacity: 1;
+  text-decoration: underline dotted;
 }
 .wf-detail {
   display: grid;

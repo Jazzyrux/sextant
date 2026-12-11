@@ -25,6 +25,7 @@ export const MEASURED_AT = measurements.measuredAt;
 export const MEASUREMENT_METHOD = measurements.method;
 
 const MEASURED = measurements.layers;
+const MEASURED_FEEDS = measurements.feeds || {};
 
 /** A catalogue row with the measured verdict applied, when there is one. */
 function mergedLayer(entry) {
@@ -44,10 +45,27 @@ function mergedLayer(entry) {
   return Object.freeze(merged);
 }
 
+/**
+ * A feed row with the measured refusal applied, when there is one. A feed that
+ * answered on the measurement day carries no probe: its count comes from the
+ * read route, never from a stored figure.
+ */
+function mergedFeed(entry) {
+  const fact = MEASURED_FEEDS[entry.id];
+  if (!fact) return Object.freeze({ ...entry });
+  return Object.freeze({
+    ...entry,
+    probe: Object.freeze({ http: fact.http, bytes: fact.bytes }),
+  });
+}
+
 export const WORLD_LAYERS = Object.freeze(catalogue.layers.map(mergedLayer));
-export const WORLD_FEEDS = Object.freeze(
-  catalogue.feeds.map((entry) => Object.freeze({ ...entry })),
-);
+export const WORLD_FEEDS = Object.freeze(catalogue.feeds.map(mergedFeed));
+
+/** A feed counted as refused: the measurement has a code, and it is not 200. */
+export function isRefused(entry) {
+  return typeof entry?.probe?.http === 'number' && entry.probe.http !== 200;
+}
 export const WORLD_ENTRIES = Object.freeze([...WORLD_LAYERS, ...WORLD_FEEDS]);
 
 const BY_ID = new Map(WORLD_ENTRIES.map((entry) => [entry.id, entry]));
@@ -74,6 +92,7 @@ export function catalogueSummary() {
     keyLayers: tally(WORLD_LAYERS, 'key'),
     unavailableLayers: tally(WORLD_LAYERS, 'unavailable'),
     liveFeeds: tally(WORLD_FEEDS, 'live'),
+    refusedFeeds: WORLD_FEEDS.filter(isRefused).length,
     measuredAt: MEASURED_AT,
   };
 }
@@ -96,7 +115,7 @@ export function publicEntry(entry, kind) {
     ...(entry.reason ? { reason: entry.reason } : {}),
     ...(entry.unit ? { unit: entry.unit } : {}),
     ...(entry.sample ? { sample: entry.sample } : {}),
-    ...(entry.probe?.http || entry.probe?.bytes
+    ...(entry.probe
       ? { probe: { http: entry.probe.http, bytes: entry.probe.bytes } }
       : {}),
   };
