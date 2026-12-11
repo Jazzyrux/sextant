@@ -164,7 +164,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1198);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1199);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -236,6 +236,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       pannes: 'w4',
       pipelines: 'w5',
       reservoirs: 'w6',
+      sanctions: 'wa',
       sante: 'w7',
       'societe-positive': 'w8',
       tech: 'w9',

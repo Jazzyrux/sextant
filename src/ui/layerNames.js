@@ -61,6 +61,7 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'world-feeds': msg('World Monitor catalogue'),
   // Les 15 couches du catalogue repris au lot 3.
   conflits: msg('Conflits armés'),
+  sanctions: msg('Sanctions'),
   nucleaire: msg('Nucléaire'),
   'matieres-premieres': msg('Matières premières'),
   tech: msg('Tech'),

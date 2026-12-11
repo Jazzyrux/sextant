@@ -1,4 +1,10 @@
 {
+  "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
+  "Sanctions": "Sanciones",
+  "UK Sanctions List": "Lista de sanciones del Reino Unido",
+  "No record read yet": "Aún no se ha leído ninguna ficha",
+  "List loaded": "Lista cargada",
+  "{statement} (HTTP {http}) · {time}": "{statement} (HTTP {http}) · {time}",
   "News feed unavailable": "Noticias no disponibles",
   "Developing: {name}": "En desarrollo: {name}",
   "{count} events today": {

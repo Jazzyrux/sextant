@@ -142,6 +142,13 @@ export function registerBuiltins(
       layerId: 'conflits',
     },
     {
+      id: 'layer.sanctions',
+      label: 'Sanctions',
+      description:
+        'Liste de sanctions du Royaume-Uni (FCDO, OGL v3) : personnes, entités et navires, régime, date de désignation, date de mise à jour et lien officiel.',
+      layerId: 'sanctions',
+    },
+    {
       id: 'layer.nucleaire',
       label: 'Nucléaire',
       description:

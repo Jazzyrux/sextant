@@ -1194,6 +1194,7 @@
   ["pannes", "w4"],
   ["pipelines", "w5"],
   ["reservoirs", "w6"],
+  ["sanctions", "wa"],
   ["sante", "w7"],
   ["societe-positive", "w8"],
   ["tech", "w9"]

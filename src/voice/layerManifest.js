@@ -473,6 +473,9 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   // The 15 catalogue layers draw a fixed set of entries, not a named one.
   conflits:
     'fixed catalogue entry set; the entries it draws are not named by voice',
+  // Records, not points: the sanctions list publishes no coordinates, so a
+  // voice command has no place to fly to.
+  sanctions: 'records without coordinates; the layer draws nothing to fly to',
   nucleaire:
     'fixed catalogue entry set; the entries it draws are not named by voice',
   'matieres-premieres':

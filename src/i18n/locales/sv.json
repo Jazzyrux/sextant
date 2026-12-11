@@ -1,4 +1,10 @@
 {
+  "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
+  "Sanctions": "Sanktioner",
+  "UK Sanctions List": "Brittiska sanktionslistan",
+  "No record read yet": "Ingen post har lästs än",
+  "List loaded": "Listan har lästs in",
+  "{statement} (HTTP {http}) · {time}": "{statement} (HTTP {http}) · {time}",
   "News feed unavailable": "Nyhetsflödet är otillgängligt",
   "Developing: {name}": "Läget utvecklas: {name}",
   "{count} events today": {

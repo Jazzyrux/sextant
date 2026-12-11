@@ -1,4 +1,10 @@
 {
+  "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
+  "Sanctions": "סנקציות",
+  "UK Sanctions List": "רשימת הסנקציות הבריטית",
+  "No record read yet": "לא נקראה רשומה עדיין",
+  "List loaded": "הרשימה נטענה",
+  "{statement} (HTTP {http}) · {time}": "{statement} (HTTP {http}) · {time}",
   "Primary": "ראשי",
   "Amber": "ענבר",
   "Cyan": "טורקיז",

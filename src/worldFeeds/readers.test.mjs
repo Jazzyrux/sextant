@@ -8,6 +8,7 @@ import {
   readAdsb,
   readArray,
   readCanadaAlerts,
+  readCsvByHeader,
   readEntry,
   readEonet,
   readFeedItems,
@@ -108,11 +109,11 @@ test('the aircraft reader keeps positions, and the military reader filters the f
 
 test('a JSON array is count-only, and so is a feed document', () => {
   assert.deepEqual(readArray([{ a: 1 }, { a: 2 }]), { count: 2, points: [] });
-  assert.equal(readFeedItems('<rss><channel><item/><item/></channel></rss>').count, 2);
   assert.equal(
-    readFeedItems('<feed><entry/><entry/><entry/></feed>').count,
-    3,
+    readFeedItems('<rss><channel><item/><item/></channel></rss>').count,
+    2,
   );
+  assert.equal(readFeedItems('<feed><entry/><entry/><entry/></feed>').count, 3);
   assert.throws(() => readFeedItems('<html></html>'), /RSS|Atom/);
   assert.throws(() => readArray({}), /tableau/);
 });
@@ -146,7 +147,13 @@ test('an ArcGIS event keeps its own title field', () => {
 
 test('Safecast reads one point per measurement and keeps its dose', () => {
   const result = readSafecast([
-    { value: 39, unit: 'cpm', latitude: 35.6, longitude: 139.6, captured_at: '2024-11-16T00:18:30Z' },
+    {
+      value: 39,
+      unit: 'cpm',
+      latitude: 35.6,
+      longitude: 139.6,
+      captured_at: '2024-11-16T00:18:30Z',
+    },
     { value: 40, unit: 'cpm', latitude: null, longitude: null },
   ]);
   assert.equal(result.count, 1);
@@ -161,7 +168,11 @@ test('Safecast reads one point per measurement and keeps its dose', () => {
 test('Saskatchewan CAP points are latitude first', () => {
   const result = readSaskAlert({
     entries: [
-      { point: '58.059559 -103.431010', event_en: 'snowfall', coverage_en: 'North' },
+      {
+        point: '58.059559 -103.431010',
+        event_en: 'snowfall',
+        coverage_en: 'North',
+      },
       { summary_fr: 'sans point' },
     ],
   });
@@ -191,7 +202,10 @@ test('gpsjam reads the newest day and the count the source publishes', () => {
     'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
   );
   assert.deepEqual(manifest, { date: '2026-12-10', bad: 648 });
-  assert.throws(() => readGpsJamManifest('date,source\n2026-12-10,merged\n'), /colonnes/);
+  assert.throws(
+    () => readGpsJamManifest('date,source\n2026-12-10,merged\n'),
+    /colonnes/,
+  );
 });
 
 test('the power plant reader keeps renewable plants that publish a position', () => {
@@ -227,6 +241,76 @@ test('Canadian alerts add up three provincial feeds, and an empty one is zero', 
   });
   assert.equal(result.count, 2);
   assert.equal(result.points.length, 2);
+});
+
+test('the CSV reader takes its columns by name, never by order', () => {
+  // Same data as the publisher writes it: a report date above the header, and
+  // the columns in an order no code may assume.
+  const text = [
+    'Report Date: 11-Dec-2026',
+    'Regime Name,Unique ID,Name 6,Designation Type,Date Designated',
+    'Regulations 2020,AFG0002,ROSHAN MONEY EXCHANGE,Entity,29/06/2012',
+    '"Regulations, 2019",DPR0075,Petrel 8,Ship,03/10/2017',
+  ].join('\n');
+  const result = readCsvByHeader(text, {
+    fields: {
+      id: 'Unique ID',
+      name: 'Name 6',
+      regime: 'Regime Name',
+      designation: 'Designation Type',
+      designatedAt: 'Date Designated',
+    },
+    uniqueBy: 'id',
+  });
+  assert.equal(result.count, 2);
+  assert.equal(result.records[1].regime, 'Regulations, 2019');
+  assert.equal(result.records[1].designation, 'Ship');
+  assert.equal(result.meta['Report Date'], '11-Dec-2026');
+  // No coordinates in the document: no point is invented for a record.
+  assert.deepEqual(result.points, []);
+});
+
+test('a missing CSV column is a named error, and an empty cell stays empty', () => {
+  const text = 'Unique ID,Name 6\nAFG0001,\nAFG0002,\n';
+  assert.throws(
+    () =>
+      readCsvByHeader(text, {
+        fields: { id: 'Unique ID', regime: 'Regime Name' },
+      }),
+    /Regime Name/,
+  );
+  const result = readCsvByHeader(text, {
+    fields: { id: 'Unique ID', name: 'Name 6' },
+    uniqueBy: 'id',
+  });
+  assert.equal(result.count, 2);
+  // An empty cell is empty, not a zero and not a dropped row.
+  assert.equal(result.records[0].name, '');
+  assert.throws(() => readCsvByHeader('a,b\n1,2\n', { fields: {} }), /colonne/);
+});
+
+test('a repeated identifier keeps one record, and a later row fills an empty field', () => {
+  // The published list opens a person with a name-less row, then names them.
+  const text = [
+    'Unique ID,Name 1,Name 6,Address Line 1',
+    'RUS0078,,,"Ulitsa, 1"',
+    'RUS0078,Sergei,Beseda,',
+    'RUS0078,Sergey,Beseda,',
+  ].join('\n');
+  const result = readCsvByHeader(text, {
+    fields: {
+      id: 'Unique ID',
+      givenName: 'Name 1',
+      name: 'Name 6',
+      address: 'Address Line 1',
+    },
+    uniqueBy: 'id',
+  });
+  assert.equal(result.count, 1);
+  assert.equal(result.records[0].givenName, 'Sergei');
+  assert.equal(result.records[0].name, 'Beseda');
+  // The first row's address stays: a later row never overwrites a filled field.
+  assert.equal(result.records[0].address, 'Ulitsa, 1');
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {

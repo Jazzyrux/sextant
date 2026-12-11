@@ -330,6 +330,7 @@
       "src/app/layers/reservoirs.js",
       "src/app/layers/investissements.js",
       "src/app/layers/sante.js",
+      "src/app/layers/sanctions.js",
       "src/layers/conflits/index.js",
       "src/layers/nucleaire/index.js",
       "src/layers/matieresPremieres/index.js",
@@ -345,6 +346,7 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
+      "src/layers/sanctions/index.js",
       "src/layers/worldFeeds/entries.js",
       "src/layers/market/index.js"
     ],
@@ -3902,6 +3904,7 @@
       "src/app/layers/reservoirs.js",
       "src/app/layers/investissements.js",
       "src/app/layers/sante.js",
+      "src/app/layers/sanctions.js",
       "src/layers/conflits/index.js",
       "src/layers/nucleaire/index.js",
       "src/layers/matieresPremieres/index.js",
@@ -3917,6 +3920,7 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
+      "src/layers/sanctions/index.js",
       "src/layers/worldFeeds/entries.js",
       "src/layers/market/index.js"
     ],
@@ -4700,6 +4704,7 @@
       "src/app/layers/reservoirs.js",
       "src/app/layers/investissements.js",
       "src/app/layers/sante.js",
+      "src/app/layers/sanctions.js",
       "src/layers/conflits/index.js",
       "src/layers/nucleaire/index.js",
       "src/layers/matieresPremieres/index.js",
@@ -4715,6 +4720,7 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
+      "src/layers/sanctions/index.js",
       "src/layers/worldFeeds/entries.js",
       "src/layers/market/index.js"
     ],

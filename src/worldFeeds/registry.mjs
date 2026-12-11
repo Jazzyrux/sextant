@@ -17,6 +17,7 @@
  * - `unavailable` : aucune source publique lisible (jeu embarqué dans la
  *   source, source morte, réponse non bornée) ; `reason` dit pourquoi.
  */
+import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
 
@@ -38,7 +39,9 @@ function mergedLayer(entry) {
   delete merged.reason;
   if (reason) merged.reason = reason;
   if (sources) {
-    merged.sources = Object.freeze(sources.map((source) => Object.freeze({ ...source })));
+    merged.sources = Object.freeze(
+      sources.map((source) => Object.freeze({ ...source })),
+    );
     merged.sourceUrl = merged.sourceUrl || sources[0]?.url;
   }
   if (merged.probe) merged.probe = Object.freeze({ ...merged.probe });
@@ -68,7 +71,56 @@ export function isRefused(entry) {
 }
 export const WORLD_ENTRIES = Object.freeze([...WORLD_LAYERS, ...WORLD_FEEDS]);
 
-const BY_ID = new Map(WORLD_ENTRIES.map((entry) => [entry.id, entry]));
+/**
+ * Entries ATLAS owns, beside the reproduced upstream catalogue.
+ *
+ * They never enter `WORLD_LAYERS` or the catalogue summary: the panel counts
+ * the upstream catalogue, and a local source must not change those figures.
+ * They do enter `worldEntry`, so `/api/world/read` serves them with the same
+ * reader, the same HTTP bounds and the same cache as every other entry.
+ */
+export const LOCAL_ENTRIES = Object.freeze([
+  Object.freeze({
+    id: 'sanctions-uk',
+    kind: 'layer',
+    label: msg('UK Sanctions List'),
+    category: 'sanctions',
+    provider: 'Foreign, Commonwealth & Development Office (UK)',
+    // OGL v3 makes the attribution a condition of the licence, so it travels
+    // with the entry and the layer shows it verbatim.
+    attribution:
+      'Source : UK Sanctions List (FCDO), Open Government Licence v3',
+    license: 'Open Government Licence v3',
+    licenseUrl:
+      'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+    access: 'live',
+    reader: 'csv',
+    unit: 'fiches',
+    sourceUrl: 'https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv',
+    // The published CSV is ~50 MB; the default 8 MB bound would refuse it.
+    maxBytes: 60_000_000,
+    timeoutMs: 90_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+    uniqueBy: 'id',
+    fields: Object.freeze({
+      id: 'Unique ID',
+      name: 'Name 6',
+      givenName: 'Name 1',
+      nonLatin: 'Name non-latin script',
+      designation: 'Designation Type',
+      regime: 'Regime Name',
+      designatedAt: 'Date Designated',
+      updatedAt: 'Last Updated',
+      entityType: 'Type of entity',
+      shipType: 'Type of ship',
+      imo: 'IMO number',
+    }),
+  }),
+]);
+
+const BY_ID = new Map(
+  [...WORLD_ENTRIES, ...LOCAL_ENTRIES].map((entry) => [entry.id, entry]),
+);
 
 /** One catalogue entry, layer or feed, or null. */
 export function worldEntry(id) {

@@ -16,7 +16,11 @@
  * fois, et rendent un seul résultat borné.
  */
 import { readResponseTextCapped } from './common/http.js';
-import { publicCatalogue, worldEntry, isReadable } from '../../src/worldFeeds/registry.mjs';
+import {
+  publicCatalogue,
+  worldEntry,
+  isReadable,
+} from '../../src/worldFeeds/registry.mjs';
 import {
   readCanadaAlerts,
   readEntry,
@@ -131,7 +135,8 @@ export function createWorldFeedsHandler({
       );
     } catch (error) {
       if (error instanceof ReadError) throw error;
-      if (error?.name === 'AbortError') throw new ReadError('delai depasse', 504);
+      if (error?.name === 'AbortError')
+        throw new ReadError('delai depasse', 504);
       if (error?.code === 'RESPONSE_TOO_LARGE')
         throw new ReadError('reponse trop volumineuse pour ce plafond', 502);
       throw new ReadError(error?.message || 'source injoignable', 502);
@@ -163,7 +168,9 @@ export function createWorldFeedsHandler({
   async function readAircraftDocuments(urls, bounds) {
     const documents = [];
     for (const url of urls)
-      documents.push(await readJson(url, 'application/json', bounds, 'adsb.lol'));
+      documents.push(
+        await readJson(url, 'application/json', bounds, 'adsb.lol'),
+      );
     return documents;
   }
 
@@ -173,7 +180,9 @@ export function createWorldFeedsHandler({
         entry.sources.map((source) => source.url),
         bounds,
       );
-      return readEntry(entry, { ac: documents.flatMap((doc) => doc?.ac || []) });
+      return readEntry(entry, {
+        ac: documents.flatMap((doc) => doc?.ac || []),
+      });
     }
     if (!aircraft || now() - aircraft.at > readCacheMs) {
       aircraft = {
@@ -189,7 +198,9 @@ export function createWorldFeedsHandler({
   }
 
   async function loadCanadaAlerts(entry, bounds) {
-    const urls = new Map((entry.sources || []).map((source) => [source.role, source.url]));
+    const urls = new Map(
+      (entry.sources || []).map((source) => [source.role, source.url]),
+    );
     const [bc, sask, alberta] = await Promise.all([
       readJson(urls.get('bc'), 'application/json', bounds, 'BC'),
       readJson(urls.get('sask'), 'application/json', bounds, 'Saskatchewan'),
@@ -225,6 +236,12 @@ export function createWorldFeedsHandler({
           entry,
           await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
         );
+      case 'csv':
+        // A delimited list read by its named headers: records, no coordinates.
+        return readEntry(
+          entry,
+          await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
+        );
       default:
         return readEntry(
           entry,
@@ -250,7 +267,9 @@ export function createWorldFeedsHandler({
     if (inflight.has(entry.id)) return inflight.get(entry.id);
     const promise = (async () => {
       try {
-        const result = entry.url ? await readFeed(entry) : await readLayer(entry);
+        const result = entry.url
+          ? await readFeed(entry)
+          : await readLayer(entry);
         const points = Array.isArray(result.points) ? result.points : [];
         return {
           ok: true,
@@ -262,6 +281,10 @@ export function createWorldFeedsHandler({
           license: entry.license,
           unit: entry.unit || (entry.url ? 'articles' : 'points'),
           count: result.count,
+          // A delimited list carries records, not points; both travel so the
+          // layer can show what the source published without recomputing it.
+          ...(result.records ? { records: result.records } : {}),
+          ...(result.meta ? { meta: result.meta } : {}),
           // The readers already cap their points; this only reports the cap.
           points,
           drawn: Math.min(points.length, MAX_POINTS),
@@ -325,7 +348,10 @@ export function createWorldFeedsHandler({
       }
       send(res, 404, { ok: false, reason: 'route inconnue' });
     } catch (error) {
-      send(res, 502, { ok: false, reason: error?.message || 'lecture impossible' });
+      send(res, 502, {
+        ok: false,
+        reason: error?.message || 'lecture impossible',
+      });
     }
   }
 

@@ -7,12 +7,16 @@
  */
 
 export const MAX_POINTS = 2000;
+/** Records one delimited document may carry into the page; the cap is reported. */
+export const MAX_RECORDS = 20000;
 
 const finite = (value) =>
   value !== null && value !== '' && Number.isFinite(Number(value));
 
 function coordinatePair(lon, lat) {
-  return finite(lon) && finite(lat) ? { lon: Number(lon), lat: Number(lat) } : null;
+  return finite(lon) && finite(lat)
+    ? { lon: Number(lon), lat: Number(lat) }
+    : null;
 }
 
 /** Average of the outermost ring of a GeoJSON polygon, or null. */
@@ -47,7 +51,8 @@ export function geometryPoint(geometry) {
   if (!geometry || typeof geometry !== 'object') return null;
   if (geometry.type === 'Point')
     return coordinatePair(geometry.coordinates?.[0], geometry.coordinates?.[1]);
-  if (geometry.type === 'Polygon') return ringCentroid(geometry.coordinates?.[0]);
+  if (geometry.type === 'Polygon')
+    return ringCentroid(geometry.coordinates?.[0]);
   if (geometry.type === 'MultiPolygon')
     return ringCentroid(geometry.coordinates?.[0]?.[0]);
   if (geometry.type === 'LineString') {
@@ -104,7 +109,10 @@ export function readGeoJson(document) {
           'Alerte',
       ),
       meta: String(
-        properties.severity || properties.areaDesc || properties.ORDER_ALERT_STATUS || '',
+        properties.severity ||
+          properties.areaDesc ||
+          properties.ORDER_ALERT_STATUS ||
+          '',
       ),
     });
   }
@@ -139,7 +147,9 @@ export function readAdsb(document, { militaryOnly = false } = {}) {
     if (!pair) continue;
     points.push({
       ...pair,
-      title: String(contact.flight || contact.r || contact.hex || 'Aeronef').trim(),
+      title: String(
+        contact.flight || contact.r || contact.hex || 'Aeronef',
+      ).trim(),
       meta: String(contact.t || ''),
     });
   }
@@ -241,7 +251,9 @@ export function parseCsv(text) {
 
 /** A CSV document as `{ header, rows }`, blank lines dropped. */
 function csvTable(text) {
-  const rows = parseCsv(text).filter((row) => row.some((cell) => cell.trim() !== ''));
+  const rows = parseCsv(text).filter((row) =>
+    row.some((cell) => cell.trim() !== ''),
+  );
   const header = (rows.shift() || []).map((cell) => cell.trim());
   if (!header.length) throw new Error('CSV: document sans en-tete');
   return { header, rows };
@@ -257,12 +269,15 @@ export function readGpsJamManifest(text) {
   const date = header.indexOf('date');
   const bad = header.indexOf('num_bad_aircraft_hexes');
   if (date < 0 || bad < 0)
-    throw new Error('gpsjam: manifeste sans colonnes date et num_bad_aircraft_hexes');
+    throw new Error(
+      'gpsjam: manifeste sans colonnes date et num_bad_aircraft_hexes',
+    );
   let latest = null;
   for (const row of rows) {
     const day = String(row[date] || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-    if (!latest || day > latest.date) latest = { date: day, bad: Number(row[bad]) };
+    if (!latest || day > latest.date)
+      latest = { date: day, bad: Number(row[bad]) };
   }
   if (!latest) throw new Error('gpsjam: manifeste sans date lisible');
   return latest;
@@ -295,7 +310,9 @@ export function readGppd(text) {
     );
   const points = [];
   for (const row of rows) {
-    const kind = String(row[fuel] || '').trim().toLowerCase();
+    const kind = String(row[fuel] || '')
+      .trim()
+      .toLowerCase();
     if (!RENEWABLE_FUELS.includes(kind)) continue;
     const pair = coordinatePair(row[longitude], row[latitude]);
     if (!pair) continue;
@@ -337,6 +354,73 @@ export function readFeedItems(text) {
   return { count, points: [] };
 }
 
+/**
+ * A delimited document read by its named headers.
+ *
+ * `fields` maps each field the layer carries to an exact header name. The
+ * header row is the line that names the most of them, so a publisher's preamble
+ * (a "Report Date: …" line) is metadata, not a first record. A header that is
+ * absent is a named error, never an empty column; an empty cell stays empty, it
+ * never becomes a zero. `uniqueBy` keeps one record per identifier, because a
+ * list repeats a row per alias, per address and per name part: the first row
+ * wins, and a later row fills a field the first one left empty.
+ */
+export function readCsvByHeader(text, { fields = {}, uniqueBy = '' } = {}) {
+  const keys = Object.keys(fields);
+  if (!keys.length) throw new Error('CSV: aucune colonne demandee');
+  const rows = parseCsv(String(text || '')).filter((row) =>
+    row.some((cell) => cell.trim() !== ''),
+  );
+  let headerRow = -1;
+  let headerHits = 0;
+  for (const [index, row] of rows.entries()) {
+    const cells = row.map((cell) => cell.trim());
+    const hits = keys.filter((key) => cells.includes(fields[key])).length;
+    if (hits > headerHits) {
+      headerHits = hits;
+      headerRow = index;
+    }
+  }
+  if (headerRow < 0 || headerHits === 0)
+    throw new Error('CSV: document sans en-tete');
+  const header = rows[headerRow].map((cell) => cell.trim());
+  const missing = keys
+    .filter((key) => !header.includes(fields[key]))
+    .map((key) => fields[key]);
+  if (missing.length)
+    throw new Error(`CSV: colonne(s) absente(s): ${missing.join(', ')}`);
+  const columns = Object.fromEntries(
+    keys.map((key) => [key, header.indexOf(fields[key])]),
+  );
+  const meta = {};
+  for (const row of rows.slice(0, headerRow)) {
+    const line = row.join(',').trim();
+    const match = /^([^:]{1,40}):\s*(.+)$/.exec(line);
+    if (match) meta[match[1].trim()] = match[2].trim();
+  }
+  const records = [];
+  const byId = new Map();
+  for (const row of rows.slice(headerRow + 1)) {
+    const record = {};
+    for (const key of keys)
+      record[key] = String(row[columns[key]] ?? '').trim();
+    if (uniqueBy) {
+      const identity = record[uniqueBy];
+      if (!identity) continue;
+      const known = byId.get(identity);
+      if (known) {
+        for (const key of keys)
+          if (!known[key] && record[key]) known[key] = record[key];
+        continue;
+      }
+      byId.set(identity, record);
+    }
+    records.push(record);
+    if (records.length >= MAX_RECORDS) break;
+  }
+  return { count: records.length, points: [], records, meta };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -360,6 +444,8 @@ export function readEntry(entry, payload) {
       return readGppd(payload);
     case 'array':
       return readArray(payload);
+    case 'csv':
+      return readCsvByHeader(payload, entry);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

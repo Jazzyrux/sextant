@@ -56,6 +56,7 @@ import { createApplicationCyber } from './layers/cyber.js';
 import { createApplicationReservoirs } from './layers/reservoirs.js';
 import { createApplicationInvestissements } from './layers/investissements.js';
 import { createApplicationSante } from './layers/sante.js';
+import { createApplicationSanctions } from './layers/sanctions.js';
 import { createApplicationEarthquakes } from './layers/earthquakes.js';
 import { createApplicationAirQuality } from './layers/airQuality.js';
 import { createApplicationFirePerimeters } from './layers/perimeters.js';
@@ -282,6 +283,9 @@ export function createApplicationCatalog({
         createApplicationReservoirs(),
         createApplicationInvestissements(),
         createApplicationSante(),
+        // La couche de sanctions : deux juridictions à terme, la liste
+        // britannique d'abord, lue par la route existante.
+        createApplicationSanctions(),
         createApplicationFirms({
           surface,
           id: 'local-firms',
