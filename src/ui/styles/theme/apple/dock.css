@@ -206,7 +206,12 @@
 @media (min-width: 981px) {
   body:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
   body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minimal'].active) #cesium-credits {
-    bottom: calc(18px + 72px + 10px + var(--world-timeline-lift, 0px));
+    /* 6 px of air, not 10: the chip is 30 px tall and the lane between the
+       REVIT button (bottom 774 px at 1440x900) and the dock (top 810 px) is
+       36 px. At 10 px the chip's top sat at 770 px and the button covered its
+       top 4 px (368 px²). At 6 px the top is 774 px: 0 px², and the chip still
+       clears the dock by 6 px. */
+    bottom: calc(18px + 72px + 6px + var(--world-timeline-lift, 0px));
   }
 }
 

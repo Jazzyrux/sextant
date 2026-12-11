@@ -106,6 +106,14 @@
     min-height: 44px !important;
   }
 
+  /* The business-chat send button measured 26x26 at a fine pointer. Its row is
+     already 44 px tall (the input), so a 44 px square fits without moving the
+     bar: measured 44x44 in a 44 px row, bar unchanged at 115 px. */
+  .bc-send {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
   /* The credit chip's frame must contain the links Cesium paints. Cesium's
      credit column is `position: absolute` and its own stylesheet is unlayered,
      so the chip had no in-flow content: 22×30 px of frame under 146 px of
