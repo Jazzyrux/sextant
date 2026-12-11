@@ -42,10 +42,12 @@ COPY --chown=node:node package.json package-lock.json ./
 # this layer, so the install can never be trimmed by accident.
 RUN npm ci --include=dev --no-audit --no-fund
 
-# Le front React a son propre manifeste, à versions exactes : il s'installe à
-# côté, sans toucher au verrou du globe ni à son `npm ci`.
-COPY --chown=node:node src/front/package.json ./src/front/
-RUN npm install --prefix src/front --no-package-lock --no-audit --no-fund
+# Le front React a son propre manifeste et son propre verrou : il s'installe
+# depuis src/front/package-lock.json, sans toucher au verrou du globe ni à son
+# `npm ci`. Un `npm install` sans verrou donnait des versions flottantes et
+# pouvait omettre `@vitejs/plugin-react`, ce qui cassait `npm run build`.
+COPY --chown=node:node src/front/package.json src/front/package-lock.json ./src/front/
+RUN npm ci --prefix src/front --no-audit --no-fund
 
 COPY --chown=node:node . .
 # The build writes into dist/; the server reads it at start. `vite` is needed at
