@@ -7,12 +7,24 @@
  * d'ATLAS, et rend un chiffre réel et l'heure de lecture.
  *
  * Le navigateur ne choisit jamais une adresse : seules les adresses du registre
- * sont jointes. Une entrée qui demande une clé ou un jeu embarqué répond
- * `ok:false` avec sa raison, sans appel réseau. Rien n'est simulé.
+ * sont jointes. Une entrée qui demande une clé ou qui n'a pas de source lisible
+ * répond `ok:false` avec sa raison mesurée, sans appel réseau. Rien n'est
+ * simulé.
+ *
+ * Une famille de source = un lecteur. Les familles qui joignent plusieurs
+ * adresses (aéronefs, alertes canadiennes, interférence GPS) le font ici, une
+ * fois, et rendent un seul résultat borné.
  */
 import { readResponseTextCapped } from './common/http.js';
 import { publicCatalogue, worldEntry, isReadable } from '../../src/worldFeeds/registry.mjs';
-import { readEntry, readFeedItems, MAX_POINTS } from '../../src/worldFeeds/readers.mjs';
+import {
+  readCanadaAlerts,
+  readEntry,
+  readFeedItems,
+  readGpsJam,
+  readGpsJamManifest,
+  MAX_POINTS,
+} from '../../src/worldFeeds/readers.mjs';
 
 export const WORLD_ROUTE = '/api/world';
 const READ_TIMEOUT_MS = 15_000;
@@ -20,6 +32,10 @@ const READ_CACHE_MS = 120_000;
 const FEED_CACHE_MS = 300_000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const USER_AGENT = 'ATLAS/0.3 (sextant; catalogue de couches ouvertes)';
+// adsb.lol answers 429 when a family joins its addresses back to back: measured
+// on 2026-12-11. One second between two reads of the same host keeps the family
+// whole instead of losing it to the limiter.
+const HOST_PAUSE_MS = 1_000;
 
 /** Every sample region the aircraft reader joins, so the count is not one city. */
 export const AIRCRAFT_REGIONS = Object.freeze([
@@ -68,6 +84,7 @@ export function createWorldFeedsHandler({
   readCacheMs = READ_CACHE_MS,
   feedCacheMs = FEED_CACHE_MS,
   timeoutMs = READ_TIMEOUT_MS,
+  pauseMs = HOST_PAUSE_MS,
 } = {}) {
   const cache = new Map();
   const inflight = new Map();
@@ -76,9 +93,17 @@ export function createWorldFeedsHandler({
   // read once and shared, and the regions are joined in order.
   let aircraft = null;
 
-  async function fetchDocument(url, accept) {
+  /** Bounds a route may lower for one entry, declared in the measurement. */
+  function boundsOf(entry) {
+    return {
+      maxBytes: Number(entry.maxBytes) || MAX_BODY_BYTES,
+      timeoutMs: Number(entry.timeoutMs) || timeoutMs,
+    };
+  }
+
+  async function fetchDocument(url, accept, bounds) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), bounds.timeoutMs);
     let response;
     try {
       response = await fetchImpl(url, {
@@ -90,57 +115,138 @@ export function createWorldFeedsHandler({
         throw new ReadError(`HTTP ${response.status} sur la source`, 502);
       return await readResponseTextCapped(
         response,
-        MAX_BODY_BYTES,
+        bounds.maxBytes,
         controller.signal,
       );
     } catch (error) {
       if (error instanceof ReadError) throw error;
       if (error?.name === 'AbortError') throw new ReadError('delai depasse', 504);
+      if (error?.code === 'RESPONSE_TOO_LARGE')
+        throw new ReadError('reponse trop volumineuse pour ce plafond', 502);
       throw new ReadError(error?.message || 'source injoignable', 502);
     } finally {
       clearTimeout(timer);
     }
   }
 
-  async function readLayer(entry) {
-    if (entry.reader === 'adsb' || entry.reader === 'adsb-military') {
-      if (!aircraft || now() - aircraft.at > READ_CACHE_MS) {
-        const documents = [];
-        for (const region of AIRCRAFT_REGIONS) {
-          const text = await fetchDocument(
-            regionUrl(region.lat, region.lon),
-            'application/json',
-          );
-          documents.push(JSON.parse(text));
-        }
-        aircraft = { at: now(), documents };
-      }
-      const merged = { ac: aircraft.documents.flatMap((doc) => doc?.ac || []) };
-      return { ...readEntry(entry, merged), sample: AIRCRAFT_REGIONS.length };
-    }
-    const text = await fetchDocument(
-      entry.sourceUrl,
-      entry.reader === 'array' || entry.reader === 'eonet'
-        ? 'application/json'
-        : 'application/json, application/geo+json',
-    );
-    let document;
+  function parseJson(text, label) {
     try {
-      document = JSON.parse(text);
+      return JSON.parse(text);
     } catch {
-      throw new ReadError('reponse qui n est pas du JSON');
+      throw new ReadError(`${label} : reponse qui n est pas du JSON`);
     }
-    return readEntry(entry, document);
+  }
+
+  async function readJson(url, accept, bounds, label) {
+    return parseJson(await fetchDocument(url, accept, bounds), label || url);
+  }
+
+  /** Geography family: one GeoJSON document, one point per feature. */
+  function acceptOf(entry) {
+    if (entry.reader === 'open511')
+      return 'application/json, application/geo+json';
+    return 'application/json';
+  }
+
+  /** Every address of one family, spaced so the host's limiter stays quiet. */
+  async function readPaced(urls, accept, bounds) {
+    const texts = [];
+    for (const url of urls) {
+      if (texts.length && pauseMs)
+        await new Promise((resolve) => setTimeout(resolve, pauseMs));
+      texts.push(await fetchDocument(url, accept, bounds));
+    }
+    return texts;
+  }
+
+  async function loadAircraft(entry, bounds) {
+    if (!aircraft || now() - aircraft.at > readCacheMs) {
+      const texts = await readPaced(
+        AIRCRAFT_REGIONS.map((region) => regionUrl(region.lat, region.lon)),
+        'application/json',
+        bounds,
+      );
+      const documents = texts.map((text) => parseJson(text, 'adsb.lol'));
+      aircraft = { at: now(), documents };
+    }
+    const merged = { ac: aircraft.documents.flatMap((doc) => doc?.ac || []) };
+    return { ...readEntry(entry, merged), sample: AIRCRAFT_REGIONS.length };
+  }
+
+  async function loadEmergencyAircraft(entry, bounds) {
+    const sources = entry.sources || [];
+    const texts = await readPaced(
+      sources.map((source) => source.url),
+      'application/json',
+      bounds,
+    );
+    const documents = texts.map((text, index) =>
+      parseJson(text, `code ${sources[index]?.role}`),
+    );
+    return readEntry(entry, { ac: documents.flatMap((doc) => doc?.ac || []) });
+  }
+
+  async function loadCanadaAlerts(entry, bounds) {
+    const urls = new Map((entry.sources || []).map((source) => [source.role, source.url]));
+    const [bc, sask, alberta] = await Promise.all([
+      readJson(urls.get('bc'), 'application/json', bounds, 'BC'),
+      readJson(urls.get('sask'), 'application/json', bounds, 'Saskatchewan'),
+      fetchDocument(urls.get('alberta'), 'application/atom+xml', bounds),
+    ]);
+    return readCanadaAlerts({ bc, sask, alberta });
+  }
+
+  async function loadGpsJam(entry, bounds) {
+    const manifestUrl = (entry.sources || []).find((source) => source.role === 'manifest')
+      ?.url;
+    if (!manifestUrl) throw new ReadError('gpsjam : manifeste absent du registre');
+    const latest = readGpsJamManifest(
+      await fetchDocument(manifestUrl, 'text/csv', bounds),
+    );
+    // The manifest names the newest day; the day file sits beside it.
+    const dailyUrl = new URL(`${latest.date}-h3_4.csv`, manifestUrl).href;
+    return readGpsJam(await fetchDocument(dailyUrl, 'text/csv', bounds));
+  }
+
+  async function readLayer(entry) {
+    const bounds = boundsOf(entry);
+    switch (entry.reader) {
+      case 'adsb':
+      case 'adsb-military':
+        return loadAircraft(entry, bounds);
+      case 'adsb-emergency':
+        return loadEmergencyAircraft(entry, bounds);
+      case 'canada-alerts':
+        return loadCanadaAlerts(entry, bounds);
+      case 'gpsjam':
+        return loadGpsJam(entry, bounds);
+      case 'gppd':
+        // One CSV document: the count is the rows, the points capped below.
+        return readEntry(
+          entry,
+          await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
+        );
+      default:
+        return readEntry(
+          entry,
+          await readJson(entry.sourceUrl, acceptOf(entry), bounds),
+        );
+    }
   }
 
   async function readFeed(entry) {
-    const text = await fetchDocument(entry.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml');
+    const text = await fetchDocument(
+      entry.url,
+      'application/rss+xml, application/atom+xml, application/xml, text/xml',
+      boundsOf(entry),
+    );
     return readFeedItems(text);
   }
 
   async function load(entry) {
     const hasCache = cache.get(entry.id);
-    const ttl = entry.url ? feedCacheMs : readCacheMs;
+    const ttl =
+      Number(entry.cacheMs) || (entry.url ? feedCacheMs : readCacheMs);
     if (hasCache && now() - hasCache.at < ttl) return hasCache.payload;
     if (inflight.has(entry.id)) return inflight.get(entry.id);
     const promise = (async () => {
@@ -208,6 +314,7 @@ export function createWorldFeedsHandler({
             label: entry.label ?? entry.name,
             provider: entry.provider,
             license: entry.license,
+            access: entry.access,
             reason: entry.reason || 'entree non lisible ici',
             readAt: now(),
           });
