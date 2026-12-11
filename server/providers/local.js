@@ -41,6 +41,7 @@ import { aiProxy } from './ai.js';
 import { vectorsProxy } from './vectors.js';
 import { agentServicesProxy } from './agentServices.js';
 import { publicAccessPlugin } from '../security/publicAccess.js';
+import { worldFeedsProxy } from './worldFeeds.js';
 
 /**
  * Construct the local provider plugins in their established order.
@@ -77,6 +78,7 @@ function localProviderPlugins({
     radioBrowserProxy(),
     gbfsProxy(),
     localReceiversProxy(),
+    worldFeedsProxy(),
     transitProxy(),
     railProxy(),
     adsbLolProxy(),

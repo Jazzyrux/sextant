@@ -41,6 +41,7 @@ export const MOBILE_SHEET_PANELS = Object.freeze({
   layers: Object.freeze([
     'data-panel',
     'live-sources-panel',
+    'world-feeds-panel',
     'agent-ops-panel',
   ]),
   cameras: Object.freeze(['cctv-panel', 'street-level-panel']),

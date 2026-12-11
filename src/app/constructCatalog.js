@@ -40,6 +40,7 @@ import { createApplicationLocalAdsb } from './layers/localAdsb.js';
 import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
 import { createLiveSourceLayers } from '../layers/liveSources/index.js';
+import { createApplicationWorldFeeds } from './layers/worldFeeds.js';
 import { createApplicationEarthquakes } from './layers/earthquakes.js';
 import { createApplicationAirQuality } from './layers/airQuality.js';
 import { createApplicationFirePerimeters } from './layers/perimeters.js';
@@ -248,6 +249,7 @@ export function createApplicationCatalog({
         createApplicationCables({ source: sources.cables }),
         createApplicationRail({ surface, source: sources.rail }),
         ...createLiveSourceLayers(),
+        createApplicationWorldFeeds(),
         createApplicationFirms({
           surface,
           id: 'local-firms',

@@ -45,6 +45,7 @@ export const PANEL_RAIL_ITEMS = Object.freeze({
     label: msg('RECENT IMAGERY'),
   },
   'street-level-panel': { icon: 'streetview', label: msg('STREET LEVEL') },
+  'world-feeds-panel': { icon: 'language', label: msg('MONDE EN DIRECT') },
   'global-context-panel': { icon: 'radar', label: msg('CONTEXT') },
 });
 

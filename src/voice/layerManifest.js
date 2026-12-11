@@ -466,6 +466,10 @@ const LIVE_SOURCE_REASON =
 export const VOICE_OFF_LAYERS = Object.freeze({
   // Grouped world layers aggregate hundreds of operator feeds; the voice dock
   // addresses the layer as a whole, not each city's feed.
+  // The catalogue layer draws whichever entry the panel selected; a voice
+  // command would have to name that entry, which the manifest does not carry.
+  'world-feeds':
+    'catalogue layer; the entry it draws is chosen in the panel, not by name',
   'live-jma': LIVE_SOURCE_REASON,
   'live-wis2': LIVE_SOURCE_REASON,
   'live-air-sensors':
