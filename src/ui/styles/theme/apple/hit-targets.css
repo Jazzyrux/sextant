@@ -39,9 +39,18 @@
 @layer theme.theme {
   /* The rail measured 42 px wide with 36 px items. `.ui-rail--collapsible
      .ui-rail__item` set those numbers and won on specificity, so the values
-     change here with the same weight. */
+     change here with the same weight.
+
+     The width is the item plus its hairline: 44 px item + 1 px on each side =
+     46 px, which is the whole lane between the screen edge and the panel
+     stack. The frame therefore takes no inline padding — at 6 px the content
+     box was 32 px, every 44 px item overflowed it, and the rail painted a
+     horizontal scrollbar with the glyphs cut (scrollWidth 50 px against
+     clientWidth 44 px at 1440). A wider rail is not an option: it is anchored
+     to the left of its stack and would run under the open panel. */
   .ui-rail {
     width: 46px !important;
+    padding-inline: 0 !important;
   }
 
   /* The rail ended at 640 px at 1024 and `revit-lanceur` starts at 608 px.
@@ -89,6 +98,40 @@
   /* The voice button measured 72x40 above 1024. */
   #gev-voice-button {
     min-height: 44px !important;
+  }
+
+  /* The chat button measured 44x40 on a phone: 40 px of height is under the
+     touch floor. */
+  #gev-chat-button {
+    min-height: 44px !important;
+  }
+
+  /* The credit chip's frame must contain the links Cesium paints. Cesium's
+     credit column is `position: absolute` and its own stylesheet is unlayered,
+     so the chip had no in-flow content: 22×30 px of frame under 146 px of
+     links. In flow, the chip wraps them at every width. */
+  #cesium-credits .cesium-widget-credits {
+    position: static !important;
+  }
+
+  /* In flow the chip is 42 px tall with the theme's 6 px padding, in a 36 px
+     lane between the REVIT button and the dock: it painted over the button
+     (1472 px² at 1440). The frame keeps its air left and right only; the
+     phone rule keeps its own padding. */
+  @media (min-width: 621px) {
+    #cesium-credits {
+      padding: 0 10px !important;
+    }
+  }
+
+  /* The first-run card names the GEV MIC button, so it must not cover it: at
+     390×844 its tip line sat over the voice and chat buttons. The dock band is
+     the published height of the dock row; 5.8rem is the floor where the shell
+     sets no band. */
+  @media (max-width: 620px) {
+    #first-run-launcher {
+      bottom: calc(var(--mobile-dock-band, 5.8rem) + 8px);
+    }
   }
 
   /* The Revit button measured 101.6x34; its scoped rule sets 34 px. */
