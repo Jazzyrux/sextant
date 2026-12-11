@@ -21,7 +21,6 @@ import {
   readCanadaAlerts,
   readEntry,
   readFeedItems,
-  readGpsJam,
   readGpsJamManifest,
   MAX_POINTS,
 } from '../../src/worldFeeds/readers.mjs';
@@ -32,9 +31,9 @@ const READ_CACHE_MS = 120_000;
 const FEED_CACHE_MS = 300_000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const USER_AGENT = 'ATLAS/0.3 (sextant; catalogue de couches ouvertes)';
-// adsb.lol answers 429 when a family joins its addresses back to back: measured
-// on 2026-12-11. One second between two reads of the same host keeps the family
-// whole instead of losing it to the limiter.
+// adsb.lol answers 429 when its addresses are read back to back: measured on
+// 2026-12-11. One second between two reads of the same host keeps every family
+// whole instead of losing one to the limiter.
 const HOST_PAUSE_MS = 1_000;
 
 /** Every sample region the aircraft reader joins, so the count is not one city. */
@@ -88,6 +87,9 @@ export function createWorldFeedsHandler({
 } = {}) {
   const cache = new Map();
   const inflight = new Map();
+  // The pause is per host, not per family: flights, military and emergencies all
+  // read adsb.lol, and three families reading it in turn is what earned the 429.
+  const lastReadByHost = new Map();
   // Flights and military read the same six regions. Reading them one after the
   // other for two layers earned a 429 from the source, so the documents are
   // read once and shared, and the regions are joined in order.
@@ -101,7 +103,16 @@ export function createWorldFeedsHandler({
     };
   }
 
+  async function paceHost(url) {
+    if (!pauseMs) return;
+    const host = new URL(url).host;
+    const wait = (lastReadByHost.get(host) || 0) + pauseMs - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    lastReadByHost.set(host, Date.now());
+  }
+
   async function fetchDocument(url, accept, bounds) {
+    await paceHost(url);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), bounds.timeoutMs);
     let response;
@@ -148,42 +159,33 @@ export function createWorldFeedsHandler({
     return 'application/json';
   }
 
-  /** Every address of one family, spaced so the host's limiter stays quiet. */
-  async function readPaced(urls, accept, bounds) {
-    const texts = [];
-    for (const url of urls) {
-      if (texts.length && pauseMs)
-        await new Promise((resolve) => setTimeout(resolve, pauseMs));
-      texts.push(await fetchDocument(url, accept, bounds));
-    }
-    return texts;
+  /** One aircraft loader for the three ADS-B readers: regions or squawk codes. */
+  async function readAircraftDocuments(urls, bounds) {
+    const documents = [];
+    for (const url of urls)
+      documents.push(await readJson(url, 'application/json', bounds, 'adsb.lol'));
+    return documents;
   }
 
   async function loadAircraft(entry, bounds) {
-    if (!aircraft || now() - aircraft.at > readCacheMs) {
-      const texts = await readPaced(
-        AIRCRAFT_REGIONS.map((region) => regionUrl(region.lat, region.lon)),
-        'application/json',
+    if (entry.sources) {
+      const documents = await readAircraftDocuments(
+        entry.sources.map((source) => source.url),
         bounds,
       );
-      const documents = texts.map((text) => parseJson(text, 'adsb.lol'));
-      aircraft = { at: now(), documents };
+      return readEntry(entry, { ac: documents.flatMap((doc) => doc?.ac || []) });
+    }
+    if (!aircraft || now() - aircraft.at > readCacheMs) {
+      aircraft = {
+        at: now(),
+        documents: await readAircraftDocuments(
+          AIRCRAFT_REGIONS.map((region) => regionUrl(region.lat, region.lon)),
+          bounds,
+        ),
+      };
     }
     const merged = { ac: aircraft.documents.flatMap((doc) => doc?.ac || []) };
     return { ...readEntry(entry, merged), sample: AIRCRAFT_REGIONS.length };
-  }
-
-  async function loadEmergencyAircraft(entry, bounds) {
-    const sources = entry.sources || [];
-    const texts = await readPaced(
-      sources.map((source) => source.url),
-      'application/json',
-      bounds,
-    );
-    const documents = texts.map((text, index) =>
-      parseJson(text, `code ${sources[index]?.role}`),
-    );
-    return readEntry(entry, { ac: documents.flatMap((doc) => doc?.ac || []) });
   }
 
   async function loadCanadaAlerts(entry, bounds) {
@@ -197,15 +199,13 @@ export function createWorldFeedsHandler({
   }
 
   async function loadGpsJam(entry, bounds) {
-    const manifestUrl = (entry.sources || []).find((source) => source.role === 'manifest')
-      ?.url;
-    if (!manifestUrl) throw new ReadError('gpsjam : manifeste absent du registre');
+    // The manifest publishes the newest day and the source's own count of cells
+    // with degraded navigation. That published figure is the count: a count of
+    // our own rows would be a different number under the same name.
     const latest = readGpsJamManifest(
-      await fetchDocument(manifestUrl, 'text/csv', bounds),
+      await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
     );
-    // The manifest names the newest day; the day file sits beside it.
-    const dailyUrl = new URL(`${latest.date}-h3_4.csv`, manifestUrl).href;
-    return readGpsJam(await fetchDocument(dailyUrl, 'text/csv', bounds));
+    return { count: latest.bad, points: [], sample: latest.date };
   }
 
   async function readLayer(entry) {
@@ -213,9 +213,8 @@ export function createWorldFeedsHandler({
     switch (entry.reader) {
       case 'adsb':
       case 'adsb-military':
-        return loadAircraft(entry, bounds);
       case 'adsb-emergency':
-        return loadEmergencyAircraft(entry, bounds);
+        return loadAircraft(entry, bounds);
       case 'canada-alerts':
         return loadCanadaAlerts(entry, bounds);
       case 'gpsjam':
@@ -263,7 +262,8 @@ export function createWorldFeedsHandler({
           license: entry.license,
           unit: entry.unit || (entry.url ? 'articles' : 'points'),
           count: result.count,
-          points: points.slice(0, MAX_POINTS),
+          // The readers already cap their points; this only reports the cap.
+          points,
           drawn: Math.min(points.length, MAX_POINTS),
           readAt: now(),
           ...(result.sample ? { sample: result.sample } : {}),

@@ -76,7 +76,7 @@
   "cables": {
    "access": "unavailable",
    "reason": "Jeu de donnees embarque dans la source (traces de cables), aucun flux public.",
-   "evidence": "amont : DeckGLMap.ts:2911, UNDERSEA_CABLES"
+   "evidence": "amont : DeckGLMap.ts:2920, UNDERSEA_CABLES"
   },
   "pipelines": {
    "access": "unavailable",
@@ -219,8 +219,8 @@
     "url": "https://api.weather.gov/alerts/active?status=actual&severity=Severe&urgency=Immediate",
     "http": 200,
     "bytes": 198108,
-    "count": 37,
-    "body": "37 caracteristiques, la premiere sans geometrie : une alerte sans point n'est pas dessinee"
+    "count": 7,
+    "body": "37 caracteristiques, dont 7 portent une geometrie : une alerte sans point n'est pas dessinee"
    },
    "evidence": "releve du 2026-12-11"
   },
@@ -346,10 +346,7 @@
   "gps-jamming": {
    "access": "live",
    "reader": "gpsjam",
-   "sources": [
-    { "role": "manifest", "url": "https://gpsjam.org/data/manifest.csv" },
-    { "role": "daily", "url": "https://gpsjam.org/data/2026-12-10-h3_4.csv" }
-   ],
+   "sourceUrl": "https://gpsjam.org/data/manifest.csv",
    "provider": "gpsjam.org (ADS-B Exchange)",
    "license": "Non declaree par la source; a verifier avant rediffusion.",
    "attribution": "gpsjam.org, hexagones H3 avec aeronefs a navigation degradee",
@@ -359,8 +356,8 @@
     "url": "https://gpsjam.org/data/manifest.csv",
     "http": 200,
     "bytes": 60940,
-    "count": 3275,
-    "body": "manifeste 2026-12-10 decompresse (60 940 o) : 648 cellules annoncees par la source ; fichier du jour 200, 3 275 cellules avec au moins un aeronef degrade"
+    "count": 648,
+    "body": "manifeste decompresse (60 940 o), derniere journee 2026-12-10 : 648 cellules annoncees par la source pour cette journee"
    },
    "evidence": "amont : layer gpsJamming, donnees gpsjam.org"
   },
@@ -373,7 +370,7 @@
    "access": "key",
    "provider": "worldmonitor.app",
    "license": "Conditions de worldmonitor.app",
-   "reason": "Cle de l'editeur requise : l'indice est lu avec WORLDMONITOR_API_KEY depuis api.worldmonitor.app.",
+   "reason": "Cle de l'editeur requise : l'indice est lu avec WORLDMONITOR_API_KEY (constat de code amont, aucune adresse publique a mesurer).",
    "probe": {
     "url": null,
     "http": null,

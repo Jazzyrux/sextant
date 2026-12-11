@@ -153,22 +153,20 @@ test('the Canadian alert layer merges its three provincial sources by role', asy
   assert.equal(payload.unit, 'alertes');
 });
 
-test('the GPS jamming layer reads the manifest, then the day it names', async () => {
+test('the GPS jamming layer reports the count its manifest publishes', async () => {
   const asked = [];
   const ask = harness(async (url) => {
     asked.push(url);
-    if (url.endsWith('manifest.csv'))
-      return response('date,suspect,num_bad_aircraft_hexes,source\n2026-12-10,false,648,merged\n');
-    return response('hex,count_good_aircraft,count_bad_aircraft\n84005a3ffffffff,1,2\n8400749ffffffff,1,0\n');
+    return response(
+      'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
+    );
   });
   const { payload } = await ask('/read?id=gps-jamming');
-  assert.deepEqual(asked, [
-    'https://gpsjam.org/data/manifest.csv',
-    'https://gpsjam.org/data/2026-12-10-h3_4.csv',
-  ]);
+  assert.deepEqual(asked, ['https://gpsjam.org/data/manifest.csv']);
   assert.equal(payload.ok, true);
-  assert.equal(payload.count, 1);
+  assert.equal(payload.count, 648);
   assert.equal(payload.unit, 'cellules');
+  assert.equal(payload.sample, '2026-12-10');
 });
 
 test('the power plant CSV is read as a CSV, and its cap is the entry cap', async () => {

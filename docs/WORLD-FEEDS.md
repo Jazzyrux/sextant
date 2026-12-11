@@ -71,7 +71,7 @@ total). Elles restent `unavailable`, avec le code et la taille observés.
 | Safecast | `safecast` | `[].latitude` / `longitude` / `value` |
 | alertes canadiennes | `canada-alerts` | BC en GeoJSON, Saskatchewan en `entries[].point`, Alberta en Atom |
 | OMS | `odata-count` | `@odata.count`, sans position |
-| gpsjam.org | `gpsjam` | manifeste, puis fichier H3 du jour |
+| gpsjam.org | `gpsjam` | manifeste : le jour le plus récent et le compte publié par la source |
 | WRI GPPD | `gppd` | CSV, centrales renouvelables avec position |
 | CelesTrak | `array` | tableau JSON, compte seul |
 | flux d'actualité | `feed` | RSS 2.0 ou Atom |
@@ -92,10 +92,14 @@ peut déclarer ses propres bornes (`maxBytes`, `timeoutMs`, `cacheMs`) dans le
 relevé — c'est le cas du CSV du WRI, 12 Mo lus une fois toutes les 12 h. Le cache
 est de 2 min pour une couche et de 5 min pour un flux.
 
-Les familles qui joignent plusieurs adresses du même hôte (six régions ADS-B,
-trois codes de détresse) lisent maintenant à un intervalle d'une seconde :
-adsb.lol a répondu 429 au relevé du 2026-12-11 quand les adresses partaient
-dos à dos.
+Les adresses d'un même hôte sont lues à une seconde d'intervalle, toutes
+familles confondues : adsb.lol a répondu 429 au relevé du 2026-12-11 quand les
+six régions, les trois codes de détresse et les deux couches d'aéronefs
+partaient dos à dos.
+
+Le compte de `gps-jamming` est celui que la source publie dans son manifeste
+(648 cellules le 2026-12-10), pas un compte de nos propres lignes : compter les
+lignes du fichier du jour donnerait 3 275 sous le même nom.
 
 Une source qui refuse est rapportée avec son statut observé (`ok:false` et
 `reason`), jamais remplacée par un zéro ou une donnée inventée.

@@ -12,7 +12,6 @@ import {
   readEonet,
   readFeedItems,
   readGeoJson,
-  readGpsJam,
   readGpsJamManifest,
   readGppd,
   readODataCount,
@@ -187,16 +186,12 @@ test('the CSV reader honours quotes, doubled quotes and CRLF', () => {
   ]);
 });
 
-test('gpsjam counts the cells with a degraded aircraft, and names the newest day', () => {
-  const day = readGpsJam(
-    'hex,count_good_aircraft,count_bad_aircraft\n84005a3ffffffff,1,0\n8400749ffffffff,3,2\n',
-  );
-  assert.equal(day.count, 1);
+test('gpsjam reads the newest day and the count the source publishes', () => {
   const manifest = readGpsJamManifest(
     'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
   );
   assert.deepEqual(manifest, { date: '2026-12-10', bad: 648 });
-  assert.throws(() => readGpsJam('hex,count_good_aircraft\n1,2\n'), /colonnes/);
+  assert.throws(() => readGpsJamManifest('date,source\n2026-12-10,merged\n'), /colonnes/);
 });
 
 test('the power plant reader keeps renewable plants that publish a position', () => {

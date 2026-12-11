@@ -168,9 +168,10 @@ onUnmounted(() => {
             <p v-if="readout?.ok === false" class="wf-unavailable">
               {{ t('Indisponible') }} : {{ readout.reason }}
             </p>
-            <p v-else>
+            <!-- No readout yet is not a count of zero: the line waits for one. -->
+            <p v-else-if="readout">
               <span>{{ t('Chiffre réel') }}</span>
-              {{ readout?.count ?? 0 }} {{ selected.unit || (selected.kind === 'feed' ? 'articles' : 'points') }}
+              {{ readout.count }} {{ selected.unit || (selected.kind === 'feed' ? 'articles' : 'points') }}
             </p>
             <p v-if="selected.sample" class="wf-meta">{{ selected.sample }}</p>
           </template>

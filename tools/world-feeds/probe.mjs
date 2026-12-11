@@ -12,6 +12,10 @@
  * Sortie : une ligne par couche (état, code HTTP relevé et mesuré, taille,
  * chiffre lu). Code de sortie 1 si une couche `live` ne répond plus : c'est la
  * seule chose qui casse la promesse du registre.
+ *
+ * Une couche `live` est mesurée par la route elle-même, pas par une requête à
+ * côté : deux requêtes vers le même hôte feraient répondre 429 à la seconde, et
+ * le relevé mesurerait alors le releveur.
  */
 import { createWorldFeedsHandler } from '../../server/providers/worldFeeds.js';
 import { WORLD_LAYERS } from '../../src/worldFeeds/registry.mjs';
@@ -77,7 +81,10 @@ console.log(
 for (const entry of rows) {
   const claimed = entry.probe || {};
   const url = claimed.url || entry.sourceUrl || entry.sources?.[0]?.url || null;
-  const measured = url ? await measure(url) : { http: null, bytes: null };
+  const measured =
+    entry.access === 'live' || !url
+      ? { http: null, bytes: null }
+      : await measure(url);
   let reading = entry.access === 'live' ? '' : entry.reason;
   if (entry.access === 'live') {
     const result = await read(entry.id);

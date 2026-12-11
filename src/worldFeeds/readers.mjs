@@ -248,21 +248,10 @@ function csvTable(text) {
 }
 
 /**
- * gpsjam.org daily file: one H3 cell per row, `count_bad_aircraft` its aircraft
- * with degraded navigation. The count is the number of cells with interference.
+ * gpsjam.org manifest: the newest day, and the source's own count of cells with
+ * degraded navigation. The published figure is the count — counting our own
+ * rows would give a different number under the same name.
  */
-export function readGpsJam(text) {
-  const { header, rows } = csvTable(text);
-  const cell = header.indexOf('hex');
-  const bad = header.indexOf('count_bad_aircraft');
-  if (cell < 0 || bad < 0)
-    throw new Error('gpsjam: colonnes hex et count_bad_aircraft absentes');
-  let count = 0;
-  for (const row of rows) if (Number(row[bad]) > 0) count += 1;
-  return { count, points: [] };
-}
-
-/** gpsjam.org manifest: the newest dated file, and its published bad-cell count. */
 export function readGpsJamManifest(text) {
   const { header, rows } = csvTable(text);
   const date = header.indexOf('date');
@@ -367,8 +356,6 @@ export function readEntry(entry, payload) {
       return readSafecast(payload);
     case 'odata-count':
       return readODataCount(payload);
-    case 'gpsjam':
-      return readGpsJam(payload);
     case 'gppd':
       return readGppd(payload);
     case 'array':
