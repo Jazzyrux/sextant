@@ -116,6 +116,27 @@ export const LOCAL_ENTRIES = Object.freeze([
       imo: 'IMO number',
     }),
   }),
+  Object.freeze({
+    id: 'sanctions-eu',
+    kind: 'layer',
+    label: msg('EU consolidated sanctions list'),
+    category: 'sanctions',
+    provider: 'European Union — Financial Sanctions Database',
+    // Decision 2011/833/EU makes the source mention a condition of reuse.
+    attribution: msg('Source : liste consolidée UE, décision 2011/833/EU'),
+    license: 'Décision 2011/833/EU',
+    licenseUrl:
+      'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011D0833',
+    access: 'live',
+    reader: 'sanctions-xml',
+    unit: 'fiches',
+    sourceUrl:
+      'https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw',
+    // The published export is ~27 MB and reads in ~80 s: the CSV bounds refuse it.
+    maxBytes: 40_000_000,
+    timeoutMs: 200_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+  }),
 ]);
 
 const BY_ID = new Map(

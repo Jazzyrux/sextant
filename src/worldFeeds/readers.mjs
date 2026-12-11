@@ -6,6 +6,8 @@
  * qu'on ne sait pas lire lève une erreur nommée, que la route rapporte.
  */
 
+import { XMLParser } from 'fast-xml-parser';
+
 export const MAX_POINTS = 2000;
 /** Records one delimited document may carry into the page; the cap is reported. */
 export const MAX_RECORDS = 20000;
@@ -421,6 +423,84 @@ export function readCsvByHeader(text, { fields = {}, uniqueBy = '' } = {}) {
   return { count: records.length, points: [], records, meta };
 }
 
+/**
+ * La liste consolidée UE (décision 2011/833/EU) est un XML : export
+ * `sanctionEntity` → `subjectType`, `regulation`, `nameAlias`. Le lecteur est
+ * ici, une seule fois, comme le CSV : aucune couche n'analyse son propre XML.
+ * Chaque entité porte son identifiant, son type, son régime, sa date de
+ * désignation et le nom principal ; la date de mise à jour est
+ * `generationDate`, la date que la source publie avec l'export.
+ */
+export function readSanctionsXml(text) {
+  const source = String(text || '');
+  if (!source.includes('<sanctionEntity'))
+    throw new Error('XML UE: export sans sanctionEntity');
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: '@',
+    removeNSPrefix: true,
+    parseAttributeValue: false,
+    parseTagValue: false,
+    trimValues: true,
+    isArray: (name) =>
+      name === 'sanctionEntity' ||
+      name === 'nameAlias' ||
+      name === 'regulation',
+  });
+  let document;
+  try {
+    document = parser.parse(source);
+  } catch {
+    throw new Error('XML UE: document illisible');
+  }
+  const root = document?.export;
+  if (!root) throw new Error('XML UE: racine export absente');
+  const entities = Array.isArray(root.sanctionEntity)
+    ? root.sanctionEntity
+    : [];
+  if (!entities.length) throw new Error('XML UE: export sans entité');
+  const reportDate = String(root['@generationDate'] || '').slice(0, 10);
+  const records = [];
+  const seen = new Set();
+  for (const entity of entities) {
+    const id = String(
+      entity?.['@euReferenceNumber'] || entity?.['@logicalId'] || '',
+    ).trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const aliases = Array.isArray(entity.nameAlias) ? entity.nameAlias : [];
+    const primary =
+      aliases.find((alias) => String(alias?.['@strong']) === 'true') ||
+      aliases[0] ||
+      {};
+    const regulation = Array.isArray(entity.regulation)
+      ? entity.regulation[0]
+      : entity.regulation;
+    const subject = entity.subjectType || {};
+    const code = String(subject['@code'] || '').toLowerCase();
+    const programme = [regulation?.['@programme'], regulation?.['@numberTitle']]
+      .filter(Boolean)
+      .join(' · ');
+    records.push({
+      id,
+      name: String(primary?.['@wholeName'] || '').trim(),
+      givenName: String(primary?.['@firstName'] || '').trim(),
+      nonLatin: '',
+      subjectType: code,
+      regime: programme,
+      designatedAt: String(entity['@designationDate'] || '').trim(),
+      updatedAt: reportDate,
+    });
+    if (records.length >= MAX_RECORDS) break;
+  }
+  return {
+    count: records.length,
+    points: [],
+    records,
+    meta: reportDate ? { 'Report Date': reportDate } : {},
+  };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -446,6 +526,8 @@ export function readEntry(entry, payload) {
       return readArray(payload);
     case 'csv':
       return readCsvByHeader(payload, entry);
+    case 'sanctions-xml':
+      return readSanctionsXml(payload);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

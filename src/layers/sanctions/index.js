@@ -1,28 +1,38 @@
 /**
  * Les listes de sanctions, une couche.
  *
- * La première entrée est la liste britannique (FCDO, Open Government Licence
- * v3), servie par la route existante `/api/world/read?id=sanctions-uk` : le
- * même lecteur CSV, les mêmes bornes HTTP et le même cache que le reste du
- * catalogue. La liste consolidée de l'Union européenne prendra sa place à côté
- * quand son XML sera lu.
+ * Deux entrées, deux juridictions, le même sujet : la liste britannique
+ * (FCDO, Open Government Licence v3) et la liste consolidée de l'Union
+ * européenne (décision 2011/833/EU). Les deux passent par la route existante
+ * `/api/world/read?id=…` : le même lecteur, les mêmes bornes HTTP et le même
+ * cache que le reste du catalogue — CSV pour l'UK, XML pour l'UE.
  *
- * La liste ne publie pas de coordonnées : aucun point n'est dessiné, et aucune
- * position n'est inventée. Ce que la couche porte est une fiche : le nom, le
- * type, le régime, la date de désignation, la date de mise à jour, l'identifiant
- * de la source et le lien vers la recherche officielle.
+ * Aucune des deux listes ne publie de coordonnées : aucun point n'est dessiné,
+ * et aucune position n'est inventée. Ce que la couche porte est une fiche : le
+ * nom, le type, le régime, la date de désignation, la date de mise à jour
+ * publiée par la source, l'identifiant et le lien vers la recherche officielle.
  *
- * Une liste de sanctions sans date ne vaut rien : la date de mise à jour
- * publiée par la source accompagne chaque fiche, et `getStats()` la donne.
+ * Une liste de sanctions sans date ne vaut rien : chaque fiche porte la date de
+ * sa source, et `getStats()` donne la date de chaque liste, séparément.
  */
 import { msg } from '../../i18n/marker.js';
 
 export const SANCTIONS_LAYER_ID = 'sanctions';
 export const SANCTIONS_UK_ENTRY_ID = 'sanctions-uk';
+export const SANCTIONS_EU_ENTRY_ID = 'sanctions-eu';
+
 const EMPTY = msg('No record read yet');
 const LOADED = msg('List loaded');
+const PARTIAL = msg('Some catalogue entries are unavailable');
 const UNAVAILABLE = msg('Source unavailable');
 const UNAVAILABLE_HTTP = msg('{statement} (HTTP {http}) · {time}');
+const READ_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const SEARCH_URL = 'https://search-uk-sanctions-list.service.gov.uk/?q=';
+
+const SOURCES = Object.freeze([
+  Object.freeze({ id: SANCTIONS_UK_ENTRY_ID, searchUrl: SEARCH_URL }),
+  Object.freeze({ id: SANCTIONS_EU_ENTRY_ID, searchUrl: '' }),
+]);
 
 /** "Source indisponible", plus the code and the time it happened. */
 function stamped(statement, { http = null, at }) {
@@ -30,28 +40,38 @@ function stamped(statement, { http = null, at }) {
     .replace('{http}', http === null ? '—' : String(http))
     .replace('{time}', new Date(at).toISOString());
 }
-const READ_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const SEARCH_URL = 'https://search-uk-sanctions-list.service.gov.uk/?q=';
 
-/** The three kinds the list publishes, spelled the way ATLAS reads them. */
+/** The three kinds the lists publish, spelled the way ATLAS reads them. */
 export function sanctionsType(record) {
-  const designation = String(record?.designation || '').toLowerCase();
-  if (designation === 'individual') return 'person';
-  if (designation === 'ship') return 'ship';
-  if (designation === 'entity') return 'entity';
+  const raw = String(
+    record?.designation || record?.subjectType || '',
+  ).toLowerCase();
+  if (raw === 'individual' || raw === 'person') return 'person';
+  if (raw === 'ship' || raw === 'vessel') return 'ship';
+  if (raw === 'entity' || raw === 'enterprise') return 'entity';
   return 'unknown';
 }
 
+/**
+ * The UK list writes dd/mm/yyyy, the EU export writes yyyy-mm-dd. One format on
+ * screen, no date invented: a DD/MM/YYYY date becomes ISO, anything else stays
+ * as the source wrote it.
+ */
+export function isoDate(value) {
+  const text = String(value || '').trim();
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : text;
+}
+
 /** One record as the screen and the panel read it: no field is invented. */
-export function sanctionsRecord(record) {
+export function sanctionsRecord(record, source) {
   const id = String(record?.id || '');
   const type = sanctionsType(record);
-  // The list splits a person into parts: the given name then the family name.
+  // The lists split a person into parts: the given name then the family name.
   // An entity or a ship carries its whole name in one column.
   const family = String(record?.name || '');
   const given = String(record?.givenName || '');
   const nonLatin = String(record?.nonLatin || '');
-  // A record named only in a non-latin script keeps the name the list gives it.
   const name =
     (type === 'person' ? [given, family].filter(Boolean).join(' ') : family) ||
     nonLatin;
@@ -62,13 +82,16 @@ export function sanctionsRecord(record) {
     type,
     designation: String(record?.designation || ''),
     regime: String(record?.regime || ''),
-    designatedAt: String(record?.designatedAt || ''),
-    updatedAt: String(record?.updatedAt || ''),
+    designatedAt: isoDate(record?.designatedAt),
+    updatedAt: isoDate(record?.updatedAt),
     entityType: String(record?.entityType || ''),
     shipType: String(record?.shipType || ''),
     imo: String(record?.imo || ''),
-    source: SANCTIONS_UK_ENTRY_ID,
-    link: id ? `${SEARCH_URL}${encodeURIComponent(id)}` : '',
+    source,
+    link:
+      source === SANCTIONS_UK_ENTRY_ID && id
+        ? `${SEARCH_URL}${encodeURIComponent(id)}`
+        : '',
   };
 }
 
@@ -81,74 +104,103 @@ export function createSanctionsLayer({
   let viewer = null;
   let enabled = false;
   let records = [];
-  let count = null;
-  let reported = 0;
-  let updatedAt = null;
-  let attribution = '';
-  let license = '';
-  let sourceUrl = '';
-  let http = null;
-  let lastRead = null;
-  let failure = null;
+  let bySource = new Map();
   let statusMessage = EMPTY;
+  let lastRead = null;
   let inflight = null;
+
+  async function readSource(definition) {
+    const at = Date.now();
+    try {
+      const response = await fetchImpl(
+        `/api/world/read?id=${encodeURIComponent(definition.id)}`,
+        { headers: { Accept: 'application/json' }, cache: 'no-store' },
+      );
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload?.ok === false) {
+        return {
+          id: definition.id,
+          count: null,
+          records: [],
+          updatedAt: null,
+          attribution: String(payload?.attribution || ''),
+          license: String(payload?.license || ''),
+          sourceUrl: String(payload?.sourceUrl || ''),
+          http: response.status,
+          lastRead: at,
+          error: {
+            message: payload?.reason || `HTTP ${response.status}`,
+            http: response.status,
+            at,
+          },
+        };
+      }
+      const rows = Array.isArray(payload.records) ? payload.records : [];
+      return {
+        id: definition.id,
+        count: Number.isFinite(Number(payload.count))
+          ? Number(payload.count)
+          : rows.length,
+        records: rows,
+        // Each list prints its own update date: the CSV a report date, the XML
+        // its generation date.
+        updatedAt: String(payload.meta?.['Report Date'] || '') || null,
+        attribution: String(payload.attribution || ''),
+        license: String(payload.license || ''),
+        sourceUrl: String(payload.sourceUrl || ''),
+        http: response.status,
+        lastRead: at,
+        error: null,
+      };
+    } catch (loadError) {
+      return {
+        id: definition.id,
+        count: null,
+        records: [],
+        updatedAt: null,
+        attribution: '',
+        license: '',
+        sourceUrl: '',
+        http: null,
+        lastRead: at,
+        error: {
+          message: loadError?.message || 'source injoignable',
+          http: null,
+          at,
+        },
+      };
+    }
+  }
 
   async function load() {
     if (inflight) return inflight;
     inflight = (async () => {
-      const at = Date.now();
-      try {
-        const response = await fetchImpl(
-          `/api/world/read?id=${encodeURIComponent(SANCTIONS_UK_ENTRY_ID)}`,
-          { headers: { Accept: 'application/json' }, cache: 'no-store' },
-        );
-        const payload = await response.json().catch(() => ({}));
-        http = response.status;
-        if (!response.ok || payload?.ok === false) {
-          // A fallen source never reads as an empty list: count stays null and
-          // the failure carries the code and the time it happened.
-          records = [];
-          count = null;
-          failure = {
-            message: payload?.reason || `HTTP ${response.status}`,
-            http: response.status,
-            at,
-          };
-          statusMessage = stamped(UNAVAILABLE, {
-            http: response.status,
-            at,
-          });
-        } else {
-          const rows = Array.isArray(payload.records) ? payload.records : [];
-          records = rows.map(sanctionsRecord);
-          count = Number.isFinite(Number(payload.count))
-            ? Number(payload.count)
-            : records.length;
-          reported = Array.isArray(payload.records)
-            ? payload.records.length
-            : 0;
-          // The list prints its own report date above the header.
-          updatedAt = String(payload.meta?.['Report Date'] || '') || null;
-          attribution = String(payload.attribution || '');
-          license = String(payload.license || '');
-          sourceUrl = String(payload.sourceUrl || '');
-          failure = null;
-          statusMessage = records.length ? LOADED : EMPTY;
-        }
-      } catch (loadError) {
-        records = [];
-        count = null;
-        http = null;
-        failure = {
-          message: loadError?.message || 'source injoignable',
-          http: null,
-          at,
-        };
-        statusMessage = stamped(UNAVAILABLE, { at });
-      } finally {
-        lastRead = at;
-        inflight = null;
+      const settled = await Promise.all(
+        SOURCES.map((source) => readSource(source)),
+      );
+      records = [];
+      bySource = new Map();
+      for (const result of settled) {
+        bySource.set(result.id, result);
+        for (const row of result.records)
+          records.push(sanctionsRecord(row, result.id));
       }
+      lastRead = Date.now();
+      const failed = settled.filter((result) => result.error);
+      const read = settled.filter((result) => !result.error);
+      if (!read.length) {
+        // A fallen source never reads as an empty list: count stays null and
+        // the failure carries the code and the time it happened.
+        statusMessage = stamped(UNAVAILABLE, {
+          http: failed[0]?.error?.http ?? null,
+          at: failed[0]?.error?.at ?? lastRead,
+        });
+      } else if (failed.length) {
+        statusMessage = PARTIAL;
+      } else {
+        statusMessage = records.length ? LOADED : EMPTY;
+      }
+      inflight = null;
       return true;
     })();
     return inflight;
@@ -158,9 +210,9 @@ export function createSanctionsLayer({
     id: SANCTIONS_LAYER_ID,
     name: msg('Sanctions'),
     icon: 'sell',
-    // OGL v3 makes this attribution a condition of the licence.
+    // Both licences make the source mention a condition of reuse.
     source: msg(
-      'Source : UK Sanctions List (FCDO), Open Government Licence v3',
+      'Source : UK Sanctions List (FCDO), Open Government Licence v3 — Source : liste consolidée UE, décision 2011/833/EU',
     ),
     updateInterval: READ_INTERVAL_MS,
 
@@ -191,10 +243,11 @@ export function createSanctionsLayer({
     destroy() {
       enabled = false;
       records = [];
+      bySource = new Map();
       viewer = null;
     },
 
-    /** The list publishes no coordinates: there is nothing to place. */
+    /** Neither list publishes coordinates: there is nothing to place. */
     getRenderStats() {
       return {
         label: msg('Sanctions'),
@@ -205,20 +258,34 @@ export function createSanctionsLayer({
     },
 
     getStats() {
+      const sources = [...bySource.values()].map((result) => ({
+        id: result.id,
+        count: result.count,
+        updatedAt: result.updatedAt,
+        attribution: result.attribution,
+        license: result.license,
+        sourceUrl: result.sourceUrl,
+        http: result.http,
+        lastRead: result.lastRead,
+        error: result.error ? result.error.message : null,
+        failedAt: result.error ? result.error.at : null,
+        failedHttp: result.error ? result.error.http : null,
+      }));
+      const read = sources.filter((source) => source.error === null);
       return {
         // Never 0 for a source that did not answer: null means "not read".
-        count,
-        records: reported,
+        count: read.length
+          ? read.reduce((sum, source) => sum + (source.count ?? 0), 0)
+          : null,
+        records: records.length,
         located: 0,
-        updatedAt,
-        attribution,
-        license,
-        sourceUrl,
-        http,
+        updatedAt: read.length ? read[0].updatedAt : null,
+        sources,
+        http: sources.length ? sources[0].http : null,
         lastRead,
-        error: failure ? failure.message : null,
-        failedAt: failure ? failure.at : null,
-        failedHttp: failure ? failure.http : null,
+        error: sources.length ? sources[0].error : null,
+        failedAt: sources.length ? sources[0].failedAt : null,
+        failedHttp: sources.length ? sources[0].failedHttp : null,
         statusMessage,
       };
     },

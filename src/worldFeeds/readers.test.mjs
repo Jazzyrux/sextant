@@ -18,6 +18,7 @@ import {
   readODataCount,
   readOpen511,
   readSafecast,
+  readSanctionsXml,
   readSaskAlert,
 } from './readers.mjs';
 
@@ -311,6 +312,36 @@ test('a repeated identifier keeps one record, and a later row fills an empty fie
   assert.equal(result.records[0].name, 'Beseda');
   // The first row's address stays: a later row never overwrites a filled field.
   assert.equal(result.records[0].address, 'Ulitsa, 1');
+});
+
+test('the EU sanctions XML reader keeps one record per entity, with its type', () => {
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<export generationDate="2026-12-10T15:54:36.135+01:00">',
+    '  <sanctionEntity designationDate="2002-06-18" euReferenceNumber="EU.27.28" logicalId="13">',
+    '    <regulation programme="IRQ" numberTitle="1210/2003 (OJ L169)"/>',
+    '    <subjectType code="person"/>',
+    '    <nameAlias wholeName="Saddam Hussein Al-Tikriti" firstName="Saddam" strong="true"/>',
+    '    <nameAlias wholeName="Abu Ali" strong="false"/>',
+    '  </sanctionEntity>',
+    '  <sanctionEntity designationDate="2021-03-02" euReferenceNumber="EU.1.2" logicalId="14">',
+    '    <regulation programme="BLR" numberTitle="765/2006"/>',
+    '    <subjectType code="enterprise"/>',
+    '    <nameAlias wholeName="Belinvestengineering" strong="true"/>',
+    '  </sanctionEntity>',
+    '</export>',
+  ].join('\n');
+  const result = readSanctionsXml(xml);
+  assert.equal(result.count, 2);
+  assert.equal(result.records[0].name, 'Saddam Hussein Al-Tikriti');
+  assert.equal(result.records[0].designation, undefined);
+  assert.equal(result.records[0].subjectType, 'person');
+  assert.equal(result.records[1].subjectType, 'enterprise');
+  assert.equal(result.records[1].regime, 'BLR · 765/2006');
+  // The export publishes its own date, and no coordinate for anyone.
+  assert.equal(result.meta['Report Date'], '2026-12-10');
+  assert.deepEqual(result.points, []);
+  assert.throws(() => readSanctionsXml('<html></html>'), /sanctionEntity/);
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {

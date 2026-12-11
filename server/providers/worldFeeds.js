@@ -242,6 +242,18 @@ export function createWorldFeedsHandler({
           entry,
           await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
         );
+      case 'sanctions-xml':
+        // A published XML export read by the one XML reader: records, no
+        // coordinates. The document is ~27 MB, so its entry carries its own
+        // bounds and the read is cached like every other source.
+        return readEntry(
+          entry,
+          await fetchDocument(
+            entry.sourceUrl,
+            'application/xml, text/xml',
+            bounds,
+          ),
+        );
       default:
         return readEntry(
           entry,
