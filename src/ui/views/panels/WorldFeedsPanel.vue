@@ -35,9 +35,9 @@ const rows = computed(() => {
           .some((value) => String(value).toLowerCase().includes(needle)),
       )
     : source;
-  // The entries this page can actually read come first; a key or a bundled
-  // dataset stays in the list, under the readable ones.
-  const rank = { live: 0, key: 1, static: 2 };
+  // The entries this page can actually read come first; a key-gated source or
+  // one without a public feed stays in the list, under the readable ones.
+  const rank = { live: 0, key: 1, unavailable: 2 };
   return filtered
     .slice()
     .sort(
@@ -128,6 +128,7 @@ onUnmounted(() => {
           <span>{{ summary.feeds }} {{ t('flux') }}</span>
           <span>{{ summary.liveLayers }} {{ t('lisibles sans clé') }}</span>
           <span>{{ summary.keyLayers }} {{ t('avec clé') }}</span>
+          <span>{{ summary.unavailableLayers }} {{ t('sans source') }}</span>
         </div>
 
         <div class="wf-tabs">
@@ -151,9 +152,15 @@ onUnmounted(() => {
           <p><span>{{ t('Licence') }}</span> {{ selected.license || '—' }}</p>
           <p><span>{{ t('Attribution') }}</span> {{ selected.attribution || '—' }}</p>
 
-          <p v-if="selected.access !== 'live'" class="wf-unavailable">
-            {{ t('Indisponible') }} : {{ selected.reason }}
-          </p>
+          <template v-if="selected.access !== 'live'">
+            <p class="wf-unavailable">
+              {{ selected.access === 'key' ? t('Clé requise') : t('Source indisponible') }} :
+              {{ selected.reason }}
+            </p>
+            <p v-if="selected.probe?.http" class="wf-meta">
+              {{ t('Relevé') }} · {{ t('HTTP') }} {{ selected.probe.http }}
+            </p>
+          </template>
 
           <template v-else>
             <p v-if="reading">{{ t('Lecture en cours…') }}</p>
@@ -161,9 +168,10 @@ onUnmounted(() => {
             <p v-if="readout?.ok === false" class="wf-unavailable">
               {{ t('Indisponible') }} : {{ readout.reason }}
             </p>
-            <p v-else>
+            <!-- No readout yet is not a count of zero: the line waits for one. -->
+            <p v-else-if="readout">
               <span>{{ t('Chiffre réel') }}</span>
-              {{ readout?.count ?? 0 }} {{ selected.unit || (selected.kind === 'feed' ? 'articles' : 'points') }}
+              {{ readout.count }} {{ selected.unit || (selected.kind === 'feed' ? 'articles' : 'points') }}
             </p>
             <p v-if="selected.sample" class="wf-meta">{{ selected.sample }}</p>
           </template>
@@ -180,7 +188,7 @@ onUnmounted(() => {
               <span class="wf-label">{{ entry.label }}</span>
               <span class="wf-meta">{{ entry.category }} · {{ entry.provider }}</span>
               <span class="wf-badge" :data-access="entry.access">
-                {{ entry.access === 'live' ? t('sans clé') : entry.access === 'key' ? t('clé requise') : t('jeu embarqué') }}
+                {{ entry.access === 'live' ? t('sans clé') : entry.access === 'key' ? t('clé requise') : t('source indisponible') }}
               </span>
             </button>
           </li>

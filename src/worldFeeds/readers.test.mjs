@@ -4,13 +4,20 @@ import assert from 'node:assert/strict';
 import {
   MAX_POINTS,
   geometryPoint,
+  parseCsv,
   readAdsb,
   readArray,
+  readCanadaAlerts,
   readEntry,
   readEonet,
   readFeedItems,
   readGeoJson,
+  readGpsJamManifest,
+  readGppd,
+  readODataCount,
   readOpen511,
+  readSafecast,
+  readSaskAlert,
 } from './readers.mjs';
 
 test('a GeoJSON point stays a point, a polygon becomes its centroid', () => {
@@ -122,4 +129,111 @@ test('the reader cap is applied, not a silent truncation of the count', () => {
 
 test('an unknown reader is an error, never an empty result', () => {
   assert.throws(() => readEntry({ reader: 'mystery' }, {}), /lecteur inconnu/);
+});
+
+test('an ArcGIS event keeps its own title field', () => {
+  const result = readGeoJson({
+    features: [
+      {
+        properties: { EVENT_NAME: 'Landslide', ORDER_ALERT_STATUS: 'Alert' },
+        geometry: { type: 'Point', coordinates: [-122.4, 52.8] },
+      },
+    ],
+  });
+  assert.equal(result.points[0].title, 'Landslide');
+  assert.equal(result.points[0].meta, 'Alert');
+});
+
+test('Safecast reads one point per measurement and keeps its dose', () => {
+  const result = readSafecast([
+    { value: 39, unit: 'cpm', latitude: 35.6, longitude: 139.6, captured_at: '2024-11-16T00:18:30Z' },
+    { value: 40, unit: 'cpm', latitude: null, longitude: null },
+  ]);
+  assert.equal(result.count, 1);
+  assert.deepEqual(result.points[0], {
+    lon: 139.6,
+    lat: 35.6,
+    title: '39 cpm',
+    meta: '2024-11-16T00:18:30Z',
+  });
+});
+
+test('Saskatchewan CAP points are latitude first', () => {
+  const result = readSaskAlert({
+    entries: [
+      { point: '58.059559 -103.431010', event_en: 'snowfall', coverage_en: 'North' },
+      { summary_fr: 'sans point' },
+    ],
+  });
+  assert.equal(result.count, 1);
+  assert.equal(result.points[0].lat, 58.059559);
+  assert.equal(result.points[0].lon, -103.43101);
+  assert.equal(result.points[0].title, 'snowfall');
+});
+
+test('an OData total is read from @odata.count, never from the page length', () => {
+  assert.deepEqual(readODataCount({ '@odata.count': 3211, value: [{}] }), {
+    count: 3211,
+    points: [],
+  });
+  assert.throws(() => readODataCount({ value: [{}] }), /@odata.count/);
+});
+
+test('the CSV reader honours quotes, doubled quotes and CRLF', () => {
+  assert.deepEqual(parseCsv('a,b\r\n"x, y","he said ""hi"""\r\n'), [
+    ['a', 'b'],
+    ['x, y', 'he said "hi"'],
+  ]);
+});
+
+test('gpsjam reads the newest day and the count the source publishes', () => {
+  const manifest = readGpsJamManifest(
+    'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
+  );
+  assert.deepEqual(manifest, { date: '2026-12-10', bad: 648 });
+  assert.throws(() => readGpsJamManifest('date,source\n2026-12-10,merged\n'), /colonnes/);
+});
+
+test('the power plant reader keeps renewable plants that publish a position', () => {
+  const csv = [
+    'name,latitude,longitude,primary_fuel',
+    'Kajaki,32.322,65.119,Hydro',
+    'Some Coal,-1.2,30.1,Coal',
+    'Nowhere,,,Solar',
+  ].join('\n');
+  const result = readGppd(csv);
+  assert.equal(result.count, 1);
+  assert.deepEqual(result.points[0], {
+    lon: 65.119,
+    lat: 32.322,
+    title: 'Kajaki',
+    meta: 'hydro',
+  });
+  assert.throws(() => readGppd('a,b\n1,2\n'), /colonnes/);
+});
+
+test('Canadian alerts add up three provincial feeds, and an empty one is zero', () => {
+  const result = readCanadaAlerts({
+    bc: {
+      features: [
+        {
+          properties: { EVENT_NAME: 'Evacuation' },
+          geometry: { type: 'Point', coordinates: [-122.4, 52.8] },
+        },
+      ],
+    },
+    sask: { entries: [{ point: '58.0 -103.4', event_en: 'snowfall' }] },
+    alberta: '<feed><updated>2026-12-11T07:06:02-06:00</updated></feed>',
+  });
+  assert.equal(result.count, 2);
+  assert.equal(result.points.length, 2);
+});
+
+test('the emergency reader is the aircraft reader on the merged documents', () => {
+  const result = readEntry(
+    { reader: 'adsb-emergency' },
+    { ac: [{ hex: 'c047c9', lat: 47.4, lon: -122.2, squawk: '7700' }] },
+  );
+  assert.equal(result.count, 1);
+  assert.equal(result.points[0].lon, -122.2);
 });
