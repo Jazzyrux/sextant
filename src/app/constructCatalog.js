@@ -41,6 +41,21 @@ import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
 import { createLiveSourceLayers } from '../layers/liveSources/index.js';
 import { createApplicationWorldFeeds } from './layers/worldFeeds.js';
+import { createApplicationConflits } from './layers/conflits.js';
+import { createApplicationNucleaire } from './layers/nucleaire.js';
+import { createApplicationMatieresPremieres } from './layers/matieresPremieres.js';
+import { createApplicationTech } from './layers/tech.js';
+import { createApplicationIndicePays } from './layers/indicePays.js';
+import { createApplicationEnergie } from './layers/energie.js';
+import { createApplicationDatacenters } from './layers/datacenters.js';
+import { createApplicationSocietePositive } from './layers/societePositive.js';
+import { createApplicationPipelines } from './layers/pipelines.js';
+import { createApplicationDeplacements } from './layers/deplacements.js';
+import { createApplicationPannes } from './layers/pannes.js';
+import { createApplicationCyber } from './layers/cyber.js';
+import { createApplicationReservoirs } from './layers/reservoirs.js';
+import { createApplicationInvestissements } from './layers/investissements.js';
+import { createApplicationSante } from './layers/sante.js';
 import { createApplicationEarthquakes } from './layers/earthquakes.js';
 import { createApplicationAirQuality } from './layers/airQuality.js';
 import { createApplicationFirePerimeters } from './layers/perimeters.js';
@@ -250,6 +265,23 @@ export function createApplicationCatalog({
         createApplicationRail({ surface, source: sources.rail }),
         ...createLiveSourceLayers(),
         createApplicationWorldFeeds(),
+        // Les 15 couches du catalogue repris au lot 3 : chacune lit ses
+        // entrées par /api/world/read, le lecteur et le cache existants.
+        createApplicationConflits(),
+        createApplicationNucleaire(),
+        createApplicationMatieresPremieres(),
+        createApplicationTech(),
+        createApplicationIndicePays(),
+        createApplicationEnergie(),
+        createApplicationDatacenters(),
+        createApplicationSocietePositive(),
+        createApplicationPipelines(),
+        createApplicationDeplacements(),
+        createApplicationPannes(),
+        createApplicationCyber(),
+        createApplicationReservoirs(),
+        createApplicationInvestissements(),
+        createApplicationSante(),
         createApplicationFirms({
           surface,
           id: 'local-firms',

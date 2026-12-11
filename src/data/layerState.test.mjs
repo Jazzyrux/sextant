@@ -210,10 +210,11 @@ function encode(state) {
 test('production registry is exact, canonical, and rejects incomplete contracts', async () => {
   assert.equal(validateLayerStateRegistry(), true);
   // One entry per layer the catalogue builds: the historical base catalogue,
-  // 35 stand-alone live feeds, and 7 grouped world layers. The per-operator
-  // GBFS/GTFS rows and the citizen sensors stay in their seeds as evidence.
-  assert.equal(REGISTERED_LAYER_IDS.length, 83);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 83);
+  // 35 stand-alone live feeds, 7 grouped world layers, and the 15 catalogue
+  // layers of lot 3. The per-operator GBFS/GTFS rows and the citizen sensors
+  // stay in their seeds as evidence.
+  assert.equal(REGISTERED_LAYER_IDS.length, 98);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 98);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
@@ -3280,8 +3281,15 @@ test('a run-length link carries the whole catalogue in a short field', () => {
   encodeLayerStateParams(params, state);
   const field = params.get('l');
   // Every shareable layer travels as a handful of runs: fewer characters than a
-  // single token per layer would allow.
-  assert.ok(field.length < 64, `compact field, got ${field.length} characters`);
+  // single token per layer would allow. The catalogue grows every lot, so the
+  // budget is measured against the plain spelling instead of a fixed number.
+  const plain = REGISTERED_LAYER_IDS.map(
+    (id) => LAYER_STATE_TOKEN_RESERVATIONS[id],
+  ).join('.');
+  assert.ok(
+    field.length * 2 < plain.length,
+    `compact field ${field.length} is under half the plain ${plain.length}`,
+  );
   assert.ok(field.includes('-'), 'the field uses the run spelling');
   const restored = decodeLayerStateParams(params);
   assert.equal(restored.enabledLayerIds.length, REGISTERED_LAYER_IDS.length);

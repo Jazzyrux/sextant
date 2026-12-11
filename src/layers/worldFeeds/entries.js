@@ -1,0 +1,292 @@
+/**
+ * Une couche du catalogue worldmonitor : un ensemble fixe d'entrées amont.
+ *
+ * Le lot 3 range les 35 couches amont sans destination dans 15 couches neuves.
+ * Chacune lit ses entrées par la route existante `/api/world/read?id=<entrée>`,
+ * donc par le même lecteur, le même relevé HTTP et le même cache que la couche
+ * `world-feeds` : aucune seconde façon de lire un flux n'existe ici.
+ *
+ * Une entrée figée (jeu embarqué dans l'amont) ou sous clé n'est jamais lue et
+ * ne produit aucun faux zéro : la couche dit « source indisponible » avec la
+ * raison du catalogue, entrée par entrée, et `getStats()` compte séparément ce
+ * qui a été lu et ce qui ne peut pas l'être.
+ */
+import * as Cesium from 'cesium';
+import { msg } from '../../i18n/marker.js';
+import { isReadable, worldEntry } from '../../worldFeeds/registry.mjs';
+
+const EMPTY = msg('No point for this layer right now.');
+const LOADED = msg('Catalogue entries loaded');
+const PARTIAL = msg('Some catalogue entries are unavailable');
+const UNAVAILABLE = msg('Unavailable source');
+const UNKNOWN_REASON = msg('Unknown catalogue entry');
+const READ_INTERVAL_MS = 5 * 60 * 1000;
+const MAX_POINTS = 2000;
+
+function safeColor(value) {
+  try {
+    return Cesium.Color.fromCssColorString(value);
+  } catch {
+    return Cesium.Color.WHITE;
+  }
+}
+
+/** Why one entry is not read here: the catalogue's own reason, never a guess. */
+function reasonOf(entry) {
+  if (!entry) return UNKNOWN_REASON;
+  if (entry.reason) return entry.reason;
+  if (entry.access === 'key') return msg('key required');
+  return msg('no public address declared');
+}
+
+/**
+ * @param {{
+ *   id: string,
+ *   name: string,
+ *   icon: string,
+ *   source: string,
+ *   color?: string,
+ *   entries: string[],
+ *   fetchImpl?: Function,
+ *   updateInterval?: number,
+ * }} options
+ */
+export function createCatalogueEntriesLayer({
+  id = '',
+  name = '',
+  icon = 'language',
+  source = '',
+  color = '#7fd8ff',
+  entries = [],
+  fetchImpl = (...args) => fetch(...args),
+  updateInterval = READ_INTERVAL_MS,
+} = {}) {
+  if (!id) throw new TypeError('A catalogue layer needs an id');
+  if (!Array.isArray(entries) || entries.length === 0)
+    throw new TypeError(`Catalogue layer ${id} needs at least one entry`);
+
+  let viewer = null;
+  let collection = null;
+  let enabled = false;
+  let points = [];
+  let count = 0;
+  let lastRead = null;
+  let error = null;
+  let inflight = null;
+
+  /** Each entry as the catalogue states it: read, or why it cannot be read. */
+  function catalogueReports() {
+    return entries.map((entryId) => {
+      const entry = worldEntry(entryId);
+      return {
+        id: entryId,
+        label: entry?.label || entryId,
+        access: entry?.access || 'unknown',
+        read: false,
+        count: 0,
+        reason: isReadable(entry) ? null : reasonOf(entry),
+      };
+    });
+  }
+
+  let reports = catalogueReports();
+  // Before any read, a layer whose whole set is unreadable says so instead of
+  // showing "no point" for a source that was never going to answer.
+  let statusMessage = reports.some((report) => report.access === 'live')
+    ? EMPTY
+    : UNAVAILABLE;
+
+  function readableIds() {
+    return entries.filter((entryId) => isReadable(worldEntry(entryId)));
+  }
+
+  function availability() {
+    const readable = readableIds();
+    if (readable.length === 0) {
+      const reasons = entries.map((entryId) => {
+        const entry = worldEntry(entryId);
+        const label = entry?.label || entryId;
+        return `${label}: ${reasonOf(entry)}`;
+      });
+      return { available: false, source: id, reason: reasons.join(' · ') };
+    }
+    return { available: true, source: id, reason: null };
+  }
+
+  function render() {
+    if (!collection) return;
+    collection.removeAll();
+    const shade = safeColor(color);
+    for (const point of points.slice(0, MAX_POINTS)) {
+      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+      collection.add({
+        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        pixelSize: 7,
+        color: shade.withAlpha(0.9),
+        outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
+        outlineWidth: 1,
+        disableDepthTestDistance: 2500,
+        id: point,
+      });
+    }
+  }
+
+  async function readEntry(entryId) {
+    const entry = worldEntry(entryId);
+    const report = {
+      id: entryId,
+      label: entry?.label || entryId,
+      access: entry?.access || 'unknown',
+      read: false,
+      count: 0,
+      reason: null,
+    };
+    if (!isReadable(entry)) {
+      report.reason = reasonOf(entry);
+      return { report, rows: [] };
+    }
+    try {
+      const response = await fetchImpl(
+        `/api/world/read?id=${encodeURIComponent(entryId)}`,
+        { headers: { Accept: 'application/json' }, cache: 'no-store' },
+      );
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload?.ok === false) {
+        report.reason = payload?.reason || `HTTP ${response.status}`;
+        return { report, rows: [] };
+      }
+      const rows = Array.isArray(payload.points) ? payload.points : [];
+      report.read = true;
+      report.count = Number(payload.count) || rows.length;
+      return { report, rows };
+    } catch (readError) {
+      report.reason = readError.message;
+      return { report, rows: [], error: readError };
+    }
+  }
+
+  async function load() {
+    if (inflight) return inflight;
+    inflight = (async () => {
+      const nextReports = [];
+      const nextPoints = [];
+      let failure = null;
+      for (const entryId of entries) {
+        const { report, rows, error: readError } = await readEntry(entryId);
+        if (readError && !failure) failure = readError;
+        nextReports.push(report);
+        for (const point of rows)
+          nextPoints.push({
+            ...point,
+            entry: entryId,
+            entryLabel: report.label,
+          });
+      }
+      reports = nextReports;
+      points = nextPoints;
+      count = points.length;
+      lastRead = Date.now();
+      error = failure;
+      const attempted = nextReports.filter((report) => report.access === 'live');
+      const failed = attempted.filter((report) => !report.read);
+      if (count > 0) statusMessage = failed.length ? PARTIAL : LOADED;
+      else if (attempted.length === 0 || failed.length === attempted.length)
+        statusMessage = UNAVAILABLE;
+      else statusMessage = EMPTY;
+      render();
+      return true;
+    })();
+    try {
+      return await inflight;
+    } finally {
+      inflight = null;
+    }
+  }
+
+  return {
+    id,
+    name,
+    icon,
+    source,
+    updateInterval,
+
+    getSourceAvailability() {
+      return availability();
+    },
+
+    init(nextViewer) {
+      viewer = nextViewer;
+      collection = new Cesium.PointPrimitiveCollection();
+      collection.show = false;
+      viewer.scene.primitives.add(collection);
+    },
+
+    enable() {
+      enabled = true;
+      if (collection) collection.show = true;
+      void load();
+      return true;
+    },
+
+    disable() {
+      enabled = false;
+      if (collection) collection.show = false;
+      if (collection) collection.removeAll();
+      return true;
+    },
+
+    async update() {
+      if (!enabled) return true;
+      return load();
+    },
+
+    getParams() {
+      return {};
+    },
+
+    destroy() {
+      enabled = false;
+      points = [];
+      if (collection && viewer) {
+        try {
+          viewer.scene.primitives.remove(collection);
+        } catch {
+          // The scene may already be torn down with the page.
+        }
+      }
+      collection = null;
+      viewer = null;
+    },
+
+    getRenderStats() {
+      return {
+        label: name,
+        points: points.length,
+        drawn: collection ? collection.length : 0,
+        visible: Boolean(enabled && collection?.show),
+      };
+    },
+
+    getStats() {
+      const readable = reports.filter((report) => report.access === 'live');
+      return {
+        count,
+        points: points.length,
+        layer: id,
+        entries: reports.map((report) => ({ ...report })),
+        entryCount: reports.length,
+        readableEntries: readable.length,
+        readEntries: readable.filter((report) => report.read).length,
+        unavailableEntries: reports.filter((report) => !report.read).length,
+        lastRead,
+        error: error ? error.message : null,
+        statusMessage,
+      };
+    },
+
+    getAnalystRecords(maxCount = 200) {
+      if (!enabled) return [];
+      return points.slice(0, maxCount).map((point) => ({ ...point }));
+    },
+  };
+}

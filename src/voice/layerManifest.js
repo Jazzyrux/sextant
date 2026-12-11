@@ -470,6 +470,36 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   // command would have to name that entry, which the manifest does not carry.
   'world-feeds':
     'catalogue layer; the entry it draws is chosen in the panel, not by name',
+  // The 15 catalogue layers draw a fixed set of entries, not a named one.
+  conflits:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  nucleaire:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  'matieres-premieres':
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  tech: 'fixed catalogue entry set; the entries it draws are not named by voice',
+  'indice-pays':
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  energie:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  datacenters:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  'societe-positive':
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  pipelines:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  deplacements:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  pannes:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  cyber:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  reservoirs:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  investissements:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  sante:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
   'live-jma': LIVE_SOURCE_REASON,
   'live-wis2': LIVE_SOURCE_REASON,
   'live-air-sensors':

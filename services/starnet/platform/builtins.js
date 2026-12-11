@@ -132,6 +132,102 @@ export function registerBuiltins(
         'Ressources GeoJSON du portail CKAN fusionnées par le pipeline et dessinées comme une seule collection.',
       layerId: 'ckan-geojson',
     },
+    // Les 15 couches du catalogue worldmonitor repris : chacune dessine son
+    // jeu fixe d'entrées, lu par /api/world/read.
+    {
+      id: 'layer.conflits',
+      label: 'Conflits armés',
+      description:
+        'Zones de conflit, événements armés, manifestations, sanctions, frappes au Moyen-Orient, points chauds.',
+      layerId: 'conflits',
+    },
+    {
+      id: 'layer.nucleaire',
+      label: 'Nucléaire',
+      description:
+        'Sites nucléaires, irradiateurs gamma, surveillance de la radioactivité.',
+      layerId: 'nucleaire',
+    },
+    {
+      id: 'layer.matieres-premieres',
+      label: 'Matières premières',
+      description:
+        'Gisements, mines, usines de traitement, ports de matières premières.',
+      layerId: 'matieres-premieres',
+    },
+    {
+      id: 'layer.tech',
+      label: 'Tech',
+      description: 'Sièges tech, accélérateurs, salons et laboratoires IA.',
+      layerId: 'tech',
+    },
+    {
+      id: 'layer.indice-pays',
+      label: 'Indice pays',
+      description:
+        'Un indice par pays : instabilité, résilience, bien-être, et sa couleur.',
+      layerId: 'indice-pays',
+    },
+    {
+      id: 'layer.energie',
+      label: 'Énergie',
+      description: 'Renouvelables, stockages, pénuries de carburant.',
+      layerId: 'energie',
+    },
+    {
+      id: 'layer.datacenters',
+      label: 'Datacenters',
+      description: 'Centres de données et régions cloud.',
+      layerId: 'datacenters',
+    },
+    {
+      id: 'layer.societe-positive',
+      label: 'Société positive',
+      description: 'Faits constructifs et gestes solidaires.',
+      layerId: 'societe-positive',
+    },
+    {
+      id: 'layer.pipelines',
+      label: 'Pipelines',
+      description: 'Réseaux de gazoducs et d’oléoducs.',
+      layerId: 'pipelines',
+    },
+    {
+      id: 'layer.deplacements',
+      label: 'Déplacements',
+      description: 'Flux de réfugiés et de déplacés.',
+      layerId: 'deplacements',
+    },
+    {
+      id: 'layer.pannes',
+      label: 'Pannes',
+      description: 'Pannes internet et électricité.',
+      layerId: 'pannes',
+    },
+    {
+      id: 'layer.cyber',
+      label: 'Cyber',
+      description: 'Indicateurs de compromission et menaces.',
+      layerId: 'cyber',
+    },
+    {
+      id: 'layer.reservoirs',
+      label: 'Réservoirs',
+      description: 'Niveaux des réservoirs stratégiques.',
+      layerId: 'reservoirs',
+    },
+    {
+      id: 'layer.investissements',
+      label: 'Investissements',
+      description: 'Investissements directs du Golfe.',
+      layerId: 'investissements',
+    },
+    {
+      id: 'layer.sante',
+      label: 'Santé',
+      description: 'Épidémies et alertes sanitaires.',
+      layerId: 'sante',
+    },
   ];
   for (const layer of layers)
     registry.register({

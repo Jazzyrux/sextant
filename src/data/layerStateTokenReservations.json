@@ -1181,5 +1181,20 @@
   ["live-transit-alerts", "rq"],
   ["live-air-sensors", "t4"],
   ["live-jma", "tu"],
-  ["live-wis2", "tv"]
+  ["live-wis2", "tv"],
+  ["conflits", "v1"],
+  ["cyber", "vw"],
+  ["datacenters", "vx"],
+  ["deplacements", "vy"],
+  ["energie", "vz"],
+  ["indice-pays", "w0"],
+  ["investissements", "w1"],
+  ["matieres-premieres", "w2"],
+  ["nucleaire", "w3"],
+  ["pannes", "w4"],
+  ["pipelines", "w5"],
+  ["reservoirs", "w6"],
+  ["sante", "w7"],
+  ["societe-positive", "w8"],
+  ["tech", "w9"]
 ]

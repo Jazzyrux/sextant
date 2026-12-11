@@ -1831,6 +1831,10 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({ id: 'celestrak', token: '07', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'conflits', token: 'v1', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'cyber', token: 'vw', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'datacenters', token: 'vx', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'deplacements', token: 'vy', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'digitraffic-marine',
     token: '08',
@@ -1848,6 +1852,7 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({ id: 'earthquakes', token: 'e', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'energie', token: 'vz', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'fire-perimeters',
     token: '2',
@@ -1876,7 +1881,9 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({ id: 'imgw-hydro', token: '0e', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'indice-pays', token: 'w0', disposition: 'enabled-only' }),
   Object.freeze({ id: 'inpe-deter', token: '0f', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'investissements', token: 'w1', disposition: 'enabled-only' }),
   Object.freeze({ id: 'irail', token: '0g', disposition: 'enabled-only' }),
   Object.freeze({ id: 'jma-amedas', token: '0h', disposition: 'enabled-only' }),
   Object.freeze({
@@ -1931,6 +1938,7 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: '0k',
     disposition: 'enabled-only',
   }),
+  Object.freeze({ id: 'matieres-premieres', token: 'w2', disposition: 'enabled-only' }),
   Object.freeze({ id: 'meteoalarm', token: '0l', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'military',
@@ -1965,11 +1973,13 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: '0p',
     disposition: 'enabled-only',
   }),
+  Object.freeze({ id: 'nucleaire', token: 'w3', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'open-meteo-cities',
     token: 't5',
     disposition: 'enabled-only',
   }),
+  Object.freeze({ id: 'pannes', token: 'w4', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'paris-bike-counters',
     token: '0q',
@@ -1980,6 +1990,7 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: '0r',
     disposition: 'enabled-only',
   }),
+  Object.freeze({ id: 'pipelines', token: 'w5', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'ptwc-tsunami',
     token: '0s',
@@ -2003,6 +2014,7 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled+options',
     optionOwner: 'recent-imagery',
   }),
+  Object.freeze({ id: 'reservoirs', token: 'w6', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'rocket-launches',
     token: 'x',
@@ -2013,6 +2025,7 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: '5',
     disposition: 'enabled-only',
   }),
+  Object.freeze({ id: 'sante', token: 'w7', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'satellites',
     token: 's',
@@ -2039,12 +2052,14 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({ id: 'ski-pistes', token: '7', disposition: 'enabled-only' }),
   Object.freeze({ id: 'smhi-obs', token: '0w', disposition: 'enabled-only' }),
   Object.freeze({ id: 'snotel', token: '0y', disposition: 'enabled-only' }),
+  Object.freeze({ id: 'societe-positive', token: 'w8', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'street-level',
     token: '0',
     disposition: 'enabled+options',
     optionOwner: 'street-level',
   }),
+  Object.freeze({ id: 'tech', token: 'w9', disposition: 'enabled-only' }),
   Object.freeze({
     id: 'telegeography-submarine-cables',
     token: 'u',
