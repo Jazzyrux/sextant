@@ -413,3 +413,38 @@ html:not([lang='en']) #cctv-camera-select {
     color: CanvasText;
   }
 }
+
+/* ── Portée du panneau ──────────────────────────────────────────────────────
+ * Règles reprises du `<style scoped>` de CctvPanel.vue quand le corps est
+ * passé en React. Un composant React ne pose pas `data-v-…` : la portée est
+ * donnée par l'identifiant du panneau, qui couvre exactement le même
+ * sous-arbre (le panneau et les racines de ses enfants). Une règle par
+ * panneau porté, dans la feuille déjà chargée par ce panneau. */
+
+#cctv-panel .cyber-panel-body {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+#cctv-panel .cctv-controls,
+#cctv-panel .cctv-camera-tools {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#cctv-panel .cctv-camera-tools > *,
+#cctv-panel .cctv-controls > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#cctv-panel .cctv-frame-wrap {
+  max-inline-size: 100%;
+}
+
+#cctv-panel .cctv-cal-readout {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}

@@ -27,13 +27,30 @@ test('CCTV and Context keep their headers outside Cyber-only scroll bodies', () 
   // wear the shared scrollbar skin where Cyber makes them scroll. The library
   // refactor added `bib-contrat` (the typography contract) to the CCTV body,
   // so pin the two classes that carry the skin plus the scroller hook.
+  // CCTV's shell is Vue and its body is an island: the header stays in the
+  // shell, the scroll body lives in the island. The Context panel is both.
+  {
+    const shell = readFileSync(
+      new URL('./views/panels/CctvPanel.vue', import.meta.url),
+      'utf8',
+    );
+    assert.ok(shell.includes('<RailPanel '), 'the shell keeps the rail header');
+    const markup = readFileSync(
+      new URL(
+        '../front/organisms/rails/panneaux/cctv.tsx',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const body = /<div\s+className="([^"]*)"\s+data-rail-scroller="">/.exec(
+      markup,
+    );
+    assert.ok(body, 'the rail body exposes data-rail-scroller');
+    const bodyClasses = body[1].split(/\s+/);
+    assert.ok(bodyClasses.includes('cyber-panel-body'));
+    assert.ok(bodyClasses.includes('ui-scroll'));
+  }
   for (const [file, source, bodyRe, railRe] of [
-    [
-      'panels/CctvPanel.vue',
-      '<RailPanel ',
-      /<div class="([^"]*)" data-rail-scroller>/,
-      'class="cyber-panel-body',
-    ],
     [
       '../../front/organisms/rails/panneaux/context-panneau.tsx',
       '<PanneauRail',

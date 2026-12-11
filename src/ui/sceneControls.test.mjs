@@ -110,9 +110,12 @@ function fixture() {
     document,
     /** The first shot row's label, once the view has rendered. */
     label: () => elements.shots.children[0]?.children[0].children[0],
-    restore() {
+    async restore() {
       owner.destroy();
       view.unmount();
+      // React islands schedule their passive work on a macrotask: let it run
+      // before the DOM globals go away.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       Object.assign(window, saved);
     },
   };
@@ -147,7 +150,7 @@ test('Scene controls render the supplied selection and running/download states',
     await nextTick();
     assert.equal(f.elements.progress.textContent, '0%');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -192,7 +195,7 @@ test('Authoring disables idle actions that would do nothing', async () => {
     assert.equal(f.elements.capture.disabled, true);
     assert.equal(f.elements.new.disabled, false);
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -234,7 +237,7 @@ test('Scene controls dispatch panel and shot-row actions, and rows outlive repub
     await nextTick();
     assert.equal(f.elements.shots.children.length, 0);
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -270,7 +273,7 @@ test('Scene Escape and recording presentation follow playback and release on des
     assert.equal(panel().runtime, '');
     assert.equal(panel().hasShots, false);
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -302,7 +305,7 @@ test('a file import finishing after disposal cannot clear the retained file cont
     assert.equal(f.elements.file.value, 'project.json');
     assert.equal(f.elements.status.textContent, 'Ready');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -333,7 +336,7 @@ test('Scene action failures are visible only while that action still owns presen
     await nextTick();
     assert.equal(f.elements.status.textContent, 'Current selection');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -375,7 +378,7 @@ test('creation and deletion prompts precede their model actions and remain inert
     f.owner.deleteShot('scene-a', 'shot-a');
     assert.equal(prompts, 6);
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -411,7 +414,7 @@ test('the real director preserves a selected shot label for the following double
       writable: true,
       value: previousStorage,
     });
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -444,7 +447,7 @@ test('inline shot names save on Enter, cancel on Escape, and reject blank names'
       'the model owns the next render',
     );
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -473,7 +476,7 @@ test('a rename keeps typed text across republishing and ends with its scene', as
     assert.equal(f.label().children.length, 0);
     assert.equal(f.label().textContent, '<Shot A>');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -492,7 +495,7 @@ test('the scene select follows option renders, as before', async () => {
     await nextTick();
     assert.equal(f.elements.select.value, 'scene-b');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -512,7 +515,7 @@ test('an option render restores the published scene after a local pick', async (
     await nextTick();
     assert.equal(f.elements.select.value, 'scene-a');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -553,7 +556,7 @@ test('Scene controls consume current state, preserve rows on progress, and unsub
     assert.equal(owner.unsubscribe, null);
     channel.destroy();
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -617,7 +620,7 @@ test('Authoring refreshes idle buttons from published changes', async () => {
     assert.equal(f.elements.panel.classList.contains('has-shots'), false);
     channel.destroy();
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -629,7 +632,7 @@ test('Authoring PLAY uses the scene context, not the radio PLAY', async (context
     await nextTick();
     assert.equal(f.elements.start.textContent, 'REPROD.');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });
 
@@ -663,6 +666,6 @@ test('IMPORT clears its chooser only once the import settles, and is inert witho
     f.elements.import.click();
     assert.equal(opened, 1, 'no chooser once the owner is gone');
   } finally {
-    f.restore();
+    await f.restore();
   }
 });

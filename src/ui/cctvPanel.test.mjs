@@ -26,6 +26,7 @@ function panel(t) {
   const pinia = createPinia();
   const app = createApp(CctvPanel).use(pinia);
   app.mount(host);
+  const snapshot = document.getElementById('cctv-panel').outerHTML;
   const elements = Object.fromEntries(
     Object.entries(BUTTONS).map(([key, id]) => [
       key,
@@ -58,7 +59,12 @@ function panel(t) {
     app.unmount();
   });
   const byId = (id) => document.getElementById(id);
-  return { controls, byId };
+  const initial = (id) => {
+    const parsed = document.createElement('div');
+    parsed.innerHTML = snapshot;
+    return parsed.querySelector(`#${id}`);
+  };
+  return { controls, byId, initial };
 }
 
 const camera = {
@@ -73,20 +79,26 @@ const camera = {
 };
 
 test('the panel keeps its initial markup until the controls render', (t) => {
-  const { byId } = panel(t);
-  assert.equal(byId('cctv-enable-btn').textContent, 'CCTV OFF');
-  assert.equal(byId('cctv-enable-btn').classList.contains('active'), false);
-  assert.equal(byId('cctv-coverage-btn').textContent, 'COVERAGE OFF');
-  assert.equal(byId('cctv-auto-hop-btn').textContent, 'AUTO HOP OFF');
-  assert.equal(byId('cctv-projection-btn').textContent, 'PROJECTION ON');
-  assert.equal(byId('cctv-quality-chip').textContent, 'CAL · --');
-  assert.equal(byId('cctv-quality-chip').hasAttribute('data-cal-badge'), false);
+  const { initial } = panel(t);
+  assert.equal(initial('cctv-enable-btn').textContent, 'CCTV OFF');
   assert.equal(
-    byId('cctv-meta').textContent,
+    initial('cctv-enable-btn').classList.contains('active'),
+    false,
+  );
+  assert.equal(initial('cctv-coverage-btn').textContent, 'COVERAGE OFF');
+  assert.equal(initial('cctv-auto-hop-btn').textContent, 'AUTO HOP OFF');
+  assert.equal(initial('cctv-projection-btn').textContent, 'PROJECTION ON');
+  assert.equal(initial('cctv-quality-chip').textContent, 'CAL · --');
+  assert.equal(
+    initial('cctv-quality-chip').hasAttribute('data-cal-badge'),
+    false,
+  );
+  assert.equal(
+    initial('cctv-meta').textContent,
     'Enable CCTV to load camera intersections',
   );
   for (const id of Object.values(BUTTONS))
-    assert.equal(byId(id).disabled, false, id);
+    assert.equal(initial(id).disabled, false, id);
 });
 
 test('a disabled layer disables every button but the switch', async (t) => {
@@ -516,6 +528,16 @@ test('the panel meta line reads a bearing that rounds to north as HDG 0°', () =
 
 import { t as translate } from '../i18n/index.js';
 
+// A React input ignores a plain `.value` write: set it through the prototype
+// setter so the island's onChange sees the change, as a person's typing would.
+function type(input, value) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
+    input,
+    value,
+  );
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 const PICKER_OPTIONS = Object.freeze([
   { value: 'a', label: 'Austin · Congress Ave' },
   { value: 'b', label: 'Austin · 6th Street' },
@@ -544,8 +566,7 @@ test('the camera search narrows the picker, keeps the active camera and counts m
   });
   assert.equal(byId('cctv-camera-select').options.length, 3);
   const input = byId('cctv-camera-search');
-  input.value = 'congress';
-  input.dispatchEvent(new Event('input'));
+  type(input, 'congress');
   await nextTick();
   assert.deepEqual(
     [...byId('cctv-camera-select').options].map((option) => option.value),
@@ -566,8 +587,7 @@ test('the camera search folds accents and keeps the selection', async (t) => {
     selection: { value: 'a' },
   });
   const input = byId('cctv-camera-search');
-  input.value = 'montreal';
-  input.dispatchEvent(new Event('input'));
+  type(input, 'montreal');
   await nextTick();
   assert.deepEqual(
     [...byId('cctv-camera-select').options].map((option) => option.value),
