@@ -1,4 +1,9 @@
 {
+  "Critical Minerals": "重要鉱物",
+  "Source : USGS Mineral Resources Data System (MRDS), domaine public américain": "Source : USGS Mineral Resources Data System (MRDS), domaine public américain",
+  "{source} — updated {date}": "{source} — {date} 更新",
+  "{source} — read on {time}": "{source} — {time} に読み込み",
+  "{source} — read on {time} — this source publishes no update date": "{source} — {time} に読み込み — この情報源は更新日を公開していません",
   "EU consolidated sanctions list": "欧州連合の制裁リスト（統合版）",
   "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
   "Sanctions": "制裁",

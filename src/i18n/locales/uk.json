@@ -1,4 +1,9 @@
 {
+  "Critical Minerals": "Критичні мінерали",
+  "Source : USGS Mineral Resources Data System (MRDS), domaine public américain": "Source : USGS Mineral Resources Data System (MRDS), domaine public américain",
+  "{source} — updated {date}": "{source} — оновлено {date}",
+  "{source} — read on {time}": "{source} — прочитано {time}",
+  "{source} — read on {time} — this source publishes no update date": "{source} — прочитано {time} — це джерело не публікує дату оновлення",
   "EU consolidated sanctions list": "Зведений список санкцій Європейського Союзу",
   "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
   "Sanctions": "Санкції",

@@ -117,6 +117,44 @@ export const LOCAL_ENTRIES = Object.freeze([
     }),
   }),
   Object.freeze({
+    id: 'minerals',
+    kind: 'layer',
+    label: msg('Critical Minerals'),
+    category: 'economie',
+    provider: 'USGS Mineral Resources Data System (MRDS)',
+    // USGS data is in the U.S. public domain; credit is asked, not required.
+    attribution: msg(
+      'Source : USGS Mineral Resources Data System (MRDS), domaine public américain',
+    ),
+    license: 'U.S. Public Domain (USGS)',
+    licenseUrl:
+      'https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits',
+    access: 'live',
+    reader: 'csv',
+    unit: 'gisements',
+    sourceUrl: 'https://mrdata.usgs.gov/mrds/mrds.csv',
+    // The published CSV is ~137 MB: the default 8 MB bound would refuse it.
+    maxBytes: 160_000_000,
+    timeoutMs: 240_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+    fields: Object.freeze({
+      id: 'dep_id',
+      name: 'site_name',
+      country: 'country',
+      state: 'state',
+      commodity: 'commod1',
+      depositType: 'dep_type',
+      url: 'url',
+      lat: 'latitude',
+      lon: 'longitude',
+    }),
+    point: Object.freeze({
+      title: 'name',
+      meta: Object.freeze(['commodity', 'country', 'state']),
+      link: 'url',
+    }),
+  }),
+  Object.freeze({
     id: 'sanctions-eu',
     kind: 'layer',
     label: msg('EU consolidated sanctions list'),

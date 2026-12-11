@@ -285,6 +285,9 @@ export function createWorldFeedsHandler({
         const points = Array.isArray(result.points) ? result.points : [];
         return {
           ok: true,
+          // When a source publishes no update date, the layer shows this read
+          // time, announced as a read time — never as a publication date.
+          readAt: now(),
           id: entry.id,
           label: entry.label ?? entry.name,
           provider: entry.provider,

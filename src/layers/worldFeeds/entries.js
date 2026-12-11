@@ -20,6 +20,12 @@ const LOADED = msg('Catalogue entries loaded');
 const PARTIAL = msg('Some catalogue entries are unavailable');
 const UNAVAILABLE = msg('Unavailable source');
 const UNKNOWN_REASON = msg('Unknown catalogue entry');
+// A published date is the source's word; a read time is ours, and it says so.
+const FRESHNESS_PUBLISHED = msg('{source} — updated {date}');
+const FRESHNESS_READ = msg('{source} — read on {time}');
+const FRESHNESS_NO_DATE = msg(
+  '{source} — read on {time} — this source publishes no update date',
+);
 const READ_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_POINTS = 2000;
 
@@ -71,6 +77,8 @@ export function createCatalogueEntriesLayer({
   let points = [];
   let count = 0;
   let lastRead = null;
+  let publishedAt = null;
+  let readAt = null;
   let error = null;
   let inflight = null;
 
@@ -158,6 +166,9 @@ export function createCatalogueEntriesLayer({
       const rows = Array.isArray(payload.points) ? payload.points : [];
       report.read = true;
       report.count = Number(payload.count) || rows.length;
+      report.attribution = payload.attribution || null;
+      report.publishedAt = payload.meta?.['Report Date'] || null;
+      report.readAt = Number(payload.readAt) || null;
       return { report, rows };
     } catch (readError) {
       report.reason = readError.message;
@@ -184,10 +195,25 @@ export function createCatalogueEntriesLayer({
       }
       reports = nextReports;
       points = nextPoints;
-      count = points.length;
+      // The figure is what the entries published, not the capped draw set: a
+      // source that returns 300 000 rows must not read as 2 000 points.
+      count = nextReports.reduce(
+        (sum, report) => sum + (report.read ? report.count : 0),
+        0,
+      );
       lastRead = Date.now();
+      // One list may date itself, another may not: the layer shows the
+      // published date when there is one, and never fakes it otherwise.
+      const dated = nextReports.find((report) => report.publishedAt);
+      publishedAt = dated ? dated.publishedAt : null;
+      readAt = nextReports.reduce(
+        (latest, report) => Math.max(latest, report.readAt || 0),
+        lastRead,
+      );
       error = failure;
-      const attempted = nextReports.filter((report) => report.access === 'live');
+      const attempted = nextReports.filter(
+        (report) => report.access === 'live',
+      );
       const failed = attempted.filter((report) => !report.read);
       if (count > 0) statusMessage = failed.length ? PARTIAL : LOADED;
       else if (attempted.length === 0 || failed.length === attempted.length)
@@ -203,11 +229,35 @@ export function createCatalogueEntriesLayer({
     }
   }
 
+  /** The line shown where the points are: credit, then the freshness word. */
+  function sourceLine() {
+    const credit = [
+      ...new Set(
+        reports
+          .filter((report) => report.read && report.attribution)
+          .map((report) => report.attribution),
+      ),
+    ].join(' · ');
+    // The licence credit comes from the entry that answered, not from a guess.
+    const base = credit || source;
+    if (!lastRead) return base;
+    const time = new Date(readAt || lastRead).toISOString();
+    if (publishedAt) {
+      return FRESHNESS_PUBLISHED.replace('{source}', base).replace(
+        '{date}',
+        publishedAt,
+      );
+    }
+    return FRESHNESS_NO_DATE.replace('{source}', base).replace('{time}', time);
+  }
+
   return {
     id,
     name,
     icon,
-    source,
+    get source() {
+      return sourceLine();
+    },
     updateInterval,
 
     getSourceAvailability() {
@@ -271,7 +321,15 @@ export function createCatalogueEntriesLayer({
       const readable = reports.filter((report) => report.access === 'live');
       return {
         count,
+        // The drawable points are capped; the source total is what it says.
+        sourceCount: reports.reduce(
+          (sum, report) => sum + (report.read ? report.count : 0),
+          0,
+        ),
         points: points.length,
+        publishedAt,
+        readAt,
+        freshness: sourceLine(),
         layer: id,
         entries: reports.map((report) => ({ ...report })),
         entryCount: reports.length,

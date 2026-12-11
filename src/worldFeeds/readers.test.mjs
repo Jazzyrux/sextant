@@ -344,6 +344,39 @@ test('the EU sanctions XML reader keeps one record per entity, with its type', (
   assert.throws(() => readSanctionsXml('<html></html>'), /sanctionEntity/);
 });
 
+test('a CSV with coordinates becomes points, and a row without one is not placed', () => {
+  const text = [
+    'dep_id,site_name,latitude,longitude,country,commod1,dep_type,url',
+    '1,Horse Mountain,39.69999,-106.20061,United States,Uranium,Unknown,https://example.test/show-mrds.php?dep_id=1',
+    '2,No Position,,,Chile,Copper,Unknown,https://example.test/show-mrds.php?dep_id=2',
+    '3,Tronoh Mine,4.77001,101.10923,Malaysia,Tin,Unknown,',
+  ].join('\n');
+  const result = readCsvByHeader(text, {
+    fields: {
+      id: 'dep_id',
+      name: 'site_name',
+      country: 'country',
+      commodity: 'commod1',
+      url: 'url',
+      lat: 'latitude',
+      lon: 'longitude',
+    },
+    point: { title: 'name', meta: ['commodity', 'country'], link: 'url' },
+  });
+  // The count is the rows that carry a position: the empty row is not one.
+  assert.equal(result.count, 2);
+  assert.equal(result.points.length, 2);
+  assert.deepEqual(
+    { lon: result.points[0].lon, lat: result.points[0].lat },
+    { lon: -106.20061, lat: 39.69999 },
+  );
+  assert.equal(result.points[0].title, 'Horse Mountain');
+  assert.equal(result.points[0].meta, 'Uranium · United States');
+  assert.match(result.points[0].link, /dep_id=1$/);
+  // An empty link cell adds no link, and no row is moved to 0,0.
+  assert.equal(result.points[1].link, undefined);
+});
+
 test('the emergency reader is the aircraft reader on the merged documents', () => {
   const result = readEntry(
     { reader: 'adsb-emergency' },

@@ -1,4 +1,9 @@
 {
+  "Critical Minerals": "المعادن الحيوية",
+  "Source : USGS Mineral Resources Data System (MRDS), domaine public américain": "Source : USGS Mineral Resources Data System (MRDS), domaine public américain",
+  "{source} — updated {date}": "{source} — حُدّث في {date}",
+  "{source} — read on {time}": "{source} — قُرئ في {time}",
+  "{source} — read on {time} — this source publishes no update date": "{source} — قُرئ في {time} — هذا المصدر لا ينشر تاريخ تحديث",
   "EU consolidated sanctions list": "قائمة عقوبات الاتحاد الأوروبي الموحدة",
   "Source : UK Sanctions List (FCDO), Open Government Licence v3": "Source : UK Sanctions List (FCDO), Open Government Licence v3",
   "Sanctions": "عقوبات",

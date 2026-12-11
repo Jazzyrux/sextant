@@ -367,7 +367,10 @@ export function readFeedItems(text) {
  * list repeats a row per alias, per address and per name part: the first row
  * wins, and a later row fills a field the first one left empty.
  */
-export function readCsvByHeader(text, { fields = {}, uniqueBy = '' } = {}) {
+export function readCsvByHeader(
+  text,
+  { fields = {}, uniqueBy = '', point = null } = {},
+) {
   const keys = Object.keys(fields);
   if (!keys.length) throw new Error('CSV: aucune colonne demandee');
   const rows = parseCsv(String(text || '')).filter((row) =>
@@ -394,11 +397,35 @@ export function readCsvByHeader(text, { fields = {}, uniqueBy = '' } = {}) {
   const columns = Object.fromEntries(
     keys.map((key) => [key, header.indexOf(fields[key])]),
   );
-  const meta = {};
+  const report = {};
   for (const row of rows.slice(0, headerRow)) {
     const line = row.join(',').trim();
     const match = /^([^:]{1,40}):\s*(.+)$/.exec(line);
-    if (match) meta[match[1].trim()] = match[2].trim();
+    if (match) report[match[1].trim()] = match[2].trim();
+  }
+  // A published position is drawn; a row without one is not placed, and the
+  // count is the rows that really carry a coordinate, never the file's length.
+  if (point) {
+    const points = [];
+    let located = 0;
+    for (const row of rows.slice(headerRow + 1)) {
+      const cells = (key) => String(row[columns[key]] ?? '').trim();
+      const pair = coordinatePair(cells('lon'), cells('lat'));
+      if (!pair) continue;
+      located += 1;
+      if (points.length >= MAX_POINTS) continue;
+      const meta = (point.meta || [])
+        .map((key) => cells(key))
+        .filter(Boolean)
+        .join(' · ');
+      points.push({
+        ...pair,
+        title: cells(point.title || 'name') || '',
+        meta,
+        ...(point.link && cells(point.link) ? { link: cells(point.link) } : {}),
+      });
+    }
+    return { count: located, points, meta: report };
   }
   const records = [];
   const byId = new Map();
@@ -420,7 +447,7 @@ export function readCsvByHeader(text, { fields = {}, uniqueBy = '' } = {}) {
     records.push(record);
     if (records.length >= MAX_RECORDS) break;
   }
-  return { count: records.length, points: [], records, meta };
+  return { count: records.length, points: [], records, meta: report };
 }
 
 /**
