@@ -61,5 +61,20 @@
   </div>
 
   <script type="module" src="/src/main.js"></script>
+
+  <!-- Service worker : navigation réseau d'abord, remplacement immédiat de
+       l'ancien worker et suppression de ses caches (voir public/sw.js). -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        // `update()` à chaque chargement : la vérification du worker ne dépend
+        // pas des en-têtes de cache du CDN.
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((registration) => registration.update())
+          .catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
