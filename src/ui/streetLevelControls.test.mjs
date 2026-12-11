@@ -873,11 +873,13 @@ test('a note under SINCE says what date it compares, only while one is given', (
     await layer.publish(state);
     assert.equal(note().hidden, true);
     // The panel's own markup has it, read out with the slider.
+    // The panel's own markup has it, read out with the slider. The body is an
+    // island now: its markup lives in the React panel, not in the Vue shell.
     const template = fs.readFileSync(
-      new URL('./views/panels/StreetLevelPanel.vue', import.meta.url),
+      new URL('../front/organisms/rails/panneaux/street-level.tsx', import.meta.url),
       'utf8',
     );
-    assert.match(template, /<small id="sl-since-note"[^>]* :hidden="!view/);
+    assert.match(template, /<small[\s\S]*?id="sl-since-note"[\s\S]*?hidden=\{!view/);
     assert.match(template, /aria-describedby="sl-since-label sl-since-note"/);
   }));
 

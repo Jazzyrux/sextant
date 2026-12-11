@@ -342,8 +342,10 @@ test('the application composition wires the import and owns its teardown', () =>
     tools.slice(importAt, importAt + 400),
     /publish: \(view\) => displayStore\.publishGeoImport\(view\),\s*connect: connectDisplay,/,
   );
+  // The group is an island now: its markup lives in the React component, and
+  // the Vue view only mounts it.
   const markup = fs.readFileSync(
-    new URL('./views/panels/GeoImport.vue', import.meta.url),
+    new URL('../front/organisms/rails/import-geo.tsx', import.meta.url),
     'utf8',
   );
   for (const id of [

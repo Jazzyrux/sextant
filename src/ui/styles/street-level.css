@@ -615,3 +615,40 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
 #street-level-panel :is(button, .sl-status) {
   min-height: 44px;
 }
+
+/* ── Portée du panneau ──────────────────────────────────────────────────────
+ * Règles reprises du `<style scoped>` de StreetLevelPanel.vue quand le corps
+ * est passé en React. Un composant React ne pose pas `data-v-…` : la portée
+ * est donnée par l'identifiant du panneau, qui couvre exactement le même
+ * sous-arbre (le panneau et les nœuds de son corps). Une règle par panneau
+ * porté, dans la feuille déjà chargée par ce panneau. */
+
+#street-level-panel .sl-body {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+#street-level-panel .sl-viewer-bar,
+#street-level-panel .sl-viewer-tools,
+#street-level-panel .sl-filters,
+#street-level-panel .sl-since,
+#street-level-panel .sl-meta-row {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#street-level-panel .sl-viewer-tools > *,
+#street-level-panel .sl-filters > *,
+#street-level-panel .sl-since > *,
+#street-level-panel .sl-meta-row > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#street-level-panel .sl-viewer-stage,
+#street-level-panel .sl-chips {
+  max-inline-size: 100%;
+}

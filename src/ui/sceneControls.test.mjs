@@ -113,9 +113,10 @@ function fixture() {
     async restore() {
       owner.destroy();
       view.unmount();
-      // React islands schedule their passive work on a macrotask: let it run
-      // before the DOM globals go away.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // React islands schedule their passive work on macrotasks, one chain per
+      // island: let every chain run before the DOM globals go away.
+      for (let i = 0; i < 3; i++)
+        await new Promise((resolve) => setTimeout(resolve, 0));
       Object.assign(window, saved);
     },
   };

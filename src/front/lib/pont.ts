@@ -13,9 +13,14 @@ import { flushSync } from 'react-dom';
 // rendering must not start a second synchronous render from inside the first.
 let flushing = false;
 
+// The subscription must exist as soon as the island commits: a panel mounts
+// and its owner publishes in the same task, before passive effects run.
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
+
 export function useMagasin<T extends object>(store: T): T {
   const [, setVersion] = React.useState(0);
-  React.useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const stop = (store as unknown as {
       $subscribe: (fn: () => void, options: { flush: 'sync' }) => () => void;
     }).$subscribe(() => {
