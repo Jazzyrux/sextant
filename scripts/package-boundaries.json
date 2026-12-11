@@ -36,6 +36,21 @@
       "src/data/regionalNewsWindow.js",
       "src/exclusiveSurfaces.js",
       "src/firstRunCopy.js",
+      "src/front/components/coquille/bouton-rond.tsx",
+      "src/front/components/coquille/icone.tsx",
+      "src/front/components/coquille/ile-vue.tsx",
+      "src/front/lib/pont.ts",
+      "src/front/molecules/coquille/actions-globe.tsx",
+      "src/front/molecules/coquille/barre-titre.tsx",
+      "src/front/molecules/coquille/cadre-enregistrement.tsx",
+      "src/front/molecules/coquille/indicateur-style.tsx",
+      "src/front/molecules/coquille/pastille-orbite.tsx",
+      "src/front/molecules/coquille/puce-sync.tsx",
+      "src/front/molecules/coquille/statut-chargement.tsx",
+      "src/front/molecules/coquille/toast.tsx",
+      "src/front/organisms/coquille/coquille-scene.tsx",
+      "src/front/pages/coquille/monter.tsx",
+      "src/front/pages/coquille/ssr.tsx",
       "src/i18n/index.js",
       "src/i18n/locale.js",
       "src/i18n/locales/ar.json",
@@ -322,7 +337,14 @@
       "src/layers/worldFeeds/entries.js",
       "src/layers/market/index.js"
     ],
-    "external": ["cesium", "vue", "pinia", "vue-i18n"]
+    "external": [
+      "cesium",
+      "vue",
+      "pinia",
+      "vue-i18n",
+      "react",
+      "react-dom"
+    ]
   },
   "time": {
     "exports": ["./time"],
@@ -351,10 +373,11 @@
       "build/embed-framing.js",
       "build/panel.js",
       "build/vueOptions.js",
+      "build/reactLoader.js",
       "build/registerVue.js",
       "build/vueLoader.js"
     ],
-    "external": ["vite-plugin-cesium", "@vitejs/plugin-vue", "vue"]
+    "external": ["vite-plugin-cesium", "@vitejs/plugin-vue", "vue", "esbuild"]
   },
   "live-providers": {
     "runtime": "node",

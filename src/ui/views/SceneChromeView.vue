@@ -1,28 +1,22 @@
 <script setup>
-import { storeToRefs } from 'pinia';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onServerPrefetch,
+  ref,
+  useSSRContext,
+} from 'vue';
+import { getActivePinia, storeToRefs } from 'pinia';
 import { t } from '../../i18n/index.js';
-import { useDisplayStore } from '../stores/display.js';
-import { useLocationStore } from '../stores/location.js';
-import { useRecordingStore } from '../stores/recording.js';
-import { useStatusStore } from '../stores/status.js';
 import { useWorldOverlayActionsStore } from '../stores/worldOverlayActions.js';
-import { vClassToggle } from '../rail/classToggle.js';
-import SplitFlapText from './panels/SplitFlapText.vue';
 import UiButton from '../kit/UiButton.vue';
-import GlobeActions from './panels/GlobeActions.vue';
 // Les neuf surfaces de scène vivent dans leur propre composant : la coquille
 // peut changer sans déplacer le conteneur du globe ni les téléportations.
 import SceneSurfaces from './SceneSurfaces.vue';
+// La coquille est une île React : elle lit les mêmes magasins que les vues
+// Vue, et ce fichier ne garde que ce qui appartient au globe.
+import { monterCoquille } from '../../front/pages/coquille/monter.tsx';
 
-// The ACTIVE STYLE corner shows the style VisualSettings publishes.
-const { style } = storeToRefs(useDisplayStore());
-// The status chips, toast and FPS readout show what ShellFeedback,
-// CctvControls, createToast() and createFrameRateMonitor() publish.
-const { loading, traffic, cctv, toast, fps } = storeToRefs(useStatusStore());
-// The safe frame a recording composes in, as RecordingControls publishes it.
-const { safeFrame } = storeToRefs(useRecordingStore());
-// The ORBIT indicator LocationControls offers with the location tray.
-const { view: location } = storeToRefs(useLocationStore());
 // The focusable mirror of the overlay cards the world overlay painted.
 const { actions: targets, controls: overlayControls } = storeToRefs(
   useWorldOverlayActionsStore(),
@@ -41,16 +35,47 @@ const vOverlayStatus = {
       el.textContent = value?.status ?? '';
   },
 };
-// Every show rewrites the toast's text, so the live region announces a
-// repeated message again; hiding leaves it as it fades.
-const vToastText = {
-  mounted(el, { value }) {
-    el.textContent = value?.text ?? '';
-  },
-  updated(el, { value, oldValue }) {
-    if (value?.shown !== oldValue?.shown) el.textContent = value?.text ?? '';
-  },
-};
+
+// The chrome's anchor. It draws no box, so the island's fixed surfaces sit
+// exactly where the Vue markup put them.
+//
+// The island is mounted here, in setup, into a detached container that the
+// template then adopts. Mounting it in `onMounted` would run inside Vue's
+// post-render flush: the island's own post-render callbacks (the split-flap
+// label writes its text node in one) would wait for the next tick, and the
+// owners that wire themselves right after the mount would find an empty
+// label. Mounted from setup, the island's flush is its own and the chrome is
+// complete before the view finishes mounting.
+const ancre = ref(null);
+const ssrMarkup = ref('');
+let demonter = () => {};
+// One marker for both renderers: a server render has an SSR context even when
+// a test has a DOM registered.
+if (useSSRContext()) {
+  // Server render: the page's markup tests read the chrome from the HTML, so
+  // it is rendered to a string here. The module is imported on this path
+  // only; the browser never loads it.
+  onServerPrefetch(async () => {
+    const { coquilleMarkup } = await import(
+      '../../front/pages/coquille/ssr.tsx'
+    );
+    ssrMarkup.value = coquilleMarkup(getActivePinia() ?? undefined);
+  });
+} else {
+  const conteneur = document.createElement('div');
+  conteneur.id = 'coquille-react';
+  conteneur.style.display = 'contents';
+  // The island reads the same stores this view's app uses: the page's Pinia
+  // in the browser, the test's own instance under a test.
+  demonter = monterCoquille(conteneur, getActivePinia() ?? undefined);
+  onMounted(() => {
+    ancre.value?.replaceWith(conteneur);
+  });
+  onBeforeUnmount(() => {
+    demonter();
+    conteneur.remove();
+  });
+}
 </script>
 
 <template>
@@ -63,46 +88,10 @@ const vToastText = {
     <div id="world-overlay-status" v-overlay-status="targets" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 
-  <!-- Title -->
-  <div id="title-bar" class="gev-title-bar">
-    <div class="title-glow"></div>
-    <h1><span class="title-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span> <span translate="no">SEXTANT</span></h1>
-    <p class="subtitle scene-text-holdout">{{ t('NO PLACE LEFT BEHIND') }}</p>
-    <div v-if="fps" class="frame-rate-readout scene-text-holdout" :hidden="!fps.visible" :title="t('Rendered globe frames per second · toggle with `')">{{ fps.text }}</div>
-  </div>
-
-  <!-- Style indicator -->
-  <div id="style-indicator">
-    <span class="indicator-label scene-text-holdout">{{ t('ACTIVE STYLE') }}</span>
-    <span class="indicator-value scene-text-holdout" id="active-style-name">{{ style ? style.label : t('NORMAL') }}</span>
-  </div>
-
-  <!-- Top-center camera and share actions -->
-  <GlobeActions />
-  <div id="global-loading-status" role="status" aria-live="polite" aria-atomic="true" :hidden="loading ? loading.hidden : true" :data-state="loading?.state ?? undefined">
-    <SplitFlapText id="global-loading-label" :text="loading ? loading.label : t('LOADING LIVE DATA')" :stopped="!!loading?.stopped" />
-    <span id="global-loading-detail">{{ loading ? loading.detail : '' }}</span>
-  </div>
-  <div id="traffic-sync-chip" aria-live="polite" v-class-toggle="{ visible: !!traffic?.visible }">
-    <SplitFlapText id="traffic-sync-label" :text="traffic ? traffic.label : t('syncing road network')" :immediate="!!traffic?.immediate" :stopped="!!traffic?.stopped" />
-    <span id="traffic-sync-progress">{{ traffic ? traffic.progress : '0%' }}</span>
-  </div>
-  <div id="cctv-sync-chip" aria-live="polite" v-class-toggle="{ visible: !!cctv?.visible }">
-    <SplitFlapText id="cctv-sync-label" :text="cctv ? cctv.label : t('loading frames')" :immediate="!!cctv?.immediate" :stopped="!!cctv?.stopped" />
-    <span id="cctv-sync-progress">{{ cctv ? cctv.progress : '0/0' }}</span>
-  </div>
-
-  <!-- Toast notification -->
-  <div id="toast" v-toast-text="toast" role="status" aria-live="polite" aria-atomic="true" v-class-toggle="{ visible: !!toast?.visible }"></div>
-
-  <!-- Safe frame guides for recording composition -->
-  <div id="safe-frame-overlay" v-class-toggle="{ active: !!safeFrame, 'ratio-16-9': safeFrame === '16:9', 'ratio-9-16': safeFrame === '9:16' }">
-    <div id="safe-frame-box"></div>
-  </div>
-
-  <Teleport to="body">
-    <div v-if="location?.orbit" id="orbit-indicator" v-class-toggle="{ active: location.orbit.active }"><span class="orbit-icon">↻</span> {{ t('ORBIT') }}</div>
-  </Teleport>
+  <!-- La coquille : barre de titre, style, actions du globe, statut, puces,
+       toast, cadre d'enregistrement, orbite. Montée par React. -->
+  <div v-if="ssrMarkup" v-html="ssrMarkup"></div>
+  <div v-else ref="ancre" style="display: contents"></div>
 
   <SceneSurfaces />
 </template>
