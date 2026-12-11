@@ -1,4 +1,4 @@
-import { createMarketReferenceLayer } from '../../layers/marketReference/index.js';
+import { createMarketReferenceLayer } from '../../layers/market/index.js';
 import { overlayHost } from './overlayHost.js';
 
 /** Wire the population/GDP comparison layer to the application overlay host. */

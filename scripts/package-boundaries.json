@@ -66,12 +66,6 @@
       "src/layers/localAdsb/feedNames.js",
       "src/layers/macro/index.js",
       "src/layers/macro/policy.js",
-      "src/layers/marketCells/index.js",
-      "src/layers/marketCells/policy.js",
-      "src/layers/marketReference/index.js",
-      "src/layers/marketReference/policy.js",
-      "src/layers/marketRoutes/index.js",
-      "src/layers/marketRoutes/policy.js",
       "src/layers/registerCoverage/index.js",
       "src/layers/registerCoverage/policy.js",
       "src/live/adapters.mjs",
@@ -325,7 +319,8 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
-      "src/layers/worldFeeds/entries.js"
+      "src/layers/worldFeeds/entries.js",
+      "src/layers/market/index.js"
     ],
     "external": ["cesium", "vue", "pinia", "vue-i18n"]
   },
@@ -3203,12 +3198,6 @@
       "src/layers/localAdsb/status.js",
       "src/layers/macro/index.js",
       "src/layers/macro/policy.js",
-      "src/layers/marketCells/index.js",
-      "src/layers/marketCells/policy.js",
-      "src/layers/marketReference/index.js",
-      "src/layers/marketReference/policy.js",
-      "src/layers/marketRoutes/index.js",
-      "src/layers/marketRoutes/policy.js",
       "src/layers/military/clockFollow.js",
       "src/layers/military/controller.js",
       "src/layers/military/index.js",
@@ -3894,7 +3883,8 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
-      "src/layers/worldFeeds/entries.js"
+      "src/layers/worldFeeds/entries.js",
+      "src/layers/market/index.js"
     ],
     "external": [
       "hls.js",
@@ -4652,14 +4642,8 @@
       "src/layers/ckanGeo/policy.js",
       "src/layers/ckanServices/index.js",
       "src/layers/ckanServices/policy.js",
-      "src/layers/marketCells/index.js",
-      "src/layers/marketCells/policy.js",
       "src/app/layers/marketCells.js",
-      "src/layers/marketRoutes/index.js",
-      "src/layers/marketRoutes/policy.js",
       "src/app/layers/marketRoutes.js",
-      "src/layers/marketReference/index.js",
-      "src/layers/marketReference/policy.js",
       "src/app/layers/marketReference.js",
       "src/layers/macro/index.js",
       "src/layers/macro/policy.js",
@@ -4697,7 +4681,8 @@
       "src/layers/reservoirs/index.js",
       "src/layers/investissements/index.js",
       "src/layers/sante/index.js",
-      "src/layers/worldFeeds/entries.js"
+      "src/layers/worldFeeds/entries.js",
+      "src/layers/market/index.js"
     ],
     "external": [
       "hls.js",
