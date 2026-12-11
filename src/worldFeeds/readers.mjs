@@ -410,6 +410,13 @@ export function readCsvByHeader(
     let located = 0;
     for (const row of rows.slice(headerRow + 1)) {
       const cells = (key) => String(row[columns[key]] ?? '').trim();
+      // A layer may need one kind of row from a mixed table: the filter names
+      // the field and the exact value, and nothing else is kept.
+      if (point.keep) {
+        const keep = point.keep;
+        if (!columns[keep.key]) continue;
+        if (cells(keep.key) !== keep.equals) continue;
+      }
       const pair = coordinatePair(cells('lon'), cells('lat'));
       if (!pair) continue;
       located += 1;

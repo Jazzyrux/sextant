@@ -117,6 +117,41 @@ export const LOCAL_ENTRIES = Object.freeze([
     }),
   }),
   Object.freeze({
+    id: 'nuclear',
+    kind: 'layer',
+    label: msg('Nuclear'),
+    category: 'energie',
+    provider: 'World Resources Institute — Global Power Plant Database',
+    attribution: msg(
+      'Source : Global Power Plant Database, World Resources Institute, CC BY 4.0',
+    ),
+    license: 'CC BY 4.0 (WRI)',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    access: 'live',
+    reader: 'csv',
+    unit: 'réacteurs',
+    sourceUrl:
+      'https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv',
+    maxBytes: 20_000_000,
+    timeoutMs: 120_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+    fields: Object.freeze({
+      id: 'gppd_idnr',
+      name: 'name',
+      country: 'country_long',
+      fuel: 'primary_fuel',
+      capacity: 'capacity_mw',
+      lat: 'latitude',
+      lon: 'longitude',
+    }),
+    point: Object.freeze({
+      title: 'name',
+      meta: Object.freeze(['capacity', 'country']),
+      // The table lists every power plant; this layer keeps the reactors.
+      keep: Object.freeze({ key: 'fuel', equals: 'Nuclear' }),
+    }),
+  }),
+  Object.freeze({
     id: 'happiness',
     kind: 'layer',
     label: msg('World Happiness'),

@@ -379,6 +379,36 @@ test('a CSV with coordinates becomes points, and a row without one is not placed
   assert.equal(result.points[1].link, undefined);
 });
 
+test('a point filter keeps one kind of row from a mixed table', () => {
+  const text = [
+    'id,name,fuel,capacity_mw,latitude,longitude,country',
+    '1,Atucha,Nuclear,370,-33.967,-59.2059,Argentina',
+    '2,Some Dam,Hydro,100,-32.2,-64.4,Argentina',
+    '3,No Place,Nuclear,50,,,Argentina',
+  ].join('\n');
+  const result = readCsvByHeader(text, {
+    fields: {
+      id: 'id',
+      name: 'name',
+      fuel: 'fuel',
+      capacity: 'capacity_mw',
+      country: 'country',
+      lat: 'latitude',
+      lon: 'longitude',
+    },
+    point: {
+      title: 'name',
+      meta: ['capacity', 'country'],
+      keep: { key: 'fuel', equals: 'Nuclear' },
+    },
+  });
+  // Only the nuclear row with a position survives: the dam is another layer,
+  // and the placeless reactor is not moved to 0,0.
+  assert.equal(result.count, 1);
+  assert.equal(result.points[0].title, 'Atucha');
+  assert.equal(result.points[0].meta, '370 · Argentina');
+});
+
 test('the JSON records reader keeps the source values and builds no point', () => {
   const document = {
     items: [
