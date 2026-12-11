@@ -57,6 +57,11 @@ export function AskPanel({
         ) : null}
         {error ? <ErrorPanel message={error} /> : null}
         {!pending && result ? <Answer result={result} /> : null}
+        {!pending && !result && !error ? (
+          <p className="mt-6 text-sm text-muted-foreground">
+            Aucune réponse pour l’instant : posez une question pour lire l’extrait daté.
+          </p>
+        ) : null}
       </div>
     </div>
   );

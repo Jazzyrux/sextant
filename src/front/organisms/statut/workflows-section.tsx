@@ -14,13 +14,12 @@ import { StatutBadge } from '@/molecules/statut/statut-badge';
 import { LienExterne } from '@/molecules/statut/lien-externe';
 import { TableScroll } from '@/molecules/statut/table-scroll';
 import { quand } from '@/mechanics/statut/format.mjs';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export function WorkflowsSection({ workflows }: { workflows?: Workflow[] }) {
   if (!workflows || !workflows.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        État des workflows indisponible pour le moment.
-      </p>
+      <ZoneIndisponible raison="L’état des workflows n’a pas pu être lu : /api/* répond 404 sur ce domaine." />
     );
   }
   return (

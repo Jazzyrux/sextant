@@ -3,9 +3,14 @@ import * as React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Etat } from '@/data/statut/etat';
 import { quand } from '@/mechanics/statut/format.mjs';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export function CommitCard({ commit }: { commit: Etat['commit'] }) {
-  if (!commit) return <p className="text-sm text-muted-foreground">Commit non lisible.</p>;
+  if (!commit) {
+    return (
+      <ZoneIndisponible raison="Le dernier commit de main n’a pas pu être lu : /api/* répond 404 sur ce domaine." />
+    );
+  }
   const lignes: [string, React.ReactNode][] = [
     ['sha', <code className="break-all font-mono">{commit.court || 'inconnu'}</code>],
     ['message', commit.message || '(sans message)'],

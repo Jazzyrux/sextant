@@ -11,9 +11,14 @@ import {
 } from '@/components/ui/table';
 import type { Etat } from '@/data/statut/etat';
 import { TableScroll } from '@/molecules/statut/table-scroll';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export function CoffreSection({ coffre }: { coffre?: Etat['coffre'] }) {
-  if (!coffre) return <p className="text-sm text-muted-foreground">Coffre non lisible.</p>;
+  if (!coffre) {
+    return (
+      <ZoneIndisponible raison="Le coffre Obsidian n’a pas pu être lu : /api/* répond 404 sur ce domaine." />
+    );
+  }
   const volumes = coffre.volumes || [];
   const taches = coffre.taches || {};
   return (

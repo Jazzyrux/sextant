@@ -12,12 +12,15 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TableScroll } from '@/molecules/statut/table-scroll';
+import { ZoneIndisponible } from './donnees-indisponibles';
 
 export type PaysServi = { iso2: string; nom: string; atteint?: string | null; plafond: string };
 
 export function ApiSection({ api, pays }: { api?: Etat['api']; pays: PaysServi[] }) {
   if (!api || !api.nombre) {
-    return <p className="text-sm text-muted-foreground">Contrat OpenAPI non lisible.</p>;
+    return (
+      <ZoneIndisponible raison="Le contrat OpenAPI n’a pas pu être lu : /api/* répond 404 sur ce domaine." />
+    );
   }
   const endpoints = api.endpoints || [];
   return (
