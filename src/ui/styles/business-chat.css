@@ -7,8 +7,10 @@
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  /* Floating chrome pinned over the dock, under every modal. */
-  z-index: var(--z-floating);
+  /* Floating chrome pinned over the dock, under every modal. One step above
+     the globe actions, which sit at the same level later in the page: an open
+     panel must cover them at 390 px, where the two overlap. */
+  z-index: calc(var(--z-floating) + 1);
   width: min(720px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
@@ -1111,4 +1113,49 @@
 
 .bc-level-state {
   color: rgba(160, 185, 205, 0.7);
+}
+
+/* Rules the islands used to write inline or in their own style block, moved
+   here so each console is styled by its classes alone.
+
+   The platform console keeps the dock's width whatever its parent measures,
+   and its rows wrap inside it. */
+.pp-root,
+.pp-select,
+.pp-field,
+.pp-submit {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+
+.pp-head,
+.pp-request-top {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.pp-entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+/* The intelligence console: full width, tabs that wrap instead of pushing the
+   panel out of the dock. */
+.pi-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+
+.pi-root .pi-tabs {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.pi-root .pi-tab {
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }

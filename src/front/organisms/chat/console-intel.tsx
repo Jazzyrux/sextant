@@ -13,8 +13,8 @@ import { MAP_SCENARIOS } from '../../../ui/mapScenarios.js';
  *
  * Ported from `src/ui/views/panels/IntelPanel.vue`: same classes, same ids,
  * same fetch calls, same tabs and same default tab. Three scoped rules of that
- * file travel with the component (see STYLES) because a React component has no
- * style block; they mention nothing but this panel's own classes.
+ * file now live in `src/ui/styles/business-chat.css` with the rest of the
+ * console's classes.
  */
 
 const RADIANS = Math.PI / 180;
@@ -23,9 +23,6 @@ const DIMENSIONS = ['hr', 'logistics', 'finance', 'product', 'commercial', 'mobi
 const MAPPING_EXAMPLE =
   '{"name":"company","city":"city","metrics":{"headcount":"employees"}}';
 
-const STYLES = `.pi-root{inline-size:100%;max-inline-size:100%;min-inline-size:0;box-sizing:border-box;}` +
-  `.pi-root .pi-tabs{flex-wrap:wrap;min-inline-size:0;}` +
-  `.pi-root .pi-tab{flex:1 1 auto;min-inline-size:0;}`;
 
 /** What Vue prints for a `{{ value }}`: objects as JSON, null and undefined empty. */
 function txt(value: unknown): string {
@@ -434,7 +431,6 @@ export function ConsoleIntel() {
 
   return (
     <div className="pi-root ui-scroll bib-contrat">
-      <style>{STYLES}</style>
       <div className="pi-tabs" role="tablist">
         {TABS.map((tab) => (
           <button

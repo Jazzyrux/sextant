@@ -837,3 +837,27 @@ body.mobile-shell[data-mobile-sheet]
     display: none;
   }
 }
+
+/* ── Inside one tab, from PhoneTabBar's scoped block (now the React island,
+   src/front/molecules/dock/barre-onglets-telephone.tsx) ──
+   Each tab is a 44px target, its label is cut instead of pushing the bar off
+   the screen, and the counter stays inside its tab. The bar itself is placed
+   above; these rules only size the inside of a tab. */
+.mobile-tab-bar .mobile-tab {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  overflow: hidden;
+}
+
+.mobile-tab-bar .mobile-tab-label {
+  display: block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-tab-bar .mobile-tab-count {
+  inset-inline-end: max(6px, calc(50% - 26px));
+}

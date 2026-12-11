@@ -102,7 +102,11 @@ test('the extensions toggle opens the platform console in the same dock', async 
   const host = mount(t);
   await nextTick();
   host.querySelector('.bc-ext').click();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // The console fills when its catalog answers; wait for the answer, not for a
+  // fixed delay, so a loaded machine cannot read the panel half-drawn.
+  const until = Date.now() + 2000;
+  while (Date.now() < until && !/GLEIF/.test(host.textContent))
+    await new Promise((resolve) => setTimeout(resolve, 10));
   await nextTick();
 
   assert.ok(host.querySelector('.pp-root'));

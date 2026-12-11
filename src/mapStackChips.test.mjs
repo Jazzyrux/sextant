@@ -372,12 +372,12 @@ test('the Visual Presets tray owns Map Source and the retired left panel is abse
     'the application action uses the component selection path',
   );
   const dock = readFileSync(
-    new URL('./ui/views/CommandDockView.vue', import.meta.url),
+    new URL('./front/organisms/dock/dock-commandes.tsx', import.meta.url),
     'utf8',
   );
   assert.match(
     dock,
-    /mapSourceControls\.value\?\.select\(chip\.id\)/,
+    /mapSourceControls\?\.select\(chip\.id\)/,
     'chip clicks use the same component selection path',
   );
   assert.match(

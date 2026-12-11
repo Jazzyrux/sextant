@@ -42,13 +42,6 @@ type Form = { kind: string; title: string; detail: string; requester: string };
 
 const GROUPS = ['layer', 'agent', 'connector', 'skill', 'use-case'];
 
-const fullWidth: React.CSSProperties = {
-  width: '100%',
-  maxWidth: '100%',
-  minWidth: 0,
-  boxSizing: 'border-box',
-};
-
 export function ConsolePlateforme() {
   const [catalog, setCatalog] = React.useState<Catalog | null>(null);
   const [connectors, setConnectors] = React.useState<
@@ -160,7 +153,7 @@ export function ConsolePlateforme() {
   });
 
   return (
-    <div className="pp-root ui-scroll bib-contrat" style={fullWidth}>
+    <div className="pp-root ui-scroll bib-contrat">
       {error ? <p className="pp-error">{error}</p> : null}
 
       {ai ? (
@@ -190,7 +183,7 @@ export function ConsolePlateforme() {
         </section>
       ) : null}
 
-      <div className="pp-head" style={{ flexWrap: 'wrap', minWidth: 0 }}>
+      <div className="pp-head">
         <p className="pp-title">{t('Platform capabilities')}</p>
         <button className="pp-mini" type="button" onClick={() => loadConnectors()}>
           {t('Test connectors')}
@@ -210,10 +203,6 @@ export function ConsolePlateforme() {
                 <li
                   key={entry.id}
                   className={`pp-entry pp-entry--${entry.status}`}
-                  style={{
-                    gridTemplateColumns: 'minmax(0, 1fr) auto',
-                    alignItems: 'baseline',
-                  }}
                 >
                   <span className="pp-name">{entry.label}</span>
                   <span className="pp-id" translate="no">
@@ -239,12 +228,12 @@ export function ConsolePlateforme() {
                     />
                   )}
                   {entry.description ? (
-                    <p className="pp-desc" style={{ gridColumn: '1 / -1' }}>
+                    <p className="pp-desc">
                       {entry.description}
                     </p>
                   ) : null}
                   {entry.input ? (
-                    <p className="pp-input" translate="no" style={{ gridColumn: '1 / -1' }}>
+                    <p className="pp-input" translate="no">
                       {Object.keys(entry.input).join(', ') || '—'}
                     </p>
                   ) : null}
@@ -255,7 +244,7 @@ export function ConsolePlateforme() {
         </section>
       ))}
 
-      <div className="pp-head" style={{ flexWrap: 'wrap', minWidth: 0 }}>
+      <div className="pp-head">
         <p className="pp-title">{t('Requests for additions')}</p>
         <button
           className="pp-mini"
@@ -270,7 +259,7 @@ export function ConsolePlateforme() {
         <form className="pp-form" onSubmit={submit}>
           <select
             className="pp-select"
-            style={fullWidth}
+           
             aria-label={t('Request kind')}
             value={form.kind}
             onChange={(event) => setForm({ ...form, kind: event.target.value })}
@@ -283,7 +272,7 @@ export function ConsolePlateforme() {
           </select>
           <input
             className="pp-field"
-            style={fullWidth}
+           
             maxLength={200}
             placeholder={t('What should be added?')}
             aria-label={t('What should be added?')}
@@ -292,7 +281,7 @@ export function ConsolePlateforme() {
           />
           <textarea
             className="pp-field"
-            style={fullWidth}
+           
             rows={2}
             maxLength={4000}
             placeholder={t('Source, territory, expected outcome…')}
@@ -302,7 +291,7 @@ export function ConsolePlateforme() {
           />
           <input
             className="pp-field"
-            style={fullWidth}
+           
             maxLength={120}
             placeholder={t('Who is asking?')}
             aria-label={t('Who is asking?')}
@@ -313,7 +302,7 @@ export function ConsolePlateforme() {
           />
           <button
             className="pp-submit"
-            style={fullWidth}
+           
             type="submit"
             disabled={busy || !form.title.trim()}
           >
@@ -327,7 +316,7 @@ export function ConsolePlateforme() {
           <li key={request.id} className="pp-request">
             <div
               className="pp-request-top"
-              style={{ flexWrap: 'wrap', minWidth: 0 }}
+             
             >
               <span className={statusClass(request.status)} translate="no">
                 {request.status}
