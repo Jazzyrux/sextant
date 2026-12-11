@@ -242,6 +242,20 @@ export function createWorldFeedsHandler({
           entry,
           await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
         );
+      case 'happiness': {
+        // The fact is a CSV, the position a separate country reference: both
+        // are read once, by the bounds and the cache of the entry.
+        const [scores, countries] = await Promise.all([
+          fetchDocument(entry.sourceUrl, 'text/csv', bounds),
+          readJson(
+            entry.pairUrl,
+            'application/json',
+            bounds,
+            'Banque mondiale',
+          ),
+        ]);
+        return readEntry({ ...entry, pairDocument: countries }, scores);
+      }
       case 'sanctions-xml':
         // A published XML export read by the one XML reader: records, no
         // coordinates. The document is ~27 MB, so its entry carries its own

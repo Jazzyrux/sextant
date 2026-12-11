@@ -562,6 +562,64 @@ export function readJsonRecords(
   return { count: records.length, points: [], records, meta: {} };
 }
 
+/**
+ * World Happiness Report scores (Cantril ladder) joined to the World Bank
+ * country reference. The fact is the score and its year; the position is the
+ * World Bank reference's `latitude`/`longitude`, never a centre invented here.
+ * A country without a published score or without a position is skipped, and
+ * the count is the countries that carry both.
+ */
+export function readHappinessScores(csvText, countryDocument) {
+  const countries = Array.isArray(countryDocument?.[1])
+    ? countryDocument[1]
+    : null;
+  if (!countries) throw new Error('Banque mondiale: reponse sans tableau pays');
+  const place = new Map();
+  for (const country of countries) {
+    const pair = coordinatePair(country?.longitude, country?.latitude);
+    if (!pair || !country?.id) continue;
+    place.set(String(country.id).toUpperCase(), pair);
+  }
+  const { header, rows } = csvTable(csvText);
+  const at = (name) => header.indexOf(name);
+  const entity = at('entity');
+  const code = at('code');
+  const year = at('year');
+  const score = at('cantril_ladder_score');
+  if ([entity, code, year, score].includes(-1))
+    throw new Error(
+      'bonheur: colonnes entity, code, year ou cantril_ladder_score absentes',
+    );
+  // One point per country, for the newest year the file publishes.
+  let latest = 0;
+  for (const row of rows) {
+    const value = Number(row[year]);
+    if (Number.isFinite(value) && value > latest) latest = value;
+  }
+  const points = [];
+  let count = 0;
+  for (const row of rows) {
+    if (Number(row[year]) !== latest) continue;
+    const pair = place.get(String(row[code] || '').toUpperCase());
+    if (!pair) continue;
+    const value = Number(row[score]);
+    if (!Number.isFinite(value)) continue;
+    count += 1;
+    if (points.length >= MAX_POINTS) continue;
+    points.push({
+      ...pair,
+      title: String(row[entity] || ''),
+      // The score is the source's fact; the position is the World Bank's.
+      meta: `${value.toFixed(2)} / 10 · ${latest} · position : référentiel Banque mondiale`,
+    });
+  }
+  return {
+    count,
+    points,
+    meta: { 'Rangée la plus récente': String(latest) },
+  };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -591,6 +649,8 @@ export function readEntry(entry, payload) {
       return readSanctionsXml(payload);
     case 'json-records':
       return readJsonRecords(payload, entry);
+    case 'happiness':
+      return readHappinessScores(payload, entry.pairDocument);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

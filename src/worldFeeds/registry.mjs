@@ -117,6 +117,30 @@ export const LOCAL_ENTRIES = Object.freeze([
     }),
   }),
   Object.freeze({
+    id: 'happiness',
+    kind: 'layer',
+    label: msg('World Happiness'),
+    category: 'societe',
+    provider:
+      'World Happiness Report (via Our World in Data) + World Bank reference',
+    attribution: msg(
+      'Source : World Happiness Report (Cantril ladder) via Our World in Data, CC BY 4.0 — positions : référentiel Banque mondiale, CC BY 4.0',
+    ),
+    license: 'CC BY 4.0 (Our World in Data, World Bank)',
+    licenseUrl: 'https://datacatalog.worldbank.org/public-licenses',
+    access: 'live',
+    reader: 'happiness',
+    unit: 'pays',
+    sourceUrl:
+      'https://ourworldindata.org/grapher/happiness-cantril-ladder.csv?v=1&csvType=full&useColumnShortNames=true',
+    // The position comes from this reference, and the fiche says so.
+    pairUrl:
+      'https://api.worldbank.org/v2/country/all?format=json&per_page=400',
+    maxBytes: 4_000_000,
+    timeoutMs: 90_000,
+    cacheMs: 6 * 60 * 60 * 1000,
+  }),
+  Object.freeze({
     id: 'displacement',
     kind: 'layer',
     label: msg('Displacement Flows'),

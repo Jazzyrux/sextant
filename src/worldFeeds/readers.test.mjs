@@ -18,6 +18,7 @@ import {
   readODataCount,
   readOpen511,
   readSafecast,
+  readHappinessScores,
   readJsonRecords,
   readSanctionsXml,
   readSaskAlert,
@@ -423,6 +424,34 @@ test('the JSON records reader keeps the source values and builds no point', () =
     /items/,
   );
   assert.throws(() => readJsonRecords({ items: [] }, { fields: {} }), /champ/);
+});
+
+test('happiness keeps the newest year, and the position comes from the World Bank reference', () => {
+  const csv = [
+    'entity,code,year,cantril_ladder_score',
+    'Albania,ALB,2024,6.1',
+    'Albania,ALB,2025,5.66',
+    'Nowhere,NOW,2025,7',
+  ].join('\n');
+  const countries = [
+    { page: 1 },
+    [
+      { id: 'ALB', latitude: '41.3317', longitude: '19.8172' },
+      { id: 'NOW', latitude: '', longitude: '' },
+    ],
+  ];
+  const result = readHappinessScores(csv, countries);
+  // One point for the newest year, and only for a country the reference places.
+  assert.equal(result.count, 1);
+  assert.equal(result.points.length, 1);
+  assert.equal(result.points[0].title, 'Albania');
+  assert.deepEqual(
+    { lon: result.points[0].lon, lat: result.points[0].lat },
+    { lon: 19.8172, lat: 41.3317 },
+  );
+  assert.match(result.points[0].meta, /5\.66 \/ 10 · 2025/);
+  assert.match(result.points[0].meta, /Banque mondiale/);
+  assert.equal(result.meta['Rangée la plus récente'], '2025');
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {
