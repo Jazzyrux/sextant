@@ -2,6 +2,7 @@
  "version": 1,
  "measuredAt": "2026-12-11",
  "method": "Une requete reelle par adresse, sans cle, avec l'en-tete User-Agent d'ATLAS. Code HTTP, taille et echantillon bornes releves. Une couche sans adresse jointable est notee avec la raison observee, jamais avec un chiffre suppose. Rejouer le releve : node tools/world-feeds/probe.mjs.",
+ "feedsMethod": "Une requete reelle par URL de flux, sans cle, puis une seconde chance aux URL non-200. Seuls les flux mesures non lisibles sont listes, avec le code observe ; un flux absent de cette section n'est pas mesure en refus. Rejouer : voir docs/WORLD-FEEDS.md.",
  "layers": {
   "iran-attacks": {
    "access": "unavailable",
@@ -110,9 +111,18 @@
    "access": "live",
    "reader": "adsb-emergency",
    "sources": [
-    { "role": "7700", "url": "https://api.adsb.lol/v2/sqk/7700" },
-    { "role": "7500", "url": "https://api.adsb.lol/v2/sqk/7500" },
-    { "role": "7600", "url": "https://api.adsb.lol/v2/sqk/7600" }
+    {
+     "role": "7700",
+     "url": "https://api.adsb.lol/v2/sqk/7700"
+    },
+    {
+     "role": "7500",
+     "url": "https://api.adsb.lol/v2/sqk/7500"
+    },
+    {
+     "role": "7600",
+     "url": "https://api.adsb.lol/v2/sqk/7600"
+    }
    ],
    "provider": "adsb.lol",
    "license": "ODbL (adsb.lol)",
@@ -589,6 +599,252 @@
     "body": "<!DOCTYPE html> ... (tableau de bord, pas de donnee structuree)"
    },
    "evidence": "amont : scripts/seed-hormuz-monitor.mjs"
+  }
+ },
+ "feeds": {
+  "guardian-world-2": {
+   "http": 403,
+   "bytes": 9
+  },
+  "reuters-us-12": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "ipolitics-29": {
+   "http": 403,
+   "bytes": 5210
+  },
+  "maclean-s-41": {
+   "http": 403,
+   "bytes": 5659
+  },
+  "euronews-49": {
+   "http": 406,
+   "bytes": 0
+  },
+  "tvn24-94": {
+   "http": 403,
+   "bytes": 50692
+  },
+  "polsat-news-111": {
+   "http": 0,
+   "bytes": 0
+  },
+  "mediapool-bg-219": {
+   "http": 403,
+   "bytes": 5141
+  },
+  "vlast-kz-286": {
+   "http": 0,
+   "bytes": 0
+  },
+  "guardian-uk-296": {
+   "http": 403,
+   "bytes": 9
+  },
+  "channel-4-news-297": {
+   "http": 403,
+   "bytes": 383
+  },
+  "guardian-me-310": {
+   "http": 403,
+   "bytes": 9
+  },
+  "972-magazine-325": {
+   "http": 403,
+   "bytes": 5243
+  },
+  "gulf-daily-news-359": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "la-presse-de-tunisie-369": {
+   "http": 403,
+   "bytes": 5154
+  },
+  "reuters-libya-385": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "the-jordan-times-395": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "venturebeat-ai-409": {
+   "http": 429,
+   "bytes": 21237
+  },
+  "yahoo-finance-415": {
+   "http": 404,
+   "bytes": 4514
+  },
+  "guardian-africa-446": {
+   "http": 403,
+   "bytes": 9
+  },
+  "news24-450": {
+   "http": 403,
+   "bytes": 5328
+  },
+  "the-reporter-ethiopia-459": {
+   "http": 520,
+   "bytes": 7414
+  },
+  "actualite-cd-463": {
+   "http": 0,
+   "bytes": 0
+  },
+  "citi-newsroom-466": {
+   "http": 403,
+   "bytes": 5212
+  },
+  "le-quotidien-467": {
+   "http": 403,
+   "bytes": 7813
+  },
+  "daily-nation-473": {
+   "http": 404,
+   "bytes": 11904
+  },
+  "le-jour-546": {
+   "http": 0,
+   "bytes": 0
+  },
+  "malagen-560": {
+   "http": 503,
+   "bytes": 458
+  },
+  "the-citizen-tanzania-622": {
+   "http": 404,
+   "bytes": 5748
+  },
+  "the-monitor-uganda-625": {
+   "http": 404,
+   "bytes": 7163
+  },
+  "the-nation-malawi-627": {
+   "http": 0,
+   "bytes": 0
+  },
+  "the-voice-638": {
+   "http": 403,
+   "bytes": 4548
+  },
+  "guardian-americas-648": {
+   "http": 403,
+   "bytes": 9
+  },
+  "guardian-caribbean-649": {
+   "http": 403,
+   "bytes": 9
+  },
+  "efecto-cocuyo-660": {
+   "http": 403,
+   "bytes": 1762
+  },
+  "guardian-brazil-672": {
+   "http": 403,
+   "bytes": 9
+  },
+  "cnc3-694": {
+   "http": 403,
+   "bytes": 5141
+  },
+  "caribbean-broadcasting-corporation-cbc-696": {
+   "http": 0,
+   "bytes": 0
+  },
+  "criterio-hn-700": {
+   "http": 502,
+   "bytes": 552
+  },
+  "el-deber-712": {
+   "http": 403,
+   "bytes": 5153
+  },
+  "grenada-broadcasting-network-gbn-721": {
+   "http": 0,
+   "bytes": 0
+  },
+  "la-prensa-734": {
+   "http": 403,
+   "bytes": 5344
+  },
+  "love-fm-742": {
+   "http": 0,
+   "bytes": 0
+  },
+  "plaza-publica-748": {
+   "http": 403,
+   "bytes": 5167
+  },
+  "tal-cual-772": {
+   "http": 403,
+   "bytes": 5952
+  },
+  "winnfm-98-9-787": {
+   "http": 0,
+   "bytes": 0
+  },
+  "guardian-pacific-800": {
+   "http": 403,
+   "bytes": 9
+  },
+  "the-hindu-810": {
+   "http": 403,
+   "bytes": 5317
+  },
+  "dawn-830": {
+   "http": 403,
+   "bytes": 5373
+  },
+  "irrawaddy-835": {
+   "http": 403,
+   "bytes": 5228
+  },
+  "dhaka-tribune-840": {
+   "http": 403,
+   "bytes": 5178
+  },
+  "guardian-australia-845": {
+   "http": 403,
+   "bytes": 9
+  },
+  "indian-express-847": {
+   "http": 403,
+   "bytes": 919
+  },
+  "ap-palau-857": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "daily-nk-878": {
+   "http": 0,
+   "bytes": 0
+  },
+  "economynext-881": {
+   "http": 520,
+   "bytes": 7346
+  },
+  "japan-wire-by-kyodo-news-899": {
+   "http": 404,
+   "bytes": 16108
+  },
+  "reuters-tonga-939": {
+   "http": 429,
+   "bytes": 1103
+  },
+  "samoa-global-news-944": {
+   "http": 502,
+   "bytes": 150
+  },
+  "vietnam-news-975": {
+   "http": 403,
+   "bytes": 1591
+  },
+  "guardian-science-1004": {
+   "http": 403,
+   "bytes": 9
   }
  }
 }

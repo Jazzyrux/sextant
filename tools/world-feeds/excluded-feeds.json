@@ -1,0 +1,70 @@
+{
+ "measuredAt": "2026-12-11",
+ "method": "Une requete reelle par URL, sans cle, User-Agent ATLAS-probe/1.0, 12 s de delai, 24 requetes en parallele, puis une seconde chance aux URL non-200. Rejouer : node /tmp/lot2-probe.mjs (voir docs/WORLD-FEEDS.md).",
+ "note": "Flux amont mesures non lisibles le 2026-12-11. Ils ne sont pas dans catalogue.json : un flux qui ne repond pas n'entre pas dans le registre. Une URL revenue 200 a la seconde chance est integree et n'apparait pas ici.",
+ "excluded": [
+  {
+   "name": "VentureBeat",
+   "url": "https://venturebeat.com/feed/",
+   "host": "venturebeat.com",
+   "edition": "tech",
+   "category": "tech-startups",
+   "http": 429,
+   "reason": "Quota du serveur, code 429"
+  },
+  {
+   "name": "EU-Startups",
+   "url": "https://www.eu-startups.com/feed/",
+   "host": "www.eu-startups.com",
+   "edition": "tech",
+   "category": "tech-startups",
+   "http": 403,
+   "reason": "Refus du serveur, code 403"
+  },
+  {
+   "name": "Yahoo Finance Top Stories",
+   "url": "https://finance.yahoo.com/rss/topstories",
+   "host": "finance.yahoo.com",
+   "edition": "finance",
+   "category": "finance-markets",
+   "http": 404,
+   "reason": "Adresse morte, code 404"
+  },
+  {
+   "name": "CoinDesk",
+   "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+   "host": "www.coindesk.com",
+   "edition": "finance",
+   "category": "finance-crypto",
+   "http": 429,
+   "reason": "Quota du serveur, code 429"
+  },
+  {
+   "name": "Arabian Business",
+   "url": "https://www.arabianbusiness.com/news-sitemap.xml",
+   "host": "www.arabianbusiness.com",
+   "edition": "finance",
+   "category": "finance-gccNews",
+   "http": 405,
+   "reason": "Methode refusee, code 405"
+  },
+  {
+   "name": "Positive News",
+   "url": "https://www.positive.news/feed/",
+   "host": "www.positive.news",
+   "edition": "happy",
+   "category": "happy-positive",
+   "http": 403,
+   "reason": "Refus du serveur, code 403"
+  },
+  {
+   "name": "EIA Press Room",
+   "url": "https://www.eia.gov/rss/press_room.xml",
+   "host": "www.eia.gov",
+   "edition": "energy",
+   "category": "energy-energy",
+   "http": 404,
+   "reason": "Adresse morte, code 404"
+  }
+ ]
+}
