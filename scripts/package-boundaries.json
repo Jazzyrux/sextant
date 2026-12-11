@@ -230,6 +230,7 @@
       "src/ui/views/ProviderSettingsView.vue",
       "src/ui/views/RevitView.vue",
       "src/ui/views/SceneChromeView.vue",
+      "src/ui/views/SceneSurfaces.vue",
       "src/ui/views/SceneOptions.vue",
       "src/ui/views/SceneShotList.vue",
       "src/ui/views/StewardView.vue",

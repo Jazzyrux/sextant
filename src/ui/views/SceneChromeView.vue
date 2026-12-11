@@ -7,18 +7,12 @@ import { useRecordingStore } from '../stores/recording.js';
 import { useStatusStore } from '../stores/status.js';
 import { useWorldOverlayActionsStore } from '../stores/worldOverlayActions.js';
 import { vClassToggle } from '../rail/classToggle.js';
-import ImagerySplitView from './panels/ImagerySplitView.vue';
-import MissionReplayOverlay from './panels/MissionReplayOverlay.vue';
-import DataPacks from './panels/DataPacks.vue';
-import SceneInteractions from './panels/SceneInteractions.vue';
 import SplitFlapText from './panels/SplitFlapText.vue';
-import WindInspectionMarker from './panels/WindInspectionMarker.vue';
-import CelestialRing from './panels/CelestialRing.vue';
-import ScreenAnnotations from './panels/ScreenAnnotations.vue';
-import AwarenessDirection from './panels/AwarenessDirection.vue';
 import UiButton from '../kit/UiButton.vue';
 import GlobeActions from './panels/GlobeActions.vue';
-import WorldTimeline from './panels/WorldTimeline.vue';
+// Les neuf surfaces de scène vivent dans leur propre composant : la coquille
+// peut changer sans déplacer le conteneur du globe ni les téléportations.
+import SceneSurfaces from './SceneSurfaces.vue';
 
 // The ACTIVE STYLE corner shows the style VisualSettings publishes.
 const { style } = storeToRefs(useDisplayStore());
@@ -110,13 +104,5 @@ const vToastText = {
     <div v-if="location?.orbit" id="orbit-indicator" v-class-toggle="{ active: location.orbit.active }"><span class="orbit-icon">↻</span> {{ t('ORBIT') }}</div>
   </Teleport>
 
-  <ImagerySplitView />
-  <DataPacks />
-  <CelestialRing />
-  <SceneInteractions />
-  <WindInspectionMarker />
-  <MissionReplayOverlay />
-  <ScreenAnnotations />
-  <AwarenessDirection />
-  <WorldTimeline />
+  <SceneSurfaces />
 </template>
