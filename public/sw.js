@@ -12,19 +12,26 @@
 //      nouveau worker prend la main sans attendre la fermeture des onglets.
 //   3. À l'activation, tout cache qui n'est pas `CACHE` est supprimé. Le nom
 //      porte la version : le changer vide les anciens caches.
-//   4. Les assets hachés (`/assets/*`) sont immuables : leur nom change avec
-//      leur contenu, donc cache d'abord pour eux est sûr.
+//   4. Les assets (`/assets/*`) ne sont pas interceptés : ils passent par le
+//      cache HTTP du navigateur. Une première version les mettait dans le
+//      Cache API et le gros bundle d'entrée (plusieurs Mo) faisait échouer
+//      l'écriture, donc la réponse entière : l'application ne démarrait plus.
+//      Le worker ne touche plus qu'à la navigation.
 
-const CACHE = 'sextant-shell-v2';
+const CACHE = 'sextant-shell-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/logo.svg', '/icons/icon-180.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
-      // Un préchargement incomplet ne doit pas empêcher l'installation : la
-      // navigation réseau reste la source de vérité.
-      await cache.addAll(SHELL).catch(() => {});
+      try {
+        const cache = await caches.open(CACHE);
+        // Un préchargement incomplet ne doit pas empêcher l'installation : la
+        // navigation réseau reste la source de vérité.
+        await cache.addAll(SHELL);
+      } catch {
+        // Le hors ligne est un secours, pas une condition d'installation.
+      }
       await self.skipWaiting();
     })(),
   );
@@ -48,8 +55,12 @@ async function navigation(request) {
     // coquille périmée quand le réseau répond.
     const fresh = await fetch(request, { cache: 'no-store' });
     if (fresh.ok) {
-      const cache = await caches.open(CACHE);
-      await cache.put('/', fresh.clone());
+      try {
+        const cache = await caches.open(CACHE);
+        await cache.put('/', fresh.clone());
+      } catch {
+        // Une écriture de cache ratée ne doit pas perdre la réponse.
+      }
     }
     return fresh;
   } catch (error) {
@@ -61,26 +72,11 @@ async function navigation(request) {
   }
 }
 
-/** Asset haché : son nom change avec son contenu, le cache est sûr. */
-async function hashedAsset(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
-  if (hit) return hit;
-  const fresh = await fetch(request);
-  if (fresh.ok) await cache.put(request, fresh.clone());
-  return fresh;
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (request.mode !== 'navigate') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(navigation(request));
-    return;
-  }
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(hashedAsset(request));
-  }
+  event.respondWith(navigation(request));
 });
