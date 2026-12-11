@@ -19,6 +19,7 @@ import {
   readOpen511,
   readSafecast,
   readHappinessScores,
+  readWikidataPlaces,
   readJsonRecords,
   readSanctionsXml,
   readSaskAlert,
@@ -482,6 +483,32 @@ test('happiness keeps the newest year, and the position comes from the World Ban
   assert.match(result.points[0].meta, /5\.66 \/ 10 · 2025/);
   assert.match(result.points[0].meta, /Banque mondiale/);
   assert.equal(result.meta['Rangée la plus récente'], '2025');
+});
+
+test('a Wikidata row is a point when it names a place and a WKT point', () => {
+  const document = {
+    results: {
+      bindings: [
+        {
+          label: { value: 'Tokyo Stock Exchange' },
+          coord: { value: 'Point(139.778888888 35.682583333)' },
+          note: { value: 'Japan' },
+        },
+        // No point: the row is dropped, never moved to 0,0.
+        { label: { value: 'Somewhere' }, coord: { value: '' } },
+        // No name: a point with no title says nothing.
+        { coord: { value: 'Point(1 2)' } },
+      ],
+    },
+  };
+  const result = readWikidataPlaces(document);
+  assert.equal(result.count, 1);
+  assert.equal(result.points[0].title, 'Tokyo Stock Exchange');
+  assert.equal(result.points[0].meta, 'Japan · position : Wikidata');
+  assert.deepEqual(
+    { lon: result.points[0].lon, lat: result.points[0].lat },
+    { lon: 139.778888888, lat: 35.682583333 },
+  );
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {

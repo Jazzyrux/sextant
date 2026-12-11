@@ -627,6 +627,38 @@ export function readHappinessScores(csvText, countryDocument) {
   };
 }
 
+/**
+ * Wikidata answer: one place per row, its point written as WKT.
+ *
+ * The query names its columns `coord`, `label` and `note`; a row without a
+ * point or a name is dropped, never moved to 0,0.
+ */
+export function readWikidataPlaces(document) {
+  const rows = document?.results?.bindings;
+  if (!Array.isArray(rows))
+    throw new Error('Wikidata: reponse sans results.bindings');
+  const points = [];
+  let count = 0;
+  for (const row of rows) {
+    const wkt = String(row?.coord?.value || '');
+    const match = /^Point\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)$/i.exec(wkt);
+    const pair = match ? coordinatePair(match[1], match[2]) : null;
+    if (!pair) continue;
+    const title = String(row?.label?.value || '').trim();
+    if (!title) continue;
+    count += 1;
+    if (points.length >= MAX_POINTS) continue;
+    const note = String(row?.note?.value || '').trim();
+    points.push({
+      ...pair,
+      title,
+      // The position is the item's own: Wikidata publishes it.
+      meta: note ? `${note} · position : Wikidata` : 'position : Wikidata',
+    });
+  }
+  return { count, points };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -658,6 +690,8 @@ export function readEntry(entry, payload) {
       return readJsonRecords(payload, entry);
     case 'happiness':
       return readHappinessScores(payload, entry.pairDocument);
+    case 'wikidata':
+      return readWikidataPlaces(payload);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

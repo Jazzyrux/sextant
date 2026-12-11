@@ -115,14 +115,18 @@ export function createWorldFeedsHandler({
     lastReadByHost.set(host, Date.now());
   }
 
-  async function fetchDocument(url, accept, bounds) {
+  async function fetchDocument(url, accept, bounds, extraHeaders) {
     await paceHost(url);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), bounds.timeoutMs);
     let response;
     try {
       response = await fetchImpl(url, {
-        headers: { Accept: accept, 'User-Agent': USER_AGENT },
+        headers: {
+          Accept: accept,
+          'User-Agent': USER_AGENT,
+          ...extraHeaders,
+        },
         redirect: 'follow',
         signal: controller.signal,
       });
@@ -256,6 +260,19 @@ export function createWorldFeedsHandler({
         ]);
         return readEntry({ ...entry, pairDocument: countries }, scores);
       }
+      case 'wikidata':
+        // One JSON answer from the query service: points as the source wrote
+        // them. The service refuses an agent that names no contact point, so
+        // the entry states its own and it is sent as is.
+        return readEntry(
+          entry,
+          parseJson(
+            await fetchDocument(entry.sourceUrl, 'application/json', bounds, {
+              'User-Agent': entry.userAgent,
+            }),
+            'Wikidata',
+          ),
+        );
       case 'sanctions-xml':
         // A published XML export read by the one XML reader: records, no
         // coordinates. The document is ~27 MB, so its entry carries its own
