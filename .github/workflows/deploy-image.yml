@@ -1,69 +1,113 @@
 name: deploy-image
 
-# Guard the published image. `deploy/compose.yaml` is the only publication
-# path, so this workflow does not deploy: it builds the same image, starts it,
-# and refuses a build that does not answer /health and a real /api route. A red
-# run here means the next deployment would publish a broken version.
+# La republication automatique sur poussée `main`. Aucun autre déclencheur.
+#
+# Un seul chemin publie Sextant : `deploy/compose.yaml`, une machine, une image,
+# Caddy. Ce job ne déploie pas sur cette machine ; il construit la même image, il
+# prouve qu'elle répond et qu'elle nomme SON commit, puis il publie l'image
+# vérifiée. La preuve passe avant l'envoi : une image dont `/health` ne nomme pas
+# `${{ github.sha }}` n'est jamais publiée.
 on:
   push:
     branches: [main]
-    paths:
-      - 'services/web/**'
-      - 'server/**'
-      - 'src/**'
-      - 'build/**'
-      - 'index.html'
-      - 'vite.config.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'Dockerfile.prod'
-      - 'deploy/compose.yaml'
-      - 'deploy/Caddyfile'
-      - '.github/workflows/deploy-image.yml'
-  pull_request:
-  workflow_dispatch:
+
+# Deux poussées rapprochées se suivent : la seconde ne doit pas annuler la
+# première au milieu d'un envoi.
+concurrency:
+  group: deploy-image-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   image:
+    name: image
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Build the published image
+
+      # GHCR refuse une majuscule dans un nom d'image.
+      - name: Nom d'image en minuscules
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      # `GIT_SHA` entre dans l'image par un argument de construction, comme
+      # `deploy/compose.yaml` le pose au lancement. Les trois clés publiques sont
+      # compilées dans le bundle par `vite build` (voir SECURITY.md).
+      - name: Construire l'image publiée
+        env:
+          GIT_SHA: ${{ github.sha }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          CESIUM_ION_TOKEN: ${{ secrets.CESIUM_ION_TOKEN }}
+          MAPILLARY_CLIENT_TOKEN: ${{ secrets.MAPILLARY_CLIENT_TOKEN }}
         run: |
-          if ! docker build -f Dockerfile.prod --build-arg GIT_SHA=${{ github.sha }} -t sextant-web:ci . > /tmp/build.log 2>&1; then
+          if ! docker build -f Dockerfile.prod \
+              --build-arg GIT_SHA="$GIT_SHA" \
+              --build-arg GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY" \
+              --build-arg CESIUM_ION_TOKEN="$CESIUM_ION_TOKEN" \
+              --build-arg MAPILLARY_CLIENT_TOKEN="$MAPILLARY_CLIENT_TOKEN" \
+              -t "$IMAGE:$GIT_SHA" -t "$IMAGE:main" . > /tmp/build.log 2>&1; then
             tail -60 /tmp/build.log
             exit 1
           fi
           tail -5 /tmp/build.log
-      - name: Start it on the published port
-        run: docker run -d --name sextant-web -p 4173:4173 sextant-web:ci
-      - name: Wait for /health
+
+      - name: Lancer sur le port publié
+        env:
+          GIT_SHA: ${{ github.sha }}
+        run: docker run -d --name sextant-web -e GIT_SHA="$GIT_SHA" -p 4173:4173 "$IMAGE:$GIT_SHA"
+
+      # Le refus : `/health` doit nommer ce commit, à sept caractères près.
+      - name: /health doit nommer ce commit
+        env:
+          GIT_SHA: ${{ github.sha }}
         run: |
-          for i in $(seq 1 30); do
+          for i in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:4173/health > /tmp/health.json; then break; fi
             sleep 2
           done
-          echo "container: $(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' sextant-web)"
+          echo "conteneur : $(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' sextant-web)"
           docker logs --tail 40 sextant-web 2>&1 || true
-          cat /tmp/health.json 2>/dev/null || true
-          node -e "const h=require('/tmp/health.json'); if(!h.ok||!h.commit||h.commit==='unknown') process.exit(1); if(h.commit!=='${{ github.sha }}'.slice(0,7)) { console.error('commit mismatch',h.commit); process.exit(1) }"
-      - name: The API answers with real data, not 503
+          cat /tmp/health.json || true
+          node scripts/check-health-commit.mjs /tmp/health.json
+
+      - name: L'API répond avec de vraies données, pas 503
         run: |
           code=$(curl -sS -o /tmp/shipwrecks.json -w '%{http_code}' http://127.0.0.1:4173/api/shipwrecks)
           echo "status=$code bytes=$(wc -c < /tmp/shipwrecks.json)"
           test "$code" = "200"
           test "$(wc -c < /tmp/shipwrecks.json)" -gt 1000
-      - name: The application opens at the root
+
+      - name: L'application s'ouvre à la racine
         run: |
           code=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:4173/)
           echo "status=$code"
           test "$code" = "200"
-          # The built page mounts its views on `gev-view` shells, not on #app.
+          # La page construite monte ses vues sur `gev-view`, pas sur #app.
           grep -q 'data-gev-view="business-chat"' /tmp/index.html
-      - name: Container logs on failure
+
+      # Rien n'est envoyé avant cette ligne : les trois contrôles ci-dessus sont
+      # la condition de publication.
+      - name: Publier l'image vérifiée
+        env:
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$GIT_SHA"
+          docker push "$IMAGE:main"
+          {
+            echo "### Image publiée, /health vérifié"
+            echo "- \`$IMAGE:$GIT_SHA\`"
+            echo "- \`$IMAGE:main\`"
+            echo "- \`/health\` nomme \`${GIT_SHA:0:7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Journaux du conteneur en cas d'échec
         if: failure()
         run: docker logs sextant-web 2>&1 || true
-      - name: Stop it
+
+      - name: Arrêter le conteneur
         if: always()
         run: docker rm -f sextant-web || true
