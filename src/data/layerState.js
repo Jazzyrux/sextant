@@ -2012,6 +2012,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   }),
   Object.freeze({ id: 'pipelines', token: 'w5', disposition: 'enabled-only' }),
   Object.freeze({
+    id: 'places-financieres',
+    token: 'wb',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
     id: 'ptwc-tsunami',
     token: '0s',
     disposition: 'enabled-only',
@@ -2076,6 +2081,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({
     id: 'societe-positive',
     token: 'w8',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
+    id: 'spatioports',
+    token: 'wc',
     disposition: 'enabled-only',
   }),
   Object.freeze({

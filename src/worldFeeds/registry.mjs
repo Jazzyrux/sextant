@@ -275,7 +275,7 @@ export const LOCAL_ENTRIES = Object.freeze([
     licenseUrl:
       'https://www.unhcr.org/what-we-do/data-and-publications/data-and-statistics/terms-use-datasets',
     access: 'live',
-    reader: 'json-records',
+    reader: 'json-records-by-country',
     unit: 'fiches',
     // One API page, latest complete year, all origins and all asylums.
     sourceUrl:
@@ -287,12 +287,21 @@ export const LOCAL_ENTRIES = Object.freeze([
     fields: Object.freeze({
       year: 'year',
       origin: 'coo_name',
+      originIso: 'coo_iso',
       asylum: 'coa_name',
       refugees: 'refugees',
       asylumSeekers: 'asylum_seekers',
       idps: 'idps',
       returnedRefugees: 'returned_refugees',
       stateless: 'stateless',
+    }),
+    // The source publishes countries, not coordinates. One point per origin
+    // country comes from a named reference, and the fiche says whose point it
+    // is; a country the reference cannot place stays unplaced, never at 0,0.
+    position: Object.freeze({
+      iso: 'originIso',
+      note: "point dérivé du pays d'origine",
+      reference: 'référentiel Natural Earth 1:10m admin-0',
     }),
   }),
   Object.freeze({

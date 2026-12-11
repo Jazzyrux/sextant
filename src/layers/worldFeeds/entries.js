@@ -12,7 +12,7 @@
  * qui a été lu et ce qui ne peut pas l'être.
  */
 import * as Cesium from 'cesium';
-import { msg } from '../../i18n/marker.js';
+import { msg, t } from '../../i18n/index.js';
 import { isReadable, worldEntry } from '../../worldFeeds/registry.mjs';
 
 const EMPTY = msg('No point for this layer right now.');
@@ -263,13 +263,11 @@ export function createCatalogueEntriesLayer({
     const base = credit || source;
     if (!lastRead) return base;
     const time = new Date(readAt || lastRead).toISOString();
-    if (publishedAt) {
-      return FRESHNESS_PUBLISHED.replace('{source}', base).replace(
-        '{date}',
-        publishedAt,
-      );
-    }
-    return FRESHNESS_NO_DATE.replace('{source}', base).replace('{time}', time);
+    // Translated when the line is built, not when the module loads: the
+    // header follows the language the reader chose, even after a switch.
+    if (publishedAt)
+      return t(FRESHNESS_PUBLISHED, { source: base, date: publishedAt });
+    return t(FRESHNESS_NO_DATE, { source: base, time });
   }
 
   return {

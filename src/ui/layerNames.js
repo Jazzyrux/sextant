@@ -66,6 +66,8 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'matieres-premieres': msg('Matières premières'),
   tech: msg('Tech'),
   'indice-pays': msg('Indice pays'),
+  'places-financieres': msg('Places financières'),
+  spatioports: msg('Spaceports'),
   energie: msg('Énergie'),
   datacenters: msg('Datacenters'),
   'societe-positive': msg('Société positive'),

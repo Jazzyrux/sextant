@@ -483,6 +483,10 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   tech: 'fixed catalogue entry set; the entries it draws are not named by voice',
   'indice-pays':
     'fixed catalogue entry set; the entries it draws are not named by voice',
+  'places-financieres':
+    'fixed catalogue entry set; the entries it draws are not named by voice',
+  spatioports:
+    'fixed catalogue entry set; the entries it draws are not named by voice',
   energie:
     'fixed catalogue entry set; the entries it draws are not named by voice',
   datacenters:

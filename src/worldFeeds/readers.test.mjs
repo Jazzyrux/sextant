@@ -21,6 +21,7 @@ import {
   readHappinessScores,
   readWikidataPlaces,
   readJsonRecords,
+  readJsonRecordsByCountry,
   readSanctionsXml,
   readSaskAlert,
 } from './readers.mjs';
@@ -455,6 +456,65 @@ test('the JSON records reader keeps the source values and builds no point', () =
     /items/,
   );
   assert.throws(() => readJsonRecords({ items: [] }, { fields: {} }), /champ/);
+});
+
+test('a country position is derived once per country, and the fiche names the reference', () => {
+  const document = {
+    items: [
+      { coo_name: 'Afghanistan', coo_iso: 'AFG', refugees: '5', idps: '0' },
+      { coo_name: 'Afghanistan', coo_iso: 'AFG', refugees: '45', idps: '-' },
+      { coo_name: 'South Sudan', coo_iso: 'SSD', refugees: '7', idps: '1000' },
+      // No country the reference can place: kept as a record, never at 0,0.
+      { coo_name: 'Unknown ', coo_iso: 'UNK', refugees: '9', idps: '0' },
+    ],
+  };
+  const reference = {
+    meta: { title: 'Natural Earth', aliases: { SSD: 'SDS' } },
+    points: {
+      AFG: { name: 'Afghanistan', lat: 34.15, lon: 65.8 },
+      SDS: { name: 'South Sudan', lat: 8.72, lon: 29.15 },
+    },
+  };
+  const result = readJsonRecordsByCountry(
+    document,
+    {
+      items: 'items',
+      fields: {
+        origin: 'coo_name',
+        originIso: 'coo_iso',
+        refugees: 'refugees',
+        idps: 'idps',
+      },
+      position: {
+        iso: 'originIso',
+        note: "point dérivé du pays d'origine",
+        reference: 'référentiel Natural Earth 1:10m admin-0',
+      },
+    },
+    reference,
+  );
+  // Every fiche is kept; the points are one per country, not one per fiche.
+  assert.equal(result.count, 4);
+  assert.equal(result.points.length, 2);
+  assert.equal(result.points[0].title, 'Afghanistan');
+  assert.deepEqual(
+    { lon: result.points[0].lon, lat: result.points[0].lat },
+    { lon: 65.8, lat: 34.15 },
+  );
+  assert.equal(
+    result.points[0].meta,
+    "2 fiches · point dérivé du pays d'origine · référentiel Natural Earth 1:10m admin-0",
+  );
+  // The alias sends the source code (SSD) to the reference's own code (SDS).
+  assert.equal(result.points[1].title, 'South Sudan');
+  assert.equal(result.meta['Fiches sans point de pays'], 1);
+  assert.equal(result.records[0].position, "point dérivé du pays d'origine · référentiel Natural Earth 1:10m admin-0");
+  assert.equal(result.records[3].position, 'pays sans point de reference dans le referentiel');
+  assert.throws(() => readJsonRecordsByCountry({}, { fields: { a: 'a' } }), /items/);
+  assert.throws(
+    () => readJsonRecordsByCountry({ items: [] }, { fields: { a: 'a' } }),
+    /pays/,
+  );
 });
 
 test('happiness keeps the newest year, and the position comes from the World Bank reference', () => {

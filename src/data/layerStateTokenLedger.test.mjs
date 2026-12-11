@@ -164,7 +164,7 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1199);
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1201);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
@@ -235,10 +235,12 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
       nucleaire: 'w3',
       pannes: 'w4',
       pipelines: 'w5',
+      'places-financieres': 'wb',
       reservoirs: 'w6',
       sanctions: 'wa',
       sante: 'w7',
       'societe-positive': 'w8',
+      spatioports: 'wc',
       tech: 'w9',
       'gtfsrt-acadia-national-park-island-explorer-3214': '19',
       'gtfsrt-actv-automobilistico-busone-3547': '1a',

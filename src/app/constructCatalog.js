@@ -46,6 +46,8 @@ import { createApplicationNucleaire } from './layers/nucleaire.js';
 import { createApplicationMatieresPremieres } from './layers/matieresPremieres.js';
 import { createApplicationTech } from './layers/tech.js';
 import { createApplicationIndicePays } from './layers/indicePays.js';
+import { createApplicationPlacesFinancieres } from './layers/placesFinancieres.js';
+import { createApplicationSpatioports } from './layers/spatioports.js';
 import { createApplicationEnergie } from './layers/energie.js';
 import { createApplicationDatacenters } from './layers/datacenters.js';
 import { createApplicationSocietePositive } from './layers/societePositive.js';
@@ -283,6 +285,9 @@ export function createApplicationCatalog({
         createApplicationReservoirs(),
         createApplicationInvestissements(),
         createApplicationSante(),
+        // Deux hôtes pour des entrées qui répondaient sans être dessinées.
+        createApplicationPlacesFinancieres(),
+        createApplicationSpatioports(),
         // La couche de sanctions : deux juridictions à terme, la liste
         // britannique d'abord, lue par la route existante.
         createApplicationSanctions(),

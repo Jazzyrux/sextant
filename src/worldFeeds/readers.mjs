@@ -7,6 +7,7 @@
  */
 
 import { XMLParser } from 'fast-xml-parser';
+import countryPoints from './countryPoints.json' with { type: 'json' };
 
 export const MAX_POINTS = 2000;
 /** Records one delimited document may carry into the page; the cap is reported. */
@@ -569,6 +570,88 @@ export function readJsonRecords(
   return { count: records.length, points: [], records, meta: {} };
 }
 
+/** A count read from the source, grouped for reading, with no new precision. */
+function grouped(value) {
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+/**
+ * A JSON page of records placed at the point of the country each row names.
+ *
+ * The source publishes countries, not coordinates: the point is the country
+ * reference's own point (`countryPoints.json`, derived from Natural Earth's
+ * admin-0 shapes), one point per country, and the fiche says whose point it
+ * is. A row whose country the reference cannot place is kept as a record, is
+ * counted as unplaced, and is never put at 0,0.
+ */
+export function readJsonRecordsByCountry(
+  document,
+  entry = {},
+  reference = countryPoints,
+) {
+  const { items = 'items', fields = {}, position = {} } = entry;
+  const rows = Array.isArray(document?.[items]) ? document[items] : null;
+  if (!rows) throw new Error(`JSON: reponse sans tableau ${items}`);
+  const keys = Object.keys(fields);
+  if (!keys.length) throw new Error('JSON: aucun champ demande');
+  if (!position.iso) throw new Error('JSON: aucun champ pays pour la position');
+  const table = reference?.points || {};
+  const aliases = reference?.meta?.aliases || {};
+  const note = position.note || 'point dérivé du pays';
+  const credit = position.reference || reference?.meta?.title || '';
+  const records = [];
+  const countries = new Map();
+  let unplaced = 0;
+  for (const row of rows) {
+    const record = {};
+    for (const key of keys)
+      record[key] =
+        row?.[fields[key]] === undefined || row?.[fields[key]] === null
+          ? ''
+          : String(row[fields[key]]).trim();
+    const code = String(record[position.iso] || '').toUpperCase();
+    const resolved = table[code] ? code : aliases[code];
+    const point = resolved ? table[resolved] : null;
+    if (!point) {
+      unplaced += 1;
+      record.position = 'pays sans point de reference dans le referentiel';
+    } else {
+      record.position = `${note} · ${credit}`;
+      const group = countries.get(resolved) || {
+        title: record.origin || point.name,
+        lat: point.lat,
+        lon: point.lon,
+        count: 0,
+      };
+      group.count += 1;
+      countries.set(resolved, group);
+    }
+    records.push(record);
+    if (records.length >= MAX_RECORDS) break;
+  }
+  const points = [...countries.values()]
+    .slice(0, MAX_POINTS)
+    .map((group) => {
+      const fiches = `${grouped(group.count)} fiche${group.count > 1 ? 's' : ''}`;
+      return {
+        lat: group.lat,
+        lon: group.lon,
+        title: group.title,
+        meta: [fiches, note, credit].filter(Boolean).join(' · '),
+      };
+    });
+  return {
+    count: records.length,
+    points,
+    records,
+    meta: {
+      'Référentiel de position': credit,
+      'Fiches sans point de pays': unplaced,
+      'Points de pays': points.length,
+    },
+  };
+}
+
 /**
  * World Happiness Report scores (Cantril ladder) joined to the World Bank
  * country reference. The fact is the score and its year; the position is the
@@ -688,6 +771,8 @@ export function readEntry(entry, payload) {
       return readSanctionsXml(payload);
     case 'json-records':
       return readJsonRecords(payload, entry);
+    case 'json-records-by-country':
+      return readJsonRecordsByCountry(payload, entry);
     case 'happiness':
       return readHappinessScores(payload, entry.pairDocument);
     case 'wikidata':
