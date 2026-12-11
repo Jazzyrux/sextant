@@ -1,0 +1,597 @@
+{
+ "version": 1,
+ "measuredAt": "2026-12-11",
+ "method": "Une requete reelle par adresse, sans cle, avec l'en-tete User-Agent d'ATLAS. Code HTTP, taille et echantillon bornes releves. Une couche sans adresse jointable est notee avec la raison observee, jamais avec un chiffre suppose. Rejouer le releve : node tools/world-feeds/probe.mjs.",
+ "layers": {
+  "iran-attacks": {
+   "access": "unavailable",
+   "reason": "Aucun flux public : la source produit cet evenement elle-meme (relais Telegram + GDELT), et sa graine a ete retiree du depot amont.",
+   "evidence": "amont : scripts/seed-iran-events.mjs (retire), scripts/lib/middle-east-strikes.cjs"
+  },
+  "hotspots": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (liste curee), aucun flux public.",
+   "evidence": "amont : shared/geo-data.ts, INTEL_HOTSPOTS"
+  },
+  "conflicts": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (zones de conflit curees), aucun flux public.",
+   "evidence": "amont : shared/geo-data.ts:584, CONFLICT_ZONES"
+  },
+  "bases": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (table des bases), aucun flux public.",
+   "evidence": "amont : src/config/military-bases.ts"
+  },
+  "nuclear": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (sites nucleaires), aucun flux public.",
+   "evidence": "amont : shared/nuclear-facilities-data.ts:30, NUCLEAR_FACILITIES"
+  },
+  "irradiators": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (extrait AIEA DIIF), aucun flux public.",
+   "evidence": "amont : src/config/irradiators.ts"
+  },
+  "radiation-watch": {
+   "access": "live",
+   "reader": "safecast",
+   "sourceUrl": "https://api.safecast.org/measurements.json?distance=100&latitude=35.68&longitude=139.69",
+   "provider": "Safecast",
+   "license": "Non declaree par la source; a verifier avant rediffusion.",
+   "attribution": "Safecast, reseau de mesure citoyen (api.safecast.org), echantillon de 100 km autour de Tokyo",
+   "unit": "mesures",
+   "sample": "echantillon de 100 km autour de Tokyo",
+   "probe": {
+    "url": "https://api.safecast.org/measurements.json?distance=100&latitude=35.68&longitude=139.69",
+    "http": 200,
+    "bytes": 8209,
+    "count": 25,
+    "body": "[{\"id\":260503541,\"value\":39.0,\"unit\":\"cpm\",\"captured_at\":\"2024-11-16T00:18:30.000Z\",\"latitude\":35.679835,\"longitude\":139.68896"
+   },
+   "evidence": "amont : scripts/seed-radiation-watch.mjs:402"
+  },
+  "spaceports": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (table des cosmodromes), aucun flux public.",
+   "evidence": "amont : src/config/geo-map.ts, SPACEPORTS"
+  },
+  "satellites": {
+   "access": "live",
+   "reader": "array",
+   "sourceUrl": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json",
+   "provider": "CelesTrak",
+   "license": "CelesTrak public GP data; terms of use",
+   "attribution": "CelesTrak GP catalog",
+   "unit": "objets",
+   "probe": {
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json",
+    "http": 200,
+    "bytes": 7603,
+    "count": 18,
+    "body": "[{\"OBJECT_NAME\":\"ISS (ZARYA)\",\"OBJECT_ID\":\"1998-067A\",\"EPOCH\":\"2026-12-11T..."
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "cables": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (traces de cables), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:2911, UNDERSEA_CABLES"
+  },
+  "pipelines": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (table des oleoducs), import GEM hors ligne, aucune API sans cle.",
+   "evidence": "amont : DeckGLMap.ts:2953, PIPELINES"
+  },
+  "datacenters": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (table des centres de donnees), aucun flux public.",
+   "evidence": "amont : src/config/ai-datacenters.ts"
+  },
+  "military": {
+   "access": "live",
+   "reader": "adsb-military",
+   "sourceUrl": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+   "provider": "adsb.lol",
+   "license": "ODbL (adsb.lol)",
+   "attribution": "adsb.lol community ADS-B network, drapeau militaire",
+   "unit": "aeronefs",
+   "sample": "echantillon de 6 regions",
+   "probe": {
+    "url": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+    "http": 200,
+    "bytes": 327801,
+    "count": 15,
+    "body": "541 contacts sur la region de Paris, dont 15 portent le drapeau militaire (dbFlags bit 0)"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "aircraft-emergencies": {
+   "access": "live",
+   "reader": "adsb-emergency",
+   "sources": [
+    { "role": "7700", "url": "https://api.adsb.lol/v2/sqk/7700" },
+    { "role": "7500", "url": "https://api.adsb.lol/v2/sqk/7500" },
+    { "role": "7600", "url": "https://api.adsb.lol/v2/sqk/7600" }
+   ],
+   "provider": "adsb.lol",
+   "license": "ODbL (adsb.lol)",
+   "attribution": "adsb.lol community ADS-B network, codes de detresse 7700, 7500 et 7600",
+   "unit": "aeronefs",
+   "sample": "trois codes de detresse jointes",
+   "probe": {
+    "url": "https://api.adsb.lol/v2/sqk/7700",
+    "http": 200,
+    "bytes": 101,
+    "count": 0,
+    "body": "{\"ac\":[],\"msg\":\"No error\",\"total\":0} — aucun aeronef en detresse au moment du releve"
+   },
+   "evidence": "amont : server/worldmonitor/aviation/v1/list-aircraft-emergencies.ts:10"
+  },
+  "ais": {
+   "access": "key",
+   "provider": "AISStream",
+   "license": "AISStream terms",
+   "reason": "Cle AISStream requise (WebSocket) : la source refuse la connexion sans abonnement.",
+   "probe": {
+    "url": "wss://stream.aisstream.io/v0/stream",
+    "http": 400,
+    "bytes": null,
+    "body": "handshake error: bad \"Upgrade\" header — un client WebSocket sans cle ne recoit aucun message"
+   },
+   "evidence": "amont : src/services/runtime-config.ts:218, AISSTREAM_API_KEY"
+  },
+  "trade-routes": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (registre de detroits), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:7681, tradeRouteSegments"
+  },
+  "flights": {
+   "access": "live",
+   "reader": "adsb",
+   "sourceUrl": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+   "provider": "adsb.lol",
+   "license": "ODbL (adsb.lol)",
+   "attribution": "adsb.lol community ADS-B network",
+   "unit": "aeronefs",
+   "sample": "echantillon de 6 regions",
+   "probe": {
+    "url": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+    "http": 200,
+    "bytes": 327801,
+    "count": 541,
+    "body": "{\"ac\":[{\"hex\":\"400a1e\",\"flight\":\"BAW492\",\"lat\":48.9,\"lon\":2.4,...}"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "protests": {
+   "access": "key",
+   "provider": "ACLED",
+   "license": "ACLED terms",
+   "reason": "Jeton ACLED requis : api.acleddata.com repond 403 sans jeton.",
+   "probe": {
+    "url": "https://acleddata.com/api/acled/read?event_type=Protests&limit=2&_format=json",
+    "http": 403,
+    "bytes": 53,
+    "body": "{\"message\":\"Access denied: authentication required.\"}"
+   },
+   "evidence": "amont : scripts/seed-unrest-events.mjs, jeton Bearer ACLED"
+  },
+  "ucdp-events": {
+   "access": "key",
+   "provider": "UCDP",
+   "license": "UCDP terms",
+   "reason": "Jeton UCDP requis : l'API repond 401 sans en-tete x-ucdp-access-token.",
+   "probe": {
+    "url": "https://ucdpapi.pcr.uu.se/api/gedevents/25.1?pagesize=5",
+    "http": 401,
+    "bytes": 65,
+    "body": "API token required. Add header: x-ucdp-access-token: <your-token>"
+   },
+   "evidence": "amont : scripts/seed-ucdp-events.mjs, UCDP_ACCESS_TOKEN"
+  },
+  "displacement": {
+   "access": "unavailable",
+   "reason": "La source repond 200 mais pagine 69 pages sans total : aucun chiffre borne sans cle.",
+   "probe": {
+    "url": "https://api.unhcr.org/population/v1/population/?year=2024&limit=3&coo_all=true",
+    "http": 200,
+    "bytes": 885,
+    "count": null,
+    "body": "{\"page\":1,\"maxPages\":69,\"total\":[],\"items\":[{\"year\":2024,\"coo_name\":\"Afghanistan\",...}]}"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "climate": {
+   "access": "unavailable",
+   "reason": "La couche lit un cache seme par la source (Open-Meteo) ; aucun jeu d'anomalies public sans cle.",
+   "evidence": "amont : server/worldmonitor/climate/v1/list-climate-anomalies.ts"
+  },
+  "weather": {
+   "access": "live",
+   "reader": "geojson",
+   "sourceUrl": "https://api.weather.gov/alerts/active?status=actual&severity=Severe&urgency=Immediate",
+   "provider": "US National Weather Service",
+   "license": "US Government work; NWS terms",
+   "attribution": "NWS active alerts (api.weather.gov), Etats-Unis seulement",
+   "unit": "alertes",
+   "probe": {
+    "url": "https://api.weather.gov/alerts/active?status=actual&severity=Severe&urgency=Immediate",
+    "http": 200,
+    "bytes": 198108,
+    "count": 37,
+    "body": "37 caracteristiques, la premiere sans geometrie : une alerte sans point n'est pas dessinee"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "canada-roads": {
+   "access": "live",
+   "reader": "open511",
+   "sourceUrl": "https://api.open511.gov.bc.ca/events?format=json",
+   "provider": "DriveBC (Open511)",
+   "license": "Open Government Licence - British Columbia",
+   "attribution": "DriveBC events, Province of British Columbia",
+   "unit": "evenements",
+   "probe": {
+    "url": "https://api.open511.gov.bc.ca/events?format=json",
+    "http": 200,
+    "bytes": 129426,
+    "count": 50,
+    "body": "{\"events\":[{\"id\":\"drivebc.ca/RIDE-100481\",\"event_type\":\"CONSTRUCTION\",..."
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "canada-alerts": {
+   "access": "live",
+   "reader": "canada-alerts",
+   "sources": [
+    {
+     "role": "bc",
+     "url": "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services/Evacuation_Orders_and_Alerts/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson"
+    },
+    {
+     "role": "sask",
+     "url": "https://emergencyalert.saskatchewan.ca/sapublic/feed.json"
+    },
+    {
+     "role": "alberta",
+     "url": "https://www.alberta.ca/data/aea/rss/feed-full.atom"
+    }
+   ],
+   "provider": "Colombie-Britannique, Saskatchewan, Alberta",
+   "license": "Open Government Licence - British Columbia ; conditions provinciales a verifier pour la Saskatchewan et l'Alberta",
+   "attribution": "Evacuation Orders and Alerts (BC), Saskatchewan Public Safety Agency, Alberta Emergency Alert",
+   "unit": "alertes",
+   "sample": "trois sources fusionnees",
+   "probe": {
+    "url": "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services/Evacuation_Orders_and_Alerts/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson",
+    "http": 200,
+    "bytes": 45000,
+    "count": 20,
+    "body": "BC 15 polygones (200, 45 000 o) + Saskatchewan 5 points (200, 57 940 o) + Alberta 0 entree (200, 626 o)"
+   },
+   "evidence": "amont : scripts/lib/bc-emergency-info.mjs, saskalert.mjs, alberta-emergency-alert.mjs"
+  },
+  "outages": {
+   "access": "key",
+   "provider": "Cloudflare Radar",
+   "license": "Cloudflare Radar terms",
+   "reason": "Jeton Cloudflare Radar requis : l'API repond 400 sans en-tete d'authentification (code 9106).",
+   "probe": {
+    "url": "https://api.cloudflare.com/client/v4/radar/traffic_anomalies/get?dateRange=1d&limit=5",
+    "http": 400,
+    "bytes": 141,
+    "body": "code 9106 : Missing X-Auth-Key, X-Auth-Email or Authorization headers"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "cyber-threats": {
+   "access": "key",
+   "provider": "abuse.ch (URLhaus)",
+   "license": "abuse.ch terms",
+   "reason": "Cle abuse.ch requise : urlhaus-api.abuse.ch repond 401 sans Auth-Key.",
+   "probe": {
+    "url": "https://urlhaus-api.abuse.ch/v1/urls/",
+    "http": 401,
+    "bytes": 25,
+    "body": "{\"error\": \"Unauthorized\"}"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "natural": {
+   "access": "live",
+   "reader": "eonet",
+   "sourceUrl": "https://eonet.gsfc.nasa.gov/api/v3/events?days=30",
+   "provider": "NASA EONET",
+   "license": "Domaine public NASA (EONET)",
+   "attribution": "NASA Earth Observatory Natural Event Tracker",
+   "unit": "evenements",
+   "probe": {
+    "url": "https://eonet.gsfc.nasa.gov/api/v3/events?days=30",
+    "http": 200,
+    "bytes": 131308,
+    "count": 41,
+    "body": "{\"events\":[{\"id\":\"EONET_27005\",...}]} — type de contenu annonce rss+xml par la source, corps JSON"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "fires": {
+   "access": "key",
+   "provider": "NASA FIRMS",
+   "license": "NASA FIRMS terms",
+   "reason": "Cle MAP_KEY FIRMS requise : la source repond 400 \"Invalid MAP_KEY\".",
+   "probe": {
+    "url": "https://firms.modaps.eosdis.nasa.gov/api/area/csv/no-key/VIIRS_SNPP_NRT/world/1",
+    "http": 400,
+    "bytes": 16,
+    "body": "Invalid MAP_KEY."
+   },
+   "evidence": "amont : scripts/wildfire/firms-area.mjs"
+  },
+  "waterways": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (detroits strategiques), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4708, STRATEGIC_WATERWAYS"
+  },
+  "economic": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (centres economiques), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4722, ECONOMIC_CENTERS"
+  },
+  "minerals": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (mineraux critiques), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4826, CRITICAL_MINERALS"
+  },
+  "gps-jamming": {
+   "access": "live",
+   "reader": "gpsjam",
+   "sources": [
+    { "role": "manifest", "url": "https://gpsjam.org/data/manifest.csv" },
+    { "role": "daily", "url": "https://gpsjam.org/data/2026-12-10-h3_4.csv" }
+   ],
+   "provider": "gpsjam.org (ADS-B Exchange)",
+   "license": "Non declaree par la source; a verifier avant rediffusion.",
+   "attribution": "gpsjam.org, hexagones H3 avec aeronefs a navigation degradee",
+   "unit": "cellules",
+   "sample": "journee la plus recente du manifeste",
+   "probe": {
+    "url": "https://gpsjam.org/data/manifest.csv",
+    "http": 200,
+    "bytes": 60940,
+    "count": 3275,
+    "body": "manifeste 2026-12-10 decompresse (60 940 o) : 648 cellules annoncees par la source ; fichier du jour 200, 3 275 cellules avec au moins un aeronef degrade"
+   },
+   "evidence": "amont : layer gpsJamming, donnees gpsjam.org"
+  },
+  "cii-choropleth": {
+   "access": "unavailable",
+   "reason": "Indice calcule par la source elle-meme ; aucun flux public.",
+   "evidence": "amont : scripts/seed-military-cii.mjs (RELAY_SHARED_SECRET)"
+  },
+  "resilience-score": {
+   "access": "key",
+   "provider": "worldmonitor.app",
+   "license": "Conditions de worldmonitor.app",
+   "reason": "Cle de l'editeur requise : l'indice est lu avec WORLDMONITOR_API_KEY depuis api.worldmonitor.app.",
+   "probe": {
+    "url": null,
+    "http": null,
+    "bytes": null,
+    "body": "aucune adresse publique sans cle : la source exige WORLDMONITOR_API_KEY (lecture payante)"
+   },
+   "evidence": "amont : scripts/seed-resilience-scores.mjs:23"
+  },
+  "day-night": {
+   "access": "unavailable",
+   "reason": "Aucune source : le terminateur nuit/jour se calcule a l'horloge, il n'y a rien a lire.",
+   "evidence": "amont : DeckGLMap.ts:1214, calcul local"
+  },
+  "sanctions": {
+   "access": "unavailable",
+   "reason": "La source repond 200 avec 129 168 826 octets : au-dela du plafond de 8 Mo, la lecture est refusee plutot que tronquee.",
+   "probe": {
+    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/sdn_advanced.xml",
+    "http": 200,
+    "bytes": 129168826,
+    "count": null,
+    "body": "<Sanctions Version=\"3\" ...>"
+   },
+   "evidence": "releve du 2026-12-11"
+  },
+  "no2-activity": {
+   "access": "key",
+   "provider": "Copernicus (CDSE)",
+   "license": "Copernicus terms",
+   "reason": "Identifiants Copernicus requis : le POST de jeton repond 401 invalid_client sans identifiants CDSE.",
+   "probe": {
+    "url": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token",
+    "http": 405,
+    "bytes": 39,
+    "body": "GET refuse (405) ; en POST sans identifiants, la source repond 401 {\"error\":\"invalid_client\"}"
+   },
+   "evidence": "amont : scripts/seed-no2-activity.mjs, CDSE_CLIENT_ID / CDSE_CLIENT_SECRET"
+  },
+  "reservoir-levels": {
+   "access": "unavailable",
+   "reason": "Les niveaux passent par un POST SlideRule par reservoir ; aucun flux de niveaux a lire.",
+   "evidence": "amont : scripts/_reservoir-levels.mjs"
+  },
+  "startup-hubs": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (hubs de startups), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4908, STARTUP_HUBS"
+  },
+  "tech-h-qs": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (sieges tech), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:5024, techHQClusters"
+  },
+  "accelerators": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (accelerateurs), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4921, ACCELERATORS"
+  },
+  "cloud-regions": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (regions cloud), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4947, CLOUD_REGIONS"
+  },
+  "tech-events": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (agenda tech), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts, table TECH_EVENTS"
+  },
+  "ai-labs": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (laboratoires d'IA), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4934, AI_RESEARCH_LAB_SITES"
+  },
+  "stock-exchanges": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (places boursieres), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4735, STOCK_EXCHANGES"
+  },
+  "financial-centers": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (centres financiers), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4752, FINANCIAL_CENTERS"
+  },
+  "central-banks": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (banques centrales), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4769, CENTRAL_BANKS"
+  },
+  "commodity-hubs": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (hubs de matieres premieres), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4786, COMMODITY_HUBS"
+  },
+  "gulf-investments": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (investissements du Golfe), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:5232, GULF_INVESTMENTS"
+  },
+  "positive-events": {
+   "access": "unavailable",
+   "reason": "La source sert une charge semee dans son propre stockage ; aucun flux public.",
+   "evidence": "amont : server/worldmonitor/positive-events/v1/list-positive-geo-events.ts"
+  },
+  "kindness": {
+   "access": "unavailable",
+   "reason": "Liste derivee de titres d'actualite curees par la source ; aucun flux public.",
+   "evidence": "amont : src/services/kindness-data.ts"
+  },
+  "happiness": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (World Happiness Report 2025), aucun flux public.",
+   "evidence": "amont : src/data/world-happiness.json"
+  },
+  "species-recovery": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees cure embarque dans la source, aucun flux public.",
+   "evidence": "amont : src/services/conservation-data.ts, conservation-wins.json"
+  },
+  "renewable-installations": {
+   "access": "live",
+   "reader": "gppd",
+   "sourceUrl": "https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv",
+   "provider": "WRI Global Power Plant Database",
+   "license": "CC BY 4.0 (WRI Global Power Plant Database)",
+   "attribution": "World Resources Institute, Global Power Plant Database",
+   "unit": "centrales",
+   "maxBytes": 25165824,
+   "timeoutMs": 60000,
+   "cacheMs": 43200000,
+   "probe": {
+    "url": "https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv",
+    "http": 200,
+    "bytes": 11973385,
+    "count": 24794,
+    "body": "34 936 centrales au fichier ; 24 794 centrales renouvelables portent une position (hydro, wind, solar, geothermal, biomass, wave and tidal)"
+   },
+   "evidence": "amont : src/services/renewable-installations.ts:4 (provenance WRI GPPD)"
+  },
+  "mining-sites": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (sites miniers), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4850, MINING_SITES"
+  },
+  "processing-plants": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (usines de transformation), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4866, PROCESSING_PLANTS"
+  },
+  "commodity-ports": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (ports de matieres premieres), aucun flux public.",
+   "evidence": "amont : DeckGLMap.ts:4890, COMMODITY_GEO_PORTS"
+  },
+  "webcams": {
+   "access": "key",
+   "provider": "Windy",
+   "license": "Windy API terms",
+   "reason": "Cle Windy requise : api.windy.com repond 403 sans en-tete x-windy-api-key.",
+   "probe": {
+    "url": "https://api.windy.com/webcams/api/v3/webcams?limit=1",
+    "http": 403,
+    "bytes": 96,
+    "body": "{\"message\":\"Missing Header 'x-windy-api-key' with API key\"}"
+   },
+   "evidence": "amont : scripts/seed-webcams.mjs:14, WINDY_API_KEY"
+  },
+  "disease-outbreaks": {
+   "access": "live",
+   "reader": "odata-count",
+   "sourceUrl": "https://www.who.int/api/emergencies/diseaseoutbreaknews?sf_provider=dynamicProvider372&sf_culture=en&$select=Title&$top=1&$count=true",
+   "provider": "OMS (WHO)",
+   "license": "Conditions de l'OMS (who.int) ; rediffusion a verifier.",
+   "attribution": "Organisation mondiale de la sante, Disease Outbreak News",
+   "unit": "avis",
+   "sample": "compte publie par l'API ($count), sans position",
+   "probe": {
+    "url": "https://www.who.int/api/emergencies/diseaseoutbreaknews?sf_provider=dynamicProvider372&sf_culture=en&$select=Title&$top=1&$count=true",
+    "http": 200,
+    "bytes": 197,
+    "count": 3211,
+    "body": "{\"@odata.count\":3211,\"value\":[{\"Title\":\"Avian influenza - situation in Indonesia - update 32\"}]}"
+   },
+   "evidence": "amont : scripts/seed-disease-outbreaks.mjs:38"
+  },
+  "storage-facilities": {
+   "access": "unavailable",
+   "reason": "Registre seme cote source ; le stockage europeen (GIE AGSI) demande une cle.",
+   "evidence": "amont : scripts/seed-storage-facilities.mjs"
+  },
+  "fuel-shortages": {
+   "access": "unavailable",
+   "reason": "Jeu de donnees embarque dans la source (penuries de carburant), aucun flux public.",
+   "evidence": "amont : scripts/data/fuel-shortages.json"
+  },
+  "live-tankers": {
+   "access": "key",
+   "provider": "AISStream",
+   "license": "AISStream terms",
+   "reason": "Cle AISStream requise (WebSocket) : la source refuse la connexion sans abonnement.",
+   "probe": {
+    "url": "wss://stream.aisstream.io/v0/stream",
+    "http": 400,
+    "bytes": null,
+    "body": "handshake error: bad \"Upgrade\" header — un client WebSocket sans cle ne recoit aucun message"
+   },
+   "evidence": "amont : src/services/runtime-config.ts:218, AISSTREAM_API_KEY"
+  },
+  "hormuz-bypass": {
+   "access": "unavailable",
+   "reason": "La source ne publie qu'une page HTML (200, 69 793 o), aucun JSON a lire.",
+   "probe": {
+    "url": "https://hormuz.data-tracking.net/",
+    "http": 200,
+    "bytes": 69793,
+    "count": null,
+    "body": "<!DOCTYPE html> ... (tableau de bord, pas de donnee structuree)"
+   },
+   "evidence": "amont : scripts/seed-hormuz-monitor.mjs"
+  }
+ }
+}

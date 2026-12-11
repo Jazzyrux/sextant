@@ -1,6 +1,18 @@
 {
   "providerModules": [
     {
+      "entry": "application",
+      "modules": ["src/worldFeeds/measurements.json"]
+    },
+    {
+      "entry": "application-components",
+      "modules": ["src/worldFeeds/measurements.json"]
+    },
+    {
+      "entry": "application-layer-construction",
+      "modules": ["src/worldFeeds/measurements.json"]
+    },
+    {
       "entry": "cctv-provider",
       "modules": [
         "server/providers/cctv/health.js",
