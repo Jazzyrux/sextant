@@ -1,0 +1,57 @@
+{
+  "source": "trafford-schools",
+  "mesure": "Écoles et collèges de Trafford : nom, type (primaire, secondaire, spécialisé), capacité, genre accueilli et âge minimal d’admission.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Trafford, Grand Manchester (Royaume-Uni) : les établissements du district, un point publié par établissement. La source ne publie ni rue ni code postal ; le point porte la position de l’établissement, pas une adresse complète.",
+  "periode": "Non publiée : le fichier ne porte ni millésime ni date de campagne ; il décrit l’état du registre au moment de l’export.",
+  "cadence": "Non déclarée : dépôt mis à jour à la main par Trafford Data Lab, sans calendrier publié.",
+  "licence": "Open Government Licence v3.0 (OGL v3.0), attribution Trafford Data Lab.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position exacte publiée de chaque établissement, avec son type et sa capacité.",
+      "trahit": "Rien de la zone desservie ni du recrutement réel : deux établissements voisins restent deux points."
+    },
+    {
+      "mode": "points + taille",
+      "ajoute": "La capacité portée par le rayon du point.",
+      "trahit": "Un grand établissement paraît plus grand au sol qu’il ne l’est ; la capacité n’est pas une surface."
+    },
+    {
+      "mode": "surface de rayon fixe",
+      "ajoute": "Une aire de proximité autour de chaque point.",
+      "trahit": "Le rayon est inventé par nous ; la source ne publie aucune zone de recrutement."
+    },
+    {
+      "mode": "maille 1 km (compte d’établissements par carré)",
+      "ajoute": "Une lecture comparable d’une maille à l’autre.",
+      "trahit": "Le compte quitte la position exacte ; une maille de bord coupe le district."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "La concentration des établissements d’un coup d’œil.",
+      "trahit": "Les noms, les types et les capacités disparaissent ; la tache déborde la frontière de Trafford."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’effectif réel de chaque établissement.",
+      "faudrait": "Un jeu qui publie les effectifs par établissement, ou un rapprochement avec le recensement scolaire annuel."
+    },
+    {
+      "quoi": "L’évolution dans le temps (ouvertures, fermetures).",
+      "faudrait": "Des exports datés conservés, ou un historique publié par le portail."
+    },
+    {
+      "quoi": "La zone de recrutement de chaque établissement.",
+      "faudrait": "Un jeu de polygones de secteurs scolaires, rattaché aux identifiants d’établissement."
+    },
+    {
+      "quoi": "L’adresse postale complète.",
+      "faudrait": "Un jeu avec numéro, rue et code postal, ou un rapprochement avec le registre d’adresses local."
+    }
+  ],
+  "statut": "qualifie"
+}

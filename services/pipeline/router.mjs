@@ -7,6 +7,7 @@ import * as forward from './controllers/forward.mjs';
 import * as layers from './controllers/layers.mjs';
 import * as mcp from './controllers/mcp.mjs';
 import * as points from './controllers/points.mjs';
+import * as qualification from './controllers/qualification.mjs';
 import * as status from './controllers/status.mjs';
 import { notFound, serveStatic } from './http/static.mjs';
 
@@ -54,6 +55,34 @@ export async function route(req, res) {
 
   if (req.method === 'GET' && pathname === '/api/pipeline/sources')
     return mcp.sources(req, res);
+
+  /* ---- La qualification des sources : la file, le schéma, une fiche ---- */
+  if (req.method === 'GET' && pathname === '/api/pipeline/qualification')
+    return qualification.overview(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/qualification/queue')
+    return qualification.queue(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/qualification/schema')
+    return qualification.schema(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/qualification/task')
+    return qualification.task(req, res, url);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/qualification/queue')
+    return qualification.enqueue(req, res);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/qualification/status')
+    return qualification.changeStatus(req, res);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/qualification/fiches')
+    return qualification.submitFiche(req, res);
+
+  const ficheRoute = pathname.match(
+    /^\/api\/pipeline\/qualification\/([a-z0-9][a-z0-9._-]*)$/,
+  );
+  if (req.method === 'GET' && ficheRoute)
+    return qualification.fiche(req, res, ficheRoute[1]);
 
   if (pathname.startsWith('/api/pipeline/provider/'))
     return points.provider(req, res, url, pathname);
