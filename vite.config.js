@@ -24,18 +24,18 @@ import { layerSearchIndexPlugin } from './server/standalone/layerSearchIndex.js'
 // three of them go after every plugin, and only for a build.
 export default function rootConfig(env, options) {
   const config = standalone(env, options);
-  if (env?.command !== 'build') return config;
-  return {
-    ...config,
-    plugins: [
-      ...(config.plugins || []),
+  const plugins = [...(config.plugins || [])];
+  if (env?.command === 'build') {
+    plugins.push(
       worldCatalogueSnapshotPlugin(),
       offreSnapshotPlugin(),
       agentOpsSnapshotPlugin(),
-      // L'index de recherche se pose après les relevés : il lit leurs comptes.
-      layerSearchIndexPlugin(),
-    ],
-  };
+    );
+  }
+  // L'index de recherche se pose après les relevés, et sert aussi le serveur
+  // de développement : c'est le même générateur.
+  plugins.push(layerSearchIndexPlugin());
+  return { ...config, plugins };
 }
 
 // Preserve existing test and tooling imports while provider modules are split.

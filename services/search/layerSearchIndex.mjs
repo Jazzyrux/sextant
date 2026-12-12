@@ -104,7 +104,11 @@ export function indexLayer(layer, fiche, locales) {
   return {
     id: layer.id,
     noms: localeNames(label, locales),
+    // Ce que la couche mesure : la phrase de la fiche, sinon rien à dire.
+    mesure: fiche?.mesure || null,
     theme: layer.theme || null,
+    // L'indicateur de l'atlas qui porte cette source, s'il y en a un.
+    indicateur: layer.indicateur || null,
     couverture: fiche?.couverture || layer.area || null,
     pays: layer.country || null,
     variables: [...variables].sort(),

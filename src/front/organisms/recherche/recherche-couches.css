@@ -1,0 +1,252 @@
+/* La surface de recherche : un champ, les résultats, la fiche du choix.
+ *
+ * Elle suit les jetons de shadcn/ui (fond carte, bordure, rayon, anneau de
+ * focus) sans charger Tailwind sur la page du globe : les valeurs sont ici.
+ * Rien d'autre n'est dessiné : pas de panneau, pas de rail.
+ */
+.recherche-couches {
+  --rc-fond: oklch(1 0 0);
+  --rc-encre: oklch(0.145 0 0);
+  --rc-doux: oklch(0.556 0 0);
+  --rc-bord: oklch(0.922 0 0);
+  --rc-accent: oklch(0.97 0 0);
+  --rc-danger: oklch(0.577 0.245 27.325);
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  z-index: 70;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--rc-encre);
+  background: var(--rc-fond);
+  border: 1px solid var(--rc-bord);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+
+.rc-champ {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rc-bord);
+}
+
+.rc-loupe {
+  font-size: 16px;
+  color: var(--rc-doux);
+}
+
+.rc-saisie {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--rc-encre);
+}
+
+.rc-saisie:focus-visible {
+  outline: 2px solid var(--rc-bord);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.rc-compte {
+  font-size: 12px;
+  color: var(--rc-doux);
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-note {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--rc-danger);
+  border-bottom: 1px solid var(--rc-bord);
+}
+
+.rc-resultats {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: min(38vh, 300px);
+  overflow-y: auto;
+}
+
+.rc-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rc-resultat:hover,
+.rc-resultat:focus-visible {
+  background: var(--rc-accent);
+  outline: none;
+}
+
+.rc-ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rc-nom {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rc-points {
+  font-size: 12px;
+  color: var(--rc-doux);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rc-sans-donnees {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rc-danger);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.rc-mesure {
+  font-size: 12px;
+  color: var(--rc-doux);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rc-meta {
+  font-size: 11px;
+  color: var(--rc-doux);
+}
+
+.rc-vide {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--rc-doux);
+}
+
+.rc-fiche {
+  padding: 12px;
+  border-top: 1px solid var(--rc-bord);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.rc-fiche-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rc-fiche-nom {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rc-fermer {
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--rc-doux);
+  cursor: pointer;
+}
+
+.rc-fiche-mesure {
+  margin: 6px 0 10px;
+  font-size: 12px;
+}
+
+.rc-fiche-champs {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+  font-size: 11px;
+}
+
+.rc-fiche-champs dt {
+  color: var(--rc-doux);
+}
+
+.rc-fiche-champs dd {
+  margin: 0;
+}
+
+.rc-rendus {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+}
+
+.rc-rendus li {
+  margin-bottom: 6px;
+}
+
+.rc-rendus span,
+.rc-rendus em {
+  display: block;
+}
+
+.rc-rendus em {
+  color: var(--rc-doux);
+}
+
+.rc-fiche-vide {
+  margin: 0;
+  font-size: 11px;
+  color: var(--rc-doux);
+}
+
+.rc-etat {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--rc-doux);
+}
+
+/* Sous 640 px, la barre du haut est pleine : la surface se pose au-dessus de
+ * la barre du bas, en pleine largeur, pour ne rien recouvrir du bandeau. */
+@media (max-width: 640px) {
+  .recherche-couches {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+    /* Au-dessus du dock flottant (z 145), qui passe sinon par-dessus la liste. */
+    z-index: 160;
+    left: 8px;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+  }
+
+  .rc-resultats {
+    max-height: 34vh;
+  }
+
+  .rc-fiche {
+    max-height: 34vh;
+  }
+}

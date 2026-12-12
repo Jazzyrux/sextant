@@ -23,6 +23,8 @@
     ],
     "modules": [
       "src/annotations/drawMarks.js",
+      "src/app/layerLaunch.js",
+      "src/app/layerSearch.js",
       "src/app/application.js",
       "src/app/layers/businesses.js",
       "src/app/layers/ckan.js",
@@ -61,6 +63,9 @@
       "src/front/components/coquille/bouton-rond.tsx",
       "src/front/components/coquille/icone.tsx",
       "src/front/components/coquille/ile-vue.tsx",
+      "src/front/hooks/useIndexRecherche.ts",
+      "src/front/organisms/recherche/recherche-couches.tsx",
+      "src/front/organisms/recherche/recherche-couches.css",
       "src/front/lib/argent.ts",
       "src/front/lib/panneaux.ts",
       "src/front/lib/pont.ts",

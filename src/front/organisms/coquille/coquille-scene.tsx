@@ -12,6 +12,8 @@ import { PuceSync } from '../../molecules/coquille/puce-sync.tsx';
 import { Toast } from '../../molecules/coquille/toast.tsx';
 import { PastilleOrbite } from '../../molecules/coquille/pastille-orbite.tsx';
 import { CadreEnregistrement } from '../../molecules/coquille/cadre-enregistrement.tsx';
+import { RechercheCouches } from '../recherche/recherche-couches.tsx';
+import { useIndexRecherche } from '../../hooks/useIndexRecherche.ts';
 
 /**
  * The scene chrome, in React.
@@ -30,6 +32,8 @@ export function CoquilleScene({ pinia }: { pinia?: unknown }) {
   const status = useMagasin(useStatusStore(magasin));
   const recording = useMagasin(useRecordingStore(magasin));
   const location = useMagasin(useLocationStore(magasin));
+  // One index for the page: the search field receives it already read.
+  const { index } = useIndexRecherche();
 
   return (
     <>
@@ -65,6 +69,7 @@ export function CoquilleScene({ pinia }: { pinia?: unknown }) {
       <Toast toast={status.toast} />
       <CadreEnregistrement safeFrame={recording.safeFrame} />
       <PastilleOrbite orbit={location.view?.orbit} />
+      <RechercheCouches index={index} />
     </>
   );
 }

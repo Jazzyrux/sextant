@@ -42,7 +42,6 @@ export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
   const [catalogue, setCatalogue] = React.useState<Any | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<'layers' | 'feeds'>('layers');
-  const [query, setQuery] = React.useState('');
   const [selected, setSelected] = React.useState<Any | null>(null);
   const [readout, setReadout] = React.useState<Any | null>(null);
   const [reading, setReading] = React.useState(false);
@@ -85,25 +84,17 @@ export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
   const rows = React.useMemo(() => {
     if (!catalogue) return [] as Any[];
     const source = (tab === 'layers' ? catalogue.layers : catalogue.feeds) as Any[];
-    const needle = query.trim().toLowerCase();
-    const filtered = needle
-      ? source.filter((entry) =>
-          [entry.label, entry.provider, entry.category]
-            .filter(Boolean)
-            .some((value) => String(value).toLowerCase().includes(needle)),
-        )
-      : source;
     // The entries this page can actually read come first; a key-gated source or
     // one without a public feed stays in the list, under the readable ones.
     const rank: Record<string, number> = { live: 0, key: 1, unavailable: 2 };
-    return filtered
+    return source
       .slice()
       .sort(
         (left, right) =>
           (rank[left.access] ?? 3) - (rank[right.access] ?? 3) ||
           String(left.label).localeCompare(String(right.label)),
       );
-  }, [catalogue, tab, query]);
+  }, [catalogue, tab]);
 
   async function readEntry(entry: Any) {
     setReading(true);
@@ -183,16 +174,6 @@ export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
               {t('Flux')}
             </button>
           </div>
-
-          <label className="wf-search">
-            <span>{t('Filtrer')}</span>
-            <input
-              type="search"
-              placeholder={t('nom, fournisseur, catégorie')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
 
           {selected ? (
             <section className="wf-detail">
