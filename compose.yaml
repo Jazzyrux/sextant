@@ -63,6 +63,12 @@ services:
       - "127.0.0.1:4190:4190"
     volumes:
       - ./.gev:/app/.gev:z
+      # Les relevés écrits par la file : ils survivent au conteneur, et se
+      # recopient dans le dépôt par `npm run layers:snapshot` côté hôte.
+      - pipeline-layers:/app/public/data
     depends_on:
       starnet:
         condition: service_healthy
+
+volumes:
+  pipeline-layers:

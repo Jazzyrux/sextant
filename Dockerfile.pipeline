@@ -2,9 +2,27 @@
 #
 # LA SOURCE — the data-flow service.
 #
-# The pipeline only orchestrates the mine over HTTP and serves its journal; it
-# needs no dependency and no source from the globe. Keeping the image bare is
-# the point: it can restart without touching agent state.
+# The pipeline orchestrates the mine over HTTP and serves its journal. It also
+# carries the integration queue, and that queue reads a source with the one
+# publisher the repository has: `scripts/build-layer-snapshots.mjs`. The
+# publisher, its write helper, the feed registry and the readers travel with the
+# image, and their dependencies come from the repository's lockfile. Without
+# them a job would end `en echec` in the container while it ends `lu` on the
+# host: the same work would depend on where it runs.
+#
+# The published layer directory and the qualification snapshot are copied too:
+# a job writes its releve in `public/data/layers`, beside the ones already
+# there, and reads the sources to enqueue in `data/qualification`.
+
+# Les trois paquets dont le publieur a besoin, installés depuis le verrou du
+# dépôt : les versions restent celles de `package.json`, sans copie ici.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS publisher-deps
+WORKDIR /deps
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+ && mkdir -p /deps/runtime \
+ && cp -a node_modules/h3-js node_modules/fast-xml-parser node_modules/strnum /deps/runtime/
+
 FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 
 ENV NODE_ENV=production
@@ -16,7 +34,17 @@ RUN mkdir -p /app/.gev && chown node:node /app /app/.gev
 
 COPY --chown=node:node services/pipeline services/pipeline
 COPY --chown=node:node services/shared services/shared
-COPY --chown=node:node package.json ./
+COPY --chown=node:node scripts/build-layer-snapshots.mjs scripts/build-layer-snapshots.mjs
+COPY --chown=node:node scripts/lib scripts/lib
+COPY --chown=node:node services/starnet/core services/starnet/core
+COPY --chown=node:node src/worldFeeds src/worldFeeds
+COPY --chown=node:node src/i18n src/i18n
+COPY --chown=node:node src/sources src/sources
+COPY --chown=node:node src/layers/atlas/indicators.js src/layers/atlas/indicators.js
+COPY --chown=node:node server/providers server/providers
+COPY --chown=node:node data/qualification data/qualification
+COPY --chown=node:node public/data/layers public/data/layers
+COPY --from=publisher-deps --chown=node:node /deps/runtime /app/node_modules
 
 USER node
 EXPOSE 4190
