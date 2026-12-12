@@ -4,8 +4,10 @@ import { gestionnaire } from '../../../../ui/bibliotheque/etat/contexte.js';
 import { useWorldFeedsStore } from '../../../../ui/stores/worldFeeds.js';
 import { applicationPinia } from '../../../../ui/vueRuntime.js';
 import { isRefused } from '../../../../worldFeeds/registry.mjs';
-import { readWorldEntry } from '../../../../worldFeeds/readSource.js';
-import { readWorldEntry } from '../../../../worldFeeds/readSource.js';
+import {
+  readWorldCatalogue,
+  readWorldEntry,
+} from '../../../../worldFeeds/readSource.js';
 
 type Any = Record<string, any>;
 
@@ -51,16 +53,19 @@ export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
     lifetime.current = controller;
     (async () => {
       try {
-        const response = await fetch('/api/world/catalogue', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        setCatalogue(await response.json());
+        // The one reader: the route when it answers JSON, the published
+        // `data/catalogue.json` on a static site. Never the host's HTML page.
+        const payload = await readWorldCatalogue({ signal: controller.signal });
+        if (payload?.ok === false)
+          throw new Error(payload.reason || 'catalogue indisponible');
+        setCatalogue(payload);
       } catch (loadError: Any) {
-        if (loadError?.name !== 'AbortError')
-          setError(loadError?.message || 'catalogue indisponible');
+        // A page shows a sentence, not a parser error: the technical reason
+        // stays in the console for whoever debugs it.
+        if (loadError?.name !== 'AbortError') {
+          console.warn('catalogue monde en direct :', loadError?.message);
+          setError(t('Le catalogue ne répond pas pour le moment.'));
+        }
       }
     })();
     return () => {
