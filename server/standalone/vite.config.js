@@ -9,6 +9,7 @@ import { apiNotFoundPlugin } from './api-not-found.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
 import { standaloneVoiceTools } from './voiceTools.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
+import { worldCatalogueSnapshotPlugin } from './worldCatalogueSnapshot.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -34,6 +35,7 @@ export function standaloneConfig(
       googleTokenUnavailablePlugin(),
       apiNotFoundPlugin(),
       unwatchedRuntimeDirsPlugin(),
+      worldCatalogueSnapshotPlugin(),
     ],
     googleApiKey: process.env.GOOGLE_MAPS_API_KEY,
     cesiumToken: process.env.CESIUM_ION_TOKEN,

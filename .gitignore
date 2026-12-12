@@ -47,3 +47,6 @@ changelog.d/.assembling/
 # The upstream StarNet harness is a separate checkout (its own .git and
 # license). Clone it beside this repository; never vendor it into a commit.
 starnet-harness/
+
+# Le relevé du catalogue est écrit par le build, du registre local, sans réseau
+public/data/catalogue.json
