@@ -59,7 +59,9 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // move_camera tilt takes an optional pitchDeg angle, described as
     // absolute with its -45 default, with steps sent as a direction.
     // show_street_level (map, source, photo) adds one tool.
-    '0f567ba83d367003e223e9fa43bb30fbb55218766bd6329b35985b4ef632d181',
+    // The wind field (`wind-field`) extends the generated layer enums and the
+    // alias hint; no tool or argument moved.
+    'bafc8de5c11fb798ba53655b7eaa66c133be03fcc7012bb04d9cd3b1a614ae1a',
   );
 });
 

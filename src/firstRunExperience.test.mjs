@@ -1073,10 +1073,12 @@ test('the voice TOOL SCHEMA matches the pinned contract — the mission mapping 
   // control_cockpit states the own-layer entry rule (Contacts not required).
   // The product name lives in a few tool descriptions; the Sextant rebrand
   // shortened the block by 21 characters. No tool, argument or enum moved.
-  assert.equal(block.length, 31351, 'serialized tool schema length drifted');
+  // The wind field (`wind-field`) extends the generated layer enums and the
+  // alias hint; no tool, argument or other enum moved.
+  assert.equal(block.length, 31397, 'serialized tool schema length drifted');
   assert.equal(
     crypto.createHash('sha256').update(block).digest('hex'),
-    'e8d48b7bc60564b0758a3643a7f09c67e09f336789fe96cb99fa73eb0da4ff8d',
+    'e81ff1dc5481b0a6940e97b5d7cee9189ff57a672456e2af9cdef1868285b8dd',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
   const instructions = fs.readFileSync(

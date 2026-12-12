@@ -164,12 +164,14 @@ test('reservation ledger is complete, pinned, and rejects duplicate or malformed
     { ...parseLayerStateTokenReservations(reservationRows) },
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
   );
-  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1201);
+  // 1202 depuis que `wind-field` (champ de vent) a réservé son jeton.
+  assert.equal(Object.keys(LAYER_STATE_TOKEN_RESERVATIONS).length, 1202);
   assert.deepEqual(
     { ...LAYER_STATE_TOKEN_RESERVATIONS },
     {
       ...LEGACY_LAYER_STATE_TOKENS,
       'street-level': '0',
+      'wind-field': 'v00',
       'gnss-integrity': '3',
       'air-quality': '4',
       's2-ghostmaps': '5',

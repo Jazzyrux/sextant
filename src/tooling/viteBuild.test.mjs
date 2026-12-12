@@ -144,9 +144,11 @@ test('root config retains existing named exports and standalone provider order',
   for (const [name, value] of Object.entries(providers))
     assert.equal(compatibility[name], value, name);
   const config = standaloneConfig({ mode: 'test' }, { nominatimStorageDir });
-  const standaloneProviders = config.plugins
-    .slice(4, -6)
-    .map((plugin) => plugin.name);
+  // Anchor the slice on plugin names: `local-mcp` is the first config-only
+  // plugin, so everything between it and the base plugins is a provider. A
+  // fixed offset from the tail breaks each time a plugin is appended.
+  const pluginNames = config.plugins.map((plugin) => plugin.name);
+  const standaloneProviders = pluginNames.slice(4, pluginNames.indexOf('local-mcp'));
   assert.equal(
     standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,
     1,
@@ -161,15 +163,18 @@ test('root config retains existing named exports and standalone provider order',
       .localProviderPlugins({ nominatimStorageDir })
       .map((plugin) => plugin.name),
   );
-  assert.equal(config.plugins.at(-7).name, 'gev-key-setup');
-  // Token fallback follows real providers and local MCP before the API 404.
-  assert.equal(config.plugins.at(-6).name, 'local-mcp');
-  assert.equal(config.plugins.at(-5).name, 'google-token-unavailable');
-  assert.equal(config.plugins.at(-4).name, 'api-not-found');
-  // Config-only, so it sits after the provider slice rather than in it.
-  assert.equal(config.plugins.at(-3).name, 'gev-unwatched-runtime-dirs');
-  assert.equal(config.plugins.at(-2).name, 'embed-framing');
-  assert.equal(config.plugins.at(-1).name, 'panel-build');
+  // The last provider, then the config-only plugins in the order they run:
+  // token fallback follows real providers and local MCP before the API 404.
+  assert.deepEqual(pluginNames.slice(pluginNames.indexOf('gev-key-setup')), [
+    'gev-key-setup',
+    'local-mcp',
+    'google-token-unavailable',
+    'api-not-found',
+    'gev-unwatched-runtime-dirs',
+    'embed-framing',
+    'panel-build',
+    'layer-search-index',
+  ]);
 });
 
 test('standalone config passes a validated Photon setting into the browser define', () => {

@@ -37,9 +37,10 @@ test('every acquisition source can be omitted without losing catalog membership'
 
 test('all acquisition sources may be absent, and enable fails before initializing or fetching', async (t) => {
   const actual = catalog({}, t);
-  // 161 : `datacenters` (Wikidata) a quitté le catalogue au profit de
+  // 162 : le champ de vent (`wind-field`) est entré au catalogue, et
+  // `datacenters` (Wikidata) a quitté le catalogue au profit de
   // `local-datacenters` (OpenStreetMap), une seule couche par famille.
-  assert.equal(actual.layers.length, 161);
+  assert.equal(actual.layers.length, 162);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

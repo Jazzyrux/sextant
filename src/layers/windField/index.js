@@ -16,6 +16,7 @@
  */
 import * as Cesium from 'cesium';
 import { createWindSource } from '../wind/source.js';
+import { msg } from '../../i18n/marker.js';
 
 const EMPTY = 'Aucun nœud lu pour le moment.';
 const LOADED = 'Champ chargé';
@@ -49,7 +50,7 @@ export const MAX_AREA_CELLS = 120;
 export const VARIABLES = Object.freeze({
   vent: Object.freeze({
     id: 'vent',
-    label: 'Vent',
+    label: msg('Vent'),
     unit: 'm/s',
     interval: 5,
     defaultRender: 'fleches',
@@ -57,7 +58,7 @@ export const VARIABLES = Object.freeze({
   }),
   temperature: Object.freeze({
     id: 'temperature',
-    label: 'Température',
+    label: msg('Température'),
     unit: '°C',
     interval: 5,
     defaultRender: 'isolignes',
@@ -67,7 +68,7 @@ export const VARIABLES = Object.freeze({
   // pas sur les valeurs rondes (1000, 1004, 1008) et une dépression se lit mal.
   pressure: Object.freeze({
     id: 'pressure',
-    label: 'Pression',
+    label: msg('Pression'),
     unit: 'hPa',
     interval: 4,
     defaultRender: 'isolignes',
@@ -702,7 +703,7 @@ export function createWindFieldLayer({
       }[renderMode];
       const scale = field ? currentScale() : null;
       return {
-        label: 'Champ',
+        label: msg('Champ'),
         mode: renderMode,
         variable,
         unit: currentVariable().unit,

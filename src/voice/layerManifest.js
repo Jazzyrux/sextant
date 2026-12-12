@@ -277,6 +277,12 @@ const layers = [
     noQuery: 'map overlay; no countable records',
   },
   {
+    id: 'wind-field',
+    aliases: ['wind field', 'isolines', 'isobars', 'field'],
+    context: false,
+    noQuery: 'map overlay; no countable records',
+  },
+  {
     id: 'air-quality',
     aliases: ['air quality', 'aqhi', 'smog', 'air pollution'],
     context: false,

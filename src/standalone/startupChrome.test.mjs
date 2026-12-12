@@ -27,12 +27,19 @@ function fixture() {
     clearTimeout(id) {
       timers.delete(id);
     },
+    t: (text) => text,
     initFirstRunExperience() {
       events.push('welcome');
       return { destroy: () => events.push('welcome:destroy') };
     },
     async initKeySetup() {
       return { destroy: () => events.push('settings:destroy') };
+    },
+    // The source imports this one; the fixture strips imports, so it supplies
+    // the stop function the watchdog would return. The watchdog has its own
+    // tests.
+    armStartupWatchdog() {
+      return () => {};
     },
   };
   vm.createContext(context);

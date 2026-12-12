@@ -212,10 +212,12 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
   // One entry per layer the catalogue builds: the historical base catalogue,
   // 35 stand-alone live feeds, 7 grouped world layers, and the 15 catalogue
   // layers of lot 3. The per-operator GBFS/GTFS rows and the citizen sensors
-  // stay in their seeds as evidence. 100 depuis que la couche `datacenters`
-  // (Wikidata) a quitté le catalogue au profit de `local-datacenters`.
-  assert.equal(REGISTERED_LAYER_IDS.length, 100);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 100);
+  // stay in their seeds as evidence. 101 depuis que le champ de vent
+  // (`wind-field`) est entré au catalogue, 100 depuis que la couche
+  // `datacenters` (Wikidata) a quitté le catalogue au profit de
+  // `local-datacenters`.
+  assert.equal(REGISTERED_LAYER_IDS.length, 101);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 101);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
