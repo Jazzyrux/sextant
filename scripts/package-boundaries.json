@@ -62,7 +62,11 @@
       "src/front/components/coquille/ile-vue.tsx",
       "src/front/hooks/useIndexRecherche.ts",
       "src/front/organisms/recherche/recherche-couches.tsx",
-      "src/front/organisms/recherche/recherche-couches.css",
+      "src/front/components/ui/badge.tsx",
+      "src/front/components/ui/button.tsx",
+      "src/front/components/ui/card.tsx",
+      "src/front/components/ui/input.tsx",
+      "src/front/lib/utils.ts",
       "src/front/lib/argent.ts",
       "src/front/lib/panneaux.ts",
       "src/front/lib/pont.ts",
@@ -432,7 +436,11 @@
       "pinia",
       "vue-i18n",
       "react",
-      "react-dom"
+      "react-dom",
+      "class-variance-authority",
+      "clsx",
+      "radix-ui",
+      "tailwind-merge"
     ]
   },
   "time": {
@@ -480,6 +488,7 @@
     "external": [
       "vite-plugin-cesium",
       "@vitejs/plugin-vue",
+      "@tailwindcss/vite",
       "vue",
       "esbuild"
     ]

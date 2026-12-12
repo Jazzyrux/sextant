@@ -5,7 +5,11 @@ import { placedLayer, planLayerLaunch } from '../../../app/layerLaunch.js';
 import { renderChoices } from '../../../app/renderModes.js';
 import { createFieldSurface } from '../../../app/fieldSurface.js';
 import { gestionnaire } from '../../../ui/bibliotheque/etat/contexte.js';
-import './recherche-couches.css';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type Any = Record<string, any>;
 
@@ -60,6 +64,27 @@ function etatPose() {
   };
 }
 
+/** La ligne d'un résultat : son nom, et sa donnée ou son absence de donnée. */
+function LigneResultat({ layer }: { layer: Any }) {
+  return (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className="text-sm font-semibold">{layer.noms?.fr || layer.id}</span>
+      {etatDonnees(layer) ? (
+        <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          {`${etatDonnees(layer)} ${layer.donnees.unite || t('points')}`}
+        </span>
+      ) : (
+        <Badge
+          variant="outline"
+          className="border-destructive text-[11px] text-destructive"
+        >
+          {t('aucune donnée relevée')}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
 /** Le champ de recherche des couches : un champ, les résultats, et rien d'autre. */
 export function RechercheCouches({ index }: { index: Any | null }) {
   const [query, setQuery] = React.useState('');
@@ -82,8 +107,6 @@ export function RechercheCouches({ index }: { index: Any | null }) {
 
   /** Ce que la couche dit d'elle-même : variables, échelle, intervalle. */
   const [stats, setStats] = React.useState<Any | null>(null);
-  const [variableEtat, setVariableEtat] = React.useState<string | null>(null);
-  const [intervalle, setIntervalle] = React.useState<number | null>(null);
 
   /** Le champ de la couche active : sa section vit dans la fiche, pas ailleurs. */
   const champRef = React.useRef<Any>(null);
@@ -224,27 +247,39 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     }
   }
 
+  // La surface entière : mêmes place, largeur et hauteur qu'avant, en classes.
+  const cadre = cn(
+    'shadcn-scope fixed z-[110] flex w-[340px] max-w-[calc(100vw-32px)] flex-col overflow-hidden',
+    'rounded-xl border border-border bg-card font-sans text-card-foreground shadow-lg',
+    'max-h-[calc(100dvh-232px)]',
+    'left-[calc(env(safe-area-inset-left,0px)+16px)] top-[calc(env(safe-area-inset-top,0px)+208px)]',
+    'max-sm:inset-x-2 max-sm:bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] max-sm:top-auto',
+    'max-sm:z-[160] max-sm:w-[calc(100vw-16px)] max-sm:max-w-[calc(100vw-16px)] max-sm:max-h-[calc(100dvh-240px)]',
+  );
+
   if (!index) {
     return (
-      <section className="recherche-couches" data-slot="layer-search">
-        <p className="rc-etat">{t('L’index de recherche n’est pas encore chargé.')}</p>
+      <section className={cadre} data-slot="layer-search">
+        <p className="px-3 py-2.5 text-xs text-muted-foreground">
+          {t('L’index de recherche n’est pas encore chargé.')}
+        </p>
       </section>
     );
   }
 
   return (
     <section
-      className={`recherche-couches${ouvert ? ' rc-ouvert' : ''}`}
+      className={cadre}
       data-slot="layer-search"
       aria-label={t('Rechercher une couche')}
     >
-      <div className="rc-champ" role="search">
-        <span className="rc-loupe" aria-hidden="true">
+      <div className="flex items-center gap-2 border-b border-border px-2.5 py-2" role="search">
+        <span className="text-base text-muted-foreground" aria-hidden="true">
           ⌕
         </span>
-        <input
+        <Input
           type="search"
-          className="rc-saisie"
+          className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
           placeholder={t('Rechercher une couche')}
           aria-label={t('Rechercher une couche')}
           value={query}
@@ -259,62 +294,83 @@ export function RechercheCouches({ index }: { index: Any | null }) {
             if (event.key === 'Enter' && resultats[0]) choisir(resultats[0]);
           }}
         />
-        <span className="rc-compte" aria-hidden="true">
+        <span className="text-xs text-muted-foreground tabular-nums" aria-hidden="true">
           {resultats.length}
         </span>
       </div>
 
       {note ? (
-        <p className="rc-note" role="status" data-etat={refus ? 'erreur' : 'ok'}>
+        <p
+          className={cn(
+            'border-b border-border px-3 py-2 text-xs',
+            refus ? 'text-destructive' : 'bg-muted text-foreground',
+          )}
+          role="status"
+          data-etat={refus ? 'erreur' : 'ok'}
+        >
           {note}
         </p>
       ) : null}
 
       {ouvert ? (
-        <ul className="rc-resultats" role="listbox" aria-label={t('Couches trouvées')}>
+        <ul
+          className="min-h-0 list-none overflow-y-auto p-1"
+          role="listbox"
+          aria-label={t('Couches trouvées')}
+        >
           {resultats.map((layer: Any) => (
-            <li key={layer.id} role="option" aria-selected={choix?.id === layer.id}>
-              <button
+            <li
+              key={layer.id}
+              role="option"
+              aria-selected={choix?.id === layer.id}
+              className="border-b border-border last:border-b-0"
+            >
+              <Button
                 type="button"
-                className="rc-resultat"
+                variant="ghost"
+                className="h-auto w-full flex-col items-stretch gap-0.5 rounded-lg px-2 py-2 text-left whitespace-normal"
                 data-layer-id={layer.id}
                 data-disponible={layer.donnees?.disponible ? 'oui' : 'non'}
                 onClick={() => choisir(layer)}
               >
-                <span className="rc-ligne">
-                  <span className="rc-nom">{layer.noms?.fr || layer.id}</span>
-                  {etatDonnees(layer) ? (
-                    <span className="rc-points">{donneesLabel(layer)}</span>
-                  ) : (
-                    <span className="rc-sans-donnees">{t('aucune donnée relevée')}</span>
-                  )}
-                </span>
+                <LigneResultat layer={layer} />
                 {estPosee(layer) ? (
-                  <span className="rc-posee">{t('déjà posée')}</span>
+                  <Badge
+                    variant="secondary"
+                    className="self-start text-[10px] font-bold tracking-wide uppercase"
+                  >
+                    {t('déjà posée')}
+                  </Badge>
                 ) : null}
-                <span className="rc-mesure">
+                <span className="line-clamp-2 text-xs text-muted-foreground">
                   {layer.mesure || t('Cette couche n’a pas de fiche : ce qu’elle mesure reste à écrire.')}
                 </span>
-                <span className="rc-meta">
+                <span className="text-[11px] text-muted-foreground">
                   {layer.source ? `${layer.source} · ` : ''}
                   {fraicheurLabel(layer)} · {licenceLabel(layer)}
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
           {!resultats.length ? (
-            <li className="rc-vide">{t('Aucune couche ne correspond.')}</li>
+            <li className="px-3 py-3 text-xs text-muted-foreground">
+              {t('Aucune couche ne correspond.')}
+            </li>
           ) : null}
         </ul>
       ) : null}
 
       {choix ? (
-        <article className="rc-fiche" data-slot="layer-sheet">
-          <header className="rc-fiche-tete">
-            <h2 className="rc-fiche-nom">{choix.noms?.fr || choix.id}</h2>
-            <button
+        <Card
+          className="min-h-0 gap-2 overflow-y-auto rounded-none border-0 border-t border-border bg-transparent py-3 shadow-none"
+          data-slot="layer-sheet"
+        >
+          <CardHeader className="flex flex-row items-center justify-between gap-2 px-3">
+            <CardTitle className="text-sm font-bold">{choix.noms?.fr || choix.id}</CardTitle>
+            <Button
               type="button"
-              className="rc-fermer"
+              variant="ghost"
+              size="icon-sm"
               aria-label={t('Fermer la fiche')}
               onClick={() => {
                 setChoix(null);
@@ -322,190 +378,214 @@ export function RechercheCouches({ index }: { index: Any | null }) {
               }}
             >
               ×
-            </button>
-          </header>
-          <p className="rc-fiche-mesure">
-            {choix.mesure || t('Fiche non écrite : la mesure de cette couche n’est pas qualifiée.')}
-          </p>
+            </Button>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2.5 px-3">
+            <p className="text-xs">
+              {choix.mesure || t('Fiche non écrite : la mesure de cette couche n’est pas qualifiée.')}
+            </p>
 
-          {champ ? (
-            <section className="rc-champ-section" data-slot="field-panel">
-              <div
-                className="rc-champ-variables"
-                role="group"
-                aria-label={t('Variables du champ')}
+            {champ ? (
+              <section
+                className="rounded-lg border border-border p-2.5"
+                data-slot="field-panel"
               >
-                {champ.variables.map((entry: Any) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="rc-champ-variable"
-                    aria-pressed={champ.variable === entry.id}
-                    data-variable={entry.id}
-                    onClick={() => appliquerChamp('setVariable', entry.id)}
-                  >
-                    {t(entry.label)}
-                  </button>
-                ))}
-              </div>
+                <div
+                  className="mb-2 flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={t('Variables du champ')}
+                >
+                  {champ.variables.map((entry: Any) => (
+                    <Button
+                      key={entry.id}
+                      type="button"
+                      size="xs"
+                      variant={champ.variable === entry.id ? 'default' : 'outline'}
+                      className="rounded-full text-[11px]"
+                      aria-pressed={champ.variable === entry.id}
+                      data-variable={entry.id}
+                      onClick={() => appliquerChamp('setVariable', entry.id)}
+                    >
+                      {t(entry.label)}
+                    </Button>
+                  ))}
+                </div>
 
+                <div
+                  className="mb-2 flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={t('Rendus possibles')}
+                >
+                  {champ.renders.map((kind: string) => (
+                    <Button
+                      key={kind}
+                      type="button"
+                      size="xs"
+                      variant={champ.render === kind ? 'default' : 'outline'}
+                      className="rounded-full text-[11px]"
+                      aria-pressed={champ.render === kind}
+                      data-render-kind={kind}
+                      onClick={() => appliquerChamp('setRender', kind)}
+                    >
+                      {t(
+                        {
+                          fleches: 'Flèches',
+                          particules: 'Particules',
+                          isolignes: 'Isolignes',
+                          aires: 'Aires pleines',
+                        }[kind as string] || kind,
+                      )}
+                    </Button>
+                  ))}
+                </div>
+
+                {champ.render === 'isolignes' || champ.render === 'aires' ? (
+                  <label className="mb-2 flex items-center gap-2 text-[11px]">
+                    {t('Intervalle')}
+                    <Input
+                      type="number"
+                      className="h-6 w-16 px-1.5 py-0 text-[11px]"
+                      min="0.1"
+                      step="0.5"
+                      value={champ.interval ?? ''}
+                      onChange={(event) => {
+                        const value = Number(event.target.value);
+                        if (Number.isFinite(value) && value > 0)
+                          appliquerChamp('setInterval', value);
+                      }}
+                    />
+                    <span>{champ.unit || ''}</span>
+                  </label>
+                ) : null}
+
+                {champ.scale ? (
+                  <figure className="mb-2">
+                    <div
+                      className="h-2 rounded-full bg-[linear-gradient(90deg,#1f4e9c,#2a8cbf,#5fbf8f,#e8d24a,#e08b3a,#c0392b)]"
+                      aria-hidden="true"
+                    />
+                    <figcaption className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                      {Number(champ.scale.min).toFixed(1)} –{' '}
+                      {Number(champ.scale.max).toFixed(1)} {champ.unit || ''}
+                    </figcaption>
+                  </figure>
+                ) : null}
+
+                <p className="mb-1.5 text-[11px] tabular-nums" role="status">
+                  {champ.measure ? (
+                    <>
+                      <strong>{POINTS.format(champ.measure.primitives)}</strong>{' '}
+                      {t('primitives')} · {POINTS.format(champ.measure.ms)} ms
+                    </>
+                  ) : (
+                    champ.message || t('Rien à dessiner pour ce réglage.')
+                  )}
+                </p>
+
+                {champ.ajoute ? (
+                  <p className="mb-1.5 border-l-2 border-border pl-2 text-[11px] text-muted-foreground">
+                    {champ.ajoute}
+                  </p>
+                ) : null}
+                {champ.trahit ? (
+                  <p className="mb-1.5 border-l-2 border-amber-400/70 pl-2 text-[11px] text-muted-foreground">
+                    {champ.trahit}
+                  </p>
+                ) : null}
+
+                <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 text-[11px]">
+                  <dt className="text-muted-foreground">{t('Source')}</dt>
+                  <dd>{champ.provenance?.source || t('non publiée')}</dd>
+                  <dt className="text-muted-foreground">{t('Résolution')}</dt>
+                  <dd>{champ.provenance?.resolution || t('non publiée')}</dd>
+                  <dt className="text-muted-foreground">{t('Cycle')}</dt>
+                  <dd>{champ.provenance?.cycle || t('non publié')}</dd>
+                  <dt className="text-muted-foreground">{t('Validité')}</dt>
+                  <dd>{champ.provenance?.validTime || t('non publiée')}</dd>
+                </dl>
+              </section>
+            ) : null}
+            {!choix.donnees?.disponible ? (
               <div
-                className="rc-champ-rendus"
-                role="group"
-                aria-label={t('Rendus possibles')}
+                className="rounded-md border border-border border-l-[3px] border-l-destructive bg-muted px-2.5 py-2"
+                role="note"
+                data-slot="alert"
               >
-                {champ.renders.map((kind: string) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    className="rc-champ-rendu"
-                    aria-pressed={champ.render === kind}
-                    data-render-kind={kind}
-                    onClick={() => appliquerChamp('setRender', kind)}
-                  >
-                    {t(
-                      {
-                        fleches: 'Flèches',
-                        particules: 'Particules',
-                        isolignes: 'Isolignes',
-                        aires: 'Aires pleines',
-                      }[kind as string] || kind,
-                    )}
-                  </button>
-                ))}
+                <p className="mb-1 text-[11px]">{videLabel(choix).raison}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  <strong>{t('Ce qui manque')}</strong> : {videLabel(choix).manque}
+                </p>
               </div>
-
-              {champ.render === 'isolignes' || champ.render === 'aires' ? (
-                <label className="rc-champ-intervalle">
-                  {t('Intervalle')}
-                  <input
-                    type="number"
-                    className="rc-champ-intervalle-saisie"
-                    min="0.1"
-                    step="0.5"
-                    value={champ.interval ?? ''}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      if (Number.isFinite(value) && value > 0)
-                        appliquerChamp('setInterval', value);
-                    }}
-                  />
-                  <span>{champ.unit || ''}</span>
-                </label>
-              ) : null}
-
-              {champ.scale ? (
-                <figure className="rc-champ-echelle">
-                  <div className="rc-champ-degrade" aria-hidden="true" />
-                  <figcaption>
-                    {Number(champ.scale.min).toFixed(1)} –{' '}
-                    {Number(champ.scale.max).toFixed(1)} {champ.unit || ''}
-                  </figcaption>
-                </figure>
-              ) : null}
-
-              <p className="rc-champ-mesure" role="status">
-                {champ.measure ? (
-                  <>
-                    <strong>{POINTS.format(champ.measure.primitives)}</strong>{' '}
-                    {t('primitives')} · {POINTS.format(champ.measure.ms)} ms
-                  </>
-                ) : (
-                  champ.message || t('Rien à dessiner pour ce réglage.')
-                )}
-              </p>
-
-              {champ.ajoute ? (
-                <p className="rc-champ-ajoute">{champ.ajoute}</p>
-              ) : null}
-              {champ.trahit ? (
-                <p className="rc-champ-trahit">{champ.trahit}</p>
-              ) : null}
-
-              <dl className="rc-champ-provenance">
-                <dt>{t('Source')}</dt>
-                <dd>{champ.provenance?.source || t('non publiée')}</dd>
-                <dt>{t('Résolution')}</dt>
-                <dd>{champ.provenance?.resolution || t('non publiée')}</dd>
-                <dt>{t('Cycle')}</dt>
-                <dd>{champ.provenance?.cycle || t('non publié')}</dd>
-                <dt>{t('Validité')}</dt>
-                <dd>{champ.provenance?.validTime || t('non publiée')}</dd>
-              </dl>
-            </section>
-          ) : null}
-          {!choix.donnees?.disponible ? (
-            <div className="rc-vide-fiche" role="note" data-slot="alert">
-              <p className="rc-vide-raison">{videLabel(choix).raison}</p>
-              <p className="rc-vide-manque">
-                <strong>{t('Ce qui manque')}</strong> : {videLabel(choix).manque}
-              </p>
-            </div>
-          ) : null}
-
-          <dl className="rc-fiche-champs">
-            <dt>{t('Source')}</dt>
-            <dd>{choix.source || t('non publiée')}</dd>
-            <dt>{t('Licence')}</dt>
-            <dd>{choix.licence || t('non publiée')}</dd>
-            <dt>{t('Forme')}</dt>
-            <dd>{FORMES[choix.formes?.[0]] || t('non qualifiée')}</dd>
-            {choix.pointDerive ? (
-              <>
-                <dt>{t('Point dérivé')}</dt>
-                <dd>
-                  {choix.pointDerive.base}
-                  {choix.pointDerive.source ? ` — ${choix.pointDerive.source}` : ''}
-                </dd>
-              </>
             ) : null}
-            <dt>{t('Couverture')}</dt>
-            <dd>{choix.couverture || t('non publiée')}</dd>
-            <dt>{t('Période')}</dt>
-            <dd>{choix.periode || t('non publiée')}</dd>
-            <dt>{t('Cadence')}</dt>
-            <dd>{choix.cadence || t('non déclarée')}</dd>
-            <dt>{t('Fraîcheur')}</dt>
-            <dd>{fraicheurLabel(choix)}</dd>
-            <dt>{t('Données')}</dt>
-            <dd>{donneesLabel(choix)}</dd>
-            {choix.id === poseId && Number.isFinite(stats?.drawn) ? (
-              <>
-                <dt>{t('Sur la carte')}</dt>
-                <dd>
-                  {POINTS.format(stats.drawn)} {t('objets dessinés à l’instant')}
-                </dd>
-              </>
-            ) : null}
-          </dl>
 
-          {choix.limites?.length ? (
-            <section className="rc-limites" data-slot="limits">
-              <h3>{t('Limites')}</h3>
-              <ul>
-                {choix.limites.map((limite: Any, position: number) => (
-                  <li key={`${limite.quoi}-${position}`}>
-                    <strong>{limite.quoi}</strong>
-                    <em>{limite.faudrait}</em>
+            <dl className="grid grid-cols-[84px_1fr] gap-x-2 gap-y-1 text-[11px]">
+              <dt className="text-muted-foreground">{t('Source')}</dt>
+              <dd>{choix.source || t('non publiée')}</dd>
+              <dt className="text-muted-foreground">{t('Licence')}</dt>
+              <dd>{choix.licence || t('non publiée')}</dd>
+              <dt className="text-muted-foreground">{t('Forme')}</dt>
+              <dd>{FORMES[choix.formes?.[0]] || t('non qualifiée')}</dd>
+              {choix.pointDerive ? (
+                <>
+                  <dt className="text-muted-foreground">{t('Point dérivé')}</dt>
+                  <dd>
+                    {choix.pointDerive.base}
+                    {choix.pointDerive.source ? ` — ${choix.pointDerive.source}` : ''}
+                  </dd>
+                </>
+              ) : null}
+              <dt className="text-muted-foreground">{t('Couverture')}</dt>
+              <dd>{choix.couverture || t('non publiée')}</dd>
+              <dt className="text-muted-foreground">{t('Période')}</dt>
+              <dd>{choix.periode || t('non publiée')}</dd>
+              <dt className="text-muted-foreground">{t('Cadence')}</dt>
+              <dd>{choix.cadence || t('non déclarée')}</dd>
+              <dt className="text-muted-foreground">{t('Fraîcheur')}</dt>
+              <dd>{fraicheurLabel(choix)}</dd>
+              <dt className="text-muted-foreground">{t('Données')}</dt>
+              <dd>{donneesLabel(choix)}</dd>
+              {choix.id === poseId && Number.isFinite(stats?.drawn) ? (
+                <>
+                  <dt className="text-muted-foreground">{t('Sur la carte')}</dt>
+                  <dd>
+                    {POINTS.format(stats.drawn)} {t('objets dessinés à l’instant')}
+                  </dd>
+                </>
+              ) : null}
+            </dl>
+
+            {choix.limites?.length ? (
+              <section className="border-t border-border pt-2" data-slot="limits">
+                <h3 className="mb-1 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                  {t('Limites')}
+                </h3>
+                <ul className="list-disc pl-3.5 text-[11px]">
+                  {choix.limites.map((limite: Any, position: number) => (
+                    <li key={`${limite.quoi}-${position}`} className="mb-1">
+                      <strong>{limite.quoi}</strong>
+                      <em className="block text-muted-foreground not-italic">{limite.faudrait}</em>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {!champ && choix.rendus?.length ? (
+              <ol className="list-decimal pl-4 text-[11px]">
+                {choix.rendus.map((rendu: Any, position: number) => (
+                  <li key={`${rendu.mode}-${position}`} className="mb-1.5">
+                    <strong>{rendu.mode}</strong>
+                    <span className="block">{rendu.ajoute}</span>
+                    <em className="block text-muted-foreground not-italic">{rendu.trahit}</em>
                   </li>
                 ))}
-              </ul>
-            </section>
-          ) : null}
-          {!champ && choix.rendus?.length ? (
-            <ol className="rc-rendus">
-              {choix.rendus.map((rendu: Any, position: number) => (
-                <li key={`${rendu.mode}-${position}`}>
-                  <strong>{rendu.mode}</strong>
-                  <span>{rendu.ajoute}</span>
-                  <em>{rendu.trahit}</em>
-                </li>
-              ))}
-            </ol>
-          ) : !champ ? (
-            <p className="rc-fiche-vide">{t('Aucun rendu qualifié pour cette couche.')}</p>
-          ) : null}
-        </article>
+              </ol>
+            ) : !champ ? (
+              <p className="text-[11px] text-muted-foreground">
+                {t('Aucun rendu qualifié pour cette couche.')}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
     </section>

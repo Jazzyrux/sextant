@@ -1,4 +1,12 @@
-/* Tailwind v4 and the shadcn/ui token layer.
+/* Tailwind v4 and the shadcn/ui token layer — the ONE stylesheet of the front.
+ *
+ * The globe page and the React pages load this same file. The globe's own
+ * stylesheets are layered in `src/ui/styles/cascade.css`, so this file must
+ * stay inside layers that sheet already declares and must never set an element
+ * default that the globe did not ask for. That is why Tailwind's preflight is
+ * not imported as is: its resets are written here a second time, scoped to
+ * `[data-front]`, the marker the React pages put on <body>. Nothing matches on
+ * the globe page, so its computed styles cannot move.
  *
  * The tokens are the shadcn/ui neutral palette, unchanged. A theme is a set of
  * values, never a second component tree: the components read `bg-background`,
@@ -9,7 +17,13 @@
  *   - `data-ui-theme="cyber"` is the name the existing front guards force, so
  *     the measurement script sees the dark palette on both pages.
  */
-@import 'tailwindcss';
+@layer theme, base, components, utilities;
+
+/* Tailwind's own variable defaults go in the globe's lowest layer (`reset`,
+ * declared first by src/ui/styles/cascade.css): the globe already defines
+ * `--font-sans` and the shadcn token names must never outrank it. */
+@import 'tailwindcss/theme.css' layer(reset);
+@import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *, [data-ui-theme='cyber'], [data-ui-theme='cyber'] *));
@@ -42,11 +56,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-:root {
+/* The token values are scoped, never `:root`: the globe page has its own
+ * `--accent`, `--foreground` and `--font-sans`, and a document-wide token
+ * block would repaint it. `[data-front]` is the React pages' <body>; the
+ * `shadcn-scope` class is what the surface mounted inside the globe carries. */
+:is([data-front], .shadcn-scope) {
   --radius: 0.75rem;
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
@@ -71,11 +87,10 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  color-scheme: light;
 }
 
-.dark,
-[data-ui-theme='cyber'] {
+:is(.dark, [data-ui-theme='cyber']) :is([data-front], .shadcn-scope),
+:is([data-front], .shadcn-scope):is(.dark, [data-ui-theme='cyber']) {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -99,19 +114,157 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  color-scheme: dark;
 }
 
+/* Preflight, scoped to the pages that carry `data-front` on <body>.
+ *
+ * Each block below is the rule Tailwind would have written for the whole
+ * document; the prefix keeps it off the globe page, whose own stylesheets were
+ * written against the browser defaults. */
 @layer base {
-  * {
+  :is([data-front], .shadcn-scope) {
+    color-scheme: light;
+  }
+
+  :is([data-front], .shadcn-scope):is(.dark, [data-ui-theme='cyber']),
+  .dark :is([data-front], .shadcn-scope),
+  [data-ui-theme='cyber'] :is([data-front], .shadcn-scope) {
+    color-scheme: dark;
+  }
+
+  :is([data-front], .shadcn-scope),
+  :is([data-front], .shadcn-scope) *,
+  :is([data-front], .shadcn-scope) ::after,
+  :is([data-front], .shadcn-scope) ::before,
+  :is([data-front], .shadcn-scope) ::backdrop,
+  :is([data-front], .shadcn-scope) ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
     border-color: var(--border);
   }
 
-  html {
+  :is([data-front], .shadcn-scope) {
     -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  body {
+  :is([data-front], .shadcn-scope) hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  :is([data-front], .shadcn-scope) abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+
+  :is([data-front], .shadcn-scope) :is(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :is([data-front], .shadcn-scope) a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+
+  :is([data-front], .shadcn-scope) :is(b, strong) {
+    font-weight: bolder;
+  }
+
+  :is([data-front], .shadcn-scope) :is(code, kbd, samp, pre) {
+    font-family: var(--font-mono);
+    font-size: 1em;
+  }
+
+  :is([data-front], .shadcn-scope) small {
+    font-size: 80%;
+  }
+
+  :is([data-front], .shadcn-scope) :is(sub, sup) {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  :is([data-front], .shadcn-scope) sub {
+    bottom: -0.25em;
+  }
+
+  :is([data-front], .shadcn-scope) sup {
+    top: -0.5em;
+  }
+
+  :is([data-front], .shadcn-scope) table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  :is([data-front], .shadcn-scope) progress {
+    vertical-align: baseline;
+  }
+
+  :is([data-front], .shadcn-scope) summary {
+    display: list-item;
+  }
+
+  :is([data-front], .shadcn-scope) :is(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :is([data-front], .shadcn-scope) :is(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :is([data-front], .shadcn-scope) :is(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is([data-front], .shadcn-scope) :is(button, input, select, optgroup, textarea, ::file-selector-button) {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  :is([data-front], .shadcn-scope) :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+
+  :is([data-front], .shadcn-scope) :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+
+  :is([data-front], .shadcn-scope) ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+
+  :is([data-front], .shadcn-scope) ::placeholder {
+    opacity: 1;
+  }
+
+  :is([data-front], .shadcn-scope) textarea {
+    resize: vertical;
+  }
+
+  :is([data-front], .shadcn-scope) [hidden]:where(:not([hidden='until-found'])) {
+    display: none !important;
+  }
+
+  body[data-front] {
     margin: 0;
     background: var(--background);
     color: var(--foreground);
@@ -120,7 +273,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  :focus-visible {
+  :is([data-front], .shadcn-scope) :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
@@ -137,9 +290,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  [data-front] *,
+  [data-front] *::before,
+  [data-front] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;

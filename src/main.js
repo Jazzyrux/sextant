@@ -1,3 +1,7 @@
+// La feuille unique du front : Tailwind et les jetons shadcn/ui. La page du
+// globe la porte comme les pages React, pour que la même bibliothèque dessine
+// partout.
+import './front/index.css';
 import { createStandaloneApplication } from './standalone/application.js';
 import { describeError } from './standalone/errors.js';
 import { t } from './i18n/index.js';

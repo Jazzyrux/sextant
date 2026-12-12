@@ -132,6 +132,9 @@ export async function checkPackageBoundaries(root) {
       envFile: false,
       publicDir: false,
       ssr: node ? { noExternal: true } : undefined,
+      // The app build aliases the front's components as `@/…`; the gate has to
+      // read the same specifiers as the build it stands for.
+      resolve: { alias: { '@': path.join(root, 'src/front') } },
       logLevel: 'silent',
       plugins: [
         vue(VUE_PLUGIN_OPTIONS),

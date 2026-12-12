@@ -33,7 +33,16 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
   assert.equal(config.plugins[1].name, 'host-check');
   assert.equal(config.plugins[1].enforce, 'pre');
   assert.equal(config.plugins[3].name, 'vite:vue');
-  assert.equal(config.plugins[4], plugin);
+  // Tailwind's CSS plugins belong to the base loaders; the caller's plugin
+  // runs after them, and before the config-only ones.
+  assert.ok(
+    config.plugins.some(({ name }) => name.startsWith('@tailwindcss/vite:')),
+    'Tailwind runs in the browser build',
+  );
+  assert.deepEqual(
+    config.plugins.slice(config.plugins.indexOf(plugin)).map(({ name }) => name),
+    ['fixture-provider', 'embed-framing', 'panel-build'],
+  );
   assert.equal(config.server.host, 'localhost');
   assert.equal(config.server.port, 4173);
   assert.deepEqual(config.server.allowedHosts, ['localhost', '127.0.0.1']);
@@ -131,7 +140,10 @@ test('build helper does not discover environment values or construct local provi
       undefined,
     );
     assert.deepEqual(
-      config.plugins.slice(4).map((plugin) => plugin.name),
+      config.plugins
+        .slice(4)
+        .map((plugin) => plugin.name)
+        .filter((name) => !name.startsWith('@tailwindcss/vite:')),
       ['embed-framing', 'panel-build'],
     );
   } finally {
@@ -148,7 +160,9 @@ test('root config retains existing named exports and standalone provider order',
   // plugin, so everything between it and the base plugins is a provider. A
   // fixed offset from the tail breaks each time a plugin is appended.
   const pluginNames = config.plugins.map((plugin) => plugin.name);
-  const standaloneProviders = pluginNames.slice(4, pluginNames.indexOf('local-mcp'));
+  const standaloneProviders = pluginNames
+    .slice(4, pluginNames.indexOf('local-mcp'))
+    .filter((name) => !name.startsWith('@tailwindcss/vite:'));
   assert.equal(
     standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,
     1,
