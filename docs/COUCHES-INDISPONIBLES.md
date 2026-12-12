@@ -92,3 +92,29 @@ jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
 | `startup-hubs` | Wikidata, classe Q28689074 « hub d'innovation », point `P625` | CC0 1.0 | **5 points** ; 5 objets géolocalisés sur 16 dans la classe | `startup-hubs.json` |
 | `trade-routes` | Wikidata, classe Q37901 « détroit », point `P625` | CC0 1.0 | **2 000 points** (plafond de la requête) ; 4 854 coordonnées pour 4 791 détroits | `trade-routes.json` |
 | `waterways` | Wikidata, classe Q12284 « canal », point `P625` | CC0 1.0 | **2 000 points** (plafond) ; 51 394 coordonnées pour 66 148 canaux | `waterways.json` |
+
+## Refus du 2026-12-12 — les quinze autres couches du lot
+
+Décision prise le 2026-12-12 pour les quinze couches examinées et laissées
+fermées. Le motif de mesure reste celui du relevé du 2026-12-11. La dernière
+colonne dit ce qui a été réellement interrogé aujourd'hui, pas ce qui est
+supposé : la plupart de ces motifs viennent du relevé, pas d'une nouvelle
+sonde.
+
+| Couche | Motif | Source cherchée | Ouvert aujourd'hui |
+|---|---|---|---|
+| `hotspots` | Liste curée dans la source, aucun flux. | Aucune équivalente. | non |
+| `conflicts` | Zones de conflit curées dans la source. | UCDP GED et ACLED exigent un jeton. | non |
+| `irradiators` | Extrait du registre AIEA DIIF embarqué. | Aucune : le DIIF n'a pas de flux public. | non |
+| `economic` | Centres économiques embarqués. | GaWC ne publie qu'un PDF. | non |
+| `cii-choropleth` | Indice calculé par la source elle-même. | Aucune : l'indice n'existe que chez elle. | non |
+| `cloud-regions` | Régions cloud embarquées. | AWS, GCP, Azure : des pages, pas un flux unique. | non |
+| `tech-events` | Agenda tech embarqué. | Aucune ouverte. | non |
+| `commodity-hubs` | Hubs de matières premières embarqués. | Aucune. | non |
+| `gulf-investments` | Investissements du Golfe embarqués. | Aucune : les fonds ne publient pas de coordonnées. | non |
+| `positive-events` | Charge semée dans le stockage de la source. | GDACS est public, mais le périmètre n'est pas défini. | non |
+| `kindness` | Liste dérivée de titres curés. | Aucune ; retrait recommandé. | non |
+| `processing-plants` | Usines de transformation embarquées. | Aucun registre public mondial. | non |
+| `fuel-shortages` | Pénuries de carburant embarquées. | Aucune. | non |
+| `hormuz-bypass` | Page HTML (69 793 o), aucun JSON. | Aucune. | non |
+| `day-night` | Rien à lire : le terminateur se calcule à l'horloge. | Aucune, et il n'en faut pas. | non |
