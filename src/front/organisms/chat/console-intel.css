@@ -1,0 +1,22 @@
+/* The intelligence console, drawn by `console-intel.tsx`.
+ *
+ * These three rules were the scoped block of `IntelPanel.vue`: the tabs fold
+ * instead of pushing the console out of the dock, and the panel never grows
+ * wider than the column that holds it. */
+
+.pi-root {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+
+.pi-root .pi-tabs {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.pi-root .pi-tab {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}

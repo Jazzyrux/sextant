@@ -1154,22 +1154,3 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
 }
-
-/* The intelligence console: full width, tabs that wrap instead of pushing the
-   panel out of the dock. */
-.pi-root {
-  inline-size: 100%;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  box-sizing: border-box;
-}
-
-.pi-root .pi-tabs {
-  flex-wrap: wrap;
-  min-inline-size: 0;
-}
-
-.pi-root .pi-tab {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
