@@ -93,6 +93,21 @@ jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
 | `waterways` | Wikidata, classe Q12284 « canal », point `P625` | CC0 1.0 | **2 000 points** (plafond) ; 51 394 coordonnées pour 66 148 canaux | `waterways.json` |
 | `sanctions` | OFAC SDN, export XML du Trésor américain (29,7 Mo) | domaine public américain | **19 635 fiches**, aucun point : la source ne publie pas de coordonnée | `sanctions.json` |
 
+## Refus du 2026-12-12 — les sept autres couches sans flux
+
+Décision prise le 2026-12-12 pour les sept couches sans flux restantes. Ce qui
+a été ouvert est nommé ; ce qui n'a pas été ouvert ne l'est pas.
+
+| Couche | Motif | Ce qui a été cherché le 2026-12-12 |
+|---|---|---|
+| `iran-attacks` | La source produit l'événement elle-même (Telegram + GDELT) ; sa graine a été retirée. | GDELT 2.1, déjà écarté au relevé (source morte) ; aucune autre source ouverte. |
+| `pipelines` | Table GEM importée hors ligne, aucune API sans clé. | La page du Global Gas Infrastructure Tracker répond 200, mais ne lie aucun export direct (ni CSV, ni XLSX, ni ZIP). |
+| `climate` | La couche lit un cache semé (Open-Meteo), aucun jeu d'anomalies public. | NASA GISTEMP et Berkeley Earth répondent 200, mais publient une moyenne mondiale : une série, aucun lieu à poser. |
+| `reservoir-levels` | POST SlideRule par réservoir, aucun flux de niveaux. | Aucune source ouverte. |
+| `ai-labs` | Laboratoires d'IA embarqués. | Wikidata : Q4801036 est une page d'homonymie, sans objet géolocalisé. |
+| `species-recovery` | Jeu curé embarqué. | IUCN Red List : clé exigée et licence qui limite la rediffusion. Reste fermée par décision. |
+| `storage-facilities` | Registre semé côté source. | AGSI+ : gratuit mais c'est une clé. Reste fermée. |
+
 ## Refus du 2026-12-12 — les quinze autres couches du lot
 
 Décision prise le 2026-12-12 pour les quinze couches examinées et laissées
