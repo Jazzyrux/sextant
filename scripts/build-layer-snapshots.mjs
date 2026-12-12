@@ -35,6 +35,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
 import { fusionnerIndex } from '../services/pipeline/indexLock.mjs';
+import { countryCentre, countryCentrePoint } from '../services/pipeline/countryCentre.mjs';
 import {
   LOCAL_ENTRIES,
   WORLD_LAYERS,
@@ -222,10 +223,46 @@ async function publishAtlasSource(id) {
     const skipped = Object.entries(snapshot.skipped || {})
       .map(([why, n]) => `${n} ${why}`)
       .join(', ');
+    // La règle du projet : toute donnée localisable est posée. Une source qui
+    // nomme un pays mais ne donne aucune coordonnée est posée au centre de la
+    // forme de ce pays, et le relevé le déclare. Jamais une position plus fine
+    // que ce que la source dit.
+    const centre = countryCentre(layer.country || snapshot.country);
+    if (!centre) {
+      return {
+        ok: false,
+        refus: true,
+        message: `aucun point plaçable (${skipped || 'aucune géométrie dans la réponse'})`,
+      };
+    }
+    const fallbackReadAt = Date.parse(snapshot.generatedAt);
     return {
-      ok: false,
-      refus: true,
-      message: `aucun point plaçable (${skipped || 'aucune géométrie dans la réponse'})`,
+      ok: true,
+      id,
+      label: layer.label || id,
+      unit: 'points',
+      count: 1,
+      sourceUrl: layer.resourceUrl || layer.datasetUrl || null,
+      license: layer.licence || null,
+      attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
+      readAt: Number.isFinite(fallbackReadAt) ? fallbackReadAt : Date.now(),
+      points: [countryCentrePoint(layer.label || id, centre)],
+      positionEstimated: true,
+      positionBasis: centre.basis,
+      position: {
+        estimated: true,
+        basis: centre.basis,
+        country: centre.name,
+        code: centre.code3,
+      },
+      meta: {
+        Pays: layer.country || null,
+        Zone: layer.area || null,
+        "Points sans coordonnée": String(snapshot.withoutCoordinates ?? 0),
+        "Positions dérivées": '1',
+        Position: `centre du pays — ${centre.name} (${centre.code3})`,
+        ...(skipped ? { "Lignes écartées": skipped } : {}),
+      },
     };
   }
   const readAt = Date.parse(snapshot.generatedAt);
