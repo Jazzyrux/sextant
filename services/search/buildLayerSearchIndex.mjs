@@ -94,26 +94,20 @@ export async function buildLayerSearchIndexFile(path) {
       unit: layer.unit || snapshot?.unit || null,
     });
   };
-  for (const entry of WORLD_LAYERS) {
+  // Une entrée du registre des flux se dessine par la couche `world-feeds` :
+  // l'index le dit, et porte son état d'accès pour que la fiche explique le vide.
+  for (const entry of [...WORLD_LAYERS, ...LOCAL_ENTRIES]) {
     push({
       id: entry.id,
       label: entry.label,
       theme: entry.category,
       licence: entry.license || null,
-      provider: entry.provider || null,
+      source: entry.provider || null,
       unit: entry.unit || null,
       fields: entry.fields ? Object.keys(entry.fields) : null,
-    });
-  }
-  for (const entry of LOCAL_ENTRIES) {
-    push({
-      id: entry.id,
-      label: entry.label,
-      theme: entry.category,
-      licence: entry.license || null,
-      provider: entry.provider || null,
-      unit: entry.unit || null,
-      fields: entry.fields ? Object.keys(entry.fields) : null,
+      acces: entry.access || null,
+      raison: entry.reason || null,
+      lecteur: 'flux',
     });
   }
   for (const indicator of ATLAS_GLOBAL_LAYERS) {
@@ -137,17 +131,23 @@ export async function buildLayerSearchIndexFile(path) {
     }
   }
   for (const source of ATLAS_SOURCE_LAYERS) {
+    const indicateur = indicateurDe.get(source.id) || source.indicator || null;
     push({
       id: source.id,
-      indicateur: indicateurDe.get(source.id) || null,
+      indicateur,
       label: source.label,
       theme: source.theme,
       country: source.country,
       area: source.area || null,
       licence: source.licence || null,
-      provider: source.portal || source.dataset || null,
+      source: source.dataset || source.portal || null,
       unit: null,
       fields: source.fields ? Object.keys(source.fields) : null,
+      // Une source sans coordonnée est posée à un point dérivé : la fiche le dit.
+      pointDerive: source.positionBasis
+        ? { base: source.positionBasis, source: source.positionSource || null }
+        : null,
+      lecteur: indicateur ? 'atlas' : source.resourceUrl ? 'source' : null,
     });
   }
 

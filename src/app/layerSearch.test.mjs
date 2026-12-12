@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createLayerSearch, fold } from './layerSearch.js';
+import { createLayerSearch, emptyLayerReason, fold } from './layerSearch.js';
 
 const index = {
   version: 'layer-search/1',
@@ -96,6 +96,37 @@ test('une requête inconnue ne casse rien et garde les disponibles devant', () =
 test('la limite coupe la liste sans erreur', () => {
   assert.equal(search.search('', { limit: 2 }).length, 2);
   assert.equal(search.search('uranium', { limit: 1 }).length, 1);
+});
+
+test('une source trouvée par son nom, pas seulement par son nom de couche', () => {
+  const parSource = createLayerSearch({
+    layers: [
+      {
+        id: 'nuclear',
+        noms: { fr: 'Centrales nucléaires' },
+        source: 'World Resources Institute — Global Power Plant Database',
+        donnees: { disponible: true, points: 432, unite: 'réacteurs' },
+      },
+    ],
+  });
+  assert.equal(parSource.search('resources institute')[0].id, 'nuclear');
+});
+
+test('une couche vide dit pourquoi, et ce qui lui manque', () => {
+  const sansFiche = emptyLayerReason({ id: 'x', qualification: null });
+  assert.match(sansFiche.raison, /fiche de qualification/);
+  assert.match(sansFiche.manque, /relevé daté/);
+
+  const qualifiee = emptyLayerReason({ id: 'y', qualification: 'qualifie' });
+  assert.match(qualifiee.raison, /aucun relevé/);
+
+  const fermee = emptyLayerReason({
+    id: 'z',
+    qualification: null,
+    raison: 'Aucun flux public.',
+  });
+  assert.match(fermee.raison, /La source ne publie aucun flux/);
+  assert.match(fermee.manque, /flux public/);
 });
 
 test('fold retire les accents, pour que « nucleaire » trouve « nucléaire »', () => {

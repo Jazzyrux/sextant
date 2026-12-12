@@ -2,7 +2,7 @@
  *
  * Elle lit l'index produit au build (`data/layers-search.json`) et rien
  * d'autre : aucun appel réseau, aucun accès au registre. Une requête au
- * clavier rend les couches classées par nom, thème, pays et variables.
+ * clavier rend les couches classées par nom, thème, pays, source et variables.
  *
  * Une requête vide ou inconnue ne rend pas la liste alphabétique : elle rend
  * d'abord les couches qui ont des données, les mieux fournies en tête.
@@ -12,6 +12,7 @@
 const WEIGHTS = Object.freeze({
   nom: 100,
   theme: 40,
+  source: 35,
   pays: 30,
   variable: 20,
   couverture: 15,
@@ -72,6 +73,7 @@ function scoreLayer(layer, terms) {
   let score = 0;
   const names = Object.values(layer.noms || {}).map(fold);
   const theme = fold(layer.theme);
+  const source = fold(layer.source);
   const country = fold(layer.pays);
   const coverage = fold(layer.couverture);
   const variables = (layer.variables || []).map(fold);
@@ -83,12 +85,49 @@ function scoreLayer(layer, terms) {
     else if (names.some((name) => name.includes(term))) score += WEIGHTS.nom - 40;
 
     if (theme && (theme === term || theme.includes(term))) score += WEIGHTS.theme;
+    // « WRI » ou « data.gov.uk » trouvent la couche par la source qui la publie.
+    if (source && (source === term || source.includes(term))) score += WEIGHTS.source;
     if (country && (country === term || country.includes(term))) score += WEIGHTS.pays;
     if (coverage.includes(term)) score += WEIGHTS.couverture;
     if (variables.some((variable) => variable.includes(term)))
       score += WEIGHTS.variable;
   }
   return score;
+}
+
+/**
+ * Pourquoi une couche vide est vide, et ce qui lui manque.
+ *
+ * Deux causes, jamais mélangées : la source ne publie rien (accès fermé, avec
+ * sa raison écrite), ou rien n'a encore été vérifié ni relevé. Une couche vide
+ * reste sélectionnable ; cette phrase dit au visiteur ce qu'il attend.
+ *
+ * @param {object} layer la ligne de l'index
+ * @returns {{raison: string, manque: string}}
+ */
+export function emptyLayerReason(layer) {
+  const raison = String(layer?.raison || '').trim();
+  if (raison) {
+    return {
+      raison: `La source ne publie aucun flux : ${raison}`,
+      manque:
+        'Un flux public, ou un jeu de données daté, pour que le collecteur ait quelque chose à lire.',
+    };
+  }
+  if (!layer?.qualification) {
+    return {
+      raison:
+        'Aucune fiche de qualification n’est écrite : ce que cette couche publie n’est pas vérifié.',
+      manque:
+        'Une fiche de qualification (mesure, forme, licence, limites), puis un relevé daté de la source.',
+    };
+  }
+  return {
+    raison:
+      'La fiche est qualifiée, mais aucun relevé n’est enregistré : la source n’a pas encore été lue.',
+    manque:
+      'Un relevé daté : un passage du collecteur sur la source, avec le nombre d’objets servis.',
+  };
 }
 
 /** Les couches qui ont des données d'abord, la plus fournie en tête. */

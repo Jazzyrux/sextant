@@ -61,3 +61,27 @@ export function indicatorMap(indicators = []) {
   }
   return map;
 }
+
+/**
+ * La couche déjà posée qui porte ce résultat, ou `null`.
+ *
+ * Un second clic sur le même résultat ne repose rien : il dit « déjà posée ».
+ * La couche des flux porte une entrée à la fois : c'est `entree` qui décide.
+ *
+ * @param {{id: string}} layer le résultat choisi
+ * @param {{action: string, layerId?: string}} plan le plan de pose
+ * @param {{enabledLayers?: string[], layerParams?: Record<string, any>}} context
+ * @returns {string|null} l'identifiant de la couche posée
+ */
+export function placedLayer(layer, plan, context = {}) {
+  const enabled = context.enabledLayers || [];
+  const params = context.layerParams || {};
+  if (!plan || plan.action === 'refuse' || plan.action === 'missing') return null;
+  if (plan.action === 'world-feed') {
+    const id = plan.layerId || 'world-feeds';
+    const entree = params[id]?.entry;
+    return enabled.includes(id) && entree === layer?.id ? id : null;
+  }
+  const id = plan.layerId;
+  return id && enabled.includes(id) ? id : null;
+}

@@ -111,6 +111,8 @@ export function indexLayer(layer, fiche, locales) {
     theme: layer.theme || null,
     // L'indicateur de l'atlas qui porte cette source, s'il y en a un.
     indicateur: layer.indicateur || null,
+    // La source qui publie : le portail, le jeu de données ou le fournisseur.
+    source: layer.source || null,
     couverture: fiche?.couverture || layer.area || null,
     pays: layer.country || null,
     variables: [...variables].sort(),
@@ -122,7 +124,19 @@ export function indexLayer(layer, fiche, locales) {
       points,
       unite: layer.unit || null,
     },
+    // La forme de la donnée, quand une fiche la fixe : point, surface, champ.
     formes: fiche ? [fiche.forme] : [],
+    // Le point dérivé : une source sans coordonnée posée au centre publié.
+    pointDerive: layer.pointDerive || null,
+    // Les limites : ce que la couche ne dit pas, et ce qu'il faudrait pour le dire.
+    limites: fiche?.impossible
+      ? fiche.impossible.map(({ quoi, faudrait }) => ({ quoi, faudrait }))
+      : [],
+    // Pourquoi la couche ne dessine rien : un accès fermé a sa raison écrite.
+    acces: layer.acces || null,
+    raison: layer.raison || null,
+    // Le lecteur : une entrée du registre des flux, une source de l'atlas, rien.
+    lecteur: layer.lecteur || null,
     rendus: fiche ? fiche.rendus.map((rendu) => ({ ...rendu })) : [],
     fraicheur,
     qualification: fiche ? fiche.statut : null,
