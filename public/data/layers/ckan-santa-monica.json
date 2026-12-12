@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-santa-monica",
+  "label": "Observations · Santa Monica Open Data",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.santamonica.gov",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Santa Monica Open Data — jeux CKAN localisés — https://data.santamonica.gov",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -97.7509,
+      "lat": 41.4897,
+      "title": "Observations · Santa Monica Open Data — United States of America",
+      "meta": "position : country-centre · USA"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "United States of America",
+    "code": "USA"
+  },
+  "meta": {
+    "Pays": "US",
+    "Zone": "Santa Monica Open Data",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — United States of America (USA)"
+  },
+  "snapshot": {
+    "entry": "ckan-santa-monica",
+    "path": "data/layers/ckan-santa-monica.json",
+    "writtenAt": "2026-12-12T23:49:06.785Z"
+  }
+}

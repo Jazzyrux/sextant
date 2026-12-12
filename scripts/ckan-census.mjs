@@ -2,18 +2,22 @@
 /**
  * CKAN census CLI.
  *
+ *   node scripts/ckan-census.mjs survey      # l'inventaire des portails, écrit
  *   node scripts/ckan-census.mjs scan        # all announced pages, resumable
  *   node scripts/ckan-census.mjs examine     # pending packages, one by one
  *   node scripts/ckan-census.mjs run         # scan once, then drain the queue
+ *   node scripts/ckan-census.mjs atlas       # un relevé par portail
  *   node scripts/ckan-census.mjs status
  *   node scripts/ckan-census.mjs sample
  *
  * Options: --file, --survey, --rows, --concurrency, --max-pages, --limit,
  * --max-priority, --json, --loop.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  CKAN_CENSUS_DEFAULT_SURVEY,
   buildCensusAtlas,
   censusFile,
   censusSample,
@@ -62,6 +66,39 @@ function progressExamine(event) {
     );
 }
 
+/**
+ * L'inventaire des portails, écrit depuis la liste que l'atlas déclare : aucun
+ * portail n'est saisi à la main, et un recensement sur une machine neuve lit
+ * les mêmes vingt portails que les sources d'atlas.
+ */
+async function survey() {
+  const { CKAN_CENSUS_PORTALS } = await import('../services/pipeline/atlas/sources.mjs');
+  const { CKAN_PORTAL_SOURCE } = await import('../services/pipeline/ckanCensus.mjs');
+  const portalOf = new Map(
+    Object.entries(CKAN_PORTAL_SOURCE).map(([portal, source]) => [source, portal]),
+  );
+  const portals = CKAN_CENSUS_PORTALS.map(([source, country, label, base]) => ({
+    id: portalOf.get(source) || source,
+    label,
+    base,
+    country,
+    ok: true,
+    count: null,
+    error: null,
+  }));
+  const file = path.resolve(option('--out', CKAN_CENSUS_DEFAULT_SURVEY));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(
+    file,
+    JSON.stringify(
+      { generatedAt: new Date().toISOString(), method: 'portails déclarés par l’atlas', portals },
+      null,
+      1,
+    ),
+  );
+  console.log(`${portals.length} portails · ${file}`);
+}
+
 async function scan(db) {
   const surveyFile = option('--survey', null);
   const survey = readSurvey(
@@ -106,6 +143,10 @@ async function examine(db) {
 
 async function main() {
   const command = process.argv[2] || 'status';
+  if (command === 'survey') {
+    await survey();
+    return;
+  }
   const db = openCensus({ file });
   try {
     if (command === 'scan') {

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-wprdc",
+  "label": "Observations · Western Pennsylvania Regional Data Center",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.wprdc.org",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Western Pennsylvania Regional Data Center — jeux CKAN localisés — https://data.wprdc.org",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -97.7509,
+      "lat": 41.4897,
+      "title": "Observations · Western Pennsylvania Regional Data Center — United States of America",
+      "meta": "position : country-centre · USA"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "United States of America",
+    "code": "USA"
+  },
+  "meta": {
+    "Pays": "US",
+    "Zone": "Western Pennsylvania Regional Data Center",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — United States of America (USA)"
+  },
+  "snapshot": {
+    "entry": "ckan-wprdc",
+    "path": "data/layers/ckan-wprdc.json",
+    "writtenAt": "2026-12-12T23:49:07.107Z"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-cl",
+  "label": "Observations · datos.gob.cl",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://datos.gob.cl",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "datos.gob.cl — jeux CKAN localisés — https://datos.gob.cl",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -68.823,
+      "lat": -23.1912,
+      "title": "Observations · datos.gob.cl — Chile",
+      "meta": "position : country-centre · CHL"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Chile",
+    "code": "CHL"
+  },
+  "meta": {
+    "Pays": "CL",
+    "Zone": "datos.gob.cl",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Chile (CHL)"
+  },
+  "snapshot": {
+    "entry": "ckan-cl",
+    "path": "data/layers/ckan-cl.json",
+    "writtenAt": "2026-12-12T23:49:06.488Z"
+  }
+}

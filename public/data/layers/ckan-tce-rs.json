@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-tce-rs",
+  "label": "Observations · Dados Abertos TCE-RS",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://dados.tce.rs.gov.br",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Dados Abertos TCE-RS — jeux CKAN localisés — https://dados.tce.rs.gov.br",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -54.3809,
+      "lat": -7.4106,
+      "title": "Observations · Dados Abertos TCE-RS — Brazil",
+      "meta": "position : country-centre · BRA"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Brazil",
+    "code": "BRA"
+  },
+  "meta": {
+    "Pays": "BR",
+    "Zone": "Dados Abertos TCE-RS",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Brazil (BRA)"
+  },
+  "snapshot": {
+    "entry": "ckan-tce-rs",
+    "path": "data/layers/ckan-tce-rs.json",
+    "writtenAt": "2026-12-12T23:49:07.006Z"
+  }
+}

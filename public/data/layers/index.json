@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-12T23:16:27.615Z",
+  "writtenAt": "2026-12-12T23:49:14.022Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -970,6 +970,196 @@
       "records": 0,
       "readAt": 1797117083203,
       "bytes": 5624
+    },
+    {
+      "id": "ckan-au",
+      "label": "Observations · data.gov.au",
+      "unit": "points",
+      "count": 1356,
+      "points": 1356,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 218295
+    },
+    {
+      "id": "ckan-ca",
+      "label": "Observations · open.canada.ca",
+      "unit": "points",
+      "count": 5000,
+      "points": 5000,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 770982
+    },
+    {
+      "id": "ckan-uk",
+      "label": "Observations · data.gov.uk",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 766
+    },
+    {
+      "id": "ckan-ua",
+      "label": "Observations · data.gov.ua",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 789
+    },
+    {
+      "id": "ckan-hk",
+      "label": "Observations · data.gov.hk",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 782
+    },
+    {
+      "id": "ckan-il",
+      "label": "Observations · data.gov.il",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 777
+    },
+    {
+      "id": "ckan-cl",
+      "label": "Observations · datos.gob.cl",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 990
+    },
+    {
+      "id": "ckan-ie",
+      "label": "Observations · data.gov.ie",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 989
+    },
+    {
+      "id": "ckan-boston",
+      "label": "Observations · Analyze Boston",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1073
+    },
+    {
+      "id": "ckan-stavanger",
+      "label": "Observations · Åpne data Stavangerregionen",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1072
+    },
+    {
+      "id": "ckan-tce-rs",
+      "label": "Observations · Dados Abertos TCE-RS",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1051
+    },
+    {
+      "id": "ckan-rs",
+      "label": "Observations · Dados RS",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 983
+    },
+    {
+      "id": "ckan-ar",
+      "label": "Observations · Datos Argentina",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1001
+    },
+    {
+      "id": "ckan-swiss",
+      "label": "Observations · Offene Behördendaten der Schweiz",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1113
+    },
+    {
+      "id": "ckan-pk",
+      "label": "Observations · Open Data Pakistan",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1014
+    },
+    {
+      "id": "ckan-belo-horizonte",
+      "label": "Observations · Dados Abertos BH",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1053
+    },
+    {
+      "id": "ckan-sao-paulo",
+      "label": "Observations · Dados Abertos São Paulo",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1090
+    },
+    {
+      "id": "ckan-santa-monica",
+      "label": "Observations · Santa Monica Open Data",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1133
+    },
+    {
+      "id": "ckan-wprdc",
+      "label": "Observations · Western Pennsylvania Regional Data Center",
+      "unit": "points",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797119338010,
+      "bytes": 1176
     }
   ]
 }

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-pk",
+  "label": "Observations · Open Data Pakistan",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://opendata.com.pk",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Open Data Pakistan — jeux CKAN localisés — https://opendata.com.pk",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 67.234,
+      "lat": 29.3726,
+      "title": "Observations · Open Data Pakistan",
+      "meta": "position : country-centre · PAK"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Pakistan",
+    "code": "PAK"
+  },
+  "meta": {
+    "Pays": "PK",
+    "Zone": "Open Data Pakistan",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Pakistan (PAK)"
+  },
+  "snapshot": {
+    "entry": "ckan-pk",
+    "path": "data/layers/ckan-pk.json",
+    "writtenAt": "2026-12-12T23:49:06.706Z"
+  }
+}

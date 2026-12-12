@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "id": "ckan-ua",
+  "label": "Observations · data.gov.ua",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.gov.ua",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "data.gov.ua — jeux CKAN localisés — https://data.gov.ua",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 31.146499999999996,
+      "lat": 48.790499999999994,
+      "title": "data.gov.ua — couverture nationale",
+      "meta": "couverture · position : country-coverage-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "UA",
+    "Zone": "data.gov.ua",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1"
+  },
+  "snapshot": {
+    "entry": "ckan-ua",
+    "path": "data/layers/ckan-ua.json",
+    "writtenAt": "2026-12-12T23:49:07.004Z"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-stavanger",
+  "label": "Observations · Åpne data Stavangerregionen",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://opencom.no",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Åpne data Stavangerregionen — jeux CKAN localisés — https://opencom.no",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 8.8951,
+      "lat": 61.5228,
+      "title": "Observations · Åpne data Stavangerregionen — Norway",
+      "meta": "position : country-centre · NOR"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Norway",
+    "code": "NOR"
+  },
+  "meta": {
+    "Pays": "NO",
+    "Zone": "Åpne data Stavangerregionen",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Norway (NOR)"
+  },
+  "snapshot": {
+    "entry": "ckan-stavanger",
+    "path": "data/layers/ckan-stavanger.json",
+    "writtenAt": "2026-12-12T23:49:06.896Z"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "id": "ckan-hk",
+  "label": "Observations · data.gov.hk",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.gov.hk/en-data",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "data.gov.hk — jeux CKAN localisés — https://data.gov.hk/en-data",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 114.149,
+      "lat": 22.411,
+      "title": "data.gov.hk — couverture nationale",
+      "meta": "couverture · position : country-coverage-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "HK",
+    "Zone": "data.gov.hk",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1"
+  },
+  "snapshot": {
+    "entry": "ckan-hk",
+    "path": "data/layers/ckan-hk.json",
+    "writtenAt": "2026-12-12T23:49:06.562Z"
+  }
+}

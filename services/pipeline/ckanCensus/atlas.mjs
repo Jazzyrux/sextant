@@ -136,6 +136,9 @@ export function buildCensusAtlas({
             category: 'couverture',
             granularity: 'country',
             positionBasis: 'country-coverage-centroid',
+            // Le point est dérivé de la forme du pays, pas d'une ligne
+            // localisée du portail : le relevé le déclare.
+            positionEstimated: true,
             source: portal.label,
             sourceUrl: portal.base,
             licence: 'Licences par jeu (voir chaque point)',

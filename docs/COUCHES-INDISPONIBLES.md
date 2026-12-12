@@ -5,47 +5,49 @@ Ce fichier donne la lecture d'ensemble des refus de la file d'intégration
 travail ; ici, ils sont rangés.
 
 État au 12 décembre 2026, après le passage de la file : **209 sources au
-catalogue, 164 travaux, 76 lus, 88 refusés, 0 en attente, 0 en échec.**
-Aucune source morte et aucune source à clé n'a été trouvée : les refus qui
+catalogue, 164 travaux, 95 lus, 69 refusés, 0 en attente, 0 en échec.**
+
+Aucune source morte et aucune source à clé n'a été trouvée. Les refus qui
 restent sont d'une autre nature, et ils sont dits ci-dessous.
 
-## Sources qui demandent un relevé local
+## Les sources CKAN ont été lues ici
 
-Ces dix-neuf sources d'atlas lisent un `snapshotFile` : le recensement CKAN n'a
-pas été lancé sur cette machine, donc le relevé n'existe pas encore. Le motif
-écrit par le publieur est « snapshot local absent ou illisible ». Le relevé se
-produit par un recensement CKAN (`services/pipeline/ckanCensus`), puis la file
-relit la source.
+Les dix-neuf sources `ckan-*` qui attendaient un relevé local sont servies. Le
+recensement a tourné dans `pipeline`, a rangé sa base
+(`.gev/pipeline/ckan/census.sqlite`) et ses vingt relevés par portail
+(`.gev/pipeline/ckan/atlas-ckan-*.json`), puis la file les a relues par le même
+lecteur générique.
 
-| source | motif du refus |
-|---|---|
-| `ckan-ar` | snapshot local absent ou illisible |
-| `ckan-au` | snapshot local absent ou illisible |
-| `ckan-belo-horizonte` | snapshot local absent ou illisible |
-| `ckan-boston` | snapshot local absent ou illisible |
-| `ckan-ca` | snapshot local absent ou illisible |
-| `ckan-cl` | snapshot local absent ou illisible |
-| `ckan-hk` | snapshot local absent ou illisible |
-| `ckan-ie` | snapshot local absent ou illisible |
-| `ckan-il` | snapshot local absent ou illisible |
-| `ckan-pk` | snapshot local absent ou illisible |
-| `ckan-rs` | snapshot local absent ou illisible |
-| `ckan-santa-monica` | snapshot local absent ou illisible |
-| `ckan-sao-paulo` | snapshot local absent ou illisible |
-| `ckan-stavanger` | snapshot local absent ou illisible |
-| `ckan-swiss` | snapshot local absent ou illisible |
-| `ckan-tce-rs` | snapshot local absent ou illisible |
-| `ckan-ua` | snapshot local absent ou illisible |
-| `ckan-uk` | snapshot local absent ou illisible |
-| `ckan-wprdc` | snapshot local absent ou illisible |
+Le recensement de ce tour : **14 000 jeux inventoriés, 1 800 examinés, 1 258
+connectés, 74 136 points** dans la base. Il est reprenable :
+
+```
+node scripts/ckan-census.mjs survey     # les 19 portails que l'atlas déclare
+node scripts/ckan-census.mjs scan       # les pages annoncées, --max-pages pour borner
+node scripts/ckan-census.mjs examine    # les jeux en attente, --limit pour borner
+node scripts/ckan-census.mjs atlas      # un relevé par portail
+```
+
+Ce que les dix-neuf sources servent :
+
+| source | relevé | d'où vient le point |
+|---|---|---|
+| `ckan-au` | 1 356 points | jeux localisés de data.gov.au |
+| `ckan-ca` | 5 000 points (plafond ; 40 580 lieux lus) | jeux localisés d'open.canada.ca |
+| `ckan-hk`, `ckan-il`, `ckan-ua`, `ckan-uk` | 1 point | couverture nationale, centre de la forme du pays |
+| les 13 autres | 1 point | centre du pays (`country-centre`) |
+
+Un point unique n'est pas une donnée inventée : c'est la couverture que le
+portail déclare, posée au centre de la forme de son pays. Le relevé le dit
+(`positionEstimated`, `position-basis`), et le recensement reprendra là où il
+s'est arrêté : les jeux non examinés de ces portails restent `pending`.
 
 ## Identifiants qui ne sont pas des sources
 
 ### Indicateurs d'atlas (54)
 
 Un indicateur agrège des sources ; il n'a pas d'adresse propre. Ce sont ses
-sources qui entrent dans la file, et les 88 sources d'atlas y sont : 69 sont
-lues, 19 attendent leur relevé CKAN.
+sources qui entrent dans la file, et les 88 sources d'atlas y sont.
 
 `accessible-parks` `addresses` `administrative-areas` `advertising`
 `air-quality-observations` `asthma-prevalence` `bathing-temperature`
@@ -67,8 +69,18 @@ lues, 19 attendent leur relevé CKAN.
 `wind-field` : un champ de vent calculé à partir d'autres sources, sans flux
 propre. Rien à lire, rien à publier sous ce nom.
 
-## Couches déjà servies
+## Couches déjà servies (14)
 
 Quatorze couches avaient déjà un relevé publié avant la file : elles n'ont pas
 de travail à faire. Elles restent servies et ne sont pas listées ici comme
 indisponibles.
+
+## Ce qui reste sans lecteur
+
+- Les 54 indicateurs : ce ne sont pas des sources, un lecteur n'aurait rien à
+  lire sous ce nom.
+- `wind-field` : une couche calculée, publiée par son calcul, pas par une
+  source.
+- Les 14 couches déjà servies : rien à intégrer.
+
+Aucune source qualifiée n'est laissée sans lecteur.

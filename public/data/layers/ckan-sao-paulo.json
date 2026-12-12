@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-sao-paulo",
+  "label": "Observations · Dados Abertos São Paulo",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://dados.prefeitura.sp.gov.br",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Dados Abertos São Paulo — jeux CKAN localisés — https://dados.prefeitura.sp.gov.br",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -54.3809,
+      "lat": -7.4106,
+      "title": "Observations · Dados Abertos São Paulo — Brazil",
+      "meta": "position : country-centre · BRA"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Brazil",
+    "code": "BRA"
+  },
+  "meta": {
+    "Pays": "BR",
+    "Zone": "Dados Abertos São Paulo",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Brazil (BRA)"
+  },
+  "snapshot": {
+    "entry": "ckan-sao-paulo",
+    "path": "data/layers/ckan-sao-paulo.json",
+    "writtenAt": "2026-12-12T23:49:06.846Z"
+  }
+}

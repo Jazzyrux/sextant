@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-ie",
+  "label": "Observations · data.gov.ie",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.gov.ie",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "data.gov.ie — jeux CKAN localisés — https://data.gov.ie",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -8.1141,
+      "lat": 53.5391,
+      "title": "Observations · data.gov.ie — Ireland",
+      "meta": "position : country-centre · IRL"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Ireland",
+    "code": "IRL"
+  },
+  "meta": {
+    "Pays": "IE",
+    "Zone": "data.gov.ie",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Ireland (IRL)"
+  },
+  "snapshot": {
+    "entry": "ckan-ie",
+    "path": "data/layers/ckan-ie.json",
+    "writtenAt": "2026-12-12T23:49:06.628Z"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "id": "ckan-il",
+  "label": "Observations · data.gov.il",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.gov.il",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "data.gov.il — jeux CKAN localisés — https://data.gov.il",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 35.068,
+      "lat": 31.448499999999996,
+      "title": "data.gov.il — couverture nationale",
+      "meta": "couverture · position : country-coverage-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "IL",
+    "Zone": "data.gov.il",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1"
+  },
+  "snapshot": {
+    "entry": "ckan-il",
+    "path": "data/layers/ckan-il.json",
+    "writtenAt": "2026-12-12T23:49:06.614Z"
+  }
+}

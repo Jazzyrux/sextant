@@ -85,7 +85,7 @@ export function baselClimateCountry(properties) {
  * `.gev/pipeline/ckan/atlas-ckan-fr.json`, et une source absente fait échouer
  * l'indicateur entier. Elle rejoint la liste quand ce snapshot existe.
  */
-const CKAN_CENSUS_PORTALS = Object.freeze([
+export const CKAN_CENSUS_PORTALS = Object.freeze([
   ['ckan-au', 'AU', 'data.gov.au', 'https://data.gov.au/data'],
   ['ckan-ca', 'CA', 'open.canada.ca', 'https://open.canada.ca/data'],
   ['ckan-uk', 'GB', 'data.gov.uk', 'https://data.gov.uk'],

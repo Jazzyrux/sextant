@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-swiss",
+  "label": "Observations · Offene Behördendaten der Schweiz",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://ckan.opendata.swiss",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Offene Behördendaten der Schweiz — jeux CKAN localisés — https://ckan.opendata.swiss",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": 8.3014,
+      "lat": 46.6377,
+      "title": "Observations · Offene Behördendaten der Schweiz — Switzerland",
+      "meta": "position : country-centre · CHE"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "Switzerland",
+    "code": "CHE"
+  },
+  "meta": {
+    "Pays": "CH",
+    "Zone": "Offene Behördendaten der Schweiz",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — Switzerland (CHE)"
+  },
+  "snapshot": {
+    "entry": "ckan-swiss",
+    "path": "data/layers/ckan-swiss.json",
+    "writtenAt": "2026-12-12T23:49:06.909Z"
+  }
+}

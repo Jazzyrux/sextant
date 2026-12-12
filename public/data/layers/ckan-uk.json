@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "id": "ckan-uk",
+  "label": "Observations · data.gov.uk",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.gov.uk",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "data.gov.uk — jeux CKAN localisés — https://data.gov.uk",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -2.2315,
+      "lat": 54.318,
+      "title": "data.gov.uk — couverture nationale",
+      "meta": "couverture · position : country-coverage-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "data.gov.uk",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1"
+  },
+  "snapshot": {
+    "entry": "ckan-uk",
+    "path": "data/layers/ckan-uk.json",
+    "writtenAt": "2026-12-12T23:49:07.017Z"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "id": "ckan-boston",
+  "label": "Observations · Analyze Boston",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.boston.gov",
+  "license": "Licences par jeu (voir chaque point)",
+  "attribution": "Analyze Boston — jeux CKAN localisés — https://data.boston.gov",
+  "readAt": 1797119338010,
+  "points": [
+    {
+      "lon": -97.7509,
+      "lat": 41.4897,
+      "title": "Observations · Analyze Boston — United States of America",
+      "meta": "position : country-centre · USA"
+    }
+  ],
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "position": {
+    "estimated": true,
+    "basis": "country-centre",
+    "country": "United States of America",
+    "code": "USA"
+  },
+  "meta": {
+    "Pays": "US",
+    "Zone": "Analyze Boston",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1",
+    "Position": "centre du pays — United States of America (USA)"
+  },
+  "snapshot": {
+    "entry": "ckan-boston",
+    "path": "data/layers/ckan-boston.json",
+    "writtenAt": "2026-12-12T23:49:06.436Z"
+  }
+}
