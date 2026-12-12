@@ -59,7 +59,11 @@ tableau, avec leur raison :
 
 - `bases` — servie par l'entrée locale Wikidata (Q245016, point `P625`).
 - `nuclear` — servie par la couche `nuclear`, qui lit le Global Power Plant
-  Database du WRI et garde la filière « Nuclear ».
+  Database du WRI et garde la filière « Nuclear ». C'est la lecture qui fait
+  foi : `nuclear`, réacteurs, CC BY 4.0. L'autre lecture porte désormais son
+  propre identifiant, `nuclear-plants` (Wikidata Q134447, centrales, CC0), et
+  se lit comme une couche distincte : deux identifiants, jamais deux lectures
+  sous le même nom.
 - `spaceports` — servie par l'entrée locale Wikidata (Q194188, point `P625`).
 - `central-banks` — servie par l'entrée locale Wikidata (Q66344, point `P625`).
 - `financial-centers` — servie par l'entrée locale Wikidata (Q1345691, point `P625`).

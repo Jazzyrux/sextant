@@ -97,7 +97,12 @@ export async function buildLayerSearchIndexFile(path) {
   };
   // Une entrée du registre des flux se dessine par la couche `world-feeds` :
   // l'index le dit, et porte son état d'accès pour que la fiche explique le vide.
-  for (const entry of [...WORLD_LAYERS, ...LOCAL_ENTRIES]) {
+  //
+  // Les entrées locales passent d'abord : quand un identifiant du catalogue et
+  // une entrée locale se recoupent, c'est l'entrée locale qui lit les données
+  // et qui décrit donc la ligne (`mergeById` garde le premier nom, l'unité et
+  // la source). Le catalogue garde son identifiant, jamais la lecture.
+  for (const entry of [...LOCAL_ENTRIES, ...WORLD_LAYERS]) {
     push({
       id: entry.id,
       label: entry.label,
