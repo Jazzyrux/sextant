@@ -19,6 +19,7 @@ export function paysServis(etat) {
       iso2: p.iso2 || 'inconnu',
       nom: p.nom || 'inconnu',
       atteint: null,
+      autorite: p.autorite || null,
       plafond: p.plafond || 'non tranché',
     }))
     .map((p) => {
@@ -31,6 +32,7 @@ export function paysServis(etat) {
       iso2: c.iso || 'inconnu',
       nom: c.nom || 'inconnu',
       atteint: c.atteint ?? null,
+      autorite: declaration?.autorite ?? null,
       plafond: declaration?.plafond || 'non tranché',
     };
   });

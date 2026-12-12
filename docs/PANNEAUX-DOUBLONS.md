@@ -1,6 +1,7 @@
 # Panneaux du front : inventaire et doublons
 
 Relevé fait sur la tête `676096db`, en lisant les fichiers, pas en supposant.
+Famille D fusionnée et revérifiée à l'écran sur `63dc6d8f`.
 Un panneau est un composant monté qui occupe une surface du front.
 
 ## 1. Ce qui existe
@@ -70,6 +71,19 @@ premier porte la lecture en direct. Une fusion demanderait de décider quelle
 liste fait autorité sur les 198 couches du catalogue repris : hors du champ de
 cette étape, et un mauvais choix retirerait des informations.
 
+### D. Pays servis ↔ plafonds par pays, sur `/statut/` (fusionné)
+
+- `organisms/statut/api-section.tsx`, onglet « Pays servis » : ISO, Pays, état
+  atteint, plafond.
+- `organisms/statut/sources-section.tsx`, onglet « Plafonds par pays » : ISO,
+  Pays, Autorité, plafond.
+
+Les deux onglets rendaient la même liste `paysServis(etat)`, avec une colonne
+utile chacun. Fusion faite : `organisms/statut/pays-section.tsx` monte **une**
+table — ISO, Pays, Autorité, état atteint, plafond — dans une seule section
+« Pays servis et plafonds ». Les deux onglets sont retirés, et `paysServis`
+porte désormais `autorite` : la colonne de la section Sources ne se perd pas.
+
 ## 3. État après fusion
 
 | Information | Autorité unique | Où |
@@ -82,3 +96,4 @@ cette étape, et un mauvais choix retirerait des informations.
 | Provenance du champ (source, résolution, cycle, validité) | `fieldSurface.js` | idem |
 | Licence, couverture, période, cadence, fraîcheur, points | fiche de couche | fiche |
 | `ajoute` et `trahit` d'une couche sans champ | fiche de couche | fiche |
+| Pays servis, autorité, état atteint et plafond | `paysServis` + `pays-section` | section « Pays servis et plafonds » de `/statut/` |

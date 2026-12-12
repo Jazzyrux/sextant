@@ -1,6 +1,9 @@
 /**
- * Les sources mondiales retenues : les couches gardées et les plafonds par pays.
- * Deux onglets, deux tables, aucune source ajoutée ici.
+ * Les sources mondiales retenues : les couches gardées et les couches écartées.
+ *
+ * Les plafonds par pays vivaient ici en second onglet, en double de « Pays
+ * servis » dans la section API. Ils sont maintenant dans `pays-section` : une
+ * seule table, montée une seule fois.
  */
 import {
   TableBody,
@@ -9,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Etat } from '@/data/statut/etat';
 import { TableScroll } from '@/molecules/statut/table-scroll';
 import { quand } from '@/mechanics/statut/format.mjs';
@@ -23,7 +25,6 @@ export function SourcesSection({ sources }: { sources?: Etat['sources'] }) {
   }
   const retenues = sources.retenues || [];
   const ecartees = sources.ecartees || [];
-  const pays = sources.pays || [];
   return (
     <>
       <p className="text-sm text-muted-foreground">
@@ -31,17 +32,7 @@ export function SourcesSection({ sources }: { sources?: Etat['sources'] }) {
         {ecartees.length} écartées · lues dans <code>data/sources/layers.json</code>
         {sources.verifie_le ? ` · vérifiées le ${quand(sources.verifie_le)}` : ''}
       </p>
-      <Tabs defaultValue="couches" className="w-full">
-        <TabsList className="h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="couches" className="front-target min-h-11 px-4">
-            Couches retenues
-          </TabsTrigger>
-          <TabsTrigger value="pays" className="front-target px-4">
-            Plafonds par pays
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="couches">
-          <TableScroll minWidth="44rem">
+      <TableScroll minWidth="44rem">
             <TableHeader>
               <TableRow>
                 <TableHead>Id</TableHead>
@@ -68,37 +59,7 @@ export function SourcesSection({ sources }: { sources?: Etat['sources'] }) {
                 </TableRow>
               )}
             </TableBody>
-          </TableScroll>
-        </TabsContent>
-        <TabsContent value="pays">
-          <TableScroll minWidth="34rem">
-            <TableHeader>
-              <TableRow>
-                <TableHead>ISO</TableHead>
-                <TableHead>Pays</TableHead>
-                <TableHead>Autorité</TableHead>
-                <TableHead>Plafond</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pays.length ? (
-                pays.map((p) => (
-                  <TableRow key={p.iso2}>
-                    <TableCell className="font-mono">{p.iso2 || 'inconnu'}</TableCell>
-                    <TableCell>{p.nom || 'inconnu'}</TableCell>
-                    <TableCell>{p.autorite || '—'}</TableCell>
-                    <TableCell>{p.plafond || 'non tranché'}</TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={4}>Aucun plafond par pays déclaré.</TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableScroll>
-        </TabsContent>
-      </Tabs>
+      </TableScroll>
     </>
   );
 }

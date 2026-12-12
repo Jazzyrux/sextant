@@ -11,6 +11,7 @@ import { ChainesSection } from '@/organisms/statut/chaines-section';
 import { CoffreSection } from '@/organisms/statut/coffre-section';
 import { CommitCard } from '@/organisms/statut/commit-card';
 import { DonneesIndisponibles } from '@/organisms/statut/donnees-indisponibles';
+import { PaysSection } from '@/organisms/statut/pays-section';
 import { SourcesSection } from '@/organisms/statut/sources-section';
 import { StatutFooter } from '@/organisms/statut/statut-footer';
 import { StatutHeader } from '@/organisms/statut/statut-header';
@@ -47,7 +48,11 @@ export function App() {
       </Section>
 
       <Section id="s-api" title="API des registres">
-        <ApiSection api={etat?.api} pays={pays} />
+        <ApiSection api={etat?.api} />
+      </Section>
+
+      <Section id="s-pays" title="Pays servis et plafonds">
+        <PaysSection pays={pays} />
       </Section>
 
       <Section id="s-chain" title="Chaînes pays">
