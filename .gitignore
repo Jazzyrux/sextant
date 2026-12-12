@@ -55,3 +55,7 @@ public/data/catalogue.json
 # page publiée contient, reste dans le dépôt.
 public/data/layers/*.json
 !public/data/layers/index.json
+
+# Clé de déploiement locale : jamais versionnée.
+.ssh-github/
+sextant-git-key.sh

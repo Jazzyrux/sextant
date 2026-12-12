@@ -26,7 +26,7 @@ const REPORT = path.join(ROOT, '.gev-logs/atlas-global-model-check.json');
 const additions = Object.freeze({
   schools: ['fr-paris-schools'],
   'public-parking': ['fr-paris-public-parking'],
-  'bike-share': ['fr-paris-bike-share'],
+  'bike-share': ['no-rogaland-bike-share'],
 });
 // After consolidation: the atlas no longer publishes the duplicate
 // `companies` snapshot (15 sources, ~52k points). The live business book is

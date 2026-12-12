@@ -82,7 +82,9 @@ test('the company book is one source and coverage stays separate', () => {
 
 test('the published distribution is the six announced domains', () => {
   assert.equal(catalog.atlas.indicatorCount, 49);
-  assert.equal(catalog.atlas.sourceCount, 84);
+  // 84 avant : le jeu Vélib’ Paris figé (ODbL) est parti, le flux GBFS Vélib’
+  // en direct le remplace dans le groupe live-bikeshare-stations.
+  assert.equal(catalog.atlas.sourceCount, 83);
   assert.equal(catalog.atlas.domainCount, 6);
   assert.deepEqual(
     catalog.atlas.domains.map(({ label, count }) => [label, count]),

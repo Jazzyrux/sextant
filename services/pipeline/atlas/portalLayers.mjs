@@ -767,28 +767,4 @@ export const PORTAL_SOURCE_LAYERS = Object.freeze([
     },
     metrics: { parking_spaces: ['nb_places'] },
   },
-  {
-    id: 'fr-paris-bike-share',
-    label: 'Stations Vélib’ Paris',
-    country: 'FR',
-    area: 'Paris',
-    theme: 'mobilite',
-    icon: '🚲',
-    color: '#60a5fa',
-    portal: 'https://opendata.paris.fr',
-    dataset: 'Ville de Paris — Vélib’ stations',
-    datasetUrl:
-      'https://opendata.paris.fr/explore/dataset/velib-emplacement-des-stations/',
-    resourceUrl: paris('velib-emplacement-des-stations'),
-    licence: 'Open Database License (ODbL)',
-    fields: {
-      name: ['name'],
-      street: [],
-      locality: [],
-      postcode: [],
-      category: [],
-      notes: ['stationcode', 'capacity', 'station_opening_hours'],
-    },
-    metrics: { capacity: ['capacity'] },
-  },
 ]);

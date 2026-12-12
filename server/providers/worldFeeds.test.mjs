@@ -44,11 +44,11 @@ test('the catalogue route serves the registry without touching the network', asy
   const { status, payload } = await ask('/catalogue');
   assert.equal(status, 200);
   assert.equal(calls, 0);
-  assert.equal(payload.layers.length, 63);
+  assert.equal(payload.layers.length, 57);
   assert.equal(payload.feeds.length, 1305);
-  assert.equal(payload.summary.liveLayers, 12);
-  assert.equal(payload.summary.keyLayers, 10);
-  assert.equal(payload.summary.unavailableLayers, 41);
+  assert.equal(payload.summary.liveLayers, 9);
+  assert.equal(payload.summary.keyLayers, 9);
+  assert.equal(payload.summary.unavailableLayers, 39);
   assert.equal(payload.summary.refusedFeeds, 61);
   assert.equal(
     payload.layers.find((entry) => entry.id === 'ais').reason.includes('AISStream'),

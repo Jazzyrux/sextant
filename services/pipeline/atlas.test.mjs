@@ -28,7 +28,6 @@ const ATLAS_FIXTURES = [
   ['citybikesstvg_entur', 'no-rogaland-bike-share.geojson'],
   ['etablissements-scolaires-ecoles-elementaires', 'fr-paris-schools.geojson'],
   ['stationnement-en-ouvrage', 'fr-paris-public-parking.geojson'],
-  ['velib-emplacement-des-stations', 'fr-paris-bike-share.geojson'],
 ];
 
 function fixtureFetcher() {
@@ -354,12 +353,11 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
     assert.ok(ev.points.every((point) => point.sourceLayerId));
     assert.equal(new Set(ev.points.map((point) => point.country)).size, 2);
 
-    // Trois indicateurs auparavant mono-source servent maintenant deux pays
+    // Deux indicateurs auparavant mono-source servent maintenant deux pays
     // dans UNE seule couche ; aucune couche pays n'est créée.
     for (const [id, sourceIds] of [
       ['schools', ['trafford-schools', 'fr-paris-schools']],
       ['public-parking', ['basel-parking', 'fr-paris-public-parking']],
-      ['bike-share', ['no-rogaland-bike-share', 'fr-paris-bike-share']],
     ]) {
       const snapshot = await loadAtlasSnapshot(id, {
         cacheFile: path.join(dir, `${id}.json`),

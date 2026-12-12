@@ -212,16 +212,6 @@
       "bytes": 1357374
     },
     {
-      "id": "datacenters",
-      "label": "AI Data Centers",
-      "unit": "centres de données",
-      "count": 87,
-      "points": 87,
-      "records": 0,
-      "readAt": 1797078083504,
-      "bytes": 14575
-    },
-    {
       "id": "tech-h-qs",
       "label": "Tech HQs",
       "unit": "sièges",

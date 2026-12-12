@@ -49,7 +49,6 @@ import { createApplicationIndicePays } from './layers/indicePays.js';
 import { createApplicationPlacesFinancieres } from './layers/placesFinancieres.js';
 import { createApplicationSpatioports } from './layers/spatioports.js';
 import { createApplicationEnergie } from './layers/energie.js';
-import { createApplicationDatacenters } from './layers/datacenters.js';
 import { createApplicationSocietePositive } from './layers/societePositive.js';
 import { createApplicationPipelines } from './layers/pipelines.js';
 import { createApplicationDeplacements } from './layers/deplacements.js';
@@ -276,7 +275,6 @@ export function createApplicationCatalog({
         createApplicationTech(),
         createApplicationIndicePays(),
         createApplicationEnergie(),
-        createApplicationDatacenters(),
         createApplicationSocietePositive(),
         createApplicationPipelines(),
         createApplicationDeplacements(),

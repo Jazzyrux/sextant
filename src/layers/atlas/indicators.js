@@ -341,7 +341,8 @@ export const ATLAS_INDICATORS = Object.freeze([
     theme: 'mobilite',
     icon: '🚲',
     color: '#60a5fa',
-    members: [member('no-rogaland-bike-share'), member('fr-paris-bike-share')],
+    // Paris : le flux GBFS Vélib’ en direct remplace le jeu figé ODbL.
+    members: [member('no-rogaland-bike-share')],
     levels: SITE,
   }),
   indicator({

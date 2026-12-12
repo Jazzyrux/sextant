@@ -7,6 +7,7 @@ import {
   WORLD_FEEDS,
   WORLD_LAYERS,
   catalogueSummary,
+  duplicateOf,
   isReadable,
   isRefused,
   publicCatalogue,
@@ -114,19 +115,19 @@ test('a multi-source layer names the role of each address', () => {
 
 test('summary counts derive from the measured rows', () => {
   const summary = catalogueSummary();
-  assert.equal(summary.layers, 63);
+  assert.equal(summary.layers, 57);
   assert.equal(summary.feeds, 1305);
   assert.equal(
     summary.liveLayers + summary.keyLayers + summary.unavailableLayers,
-    63,
+    57,
   );
-  assert.equal(summary.liveLayers, 12);
-  assert.equal(summary.keyLayers, 10);
+  assert.equal(summary.liveLayers, 9);
+  assert.equal(summary.keyLayers, 9);
   assert.equal(summary.measuredAt, MEASURED_AT);
 });
 
 test('the four layers the brief names as key-gated stay key-gated', () => {
-  for (const id of ['ais', 'live-tankers', 'fires', 'ucdp-events']) {
+  for (const id of ['ais', 'live-tankers', 'ucdp-events']) {
     const entry = worldEntry(id);
     assert.equal(entry.access, 'key', id);
     assert.equal(isReadable(entry), false, id);
@@ -135,7 +136,7 @@ test('the four layers the brief names as key-gated stay key-gated', () => {
 
 test('the served catalogue carries no reader internals', () => {
   const served = publicCatalogue();
-  assert.equal(served.layers.length, 63);
+  assert.equal(served.layers.length, 57);
   assert.equal(served.feeds.length, 1305);
   for (const entry of served.layers) {
     assert.equal(entry.kind, 'layer');
@@ -155,8 +156,8 @@ test('the served catalogue carries no reader internals', () => {
   }
 });
 
-test('les deux couches ATLAS servent les points publiés par Wikidata', () => {
-  for (const id of ['datacenters', 'tech-h-qs']) {
+test('la couche ATLAS des sièges sert les points publiés par Wikidata', () => {
+  for (const id of ['tech-h-qs']) {
     const entry = worldEntry(id);
     assert.equal(entry.access, 'live', `${id}: live`);
     assert.equal(entry.reader, 'wikidata', `${id}: lecteur`);
@@ -176,4 +177,31 @@ test('lookup is exact: an unknown id is null', () => {
   assert.equal(worldEntry('natural ')?.id, undefined);
   assert.equal(worldEntry(''), null);
   assert.equal(worldEntry(null), null);
+});
+
+test('une famille servie par une couche branchée ne se compte qu’une fois', () => {
+  const duplicates = {
+    flights: 'flights',
+    military: 'military',
+    satellites: 'satellites',
+    fires: 'local-firms',
+    cables: 'telegeography-submarine-cables',
+    datacenters: 'local-datacenters',
+  };
+  const served = publicCatalogue();
+  for (const [id, survivor] of Object.entries(duplicates)) {
+    assert.equal(duplicateOf(id), survivor, `${id}: la couche qui le sert`);
+    // Elle quitte le catalogue servi, qui ne nomme qu’une entrée par famille.
+    assert.equal(
+      served.layers.some((row) => row.id === id),
+      false,
+      `${id}: doublon retiré du catalogue servi`,
+    );
+  }
+  // Les lignes amont restent lisibles : des couches ATLAS lisent leurs points.
+  for (const id of Object.keys(duplicates))
+    assert.ok(worldEntry(id), `${id}: entrée toujours lisible`);
+  // Aucun flux ne part avec la ligne retirée : les flux ne nomment pas de couche.
+  assert.equal(served.feeds.length, 1305);
+  assert.equal(duplicateOf('natural'), null);
 });

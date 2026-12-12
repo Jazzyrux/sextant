@@ -21,7 +21,6 @@ import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
 // Une couche ATLAS par fichier : le registre les range, il ne les définit pas.
-import { DATA_CENTERS_ENTRY } from './layers/dataCenters.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 
 export const CATALOGUE_ORIGIN = catalogue.origin;
@@ -67,6 +66,34 @@ function mergedFeed(entry) {
 
 export const WORLD_LAYERS = Object.freeze(catalogue.layers.map(mergedLayer));
 export const WORLD_FEEDS = Object.freeze(catalogue.feeds.map(mergedFeed));
+
+/**
+ * Familles servies deux fois : le catalogue amont et une couche de
+ * l'application lisent le même fournisseur.
+ *
+ * La ligne amont reste dans `WORLD_LAYERS` — la reproduction du catalogue est
+ * fidèle — et `worldEntry` la résout toujours, parce que des couches ATLAS y
+ * lisent leurs points. Elle quitte le catalogue servi et le résumé : une seule
+ * entrée par famille, dans cette liste et nulle part ailleurs.
+ */
+const SERVED_BY_APP_LAYER = Object.freeze({
+  flights: 'flights',
+  military: 'military',
+  satellites: 'satellites',
+  fires: 'local-firms',
+  cables: 'telegeography-submarine-cables',
+  datacenters: 'local-datacenters',
+});
+
+/** Les couches du catalogue qui ne doublonnent pas une couche branchée. */
+export const SERVED_LAYERS = Object.freeze(
+  WORLD_LAYERS.filter((entry) => !SERVED_BY_APP_LAYER[entry.id]),
+);
+
+/** La couche qui sert déjà cette famille, ou null quand il n'y a pas de doublon. */
+export function duplicateOf(id) {
+  return SERVED_BY_APP_LAYER[String(id || '')] || null;
+}
 
 /** A feed counted as refused: the measurement has a code, and it is not 200. */
 export function isRefused(entry) {
@@ -366,8 +393,9 @@ export const LOCAL_ENTRIES = Object.freeze([
     timeoutMs: 200_000,
     cacheMs: 6 * 60 * 60 * 1000,
   }),
-  // Deux entrées du catalogue amont sans flux public, lues chez Wikidata.
-  DATA_CENTERS_ENTRY,
+  // Entrée du catalogue amont sans flux public, lue chez Wikidata. Les
+  // centres de données n'ont pas d'entrée ici : la couche `local-datacenters`
+  // (OpenStreetMap, 4 352 points) les sert déjà.
   TECH_HQ_ENTRY,
 ]);
 
@@ -391,11 +419,11 @@ export function catalogueSummary() {
   const tally = (rows, access) =>
     rows.filter((entry) => entry.access === access).length;
   return {
-    layers: WORLD_LAYERS.length,
+    layers: SERVED_LAYERS.length,
     feeds: WORLD_FEEDS.length,
-    liveLayers: tally(WORLD_LAYERS, 'live'),
-    keyLayers: tally(WORLD_LAYERS, 'key'),
-    unavailableLayers: tally(WORLD_LAYERS, 'unavailable'),
+    liveLayers: tally(SERVED_LAYERS, 'live'),
+    keyLayers: tally(SERVED_LAYERS, 'key'),
+    unavailableLayers: tally(SERVED_LAYERS, 'unavailable'),
     liveFeeds: tally(WORLD_FEEDS, 'live'),
     refusedFeeds: WORLD_FEEDS.filter(isRefused).length,
     measuredAt: MEASURED_AT,
@@ -430,7 +458,7 @@ export function publicCatalogue() {
   return {
     origin: CATALOGUE_ORIGIN,
     summary: catalogueSummary(),
-    layers: WORLD_LAYERS.map((entry) => publicEntry(entry, 'layer')),
+    layers: SERVED_LAYERS.map((entry) => publicEntry(entry, 'layer')),
     feeds: WORLD_FEEDS.map((entry) => publicEntry(entry, 'feed')),
   };
 }
