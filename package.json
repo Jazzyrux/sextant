@@ -69,6 +69,8 @@
     "cloud:restore": "node scripts/census-cloud-backup.mjs restore",
     "layer-token:check": "node scripts/check-layer-state-tokens.mjs",
     "layer-token:next": "node scripts/next-layer-state-token.mjs",
+    "layers:snapshot": "node scripts/build-layer-snapshots.mjs",
+    "layers:snapshot:check": "node scripts/build-layer-snapshots.mjs --check",
     "live:audit": "node scripts/live-sources-audit.mjs",
     "live:demo": "node scripts/live-sources-demo.mjs",
     "mcp": "node server/mcp/stdio.js",

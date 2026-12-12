@@ -4,6 +4,8 @@ import { gestionnaire } from '../../../../ui/bibliotheque/etat/contexte.js';
 import { useWorldFeedsStore } from '../../../../ui/stores/worldFeeds.js';
 import { applicationPinia } from '../../../../ui/vueRuntime.js';
 import { isRefused } from '../../../../worldFeeds/registry.mjs';
+import { readWorldEntry } from '../../../../worldFeeds/readSource.js';
+import { readWorldEntry } from '../../../../worldFeeds/readSource.js';
 
 type Any = Record<string, any>;
 
@@ -25,8 +27,9 @@ const probeLabel = (entry: Any) => {
  * The World Feeds panel body, as `WorldFeedsPanel.vue` drew it: the counts,
  * the Couches / Flux tabs, the search, the selected entry's detail and the
  * list. Choosing a readable layer draws it on the globe through the data
- * manager; choosing a readable entry reads it once through `/api/world/read`,
- * so the panel and the layer show the same count and the same read time.
+ * manager; choosing a readable entry reads it once through the one reader
+ * (`/api/world/read`, or the published snapshot on a static site), so the
+ * panel and the layer show the same count and the same read time.
  */
 export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
   const magasin = (pinia ??
@@ -100,15 +103,11 @@ export function PanneauWorldFeeds({ pinia }: { pinia?: unknown }) {
   async function readEntry(entry: Any) {
     setReading(true);
     try {
-      const response = await fetch(
-        `/api/world/read?id=${encodeURIComponent(entry.id)}`,
-        {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
+      setReadout(
+        await readWorldEntry(entry.id, {
           ...(lifetime.current ? { signal: lifetime.current.signal } : {}),
-        },
+        }),
       );
-      setReadout(await response.json());
     } catch (readError: Any) {
       setReadout({
         ok: false,

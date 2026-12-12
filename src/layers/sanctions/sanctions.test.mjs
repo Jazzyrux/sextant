@@ -4,7 +4,15 @@ import assert from 'node:assert/strict';
 import { createSanctionsLayer } from './index.js';
 
 function reply(status, body) {
-  return { status, ok: status >= 200 && status < 300, json: async () => body };
+  // The reader reads the body once, as the page does: a real response answers
+  // both `text()` and `json()`.
+  const text = JSON.stringify(body);
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    text: async () => text,
+    json: async () => body,
+  };
 }
 
 function byId(answers) {

@@ -16,6 +16,7 @@
  * sa source, et `getStats()` donne la date de chaque liste, séparément.
  */
 import { msg } from '../../i18n/marker.js';
+import { readWorldEntry } from '../../worldFeeds/readSource.js';
 
 export const SANCTIONS_LAYER_ID = 'sanctions';
 export const SANCTIONS_UK_ENTRY_ID = 'sanctions-uk';
@@ -112,12 +113,8 @@ export function createSanctionsLayer({
   async function readSource(definition) {
     const at = Date.now();
     try {
-      const response = await fetchImpl(
-        `/api/world/read?id=${encodeURIComponent(definition.id)}`,
-        { headers: { Accept: 'application/json' }, cache: 'no-store' },
-      );
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload?.ok === false) {
+      const payload = await readWorldEntry(definition.id, { fetchImpl });
+      if (payload?.ok === false) {
         return {
           id: definition.id,
           count: null,
@@ -126,11 +123,11 @@ export function createSanctionsLayer({
           attribution: String(payload?.attribution || ''),
           license: String(payload?.license || ''),
           sourceUrl: String(payload?.sourceUrl || ''),
-          http: response.status,
+          http: payload?.status ?? null,
           lastRead: at,
           error: {
-            message: payload?.reason || `HTTP ${response.status}`,
-            http: response.status,
+            message: payload?.reason || 'source injoignable',
+            http: payload?.status ?? null,
             at,
           },
         };
@@ -148,7 +145,9 @@ export function createSanctionsLayer({
         attribution: String(payload.attribution || ''),
         license: String(payload.license || ''),
         sourceUrl: String(payload.sourceUrl || ''),
-        http: response.status,
+        via: payload?.via || null,
+        // A published snapshot is a file read, not an HTTP answer from the source.
+        http: payload?.via === 'snapshot' ? null : (payload?.status ?? null),
         lastRead: at,
         error: null,
       };

@@ -401,7 +401,9 @@ export function createWorldFeedsHandler({
     }
   }
 
-  return { handle, regions: AIRCRAFT_REGIONS };
+  // The build step writes the same payloads as files, so it reads through the
+  // one `load` above: one reader, one cache policy, no second code path.
+  return { handle, read: load, regions: AIRCRAFT_REGIONS };
 }
 
 /** Vite plugin mounting `/api/world`. */

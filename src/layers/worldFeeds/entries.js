@@ -14,6 +14,7 @@
 import * as Cesium from 'cesium';
 import { msg, t } from '../../i18n/index.js';
 import { isReadable, worldEntry } from '../../worldFeeds/registry.mjs';
+import { readWorldEntry } from '../../worldFeeds/readSource.js';
 
 const EMPTY = msg('No point for this layer right now.');
 const LOADED = msg('Catalogue entries loaded');
@@ -155,17 +156,18 @@ export function createCatalogueEntriesLayer({
       return { report, rows: [], recordRows: [] };
     }
     try {
-      const response = await fetchImpl(
-        `/api/world/read?id=${encodeURIComponent(entryId)}`,
-        { headers: { Accept: 'application/json' }, cache: 'no-store' },
-      );
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload?.ok === false) {
-        report.reason = payload?.reason || `HTTP ${response.status}`;
-        report.http = response.status;
+      // The route when it answers, the published snapshot otherwise: one
+      // reader for both, so a static site draws the same points.
+      const payload = await readWorldEntry(entryId, { fetchImpl });
+      if (payload?.ok === false) {
+        report.reason = payload?.reason || UNAVAILABLE;
+        // A snapshot that fails is a file read, not an answer from the source.
+        report.http =
+          payload.via === 'snapshot' ? null : (payload.status ?? null);
         report.failedAt = Date.now();
         return { report, rows: [], recordRows: [] };
       }
+      report.via = payload.via || null;
       const rows = Array.isArray(payload.points) ? payload.points : [];
       const recordRows = Array.isArray(payload.records) ? payload.records : [];
       report.read = true;

@@ -125,6 +125,29 @@ lignes du fichier du jour donnerait 3 275 sous le même nom.
 Une source qui refuse est rapportée avec son statut observé (`ok:false` et
 `reason`), jamais remplacée par un zéro ou une donnée inventée.
 
+## Les relevés statiques
+
+Un site hébergé est statique : il n'a pas de serveur, donc `/api/world/read`
+y répond la page elle-même en `text/html`. Le build écrit donc un relevé par
+couche lisible dans `public/data/layers/<id>.json` : le même contenu que la
+route (points, fiches, compte, heure de lecture, licence, attribution), plus un
+bloc `snapshot` qui nomme le fichier et sa date d'écriture. `index.json` liste
+les relevés avec leur compte et leur poids.
+
+```bash
+npm run layers:snapshot          # interroge chaque lecteur, écrit public/data/layers
+npm run layers:snapshot:check     # vérifie les fichiers, sans réseau
+```
+
+Les fichiers sont versionnés ; `npm run build` les copie dans `dist/` sans
+réseau. Une couche dont la source ne répond pas garde son relevé précédent :
+un échec de lecture n'est jamais écrit à la place d'un relevé.
+
+Côté page, `src/worldFeeds/readSource.js` est le seul lecteur : il essaie la
+route, et lit le relevé quand la route ne rend pas du JSON. Une réponse JSON de
+la route fait foi, refus compris ; un site statique ne remplace donc jamais un
+refus par un vieux relevé.
+
 ## Dans l'application
 
 Le panneau **MONDE EN DIRECT** (`#world-feeds-panel`, rail des couches, onglet

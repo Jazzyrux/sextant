@@ -403,6 +403,7 @@
       "src/worldFeeds/catalogue.json",
       "src/worldFeeds/countryPoints.json",
       "src/worldFeeds/readers.mjs",
+      "src/worldFeeds/readSource.js",
       "src/worldFeeds/registry.mjs"
     ],
     "external": [
@@ -4240,6 +4241,7 @@
       "src/worldFeeds/catalogue.json",
       "src/worldFeeds/countryPoints.json",
       "src/worldFeeds/readers.mjs",
+      "src/worldFeeds/readSource.js",
       "src/worldFeeds/registry.mjs",
       "src/worldFocus.js"
     ],
@@ -5051,6 +5053,7 @@
       "src/worldFeeds/catalogue.json",
       "src/worldFeeds/countryPoints.json",
       "src/worldFeeds/readers.mjs",
+      "src/worldFeeds/readSource.js",
       "src/worldFeeds/registry.mjs",
       "src/worldFocus.js"
     ],

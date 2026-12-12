@@ -12,6 +12,7 @@
 import * as Cesium from 'cesium';
 import { msg } from '../../i18n/marker.js';
 import { worldEntry } from '../../worldFeeds/registry.mjs';
+import { readWorldEntry } from '../../worldFeeds/readSource.js';
 
 const EMPTY = msg('No point for this layer right now.');
 const LOADED = msg('Catalogue layer loaded');
@@ -97,15 +98,11 @@ export function createWorldFeedsLayer({
     if (inflight) return inflight;
     inflight = (async () => {
       try {
-        const response = await fetchImpl(
-          `/api/world/read?id=${encodeURIComponent(chosen.id)}`,
-          { headers: { Accept: 'application/json' }, cache: 'no-store' },
-        );
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || payload?.ok === false) {
+        const payload = await readWorldEntry(chosen.id, { fetchImpl });
+        if (payload?.ok === false) {
           points = [];
           count = 0;
-          error = new Error(payload?.reason || `HTTP ${response.status}`);
+          error = new Error(payload?.reason || 'source injoignable');
           statusMessage = UNAVAILABLE;
         } else {
           points = Array.isArray(payload.points) ? payload.points : [];
