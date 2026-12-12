@@ -279,6 +279,7 @@ test('les indicateurs sont mondiaux et agrègent leurs sources par pays', () => 
   const population = atlasLayer('population');
   assert.deepEqual(population.members, [
     'us-boston-population-city',
+    'au-cities',
     'us-boston-population-neighborhoods',
     'us-boston-population-tracts',
   ]);

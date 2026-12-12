@@ -16,6 +16,7 @@ import {
 import { LOCAL_SOURCE_LAYERS } from './localLayers.mjs';
 import { PORTAL_SOURCE_LAYERS } from './portalLayers.mjs';
 import { FRANCE_SOURCE_LAYERS } from './france/index.mjs';
+import { AUSTRALIA_SOURCE_LAYERS } from './australia/index.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -31,6 +32,7 @@ const SOURCE_LAYER_DEFS = Object.freeze([
   ...LOCAL_SOURCE_LAYERS,
   ...PORTAL_SOURCE_LAYERS,
   ...FRANCE_SOURCE_LAYERS,
+  ...AUSTRALIA_SOURCE_LAYERS,
   ...CKAN_CENSUS_SOURCE_DEFS,
 ]);
 

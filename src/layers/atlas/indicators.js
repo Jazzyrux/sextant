@@ -398,6 +398,7 @@ export const ATLAS_INDICATORS = Object.freeze([
     color: '#c084fc',
     members: [
       member('ar-provinces', 1),
+      member('au-states', 1),
       member('ar-local-governments', 2),
       member('ca-artm-sectors', 2),
       member('no-stavanger-postal-areas', 2),
@@ -481,6 +482,17 @@ export const ATLAS_INDICATORS = Object.freeze([
     levels: SITE,
   }),
   indicator({
+    id: 'mineral-sites',
+    label: msg('Sites miniers et gisements'),
+    theme: 'energie',
+    icon: '◆',
+    color: '#a855f7',
+    members: [member('au-mines')],
+    levels: SITE,
+    description:
+      'Les sites publiés par le MRDS de l’USGS, avec leur minerai principal et leur État : gisements, mines et usines mélangés par la source.',
+  }),
+  indicator({
     id: 'population',
     label: msg('Population'),
     theme: 'administrations',
@@ -488,6 +500,7 @@ export const ATLAS_INDICATORS = Object.freeze([
     color: '#fbbf24',
     members: [
       member('us-boston-population-city', 1),
+      member('au-cities', 1),
       member('us-boston-population-neighborhoods', 2),
       member('us-boston-population-tracts', 3),
     ],
