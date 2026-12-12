@@ -106,21 +106,27 @@ async function readJson(response) {
  * failed probe leaves the previous state alone, so a slow or offline network
  * does not claim the server is missing.
  *
- * @param {{fetchImpl?: Function, url?: string, timeoutMs?: number}} [options]
+ * @param {{fetchImpl?: Function, url?: string, timeoutMs?: number, signal?: AbortSignal}} [options]
  * @returns {Promise<{checked: boolean, absent: boolean, reason?: string}>}
  */
 export async function probeServerPresence({
   fetchImpl = globalThis.fetch,
   url = '/health',
   timeoutMs = 2500,
+  signal,
 } = {}) {
   if (typeof fetchImpl !== 'function')
     return { checked: false, absent: presence.absent };
+  // A caller that unmounts aborts the probe: the timer and the request go with
+  // it, so no promise is left pending behind a closed panel.
+  if (signal?.aborted) return { checked: false, absent: presence.absent };
   const controller =
     typeof AbortController === 'function' ? new AbortController() : null;
   const timer = controller
     ? setTimeout(() => controller.abort(), timeoutMs)
     : null;
+  const onAbort = () => controller?.abort();
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
   try {
     const response = await fetchImpl(url, {
       headers: { accept: 'application/json' },
@@ -138,5 +144,6 @@ export async function probeServerPresence({
     return { checked: false, absent: presence.absent };
   } finally {
     if (timer) clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
   }
 }

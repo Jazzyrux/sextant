@@ -3,8 +3,8 @@ import {
   PHRASE_SANS_SERVEUR,
   PHRASE_SERVEUR_MUET,
   phraseErreur,
+  serveurAbsent,
 } from '../../lib/releve.ts';
-import { serverIsAbsent } from '../../../ui/serverPresence.js';
 import { t } from '../../../i18n/index.js';
 import { MAP_SCENARIOS } from '../../../ui/mapScenarios.js';
 
@@ -430,18 +430,29 @@ export function ConsoleIntel() {
   useEffect(() => {
     // A published site answers /api with its own page: the console says so once
     // and asks nothing, instead of printing a parser error eight times.
-    if (serverIsAbsent()) {
-      setSansServeur(true);
-      return;
-    }
-    void loadLegend();
-    void loadRecent();
-    void loadSources();
-    void loadIntelligences();
-    void loadDistribution();
-    void loadScout();
-    void loadInventory();
-    void loadWorld();
+    // Abortable chain: a published site reads nothing, and an unmount leaves
+    // no pending promise behind.
+    const abort = new AbortController();
+    let alive = true;
+    void (async () => {
+      if (await serveurAbsent(abort.signal)) {
+        if (alive) setSansServeur(true);
+        return;
+      }
+      if (!alive) return;
+      void loadLegend();
+      void loadRecent();
+      void loadSources();
+      void loadIntelligences();
+      void loadDistribution();
+      void loadScout();
+      void loadInventory();
+      void loadWorld();
+    })();
+    return () => {
+      alive = false;
+      abort.abort();
+    };
   }, []);
 
   const studyMetrics = study?.graph?.metrics ?? {};

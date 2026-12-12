@@ -30,9 +30,9 @@ export const PHRASE_IMAGES_SANS_SERVEUR =
  * Ask the host once what it is. A static host answers `/health` with its own
  * JSON code, the application answers with the page; the probe memoises.
  */
-export async function serveurAbsent(): Promise<boolean> {
+export async function serveurAbsent(signal?: AbortSignal): Promise<boolean> {
   try {
-    const answer = await probeServerPresence();
+    const answer = await probeServerPresence(signal ? { signal } : {});
     return answer.absent === true;
   } catch {
     return false;

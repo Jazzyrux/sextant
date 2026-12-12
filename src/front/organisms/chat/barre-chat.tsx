@@ -5,8 +5,7 @@ import { MessageChat } from '../../molecules/chat/message-chat.tsx';
 import { BandeauAgents } from '../../molecules/chat/bandeau-agents.tsx';
 import { ConsolePlateforme } from './console-plateforme.tsx';
 import { ConsoleIntel } from './console-intel.tsx';
-import { PHRASE_SANS_SERVEUR, phraseErreur } from '../../lib/releve.ts';
-import { serverIsAbsent } from '../../../ui/serverPresence.js';
+import { PHRASE_SANS_SERVEUR, phraseErreur, serveurAbsent } from '../../lib/releve.ts';
 
 type Any = Record<string, any>;
 
@@ -281,23 +280,30 @@ export function BarreChat() {
       observer = new ResizeObserver(publishBarBottom);
       observer.observe(barEl.current);
     }
-    // The boot probe already asked the host what it is: on a published site
-    // the bar reads nothing at all and says why, instead of polling a host
-    // that answers with its own page.
-    if (serverIsAbsent()) {
-      setSansServeur(true);
-      return () => {
-        observer?.disconnect();
-        document.documentElement.style.removeProperty('--bc-bar-bottom');
-      };
-    }
-    void loadStatus();
-    void loadRegisters();
-    poll = setInterval(() => {
-      void loadStatus();
-      void loadRegisters();
-    }, 20_000);
+    // One probe decides: with a server the bar reads and polls as before; on a
+    // published site it reads nothing and says why. The chain is abortable, so
+    // an unmount leaves no pending promise behind.
+    const abort = new AbortController();
+    let alive = true;
+    void (async () => {
+      const absent = await serveurAbsent(abort.signal);
+      if (!alive) return;
+      if (absent) {
+        setSansServeur(true);
+        return;
+      }
+      await loadStatus();
+      if (!alive) return;
+      await loadRegisters();
+      if (!alive) return;
+      poll = setInterval(() => {
+        void loadStatus();
+        void loadRegisters();
+      }, 20_000);
+    })();
     return () => {
+      alive = false;
+      abort.abort();
       if (poll) clearInterval(poll);
       observer?.disconnect();
       document.documentElement.style.removeProperty('--bc-bar-bottom');

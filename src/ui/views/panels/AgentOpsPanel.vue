@@ -1,3 +1,16 @@
+<!--
+  NON MONTÉ — décision en attente.
+
+  Ce panneau (26 chemins `/api/…`, dont huit sondés toutes les 6 s) n'est
+  importé par aucun fichier de `src/` : la page principale ne le monte pas, et
+  le panneau AGENTS 24/7 du rail garde son lien StarNet. Il ne peut donc pas
+  revenir dans une page qui doit marcher sans serveur sans une décision.
+
+  Le relevé cuit est prêt : `public/data/agent-ops.json`, écrit au build par
+  `scripts/export-agent-ops-snapshot.mjs` depuis le registre local. S'il est
+  monté un jour, il lit ce relevé et affiche une phrase quand le serveur est
+  absent ; en attendant, ce fichier reste tel quel. Décision : Jules.
+-->
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { probeServerPresence } from '../../serverPresence.js';
