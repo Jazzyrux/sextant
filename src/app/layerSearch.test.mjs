@@ -64,6 +64,22 @@ test('un pays trouve ses couches', () => {
   assert.ok(france.includes('fr-paris-schools'), `trouvé : ${france.join(', ')}`);
 });
 
+test('un pays se cherche par son nom, pas seulement par son code', () => {
+  const parPays = createLayerSearch({
+    layers: [
+      {
+        id: 'trafford-hospitals',
+        noms: { fr: 'Hôpitaux' },
+        pays: 'GB',
+        paysNom: 'Royaume-Uni',
+        couverture: 'Trafford',
+        donnees: { disponible: false, points: null },
+      },
+    ],
+  });
+  assert.equal(parPays.search('royaume-uni')[0].id, 'trafford-hospitals');
+});
+
 test('un thème et un nom trouvent aussi', () => {
   assert.ok(search.search('education').some((row) => row.id === 'fr-paris-schools'));
   assert.ok(search.search('nucléaire').some((row) => row.id === 'nuclear'));

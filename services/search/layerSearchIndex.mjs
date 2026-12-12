@@ -115,6 +115,8 @@ export function indexLayer(layer, fiche, locales) {
     source: layer.source || null,
     couverture: fiche?.couverture || layer.area || null,
     pays: layer.country || null,
+    // Le nom du pays, dans la langue du site : la recherche le lit aussi.
+    paysNom: layer.countryName || null,
     variables: [...variables].sort(),
     periode: fiche?.periode || null,
     cadence: fiche?.cadence || null,

@@ -74,7 +74,7 @@ function scoreLayer(layer, terms) {
   const names = Object.values(layer.noms || {}).map(fold);
   const theme = fold(layer.theme);
   const source = fold(layer.source);
-  const country = fold(layer.pays);
+  const country = `${fold(layer.pays)} ${fold(layer.paysNom)}`.trim();
   const coverage = fold(layer.couverture);
   const variables = (layer.variables || []).map(fold);
 

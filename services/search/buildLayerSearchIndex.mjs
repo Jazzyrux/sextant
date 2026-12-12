@@ -76,6 +76,7 @@ export async function buildLayerSearchIndexFile(path) {
   const { WORLD_LAYERS, LOCAL_ENTRIES } = await import('../../src/worldFeeds/registry.mjs');
   const { ATLAS_GLOBAL_LAYERS } = await import('../../src/layers/atlas/indicators.js');
   const { ATLAS_SOURCE_LAYERS } = await import('../../services/pipeline/atlas.mjs');
+  const { COUNTRY_LABELS } = await import('../../services/pipeline/atlas/sources.mjs');
   const { buildSearchIndex, searchIndexText } = await import('./layerSearchIndex.mjs');
 
   const [locales, snapshots, fiches] = await Promise.all([
@@ -138,6 +139,8 @@ export async function buildLayerSearchIndexFile(path) {
       label: source.label,
       theme: source.theme,
       country: source.country,
+      // Le pays se cherche par son nom : « France » trouve une source « FR ».
+      countryName: source.country ? COUNTRY_LABELS[source.country] || null : null,
       area: source.area || null,
       licence: source.licence || null,
       source: source.dataset || source.portal || null,
