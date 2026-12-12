@@ -5,6 +5,18 @@ import { SCALAR_UNAVAILABLE } from './fields.js';
 // wind layer and layer panel show them translated.
 const msg = (text) => text;
 
+/**
+ * Une passerelle occupée répond 502, 503 ou 504 une fois, puis sert la
+ * requête suivante. On retente une fois, sans rien montrer : le panneau ne
+ * voit que l'échec final. Un autre code, ou un abandon, n'est pas retenté.
+ */
+async function fetchWind(fetchImpl, url, init) {
+  const response = await fetchImpl(url, init);
+  if (response.ok || ![502, 503, 504].includes(response.status)) return response;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return fetchImpl(url, init);
+}
+
 /** Create a bounded, cancellable source for the same-origin wind provider. */
 export function createWindSource({
   fetchImpl = (...args) => globalThis.fetch(...args),
@@ -32,7 +44,7 @@ export function createWindSource({
       const active = controller.signal;
       try {
         signal?.throwIfAborted();
-        const response = await fetchImpl(`/api/wind/manifest?${query}`, {
+        const response = await fetchWind(fetchImpl, `/api/wind/manifest?${query}`, {
           signal: active,
           cache: 'no-store',
           redirect: 'error',
@@ -107,7 +119,7 @@ export function createWindSource({
           throw new Error(msg('Malformed wind manifest'));
         const expectedBytes =
           count * (scalar ? 12 : 8) + (pressure ? count * 4 : 0);
-        const gridResponse = await fetchImpl(manifest.gridUrl, {
+        const gridResponse = await fetchWind(fetchImpl, manifest.gridUrl, {
           signal: active,
           redirect: 'error',
         });

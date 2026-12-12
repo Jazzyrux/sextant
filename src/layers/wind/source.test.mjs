@@ -12,6 +12,39 @@ const response = (value) =>
       ? JSON.stringify(value)
       : value,
   );
+test('wind source retries one gateway failure without surfacing it', async () => {
+  let manifestCalls = 0;
+  let gridCalls = 0;
+  const source = createWindSource({
+    fetchImpl: async (url) => {
+      if (url.includes('/manifest?')) {
+        manifestCalls += 1;
+        return manifestCalls === 1
+          ? new Response('', { status: 503 })
+          : response(manifest);
+      }
+      gridCalls += 1;
+      return gridCalls === 1
+        ? new Response('', { status: 502 })
+        : response(Float32Array.from([1, 2, 3, 4]).buffer);
+    },
+  });
+  const field = await source.getSnapshot();
+  assert.equal(manifestCalls, 2);
+  assert.equal(gridCalls, 2);
+  assert.deepEqual([...field.u], [1, 2]);
+});
+test('wind source stops after one retry and reports the second failure', async () => {
+  let calls = 0;
+  const source = createWindSource({
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response('', { status: 503 });
+    },
+  });
+  await assert.rejects(source.getSnapshot(), /Wind HTTP 503/);
+  assert.equal(calls, 2);
+});
 test('wind source splits a bounded field and preserves unavailable responses', async () => {
   const source = createWindSource({
     fetchImpl: async (url) =>
