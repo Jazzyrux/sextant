@@ -1,12 +1,12 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T17:31:47.224Z",
+  "generatedAt": "2026-12-12T18:12:44.498Z",
   "compte": {
     "sources": 199,
-    "fiches": 165,
-    "qualifiees": 151,
+    "fiches": 166,
+    "qualifiees": 152,
     "aRevoir": 14,
-    "refusees": 34
+    "refusees": 33
   },
   "rangs": {
     "0": 11,
@@ -1468,12 +1468,12 @@
     },
     {
       "source": "trade-routes",
-      "statut": "refuse",
+      "statut": "qualifie",
       "ordre": 5,
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "Jeu de donnees embarque dans la source (registre de detroits), aucun flux public.",
-      "fiche": false,
-      "sha256": null
+      "fiche": true,
+      "sha256": "2c446a865d0f12f28171cf695eaf843d4c5c8d2421e9edfe21982e9ef25d24a7"
     },
     {
       "source": "trafford-bus-stops",

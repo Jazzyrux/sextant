@@ -1,0 +1,58 @@
+{
+  "source": "trade-routes",
+  "mesure": "Détroits : le point publié (P625) de chaque objet de la classe « détroit » (Q37901) de Wikidata, avec son nom et le pays. C’est ce que la source amont appelle « routes commerciales » : un détroit, pas un trajet maritime.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque détroit. Lecture du 2026-12-12 : la classe compte 4 791 objets et 4 854 coordonnées ; la requête plafonne à 2 000 lignes, donc la couche dessine 2 000 points et laisse le reste hors carte. Un objet sans coordonnée ne produit pas de point.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque détroit, avec son nom.",
+      "trahit": "Rien du trafic : un détroit sans navire et un détroit saturé se dessinent pareil."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays riverains que Wikidata nomme.",
+      "trahit": "La couleur dit un pays, pas les deux rives ; un détroit frontalier se lit d’un seul côté."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque détroit, un par un.",
+      "trahit": "Rien à petite échelle, où les détroits voisins se recouvrent."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les régions où les détroits se concentrent.",
+      "trahit": "La densité dit la géographie, pas l’importance commerciale ; le plafond de 2 000 points biaise la comparaison."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le trafic réel, le tonnage et le nombre de navires par détroit.",
+      "faudrait": "Un flux AIS agrégé par détroit, sous licence ouverte : AISStream demande une clé."
+    },
+    {
+      "quoi": "La largeur, la profondeur et le tirant d’eau admissible.",
+      "faudrait": "Un jeu d’hydrographie par détroit, rattaché aux identifiants Wikidata."
+    },
+    {
+      "quoi": "Les routes commerciales elles-mêmes, avec leur tracé.",
+      "faudrait": "Un jeu de trajets maritimes (lignes), que la classe « détroit » ne porte pas."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": null,
+  "statut": "qualifie",
+  "connue": false,
+  "deposeLe": "2026-12-12T18:12:44.285Z"
+}

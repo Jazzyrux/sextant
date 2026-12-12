@@ -9,6 +9,7 @@ import { FINANCIAL_CENTERS_ENTRY } from './layers/financialCenters.mjs';
 import { NUCLEAR_PLANTS_ENTRY } from './layers/nuclearPlants.mjs';
 import { ACCELERATORS_ENTRY } from './layers/accelerators.mjs';
 import { STARTUP_HUBS_ENTRY } from './layers/startupHubs.mjs';
+import { TRADE_ROUTES_ENTRY } from './layers/tradeRoutes.mjs';
 
 const place = (label, coord, note) => ({
   label: { value: label },
@@ -28,6 +29,7 @@ for (const entry of [
   NUCLEAR_PLANTS_ENTRY,
   ACCELERATORS_ENTRY,
   STARTUP_HUBS_ENTRY,
+  TRADE_ROUTES_ENTRY,
 ]) {
   test(`${entry.id}: un point par objet géolocalisé, et le compte publié`, () => {
     const result = readWikidataCounted(

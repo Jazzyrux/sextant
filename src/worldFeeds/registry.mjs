@@ -29,6 +29,7 @@ import { NUCLEAR_PLANTS_ENTRY } from './layers/nuclearPlants.mjs';
 import { GPS_JAM_ENTRY } from './layers/gpsJamming.mjs';
 import { SPACEPORTS_WIKIDATA_ENTRY } from './layers/spaceportsWikidata.mjs';
 import { STARTUP_HUBS_ENTRY } from './layers/startupHubs.mjs';
+import { TRADE_ROUTES_ENTRY } from './layers/tradeRoutes.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 import { WORLD_PORTS_ENTRY } from './layers/worldPorts.mjs';
 
@@ -431,6 +432,9 @@ export const LOCAL_ENTRIES = Object.freeze([
   // d'entreprises et hubs d'innovation. CC0, sans clé.
   ACCELERATORS_ENTRY,
   STARTUP_HUBS_ENTRY,
+  // Détroits de Wikidata (Q37901) : la couche du catalogue s'appelle « routes
+  // commerciales », ce qu'elle dessine est un point par détroit.
+  TRADE_ROUTES_ENTRY,
   // Ports mondiaux : World Port Index (NGA), point publié par la source,
   // lu page par page sur le service cartographique officiel.
   WORLD_PORTS_ENTRY,

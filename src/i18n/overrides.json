@@ -10,6 +10,7 @@
     "World ports": "الموانئ العالمية",
     "Nuclear power plants": "محطات نووية",
     "Business incubators": "حاضنات الأعمال",
+    "Trade routes": "طرق التجارة",
     "Innovation hubs": "مراكز الابتكار"
   },
   "de": {
@@ -23,6 +24,7 @@
     "World ports": "Welthäfen",
     "Nuclear power plants": "Kernkraftwerke",
     "Business incubators": "Gründerzentren",
+    "Trade routes": "Handelsrouten",
     "Innovation hubs": "Innovationszentren"
   },
   "es": {
@@ -36,6 +38,7 @@
     "World ports": "Puertos del mundo",
     "Nuclear power plants": "Centrales nucleares",
     "Business incubators": "Incubadoras de empresas",
+    "Trade routes": "Rutas comerciales",
     "Innovation hubs": "Centros de innovación"
   },
   "fr": {
@@ -49,6 +52,7 @@
     "World ports": "Ports mondiaux",
     "Nuclear power plants": "Centrales nucléaires",
     "Business incubators": "Incubateurs d’entreprises",
+    "Trade routes": "Routes commerciales",
     "Innovation hubs": "Hubs d’innovation"
   },
   "he": {
@@ -62,6 +66,7 @@
     "World ports": "נמלים בעולם",
     "Nuclear power plants": "תחנות כוח גרעיניות",
     "Business incubators": "חממות עסקיות",
+    "Trade routes": "דרכי סחר",
     "Innovation hubs": "מרכזי חדשנות"
   },
   "it": {
@@ -75,6 +80,7 @@
     "World ports": "Porti mondiali",
     "Nuclear power plants": "Centrali nucleari",
     "Business incubators": "Incubatori d’imprese",
+    "Trade routes": "Rotte commerciali",
     "Innovation hubs": "Hub dell’innovazione"
   },
   "ja": {
@@ -88,6 +94,7 @@
     "World ports": "世界の港",
     "Nuclear power plants": "原子力発電所",
     "Business incubators": "ビジネスインキュベーター",
+    "Trade routes": "交易路",
     "Innovation hubs": "イノベーションハブ"
   },
   "pt": {
@@ -101,6 +108,7 @@
     "World ports": "Portos mundiais",
     "Nuclear power plants": "Centrais nucleares",
     "Business incubators": "Incubadoras de empresas",
+    "Trade routes": "Rotas comerciais",
     "Innovation hubs": "Polos de inovação"
   },
   "ru": {
@@ -114,6 +122,7 @@
     "World ports": "Мировые порты",
     "Nuclear power plants": "АЭС",
     "Business incubators": "Бизнес-инкубаторы",
+    "Trade routes": "Торговые пути",
     "Innovation hubs": "Инновационные центры"
   },
   "sv": {
@@ -127,6 +136,7 @@
     "World ports": "Världshamnar",
     "Nuclear power plants": "Kärnkraftverk",
     "Business incubators": "Företagsinkubatorer",
+    "Trade routes": "Handelsvägar",
     "Innovation hubs": "Innovationshubbar"
   },
   "uk": {
@@ -140,6 +150,7 @@
     "World ports": "Світові порти",
     "Nuclear power plants": "АЕС",
     "Business incubators": "Бізнес-інкубатори",
+    "Trade routes": "Торговельні шляхи",
     "Innovation hubs": "Інноваційні хаби"
   },
   "zh-CN": {
@@ -153,6 +164,7 @@
     "World ports": "世界港口",
     "Nuclear power plants": "核电站",
     "Business incubators": "企业孵化器",
+    "Trade routes": "贸易路线",
     "Innovation hubs": "创新中心"
   },
   "zh-Hant": {
@@ -166,6 +178,7 @@
     "World ports": "世界港口",
     "Nuclear power plants": "核電廠",
     "Business incubators": "企業育成中心",
+    "Trade routes": "貿易路線",
     "Innovation hubs": "創新中心"
   }
 }
