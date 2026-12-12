@@ -88,9 +88,13 @@ function localeNames(label, locales) {
 export function indexLayer(layer, fiche, locales) {
   const points =
     Number.isFinite(layer.points) && layer.points > 0 ? Number(layer.points) : null;
+  // Une couche à fiches (liste de sanctions, registre) ne pose aucun point :
+  // ses lignes sont la donnée, et elle compte comme une couche servie.
+  const records =
+    Number.isFinite(layer.records) && layer.records > 0 ? Number(layer.records) : null;
   // Une couche de champ n'a pas de points : c'est le champ qui est la donnée.
   const fieldForm = fiche?.forme === 'champ-vecteurs';
-  const available = fieldForm || (points !== null && points > 0);
+  const available = fieldForm || points !== null || records !== null;
   const label = String(layer.label || layer.id);
   const variables = new Set();
   if (fiche) for (const word of words(fiche.mesure)) variables.add(word);
@@ -124,6 +128,7 @@ export function indexLayer(layer, fiche, locales) {
     donnees: {
       disponible: available,
       points,
+      records,
       unite: layer.unit || null,
     },
     // La forme de la donnée, quand une fiche la fixe : point, surface, champ.

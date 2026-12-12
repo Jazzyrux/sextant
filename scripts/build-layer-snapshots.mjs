@@ -30,7 +30,7 @@
  *   node scripts/build-layer-snapshots.mjs --id datacenters  # une couche seule
  *   node scripts/build-layer-snapshots.mjs <dossier>  # écrit ailleurs
  */
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
@@ -49,11 +49,19 @@ const catalogueOnly = args.includes('--catalogue-seul');
 // `--id <couche>` names the layers to read; every other word is the output
 // folder. A value after `--id` is never read as a folder.
 const selected = [];
+// `--atlas <source>` nomme une source d'atlas : elle se lit par le runtime de
+// l'atlas (GeoJSON, CSV, WFS, fichier protobuf…), pas par le registre des flux.
+const atlasSelected = [];
 const positional = [];
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === '--id') {
     selected.push(args[index + 1]);
+    index += 1;
+    continue;
+  }
+  if (arg === '--atlas') {
+    atlasSelected.push(args[index + 1]);
     index += 1;
     continue;
   }
@@ -180,6 +188,79 @@ async function checkCatalogue(handler) {
   return true;
 }
 
+/**
+ * Un relevé écrit depuis une source d'atlas.
+ *
+ * La lecture est celle du runtime de l'atlas, une seule fois pour toutes les
+ * sources : GeoJSON, CSV, WFS, fichier protobuf. Une surface est réduite à son
+ * centroïde, un tracé à son milieu ; le point dérivé porte sa base dans le
+ * relevé, jamais dans une note à part.
+ */
+async function publishAtlasSource(id) {
+  const { atlasSourceLayer, loadSourceSnapshot } = await import(
+    '../services/pipeline/atlas/runtime.mjs'
+  );
+  const layer = atlasSourceLayer(id);
+  if (!layer) return { ok: false, refus: true, message: `source d'atlas inconnue : ${id}` };
+  const snapshot = await loadSourceSnapshot(id, { force: true });
+  const points = snapshot.points.map((point) => ({
+    lon: point.lon,
+    lat: point.lat,
+    title: point.name || point.label || layer.label,
+    meta: [
+      point.category,
+      point.locality,
+      point.positionEstimated
+        ? `position : ${point.positionBasis || 'dérivée'}`
+        : 'position : source',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  }));
+  if (!points.length) {
+    const skipped = Object.entries(snapshot.skipped || {})
+      .map(([why, n]) => `${n} ${why}`)
+      .join(', ');
+    return {
+      ok: false,
+      refus: true,
+      message: `aucun point plaçable (${skipped || 'aucune géométrie dans la réponse'})`,
+    };
+  }
+  const readAt = Date.parse(snapshot.generatedAt);
+  // Un point publié porte sa propre coordonnée ; un point estimé dit sur quoi il
+  // repose (centroïde d'une surface, milieu d'un tracé, position de la couche).
+  const derived = snapshot.points.filter((point) => point.positionEstimated).length;
+  return {
+    ok: true,
+    id,
+    label: layer.label || id,
+    unit: 'points',
+    count: points.length,
+    sourceUrl: layer.resourceUrl || layer.datasetUrl || null,
+    license: layer.licence || null,
+    attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
+    readAt: Number.isFinite(readAt) ? readAt : Date.now(),
+    points,
+    ...(snapshot.truncated
+      ? {
+          limite: {
+            pointsStockes: points.length,
+            pointsMax: Math.max(1, Number(layer.maxPoints) || 12000),
+            publieParSource: snapshot.count,
+            champ: 'points lus',
+          },
+        }
+      : {}),
+    meta: {
+      Pays: layer.country || null,
+      Zone: layer.area || null,
+      "Points sans coordonnée": String(snapshot.withoutCoordinates ?? 0),
+      ...(derived ? { 'Positions dérivées': String(derived) } : {}),
+    },
+  };
+}
+
 /** The manifest row of one written relevé. */
 function manifestRow(payload, bytes) {
   return {
@@ -202,6 +283,86 @@ async function main() {
     process.exit(1);
   }
   const ids = selected.length ? selected : allIds;
+
+  // Reconstruction de l'index depuis les fichiers présents : deux lectures
+  // simultanées écrivent chacune leur relevé, mais l'index se refait ensuite
+  // sur ce que le dossier contient réellement.
+  if (args.includes('--reindex')) {
+    const { ATLAS_SOURCE_LAYERS } = await import(
+      '../services/pipeline/atlas/runtime.mjs'
+    );
+    const names = (await readdir(outDir)).filter(
+      (name) => name.endsWith('.json') && name !== 'index.json',
+    );
+    const rowsById = new Map();
+    for (const name of names) {
+      const payload = await readSnapshot(resolve(outDir, name));
+      if (!payload || payload.ok !== true) continue;
+      const bytes = (await stat(resolve(outDir, name))).size;
+      rowsById.set(payload.id || name.replace(/\.json$/, ''), manifestRow(payload, bytes));
+    }
+    const atlasIds = ATLAS_SOURCE_LAYERS.map((source) => source.id);
+    const order = [...new Set([...allIds, ...atlasIds, ...[...rowsById.keys()].sort()])];
+    const index = {
+      writtenAt: new Date().toISOString(),
+      layers: order.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
+    };
+    await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
+    console.log(`${index.layers.length} relevés réindexés · ${outDir}`);
+    process.exit(0);
+  }
+
+  // Une source d'atlas se lit par le runtime de l'atlas et s'écrit comme les
+  // autres : même fichier, même index, même ligne de manifeste.
+  if (atlasSelected.length) {
+    await mkdir(outDir, { recursive: true });
+    const rowsById = new Map();
+    const previousIndex = await readSnapshot(indexPath);
+    for (const row of previousIndex?.layers || [])
+      if (row?.id) rowsById.set(row.id, row);
+    let failed = 0;
+    for (const id of atlasSelected) {
+      let payload;
+      try {
+        payload = await publishAtlasSource(id);
+      } catch (error) {
+        payload = { ok: false, message: String(error?.message || error) };
+      }
+      if (payload?.ok !== true) {
+        // Un refus est une observation : il sort sur la sortie standard, avec
+        // son motif, et ne casse pas les autres couches du lot.
+        console.log(`refus ${id} : ${payload?.message || 'lecture sans résultat'}`);
+        failed += 1;
+        continue;
+      }
+      const snapshot = {
+        ...payload,
+        snapshot: {
+          entry: id,
+          path: `data/layers/${fileName(id)}`,
+          writtenAt: new Date().toISOString(),
+        },
+      };
+      await ecrireReleve({
+        path: resolve(outDir, fileName(id)),
+        payload: snapshot,
+        label: fileName(id),
+      });
+      const bytes = bytesOf(texteReleve(snapshot));
+      rowsById.set(id, manifestRow(snapshot, bytes));
+      console.log(
+        `${fileName(id)} · ${snapshot.count} ${snapshot.unit || 'points'} · ${bytes} octets`,
+      );
+    }
+    const indexIds = [...new Set([...allIds, ...rowsById.keys()])];
+    const index = {
+      writtenAt: new Date().toISOString(),
+      layers: indexIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
+    };
+    await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
+    console.log(`${failed} refus · ${index.layers.length} relevés · ${outDir}`);
+    process.exit(0);
+  }
 
   if (check) {
     let missing = 0;
@@ -284,9 +445,10 @@ async function main() {
 
   // The route and the files are the same payload; the index names only the
   // ones the directory holds, in the registry's order.
+  const indexIds = [...new Set([...allIds, ...rowsById.keys()])];
   const index = {
     writtenAt: new Date().toISOString(),
-    layers: allIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
+    layers: indexIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
   };
   const indexText = texteReleve(index);
   await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });

@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
+import { ATLAS_BY_ID, atlasSourceLayer } from '../atlas/runtime.mjs';
 import { ROOT } from '../config.mjs';
 import {
   JOB_LABELS,
@@ -60,9 +61,14 @@ function lastLine(text) {
  */
 export async function publishLayer({ source }) {
   const id = slugSource(source);
+  // Le publieur a deux modes, une seule écriture : `--id` pour une entrée du
+  // registre des flux, `--atlas` pour une source d'atlas (GeoJSON, CSV, WFS,
+  // protobuf). La file choisit le mode, elle ne réécrit ni la lecture ni le
+  // fichier.
+  const mode = atlasSourceLayer(id) ? '--atlas' : '--id';
   let stdout = '';
   try {
-    const run = await execFileAsync(process.execPath, [PUBLISHER, '--id', id], {
+    const run = await execFileAsync(process.execPath, [PUBLISHER, mode, id], {
       cwd: ROOT,
       timeout: PUBLISH_TIMEOUT_MS,
       maxBuffer: 8 * 1024 * 1024,
@@ -76,6 +82,9 @@ export async function publishLayer({ source }) {
       return { ok: false, refus: true, message };
     throw new Error(message);
   }
+  // Un refus du mode atlas sort sur la sortie standard : `refus <id> : <motif>`.
+  const refus = new RegExp(`^refus ${id} : (.+)$`, 'm').exec(stdout);
+  if (refus) return { ok: false, refus: true, message: refus[1].trim() };
   const releve = readJson(path.join(LAYERS_DIR, `${id}.json`));
   if (!releve || releve.ok !== true)
     throw new Error(
@@ -132,6 +141,23 @@ export function createIntegration({
         continue;
       }
       const fiche = readJson(path.join(snapshotDir, `${id}.json`));
+      // Un indicateur d'atlas n'est pas une source : il agrège des sources.
+      // Le travail dit lesquelles, au lieu de promettre une lecture impossible.
+      const indicator = ATLAS_BY_ID.get(id);
+      if (indicator) {
+        const sources = (indicator.sourceLevels || [])
+          .map((level) => level.layerId)
+          .filter(Boolean);
+        const job = store.writeJob({
+          ...jobForSource({ source: id, fiche, at }).job,
+          statut: 'refuse',
+          motif: `indicateur d’atlas, pas une source : ses sources sont ${sources.join(', ') || 'inconnues'} (constaté le ${at}).`,
+        });
+        jobs.push(job);
+        compte.refus += 1;
+        refuses.push({ source: id, code: 'INDICATEUR', message: job.motif });
+        continue;
+      }
       const verdict = jobForSource({
         source: id,
         fiche,

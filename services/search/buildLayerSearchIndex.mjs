@@ -91,6 +91,8 @@ export async function buildLayerSearchIndexFile(path) {
     rows.push({
       ...layer,
       points: snapshot?.points ?? null,
+      // Un relevé à fiches ne pose aucun point : ses lignes comptent aussi.
+      records: snapshot?.records ?? null,
       readAt: snapshot?.readAt ?? null,
       unit: layer.unit || snapshot?.unit || null,
     });
