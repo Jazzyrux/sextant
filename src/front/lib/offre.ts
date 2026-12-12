@@ -1,10 +1,13 @@
 /**
  * The commercial offer's data.
  *
- * Every number comes from `/api/billing/plans`, which reads the same table the
- * product enforces (`server/billing/plans.js`): prices, quotas and features
- * cannot drift from what Sextant actually applies.
+ * Every number comes from the table the product enforces
+ * (`server/billing/plans.js`), baked into `public/data/offre.json` by
+ * `scripts/export-offre-snapshot.mjs`: the published site has no API, and a
+ * route read there returns the page itself.
  */
+
+import { lireReleve } from './releve.ts';
 
 export type PlanOffre = {
   id: string;
@@ -65,14 +68,8 @@ export function courriel(plan: PlanOffre): string {
   return `mailto:${CONTACT}?subject=${encodeURIComponent(`Sextant — ${plan.name}`)}`;
 }
 
-/** Read the offer once. A failed read rejects with the panel's error line. */
+/** Read the baked offer: the build's snapshot, never the route. */
 export async function chargerOffre(): Promise<PlanOffre[]> {
-  const response = await fetch('/api/billing/plans', {
-    cache: 'no-store',
-    headers: { Accept: 'application/json' },
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new Error(body.error || `HTTP ${response.status}`);
-  return Array.isArray(body.plans) ? (body.plans as PlanOffre[]) : [];
+  const body = await lireReleve<{ plans?: PlanOffre[] }>('offre');
+  return Array.isArray(body.plans) ? body.plans : [];
 }

@@ -33,6 +33,8 @@
   ],
   "scripts": {
     "build": "vite build && vite build --config vite.nautique.config.js",
+    "offre:snapshot": "node scripts/export-offre-snapshot.mjs",
+    "offre:snapshot:check": "node scripts/export-offre-snapshot.mjs --check",
     "build:panel": "node scripts/build-panel.mjs",
     "atlas:cockpit": "node scripts/export-atlas-cockpit.mjs",
     "business:snapshot": "node scripts/export-business-snapshot.mjs",

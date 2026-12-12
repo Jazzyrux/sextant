@@ -14,9 +14,9 @@ import {
  *
  * The card owns its frame, its header and its wrapping, so a plan never paints
  * outside the panel and reads the same in a 300px rail and in a 390px sheet.
- * The price goes on the card's `meta` attribute, not in its header: that is
- * what the Vue panel did (the card's header text is its `precision` prop) and
- * the port keeps the panel's lines and heights identical.
+ * The price sits in the header's meta slot, where the library card puts its
+ * `precision`; the Vue panel passed it as `meta` and the card dropped it, so no
+ * price was ever on screen.
  */
 export function CarteOffre({ plan }: { plan: PlanOffre }) {
   const meta = `${prix(plan)}${periode(plan)}`;
@@ -25,10 +25,10 @@ export function CarteOffre({ plan }: { plan: PlanOffre }) {
       className="bib-carte bib-contrat"
       data-ton={plan.id === 'business' ? 'accent' : 'neutre'}
       data-plan-id={plan.id}
-      {...{ meta }}
     >
       <header className="bib-carte__entete">
         <h4 className="bib-carte__titre">{plan.name}</h4>
+        {meta ? <span className="bib-carte__meta">{meta}</span> : null}
       </header>
       <div className="bib-carte__corps">
         <p className="offer-plan-tagline">{plan.tagline}</p>

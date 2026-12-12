@@ -113,6 +113,7 @@
       "src/front/organisms/rails/panneaux/sdr-carte.tsx",
       "src/front/organisms/rails/panneaux/street-level.tsx",
       "src/front/lib/offre.ts",
+      "src/front/lib/releve.ts",
       "src/front/molecules/offre/carte-offre.tsx",
       "src/front/organisms/rails/panneaux/offre.tsx",
       "src/front/organisms/rails/panneaux/world-feeds.tsx",

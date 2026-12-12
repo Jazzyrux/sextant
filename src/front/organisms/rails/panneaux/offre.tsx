@@ -6,8 +6,9 @@ import { CarteOffre } from '../../../molecules/offre/carte-offre.tsx';
 /**
  * The commercial offer, inside the app rather than on a separate site.
  *
- * The body reads `/api/billing/plans` once and draws one card per plan. The
- * panel's frame, header and hint belong to the Vue shell around it.
+ * The body reads the build's static snapshot (`public/data/offre.json`) and
+ * draws one card per plan: the published site has no API. The panel's frame,
+ * header and hint belong to the Vue shell around it.
  */
 export function PanneauOffre() {
   const [plans, setPlans] = React.useState<PlanOffre[]>([]);
@@ -38,8 +39,8 @@ export function PanneauOffre() {
   return (
     <>
       <p className="offer-note">
-        {t("Les plans, quotas et fonctions ci-dessous sont lus à l'exécution sur")}{' '}
-        <code>/api/billing/plans</code>
+        {t('Les plans, quotas et fonctions ci-dessous sont lus au build depuis')}{' '}
+        <code>server/billing/plans.js</code>
         {t(
           ", la table que le produit applique. Aucun chiffre n'est recopié à la main.",
         )}

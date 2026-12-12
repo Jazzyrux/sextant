@@ -15,16 +15,21 @@ try {
 
 import standalone from './server/standalone/vite.config.js';
 import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogueSnapshot.js';
+import { offreSnapshotPlugin } from './server/standalone/offreSnapshot.js';
 
-// The standalone configuration keeps the plugin order its tests pin. The
-// catalogue snapshot is a build step: it writes a file and mounts no
-// middleware, so it goes after every plugin, and only for a build.
+// The standalone configuration keeps the plugin order its tests pin. A
+// snapshot is a build step: it writes a file and mounts no middleware, so the
+// three of them go after every plugin, and only for a build.
 export default function rootConfig(env, options) {
   const config = standalone(env, options);
   if (env?.command !== 'build') return config;
   return {
     ...config,
-    plugins: [...(config.plugins || []), worldCatalogueSnapshotPlugin()],
+    plugins: [
+      ...(config.plugins || []),
+      worldCatalogueSnapshotPlugin(),
+      offreSnapshotPlugin(),
+    ],
   };
 }
 
