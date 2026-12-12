@@ -425,6 +425,9 @@ export function createWorldFeedsHandler({
           // layer can show what the source published without recomputing it.
           ...(result.records ? { records: result.records } : {}),
           ...(result.meta ? { meta: result.meta } : {}),
+          // Un lecteur qui plafonne ses points dit ce qu'il a stocké et ce que
+          // la source publie : la limite voyage avec le relevé.
+          ...(result.limite ? { limite: result.limite } : {}),
           // The readers already cap their points; this only reports the cap.
           points,
           drawn: Math.min(points.length, MAX_POINTS),

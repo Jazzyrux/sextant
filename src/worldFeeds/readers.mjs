@@ -221,9 +221,21 @@ export function readWikidataCounted(document, tally) {
   const located = Number(row?.g?.value);
   if (!Number.isFinite(total) || !Number.isFinite(located))
     throw new Error('Wikidata: comptage sans n et g');
+  // Le lecteur pose au plus `MAX_POINTS` points : quand la source en publie
+  // davantage, il le dit, au lieu de laisser croire que le compte est complet.
+  const limite =
+    located > points.length
+      ? {
+          pointsStockes: points.length,
+          pointsMax: MAX_POINTS,
+          publieParSource: located,
+          champ: 'Avec coordonnées',
+        }
+      : null;
   return {
     count: points.length,
     points,
+    ...(limite ? { limite } : {}),
     meta: {
       Objets: String(total),
       'Avec coordonnées': String(located),

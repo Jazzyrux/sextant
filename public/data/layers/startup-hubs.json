@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "readAt": 1797114580646,
+  "id": "startup-hubs",
+  "label": "Innovation hubs",
+  "provider": "Wikidata",
+  "sourceUrl": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Flabel%20%3Fcoord%20%3Fnote%20WHERE%20%7B%0A%20%20%3Fitem%20wdt%3AP31%2Fwdt%3AP279*%20wd%3AQ28689074%3B%20wdt%3AP625%20%3Fcoord.%0A%20%20%3Fitem%20rdfs%3Alabel%20%3Flabel.%20FILTER(LANG(%3Flabel)%20%3D%20%22en%22)%0A%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP17%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fnote.%20FILTER(LANG(%3Fnote)%20%3D%20%22en%22)%20%7D%0A%7D%20LIMIT%202000",
+  "attribution": "Source : Wikidata, CC0 1.0",
+  "license": "CC0 1.0 (Wikidata)",
+  "unit": "hubs",
+  "count": 5,
+  "meta": {
+    "Objets": "16",
+    "Avec coordonnées": "5",
+    "Sans coordonnée": "11"
+  },
+  "points": [
+    {
+      "lon": -79.3889,
+      "lat": 43.6597,
+      "title": "MaRS Discovery District",
+      "meta": "Canada · position : Wikidata"
+    },
+    {
+      "lon": -9.10651,
+      "lat": 38.73102,
+      "title": "Beato Innovation District",
+      "meta": "Portugal · position : Wikidata"
+    },
+    {
+      "lon": 85.13436,
+      "lat": 25.60953,
+      "title": "Bihar Innovation Hub",
+      "meta": "India · position : Wikidata"
+    },
+    {
+      "lon": 4.5771016,
+      "lat": 8.482360181,
+      "title": "Ilorin Innovation Hub",
+      "meta": "Nigeria · position : Wikidata"
+    },
+    {
+      "lon": 2.3087331,
+      "lat": 6.35565,
+      "title": "EtriLabs",
+      "meta": "Benin · position : Wikidata"
+    }
+  ],
+  "drawn": 5,
+  "snapshot": {
+    "entry": "startup-hubs",
+    "path": "data/layers/startup-hubs.json",
+    "writtenAt": "2026-12-12T22:29:40.646Z"
+  }
+}

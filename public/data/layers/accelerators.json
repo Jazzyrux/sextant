@@ -1,0 +1,331 @@
+{
+  "ok": true,
+  "readAt": 1797114567579,
+  "id": "accelerators",
+  "label": "Business incubators",
+  "provider": "Wikidata",
+  "sourceUrl": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Flabel%20%3Fcoord%20%3Fnote%20WHERE%20%7B%0A%20%20%3Fitem%20wdt%3AP31%2Fwdt%3AP279*%20wd%3AQ1132207%3B%20wdt%3AP625%20%3Fcoord.%0A%20%20%3Fitem%20rdfs%3Alabel%20%3Flabel.%20FILTER(LANG(%3Flabel)%20%3D%20%22en%22)%0A%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP17%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fnote.%20FILTER(LANG(%3Fnote)%20%3D%20%22en%22)%20%7D%0A%7D%20LIMIT%202000",
+  "attribution": "Source : Wikidata, CC0 1.0",
+  "license": "CC0 1.0 (Wikidata)",
+  "unit": "incubateurs",
+  "count": 51,
+  "meta": {
+    "Objets": "169",
+    "Avec coordonnées": "47",
+    "Sans coordonnée": "122"
+  },
+  "points": [
+    {
+      "lon": 12.395748,
+      "lat": 51.320318,
+      "title": "Bio City Leipzig",
+      "meta": "Germany · position : Wikidata"
+    },
+    {
+      "lon": 8.457461,
+      "lat": 49.49831205,
+      "title": "Musikpark Mannheim",
+      "meta": "Germany · position : Wikidata"
+    },
+    {
+      "lon": 13.399166666,
+      "lat": 52.535277777,
+      "title": "WeiberWirtschaft",
+      "meta": "Germany · position : Wikidata"
+    },
+    {
+      "lon": 13.216666666,
+      "lat": 55.713888888,
+      "title": "Ideon Science Park",
+      "meta": "Sweden · position : Wikidata"
+    },
+    {
+      "lon": -7.641,
+      "lat": 33.543,
+      "title": "Technopark",
+      "meta": "Morocco · position : Wikidata"
+    },
+    {
+      "lon": -1.781,
+      "lat": 53.649,
+      "title": "Huddersfield Media Centre project",
+      "meta": "United Kingdom · position : Wikidata"
+    },
+    {
+      "lon": 32.5943461,
+      "lat": 0.3418659,
+      "title": "HiveColab",
+      "meta": "Uganda · position : Wikidata"
+    },
+    {
+      "lon": 1.065459,
+      "lat": 49.428564,
+      "title": "Caserne Tallandier",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": 10.933888888,
+      "lat": 48.400833333,
+      "title": "Umwelt-Technologisches Gründerzentrum Augsburg",
+      "meta": "Germany · position : Wikidata"
+    },
+    {
+      "lon": 2.370843836,
+      "lat": 48.834494966,
+      "title": "Station F",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": -73.974551,
+      "lat": 40.69857,
+      "title": "New Lab",
+      "meta": "United States · position : Wikidata"
+    },
+    {
+      "lon": 11.330277777,
+      "lat": 46.477777777,
+      "title": "NOI Techpark Südtirol/Alto Adige",
+      "meta": "Italy · position : Wikidata"
+    },
+    {
+      "lon": 17.641245,
+      "lat": 59.843612,
+      "title": "Uppsala Innovation Centre",
+      "meta": "Sweden · position : Wikidata"
+    },
+    {
+      "lon": 8.56,
+      "lat": 47.43,
+      "title": "VIOS",
+      "meta": "position : Wikidata"
+    },
+    {
+      "lon": 2.371796666,
+      "lat": 48.833339722,
+      "title": "Incubateur HEC Paris",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": -79.39875,
+      "lat": 43.66601,
+      "title": "Creative Destruction Lab",
+      "meta": "Canada · position : Wikidata"
+    },
+    {
+      "lon": 14.110966666,
+      "lat": 47.915705555,
+      "title": "TIZ Kirchdorf",
+      "meta": "Austria · position : Wikidata"
+    },
+    {
+      "lon": 13.358,
+      "lat": 52.501,
+      "title": "ProVeg Incubator",
+      "meta": "Germany · position : Wikidata"
+    },
+    {
+      "lon": -122.414124266,
+      "lat": 37.750344767,
+      "title": "La Cocina",
+      "meta": "position : Wikidata"
+    },
+    {
+      "lon": 9.698308569,
+      "lat": 4.054725191,
+      "title": "ActivSpaces",
+      "meta": "Cameroon · position : Wikidata"
+    },
+    {
+      "lon": 77.30053933,
+      "lat": 28.664875319,
+      "title": "University Centre for Incubation-cum-Technology Commercialization",
+      "meta": "India · position : Wikidata"
+    },
+    {
+      "lon": 2.280992777,
+      "lat": 48.831731944,
+      "title": "PariSanté Campus",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": 14.445366061,
+      "lat": 45.3284402,
+      "title": "Startup Incubator Rijeka",
+      "meta": "position : Wikidata"
+    },
+    {
+      "lon": -97.987708559,
+      "lat": 26.159881891,
+      "title": "Center for Innovation and Commercialization",
+      "meta": "United States · position : Wikidata"
+    },
+    {
+      "lon": 5.057222222,
+      "lat": 45.845833333,
+      "title": "CAP & CO QUADRANT 123",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": -89.640925118,
+      "lat": 39.786963707,
+      "title": "CAP 1908 Social Innovation Center",
+      "meta": "United States · position : Wikidata"
+    },
+    {
+      "lon": 2.3781538,
+      "lat": 48.898382661,
+      "title": "Le Cargo",
+      "meta": "France · position : Wikidata"
+    },
+    {
+      "lon": 15.054150184,
+      "lat": 50.764042299,
+      "title": "Lipo.ink",
+      "meta": "Czech Republic · position : Wikidata"
+    },
+    {
+      "lon": 44.423202777,
+      "lat": 40.253669444,
+      "title": "AgriHUB",
+      "meta": "Armenia · position : Wikidata"
+    },
+    {
+      "lon": 44.423202777,
+      "lat": 40.253669444,
+      "title": "AgriHUB",
+      "meta": "Armenia · position : Wikidata"
+    },
+    {
+      "lon": 5.590277777,
+      "lat": 50.643888888,
+      "title": "B3 (Liège)",
+      "meta": "Belgium · position : Wikidata"
+    },
+    {
+      "lon": 34.647015806,
+      "lat": 31.804787109,
+      "title": "Youth Innovation Hub, Ashdod",
+      "meta": "Israel · position : Wikidata"
+    },
+    {
+      "lon": 34.641557951,
+      "lat": 31.787769197,
+      "title": "Hub Ashdod",
+      "meta": "Israel · position : Wikidata"
+    },
+    {
+      "lon": 1.181725,
+      "lat": 9.548504,
+      "title": "Tilitu Lab",
+      "meta": "Togo · position : Wikidata"
+    },
+    {
+      "lon": -78.85616704,
+      "lat": 42.907605623,
+      "title": "The Foundry",
+      "meta": "United States · position : Wikidata"
+    },
+    {
+      "lon": 28.0323773,
+      "lat": -26.1947326,
+      "title": "Tshimologong Precinct",
+      "meta": "South Africa · position : Wikidata"
+    },
+    {
+      "lon": 130.394916666,
+      "lat": 33.588972222,
+      "title": "Fukuoka Growth Next",
+      "meta": "Japan · position : Wikidata"
+    },
+    {
+      "lon": 2.33638,
+      "lat": 6.46087,
+      "title": "WaDjoko",
+      "meta": "Benin · position : Wikidata"
+    },
+    {
+      "lon": 2.41667,
+      "lat": 6.366674,
+      "title": "Future Studio",
+      "meta": "Benin · position : Wikidata"
+    },
+    {
+      "lon": 2.41667,
+      "lat": 6.366673888,
+      "title": "Digital Transformation Center - Benin",
+      "meta": "Benin · position : Wikidata"
+    },
+    {
+      "lon": -1.490533637,
+      "lat": 12.345147207,
+      "title": "AKRI",
+      "meta": "Burkina Faso · position : Wikidata"
+    },
+    {
+      "lon": -1.490533637,
+      "lat": 12.345147207,
+      "title": "AKRI",
+      "meta": "Burkina Faso · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Rwanda · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Mali · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Uganda · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Malawi · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Benin · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "South Sudan · position : Wikidata"
+    },
+    {
+      "lon": 35.025963,
+      "lat": -15.8028082,
+      "title": "UniPod",
+      "meta": "Togo · position : Wikidata"
+    },
+    {
+      "lon": 1.212,
+      "lat": 6.137,
+      "title": "UniPod Togo",
+      "meta": "Togo · position : Wikidata"
+    },
+    {
+      "lon": 40.423903,
+      "lat": 21.293657,
+      "title": "Dour Al-Riyadah",
+      "meta": "Saudi Arabia · position : Wikidata"
+    }
+  ],
+  "drawn": 51,
+  "snapshot": {
+    "entry": "accelerators",
+    "path": "data/layers/accelerators.json",
+    "writtenAt": "2026-12-12T22:29:27.579Z"
+  }
+}
