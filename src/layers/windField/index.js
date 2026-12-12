@@ -695,6 +695,15 @@ export function createWindFieldLayer({
           ? { min: scale.min, max: scale.max, flat: scale.flat }
           : null,
         note: renderNote,
+        // La provenance sort du champ lu, pas d'une constante recopiée.
+        source: manifest?.model
+          ? `NOAA NCEP ${String(manifest.model).toUpperCase()}`
+          : null,
+        resolution: field ? `${field.dx}° × ${field.dy}°` : null,
+        cycle: manifest?.cycle?.runIso || null,
+        validTime: manifest?.cycle?.validIso || null,
+        licence:
+          'Domaine public des États-Unis (NOAA/NCEP GFS) · IFS ECMWF sous CC BY 4.0',
         variables: activeVariables().map((entry) => ({
           id: entry.id,
           label: entry.label,

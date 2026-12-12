@@ -48,6 +48,10 @@
       "faudrait": "Une direction, qu'un scalaire n'a pas : la température ne s'affiche qu'en isolignes et en aires."
     },
     {
+      "quoi": "La couverture nuageuse.",
+      "faudrait": "Un champ de nébulosité : le proxy de vent ne sert que le vent, la température à 2 m et la pression au niveau de la mer, donc la couche ne prétend pas la montrer."
+    },
+    {
       "quoi": "L'historique du vent.",
       "faudrait": "Des cycles conservés, alors que le proxy ne garde que le relevé courant."
     }
