@@ -1,0 +1,106 @@
+/* ── World Feeds panel ──────────────────────────────────────────────────────
+   Le panneau des couches et des flux du catalogue worldmonitor. Le corps est
+   une île React ; ces règles viennent du `<style scoped>` de
+   WorldFeedsPanel.vue. */
+
+/* ── Portée du panneau ──────────────────────────────────────────────────────
+ * Un composant React ne pose pas `data-v-…` : la portée est donnée par
+ * l'identifiant du panneau, qui couvre exactement le même sous-arbre (le
+ * panneau et les nœuds de son corps). Une règle par panneau porté, dans la
+ * feuille déjà chargée par ce panneau. */
+
+/* Le panneau ne pose que la disposition de sa propre région. */
+#world-feeds-panel .wf-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+#world-feeds-panel .wf-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+#world-feeds-panel .wf-tabs {
+  display: flex;
+  gap: 6px;
+}
+#world-feeds-panel .wf-tabs button {
+  flex: 1 1 0;
+  min-height: 32px;
+}
+#world-feeds-panel .wf-tabs button[aria-pressed='true'] {
+  font-weight: 600;
+}
+#world-feeds-panel .wf-search {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+}
+#world-feeds-panel .wf-search input {
+  min-height: 32px;
+  width: 100%;
+}
+#world-feeds-panel .wf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 210px;
+  overflow: auto;
+}
+#world-feeds-panel .wf-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  min-height: 44px;
+}
+#world-feeds-panel .wf-row.selected {
+  outline: 1px solid currentColor;
+}
+#world-feeds-panel .wf-label {
+  font-size: 12px;
+}
+#world-feeds-panel .wf-meta {
+  font-size: 11px;
+  opacity: 0.75;
+}
+#world-feeds-panel .wf-badge {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+#world-feeds-panel .wf-badge[data-access='live'] {
+  opacity: 1;
+}
+#world-feeds-panel .wf-badge[data-access='refused'] {
+  opacity: 1;
+  text-decoration: underline dotted;
+}
+#world-feeds-panel .wf-detail {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid currentColor;
+  padding-top: 6px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+#world-feeds-panel .wf-detail h3 {
+  margin: 0;
+  font-size: 12px;
+}
+#world-feeds-panel .wf-detail p {
+  margin: 0;
+}
+#world-feeds-panel .wf-detail span {
+  opacity: 0.7;
+  margin-right: 4px;
+}
+#world-feeds-panel .wf-unavailable {
+  opacity: 1;
+}
