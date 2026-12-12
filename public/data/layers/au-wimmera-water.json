@@ -1,0 +1,197 @@
+{
+  "ok": true,
+  "id": "au-wimmera-water",
+  "label": "Qualité de l'eau",
+  "unit": "points",
+  "count": 29,
+  "sourceUrl": "https://data.gov.au/data/dataset/9b6d719a-5f73-4c7e-b2c8-c13acbbac4b3/resource/e5820974-9196-4388-ae7d-879ca9b8f339/download/waterrunsites.json",
+  "license": "CC BY 3.0 AU",
+  "attribution": "Wimmera CMA Water Quality Assessments — https://data.gov.au",
+  "readAt": 1797116946967,
+  "points": [
+    {
+      "lon": 142.79351552,
+      "lat": -36.94314591,
+      "title": "Concongella Creek @ Donald Rd",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.53599895,
+      "lat": -37.25100357,
+      "title": "Fyans Creek @ Grampians Road Bridge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 143.20623769,
+      "lat": -37.11291143,
+      "title": "Glenlofty Creek @ U/S Glenlofty gauge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.01383027,
+      "lat": -36.5506995,
+      "title": "Wimmera River @ Big Bend",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.01511384,
+      "lat": -36.45480751,
+      "title": "Wimmera River @ Dimboola Weir Pool",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 143.031831,
+      "lat": -36.92939235,
+      "title": "Heiffer Station Creek @ Landsborough West",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.68497197,
+      "lat": -37.25897228,
+      "title": "Mt William Creek @ Red Man Rd",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.13068647,
+      "lat": -36.92165186,
+      "title": "Norton Creek @ U/S Heards Rd",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.02087377,
+      "lat": -36.2937153,
+      "title": "Wimmera River @ D/S Antwerp Bridge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 141.99682691,
+      "lat": -36.56912468,
+      "title": "Wimmera River @ Ellis Crossing",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 143.28414598,
+      "lat": -37.22890068,
+      "title": "Wimmera River @ Elmhurst-Raglan Road",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 143.18499491,
+      "lat": -37.18500775,
+      "title": "Wimmera River @ Eversley",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.27568332,
+      "lat": -36.98916623,
+      "title": "MacKenzie River @ Distribution Heads",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.17899923,
+      "lat": -36.80800113,
+      "title": "MacKenzie River @ MacKenzie Creek",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.34039727,
+      "lat": -37.03410757,
+      "title": "MacKenzie River @ Mt Victory Rd",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.3855394,
+      "lat": -37.09228556,
+      "title": "MacKenzie River @ Zumsteins",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.51087787,
+      "lat": -36.94619562,
+      "title": "Mt William Creek @ DS Morgans Bridge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.64299626,
+      "lat": -36.90900884,
+      "title": "Wimmera River @ Glenorchy Weir (Tailguage)",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.32952489,
+      "lat": -36.72150062,
+      "title": "Wimmera River @ Gross Bridge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 141.9666646,
+      "lat": -36.1374632,
+      "title": "Wimmera River @ Jeparit",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 141.99318659,
+      "lat": -36.14655901,
+      "title": "Wimmera River @ Jeparit Museum",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 143.03549038,
+      "lat": -37.04191841,
+      "title": "Wimmera River @ Joel South",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 141.97399826,
+      "lat": -36.40800217,
+      "title": "Wimmera River @ Lochiel",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.04816386,
+      "lat": -36.47525587,
+      "title": "Wimmera River @ Picnic Bend U/S Dimboola",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.00359786,
+      "lat": -36.73365567,
+      "title": "Wimmera River @ Quantong",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.71881384,
+      "lat": -36.91840945,
+      "title": "Wimmera River @ D/S Campbells Bridge",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.14700367,
+      "lat": -36.73999342,
+      "title": "Wimmera River @ Horsham",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.17661681,
+      "lat": -36.72989834,
+      "title": "Wimmera River @ Horsham Weir Pool",
+      "meta": "Waterway · position : source"
+    },
+    {
+      "lon": 142.23634893,
+      "lat": -36.69762567,
+      "title": "Wimmera River @ Riverside",
+      "meta": "Waterway · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Wimmera (VIC)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "au-wimmera-water",
+    "path": "data/layers/au-wimmera-water.json",
+    "writtenAt": "2026-12-12T23:09:07.398Z"
+  }
+}

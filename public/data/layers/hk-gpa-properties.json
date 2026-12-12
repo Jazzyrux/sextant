@@ -1,0 +1,299 @@
+{
+  "ok": true,
+  "id": "hk-gpa-properties",
+  "label": "Propriétés publiques gérées par GPA",
+  "unit": "points",
+  "count": 46,
+  "sourceUrl": "https://www.gpa.gov.hk/doc/psi/ds/psi-m-pmajub-cs.geojson",
+  "license": "Données ouvertes du gouvernement de Hong Kong",
+  "attribution": "Properties managed by Government Property Agency — https://data.gov.hk",
+  "readAt": 1797116946472,
+  "points": [
+    {
+      "lon": 114.15538,
+      "lat": 22.288388,
+      "title": "Central Government Pier",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.155012,
+      "lat": 22.286608,
+      "title": "Harbour Building",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.164163,
+      "lat": 22.278085,
+      "title": "Queensway Government Offices",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.153333,
+      "lat": 22.28743,
+      "title": "Rumsey Street Multi-Storey Car Park Building",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.224286,
+      "lat": 22.284183,
+      "title": "Eastern Law Courts Building",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.173003,
+      "lat": 22.27962,
+      "title": "Immigration Tower",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.207607,
+      "lat": 22.292278,
+      "title": "North Point Fire Brigade Building",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.208345,
+      "lat": 22.29217,
+      "title": "North Point Government Offices",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.193515,
+      "lat": 22.27607,
+      "title": "Oi Kwan Court",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.171838,
+      "lat": 22.279602,
+      "title": "Revenue Tower",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.172663,
+      "lat": 22.277381,
+      "title": "Southorn Centre",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.172391,
+      "lat": 22.280334,
+      "title": "Wanchai Tower",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.172741,
+      "lat": 22.274419,
+      "title": "Wu Chung House",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.229836,
+      "lat": 22.309548,
+      "title": "Kowloon East Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.216689,
+      "lat": 22.321201,
+      "title": "Ngau Tau Kok Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.187871,
+      "lat": 22.317214,
+      "title": "Tokwawan Market and Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.197822,
+      "lat": 22.332692,
+      "title": "Trade and Industry Tower",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.160285,
+      "lat": 22.331762,
+      "title": "Cheung Sha Wan Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.138482,
+      "lat": 22.340157,
+      "title": "Lai Chi Kok Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.176952,
+      "lat": 22.318226,
+      "title": "Pui Ching Road Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.152228,
+      "lat": 22.334398,
+      "title": "Wang Cheong Building",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.138439,
+      "lat": 22.494732,
+      "title": "North District Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.272327,
+      "lat": 22.382234,
+      "title": "Sai Kung Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.224112,
+      "lat": 22.545615,
+      "title": "Sha Tau Kok Rural Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.186905,
+      "lat": 22.385549,
+      "title": "Sha Tin Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.164148,
+      "lat": 22.451209,
+      "title": "Tai Po Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.131553,
+      "lat": 22.363057,
+      "title": "Kwai Hing Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 113.997974,
+      "lat": 22.266111,
+      "title": "Mui Wo Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.038521,
+      "lat": 22.284393,
+      "title": "Peng Chau Government Offices Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 113.973583,
+      "lat": 22.399897,
+      "title": "Tai Hing Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 113.860275,
+      "lat": 22.255227,
+      "title": "Tai O Government Offices Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.118636,
+      "lat": 22.372426,
+      "title": "Tsuen Wan Multi-storey Carpark Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 113.96824,
+      "lat": 22.394562,
+      "title": "Tuen Mun Government Storage Centre",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.022712,
+      "lat": 22.444995,
+      "title": "Yuen Long District Office Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.027219,
+      "lat": 22.445279,
+      "title": "Yuen Long Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.148751,
+      "lat": 22.248056,
+      "title": "Aberdeen Fisheries and Marine Offices",
+      "meta": "Hong Kong Island · position : source"
+    },
+    {
+      "lon": 114.179951,
+      "lat": 22.314668,
+      "title": "Ho Man Tin Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.170964,
+      "lat": 22.309439,
+      "title": "Kowloon Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.172623,
+      "lat": 22.32136,
+      "title": "Mongkok Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.163537,
+      "lat": 22.331862,
+      "title": "Sham Shui Po Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.154413,
+      "lat": 22.330214,
+      "title": "Treasury Building",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.163393,
+      "lat": 22.3125,
+      "title": "West Kowloon Government Offices",
+      "meta": "Kowloon · position : source"
+    },
+    {
+      "lon": 114.160642,
+      "lat": 22.5245,
+      "title": "Ta Kwu Ling Rural Centre Government Building",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.115091,
+      "lat": 22.374637,
+      "title": "Tsuen Wan Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 113.976267,
+      "lat": 22.390274,
+      "title": "Tuen Mun Government Offices",
+      "meta": "New Territories · position : source"
+    },
+    {
+      "lon": 114.256991,
+      "lat": 22.303788,
+      "title": "Tseung Kwan O Government Offices",
+      "meta": "New Territories · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "HK",
+    "Zone": "Hong Kong",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "hk-gpa-properties",
+    "path": "data/layers/hk-gpa-properties.json",
+    "writtenAt": "2026-12-12T23:09:08.827Z"
+  }
+}

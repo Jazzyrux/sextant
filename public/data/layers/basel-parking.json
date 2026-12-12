@@ -1,0 +1,113 @@
+{
+  "ok": true,
+  "id": "basel-parking",
+  "label": "Parkings publics",
+  "unit": "points",
+  "count": 15,
+  "sourceUrl": "https://data.bs.ch/api/explore/v2.1/catalog/datasets/100044/exports/geojson?limit=-1",
+  "license": "OGD Basel-Stadt",
+  "attribution": "Standorte der öffentlichen Parkhäuser Basel — https://data.bs.ch",
+  "readAt": 1797116843204,
+  "points": [
+    {
+      "lon": 7.5824076,
+      "lat": 47.561101,
+      "title": "Parkhaus City",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.594263,
+      "lat": 47.5607142,
+      "title": "Parkhaus Rebgasse",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5946604,
+      "lat": 47.5639644,
+      "title": "Parkhaus Claramatte",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5929374,
+      "lat": 47.5468617,
+      "title": "Parkhaus Post Basel",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5884556,
+      "lat": 47.5458851,
+      "title": "Parkhaus Bahnhof Süd",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.593512,
+      "lat": 47.5515968,
+      "title": "Parkhaus Anfos",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.58658,
+      "lat": 47.5592347,
+      "title": "Parkhaus Storchen",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5927014,
+      "lat": 47.5545146,
+      "title": "Parkhaus Kunstmuseum",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5874932,
+      "lat": 47.5506254,
+      "title": "Parkhaus Elisabethen",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5858936,
+      "lat": 47.5524554,
+      "title": "Parkhaus Steinen",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.6089067,
+      "lat": 47.5651794,
+      "title": "Parkhaus Bad. Bahnhof",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5967098,
+      "lat": 47.5630411,
+      "title": "Parkhaus Europe",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5917937,
+      "lat": 47.5622725,
+      "title": "Parkhaus Clarahuus",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5922975,
+      "lat": 47.547299,
+      "title": "Parkhaus Centralbahn",
+      "meta": "Parkhaus · position : source"
+    },
+    {
+      "lon": 7.5943046,
+      "lat": 47.5504299,
+      "title": "Parkhaus Aeschen",
+      "meta": "Parkhaus · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "CH",
+    "Zone": "Bâle-Ville",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "basel-parking",
+    "path": "data/layers/basel-parking.json",
+    "writtenAt": "2026-12-12T23:07:23.768Z"
+  }
+}

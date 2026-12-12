@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "id": "trafford-fire-stations",
+  "label": "Casernes de pompiers",
+  "unit": "points",
+  "count": 6,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/fire_stations/trafford_fire_stations.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Council — Fire Stations — https://data.gov.uk",
+  "readAt": 1797116841866,
+  "points": [
+    {
+      "lon": -2.32874048110652,
+      "lat": 53.42517011606585,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.317053850986328,
+      "lat": 53.45507515642438,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3166663516905928,
+      "lat": 53.455380714526726,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3541779175467803,
+      "lat": 53.39493449385256,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3538111411604894,
+      "lat": 53.3951297057295,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3540372155468376,
+      "lat": 53.39549468974705,
+      "title": "Unknown",
+      "meta": "Fire Station · Trafford · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "6"
+  },
+  "snapshot": {
+    "entry": "trafford-fire-stations",
+    "path": "data/layers/trafford-fire-stations.json",
+    "writtenAt": "2026-12-12T23:07:22.030Z"
+  }
+}

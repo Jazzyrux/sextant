@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "id": "ch-zug-parking-rules",
+  "label": "Règlement de stationnement",
+  "unit": "points",
+  "count": 8,
+  "sourceUrl": "https://data.zg.ch/store/13/resource/131",
+  "license": "Open Government Data — canton de Zoug",
+  "attribution": "Parkplatzreglement Stadt Zug — https://data.zg.ch",
+  "readAt": 1797117079388,
+  "points": [
+    {
+      "lon": 8.494569467655325,
+      "lat": 47.17842788880339,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.51488071338628,
+      "lat": 47.17468984865123,
+      "title": "Zone A",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.50554579066142,
+      "lat": 47.179067764600866,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.508664993155081,
+      "lat": 47.14611607326356,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.521224142022412,
+      "lat": 47.16667738010477,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.518587928290602,
+      "lat": 47.152652122207954,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.506610400823247,
+      "lat": 47.13739992781515,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": 8.490321958129154,
+      "lat": 47.183839782682504,
+      "title": "Zone B",
+      "meta": "position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "CH",
+    "Zone": "Zoug",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "8"
+  },
+  "snapshot": {
+    "entry": "ch-zug-parking-rules",
+    "path": "data/layers/ch-zug-parking-rules.json",
+    "writtenAt": "2026-12-12T23:11:20.001Z"
+  }
+}

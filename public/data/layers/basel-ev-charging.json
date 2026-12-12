@@ -1,0 +1,1019 @@
+{
+  "ok": true,
+  "id": "basel-ev-charging",
+  "label": "Bornes de recharge électrique",
+  "unit": "points",
+  "count": 166,
+  "sourceUrl": "https://data.bs.ch/api/explore/v2.1/catalog/datasets/100005/exports/geojson?limit=-1",
+  "license": "OGD Basel-Stadt",
+  "attribution": "Standorte der IWB Ladestationen für Elektroautos — https://data.bs.ch",
+  "readAt": 1797116843231,
+  "points": [
+    {
+      "lon": 7.5726328,
+      "lat": 47.5665095,
+      "title": "Flughafenstrasse 4, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.588089,
+      "lat": 47.54177,
+      "title": "Gundeldingerstrasse 153, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6069499,
+      "lat": 47.5465534,
+      "title": "Engelgasse 133",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.578569,
+      "lat": 47.5510953,
+      "title": "Arnold Böcklin-Strasse 15",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5924614,
+      "lat": 47.5801559,
+      "title": "Gärtnerstrasse 113, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.580741,
+      "lat": 47.5667959,
+      "title": "St. Johanns-Platz 24-25, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5679003,
+      "lat": 47.558903,
+      "title": "Bündnerstrasse 46, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5816488,
+      "lat": 47.5695535,
+      "title": "Mülhauserstrasse 26",
+      "meta": "Mülhauserstrasse 26 · position : source"
+    },
+    {
+      "lon": 7.5770233,
+      "lat": 47.5675032,
+      "title": "Vogesenstrasse 80",
+      "meta": "Vogesenstrasse 80 · position : source"
+    },
+    {
+      "lon": 7.5589111,
+      "lat": 47.5521481,
+      "title": "Wanderstrasse 161",
+      "meta": "Wanderstrasse 161 · position : source"
+    },
+    {
+      "lon": 7.5996126,
+      "lat": 47.5665469,
+      "title": "Maulbeerstrasse 8",
+      "meta": "Maulbeerstrasse 8 · position : source"
+    },
+    {
+      "lon": 7.6000079,
+      "lat": 47.5401506,
+      "title": "Delsbergerallee 47",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6581128,
+      "lat": 47.5875892,
+      "title": "Bäumliweg 14",
+      "meta": "Bäumliweg 14 · position : source"
+    },
+    {
+      "lon": 7.6554303,
+      "lat": 47.5838499,
+      "title": "Schützenrainweg 34",
+      "meta": "Schützenrainweg 34 · position : source"
+    },
+    {
+      "lon": 7.6106513,
+      "lat": 47.5613351,
+      "title": "Schwarzwaldallee 63",
+      "meta": "Schwarzwaldallee 63 · position : source"
+    },
+    {
+      "lon": 7.5645333,
+      "lat": 47.5515635,
+      "title": "Tessinstrasse 10",
+      "meta": "Tessinstrasse 10 · position : source"
+    },
+    {
+      "lon": 7.5763793,
+      "lat": 47.5645411,
+      "title": "Hebelstrasse 136",
+      "meta": "Hebelstrasse 136 · position : source"
+    },
+    {
+      "lon": 7.6049009,
+      "lat": 47.5684024,
+      "title": "Maulbeerstrasse 97",
+      "meta": "Maulbeerstrasse 97 · position : source"
+    },
+    {
+      "lon": 7.5689427,
+      "lat": 47.5529312,
+      "title": "Gotthelfstrasse 33",
+      "meta": "Gotthelfstrasse 33 · position : source"
+    },
+    {
+      "lon": 7.5774685,
+      "lat": 47.5562621,
+      "title": "Socinstrasse 55",
+      "meta": "Socinstrasse 55 · position : source"
+    },
+    {
+      "lon": 7.5984453,
+      "lat": 47.5583229,
+      "title": "Theodorsgraben 24",
+      "meta": "Theodorsgraben 24 · position : source"
+    },
+    {
+      "lon": 7.6146892,
+      "lat": 47.5672456,
+      "title": "Hirzbrunnenstrasse 40",
+      "meta": "Hirzbrunnenstrasse 40 · position : source"
+    },
+    {
+      "lon": 7.5635787,
+      "lat": 47.5541545,
+      "title": "Pilatusstrasse 26",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6006715,
+      "lat": 47.5578757,
+      "title": "Alemannengasse 29",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6117414,
+      "lat": 47.5374007,
+      "title": "Duggingerhof 57",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5697682,
+      "lat": 47.5681645,
+      "title": "Lachenstrasse 1",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5957203,
+      "lat": 47.5720916,
+      "title": "Schliengerweg 24",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5729365,
+      "lat": 47.5518406,
+      "title": "Brennerstrasse 9",
+      "meta": "Brennerstrasse 9 · position : source"
+    },
+    {
+      "lon": 7.5746795,
+      "lat": 47.5580268,
+      "title": "Türkheimerstrasse 10",
+      "meta": "Türkheimerstrasse 10 · position : source"
+    },
+    {
+      "lon": 7.6159964,
+      "lat": 47.5703542,
+      "title": "Eglisee Parkplatz",
+      "meta": "Eglisee Parkplatz · position : source"
+    },
+    {
+      "lon": 7.602147,
+      "lat": 47.568582,
+      "title": "Jägerstrasse 12",
+      "meta": "Jägerstrasse 12 · position : source"
+    },
+    {
+      "lon": 7.6126795,
+      "lat": 47.5550547,
+      "title": "Zürcherstrasse 140",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.613705,
+      "lat": 47.5401699,
+      "title": "Auf dem Wolf 4",
+      "meta": "Auf dem Wolf 4 · position : source"
+    },
+    {
+      "lon": 7.6042646,
+      "lat": 47.5642747,
+      "title": "Riehenstrasse 125",
+      "meta": "Riehenstrasse 125 · position : source"
+    },
+    {
+      "lon": 7.5568372,
+      "lat": 47.5633407,
+      "title": "Belforterstrasse (Bachgraben)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5806836,
+      "lat": 47.5685751,
+      "title": "Mülhauserstrasse 49",
+      "meta": "Mülhauserstrasse 49 · position : source"
+    },
+    {
+      "lon": 7.5648296,
+      "lat": 47.5562967,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5672967,
+      "lat": 47.5696844,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5828076,
+      "lat": 47.5644233,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6189698,
+      "lat": 47.5451782,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5911959,
+      "lat": 47.5323112,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5876731,
+      "lat": 47.5435151,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6160586,
+      "lat": 47.4751702,
+      "title": "Sportanlage Gigersloch Dornach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6171136,
+      "lat": 47.4787795,
+      "title": "Hauptstrasse 33, Dornach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.602383,
+      "lat": 47.467363,
+      "title": "Bahnhof Aesch, Bahnhofstrasse 42, Aesch",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6363947,
+      "lat": 47.5263984,
+      "title": "Grendelweg, Muttenz",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6331804,
+      "lat": 47.5347298,
+      "title": "Lutzertstrasse 33, Muttenz",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.61989,
+      "lat": 47.4922676,
+      "title": "Domplatz 8, Arlesheim",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5883363,
+      "lat": 47.4592321,
+      "title": "Allmendgasse/ Hollenweg, Pfeffingen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5889999,
+      "lat": 47.4916234,
+      "title": "Hauptstrasse 54, Reinach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6143177,
+      "lat": 47.4987301,
+      "title": "Schwimmbadweg 10, Arlesheim",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5865812,
+      "lat": 47.5592338,
+      "title": "Parkhaus Storchen, Fischmarkt 10, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.585896,
+      "lat": 47.5524548,
+      "title": "Parkhaus Steinen, Steinenschanze 5, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5874945,
+      "lat": 47.5506255,
+      "title": "Parkhaus Elisabethen, Steinentorberg 5, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.608528,
+      "lat": 47.56553,
+      "title": "Parkhaus Badischer Bahnhof, Schwarzwaldstrasse 160",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.60293150000007,
+      "lat": 47.5710986,
+      "title": "Parking Erlenmatt, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.578276,
+      "lat": 47.559239,
+      "title": "Hotel Odelya, Missionsstrasse 21, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5683475,
+      "lat": 47.5510555,
+      "title": "General Guisan-Strasse 46, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5875696,
+      "lat": 47.5351635,
+      "title": "Bruderholzallee 14, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5973156,
+      "lat": 47.5365589,
+      "title": "Thiersteinerrain 70 / Im Sesselacker 1, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5997219,
+      "lat": 47.5482996,
+      "title": "Sevogelstrasse 113/115, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6147607,
+      "lat": 47.5703948,
+      "title": "Egliseestrasse 85, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5597034,
+      "lat": 47.5472789,
+      "title": "Im Langen Loh 248-250",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5691133,
+      "lat": 47.554298,
+      "title": "Sennheimerstrasse 61, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5760034,
+      "lat": 47.5667426,
+      "title": "Mülhauserstrasse 120, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5731923,
+      "lat": 47.5500956,
+      "title": "Kluserstrasse 4, Basel",
+      "meta": "Kluserstrasse 4 · position : source"
+    },
+    {
+      "lon": 7.5929316,
+      "lat": 47.5657636,
+      "title": "Müllheimerstrasse 49",
+      "meta": "Müllheimerstrasse 49 · position : source"
+    },
+    {
+      "lon": 7.6175849,
+      "lat": 47.5691356,
+      "title": "Kleinriehenstrasse 111",
+      "meta": "Kleinriehenstrasse 111 · position : source"
+    },
+    {
+      "lon": 7.5913748,
+      "lat": 47.5256092,
+      "title": "Asconastrasse 1",
+      "meta": "Asconastrasse 1 · position : source"
+    },
+    {
+      "lon": 7.5769457,
+      "lat": 47.5508805,
+      "title": "Birsigstrasse 134",
+      "meta": "Birsigstrasse 134 · position : source"
+    },
+    {
+      "lon": 7.5959013,
+      "lat": 47.5687204,
+      "title": "Bläsiring 158",
+      "meta": "Bläsiring 158 · position : source"
+    },
+    {
+      "lon": 7.6547041,
+      "lat": 47.5867167,
+      "title": "Oberdorfstrasse 15",
+      "meta": "Oberdorfstrasse 15 · position : source"
+    },
+    {
+      "lon": 7.6397911,
+      "lat": 47.5728851,
+      "title": "Wasserstelzenweg 15",
+      "meta": "Wasserstelzenweg 15 · position : source"
+    },
+    {
+      "lon": 7.6464252,
+      "lat": 47.5733653,
+      "title": "Hackbergstrasse 2",
+      "meta": "Hackbergstrasse 2 · position : source"
+    },
+    {
+      "lon": 7.6460108,
+      "lat": 47.570836,
+      "title": "Unterm Schellenberg 205",
+      "meta": "Unterm Schellenberg 205 · position : source"
+    },
+    {
+      "lon": 7.6116496,
+      "lat": 47.5719973,
+      "title": "Schorenweg 40",
+      "meta": "Schorenweg 40 · position : source"
+    },
+    {
+      "lon": 7.6022615,
+      "lat": 47.5511446,
+      "title": "Kapellenstrasse 35",
+      "meta": "Kapellenstrasse 35 · position : source"
+    },
+    {
+      "lon": 7.5960503,
+      "lat": 47.5644696,
+      "title": "Klingentalstrasse 55",
+      "meta": "Klingentalstrasse 55 · position : source"
+    },
+    {
+      "lon": 7.5761775,
+      "lat": 47.5538427,
+      "title": "Weiherweg 38",
+      "meta": "Weiherweg 38 · position : source"
+    },
+    {
+      "lon": 7.5934705,
+      "lat": 47.5484238,
+      "title": "Gartenstrasse 110",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6343809,
+      "lat": 47.5696457,
+      "title": "Rüchligweg 121",
+      "meta": "Rüchligweg 121 · position : source"
+    },
+    {
+      "lon": 7.5723266,
+      "lat": 47.554389,
+      "title": "Sulzerstrasse 7",
+      "meta": "Sulzerstrasse 7 · position : source"
+    },
+    {
+      "lon": 7.5679406,
+      "lat": 47.5560904,
+      "title": "Buchenstrasse 55",
+      "meta": "Buchenstrasse 55 · position : source"
+    },
+    {
+      "lon": 7.5627602,
+      "lat": 47.5634521,
+      "title": "Welschmattstrasse 5",
+      "meta": "Welschmattstrasse 5 · position : source"
+    },
+    {
+      "lon": 7.6133016,
+      "lat": 47.5696855,
+      "title": "Laufenburgerstrasse 30",
+      "meta": "Laufenburgerstrasse 30 · position : source"
+    },
+    {
+      "lon": 7.6070511,
+      "lat": 47.5504403,
+      "title": "Grellingerstrasse 23",
+      "meta": "Grellingerstrasse 23 · position : source"
+    },
+    {
+      "lon": 7.5959362,
+      "lat": 47.5432202,
+      "title": "Tellstrasse 17",
+      "meta": "Tellstrasse 17 · position : source"
+    },
+    {
+      "lon": 7.6018469,
+      "lat": 47.5612258,
+      "title": "Riehenring 5",
+      "meta": "Riehenring 5 · position : source"
+    },
+    {
+      "lon": 7.5939157,
+      "lat": 47.566081,
+      "title": "Mörsbergerstrasse 3",
+      "meta": "Mörsbergerstrasse 3 · position : source"
+    },
+    {
+      "lon": 7.6068767,
+      "lat": 47.5630719,
+      "title": "Vogelsangstrasse / Kienbergstrasse 17",
+      "meta": "Vogelsangstrasse / Kienbergstrasse · position : source"
+    },
+    {
+      "lon": 7.5806897,
+      "lat": 47.5503844,
+      "title": "Bachlettenstrasse 8",
+      "meta": "Bachlettenstrasse 8 · position : source"
+    },
+    {
+      "lon": 7.5929596,
+      "lat": 47.563715,
+      "title": "Claragraben 115",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6006771,
+      "lat": 47.5701504,
+      "title": "Erlenmattstrasse 22",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5944637,
+      "lat": 47.5411281,
+      "title": "Dornacherstrasse 210",
+      "meta": "Dornacherstrasse 210 · position : source"
+    },
+    {
+      "lon": 7.612706,
+      "lat": 47.559555,
+      "title": "Grenzacherstrasse 228",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5732036,
+      "lat": 47.5708307,
+      "title": "Voltastrasse 129",
+      "meta": "Voltastrasse 129 · position : source"
+    },
+    {
+      "lon": 7.5702148,
+      "lat": 47.5686037,
+      "title": "Lenzgasse 39",
+      "meta": "Lenzgasse 39 · position : source"
+    },
+    {
+      "lon": 7.5651664,
+      "lat": 47.553532,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6196249,
+      "lat": 47.5474416,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6524166,
+      "lat": 47.5905746,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6180748,
+      "lat": 47.5514821,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6130432,
+      "lat": 47.5471377,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5569425,
+      "lat": 47.5449186,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5826724,
+      "lat": 47.5653118,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5907955,
+      "lat": 47.5638673,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.597679,
+      "lat": 47.465405,
+      "title": "Friedhofwägli, Aesch",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6469729,
+      "lat": 47.547058,
+      "title": "Waldhaus beider Basel, Birsfelden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6077537,
+      "lat": 47.4884934,
+      "title": "Nepomukplatz 1, Dornach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6482659,
+      "lat": 47.5271937,
+      "title": "Jakob-Eglin-Strasse / Haupstrasse 80, Muttenz",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6013035,
+      "lat": 47.4947319,
+      "title": "Dornacherweg/ Parkplatz Schwimmbad, Reinach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6181644,
+      "lat": 47.5394057,
+      "title": "Parkhaus St.Jakob",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5868078,
+      "lat": 47.5795109,
+      "title": "Parkhaus Uferstrasse",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5946644,
+      "lat": 47.5639707,
+      "title": "Parkhaus Claramatte, Klingentalstrasse 25",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.592154,
+      "lat": 47.5472034,
+      "title": "Centralbahnparking, Gartenstrasse 150, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.66296510000006,
+      "lat": 47.5718325,
+      "title": "Bettingen, Brohegasse 15",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6098455,
+      "lat": 47.5517447,
+      "title": "Gellertstrasse 34, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5786977,
+      "lat": 47.5572811,
+      "title": "Socinstrasse 22",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6183576,
+      "lat": 47.5641774,
+      "title": "Hirzbrunnenstrasse 114, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5612217,
+      "lat": 47.5454616,
+      "title": "In den Ziegelhöfen 87, Basel",
+      "meta": "In den Ziegelhöfen 87 · position : source"
+    },
+    {
+      "lon": 7.5685967,
+      "lat": 47.5577544,
+      "title": "Colmarerstrasse 124, Basel",
+      "meta": "Colmarerstrasse 124 · position : source"
+    },
+    {
+      "lon": 7.574652,
+      "lat": 47.5451236,
+      "title": "Kaltbrunnenstrasse 7",
+      "meta": "Kaltbrunnenstrasse 7 · position : source"
+    },
+    {
+      "lon": 7.6211348,
+      "lat": 47.5454653,
+      "title": "Lehenmattstrasse 305",
+      "meta": "Lehenmattstrasse 305 · position : source"
+    },
+    {
+      "lon": 7.5810046,
+      "lat": 47.5462462,
+      "title": "Pruntruterstrasse 1",
+      "meta": "Pruntruterstrasse 1 · position : source"
+    },
+    {
+      "lon": 7.5682189,
+      "lat": 47.5663201,
+      "title": "Glaserbergstrasse 52",
+      "meta": "Glaserbergstrasse 52 · position : source"
+    },
+    {
+      "lon": 7.6385846,
+      "lat": 47.5770393,
+      "title": "Gstaltenrainweg 1",
+      "meta": "Gstaltenrainweg 1 · position : source"
+    },
+    {
+      "lon": 7.6187812,
+      "lat": 47.5676652,
+      "title": "Binzenstrasse 39",
+      "meta": "Binzenstrasse 39 · position : source"
+    },
+    {
+      "lon": 7.5745929,
+      "lat": 47.5458071,
+      "title": "Kastelstrasse 10",
+      "meta": "Kastelstrasse 10 · position : source"
+    },
+    {
+      "lon": 7.5876373,
+      "lat": 47.5695661,
+      "title": "Meisengasse 6",
+      "meta": "Meisengasse 6 · position : source"
+    },
+    {
+      "lon": 7.6585135,
+      "lat": 47.583271,
+      "title": "Chrischonaweg 52",
+      "meta": "Chrischonaweg 52 · position : source"
+    },
+    {
+      "lon": 7.5963302,
+      "lat": 47.5697204,
+      "title": "Efringerstrasse 80",
+      "meta": "Efringerstrasse 80 · position : source"
+    },
+    {
+      "lon": 7.5944811,
+      "lat": 47.5779098,
+      "title": "Wiesenstrasse 51",
+      "meta": "Wiesenstrasse 51 · position : source"
+    },
+    {
+      "lon": 7.5760875,
+      "lat": 47.5699127,
+      "title": "Gasstrasse 38",
+      "meta": "Gasstrasse 38 · position : source"
+    },
+    {
+      "lon": 7.615386,
+      "lat": 47.554263,
+      "title": "Wildensteinerstrasse 11",
+      "meta": "Wildensteinerstrasse 11 · position : source"
+    },
+    {
+      "lon": 7.6064755,
+      "lat": 47.5538805,
+      "title": "Weidengasse 31",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5993743,
+      "lat": 47.5416253,
+      "title": "Laufenstrasse 29",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5577898,
+      "lat": 47.5471123,
+      "title": "Weiherhofstrasse 127",
+      "meta": "Weiherhofstrasse 127 · position : source"
+    },
+    {
+      "lon": 7.5942841,
+      "lat": 47.5692879,
+      "title": "Amerbachstrasse 66",
+      "meta": "Amerbachstrasse 66 · position : source"
+    },
+    {
+      "lon": 7.5832811,
+      "lat": 47.5515218,
+      "title": "Holbeinstrasse 66",
+      "meta": "Holbeinstrasse 66 · position : source"
+    },
+    {
+      "lon": 7.5715976,
+      "lat": 47.5601368,
+      "title": "Colmarerstrasse 43",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5937978,
+      "lat": 47.5400559,
+      "title": "Gundeldingerstrasse 311",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6477924,
+      "lat": 47.5805044,
+      "title": "Burgstrasse 7",
+      "meta": "Burgstrasse 7 · position : source"
+    },
+    {
+      "lon": 7.5667748,
+      "lat": 47.5487504,
+      "title": "Laupenring 157",
+      "meta": "Laupenring 157 · position : source"
+    },
+    {
+      "lon": 7.5756288,
+      "lat": 47.550432,
+      "title": "Schweizergasse 64",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6227229,
+      "lat": 47.5664852,
+      "title": "Zu den drei Linden 20",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5738776,
+      "lat": 47.5699144,
+      "title": "Vogesenstrasse 143",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.57035270000006,
+      "lat": 47.5571633,
+      "title": "Allschwilerplatz 12",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5984405,
+      "lat": 47.5435801,
+      "title": "Hochstrasse",
+      "meta": "Hochstrasse · position : source"
+    },
+    {
+      "lon": 7.59788,
+      "lat": 47.56052,
+      "title": "Riehenstrasse 17",
+      "meta": "Riehenstrasse 17 · position : source"
+    },
+    {
+      "lon": 7.6830803,
+      "lat": 47.5713728,
+      "title": "Hohestrasse (Chrischonarain)",
+      "meta": "Hohestrasse (Chrischonarain) · position : source"
+    },
+    {
+      "lon": 7.5922041,
+      "lat": 47.5767905,
+      "title": "Färberstrasse 3",
+      "meta": "Färberstrasse 3 · position : source"
+    },
+    {
+      "lon": 7.5796095,
+      "lat": 47.555816,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.60252,
+      "lat": 47.5533015,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5924216,
+      "lat": 47.5834501,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5895851,
+      "lat": 47.5506232,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6411866,
+      "lat": 47.5705213,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5989976,
+      "lat": 47.5475865,
+      "title": "Bornes de recharge électrique · Bâle-Ville",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6003664,
+      "lat": 47.4880236,
+      "title": "Christoph Merian-Ring, Reinach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6450257,
+      "lat": 47.5232929,
+      "title": "Hauptstrasse 2, Muttenz",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5870508,
+      "lat": 47.4891478,
+      "title": "Zihlackerstrasse, Reinach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5915554,
+      "lat": 47.4942633,
+      "title": "Wielandstrasse, Reinach",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6182232,
+      "lat": 47.5407334,
+      "title": "Shopping Center, St. Jakobs-Strasse 397",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5809393,
+      "lat": 47.5614745,
+      "title": "Parkhaus City, Klingelbergstrasse 20, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5651771,
+      "lat": 47.5651619,
+      "title": "Parking Im Westfeld",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6165269,
+      "lat": 47.5473003,
+      "title": "Bethesda Spital, Gellertstrasse 144, Basel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.5669613,
+      "lat": 47.5645233,
+      "title": "Felix Platter-Spital, Burgfelderstrasse 101",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6511326,
+      "lat": 47.5841185,
+      "title": "Gemeindeverwaltung Riehen, Wettsteinstrasse 1",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "CH",
+    "Zone": "Bâle-Ville",
+    "Points sans coordonnée": "67"
+  },
+  "snapshot": {
+    "entry": "basel-ev-charging",
+    "path": "data/layers/basel-ev-charging.json",
+    "writtenAt": "2026-12-12T23:07:23.906Z"
+  }
+}

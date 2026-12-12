@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "id": "us-boston-population-neighborhoods",
+  "label": "Population par quartier",
+  "unit": "points",
+  "count": 24,
+  "sourceUrl": "https://data.boston.gov/dataset/d2ece0af-e0ad-42e4-b280-bd0aa1561ed0/resource/faf18a44-8ba1-4d2b-b5c1-2ec1ebe0142d/download/boston_population_estimates_2025_neighborhood_level.geojson",
+  "license": "Open Data Policy — Boston",
+  "attribution": "Boston Population Estimates 2025 — Neighborhoods — https://data.boston.gov",
+  "readAt": 1797117077545,
+  "points": [
+    {
+      "lon": -71.12815961327547,
+      "lat": 42.35817066669852,
+      "title": "Allston",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08040649013354,
+      "lat": 42.349564203385796,
+      "title": "Back Bay",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06771841933171,
+      "lat": 42.35692351065058,
+      "title": "Beacon Hill",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15465217838124,
+      "lat": 42.34805392354215,
+      "title": "Brighton",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06166611242593,
+      "lat": 42.37976212725065,
+      "title": "Charlestown",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06115053818837,
+      "lat": 42.349233570964486,
+      "title": "Chinatown",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06205361977739,
+      "lat": 42.29848915054579,
+      "title": "Dorchester",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0553396668473,
+      "lat": 42.35632414197022,
+      "title": "Downtown",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.01550282693255,
+      "lat": 42.371584241926584,
+      "title": "East Boston",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10094888624077,
+      "lat": 42.35285741681856,
+      "title": "Fenway",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12718563999182,
+      "lat": 42.25649496464732,
+      "title": "Hyde Park",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11531722265369,
+      "lat": 42.311719221460784,
+      "title": "Jamaica Plain",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10182624981385,
+      "lat": 42.33942218644044,
+      "title": "Longwood",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09512129255431,
+      "lat": 42.279851305685874,
+      "title": "Mattapan",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10327939701581,
+      "lat": 42.33281292070717,
+      "title": "Mission Hill",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05299921245978,
+      "lat": 42.36653785265772,
+      "title": "North End",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12799833218406,
+      "lat": 42.28434283087291,
+      "title": "Roslindale",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0859374922681,
+      "lat": 42.31913139324714,
+      "title": "Roxbury",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04058074921149,
+      "lat": 42.3339305427062,
+      "title": "South Boston",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03618431564993,
+      "lat": 42.34582391735441,
+      "title": "South Boston Waterfront",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07142672999817,
+      "lat": 42.342154561004186,
+      "title": "South End",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.065077552647,
+      "lat": 42.36506581005902,
+      "title": "West End",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.16082852574571,
+      "lat": 42.281384082155654,
+      "title": "West Roxbury",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.00925294170928,
+      "lat": 42.31549702512823,
+      "title": "Harbor Islands",
+      "meta": "position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Boston (MA)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "24"
+  },
+  "snapshot": {
+    "entry": "us-boston-population-neighborhoods",
+    "path": "data/layers/us-boston-population-neighborhoods.json",
+    "writtenAt": "2026-12-12T23:11:17.886Z"
+  }
+}

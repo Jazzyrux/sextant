@@ -1,0 +1,372 @@
+{
+  "ok": true,
+  "id": "no-stavanger-postal-areas",
+  "label": "Zones postales",
+  "unit": "points",
+  "count": 58,
+  "sourceUrl": "https://opencom.no/dataset/c3e37611-19b2-4507-b537-654365ab15b8/resource/c9f29b38-d24d-4eeb-8e07-ea26b7d47a3f/download/postnummeromrade.geojson",
+  "license": "NLOD — données ouvertes norvégiennes",
+  "attribution": "Postnummerområder Stavanger — https://opencom.no",
+  "readAt": 1797117078126,
+  "points": [
+    {
+      "lon": 6.001615566095125,
+      "lat": 59.26723000810716,
+      "title": "4187",
+      "meta": "OMBO · position : polygon-centroid"
+    },
+    {
+      "lon": 5.7550063684715775,
+      "lat": 59.04348183953026,
+      "title": "4154",
+      "meta": "AUSTRE ÅMØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.886834038403564,
+      "lat": 59.22674600203146,
+      "title": "4173",
+      "meta": "NORD-HIDLE · position : polygon-centroid"
+    },
+    {
+      "lon": 5.667292255202532,
+      "lat": 58.956003293276474,
+      "title": "4042",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.744732491408029,
+      "lat": 58.946118413674185,
+      "title": "4016",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.721387484411687,
+      "lat": 58.89762011497603,
+      "title": "4034",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.720469816267857,
+      "lat": 59.009147381327985,
+      "title": "4083",
+      "meta": "HUNDVÅG · position : polygon-centroid"
+    },
+    {
+      "lon": 5.639347826892057,
+      "lat": 59.0468439613302,
+      "title": "4158",
+      "meta": "BRU · position : polygon-centroid"
+    },
+    {
+      "lon": 5.773830094676199,
+      "lat": 58.95787844970643,
+      "title": "4015",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.753413834392509,
+      "lat": 58.99333093295931,
+      "title": "4085",
+      "meta": "HUNDVÅG · position : polygon-centroid"
+    },
+    {
+      "lon": 5.661561929788215,
+      "lat": 59.126764077246555,
+      "title": "4150",
+      "meta": "RENNESØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.694043725091896,
+      "lat": 59.03346051645755,
+      "title": "4152",
+      "meta": "VESTRE ÅMØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.814867715100171,
+      "lat": 59.080052183376296,
+      "title": "4153",
+      "meta": "BRIMSE · position : polygon-centroid"
+    },
+    {
+      "lon": 5.608774124452567,
+      "lat": 59.08580689191156,
+      "title": "4156",
+      "meta": "MOSTERØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.785806974509118,
+      "lat": 59.17366048686429,
+      "title": "4160",
+      "meta": "FINNØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.835694587284048,
+      "lat": 59.10840665748145,
+      "title": "4163",
+      "meta": "TALGJE · position : polygon-centroid"
+    },
+    {
+      "lon": 5.909062335423506,
+      "lat": 59.133583373007546,
+      "title": "4164",
+      "meta": "FOGN · position : polygon-centroid"
+    },
+    {
+      "lon": 5.979870965881071,
+      "lat": 59.15341854527362,
+      "title": "4168",
+      "meta": "BYRE · position : polygon-centroid"
+    },
+    {
+      "lon": 5.942766908318084,
+      "lat": 59.16699257199447,
+      "title": "4169",
+      "meta": "SØRBOKN · position : polygon-centroid"
+    },
+    {
+      "lon": 5.790195172328942,
+      "lat": 59.251298776397654,
+      "title": "4170",
+      "meta": "SJERNARØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.942582688262035,
+      "lat": 59.19368695506379,
+      "title": "4182",
+      "meta": "SKARTVEIT · position : polygon-centroid"
+    },
+    {
+      "lon": 5.732146019527456,
+      "lat": 58.97380030802868,
+      "title": "4006",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.713943563926107,
+      "lat": 58.96167445347008,
+      "title": "4009",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.731320591032814,
+      "lat": 58.96059070634141,
+      "title": "4010",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.732633678296462,
+      "lat": 58.95512210166522,
+      "title": "4011",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.74349762036225,
+      "lat": 58.96143780803622,
+      "title": "4012",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.799543263210949,
+      "lat": 58.99584913339789,
+      "title": "4013",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.718767895884825,
+      "lat": 58.94481972132506,
+      "title": "4019",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.68933268069295,
+      "lat": 58.95986749937056,
+      "title": "4022",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.688162778049368,
+      "lat": 58.968562721749485,
+      "title": "4023",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.704763992904238,
+      "lat": 58.98006197947019,
+      "title": "4026",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.746374677448532,
+      "lat": 58.89177658787564,
+      "title": "4031",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.69611454270976,
+      "lat": 58.898285430595514,
+      "title": "4033",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.717290889692885,
+      "lat": 58.89201366380004,
+      "title": "4035",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.6418222711103745,
+      "lat": 58.95312431880945,
+      "title": "4043",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.650789113574829,
+      "lat": 58.940565088216,
+      "title": "4045",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.626210665891259,
+      "lat": 58.954826843345785,
+      "title": "4046",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.787935917236431,
+      "lat": 58.99458445158991,
+      "title": "4076",
+      "meta": "VASSØY · position : polygon-centroid"
+    },
+    {
+      "lon": 5.72853783893207,
+      "lat": 58.98601116533343,
+      "title": "4077",
+      "meta": "HUNDVÅG · position : polygon-centroid"
+    },
+    {
+      "lon": 5.7413031297344554,
+      "lat": 58.90512882948776,
+      "title": "4032",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.684645985523524,
+      "lat": 58.94545180056836,
+      "title": "4041",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.752616476686393,
+      "lat": 58.9376712183713,
+      "title": "4017",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.745562016077315,
+      "lat": 58.92780390717196,
+      "title": "4018",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.715840880504799,
+      "lat": 58.980129131412376,
+      "title": "4007",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.729598466092714,
+      "lat": 58.969596793655036,
+      "title": "4005",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.724849924390924,
+      "lat": 58.96753192938902,
+      "title": "4008",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.712368844040173,
+      "lat": 58.971236262854475,
+      "title": "4024",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.697271557137445,
+      "lat": 58.97575104698591,
+      "title": "4025",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.674800748347338,
+      "lat": 58.982202081693366,
+      "title": "4027",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.7589509655080775,
+      "lat": 58.9694733876257,
+      "title": "4014",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.720791715518261,
+      "lat": 58.91662152262807,
+      "title": "4020",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.674118875209088,
+      "lat": 58.935199508929244,
+      "title": "4044",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.702447995951439,
+      "lat": 58.94437060453661,
+      "title": "4021",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.611091653253703,
+      "lat": 58.97158043187706,
+      "title": "4049",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.678564645033207,
+      "lat": 58.996449078694454,
+      "title": "4029",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.679554245345085,
+      "lat": 58.991082410507765,
+      "title": "4028",
+      "meta": "STAVANGER · position : polygon-centroid"
+    },
+    {
+      "lon": 5.593594987655365,
+      "lat": 58.967170987211844,
+      "title": "4048",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    },
+    {
+      "lon": 5.644111200085061,
+      "lat": 58.966991233715085,
+      "title": "4047",
+      "meta": "HAFRSFJORD · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "NO",
+    "Zone": "Stavanger",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "58"
+  },
+  "snapshot": {
+    "entry": "no-stavanger-postal-areas",
+    "path": "data/layers/no-stavanger-postal-areas.json",
+    "writtenAt": "2026-12-12T23:11:19.277Z"
+  }
+}

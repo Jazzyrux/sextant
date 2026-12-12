@@ -1,0 +1,143 @@
+{
+  "ok": true,
+  "id": "ua-lutsk-shouters",
+  "label": "Cliqueurs de Loutsk",
+  "unit": "points",
+  "count": 20,
+  "sourceUrl": "https://data.lutskrada.gov.ua/dataset/eeb79bc2-9f23-4b87-8fb4-25f6d60786c5/resource/8fe4de8c-4cd7-46d2-92ec-9d9791237535/download/lutsk-shouters.geojson",
+  "license": "Données ouvertes ukrainiennes",
+  "attribution": "Луцькі кликуни — https://data.lutskrada.gov.ua",
+  "readAt": 1797116952337,
+  "points": [
+    {
+      "lon": 25.3503541,
+      "lat": 50.757959,
+      "title": "Зустрічайко/Zustrichayko",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.343792701234,
+      "lat": 50.7525053533679,
+      "title": "Гнат Неопалимий/Hnat (from the Latin word ignis - \"fire\")",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3311459,
+      "lat": 50.7468538,
+      "title": "Книжко*/Knyzhko*",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3263773811775,
+      "lat": 50.7466371080617,
+      "title": "Зірко/Zirko",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3236101302913,
+      "lat": 50.7466738938103,
+      "title": "Музи́ка/Muzyka",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3219345477671,
+      "lat": 50.7466720262718,
+      "title": "Кавус/Kavus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3243250361058,
+      "lat": 50.7458547195916,
+      "title": "Трилінко/Trylinko",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3197124554734,
+      "lat": 50.7451759088317,
+      "title": "Ключник/Kliuchnyk",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3197501077824,
+      "lat": 50.7427610361249,
+      "title": "Провідник/Providnyk",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3176768132081,
+      "lat": 50.7408365403775,
+      "title": "Братко* і Братко**/Bratko* and Bratko**",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3177342392253,
+      "lat": 50.7382277042502,
+      "title": "Вогняр/Vogniar",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3141608921404,
+      "lat": 50.7374331742326,
+      "title": "Микитович/Mykytovych",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3222458730346,
+      "lat": 50.7388205797023,
+      "title": "Вартко і Вартко/Vartko and Vartko",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3219051961822,
+      "lat": 50.7385731295945,
+      "title": "Стефан (від гр. “корона”)/Stephan (from Greek, meaning “the crown”)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.323424958949,
+      "lat": 50.7391960234181,
+      "title": "Вертун/Vertun",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3379843400835,
+      "lat": 50.7403996247964,
+      "title": "Франьо (від імені Франциска Ассізького, який знав мову тварин)/Franyo (from Francis of Assisi who knew animal language)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3292887584377,
+      "lat": 50.752932917772,
+      "title": "Семен Ґуст/Semen Gust",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3224878798451,
+      "lat": 50.7387468101266,
+      "title": "Кликун Андрій/Klykun Andriy",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3312587499002,
+      "lat": 50.7387171358662,
+      "title": "Хвацькó і Прудкó/Khvatskó and Prudkó (as “skillful and quick”)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 25.3795983,
+      "lat": 50.7568987,
+      "title": "Радик Задоволений/Radyk Zadovolenyi",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "UA",
+    "Zone": "Loutsk",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ua-lutsk-shouters",
+    "path": "data/layers/ua-lutsk-shouters.json",
+    "writtenAt": "2026-12-12T23:09:13.033Z"
+  }
+}

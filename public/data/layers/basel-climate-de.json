@@ -1,0 +1,113 @@
+{
+  "ok": true,
+  "id": "basel-climate-de",
+  "label": "Stations microclimat (Allemagne)",
+  "unit": "points",
+  "count": 15,
+  "sourceUrl": "https://data.bs.ch/api/explore/v2.1/catalog/datasets/100082/exports/geojson?limit=-1",
+  "license": "OGD Basel-Stadt",
+  "attribution": "Standorte Messstationen Smart Climate Luftklima — https://data.bs.ch",
+  "readAt": 1797116844812,
+  "points": [
+    {
+      "lon": 7.5985499475578,
+      "lat": 47.5994809271,
+      "title": "Alte Straße",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.705843832,
+      "lat": 47.54116176,
+      "title": "Am Wasserkraftwerk",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.664,
+      "lat": 47.614,
+      "title": "Bahnhofsplatz",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.622005925,
+      "lat": 47.58915311,
+      "title": "Bahnweg",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6580963400649,
+      "lat": 47.631697010124,
+      "title": "Freiburgerstraße",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.656698461915,
+      "lat": 47.610674968339,
+      "title": "Georges-Köhler-Straße",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6097220186571,
+      "lat": 47.592609307299,
+      "title": "Hauptstraße W a R",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.64760453,
+      "lat": 47.55586417,
+      "title": "Hornrain",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6799486,
+      "lat": 47.55199167,
+      "title": "Kantstraße",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6402565206538,
+      "lat": 47.599864776505,
+      "title": "Offline",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.692281242,
+      "lat": 47.53809301,
+      "title": "Offline",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.664894058982297,
+      "lat": 47.60116986001431,
+      "title": "Offline",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6716433861,
+      "lat": 47.6049342913,
+      "title": "Offline",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.638298944054,
+      "lat": 47.594049365313,
+      "title": "Steingasse",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.6506304,
+      "lat": 47.615889,
+      "title": "Tüllingerstraße",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "DE",
+    "Zone": "Weil am Rhein / Lörrach",
+    "Points sans coordonnée": "183"
+  },
+  "snapshot": {
+    "entry": "basel-climate-de",
+    "path": "data/layers/basel-climate-de.json",
+    "writtenAt": "2026-12-12T23:07:25.386Z"
+  }
+}

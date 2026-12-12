@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "id": "us-santa-monica-canopy",
+  "label": "Couverture arborée",
+  "unit": "points",
+  "count": 7,
+  "sourceUrl": "https://data.santamonica.gov/dataset/754d5a2c-bd94-44c4-95bd-8d5c6bfcd4ec/resource/d5aeed78-607a-45c9-9cc7-278cef3a9e50/download/neighborhood_organizations.geojson",
+  "license": "Open Data — Santa Monica",
+  "attribution": "OSLU Canopy Coverage — https://data.santamonica.gov",
+  "readAt": 1797117079774,
+  "points": [
+    {
+      "lon": -118.46261975618899,
+      "lat": 34.01495010297648,
+      "title": "Friends of Sunset Park",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.47975004606964,
+      "lat": 34.028879239752435,
+      "title": "Santa Monica Mid-City Neighbors",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.479395801578,
+      "lat": 34.03980364789075,
+      "title": "Northeast Neighbors Association",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.50036737209787,
+      "lat": 34.035641890707616,
+      "title": "North of Montana Association",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.48220084500029,
+      "lat": 34.00385538475812,
+      "title": "Ocean Park Association",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.47664384433125,
+      "lat": 34.02177390698465,
+      "title": "Pico Neighborhood Association",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -118.49592631404667,
+      "lat": 34.02654890895885,
+      "title": "Wilshire/Montana Neighborhood Coalition",
+      "meta": "position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Santa Monica (CA)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "7"
+  },
+  "snapshot": {
+    "entry": "us-santa-monica-canopy",
+    "path": "data/layers/us-santa-monica-canopy.json",
+    "writtenAt": "2026-12-12T23:11:20.901Z"
+  }
+}

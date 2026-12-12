@@ -1,0 +1,3095 @@
+{
+  "ok": true,
+  "id": "no-stavanger-outdoor-access",
+  "label": "Accès à la nature",
+  "unit": "points",
+  "count": 512,
+  "sourceUrl": "https://opencom.no/dataset/0847deaa-df53-4187-82c4-7b7e25f74d7a/resource/706482eb-3d2a-4def-8917-a76f541ec19a/download/innfallsporter.json",
+  "license": "NLOD",
+  "attribution": "Innfallsporter til friluftsliv i Stavanger — https://opencom.no",
+  "readAt": 1797116949118,
+  "points": [
+    {
+      "lon": 5.7412118646,
+      "lat": 59.0063895164,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7503568388,
+      "lat": 59.0055817616,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7443579771,
+      "lat": 59.0025150238,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7159085719,
+      "lat": 58.9990385503,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7132619071,
+      "lat": 59.0019568556,
+      "title": "Tursti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7143558576,
+      "lat": 59.0009545638,
+      "title": "Tursti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7132624154,
+      "lat": 59.0036440163,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7334312883,
+      "lat": 59.0053312094,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7393536378,
+      "lat": 59.0024306482,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7486696902,
+      "lat": 58.9944597597,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7582746946,
+      "lat": 58.9979323459,
+      "title": "Tursti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7644156036,
+      "lat": 58.9928750583,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.735530735,
+      "lat": 58.9862770203,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.74816055,
+      "lat": 58.9823308881,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7440409906,
+      "lat": 58.9779452779,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7583790374,
+      "lat": 58.9614529488,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7251865316,
+      "lat": 58.9594401735,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7157449134,
+      "lat": 58.9519293737,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7112941553,
+      "lat": 58.9526898395,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.741057717,
+      "lat": 58.9382685597,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7341518382,
+      "lat": 58.9420833042,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.704228863,
+      "lat": 58.9426898173,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7150462745,
+      "lat": 58.9437011524,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7128511557,
+      "lat": 58.9366870253,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7450254751,
+      "lat": 58.8915724861,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7433048928,
+      "lat": 58.9020775436,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7464962263,
+      "lat": 58.9251027775,
+      "title": "Parkeringsplass med fasiliteter",
+      "meta": "6 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7406492104,
+      "lat": 58.9321155478,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7315483811,
+      "lat": 58.8951304104,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7319282614,
+      "lat": 58.8991644931,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7275531284,
+      "lat": 58.9012653997,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.712787084,
+      "lat": 58.9017917554,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7336908942,
+      "lat": 58.9050652171,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7208600372,
+      "lat": 58.9099209953,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6065913201,
+      "lat": 58.9732736601,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6537671103,
+      "lat": 58.9683371982,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6506205,
+      "lat": 58.963786784,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6496439547,
+      "lat": 58.9617617697,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6613242898,
+      "lat": 58.9551660522,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6658713322,
+      "lat": 58.9576744189,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6013792908,
+      "lat": 58.9717809494,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5988711869,
+      "lat": 58.9706381498,
+      "title": "Parkeringsplass og brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5970912324,
+      "lat": 58.9668746494,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.597660012,
+      "lat": 58.9663114108,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5983096862,
+      "lat": 58.9655735901,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6001548846,
+      "lat": 58.9626250288,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6068050859,
+      "lat": 58.9620573814,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6105368396,
+      "lat": 58.9604938973,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6215760413,
+      "lat": 58.9568767798,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6259061852,
+      "lat": 58.9557779975,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6271328723,
+      "lat": 58.9529265616,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.629733867,
+      "lat": 58.9530146131,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6361122412,
+      "lat": 58.9509487439,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6322653539,
+      "lat": 58.9475056913,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6286303755,
+      "lat": 58.9453518838,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6430487313,
+      "lat": 58.9314011262,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6719355219,
+      "lat": 58.9422020025,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7696645132,
+      "lat": 59.0071128424,
+      "title": "Brygge",
+      "meta": "6 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7895451167,
+      "lat": 58.9914610464,
+      "title": "Brygge",
+      "meta": "6 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7838856129,
+      "lat": 58.9935775752,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6958979151,
+      "lat": 58.9815752653,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7010565493,
+      "lat": 58.9869200342,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.679081561,
+      "lat": 58.9885544298,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6723723744,
+      "lat": 58.996744445,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6848851401,
+      "lat": 58.9973223094,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6753976328,
+      "lat": 58.9953677186,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7005420459,
+      "lat": 58.9743238224,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7373390992,
+      "lat": 58.8874151011,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7335334557,
+      "lat": 58.8888130881,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7822543743,
+      "lat": 58.9624877046,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.812450295,
+      "lat": 58.9894655186,
+      "title": "Brygge",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7301335053,
+      "lat": 59.0410658972,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6805880991,
+      "lat": 58.9834782553,
+      "title": "Parkeringsplass for Tasta skole. Ikke ledig i skolens arbeidstid.",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6108362681,
+      "lat": 58.9665643761,
+      "title": "Parkeringsplass for Kvernevik svømmehall.",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6456227197,
+      "lat": 58.9543395553,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6114119183,
+      "lat": 58.974931433,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7114592432,
+      "lat": 58.9045639162,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.676531461,
+      "lat": 58.9965760405,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6765186107,
+      "lat": 58.9952773401,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6741384206,
+      "lat": 58.988733937,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6950938666,
+      "lat": 58.9501515201,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7542685736,
+      "lat": 59.0040616444,
+      "title": "Parkeringsplass og brygge. Ved Lundsvågen naturskole",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7350681791,
+      "lat": 59.0053207429,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7398548495,
+      "lat": 59.0045930812,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7400270325,
+      "lat": 59.0025675962,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7154034112,
+      "lat": 59.0032590601,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7176613166,
+      "lat": 59.0035991822,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7190597102,
+      "lat": 59.0048464349,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7205080103,
+      "lat": 59.0058779745,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7216861949,
+      "lat": 59.0068671565,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7231389152,
+      "lat": 59.0067222151,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7236984619,
+      "lat": 59.0072210803,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.723420049,
+      "lat": 59.0077796199,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7240007264,
+      "lat": 59.0075418559,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7287100281,
+      "lat": 59.0067065844,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7300600869,
+      "lat": 59.0065084645,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7316262238,
+      "lat": 59.0061995774,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7226992567,
+      "lat": 58.996632265,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.721783067,
+      "lat": 58.998033046,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7268400319,
+      "lat": 59.0016653859,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7311843961,
+      "lat": 58.9981698497,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7358810768,
+      "lat": 58.9973492093,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7372773747,
+      "lat": 58.9997576597,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7320982587,
+      "lat": 59.0020507281,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7478907419,
+      "lat": 58.9901683627,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7475280969,
+      "lat": 58.9928707599,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7516527879,
+      "lat": 58.9930198493,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7505103067,
+      "lat": 58.9929961968,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7528250439,
+      "lat": 58.9935592213,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7489573816,
+      "lat": 58.994729511,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7553979644,
+      "lat": 58.9985520094,
+      "title": "Tursti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7659522479,
+      "lat": 58.9955795774,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7660826564,
+      "lat": 58.9939821842,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7362950291,
+      "lat": 58.9886392552,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7353461337,
+      "lat": 58.9878124609,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7392827785,
+      "lat": 58.9872552907,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7378217645,
+      "lat": 58.9885313514,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.740305537,
+      "lat": 58.9849230137,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7354902431,
+      "lat": 58.9847410233,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7348642069,
+      "lat": 58.9864975623,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7466224867,
+      "lat": 58.9830823977,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7452676856,
+      "lat": 58.9835482026,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7452048261,
+      "lat": 58.9790855095,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7454376422,
+      "lat": 58.9779653258,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7644708709,
+      "lat": 58.9649785716,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7636208118,
+      "lat": 58.9647654211,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7635773555,
+      "lat": 58.9639765866,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7679444936,
+      "lat": 58.9634849039,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7645679457,
+      "lat": 58.9620674619,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7632345304,
+      "lat": 58.9611706732,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7638484767,
+      "lat": 58.959731785,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.763504764,
+      "lat": 58.960374591,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7589701019,
+      "lat": 58.9585946595,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7522167901,
+      "lat": 58.9594149207,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7537538036,
+      "lat": 58.9564793837,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7481295811,
+      "lat": 58.9548636686,
+      "title": "Parkeringsplass for Godalen skole. Mulig å stå utenom skoletid.",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.75458465,
+      "lat": 58.955232828,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7507463686,
+      "lat": 58.9544749553,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.751364494,
+      "lat": 58.9529958697,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7568946796,
+      "lat": 58.9601887661,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7576394249,
+      "lat": 58.9594399134,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.761308841,
+      "lat": 58.9612738994,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7287390756,
+      "lat": 58.9583636863,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7296323961,
+      "lat": 58.9571894981,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7273043527,
+      "lat": 58.9563832811,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7296369222,
+      "lat": 58.9565230951,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7232348982,
+      "lat": 58.9544623891,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7219312955,
+      "lat": 58.959029467,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7175793446,
+      "lat": 58.9586918633,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7166232148,
+      "lat": 58.9590311389,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7125409223,
+      "lat": 58.9605331499,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7117431928,
+      "lat": 58.9609016724,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7109978365,
+      "lat": 58.9606201874,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7015671797,
+      "lat": 58.956193879,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7024067834,
+      "lat": 58.9553871692,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7144273129,
+      "lat": 58.9528351054,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7291564314,
+      "lat": 58.942628648,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7276939104,
+      "lat": 58.9418746052,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7267602006,
+      "lat": 58.9413156653,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7307165485,
+      "lat": 58.9427640098,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7362955261,
+      "lat": 58.941420417,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.73833319,
+      "lat": 58.941153777,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7261570121,
+      "lat": 58.9378869922,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7300847513,
+      "lat": 58.9382944165,
+      "title": "Parkeringsplass for skole. Ledig etter arbeidstid.",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.733974184,
+      "lat": 58.9381756083,
+      "title": "Parkeringsplass for skole. Ledig etter arbeidstid.",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7362839415,
+      "lat": 58.9384409311,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7007626069,
+      "lat": 58.9411319983,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7020206407,
+      "lat": 58.9393159614,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7050714486,
+      "lat": 58.9374446043,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7062454661,
+      "lat": 58.9369140544,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7068464976,
+      "lat": 58.9364496064,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7074620926,
+      "lat": 58.9348090396,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7046273047,
+      "lat": 58.9245392665,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7061988577,
+      "lat": 58.9241879203,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7086019946,
+      "lat": 58.922486845,
+      "title": "Parkeringsplass til tre biler",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7110652283,
+      "lat": 58.9234862572,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7118226139,
+      "lat": 58.9238905639,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.713231654,
+      "lat": 58.9245778352,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.715567527,
+      "lat": 58.9256875203,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7150047912,
+      "lat": 58.9270870653,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7169238958,
+      "lat": 58.9270349017,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.721428813,
+      "lat": 58.926901837,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7246821119,
+      "lat": 58.9312157871,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7258826382,
+      "lat": 58.9323570728,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7217703122,
+      "lat": 58.933904038,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7180030689,
+      "lat": 58.9355151847,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7171075377,
+      "lat": 58.9351743699,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.718865289,
+      "lat": 58.9393949241,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7244677971,
+      "lat": 58.9431574872,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7184654408,
+      "lat": 58.9425761002,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7165028172,
+      "lat": 58.9424605647,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7544518772,
+      "lat": 58.9419760367,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7514598499,
+      "lat": 58.9400275323,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7533603028,
+      "lat": 58.9346723619,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7511577632,
+      "lat": 58.928492039,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7417915501,
+      "lat": 58.9257012742,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7391323926,
+      "lat": 58.9245939849,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7339670962,
+      "lat": 58.9228325674,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7294538051,
+      "lat": 58.921925624,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7257292894,
+      "lat": 58.9185693406,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7305913723,
+      "lat": 58.912996563,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7340356255,
+      "lat": 58.9113618324,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7363259152,
+      "lat": 58.9120206161,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7371341054,
+      "lat": 58.9126620713,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7376195984,
+      "lat": 58.9131035754,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7331059121,
+      "lat": 58.9084954609,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7390106367,
+      "lat": 58.9052917365,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7395583484,
+      "lat": 58.8993774491,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7482995714,
+      "lat": 58.8987773216,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7456751215,
+      "lat": 58.8927553528,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7447327897,
+      "lat": 58.8999725223,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7443497217,
+      "lat": 58.9006193193,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7435422708,
+      "lat": 58.9014749808,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7325916435,
+      "lat": 58.892864334,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7343404109,
+      "lat": 58.8952161307,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7340674551,
+      "lat": 58.8967645363,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7291149965,
+      "lat": 58.8986792262,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7326085397,
+      "lat": 58.8973335825,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7298153057,
+      "lat": 58.8960206226,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7288281487,
+      "lat": 58.9014037467,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7292677824,
+      "lat": 58.9005715703,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7289960111,
+      "lat": 58.8988023997,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.724899689,
+      "lat": 58.8986783779,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7239093368,
+      "lat": 58.9007892629,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7155926798,
+      "lat": 58.899325723,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7163014799,
+      "lat": 58.8967937591,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7203333059,
+      "lat": 58.8988301638,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7216187077,
+      "lat": 58.8957169364,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7169673014,
+      "lat": 58.8951746603,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7162104548,
+      "lat": 58.8960567023,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7148222833,
+      "lat": 58.8978822116,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7204551126,
+      "lat": 58.9010954513,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7181143536,
+      "lat": 58.9012884626,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7177301059,
+      "lat": 58.902200295,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7179817191,
+      "lat": 58.9030448755,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7384585839,
+      "lat": 58.903357785,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7233990461,
+      "lat": 58.9088795757,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.715006547,
+      "lat": 58.9101964183,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6716741506,
+      "lat": 58.9535039251,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.681021335,
+      "lat": 58.9561074492,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6822213452,
+      "lat": 58.957047179,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6818121318,
+      "lat": 58.9576426338,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6841298882,
+      "lat": 58.962004348,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6841518417,
+      "lat": 58.9597426942,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.685040165,
+      "lat": 58.9653502763,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6815390633,
+      "lat": 58.9669874823,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6787797336,
+      "lat": 58.9686334934,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6859354871,
+      "lat": 58.9678373919,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6975789157,
+      "lat": 58.968569515,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7040324218,
+      "lat": 58.97204663,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6971500386,
+      "lat": 58.9752946541,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6931762312,
+      "lat": 58.9739005115,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6941140971,
+      "lat": 58.9753383408,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6880707687,
+      "lat": 58.9767591989,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6824839114,
+      "lat": 58.9805445737,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6793333084,
+      "lat": 58.982382621,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.669635953,
+      "lat": 58.9806992391,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6588959314,
+      "lat": 58.9704038052,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6561587894,
+      "lat": 58.9716055688,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6495491021,
+      "lat": 58.9687784104,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6503065864,
+      "lat": 58.9734639131,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6354216178,
+      "lat": 58.9706637509,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6207943621,
+      "lat": 58.9732415162,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6133756353,
+      "lat": 58.9754915899,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6087185899,
+      "lat": 58.9735213503,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6570575211,
+      "lat": 58.9543109806,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6045736995,
+      "lat": 58.9727082066,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5992714226,
+      "lat": 58.9640990374,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6092274817,
+      "lat": 58.9612321842,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6141202258,
+      "lat": 58.9593430231,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6178843135,
+      "lat": 58.9594365009,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6168599419,
+      "lat": 58.9602126042,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6191875119,
+      "lat": 58.958309148,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6222445322,
+      "lat": 58.9575356303,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6242350664,
+      "lat": 58.9561736211,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6471018871,
+      "lat": 58.9368387957,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6537322444,
+      "lat": 58.9364652362,
+      "title": "Tursti. Skytebane i område. Rødt flagg er oppe dersom den er i bruk.",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6547584872,
+      "lat": 58.9356535906,
+      "title": "Tursti. Skytebane i område. Rødt flagg er oppe dersom den er i bruk.",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6441648539,
+      "lat": 58.9315765267,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6698254075,
+      "lat": 58.9436170789,
+      "title": "Parkeringsplass",
+      "meta": "6 · 1103 · position : source"
+    },
+    {
+      "lon": 5.697682996,
+      "lat": 58.9864894703,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6946855381,
+      "lat": 58.9848159916,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6997668808,
+      "lat": 58.9828253465,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7007726791,
+      "lat": 58.9833148532,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.706470083,
+      "lat": 58.9838045233,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6973424121,
+      "lat": 58.9824404572,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.684335139,
+      "lat": 58.9843888131,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6854800808,
+      "lat": 58.985564447,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6865440985,
+      "lat": 58.9862477185,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6843033047,
+      "lat": 58.9865878359,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6814687908,
+      "lat": 58.9865615334,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6769407107,
+      "lat": 58.987989225,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.678501136,
+      "lat": 58.9840535619,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6768770696,
+      "lat": 58.9985349861,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6783727277,
+      "lat": 58.9984076534,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6798293603,
+      "lat": 58.9983489571,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6824630097,
+      "lat": 58.998005763,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6706685399,
+      "lat": 58.9905563908,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6689856086,
+      "lat": 58.990433531,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6698758394,
+      "lat": 58.993976692,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6705929756,
+      "lat": 58.9941955771,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6724873588,
+      "lat": 58.9935916151,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6725306917,
+      "lat": 58.9947390301,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6726480334,
+      "lat": 58.9949541599,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7306547238,
+      "lat": 58.8893398952,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7542019442,
+      "lat": 59.0379409462,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7628207043,
+      "lat": 59.0392880862,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7580216317,
+      "lat": 59.0394280414,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7567488684,
+      "lat": 59.0399726297,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7486733121,
+      "lat": 59.0346813849,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7250889354,
+      "lat": 59.0392222764,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6078160421,
+      "lat": 58.9689825251,
+      "title": "Parkeringsplass for Smiodden skole. Ikke ledig i skolens arbeidstid.",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5845490921,
+      "lat": 59.1192376925,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5891652883,
+      "lat": 59.1233244253,
+      "title": "Traktorvei",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5994551138,
+      "lat": 59.1237762584,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6154389984,
+      "lat": 59.1245511744,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6122604121,
+      "lat": 59.121021326,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.631210347,
+      "lat": 59.1134188527,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6752525656,
+      "lat": 59.100370456,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6742313775,
+      "lat": 59.1112390986,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.684579432,
+      "lat": 59.1094763893,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.698514338,
+      "lat": 59.1146124016,
+      "title": "Parkeringsplass",
+      "meta": "6 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7093790751,
+      "lat": 59.1181566481,
+      "title": "Grusvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7231014884,
+      "lat": 59.1104834221,
+      "title": "Bilvei videre til sti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7042311103,
+      "lat": 59.1014333422,
+      "title": "Bilvei som blir til tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7220029699,
+      "lat": 59.081685083,
+      "title": "Merka tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.763458767,
+      "lat": 59.0869638815,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7826290993,
+      "lat": 59.0848397636,
+      "title": "Brygge med gjesteplasser mot avgift.",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7753527429,
+      "lat": 59.0923275893,
+      "title": "Tursti inn til liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7768785851,
+      "lat": 59.0918695336,
+      "title": "Tursti inn til liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7771841557,
+      "lat": 59.0919633167,
+      "title": "Tursti inn til liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7775753371,
+      "lat": 59.0923283965,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.777529782,
+      "lat": 59.0924173998,
+      "title": "Tursti inn til liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7764850298,
+      "lat": 59.0924113838,
+      "title": "Tursti inn til liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7706018836,
+      "lat": 59.0926121401,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7708265566,
+      "lat": 59.0923199898,
+      "title": "Åpning til fotballbane",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7707677431,
+      "lat": 59.0921134327,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7756326019,
+      "lat": 59.0940003406,
+      "title": "Turvi gjennom lekeplass",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7755403307,
+      "lat": 59.0945308029,
+      "title": "Tursti gjennom lekeplass",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7777548705,
+      "lat": 59.0929610613,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7772671993,
+      "lat": 59.094125907,
+      "title": "Sti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7793973915,
+      "lat": 59.0982901371,
+      "title": "Traktorvei",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7980868299,
+      "lat": 59.0876841062,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7191062644,
+      "lat": 59.0809485043,
+      "title": "Privat brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.718606608,
+      "lat": 59.0851614149,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6898194467,
+      "lat": 59.096403882,
+      "title": "Tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6993293827,
+      "lat": 59.09958934,
+      "title": "Tursti gjennom liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6999360201,
+      "lat": 59.0995412378,
+      "title": "Tursti gjennom liten park",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6971790658,
+      "lat": 59.0999300314,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6986638522,
+      "lat": 59.1003076546,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7000002294,
+      "lat": 59.099745531,
+      "title": "Tråkk over plen",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6999547975,
+      "lat": 59.10036506,
+      "title": "Tråkk over plen",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6996424122,
+      "lat": 59.100446984,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6982693824,
+      "lat": 59.1015094909,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6971173308,
+      "lat": 59.1013518118,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6964852539,
+      "lat": 59.1019395781,
+      "title": "Tursti gjennom grønnstruktur",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7006892712,
+      "lat": 59.1017256887,
+      "title": "Tursti til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6973965764,
+      "lat": 59.1030809389,
+      "title": "Asfaltert inngang til barnehage",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6965928377,
+      "lat": 59.1035731237,
+      "title": "Asfaltert inngang til barnehage",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6972097699,
+      "lat": 59.1042319775,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6964097873,
+      "lat": 59.1045650791,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.697708641,
+      "lat": 59.1046999075,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.698821232,
+      "lat": 59.1051163185,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6997322379,
+      "lat": 59.1055215679,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6992595916,
+      "lat": 59.1059338478,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6980261311,
+      "lat": 59.1059051463,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6993594295,
+      "lat": 59.1052466824,
+      "title": "Asfaltert gangvei til skole",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6995390394,
+      "lat": 59.1059351157,
+      "title": "Gruset sti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7007772514,
+      "lat": 59.106037983,
+      "title": "Gruset sti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7012108153,
+      "lat": 59.0639729382,
+      "title": "Sti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7028299839,
+      "lat": 59.0617722007,
+      "title": "Sti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7011900314,
+      "lat": 59.0628932671,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6970920487,
+      "lat": 59.0605047548,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6971251013,
+      "lat": 59.0600972846,
+      "title": "Asfaltert gangsti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6977075429,
+      "lat": 59.0598742329,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.697143131,
+      "lat": 59.0596554646,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6974619782,
+      "lat": 59.0595351599,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6976184264,
+      "lat": 59.0596757613,
+      "title": "Sti",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6965153409,
+      "lat": 59.0587908488,
+      "title": "Inngang gjennom gruset fortballbane",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6956241022,
+      "lat": 59.0586449874,
+      "title": "Inngang gjennom gruset fortballbane",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6960631496,
+      "lat": 59.0587082239,
+      "title": "Inngang gjennom gruset fortballbane",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6855373466,
+      "lat": 59.0621979911,
+      "title": "Asfaltert gangvei nngang barnehage",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6855711478,
+      "lat": 59.0621641691,
+      "title": "Asfaltert gangvei nngang barnehage",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6861876398,
+      "lat": 59.0619728634,
+      "title": "Asfaltert gangvei nngang barnehage",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6864658793,
+      "lat": 59.0620716469,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6785060739,
+      "lat": 59.0629319676,
+      "title": "Gruset sti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6787266241,
+      "lat": 59.0626271868,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6789559623,
+      "lat": 59.0622675376,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6780140742,
+      "lat": 59.0631310114,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6836106741,
+      "lat": 59.0758866749,
+      "title": "Parkeringsplass med egen hadicapparkering",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6697555474,
+      "lat": 59.0867712015,
+      "title": "Bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.660973222,
+      "lat": 59.0817905682,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6658770698,
+      "lat": 59.0787704818,
+      "title": "Bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6697233145,
+      "lat": 59.078085472,
+      "title": "Asfaltert gangsti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6669191009,
+      "lat": 59.0794068357,
+      "title": "Bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6670851411,
+      "lat": 59.0794230603,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6324477085,
+      "lat": 59.0742013127,
+      "title": "Parkeringsplass og brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6332333887,
+      "lat": 59.0831013769,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6334903603,
+      "lat": 59.082980967,
+      "title": "Grusvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6237506803,
+      "lat": 59.0835552131,
+      "title": "Grusvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6309283049,
+      "lat": 59.091071054,
+      "title": "Traktorvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6265612526,
+      "lat": 59.0916752498,
+      "title": "Traktorvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6130376747,
+      "lat": 59.0969546061,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6074893569,
+      "lat": 59.096563078,
+      "title": "Begynner som bilvei, blir til tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6092055795,
+      "lat": 59.0983233444,
+      "title": "Brygge og parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5938989626,
+      "lat": 59.1021956893,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5902145434,
+      "lat": 59.1032037347,
+      "title": "Gresskledt inngang",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5904264709,
+      "lat": 59.1029542378,
+      "title": "Inngang med gressplen",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5915247187,
+      "lat": 59.1035494489,
+      "title": "Gressplen",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6155712491,
+      "lat": 59.0993244747,
+      "title": "Brygge og parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.576372355,
+      "lat": 59.0910113343,
+      "title": "Parkeringsplass. HC -toalett ved Fjøløy fort",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5751847792,
+      "lat": 59.0899455212,
+      "title": "Handicapparkering. HC-toalett ved Fjøløy fort",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.573338324,
+      "lat": 59.0873749202,
+      "title": "Brygge. HC-toalett ved Fjøløy fort",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6751686571,
+      "lat": 59.0557476958,
+      "title": "Asfaltert gangsti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6768956414,
+      "lat": 59.0572203332,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6749490588,
+      "lat": 59.0509490056,
+      "title": "Gruset sti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6759194213,
+      "lat": 59.0512642213,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6568491066,
+      "lat": 59.0517399641,
+      "title": "Parkeringsplass",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6689369164,
+      "lat": 59.0458149665,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6676499727,
+      "lat": 59.0444039535,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6646652135,
+      "lat": 59.0398852808,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6564513215,
+      "lat": 59.0389172385,
+      "title": "Parkeringsplass",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6565998662,
+      "lat": 59.0392872299,
+      "title": "Grusa vei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.648352572,
+      "lat": 59.0386887287,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6550101681,
+      "lat": 59.0340157303,
+      "title": "Grusa bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6563090791,
+      "lat": 59.0344602859,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6541665871,
+      "lat": 59.0334113426,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.680967736,
+      "lat": 59.0377831657,
+      "title": "Brygge",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6878182623,
+      "lat": 59.047220619,
+      "title": "Grusa turvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6876883207,
+      "lat": 59.0474088191,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6837248605,
+      "lat": 59.0455147178,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6837475655,
+      "lat": 59.0442012993,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6846153815,
+      "lat": 59.0442004248,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6860092361,
+      "lat": 59.0453000571,
+      "title": "Bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6838323551,
+      "lat": 59.0453568594,
+      "title": "Bilvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6867731048,
+      "lat": 59.0415283333,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6869901255,
+      "lat": 59.0418880027,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.687560888,
+      "lat": 59.0424192964,
+      "title": "Gruset tursti",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6881950501,
+      "lat": 59.0445074419,
+      "title": "Asfaltert gangvei",
+      "meta": "2 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6910954572,
+      "lat": 59.0448193881,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6945380701,
+      "lat": 59.041407157,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6951739686,
+      "lat": 59.037577127,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6725627709,
+      "lat": 59.0505680397,
+      "title": "Tråkk",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.5849189624,
+      "lat": 59.1186622975,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.6027377026,
+      "lat": 59.1217354713,
+      "title": "Brygge",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.852783694,
+      "lat": 59.2284490136,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8470964924,
+      "lat": 59.2266455684,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8108069475,
+      "lat": 59.2289898137,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8142923232,
+      "lat": 59.2537556618,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8834061226,
+      "lat": 59.2606965615,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 6.0952071948,
+      "lat": 59.2762705414,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8416010225,
+      "lat": 59.2548245891,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 6.0733656209,
+      "lat": 59.2550205686,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 6.061447784,
+      "lat": 59.2450563028,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 6.0371751585,
+      "lat": 59.2454181493,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9251945522,
+      "lat": 59.20457206,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9544224017,
+      "lat": 59.1966431303,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7884021998,
+      "lat": 59.1443476706,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.7826694837,
+      "lat": 59.1544232553,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.785865753,
+      "lat": 59.1669985114,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.818587509,
+      "lat": 59.1427019047,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8161488716,
+      "lat": 59.1558437609,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8176847973,
+      "lat": 59.1545617766,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.829017907,
+      "lat": 59.1513080786,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "5 · 1103 · position : source"
+    },
+    {
+      "lon": 5.910726177,
+      "lat": 59.1266017351,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.901461024,
+      "lat": 59.1364526944,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9034080837,
+      "lat": 59.1383525007,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.924640189,
+      "lat": 59.1379995664,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9123555522,
+      "lat": 59.1466266323,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9147844138,
+      "lat": 59.1536249397,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8445745912,
+      "lat": 59.1476168802,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9571973748,
+      "lat": 59.1974180824,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9373172289,
+      "lat": 59.2351163245,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8946106402,
+      "lat": 59.2266361942,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8373281157,
+      "lat": 59.2272266753,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8353207212,
+      "lat": 59.2534455534,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8022791662,
+      "lat": 59.2295876808,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8156409266,
+      "lat": 59.2309820226,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8768668571,
+      "lat": 59.2305756168,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9322929939,
+      "lat": 59.23548673,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9656949046,
+      "lat": 59.1703965499,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9875744533,
+      "lat": 59.158442613,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.895297848,
+      "lat": 59.111676286,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8144299613,
+      "lat": 59.1101733951,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8332541152,
+      "lat": 59.1069269171,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8407954322,
+      "lat": 59.1061526735,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8436285412,
+      "lat": 59.1054060972,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8580515045,
+      "lat": 59.1058890856,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9511889985,
+      "lat": 59.2675544498,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9720958272,
+      "lat": 59.2426813176,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9329806098,
+      "lat": 59.2458431133,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9364913746,
+      "lat": 59.2477860663,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8096813304,
+      "lat": 59.2607690875,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.86762028,
+      "lat": 59.1657633908,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8669508787,
+      "lat": 59.1822950691,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.812542763,
+      "lat": 59.184507676,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.847351247,
+      "lat": 59.190221922,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9008534907,
+      "lat": 59.1373541075,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9074510712,
+      "lat": 59.1219394328,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8955636402,
+      "lat": 59.1187756859,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.919768722,
+      "lat": 59.1280899655,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9637425521,
+      "lat": 59.1921063272,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9681035318,
+      "lat": 59.1915305247,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9468545605,
+      "lat": 59.2355766408,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9784935763,
+      "lat": 59.2423201749,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9931640691,
+      "lat": 59.2689070647,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8677862217,
+      "lat": 59.2650192996,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.814726111,
+      "lat": 59.2479476045,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "1 · 1103 · position : source"
+    },
+    {
+      "lon": 5.8193762827,
+      "lat": 59.237643095,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.814141606,
+      "lat": 59.231834903,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "4 · 1103 · position : source"
+    },
+    {
+      "lon": 6.0458813189,
+      "lat": 59.2822953765,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    },
+    {
+      "lon": 5.9472879478,
+      "lat": 59.2589465833,
+      "title": "Accès à la nature · Stavanger",
+      "meta": "3 · 1103 · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "NO",
+    "Zone": "Stavanger",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "no-stavanger-outdoor-access",
+    "path": "data/layers/no-stavanger-outdoor-access.json",
+    "writtenAt": "2026-12-12T23:09:10.001Z"
+  }
+}

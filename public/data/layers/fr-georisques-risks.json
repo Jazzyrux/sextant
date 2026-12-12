@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "id": "fr-georisques-risks",
+  "label": "Risques naturels et technologiques par commune",
+  "unit": "points",
+  "count": 10,
+  "sourceUrl": "https://www.georisques.gouv.fr/api/v1/gaspar/risques",
+  "license": "Licence Ouverte 2.0",
+  "attribution": "Géorisques — risques recensés par commune (Gaspar) — https://www.georisques.gouv.fr",
+  "readAt": 1797117081327,
+  "points": [
+    {
+      "lon": 2.347,
+      "lat": 48.8589,
+      "title": "PARIS",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 5.3806,
+      "lat": 43.2803,
+      "title": "MARSEILLE",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 4.8351,
+      "lat": 45.758,
+      "title": "LYON",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 1.4328,
+      "lat": 43.6007,
+      "title": "TOULOUSE",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": -1.5603,
+      "lat": 47.2382,
+      "title": "NANTES",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 7.7621,
+      "lat": 48.5691,
+      "title": "STRASBOURG",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 3.0468,
+      "lat": 50.6311,
+      "title": "LILLE",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": -1.6884,
+      "lat": 48.1159,
+      "title": "RENNES",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": -0.5848,
+      "lat": 44.8624,
+      "title": "BORDEAUX",
+      "meta": "Inondation · position : commune-centre"
+    },
+    {
+      "lon": 7.2528,
+      "lat": 43.7032,
+      "title": "NICE",
+      "meta": "Inondation · position : commune-centre"
+    }
+  ],
+  "meta": {
+    "Pays": "FR",
+    "Zone": "10 communes de France métropolitaine",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "10"
+  },
+  "snapshot": {
+    "entry": "fr-georisques-risks",
+    "path": "data/layers/fr-georisques-risks.json",
+    "writtenAt": "2026-12-12T23:11:24.806Z"
+  }
+}

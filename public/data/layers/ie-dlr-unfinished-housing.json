@@ -1,0 +1,383 @@
+{
+  "ok": true,
+  "id": "ie-dlr-unfinished-housing",
+  "label": "Logements inachevés",
+  "unit": "points",
+  "count": 60,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/0fd4d7e5-b670-40de-93c0-2c3f062a5fc1/resource/c2d02ed2-2e72-4369-95f7-6665626a8cd3/download/dlr_unfinished_housing_2011.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "DLR Unfinished Housing — https://data.gov.ie",
+  "readAt": 1797116948953,
+  "points": [
+    {
+      "lon": -6.148008325265476,
+      "lat": 53.295379069778235,
+      "title": "1-2 SALTHILL PLACE",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.1991889218553435,
+      "lat": 53.285565813493605,
+      "title": "11 Merville Avenue",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.199264326530763,
+      "lat": 53.29304519873249,
+      "title": "2 Priory Grove & 5 Priory Drive",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.115262762703161,
+      "lat": 53.28164404422532,
+      "title": "44 Castlepark Road",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.230657799192105,
+      "lat": 53.302224746325706,
+      "title": "68 & 70 Roebuck Road",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.181781718273552,
+      "lat": 53.27764358798587,
+      "title": "Aberdour",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.132323566212948,
+      "lat": 53.29038857009489,
+      "title": "ADELPHI  HOUSE",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.123814610174015,
+      "lat": 53.22917863220899,
+      "title": "Aubrey",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.137458246057193,
+      "lat": 53.26511266664571,
+      "title": "Auburn Lodge",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.254400247770634,
+      "lat": 53.27339894008981,
+      "title": "Ballintyre",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.217275520642611,
+      "lat": 53.27732572885064,
+      "title": "Beacon South Quarter",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.190872202129898,
+      "lat": 53.281835603820184,
+      "title": "Beechwood Court",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.221288239125378,
+      "lat": 53.26158427936851,
+      "title": "Belarmine Hall",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.148304656934953,
+      "lat": 53.267717499610164,
+      "title": "Belville Court",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.2044048145632145,
+      "lat": 53.299243723624244,
+      "title": "Booterstown Wood",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.260023503810238,
+      "lat": 53.26896007014809,
+      "title": "Brehon court",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.150411320096546,
+      "lat": 53.25642484180035,
+      "title": "Brennanstown",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.182170246748462,
+      "lat": 53.246576827806976,
+      "title": "Cairnbrook",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.259514381694973,
+      "lat": 53.29514426355257,
+      "title": "CAMBERELY DEMENSE",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.178893014202944,
+      "lat": 53.24964575775926,
+      "title": "Carrickmines Green",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.178996697015099,
+      "lat": 53.24826313442407,
+      "title": "Carrickmines Manor",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.268738572786836,
+      "lat": 53.29704921132573,
+      "title": "CASTLE AVENUE",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.168478964865278,
+      "lat": 53.261890124414,
+      "title": "Claremont",
+      "meta": "C · DLR · position : source"
+    },
+    {
+      "lon": -6.2067818832860455,
+      "lat": 53.26076471722211,
+      "title": "Elmfield",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.165327330668016,
+      "lat": 53.28193061683134,
+      "title": "GLEBE COURT",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.129878642381161,
+      "lat": 53.26290868239534,
+      "title": "GOLDIWILL",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.214260270740413,
+      "lat": 53.279509694508526,
+      "title": "Grand Central, South Central",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.180851145758015,
+      "lat": 53.27801588991792,
+      "title": "Granville Road",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.140940966427504,
+      "lat": 53.29506236093447,
+      "title": "HARBOUR  COURT",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.225040309645336,
+      "lat": 53.28536023328971,
+      "title": "Hazelbrook",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.266782388798364,
+      "lat": 53.29348844204234,
+      "title": "HAZELBROOK SQUARE",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.140444893121819,
+      "lat": 53.294740033295525,
+      "title": "ICELAND DEVELOPMENT",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.115439106567731,
+      "lat": 53.26434412426849,
+      "title": "KILLINEY VILLAGE",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.14771492323952,
+      "lat": 53.285864839611186,
+      "title": "MEADOWLANDS",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.203756729195915,
+      "lat": 53.2975261941541,
+      "title": "Merrion Hall",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.111669291187401,
+      "lat": 53.284229775096584,
+      "title": "N/A",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.111874892622069,
+      "lat": 53.28364878466687,
+      "title": "N/A",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.126119004363867,
+      "lat": 53.226832950576295,
+      "title": "Olcovar",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.1309249081821,
+      "lat": 53.238917004672736,
+      "title": "The Croft",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.222740628052863,
+      "lat": 53.259817274511036,
+      "title": "Parkview",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.228726638536782,
+      "lat": 53.27601334642894,
+      "title": "ROBINHILL",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.14584586411005,
+      "lat": 53.28295951292136,
+      "title": "Rochdale",
+      "meta": "C · DLR · position : source"
+    },
+    {
+      "lon": -6.180106760976869,
+      "lat": 53.27647651476118,
+      "title": "Rockbrook Hall",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.179239683602319,
+      "lat": 53.265830081128996,
+      "title": "Ronnoco",
+      "meta": "C · DLR · position : source"
+    },
+    {
+      "lon": -6.237744713690303,
+      "lat": 53.2704034995545,
+      "title": "Simonridge",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.213677753031593,
+      "lat": 53.25248217236123,
+      "title": "THE  VILLAGE",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.210664553627178,
+      "lat": 53.27799069443817,
+      "title": "The Forum",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.1981514196555,
+      "lat": 53.263169274687456,
+      "title": "The Gallops",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.193496351752237,
+      "lat": 53.28077882165697,
+      "title": "The Grange",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.153924924269478,
+      "lat": 53.27785366061439,
+      "title": "The Green, Kensington Lodge",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.214884779231379,
+      "lat": 53.27675964780807,
+      "title": "Timeplace",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.130677856568408,
+      "lat": 53.28444842778387,
+      "title": "Traverslea Woods",
+      "meta": "C · DLR · position : source"
+    },
+    {
+      "lon": -6.231981823892196,
+      "lat": 53.298505285480054,
+      "title": "Trimblestown 1",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.232210903487665,
+      "lat": 53.29949738562843,
+      "title": "Trimblestown 2",
+      "meta": "C · DLR · position : source"
+    },
+    {
+      "lon": -6.145441506383264,
+      "lat": 53.247961436795464,
+      "title": "TULLYVALE",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.203336642952974,
+      "lat": 53.27071681966192,
+      "title": "Vantage East",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.151568299541703,
+      "lat": 53.261224611357214,
+      "title": "Watermint",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.172720949787199,
+      "lat": 53.272444625804454,
+      "title": "WESTMINISTER  GROVE",
+      "meta": "A · DLR · position : source"
+    },
+    {
+      "lon": -6.2438246589849715,
+      "lat": 53.28009265468184,
+      "title": "WYCKHAM  POINT",
+      "meta": "D · DLR · position : source"
+    },
+    {
+      "lon": -6.245365971680656,
+      "lat": 53.30432958288996,
+      "title": "1A Olivemount Terrace",
+      "meta": "D · DLR · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-unfinished-housing",
+    "path": "data/layers/ie-dlr-unfinished-housing.json",
+    "writtenAt": "2026-12-12T23:09:09.577Z"
+  }
+}

@@ -1,0 +1,4014 @@
+{
+  "ok": true,
+  "id": "br-belo-horizonte-urban-projects",
+  "label": "Projets urbains (EIV)",
+  "unit": "points",
+  "count": 665,
+  "sourceUrl": "https://ckan.pbh.gov.br/dataset/c8bbe3df-7ac3-4367-a1fe-1d191b2eb163/resource/2980750a-e0e0-4809-b72f-ff86a9dabc54/download/output.json",
+  "license": "Licence ouverte — Prefeitura de Belo Horizonte",
+  "attribution": "PBH — Estudo de Impacto de Vizinhança (publié sous « Teste de Publicacao Genso ») — https://ckan.pbh.gov.br",
+  "readAt": 1797116950428,
+  "points": [
+    {
+      "lon": -43.931628443084136,
+      "lat": -19.834918718915798,
+      "title": "NUCLEO ASSISTENCIAL CAMINHOS PARA JESUS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94985388995288,
+      "lat": -19.920511887920814,
+      "title": "BAR BRAZIL/ MODELLE E CYBER LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949011397731745,
+      "lat": -19.87096771198305,
+      "title": "UNIFENAS - UNIVERSIDADE JOSÉ DO ROSÁRIO VELLANO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00499091060765,
+      "lat": -19.87913376280624,
+      "title": "MULTIFORMATO DISTRIBUIDORA S.A.",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.954065877361785,
+      "lat": -19.96554439148372,
+      "title": "MINAS GERAIS EDUCAÇÃO S/A",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -44.00499497746255,
+      "lat": -19.879669742137565,
+      "title": "WALDIR RIBEIRO COSTA - ME - RC ORGANIZAÇÕES DE FESTAS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.01762553305298,
+      "lat": -19.907877082808028,
+      "title": "GÊNEROS ALIMENTÍCIOS AIMARA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92743162717803,
+      "lat": -19.924868074821273,
+      "title": "RESTAURANTE ENGENHO DE MINAS",
+      "meta": "CASA DE SHOW · LESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -44.03243803601687,
+      "lat": -20.01158829887584,
+      "title": "FLOR DO VALE ALIMENTOS LTDA",
+      "meta": "HIPERMERCADO · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99852474063999,
+      "lat": -19.85378064546635,
+      "title": "CERIMONIAL IDENTIDADE VIP LTDA",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.998113239731275,
+      "lat": -19.86014780074835,
+      "title": "BUFFET PAMPULHA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95669282364461,
+      "lat": -19.927114207884376,
+      "title": "CODEMIG - ESTAÇÃO DA CULTURA PRESIDENTE ITAMAR FRANCO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94238619420558,
+      "lat": -19.90737248029056,
+      "title": "INSTITUTO MINEIRO DE EDUCAÇÃO E CULTURA UNI BH S/A",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.92330483892583,
+      "lat": -19.924730279097293,
+      "title": "GRANFINO EVENTOS LTDA - EPP",
+      "meta": "CASA DE SHOW · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96761439849707,
+      "lat": -19.90084203491076,
+      "title": "ALDINI RECEPÇÕES E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97443058362209,
+      "lat": -19.8461963564651,
+      "title": "FC EVENTOS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949159324583846,
+      "lat": -19.825411046809872,
+      "title": "FFCK EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94029842078002,
+      "lat": -19.963579834357546,
+      "title": "T8M8 GASTRONOMIA E EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93890577744138,
+      "lat": -19.931491244717744,
+      "title": "ASSOCIAÇÃO MANTENEDORA MUSEU DAS MINAS E DO METAL",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.938302001748184,
+      "lat": -19.930679598147776,
+      "title": "UNIVERSIDADE DO ESTADO DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99161365520047,
+      "lat": -19.85523727987001,
+      "title": "CLUBE CHOPPANA",
+      "meta": "CONVOCAÇÃO COMPUR · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.951339089646574,
+      "lat": -19.970804098873668,
+      "title": "ESA COMERCIAL LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.038400341556304,
+      "lat": -19.99056562813884,
+      "title": "LUMONE FESTAS E CONVENÇÕES",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9571208760262,
+      "lat": -19.962480145599997,
+      "title": "ALAMBIQUE CACHAÇARIA E ARMAZEM LTDA",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA MAIOR QUE 360M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94358503424305,
+      "lat": -19.92944105590406,
+      "title": "BURN COMERCIAL LTDA - CIRCUS ROCK BAR",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93801994577699,
+      "lat": -19.942837191138477,
+      "title": "TNT BAR LTDA - LORD PUB",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.0287242211094,
+      "lat": -19.979784441567954,
+      "title": "BARREIRO POINT COMÉRCIO DE ALIMENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92739766923446,
+      "lat": -19.946215827766412,
+      "title": "ASSOCIAÇÃO PROPAGADORA ESDEVA",
+      "meta": "ED. USO COLETIVO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.975425023594546,
+      "lat": -19.927721379797322,
+      "title": "DI ELÉTRONS ELETRÔNICA INDUSTRIAL",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO / AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949597157999186,
+      "lat": -19.972208765588398,
+      "title": "UTÓPICA MARCENARIA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9568108545889,
+      "lat": -19.93409090938674,
+      "title": "MARIÂNGELA BUFFET LTDA_ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.984481710328495,
+      "lat": -19.966778280817643,
+      "title": "CASA DO REI FESTAS E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94000781077368,
+      "lat": -19.95402098178942,
+      "title": "ORGANIZAÇÃO VERDEMAR LTDA",
+      "meta": "HIPERMERCADO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97248073348166,
+      "lat": -19.85762481860129,
+      "title": "INSTITUTO EDUCACIONAL ROUXINOL LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.97390713705762,
+      "lat": -19.85530266783284,
+      "title": "IMPERATRIZ EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9430300803098,
+      "lat": -19.92258092849608,
+      "title": "MERCADO CENTRAL DE ABASTECIMENTO E SERVIÇOS",
+      "meta": "COMÉRCIO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96738701439321,
+      "lat": -19.810707413317772,
+      "title": "CERVEJARIA ESTAÇÃO CASA DE SHOWS E EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NULL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90771836605953,
+      "lat": -19.91443868530446,
+      "title": "MULTICENTERANDRADAS",
+      "meta": "EDIFICIOS NA RESIDENCIAIS COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93775586065279,
+      "lat": -19.914435662516897,
+      "title": "HELIPONTO HOTEL GOLDEN TULIP BH",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95753191507916,
+      "lat": -19.968785631386517,
+      "title": "CLAM - ENGENHARIA LTDA - EDIFÍCIO DE USO COMERCIAL (APROXIMAR)",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95363723238228,
+      "lat": -19.823549058824675,
+      "title": "CENTRO DE PROMOÇÃO DA SAÚDE UNIMED - UNIDADE PEDRO I",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96274202188478,
+      "lat": -19.843607333787286,
+      "title": "MIRIAM MAIA CASA DE FESTAS II LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95847299608313,
+      "lat": -19.962624363437627,
+      "title": "HELIPONTO DO CONDOMÍNIO DO EDIFÍCIO COMERCIAL HELI VINTE OITO",
+      "meta": "HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959845978716324,
+      "lat": -19.954288941465595,
+      "title": "PARQUE AVENIDA",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M²  OU COM MAIS DE 400  VAGAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.966480369211475,
+      "lat": -19.936314941485445,
+      "title": "COTEMIG EMPRESARIAL S/A E SOCIEDADE TÉCNICA EDUCACIONAL DE MINAS GERAIS LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.962862983136354,
+      "lat": -19.84428110702971,
+      "title": "BRINK’S SEGURANÇA E TRANSPORTE DE VALORES LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.999027205056926,
+      "lat": -19.84367504609167,
+      "title": "ASSOCIAÇÃO ATLÉTICA BANCO DO BRASIL",
+      "meta": "ED. USO COLETIVO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945301908731096,
+      "lat": -19.920612034282353,
+      "title": "MUNDO MICO OFICINA DE ARTES E OFÍCIOS LTDA - MERCADO DAS BORBOLETAS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.995742253703334,
+      "lat": -19.9248914788286,
+      "title": "MANDALA DISCO CLUB LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.931045354639366,
+      "lat": -19.939927980892676,
+      "title": "CENTER SFIHA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98893353199018,
+      "lat": -19.84268374321475,
+      "title": "CARLOS FREDERICO VELOSO PIRES",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95541121022454,
+      "lat": -19.932360687236223,
+      "title": "TÂNIA LIMA GUIMARÃES - PIMENTA COM CACHAÇA QUINTAL BAR",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97814991608936,
+      "lat": -19.84428140473045,
+      "title": "ASSOCIAÇÃO ATLÉTICA BANCO REAL",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98997603751109,
+      "lat": -19.96181534516639,
+      "title": "ESPASSOS - FESTA E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NULL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93399558861051,
+      "lat": -19.929672334703007,
+      "title": "PETRINA EDWARDS SANTIAGO RECEPÇÕES E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.009364229427646,
+      "lat": -19.894959128851927,
+      "title": "INNOVARE CENTRO DE EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99663011841145,
+      "lat": -19.926274445115975,
+      "title": "SEMINÁRIO ARQUIDIOCESANO CORAÇÃO EUCARÍSTICO DE JESUS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.933119231518155,
+      "lat": -19.938464646471434,
+      "title": "RIBALTA LIMITADA - CRYSTAL NIGHT CLUB",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93270939062056,
+      "lat": -19.931305072445593,
+      "title": "CONSTRUTORA CAPARAÓ S/A - HELIPONTO",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95998853039202,
+      "lat": -19.94680790302087,
+      "title": "HELIPONTO DO CONDOMÍNIO DO EDIFÍCIO CORPORATE TOWER",
+      "meta": "HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.954067661018264,
+      "lat": -19.968005842724626,
+      "title": "RAJA HALL RECEPÇÕES E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98590033124342,
+      "lat": -19.9136272230704,
+      "title": "ESCOLA CRISTÃ ARCA DA ALIANÇA LTDA",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92486612198424,
+      "lat": -19.93135935037755,
+      "title": "INSTITUTO HERMES PARDINI S. A.",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959993993282026,
+      "lat": -19.92889712431997,
+      "title": "BAR E RESTAURANTE VARANDA DO PRADO LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95537550481409,
+      "lat": -19.873614799551866,
+      "title": "ANHANGUERA EDUCACIONAL S. A.",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.93899356193079,
+      "lat": -19.939151034717696,
+      "title": "EDIFÍCIO COMERCIAL SAVASSI MALL II - PHV ENGENHARIA LTDA",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.950483784036564,
+      "lat": -19.93571240043368,
+      "title": "ASSOCIAÇÃO JESUÍTA DE EDUCAÇÃO E ASSISTÊNCIA SOCIAL - COLÉGIO LOYOLA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94908183565164,
+      "lat": -19.969781967060552,
+      "title": "EDIFÍCIO COMERCIAL BEETHOVEN - PHV ENGENHARIA LTDA",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95092526819698,
+      "lat": -19.969607580973335,
+      "title": "EDIFÍCIO COMERCIAL MOZART - PHV ENGENHARIA LTDA",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95279002097747,
+      "lat": -19.93297872750607,
+      "title": "HELIPONTO DO CONDOMÍNIO DO EDIFÍCIO COLEN",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98135371736324,
+      "lat": -19.854406043239173,
+      "title": "CLUBE BELO HORIZONTE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00904936269028,
+      "lat": -19.99682850935201,
+      "title": "GRIFFE DO BOLO LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02449350818365,
+      "lat": -19.978759273224885,
+      "title": "OBRAS PASSIONISTAS SÃO PAULO DA CRUZ",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000M2 / ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LOCALIZADOS EM TERRENOS LINDEIROS A VIAS ARTERIAIS. · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949835406831,
+      "lat": -19.92050396111861,
+      "title": "BAR BRAZIL/ MODELLE E CYBER LTDA-ME",
+      "meta": "CASA DE SHOWS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94029767646702,
+      "lat": -19.963579055734936,
+      "title": "PONTEIO LAR SHOPPING",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96447731879456,
+      "lat": -19.904799342058745,
+      "title": "ZIRIGUIDUN ESPAÇO CULTURAL E CASA NOTURNA LTDA-ME",
+      "meta": "CASA DE SHOW · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93577501776803,
+      "lat": -19.92661752479201,
+      "title": "MINAS GERAIS EDUCAÇÃO LTDA - CAMPUS GUAJAJARAS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93699671435109,
+      "lat": -19.931928995938275,
+      "title": "CENA - CENTRO DE ENSAIO ABERTO (CIRCUITO CULTURAL PRAÇA DA LIBERDADE)",
+      "meta": "CASA DE SHOW / SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000M2 · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.946118566528945,
+      "lat": -19.871328762063516,
+      "title": "ARMELINDO BORGES - ME",
+      "meta": "CONVOCAÇÃO COMPUR · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93746297530609,
+      "lat": -19.935660148680075,
+      "title": "FRATELLO LTDA (SKORPIUS NIGHT CLUB)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.966390730364196,
+      "lat": -19.85440527023775,
+      "title": "MARILENE BATISTA VELOSO - BUFFET LUMINOUS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95119675513174,
+      "lat": -19.93915979067619,
+      "title": "CONGREGAÇÃO DAS ANGÉLICAS DE SÃO PAULO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.935428363144005,
+      "lat": -19.88946905349859,
+      "title": "ESPETO DO MANOEL II - BAR E RESTAURANTE LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.978300738870914,
+      "lat": -19.91285683818083,
+      "title": "BAR E RESTAURANTE IRMÃOS AMERICANO LTDA - ME (MINEIRO BILL)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.972756633080486,
+      "lat": -19.816567849068004,
+      "title": "BELA CASA RECEPÇÕES E EVENTOS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.926907070975766,
+      "lat": -19.917526305251688,
+      "title": "FERNANDA SANTIAGO LOPES EIRELI ME (DEPUTAMADRE)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92398674414407,
+      "lat": -19.893295775565523,
+      "title": "GUIMARÃES LOPES - EMPREENDIMENTOS E PARTICIPAÇÕES",
+      "meta": "HIPERMERCADO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98007929179372,
+      "lat": -19.801921952845838,
+      "title": "RYNATA EVENTOS LTDA ME ( IMPERIAL EVENTOS BH)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93678279612059,
+      "lat": -19.950878282458437,
+      "title": "SION MATERIAIS DE CONSTRUÇÃO LTDA - ME",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96711217467668,
+      "lat": -19.972866131633236,
+      "title": "FURA BOLO BUFFET INFANTIL LTDA (YAHOO! FESTAS INFANTIS)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93065549785421,
+      "lat": -19.93454947737261,
+      "title": "RESTAURANTE MARIA CLARA LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92971530288147,
+      "lat": -19.939755239236117,
+      "title": "ROCK COMERCIAL LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.958293324158596,
+      "lat": -19.922155233984594,
+      "title": "ARTE E SONHO EVENTOS LTDA ( ESPAÇO RETIFICA )",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9334978622978,
+      "lat": -19.931957587348574,
+      "title": "PRIMO PRIMA LTDA - ME (A SMOKING CLUB)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91814102621629,
+      "lat": -19.89934913454436,
+      "title": "ROMA PLUS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.996537269050194,
+      "lat": -19.89159703632318,
+      "title": "ERIKA BICALHO RECEOÇÕES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99562327145672,
+      "lat": -19.94072022779287,
+      "title": "POLICIA CIVIL DO ESTADO DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97428517226381,
+      "lat": -19.80492148654019,
+      "title": "CENTRO DE FORMAÇÃO DE CONDUTORES EDUCATRANS LTDA ME",
+      "meta": "CONVOCAÇÃO COMPUR · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00662936817059,
+      "lat": -19.996230294962395,
+      "title": "PADAN ORGANIZAÇÃO DE EVENTOS LTDA - EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.935729274215745,
+      "lat": -19.926645324561814,
+      "title": "MINAS GERAIS EDUCAÇÃO - CENTRO UNIVERSITÁRIO UNA - CAMPUS GUAJAJARAS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947763398729094,
+      "lat": -19.921067941251824,
+      "title": "MINAS GERAIS EDUCAÇÃO - CENTRO UNIVERSITÁRIO UNA - CAMPUS GOITACAZES",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92007186747082,
+      "lat": -19.924353319509684,
+      "title": "CENTRO ODONTOLÓGICO DA POLÍCIA MILITAR DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98415949467946,
+      "lat": -19.86629136860824,
+      "title": "MORADIA UNIVERSITÁRIA OURO PRETO III",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02902260324666,
+      "lat": -19.97946173442668,
+      "title": "ORME SERVIÇOS EDUCACIONAIS LTDA - PITÁGORAS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -44.022220647912015,
+      "lat": -19.977230730457986,
+      "title": "MAGNIFICO RECEPÇÕES LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93648390497781,
+      "lat": -19.935399480491977,
+      "title": "POWER EMPREENDIMENTOS LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.0384281245086,
+      "lat": -19.990599320289515,
+      "title": "LS FESTAS E CONVEÇÕES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92866448807592,
+      "lat": -19.870113896635576,
+      "title": "BL CASA DE SHOW LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92986610154994,
+      "lat": -19.924371373130853,
+      "title": "UNIVERSIDADE FEDERAL DE MINAS GERAIS/ FACULDADE DE MEDICINA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92355279556679,
+      "lat": -19.938425618414858,
+      "title": "SOCIEDADE CIVIL CASAS DE EDUCAÇÃO (COLÉGIO SAGRADO CORAÇÃO DE MARIA)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94690191843983,
+      "lat": -19.885055961597136,
+      "title": "LOCALIZA RENT A CAR S.A",
+      "meta": "HELIPONTO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95772984972155,
+      "lat": -19.926738366774646,
+      "title": "HOSPITAL MATER DEI S.A HELIPONTO",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93648390497781,
+      "lat": -19.935399480491977,
+      "title": "CLUBE CHURCH E EVENTOS EIRELI-ME",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934595217473145,
+      "lat": -19.9489741201571,
+      "title": "CASA SION EVENTOS E FESTAS EIRELI",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00855924459853,
+      "lat": -19.940679001818836,
+      "title": "METROPOLITANO",
+      "meta": "PARCELAMENTOS VINCULADOS QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M / EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM ÁREA DE ESTACION · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93356396379894,
+      "lat": -19.93198715569115,
+      "title": "DISCOTECAS E EVENTOS PADUA'S SOCIAL CLUB EIRELI",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96489245154501,
+      "lat": -19.986895163662908,
+      "title": "RRM PARTICIPAÇÕES EIRELI - MARO ESPAÇO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96426320353856,
+      "lat": -19.987547438550134,
+      "title": "ARENA MIRANTE E ENTRETENIMENTO EIRELI",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.968356930886586,
+      "lat": -19.989246476771296,
+      "title": "BASE ENTRETENIMENTO LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9554301960491,
+      "lat": -19.966901726566526,
+      "title": "RUST MUSIC BAR LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95696131199842,
+      "lat": -19.96005072377228,
+      "title": "MP RESTAURANTE E EVENTOS EIRELI (PORCÃO)",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93082816054141,
+      "lat": -19.875771480788796,
+      "title": "EMPREENDIMENTO USO MISTO AV. BERNARDO VASCONCELOS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS)  · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95937864895251,
+      "lat": -19.994617992701546,
+      "title": "LAND SPIRIT PRODUCAO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93418406611863,
+      "lat": -19.934285271765674,
+      "title": "CAPARAÓ - SOUL RESIDENCE",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947502486196974,
+      "lat": -19.91246718938495,
+      "title": "OPERAÇÃO URBANA CONSORCIADA CENTRO-LAGOINHA",
+      "meta": "OPERAÇÃO URBANA CONSORCIADA · NOROESTE / CENTRO - SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90771836605953,
+      "lat": -19.91443868530446,
+      "title": "EDIFICIO MULTICENTER ANDRADRAS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95116933252573,
+      "lat": -19.841259794379983,
+      "title": "WMB SUPERMERCADOS DO BRASIL LTDA - SAM'S CLUB PAMPULHA",
+      "meta": "HIPERMERCADO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97983474175705,
+      "lat": -19.794589379371967,
+      "title": "SESC VENDA NOVA",
+      "meta": "PARCELAMENTOS VINCULADOS QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M / EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.954903459260244,
+      "lat": -19.853866333900193,
+      "title": "SENSIA PAMPULHA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.929710727755214,
+      "lat": -19.93975316446786,
+      "title": "ROCK COMERCIAL LTDA (ANTIGO) ROCKBOX ENTRETENIMENTO LTDA (ATUAL)",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95720481075039,
+      "lat": -19.968033869355978,
+      "title": "PRAÇA DOS AMORES ALTO BURITIS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95626289297789,
+      "lat": -19.928544810463123,
+      "title": "DISTRITO 797 BAR E RESTAURANTE LTDA (LEMMYS",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.967049328878346,
+      "lat": -19.90168826412963,
+      "title": "MANURAFA DOME",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.974210028585745,
+      "lat": -19.853877619792968,
+      "title": "CICLOVIAS IMPLANTADAS NAS RUAS RIO DE JANEIRO, SÃO PAULO E NA AVENIDA OTACÍLIO NEGRÃO DE LIMA - ORLA\nDA LAGOA DA PAMPULHA.",
+      "meta": "CICLOVIAS - DEMANDA MP-MG · CENTRO-SUL / PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.869146037263725,
+      "lat": -19.835692716566736,
+      "title": "DUPLICAÇÃO DO TRECHO FERROVIÁRIO ENTRE PEDREIRA RIO DAS VELHAS A CAPITÃO",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.929378072690014,
+      "lat": -19.93499928919795,
+      "title": "ESPACO IAB PRODUCOES E EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96853044024715,
+      "lat": -19.989431144788526,
+      "title": "LM BAR E ENTRETENIMENTO LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97175061292494,
+      "lat": -19.829513141994983,
+      "title": "ARMAZEM POINT BEER LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94650140513264,
+      "lat": -19.81978047468277,
+      "title": "INTERSEÇÕES NA AV. CRISTIANO MACHADO - AV. VILARINHO",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93306684787117,
+      "lat": -19.845098109527548,
+      "title": "INTERSEÇÕES NA AV. CRISTIANO MACHADO - AV. SEBASTIÃO DE BRITO E AV. WALDOMIRO LOBO",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · NORTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.918255029362655,
+      "lat": -19.844568231499327,
+      "title": "HEINEKCAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.03224953797904,
+      "lat": -19.982874101667708,
+      "title": "BARREIRO MALL",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA\nTOTAL EDIFICADA\nEDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL\nMETROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00570806435291,
+      "lat": -19.88426271744265,
+      "title": "COMPANHIA MINEIRA DE EVENTOS (05386387000180)",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS / DISCOTECAS, DANCETERIAS, SALOES DE DANCA E\nSIMILARES · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94195087470348,
+      "lat": -19.924569487945828,
+      "title": "PUB MAJOR LOCK BAR CULTURAL LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS / DISCOTECAS, DANCETERIAS, SALOES DE DANCA E\nSIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95941540576907,
+      "lat": -19.99479320366857,
+      "title": "LAND SPIRIT PRODUCAO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92252261808387,
+      "lat": -19.92410749692352,
+      "title": "VERAZ CULTURA E COMÉRCIO LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95941540576907,
+      "lat": -19.99479320366857,
+      "title": "LAND SPIRIT PRODUCAO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96278148119471,
+      "lat": -19.973161039832867,
+      "title": "EMPREENDIMENTO RUA LEONI (UNI)",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA\nTOTAL EDIFICADA · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.022128568158365,
+      "lat": -19.977597474326316,
+      "title": "CASTELOS 2 ESPETERIA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96139073493084,
+      "lat": -19.92747256299995,
+      "title": "VETOR OESTE-BARREIRO: CORREDOR AMAZONAS - BLOCO 1",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · OESTE / CENTRO-SUL / BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98597816418822,
+      "lat": -19.91138717327314,
+      "title": "HANGAR 9 SERVICOS E EVENTOS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96904695461638,
+      "lat": -19.843252426351103,
+      "title": "SWG EVENTOS",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  DISCOTECAS, DANCETERIAS, SALOES DE\nDANCA E SIMILARES · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95696131199842,
+      "lat": -19.96005072377228,
+      "title": "MP RESTAURANTE E EVENTOS EIRELI",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.887336768856635,
+      "lat": -19.848260365058113,
+      "title": "RECICLAGEM PASSARELA LTDA",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96645828426172,
+      "lat": -19.840635137747903,
+      "title": "VIASHOPPING EMPREENDIMENTOS E PARTICIPACOES S/A",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA\nEDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL\nMETROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94806841772364,
+      "lat": -19.79006403060483,
+      "title": "3A MAIOR (3A EMPREENDIMENTOS IMOBILIÁRIOS)",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00612056014915,
+      "lat": -19.931087515829702,
+      "title": "RESIDENCIAL ALTO DOS PINHEIROS",
+      "meta": "-PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO\nQUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM\nDIMENSÃO SUPERIOR A 200 M /  EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94172692195335,
+      "lat": -19.908677392944767,
+      "title": "GF ESPACO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOW · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97175061292494,
+      "lat": -19.829513141994983,
+      "title": "ARMAZEM POINT BEER LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULO · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93416322595331,
+      "lat": -19.85872210771623,
+      "title": "INTERSEÇÃO NA AV. CRISTIANO MACHADO COM AV. SEBASTIÃO DE BRITO",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92571372254007,
+      "lat": -19.935839605869447,
+      "title": "EDIFÍCIO USO MISTO - FIDO ADMINISTRADORA DE NEGÓCIOS E PARTICIPAÇÕES LTDA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.88615943863702,
+      "lat": -19.92013655371761,
+      "title": "DESMEMBRAMENTO VISTA ALEGRE",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO\nQUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM\nDIMENSÃO SUPERIOR A 200 M · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94591946055183,
+      "lat": -19.970984721890762,
+      "title": "MAIS INVEST EMPREENDIMENTOS E INCORPORAÇÕES S/A",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.937442018202184,
+      "lat": -19.936743388707015,
+      "title": "CONARTES ENGENHARIA E EDIFICAÇÕES SPE OBRA 244 LTDA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.925837503433456,
+      "lat": -19.843107671397007,
+      "title": "JB LOCAÇÃO DE IMOVEIS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS / DISCOTECAS, DANCETERIAS, SALOES DE\nDANCA E SIMILARES · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.905669237471926,
+      "lat": -19.899907874732772,
+      "title": "COMPLEXO ESPORTIVO DO POMPEIA - SUDECAP",
+      "meta": "GESTAO DE INSTALACOES DE ESPORTES\nNAO ESPECIFICADAS ANTERIORMENTE · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93083462119748,
+      "lat": -19.913558017006043,
+      "title": "UNIDOS DO SAMBA QUEIXINHO UNDERGROUND BATICUM",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90771836605953,
+      "lat": -19.91443868530446,
+      "title": "EDIFICIO MULTICENTER ANDRADRAS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA  / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9465210415534,
+      "lat": -19.88234210982084,
+      "title": "LOCALIZA LABS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95753934485196,
+      "lat": -19.968540595096282,
+      "title": "FOLKS PUB SERTANEJO BELO HORIZONTE",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96326695007072,
+      "lat": -19.989900468705805,
+      "title": "GLEBA FLEX VILLAGE",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE\nORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO\nSUPERIOR A 200 M · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.950421239695316,
+      "lat": -19.918565626337557,
+      "title": "CAVERNA PUB ROCK BAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99284270585847,
+      "lat": -19.884407862517214,
+      "title": "SERRA VIEW",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS)  · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945914446875676,
+      "lat": -19.97091846129862,
+      "title": "ESPAÇO TREVO",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93253645665718,
+      "lat": -19.93570144649865,
+      "title": "A OBRA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE\nDANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93441021828151,
+      "lat": -19.932617823146114,
+      "title": "NASSER CAPARAO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL\nEDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94734104730852,
+      "lat": -19.934476529847295,
+      "title": "SAN FELIPE CAPARAO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL\nEDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99967015092579,
+      "lat": -19.86817375841548,
+      "title": "LAROK LOUNGE CLUB",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99967015092579,
+      "lat": -19.86817375841548,
+      "title": "LAROK LOUNGE CLUB",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94734104730852,
+      "lat": -19.934476529847295,
+      "title": "SAN FELIPE",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL\nEDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99967015092579,
+      "lat": -19.86817375841548,
+      "title": "LAROK LOUNGE CLUB",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93716908592489,
+      "lat": -19.86518955298273,
+      "title": "CGLI_BH - CORREIOS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA /  EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94172692195335,
+      "lat": -19.908677392944767,
+      "title": "ESPACO GOFREE",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93401696608085,
+      "lat": -19.92046419219185,
+      "title": "SERRARIA SOUZA PINTO",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98597816418822,
+      "lat": -19.91138717327314,
+      "title": "HANGAR 9",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.994662041180234,
+      "lat": -19.919093061091317,
+      "title": "UNDERGROUD - UNDERGROUND BAR E RESTAURANTE LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.933644722146,
+      "lat": -19.92584562367612,
+      "title": "PALÁCIO DAS ARTES",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99565465973216,
+      "lat": -19.861181911816328,
+      "title": "MARUN DECK BAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.03077658177043,
+      "lat": -19.982231177330057,
+      "title": "MARIA APARECIDA DA CUNHA AZEVEDO",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99819864873559,
+      "lat": -19.869283279632107,
+      "title": "NOSTRO BAR PUB & LOUNGE LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.869146037263725,
+      "lat": -19.835692716566736,
+      "title": "DUPLICAÇÃO DO TRECHO FERROVIÁRIO ENTRE PEDREIRA RIO DAS VELHAS A CAPITÃO EDUARDO- EFVM",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02507523090744,
+      "lat": -19.977218118471303,
+      "title": "MARIA APARECIDA DA CUNHA AZEVEDO",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02507523090744,
+      "lat": -19.977218118471303,
+      "title": "MARIA APARECIDA DA CUNHA AZEVEDO",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95914244145019,
+      "lat": -19.79730564290227,
+      "title": "SENAT SERVIÇO NACIONAL DE APRENDIZAGEM DO TRANSPORTE - BELO HORIZONTE/MG - UNIDADE-A N 14",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE\nORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO\nSUPERIOR A 200 M · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95578281588901,
+      "lat": -19.970151349431923,
+      "title": "MIRANTE BAR LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS / DISCOTECAS, DANCETERIAS, SALOES\nDE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95746213644775,
+      "lat": -19.968864229386256,
+      "title": "FOLKS PUB SERTANEJO BELO HORIZONTE",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS  / DISCOTECAS, DANCETERIAS, SALOES DE\nDANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92787671258779,
+      "lat": -19.915776702634904,
+      "title": "RUNERIA MASCATE FLORESTA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98696063896526,
+      "lat": -19.87124709585708,
+      "title": "DEU SAMBA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92830239781369,
+      "lat": -19.879907219680817,
+      "title": "CANABRAVA BAR E CHOPERIA LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945913843798266,
+      "lat": -19.82098008468715,
+      "title": "INTERSEÇÃO DA AVENIDA CRISTIANO MACHADO COM AV. VILARINHO",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.018807080110776,
+      "lat": -19.973224237837737,
+      "title": "CARCAMANO ROCK CLUB",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES /  CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92855458381781,
+      "lat": -19.870945847228164,
+      "title": "EMPREENDIMENTO USO MISTO AV. CRISTIANO MACHADO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA /  EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96387121131199,
+      "lat": -19.85022763306358,
+      "title": "ROOFTOP PAMPULHA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.905688840116106,
+      "lat": -19.900173776803946,
+      "title": "2330 : L1-S-ESP-18 : TRECHO FERROVIÁRIO HORTO-FLORESTAL - COMPLEXO ESPORTIVO DO\nPOMPEIA",
+      "meta": "GESTAO DE INSTALACOES DE ESPORTES NAO ESPECIFICADAS\nANTERIORMENTE · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945914446875676,
+      "lat": -19.97091846129862,
+      "title": "ESPAÇO TREVO",
+      "meta": "GESTÃO DE ESPAÇOS PARA EXPOSIÇÃO E FEIRAS · CENTRO- SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97573602706077,
+      "lat": -19.8634602439198,
+      "title": "COMPLEXO CONCRETO BAR E RESTAURANTE LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92722159668482,
+      "lat": -19.880671942622616,
+      "title": "EUPHORIA CLUB BH LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS  / DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92398742147675,
+      "lat": -19.874619182238412,
+      "title": "CENTERMINAS EXPO CONVENCOES E EVENTOS LTDA.",
+      "meta": "CENTRO DE CONVENÇÕES / GESTÃO DE ESPAÇOS PARA EXPOSIÇÃO E FEIRAS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.961825523858124,
+      "lat": -19.894115041493624,
+      "title": "PERENE",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · NOROESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.987326759775044,
+      "lat": -19.92998770735091,
+      "title": "PARQUE DE EXPOSIÇÕES BOLÍVAR DE ANDRADE - PARQUE DA GAMELEIRA",
+      "meta": "GESTÃO DE ESPAÇOS PARA EXPOSIÇÃO E FEIRAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96326695007072,
+      "lat": -19.989900468705805,
+      "title": "GLEBA FLEX VILLAGE",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE\nORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO\nSUPERIOR A 200 M · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95701201761917,
+      "lat": -19.992142428074448,
+      "title": "KLJX ENTRETENIMENTO LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.955559997903535,
+      "lat": -19.963116894367218,
+      "title": "ONCOCLÍNICAS MEDICAL CENTER",
+      "meta": "EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS / EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO- SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.950311060578244,
+      "lat": -19.91808387819791,
+      "title": "MISTER ROCK",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00358678746598,
+      "lat": -19.86387805291093,
+      "title": "RESIDENCIAIS CLOVIS SALGADO E VIOTTI",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.975502235269644,
+      "lat": -19.985405985021742,
+      "title": "PRAINHA BUTIQUIM LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00359038589027,
+      "lat": -19.863851815230753,
+      "title": "RESIDENCIAIS CLOVIS SALGADO E VIOTTI",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99024323474864,
+      "lat": -19.891622857477625,
+      "title": "RESIDENCIAIS FRANCISCA ANASTASIA I E II",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95426563380905,
+      "lat": -19.865365259034093,
+      "title": "FREITAS FRONSECA",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92771334291287,
+      "lat": -19.926332264232915,
+      "title": "BEYOND",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93550255755739,
+      "lat": -19.92493799466565,
+      "title": "MINA JAZZ BAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94015841857701,
+      "lat": -19.92209982658499,
+      "title": "SHOPPING CIDADE",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9392407933273,
+      "lat": -19.913296111131512,
+      "title": "SHOPPING OIAPOQUE",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.989815149051175,
+      "lat": -19.930877497646147,
+      "title": "EXPOMINAS",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  CENTRO DE CONVENÇÕES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91785824158242,
+      "lat": -19.945164076947794,
+      "title": "MINAS TENIS CLUBE II",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9554301960491,
+      "lat": -19.966901726566526,
+      "title": "RUST MUSIC BAR LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS / DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95091111141423,
+      "lat": -19.92689891517916,
+      "title": "HOSPITAL MATER DEI - NOVO EMPREENDIMENTO A SER CONSTRUÍDO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.956004877591816,
+      "lat": -19.970353912673083,
+      "title": "MIRANTE BAR LTDA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.93592892039499,
+      "lat": -19.938827250727368,
+      "title": "DDUCK DCLUB",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92001687914439,
+      "lat": -19.92190822034116,
+      "title": "AMPLIAÇÃO DO HOSPITAL UNIMED UNIDADE CONTORNO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA /  EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93648390497781,
+      "lat": -19.935399480491977,
+      "title": "CHURCH",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.943996417045,
+      "lat": -19.919831088091723,
+      "title": "VAGALUME CENTER SHOW LTDA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00467690934647,
+      "lat": -19.878267630440742,
+      "title": "PURARMONIA BAR",
+      "meta": "- CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99985609717961,
+      "lat": -19.87081629195815,
+      "title": "RESIDENCIAL ITATIAIA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS)  · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99967015092579,
+      "lat": -19.86817375841548,
+      "title": "LAROK LOUNGE CLUB",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93592892039499,
+      "lat": -19.938827250727368,
+      "title": "DDUCK DCLUB",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99284270585847,
+      "lat": -19.884407862517214,
+      "title": "PAQUETÁ / PROSPECTIVA EMPREENDIMENTOS E PARTICIPACOES LTDA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA /  EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95578281588901,
+      "lat": -19.970151349431923,
+      "title": "ROOFTOP",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95578281588901,
+      "lat": -19.970151349431923,
+      "title": "NIGHT MARKET / MIRANTE BAR LTDA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9614329160223,
+      "lat": -19.964095594176268,
+      "title": "RESIDENCIAL VALENCE",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM MAIS DE 300 (TREZENTAS) UNIDADES HABITACIONAIS / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS\nQUADRADOS)  · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95459307119603,
+      "lat": -19.96595374840005,
+      "title": "RUST MUSIC BAR LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98424091352412,
+      "lat": -19.9432194753285,
+      "title": "CLUBE FANTASY",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.040621819666086,
+      "lat": -19.982849406089425,
+      "title": "VIADUTO LINDÉIA MRS LOGÍSTICA",
+      "meta": "INTERVENÇÕES VIÁRIAS SIGNIFICATIVAS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.877914567593045,
+      "lat": -19.84295841023238,
+      "title": "JARDIM VITÓRIA,  MITRA ARQUIDIOCESANA DE BELO HORIZONTE",
+      "meta": "PARCELAMENTO, NAS FIGURAS DE LOTEAMENTO E DESMEMBRAMENTO, VINCULADO QUE ORIGINEM LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93253645665718,
+      "lat": -19.93570144649865,
+      "title": "A OBRA LTDA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES /  CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959483624417864,
+      "lat": -19.92330711285893,
+      "title": "PACO PIGALLE BAR",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92915207967783,
+      "lat": -19.943054589778342,
+      "title": "CASA OUTONO 571 MÚSICA E CULTURA LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS /  DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.975502235269644,
+      "lat": -19.985405985021742,
+      "title": "PRAINHA BUTIQUIM LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.938280485765304,
+      "lat": -19.92033920005146,
+      "title": "NO ALTO BAR E EMPREENDIMENTO",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92277472963745,
+      "lat": -19.945378191639442,
+      "title": "SAGITARIUS LTDA",
+      "meta": "DISCOTECAS, DANCETERIAS, SALOES DE DANCA E SIMILARES · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.98723080012211,
+      "lat": -19.872206486239143,
+      "title": "EXCALIBUR PUB LTDA ME",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99197782174108,
+      "lat": -19.877741166561044,
+      "title": "BUFFERT EL DOURADO LTDA - AMBIANCE FESTAS BUFFET",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99707273873418,
+      "lat": -19.84799620488001,
+      "title": "ADORNA EM FLORES, PLANTAS E ACESSÓRIOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9475757424886,
+      "lat": -19.971702700174767,
+      "title": "JANETE SOARES DE MATOS GROSSI - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.935485627963544,
+      "lat": -19.946398767605977,
+      "title": "POWER EMPREENDIMENTOS LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00725474894983,
+      "lat": -19.885754269514372,
+      "title": "CLUBE 7 DE BELO HORIZONTE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² / CONVOCAÇÃO COMPUR · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.980391057113636,
+      "lat": -19.86072488245761,
+      "title": "ASSOCIAÇÃO DO PESSOAL DA CAIXA ECONÔMICA FEDERAL DE MINAS GERAIS - APCEF MG",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.993417802730626,
+      "lat": -19.958652972780147,
+      "title": "RESIDENCIAL PARQUE CANOAS",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93977213398212,
+      "lat": -19.925748726295087,
+      "title": "ANHANGUERA EDUCACIONAL S. A.",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98961416426665,
+      "lat": -19.79765238452419,
+      "title": "MCF CONSTRUTORA LTDA - RESIDENCIAL VILLE HUNGRIA",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96823204616144,
+      "lat": -19.92300459638117,
+      "title": "ROM CAR LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97352819060739,
+      "lat": -19.976154857577242,
+      "title": "LEFER BUFFET BURITIS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94981077927371,
+      "lat": -19.920717155773733,
+      "title": "ESTASOM CENTRAL LTDA EPP",
+      "meta": "CASA DE SHOWS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93159498847872,
+      "lat": -19.83491265040494,
+      "title": "NUCLEO ASSISTENCIAL CAMINHOS PARA JESUS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -44.000174410271626,
+      "lat": -19.87570457623068,
+      "title": "NUTRIHORIZONTE COMÉRCIO DE RAÇÕES LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99967888042771,
+      "lat": -19.86818023175987,
+      "title": "CASA DE SHOWS ZEUS EIRELI - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.960138894461664,
+      "lat": -19.969468827818808,
+      "title": "DAS HAUS EVENTOS EIRELI",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.956873887088214,
+      "lat": -19.864462149820067,
+      "title": "SAINT GOBAIN DISTRIBUIÇÃO BRASIL LTDA - TELHA NORTE",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99292118812896,
+      "lat": -19.873968290076764,
+      "title": "ANA CLAUDIA PIETRANI ALPINO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94804468170765,
+      "lat": -19.974374258163365,
+      "title": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO - EXTRA BELVEDERE (ANTIGO) SENDAS DISTRIBUIDORA S/A - ASSAÍ BELVEDERE (ATUAL)",
+      "meta": "HIPERMERCADO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92872911893225,
+      "lat": -19.922644800516757,
+      "title": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO - EXTRA SANTA EFIGÊNIA (ANTIGO) SENDAS DISTRIBUIDORA S/A - ASSAÍ SANTA EFIGÊNIA (ATUAL)",
+      "meta": "HIPERMERCADO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99361715925527,
+      "lat": -19.838588406630045,
+      "title": "AURÉLIA DE ASSIS RIBEIRO - PONTAL DA LAGOA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.926084630061936,
+      "lat": -19.875414313562942,
+      "title": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO - EXTRA MINAS SHOPPING",
+      "meta": "HIPERMERCADO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93921841004629,
+      "lat": -19.923768211384882,
+      "title": "SERVIÇO SOCIAL DO COMÉRCIO - TEATRO SESC CLARA NUNES",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91151826420584,
+      "lat": -19.91279844306862,
+      "title": "UNIDADE INTEGRADA SESI/SENAI",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93478420898872,
+      "lat": -19.952650318604935,
+      "title": "BUFFET INFANTIL SPLASH SION LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.970154040198494,
+      "lat": -19.83759827946966,
+      "title": "SOLFLEX COMÉRCIO, IMPORTAÇÃO E EXPORTAÇÃO DE COBERTURAS EIRELLI - ME",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9632819637675,
+      "lat": -19.92104472986984,
+      "title": "POLICIA MILITAR DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94706450168995,
+      "lat": -19.84563763123289,
+      "title": "PRISCILA EULER FREIRE DE CARVALHO",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000 ² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200M. · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.935843991371144,
+      "lat": -19.953509606931675,
+      "title": "COLÉGIO SANTA DOROTÉIA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959527287584656,
+      "lat": -19.968986623575915,
+      "title": "PEDRO AUGUSTO GUERRA BEZERRA - SOLEIL",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94788986939462,
+      "lat": -19.800677858779792,
+      "title": "ILUMEF IND E COMERCIO PRODUTOS METALÚRGICOS",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.001607442378,
+      "lat": -19.912681847838446,
+      "title": "DELICIA FESTAS E DECORAÇÕES LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93388445697736,
+      "lat": -19.92871209901438,
+      "title": "EMPREENDIMENTO BOA VIAGEM",
+      "meta": "EDIFICIO DESTINADO A USO MISTO COM MAIS DE 20.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959838889210275,
+      "lat": -19.93432573768083,
+      "title": "MOSAICO RECEPÇÕES E EVENTOS LDTA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98036266135784,
+      "lat": -19.854649545204722,
+      "title": "BUFFET SPECIALI",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.975063851669475,
+      "lat": -19.855181312538438,
+      "title": "LÍVIA GALLIAC FERREIRA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94785564632587,
+      "lat": -19.97525980445485,
+      "title": "EDIFÍCIO CENTURY TOWER - HELIPONTO",
+      "meta": "HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00280264459949,
+      "lat": -19.845043350682065,
+      "title": "LUCAS NONAKA AMORIM - SÍTIO ENSEADA DAS GARÇAS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.969059553480434,
+      "lat": -19.815113754790666,
+      "title": "MAGDA LOCAÇÕES E EVENTOS LTDA-ME - ESPAÇO RECANTO DO POETA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.969090109960014,
+      "lat": -19.84282944433195,
+      "title": "RB EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02866075841252,
+      "lat": -19.999549250501993,
+      "title": "URBEL/ DIRECIONAL JATOBÁ",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94838903418106,
+      "lat": -19.894243501224945,
+      "title": "DIVINO INDUSTRIA E COMÉRCIO DE CARNES LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98497054616022,
+      "lat": -19.907170512279187,
+      "title": "JAC PNEUS LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97950069734858,
+      "lat": -19.87971153794676,
+      "title": "MARIAN CANDIOTTE - DOMINUS ENGENHO NOGUEIRA",
+      "meta": "EDIFICIO DESTINADO A USO MISTO COM MAIS DE 20.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98635239396972,
+      "lat": -19.923935379013976,
+      "title": "MARCIO MARTINEZ DE OLIVEIRA - CARREFOUR COMÉRCIO E INDÚSTRIA LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NOROESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94497664205886,
+      "lat": -19.974521027248656,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA",
+      "meta": "HIPERMERCADO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97822434889615,
+      "lat": -19.874795975856717,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA",
+      "meta": "HIPERMERCADO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.968031152004905,
+      "lat": -19.890224549274425,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA",
+      "meta": "HIPERMERCADO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93421966973199,
+      "lat": -19.95672499020625,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92007159507732,
+      "lat": -19.921347070675406,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA",
+      "meta": "HIPERMERCADO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.0030659530593,
+      "lat": -19.865060510196525,
+      "title": "MARIA LETÍCIA DE MAGALHÃES PENA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.937393234811736,
+      "lat": -19.92809316451672,
+      "title": "CIRCUITO CULTURAL PRAÇA DA LIBERDADE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.99510494385022,
+      "lat": -19.838316729729684,
+      "title": "ESPAÇO LAGOA EVENTOS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94776286360994,
+      "lat": -19.93615984537665,
+      "title": "NACIONAL CLUBE DE BELO HORIZONTE",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98482890212009,
+      "lat": -19.954633664338996,
+      "title": "ALEXSANDRA SOARES VIEIRA - ESPAÇO VIEIRA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947240225556506,
+      "lat": -19.936516987552533,
+      "title": "TRIBUNAL REGIONAL ELEITORAL DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96741291925932,
+      "lat": -19.8107690056482,
+      "title": "SARA REGINA DOS REIS & CIA LTDA",
+      "meta": "CASA DE SHOW · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92654710362321,
+      "lat": -19.851397485979565,
+      "title": "LEVINDO LOPES CALDEIRA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959552039124745,
+      "lat": -19.91947086630092,
+      "title": "MEL GARCIA MUZZI - ESPAÇO MAGGIORE ORGANIZAÇÃO DE EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92723070336873,
+      "lat": -19.88354861949064,
+      "title": "SAVETY PARTICIPAÇÕES E EMPREENDIMENTOS S/A - SUPERMERCADO SUPERNOSSO CIDADE NOVA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93794963187556,
+      "lat": -19.915331010809588,
+      "title": "ESCOLA MUNICIPAL DE EDUCAÇÃO PROFISSIONALIZANTE CAIO LÍBANO SOARES E UMEI CENTRAL - SUDECAP",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.961400089198904,
+      "lat": -19.971444150840934,
+      "title": "BHTRANS - EMPRESA DE TRANSPORTE E TRÂNSITO DE BELO HORIZONTE S.A",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99283159574202,
+      "lat": -19.840833209092477,
+      "title": "PARTY WORLD RESTAURANTE KARAOKE LTDA - ME",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.971283665020486,
+      "lat": -19.93161761649191,
+      "title": "UMEI - VILA CALAFATE",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98687943138185,
+      "lat": -19.869880203744096,
+      "title": "APART HOTEL FLEMING",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM  ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9941494187802,
+      "lat": -19.860390612776886,
+      "title": "CONSTRUTORA ALCOE LTDA - SALÃO DE FESTAS FANTASIA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94807197853654,
+      "lat": -19.81958494744291,
+      "title": "LAEL VARELLA EDUCAÇÃO E CULTURA LTDA - FAMINAS - FACULDADE DE MINAS - BH",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00904936241135,
+      "lat": -19.996828509212552,
+      "title": "ESPAÇO ENCANTAR - ANTIGA GRIFFE DO BOLO LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92430547859527,
+      "lat": -19.930936231816084,
+      "title": "BRUNO ERNANI DE MENDONÇA CAMPOS - FIDO ADMINISTRADORA DE NEGÓCIOS E PARTICIPAÇÕES LTDA - ME",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.940143525148336,
+      "lat": -19.925832257532115,
+      "title": "ROCHA ALVES & PAULO LTDA. (RESTAURANTE VILA PARATY)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94582269637155,
+      "lat": -19.906440402655683,
+      "title": "RBMA DISTRIBUIDORA DE PRESENTES E PRESTAÇÃO DE SERVIÇOS LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97411144788588,
+      "lat": -19.9838143372141,
+      "title": "CASA FANTÁSTICA FESTAS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91697512261187,
+      "lat": -19.909704101355054,
+      "title": "LIVINI EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.968393483454314,
+      "lat": -19.999793519517507,
+      "title": "IRMÃOS BECKER MATERIAIS PARA CONSTRUÇÃO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO / AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99447472577069,
+      "lat": -19.86056226480696,
+      "title": "RICARDO EVARISTO DO CARMO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99909614871581,
+      "lat": -19.803179432016904,
+      "title": "ORGANIZAÇÕES ALIMENTICIAS JG LTDA - ME",
+      "meta": "CASA DE SHOW · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.929368402131765,
+      "lat": -19.942687959611707,
+      "title": "MAF BAR E ENTRETERIMENTO LTDA - ME (JANGAL)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.01263133580309,
+      "lat": -19.941935888641712,
+      "title": "TRIBUNAL DE JUSTIÇA - ALMOXARIFADO E ARQUIVO",
+      "meta": "ED. USO COLETIVO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99608591392135,
+      "lat": -19.86135763423602,
+      "title": "LANCHONETE COCANA LTDA.",
+      "meta": "CASAS DE SHOWS · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.936496945960485,
+      "lat": -19.913742854524635,
+      "title": "TRIBUNAL DE JUSTIÇA - CEOP",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.960456978008466,
+      "lat": -19.948849121554787,
+      "title": "TRIBUNAL DE JUSTIÇA - UNIDADE RAJA GABAGLIA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95113866616418,
+      "lat": -19.921961264631232,
+      "title": "TRIBUNAL DE JUSTIÇA - FÓRUM LAFAYETTE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95642683771694,
+      "lat": -19.83349996786655,
+      "title": "SUPERMERCADO SUPERNOSSO OLÍMPIO MOURÃO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.937664638661516,
+      "lat": -19.93412853169414,
+      "title": "CENTRO CULTURAL OI FUTURO",
+      "meta": "SERVIÇOS DE USO COLETIVO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97411144769758,
+      "lat": -19.983814337320023,
+      "title": "CASA FANTÁSTICA FESTAS EIRELI - EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93160189893676,
+      "lat": -19.91544580199586,
+      "title": "SOCIEDADE DE ENSINO SUPERIOR ESTÁCIO DE SÁ",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99852474063999,
+      "lat": -19.85378064546635,
+      "title": "CERIMONIAL IDENTIDADE VIP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99796568573744,
+      "lat": -19.845395760933318,
+      "title": "LUPERCIUS BUFFET - JAIME MARTIN ALCON ÁVILA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947100487189125,
+      "lat": -19.87954568748283,
+      "title": "GRÁFICA STAR E EMBALAGENS EIRELI",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.023826733233975,
+      "lat": -19.99932456910715,
+      "title": "URBEL/ RESIDENCIAL DIAMANTE",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93648390497781,
+      "lat": -19.935399480491977,
+      "title": "POWER EMPREENDIMENTOS LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.007125216800844,
+      "lat": -19.831627440201235,
+      "title": "RESIDENCIAL TREVO",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94588342436639,
+      "lat": -19.933496071152472,
+      "title": "NMC BH EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9614329160223,
+      "lat": -19.964095594176268,
+      "title": "BHM3023",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98008315481481,
+      "lat": -19.882246872001883,
+      "title": "SANTA JULIANA EMPREENDIMENTOS LTDA - EXPO PARK PAMPULHA",
+      "meta": "EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS / CENTRO DE CONVENÇÕES · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96711217467668,
+      "lat": -19.972866131633236,
+      "title": "FURA BOLO BUFFET INFANTIL LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00307361287054,
+      "lat": -19.845129526108078,
+      "title": "SPAÇO STAEL LUIZA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91225722336616,
+      "lat": -19.889416851896684,
+      "title": "SANDRA MARA CASA DE FESTAS E RECEPÇÕES LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92398090226392,
+      "lat": -19.874602013775476,
+      "title": "HELIPONTO DO EDIFÍCIO TOWER",
+      "meta": "HELIPONTO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.971312753273004,
+      "lat": -19.906195025036435,
+      "title": "COMERCIAL DAHANA LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.01455109897993,
+      "lat": -19.834895192965387,
+      "title": "CASA DA LAGOA RECEPÇÕES EVENTOS E ADM. DE IMÓVEIS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.920493145286336,
+      "lat": -19.848518007571585,
+      "title": "EDSON MENDES DE ARAÚJO / TERRAS DE MINAS CONDOMÍNIO",
+      "meta": "PARCELAMENTO PARA CONDOMÍNIO COM ÁREA ENTRE 50.000 M² (CINQUENTA MIL METROS QUADRADOS) E 100.000 M² (CEM MIL METROS QUADRADOS) · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.939592083957955,
+      "lat": -19.918304103310223,
+      "title": "M.M. SELF SERVICE LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97898606633016,
+      "lat": -19.96805523873906,
+      "title": "DIVINO SILVEIRO DE MELO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95054302213792,
+      "lat": -19.928878406253283,
+      "title": "COMPANHIA ENERGÉTICA DE MINAS GERAIS - CEMIG - HELIPONTO",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00009131449595,
+      "lat": -19.85534187156564,
+      "title": "SOCIEDADE DE EDUCAÇÃO INTEGRAL E ASSISTENCIA SOCIAL SEIAS -OBRA SÃO JOSÉ OPERÁRIO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.93695991782146,
+      "lat": -19.93721812049923,
+      "title": "THE ROVER GOURMET LTDA - ME",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949835406831,
+      "lat": -19.92050396111861,
+      "title": "MODELE E CYBER LTDA - ME (BAR BRAZIL 301)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91105852345862,
+      "lat": -19.955172215522776,
+      "title": "ESCOLA BALÃO VERMELHO LTDA - EPP",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.924465126775964,
+      "lat": -19.941280746198313,
+      "title": "ESCOLA INFANTIL MONTESSORI DE BELO HORIZONTE LTDA -EPP",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.963446596055775,
+      "lat": -19.965930792322723,
+      "title": "INSTITUTO CULTURAL NEWTON PAIVA FERREIRA LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.93544609035304,
+      "lat": -19.92526395666726,
+      "title": "TRIBUNAL DE JUSTIÇA - PALÁCIO DA JUSTIÇA, ANEXO I E ANEXO II",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94520398318643,
+      "lat": -19.900411160313574,
+      "title": "COMPLEXO DA IGREJA BATISTA DA LAGOINHA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.004116339888135,
+      "lat": -19.877306122635208,
+      "title": "QV ESPAÇO MULTIUSO LTDA- ME  NOME FANTASIA: INNOVARE CENTRO DE EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93065549785421,
+      "lat": -19.93454947737261,
+      "title": "RESTAURANTE MARIA CLARA LTDA",
+      "meta": "CASAS DE SHOWS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99284270585847,
+      "lat": -19.884407862517214,
+      "title": "SERRA MALL",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² OU COM MAIS DE 400 VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97405064123299,
+      "lat": -19.915595602150244,
+      "title": "ASSOCIAÇÃO EDUCACIONAL DOS IRMÃOS DE NOSSA SENHORA (COLÉGIO PADRE EUSTÁQUIO)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98908873541106,
+      "lat": -19.908324045347527,
+      "title": "JETFLY REVENDEDORA DE COMBUSTIVEIS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97403962560848,
+      "lat": -19.984396703268445,
+      "title": "NÁDIA LÚCIA PERDIGÃO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.925412115704965,
+      "lat": -19.91980162870221,
+      "title": "JOSS THOMAS BAR E DANCETERIA",
+      "meta": "CASA DE SHOW · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96670814037695,
+      "lat": -19.94132206438912,
+      "title": "INSTITUTO CULTURAL NEWTON PAIVA FERREIRA LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.97674689268901,
+      "lat": -19.848169695068826,
+      "title": "GIARDINO RECEPÇÕES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94021561795258,
+      "lat": -19.93244820161147,
+      "title": "INSTITUTO METODISTA IZABELA HENDRIX",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97547274794219,
+      "lat": -19.9730371324865,
+      "title": "SUPERMERCADOS BH COMÉRCIO DE ALIMENTOS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96604053316356,
+      "lat": -19.902074349851286,
+      "title": "INSTITUTO CULTURAL NEWTON PAIVA - COMPLEXO CARLOS LUZ",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.946000709252814,
+      "lat": -19.93209614658259,
+      "title": "PETITES EVENTOS LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.919786320814346,
+      "lat": -19.921961997613206,
+      "title": "DIREÇÃO ESTACIONAMENTOS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92950008745383,
+      "lat": -19.938723801611157,
+      "title": "NPL PRODUÇÕES E EVENTOS LTDA - SOLUM",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.9292245680489,
+      "lat": -19.918759937609092,
+      "title": "ASSOCIAÇÃO DOS EXATORES DO ESTADO DE MINAS GERAIS - ASSEMINAS",
+      "meta": "CONVOCAÇÃO COMPUR · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98453830443224,
+      "lat": -19.802008020516443,
+      "title": "AVIP GÁS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.905923218452045,
+      "lat": -19.89568008239736,
+      "title": "DMA DISTRIBUIDORA S/A",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.007198631455005,
+      "lat": -19.944458768178123,
+      "title": "TECNOPEÇAS INDUSTRIAL EIRELI",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.955725394932884,
+      "lat": -19.965405616930752,
+      "title": "MARSHMALLOW BUFFET LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.987160593120116,
+      "lat": -19.941749917273732,
+      "title": "PIT STOP RS EMBREAGEM LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.93052392576227,
+      "lat": -19.927167506017543,
+      "title": "LED BH",
+      "meta": "EDIFICIO DESTINADO A USO MISTO COM MAIS DE 20.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96967884472119,
+      "lat": -19.843317964911414,
+      "title": "COMERCIAL RIO FORTE LTDA (CHURRASQUINHO LAGOA)",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9569142265571,
+      "lat": -19.97038254090188,
+      "title": "SPE COMERCIAL VISTA EMPREENDIMENTOS IMOBILIÁRIOS",
+      "meta": "HELIPONTO / ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94435940468572,
+      "lat": -19.93189567744869,
+      "title": "PRIMEIRA CLASSE BAR E EMPREENDIMENTOS S/A",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.011212310040264,
+      "lat": -19.979718611829316,
+      "title": "COLÉGIO SANT'ANNA",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95036597636436,
+      "lat": -19.864784236344562,
+      "title": "ANA PAULA SILVA MARTINS - BELLA FIESTA RECEPÇÕES",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.960542594313495,
+      "lat": -19.968589306067287,
+      "title": "CENTRO AUTOMOTIVO WFE AUTO CENTER LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96187857340391,
+      "lat": -19.930092745126395,
+      "title": "SALÃO DE FESTAS TILILICO KIDS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.919645961334886,
+      "lat": -19.874194320155564,
+      "title": "JOSÉ E MARIA ESPAÇO DE EVENTOS - ESPAÇO AGNUS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9308496919192,
+      "lat": -19.945509734875284,
+      "title": "MITO LOKO BAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.020023150136474,
+      "lat": -19.974956229430745,
+      "title": "VIASHOPPING EMPREENDIMENTOS E PARTICIPAÇÕES S/A",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93430956357232,
+      "lat": -19.962204243838634,
+      "title": "BUFFET CHATEAU BELVEDERE - MELO CORREA EMPREENDIMENTOS VER OLEI 383",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934700871895735,
+      "lat": -19.91553007218696,
+      "title": "A CENTRAL ALIMENTAÇÃO LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92236918067193,
+      "lat": -19.927268058770558,
+      "title": "HELIPONTO DO EDIFÍCIO SEDE DA DIRECIONAL ENGENHARIA",
+      "meta": "HELIPONTO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.995627424145155,
+      "lat": -19.846166077421557,
+      "title": "ENI DE SOUZA BITENCOURT",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.026076548277565,
+      "lat": -19.978454083948723,
+      "title": "PRAIANUS BAR",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98723080012211,
+      "lat": -19.872206486239143,
+      "title": "WK RESTAURANTE E EVENTOS EIRELI - ME",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95940320916325,
+      "lat": -19.92327452290406,
+      "title": "AMVG BAR E DIVERSÃO LTDA - ME - OS DESESPETADOS DO PRADO",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94823548592144,
+      "lat": -19.93953399952181,
+      "title": "CARREFOUR COMÉRCIO E INDUSTRIA LTDA - PRUDENTE DE MORAIS",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91368647290696,
+      "lat": -19.84485978577477,
+      "title": "UMEI BETINHO - SUDECAP",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00068785032371,
+      "lat": -19.88189001535499,
+      "title": "INSTITUTO DE EDUCAÇÃO INFANTIL COLIBRI",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.894896533395524,
+      "lat": -19.909220044277635,
+      "title": "VIAÇÃO SÃO GERALDO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.978300738870914,
+      "lat": -19.91285683818083,
+      "title": "BAR E RESTAURANTE IRMÃOS AMERICANO LTDA - ME",
+      "meta": "CASA DE SHOW · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90245255420266,
+      "lat": -19.90690936817429,
+      "title": "ARENA ESPLANADA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.909479271620775,
+      "lat": -19.92381447370157,
+      "title": "TOKARSKI E CIA LTDA - FARMÁCIA DE MANIPULAÇÃO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · LESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -44.00206046399876,
+      "lat": -19.852908769958294,
+      "title": "RECANTO PAMPULHA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94681173831819,
+      "lat": -19.885081528885753,
+      "title": "HELIPONTO - LOCALIZA BH",
+      "meta": "HELIPONTO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97573602706077,
+      "lat": -19.8634602439198,
+      "title": "MERCADO PAMPULHA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.972148590531475,
+      "lat": -19.859608857629926,
+      "title": "ZIGMA SERVIÇOS ADUANEIROS",
+      "meta": "DIREITO DE PERMANÊNCIA DE USO NA ADE PAMPULHA · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.951117892716795,
+      "lat": -19.825761649439876,
+      "title": "SELMA MAGNA DE ARAUJO NELSON",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00522269891712,
+      "lat": -19.93593165809655,
+      "title": "EMCCAMP RESIDENCIAL S.A / RESIDENCIAIS QUEBEC E TORONTO",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.943994140694464,
+      "lat": -19.919772921299575,
+      "title": "RESTAURANTE WESTERN LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97213565808061,
+      "lat": -19.86019027417127,
+      "title": "QUIOSQUE PAMPULHA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94129648326768,
+      "lat": -19.861594955797344,
+      "title": "COMERCIAL DAHANA LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.03457332705254,
+      "lat": -19.98892754793433,
+      "title": "IGREJA BATISTA DO TIROL",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.994463634065475,
+      "lat": -19.85619328577845,
+      "title": "GALLI EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.991619143751876,
+      "lat": -19.987149779813816,
+      "title": "ESCOLINHA CASINHA INFANTIL LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95926236699047,
+      "lat": -19.92277370437709,
+      "title": "ICELAND BAR E RESTAURANTE EIRELI - ME",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.928157951262456,
+      "lat": -19.928905318427457,
+      "title": "ASSOCIAÇÃO PROPAGADORA ESDEVA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000M2 / ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94463246851591,
+      "lat": -19.938179614935482,
+      "title": "FIFTY BAR E RESTAURANTE LTDA - EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97179524732483,
+      "lat": -19.975412233336673,
+      "title": "MORIAH RECEPÇÕES - ALVES E SANTA'ANA PROMOÇÕES E EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93550420680262,
+      "lat": -19.888411130079383,
+      "title": "DMA DISTRIBUIDORA S/A",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9569142264206,
+      "lat": -19.970382540865284,
+      "title": "HELIPONTO DO EDIFÍCIO VISTA",
+      "meta": "HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.980391057113636,
+      "lat": -19.86072488245761,
+      "title": "ASSOCIAÇÃO DO PESSOAL DA CAIXA ECONÔMICA FEDERAL DE MINAS GERAIS - APCEF MG",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95997740838472,
+      "lat": -19.92256168549293,
+      "title": "AROEIRA EMPREENDIMENTOS E PARTICIPAÇÕES LTDA.",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97067850344821,
+      "lat": -19.97651000338484,
+      "title": "MULTIFORMATO DISTRIBUIDORA S.A.",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91389437608128,
+      "lat": -19.853144460955573,
+      "title": "UMEI SÃO GABRIEL",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95200428802687,
+      "lat": -19.869216907847214,
+      "title": "VICTOR PENNA COSTA – CASA DE SHOWS",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945404278632026,
+      "lat": -19.860583066825715,
+      "title": "ESPAÇO GRITÉRIO EVENTOS LTDA-ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93456606896076,
+      "lat": -19.915390528257394,
+      "title": "ESTAÇÃO CINE CAFÉ LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959330013220445,
+      "lat": -19.94713904531738,
+      "title": "TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00414863938542,
+      "lat": -19.974399519244283,
+      "title": "COMPLEXO LOGÍSTICO VALLOUREC (COMPLEXO LOGÍSTICO LE)",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · BARREIRO · position : multipolygon-centroid"
+    },
+    {
+      "lon": -44.033896337436666,
+      "lat": -20.010421537843385,
+      "title": "COLÉGIO SESI BH HEMLETO MAGNAVACA",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.953196541456705,
+      "lat": -19.948175614797997,
+      "title": "IGREJA BATISTA CENTRAL DE BELO HORIZONTE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9598577628469,
+      "lat": -19.92134715421721,
+      "title": "PDF COMÉRCIO LTDA - ME",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.958920306814385,
+      "lat": -19.940346918234017,
+      "title": "ASSOCIAÇÃO EDUCATIVA E ASSISTENCIAL \"REGINA PACIS\"",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99707273873418,
+      "lat": -19.84799620488001,
+      "title": "LAKE HOUSE FESTAS E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94604848780139,
+      "lat": -19.922102092552343,
+      "title": "ORGANIZAÇÕES RIBEIRO LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00217198478394,
+      "lat": -19.838943438023858,
+      "title": "LARES DA MATA (MARITIMA ENGENHARIA E CONSTRUÇÕES)",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98893353199018,
+      "lat": -19.84268374321475,
+      "title": "ROUTE 66 ESPETARIA ALIMENTAÇÃO LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.979952202008285,
+      "lat": -19.867556468966136,
+      "title": "FLORICULTURA E BAR VERDE ESSENCIAL LTDA",
+      "meta": "DIREITO DE PERMANÊNCIA DE USO NA ADE PAMPULHA · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.928873265283,
+      "lat": -19.884452400886886,
+      "title": "CASA DE FESTAS ESPAÇO FELICITÁ LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.928373930658175,
+      "lat": -19.88194121785544,
+      "title": "WMM - BAR E DIVERSÃO LTDA. - OS DESESPETADOS CIDADE NOVA",
+      "meta": "CASA DE SHOW · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92487123892102,
+      "lat": -19.931360784647126,
+      "title": "INSTITUTO HERMES PARDINI S. A.",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91837673482368,
+      "lat": -19.922971453421027,
+      "title": "JMS INFORMÁTICA LTDA - ME (MUSIC HALL)",
+      "meta": "CASA DE SHOW · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93132752962962,
+      "lat": -19.935452308404276,
+      "title": "M GONÇALVES - EIRELI - ME - (ALCAPONE RECREAÇÃO)",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.977490092114294,
+      "lat": -19.844958592571544,
+      "title": "KELTON MENEZES ROSA EPP (BUTECARIO BAR BRASIL)",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92440775788523,
+      "lat": -19.93515876371948,
+      "title": "CONDOMÍNIO DO EDIFÍCIO LIFE CENTER (HELIPONTO)",
+      "meta": "HELIPONTO · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.97022970218243,
+      "lat": -19.98715459600951,
+      "title": "PH TRANSPORTES - OLHOS D'ÁGUA",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94582269637155,
+      "lat": -19.906440402655683,
+      "title": "RBMA DISTRIBUIDORA DE PRESENTES E PRESTAÇÃO DE SERVIÇO LTDA",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.930479909675114,
+      "lat": -19.928260684853463,
+      "title": "GRUPO IBMEC EDUCACIONAL S.A.",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92794760637139,
+      "lat": -19.885761625919653,
+      "title": "MANDALA'S CASA DE SHOW LTDA-ME (HARMONIA BUTIQUIM)",
+      "meta": "CASA DE SHOW · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9475757424886,
+      "lat": -19.971702700174767,
+      "title": "JANETE SOARES DE MATOS GROSSI - ME - YUPII",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99975120324142,
+      "lat": -19.875118779054404,
+      "title": "ROSA MIRANDA BUFFET LTDA- ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98008315482462,
+      "lat": -19.882246872024773,
+      "title": "SANTA JULIANA EMPREENDIMENTOS LTDA - EXPO PARK PAMPULHA",
+      "meta": "CENTRO DE CONVENÇÕES / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M²  / SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² / EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97339150327301,
+      "lat": -19.925972110564544,
+      "title": "CEMIG DISTRIBUIÇÃO S.A.",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.958293324158596,
+      "lat": -19.922155233984594,
+      "title": "RODRIGO DELANO BRANCO DE CARVALHO - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.03324133229714,
+      "lat": -19.985945747514766,
+      "title": "ESCOLA SESI-SENAI",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² / PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200M · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.964977514355816,
+      "lat": -19.98599406028865,
+      "title": "HELIPONTO ZONA SUL",
+      "meta": "HELIPONTO · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934297147788435,
+      "lat": -19.962198979503558,
+      "title": "BUFFET CHATEAU BELVEDERE - MELO CORREA EMPREENDIMENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94648679378458,
+      "lat": -19.935777422650307,
+      "title": "CHOPERIA BEBS II LTDA - ME",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.918365217630516,
+      "lat": -19.858388540325766,
+      "title": "SOCIEDADE MINEIRA DE CULTURA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91698383494424,
+      "lat": -19.909707606539612,
+      "title": "LIVINI EVENTOS LTDA - ME (BIG SHOWS EVENTOS)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94820735211117,
+      "lat": -19.939971725651667,
+      "title": "IBS BUSINESS SCHOOL DE MINAS GERAIS LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99859990140532,
+      "lat": -19.853615256008954,
+      "title": "KERLEY FERREIRA DE OLIVEIRA - TOTH EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.946261628043324,
+      "lat": -19.93624124473335,
+      "title": "BAR E CAFÉ MARICÁ LTDA-ME",
+      "meta": "CASAS DE SHOWS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934059076010456,
+      "lat": -19.893322294037596,
+      "title": "ASSOCIAÇÃO SALGADO DE OLIVEIRA DE EDUCAÇÃO E CULTURA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.947240225556506,
+      "lat": -19.936516987552533,
+      "title": "TRIBUNAL REGIONAL ELEITORAL MG - EXPANSÃO SEDE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.959362021429,
+      "lat": -19.93205619738339,
+      "title": "CINTIA CAVALCANTE DE LEMOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9653882825674,
+      "lat": -19.97136635477984,
+      "title": "JULIANA HELOISA JARDIM RISSMA - ME (DONA FLOR)",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93502036425341,
+      "lat": -19.952638242068897,
+      "title": "EDUC UNIDADE PEDAGÓGICA LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95537550479623,
+      "lat": -19.87361479965255,
+      "title": "ANHANGUERA EDUCACIONAL LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.963015078554676,
+      "lat": -19.940037798118276,
+      "title": "IMPREVISTO SPORT BAR",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91888962428901,
+      "lat": -19.91592940214247,
+      "title": "INTEGRANTES RESTAURANTE E ENTRETENIMENTO LTDA - ME (COMO QUE CHAMA?)",
+      "meta": "CASA DE SHOW · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98687943138185,
+      "lat": -19.869880203744096,
+      "title": "FLEMING RESIDENCE",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200M · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00594572469782,
+      "lat": -19.942441112344422,
+      "title": "EVEN PRODUÇÕES E EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97558829005603,
+      "lat": -19.84784708859888,
+      "title": "CASA DA LAGOA RECEPÇÕES EVENTOS E ADM. DE IMÓVEIS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95869579390897,
+      "lat": -19.945791129139014,
+      "title": "FEDERAÇÃO DO COMÉRCIO DE BENS, SERVIÇOS E TURISMO DO ESTADO DE MINAS GERAIS (FECOMÉRCIO)",
+      "meta": "CENTRO DE CONVENÇÕES / HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.954067661317694,
+      "lat": -19.968005842664976,
+      "title": "RAJA HALL",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93410909397217,
+      "lat": -19.938969063524585,
+      "title": "AMP COMÉRCIO LTDA -ME (NO PONTO ESPETERIA BAR)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96063364598534,
+      "lat": -19.9696092152163,
+      "title": "CONSTRUTORA ANTUNES FREITAS LTDA (ATRIUM RECEPÇÕES E EVENTOS)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96472430379575,
+      "lat": -19.843137478712816,
+      "title": "CLUBE ATLÉTICO MINEIRO - CLUBE LABAREDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93432224429026,
+      "lat": -19.956636773786467,
+      "title": "CARREFOUR COMÉRCIO E INDÚSTRIA LTDA - SION",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00504980296851,
+      "lat": -19.879682457740515,
+      "title": "RC ORGANIZAÇÕES DE FESTAS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.985128428771105,
+      "lat": -19.852819941628553,
+      "title": "CASA DA PAMPULHA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.977418138185264,
+      "lat": -19.847594143485527,
+      "title": "PAMPULHA IATE CLUBE",
+      "meta": "EDFÍCIOS DESTINADOS A SERVIÇO DE USO COLETIVO - CLUBE · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94520543384183,
+      "lat": -19.820248353656165,
+      "title": "CATEDRAL CRISTO REI",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97549495818098,
+      "lat": -19.833075427935796,
+      "title": "PARQUE DUBAI",
+      "meta": "EDIFICIO RESIDENCIAL COM MAIS DE 300 UNIDADES HABITACIONAIS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.89900453525236,
+      "lat": -19.90538098781739,
+      "title": "ASSOCIAÇÃO GALPÃO - PROJETO NOVA SEDE DO GRUPO GALPÃO E GALÃO CINE HORTO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97950069734858,
+      "lat": -19.87971153794676,
+      "title": "COMPLEXO COMERCIAL",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.979062364729174,
+      "lat": -19.876228797800767,
+      "title": "ASSOCIAÇÃO DOS EMPREGADOS DA USIMINAS - AEU",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91171259539656,
+      "lat": -19.90718499934744,
+      "title": "MULTIFORMATO DISTRIBUIDORA AS - APOIO MINEIRO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92643840044686,
+      "lat": -19.943308473398552,
+      "title": "CRIA CULTURA PRODUÇÃO E DESENVOLVIMENTO ARTÍSTICO EIRELI",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.938675502569104,
+      "lat": -19.841865942822764,
+      "title": "ANGELINA TOMAZ ORGANIZAÇÕES E EVENTOS  LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93949659486811,
+      "lat": -19.943400967463916,
+      "title": "MACKENZIE ESPORTE CLUBE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.97780809293484,
+      "lat": -19.86076702330799,
+      "title": "R.M. PRODUÇÕES E EVENTOS EIRELI EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97411144769758,
+      "lat": -19.983814337320023,
+      "title": "CASA FANTÁSTICA FESTAS EIRELI - EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97235686535244,
+      "lat": -19.933162939507987,
+      "title": "COMERCIAL DAHANA LTDA - APOIO SILVA LOBO",
+      "meta": "HIPERMERCADO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94679708972169,
+      "lat": -19.88740829069568,
+      "title": "VDL ADMINISTRAÇÃO E PARTICIPAÇÕES LTDA. - VDL  RETAIL PARK",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.968799977029114,
+      "lat": -19.906492403771022,
+      "title": "GAMA EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.938283881909555,
+      "lat": -19.918583328815654,
+      "title": "ASSOCIAÇÃO P7 CRIATIVO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92353699757659,
+      "lat": -19.9175349727916,
+      "title": "VL PROMOÇÕES E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94029725491296,
+      "lat": -19.963578485081758,
+      "title": "SALA DE EVENTOS PONTEIO LAR SHOPPING",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.0097089444428,
+      "lat": -19.985100974742775,
+      "title": "SPE - INCORPORAÇÃO OLINTO MEIRELES LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95501480865596,
+      "lat": -19.967694969656954,
+      "title": "SDF EMPREENDIMENTOS COMERCIAIS LTDA - ME",
+      "meta": "CASA DE SHOW / CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9557671927471,
+      "lat": -19.941861083232133,
+      "title": "SUPERINTENDÊNCIA DE POLÍCIA FEDERAL EM MG",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000 ² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200M · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92951337740234,
+      "lat": -19.944213257320992,
+      "title": "GROWERS PUB & TABACARIA LTDA -ME",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95700205514719,
+      "lat": -19.88233184747821,
+      "title": "COMERCIAL DAHANA LTDA - APOIO SÃO FRANCISCO",
+      "meta": "HIPERMERCADO · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99787719523614,
+      "lat": -19.845432788625097,
+      "title": "LUPERCIUS BUFFET - JAIME MARTIN ALCON ÁVILA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.945301908731096,
+      "lat": -19.920612034282353,
+      "title": "MERCADO REALIZAÇÕES DE FESTAS E EVENTOS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.926084630061936,
+      "lat": -19.875414313562942,
+      "title": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO - EXTRA MINAS SHOPPING (ANTIGO) SENDAS DISTRIBUIDORA S/A - ASSAÍ MINAS SHOPPING (ATUAL)",
+      "meta": "HIPERMERCADO · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94396452950976,
+      "lat": -19.919759438364828,
+      "title": "RESTAURANTE WESTERN LTDA- ME",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96853044024715,
+      "lat": -19.989431144788526,
+      "title": "BASE ENTRETENIMENTO LTDA - ME",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94105437125388,
+      "lat": -19.93551853006407,
+      "title": "MINAS TENIS CLUBE I",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96741291925932,
+      "lat": -19.8107690056482,
+      "title": "SARA REGINA DOS REIS & CIA LTDA - BAR NACIONAL",
+      "meta": "CASA DE SHOW · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92352471827753,
+      "lat": -19.938405333195497,
+      "title": "SOCIEDADE CIVIL CASAS DE EDUCAÇÃO (COLÉGIO SAGRADO CORAÇÃO DE MARIA)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.02002194361912,
+      "lat": -19.97495311335237,
+      "title": "VIASHOPPING EMPREENDIMENTOS E PARTICIPAÇÕES SA",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91171259539656,
+      "lat": -19.90718499934744,
+      "title": "MULTIFORMATO DISTRIBUIDORA S.A.",
+      "meta": "CONVOCAÇÃO COMPUR · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00398848073934,
+      "lat": -19.90861903325231,
+      "title": "INCANTARE ESPAÇO PARA FESTAS E EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · SAVASSI · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97061843451703,
+      "lat": -19.843386716823673,
+      "title": "JOSÉ ADELSON ALVES DA COSTA – POP FESTAS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91057950650299,
+      "lat": -19.913591850931603,
+      "title": "EDUARDO NARDELLI RIBEIRO FREITAS",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.000898959579445,
+      "lat": -19.81727199745773,
+      "title": "CLÁUDIO DONIZETE DUARTE - BUFFET CAROLINA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9358839813279,
+      "lat": -19.93864097574751,
+      "title": "RTMS CASA NOTURNA (DDUCK)",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93160189893676,
+      "lat": -19.91544580199586,
+      "title": "SOCIEDADE DE ENSINO SUPERIOR ESTÁCIO DE SÁ (FACULDADE ESTÁCIO DE SÁ - FLORESTA)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.998844684497115,
+      "lat": -19.854750714694017,
+      "title": "LANAI EVENTOS",
+      "meta": "CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.967478334036514,
+      "lat": -19.902857151957054,
+      "title": "INSTITUTO DAS CLARISSAS FRANCISCANAS MISSIONÁRIAS DO SANTÍSSIMO SACRAMENTO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.996537269050194,
+      "lat": -19.89159703632318,
+      "title": "ERIKA BICALHO RECEOÇÕES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.915790949452656,
+      "lat": -19.88448236101404,
+      "title": "FAPEMIG - FUNDAÇÃO DE AMPARO À PESQUISA DO ESTADO DE MG",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93755378738965,
+      "lat": -19.950584082136817,
+      "title": "EPA PLUS - SÃO PEDRO",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95997740838472,
+      "lat": -19.92256168549293,
+      "title": "SOCIEDADE DE ENSINO SUPERIOR ESTÁCIO DE SÁ (FACULDADE ESTÁCIO DE SÁ - PRADO)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94413438460634,
+      "lat": -19.894532747685936,
+      "title": "CONGREGAÇÃO CRISTÃ NO BRASIL",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00426205757975,
+      "lat": -19.945519441886482,
+      "title": "CARDIESEL LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95892631763296,
+      "lat": -19.940349043973047,
+      "title": "SOCIE. INTELIG. E CORAÇÃO - COLÉGIO STO AGOSTINHO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98893379805679,
+      "lat": -19.842683269321654,
+      "title": "CARLOS FREDERICO VELOSO PIRES",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97079286543725,
+      "lat": -19.915325294834467,
+      "title": "URS PADRE EUSTÁQUIO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97618669229925,
+      "lat": -19.848593657903418,
+      "title": "COLONIAL PAMPULHA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99356723051943,
+      "lat": -19.838715705235696,
+      "title": "AURÉLIA DE ASSIS RIBEIRO - PONTAL DA LAGOA",
+      "meta": "CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91099393436356,
+      "lat": -19.955773393989993,
+      "title": "INSTITUTO LIBERTAS DE EDUCAÇÃO E CULTURA LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² / AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98775596532928,
+      "lat": -19.84512739638002,
+      "title": "BUFFET ILMA CAMPELO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98075922364221,
+      "lat": -19.84763603489391,
+      "title": "MGV EVENTOS E ORGANIZAÇÃO LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93720944604606,
+      "lat": -19.933318846015982,
+      "title": "SOCIEDADE MINEIRA DE CULTURA – PUC MINAS PRAÇA DA LIBERDADE",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96268439363472,
+      "lat": -19.855413646641548,
+      "title": "PRIMO IMMO BRASIL EMP. E PART. - INSTITUIÇÃO DE LONGA PERMANÊNCIA DE IDOSOS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95144628791198,
+      "lat": -19.837713963311494,
+      "title": "ASSOCIAÇÃO JESUÍTA DE EDUCAÇÃO E ASSISTÊNCIA SOCIAL - FACULDADE JESUÍTA DE FILOSOFIA E TEOLOGIA (FAJE)",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95545463754649,
+      "lat": -19.964746261470317,
+      "title": "PALAZZO TORQUETTI",
+      "meta": "EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94648679378458,
+      "lat": -19.935777422650307,
+      "title": "CHOPERIA BEBS II LTDA - ME",
+      "meta": "CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360M² CASA DE SHOWS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92536201054177,
+      "lat": -19.943777218745982,
+      "title": "FUMEC - FUNDAÇÃO MINEIRA DE EDUCAÇÃO E CULTURA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.00675783613496,
+      "lat": -19.88975683877746,
+      "title": "ASSOCIAÇÃO COMUNITÁRIA DO BEM ESTAR SOCIAL DOS MORADORES DO ALÍPIO DE MELO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94833699434761,
+      "lat": -19.949344036514415,
+      "title": "PITÁGORAS - SISTEMA DE EDUCAÇÃO SUPERIOR SOCIEDADE LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.987349036759866,
+      "lat": -19.929874960495596,
+      "title": "IMA - INST. MIN. DE AGROPEC. - PARQUE GAMELEIRA",
+      "meta": "CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94679399073211,
+      "lat": -19.936968228906796,
+      "title": "PISTA POP DANCETERIA EIRELI",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.929328220335975,
+      "lat": -19.942665838467338,
+      "title": "MAF BAR E ENTRETENIMENTO LTDA - ME",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.949748712588296,
+      "lat": -19.92337184531486,
+      "title": "ATHENAS DANCING CLUB LTDA (ANTIGO ESTAÇÃO 2000 LTDA EPP )",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93131788855012,
+      "lat": -19.946355528938405,
+      "title": "FAM BAR E ENTRETENIMENTO LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947007396828795,
+      "lat": -19.855820059855038,
+      "title": "JARAGUÁ COUNTRY CLUB",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.91677748403573,
+      "lat": -19.8875758376596,
+      "title": "UEMG - UNIVERSIDADE DO ESTADO DE MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.989070937317344,
+      "lat": -19.91976503099733,
+      "title": "SOCIEDADE MINEIRA DE CULTURA \\ COLÉGIO SANTA MARIA MINAS CORAÇÃO EUCARÍSTICO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.966487025148055,
+      "lat": -19.840538259885843,
+      "title": "JOLIE CLUB EVENTOS EIRELI - EPP",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.95952331485981,
+      "lat": -19.91930253617086,
+      "title": "MISTER ROCK BAR",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9480167617351,
+      "lat": -19.81956452409031,
+      "title": "LAEL VARELLA EDUCAÇÃO E CULTURA LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95941540575358,
+      "lat": -19.99479320370194,
+      "title": "LAND SPIRIT PRODUÇÃO DE EVENTOS LTDA",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.964260570739356,
+      "lat": -19.987565183195603,
+      "title": "ARENA MIRANTE ENTRETERIMENTO EIRELI",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92599817438788,
+      "lat": -19.94042369978645,
+      "title": "ESPORTE CLUBE GINÁSTICO",
+      "meta": "CASAS DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360M²  / SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.922343136188275,
+      "lat": -19.944479101724582,
+      "title": "TRIBUNAL DE JUSTIÇA DE MG - SEDE",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² / EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.029023443291464,
+      "lat": -19.97945940904651,
+      "title": "PITÁGORAS - SISTEMA DE EDUCAÇÃO SUPERIOR",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95847299608313,
+      "lat": -19.962624363437627,
+      "title": "HELIPONTO DO CONDOMÍNIO DO EDIFÍCIO COMERCIAL HELI VINTE OITO",
+      "meta": "HELIPONTO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96489100376258,
+      "lat": -19.986903607138544,
+      "title": "RRM PARTICIPAÇÕES – MARO ESPAÇO DE EVENTOS",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99532780081748,
+      "lat": -19.872311033070016,
+      "title": "LIBERDADE BAR E DISCOTECA LTDA",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94983974943693,
+      "lat": -19.922283636255933,
+      "title": "SHOPPING BARRO PRETO - BLUE MALL",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² / EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.955325855491914,
+      "lat": -19.96315978382075,
+      "title": "TRANSPORTE MARIA LUIZA S/A",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934359982019345,
+      "lat": -19.968175648463156,
+      "title": "SANITAS POLICLINICA LTDA",
+      "meta": "USO OCUPAÇÃO DO SOLO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -44.008703090404694,
+      "lat": -19.891809061955378,
+      "title": "MART MINAS - SERRANO",
+      "meta": "HIPERMERCADO / EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.955805655913444,
+      "lat": -19.919100872536777,
+      "title": "GISELE ATAÍDE ANDRADE - GIS CLUBE",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95452856063579,
+      "lat": -19.966126628975136,
+      "title": "LOURENÇO BAR E RESTAURANTE EIRELI ME (LEBLON RAJA)",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98782633761387,
+      "lat": -19.802979306597887,
+      "title": "ESCOLA INTERSETORIAL DE ATENDIMENTO INTEGRAL BEBETO DE FREITAS - SUDECAP",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² - EDUCAÇÃO · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95867979572884,
+      "lat": -19.922393583376728,
+      "title": "LOURENÇO BAR E RESTAURANTE EIRELI ME (LEBLON PRADO)",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.974770121245406,
+      "lat": -19.977300731740065,
+      "title": "ASSOCIAÇÃO INTERNACIONAL DE EDUCAÇÃO DE BELO HORIZONTE - ESCOLA AMERICANA",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94866345943999,
+      "lat": -19.948330092925822,
+      "title": "PITÁGORAS - SISTEMA DE EDUCAÇÃO SUPERIOR SOC. LTDA/ PITÁGORAS - SISTEMA DE EDUCAÇÃO  SOC. LTDA/",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.986013612698216,
+      "lat": -19.911351963601668,
+      "title": "HANGAR 9 SERVIÇOS E EVENTOS LTDA",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NOROESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94591946055183,
+      "lat": -19.970984721890762,
+      "title": "MAIS INVESTIMENTOS E INCORPORAÇÕES - ESPAÇO PARA EVENTOS - RUA MUSAS",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95900891457665,
+      "lat": -19.955941881764286,
+      "title": "AUTOMAX COMERCIAL LTDA",
+      "meta": "EDIFÍCIO NÃO RESIDENCIAL COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 \n OU COM MAIS 400 VAGAS · OESTE · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.99356723051943,
+      "lat": -19.838715705235696,
+      "title": "PONTAL DA LAGOA/ AURÉLIA DE ASSIS RIBEIRO",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.934595217473145,
+      "lat": -19.9489741201571,
+      "title": "CASA SION EVENTOS E FESTAS EIRELLI",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94509604659573,
+      "lat": -19.95903695444388,
+      "title": "TROPICAL ESPORTES",
+      "meta": "SERVIÇOS DE USO COLETIVO COM ÁREA MAIOR QUE 6000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93648390497781,
+      "lat": -19.935399480491977,
+      "title": "SURTOM ENTRETENIMENTO E RESTAURANTE EIRELI",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.977479345617404,
+      "lat": -19.84507227392808,
+      "title": "DUS ANJOS ESPETINHO 3",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95543019571099,
+      "lat": -19.966901726510173,
+      "title": "RAFAEL INÁCIO SANTOS",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97294921534132,
+      "lat": -19.86210033003257,
+      "title": "FENACOURO PROMOÇÕES E EVENTOS LTDA (FEIRA MINEIRINHO)",
+      "meta": "ATIVIDADES CLASSIFICADAS COMO SERVIÇO DE USO COLETIVO, IDENTIFICADAS NO ANEXO XIII DA LEI 11.181/2019 (GESTÃO DE ESPAÇOS PARA EXPOSIÇÃO E FEIRAS E CENTRO DE CONVENÇÕES) COM ÁREA MAIOR QUE 6.000M²/ EDIFICAÇÕES COM A ÁREA DE ESTACIONAMENTO MA · SAVASSI · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92761705678711,
+      "lat": -19.885964460158768,
+      "title": "RESTAURANTE ENGENHO DE MINAS",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92605531951769,
+      "lat": -19.87543872835853,
+      "title": "CONDOMÍNIO MINAS SHOPPING",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS  COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M2 OU COM MAIS DE 400 VAGAS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9662617108325,
+      "lat": -19.98654686986713,
+      "title": "ASSOCIAÇÃO BRASIL SUSTENTÁVEL (ANTIGO W & L - PRODUÇÕES DE EVENTOS LTDA)",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.028904710370824,
+      "lat": -19.978781469035578,
+      "title": "COLINA EMPREENDIMENTOS E PARTICIPAÇÕES LTDA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000M² DE ÁREA TOTAL EDIFICADA · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94983974943693,
+      "lat": -19.922283636255933,
+      "title": "PARQUE ESPORTIVO DO BARRO PRETO",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96332752977316,
+      "lat": -19.971734037517056,
+      "title": "IEDUC - INSTITUTO DE EDUCAÇÃO E CULTURA - UNIBH ESTORIL",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS. · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91549835669861,
+      "lat": -19.857822099801776,
+      "title": "RESIDENCIAL OPERÁRIO SILVA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000M² DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM A ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M²OU COM MAIS DE 400 VAGAS/ EDIFICAÇÕES COM MAIS DE 300 UNIDADES HABITACIONAIS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94851379133874,
+      "lat": -19.802385051630267,
+      "title": "MART MINAS DISTRIBUIÇÃO LTDA",
+      "meta": "HIPERMERCADO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92191650143438,
+      "lat": -19.92112008027631,
+      "title": "HOSPITAL DA POLICIA MILITAR DE MINAS GERAIS",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000M² DE ÁREA TOTAL EDIFICADA · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.918167471060386,
+      "lat": -19.918681709674704,
+      "title": "CENTRO POLIESPORTIVO SANTA TEREZA - PLANETA GOL",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95276590310063,
+      "lat": -19.923889600109636,
+      "title": "HOSPITAL VERA CRUZ",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · CENTRO-SUL · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.92984217991309,
+      "lat": -19.9362906392525,
+      "title": "COLÉGIO SAGRADO CORAÇÃO DE JESUS (USO MISTO) - RUA CEARA 1700",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA / EDIFICAÇÕES COM A ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000M²OU COM MAIS DE 400 VAGAS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95693709841737,
+      "lat": -19.988880484105106,
+      "title": "ARMAZÉM 356 (CERCADINHO)",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90771836605953,
+      "lat": -19.91443868530446,
+      "title": "MULTICENTER ANDRADAS",
+      "meta": "EDIFICAÇÕES COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² (DEZ MIL METROS QUADRADOS) OU COM MAIS DE 400 (QUATROCENTAS) VAGAS / EDIFICAÇÕES COM MAIS DE 20.000M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA. · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.936201459108176,
+      "lat": -19.907771276953586,
+      "title": "CONVENÇÃO BATISTA MINEIRA E SUPERMERCADO",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9563007714266,
+      "lat": -19.864488499922263,
+      "title": "IGREJA DO EVANGELHO QUADRANGULAR",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.927926146548764,
+      "lat": -19.88575142311983,
+      "title": "HARMONIA CASA DE MÚSICA AO VIVO EIRELI",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97070649944531,
+      "lat": -19.83235323722716,
+      "title": "EMPREENDIMENTO EMCCAMP - SANTA MÔNICA",
+      "meta": "EDIFICAÇÕES COM MAIS DE 20.000 M² (VINTE MIL METROS QUADRADOS) DE ÁREA TOTAL EDIFICADA · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98797679926763,
+      "lat": -19.975048765470397,
+      "title": "LOGIGUARDA GUARDA DE VEICULOS E EQUIPAMENTOS LTDA",
+      "meta": "EDIFÍCIOS COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M² OU MAIS DE 400 VAGAS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90617442477244,
+      "lat": -19.899838720525782,
+      "title": "COMPLEXO ESPORTIVO POMPÉIA - SUDECAP",
+      "meta": "GESTAO DE INSTALACOES DE ESPORTES NÃO ESPECIFICADAS ANTERIORMENTE · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93472188958819,
+      "lat": -19.919396690721456,
+      "title": "NELSON BORDELLO GASTRONOMIA E MÚSICA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98585652917357,
+      "lat": -19.906524460729262,
+      "title": "REAL COMÉRCIO DE ALUMÍNIO LTDA.",
+      "meta": "CONVOCAÇÃO COMPUR · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94648679378458,
+      "lat": -19.935777422650307,
+      "title": "BOATE PROVOCATEUR (MARCELO AUGUSTO FONSECA DIOGO )",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.984202289675196,
+      "lat": -19.943107961823628,
+      "title": "ORGANIZAÇÃO SOM MASCH EIRELI - EPP - CLUBE FANTASY",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95309079350484,
+      "lat": -19.902557364857877,
+      "title": "A CASA DA PISCINA SHOWS  E EVENTOS LTDA ME",
+      "meta": "CASA DE SHOW · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99317425782316,
+      "lat": -19.799676081586064,
+      "title": "ASPRA MG (RAIMUNDO NONATO MENEZES ARAÚJO)",
+      "meta": "PARCELAMENTO VINCULADO, NA FIGURA DE DESMEMBRAMENTO, QUE ORIGINE LOTE COM ÁREA SUPERIOR A 10.000 M² OU QUARTEIRÃO COM DIMENSÃO SUPERIOR A 200 M · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95720481075039,
+      "lat": -19.968033869355978,
+      "title": "PRAÇA DOS AMORES ALTO BURITIS LTDA",
+      "meta": "CASA DE SHOWS E ESPETÁCULOS · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94021561795258,
+      "lat": -19.93244820161147,
+      "title": "INSTITUTO METODISTA IZABELA HENDRIX",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93711710333861,
+      "lat": -19.84133789040896,
+      "title": "QUÍMICA REAL",
+      "meta": "AMPLIAÇÃO OU ALTERAÇÃO DO DIREITO DE PERMANÊNCIA DE USO · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96473434615097,
+      "lat": -19.84076372860952,
+      "title": "UNIFENAS- UNIVERSIDADE JOSÉ DO ROSÁRIO VELLANO - CAMPUS ITAPOÃ",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.954547174257506,
+      "lat": -19.966138876273735,
+      "title": "DUSDEUSES SANTOS LIMITADA ME",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.952625040353425,
+      "lat": -19.94621329416091,
+      "title": "MULTIFORMATO DISTRIBUIDORA S.A.",
+      "meta": "HIPERMERCADO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.946516612883464,
+      "lat": -19.925915221024123,
+      "title": "ESPAÇO CULTURAL \\BAR NACIONAL LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.90446138309528,
+      "lat": -19.911059899229663,
+      "title": "INSTITUTO SOCIAL FREI GABRIEL",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95914244145019,
+      "lat": -19.79730564290227,
+      "title": "SEST - SERVIÇO SOCIAL DO TRANSPORTE",
+      "meta": "ED USO COLETIVO · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.953659656099504,
+      "lat": -19.93999034960934,
+      "title": "ESCOLA MARIA CLARA MACHADO LTDA",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95697231981421,
+      "lat": -19.945993466003834,
+      "title": "CONDOMÍNIO DO EDIFÍCIO THE ONE",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93365104027216,
+      "lat": -19.915392084623832,
+      "title": "SUDECAP - CENTRO DE REFERÊNCIA DA JUVENTUDE",
+      "meta": "EDIFÍCIO DESTINADO A SERVIÇO COLETIVO COM ÁREA\nMAIOR QUE 6.000M² / CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.961452898114864,
+      "lat": -19.897665569335384,
+      "title": "CRECHE CAIÇARAS",
+      "meta": "CONVOCAÇÃO COMPUR · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.98032729177585,
+      "lat": -19.85472343195133,
+      "title": "ESPAÇO GARÇAS - ÉRIKA DE CARVALHO BORATTO PICININ",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9399177598496,
+      "lat": -19.97428404738477,
+      "title": "NOG KID'S DIVERSÕES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO- SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96850850375308,
+      "lat": -19.989468929201745,
+      "title": "CASA DE ESPETÁCULOS OLHOS D'ÁGUA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² / HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99919099510112,
+      "lat": -19.852744567993568,
+      "title": "CAFÉ PADDOCK LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97550749789742,
+      "lat": -19.85946609596823,
+      "title": "BUFFET SONIA MAGALHÃES LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.998309125379606,
+      "lat": -19.859444960921692,
+      "title": "MATIAS PAULO DE ARAUJO SILVA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95382062328097,
+      "lat": -19.970808693540217,
+      "title": "PHOENIX CASA DE FESTAS E EVENTOS LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.955029848884074,
+      "lat": -19.967882587228345,
+      "title": "GALAXY RECEPÇÕES E EVENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.91885827767451,
+      "lat": -19.843445668790977,
+      "title": "DOMUS PARTIUM RECEPÇÕES LTDA - ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96592385625607,
+      "lat": -19.89519386607821,
+      "title": "EMPRESA DE INFORMÁTICA E INFORMAÇÃO DO MUNICÍPIO DE BELO HORIZONTE - PRODABEL",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NORDESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.968731042585596,
+      "lat": -19.843350995266096,
+      "title": "CENZOLO EVENTOS LTDA. - ME / ORANGE BH",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97894153897362,
+      "lat": -19.931785139264868,
+      "title": "DONATELLA PIZZARIA, CHURRASCARIA E SIMILARES LTDA ME",
+      "meta": "CASA DE SHOW · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.947763398729094,
+      "lat": -19.921067941251824,
+      "title": "MINAS GERAIS EDUCAÇÃO S.A",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.972756633080486,
+      "lat": -19.816567849068004,
+      "title": "BELA CASA RECEPÇÕES E EVENTOS LTDA ME",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96591745887408,
+      "lat": -19.956335423488532,
+      "title": "PIRÂMIDE MÁRMORE, GRANITO E PEDRAS LTDA",
+      "meta": "ACESSO POR VIA DE MENOR PERMISSIVIDADE DE USO · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -44.004226244510846,
+      "lat": -19.863754600927173,
+      "title": "SUDECAP - ESPAÇO PARA EVENTOS E CAMPOS DE FUTEBOL PROFISSIONAL",
+      "meta": "CASA DE SHOW · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -44.0061310153087,
+      "lat": -19.947758031522632,
+      "title": "ORGANIZAÇÃO EDUCACIONAL JOÃO XXIII",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · OESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.964976796268246,
+      "lat": -19.985997652187027,
+      "title": "FIDENS ENGENHARIA S/A",
+      "meta": "CONVOCAÇÃO COMPUR · BARREIRO · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95449792222226,
+      "lat": -19.831796768065786,
+      "title": "ROGERSON PEREIRA LADEIRA ME - RAPANUI BUFFET INFANTIL",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · NORTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94983978325874,
+      "lat": -19.920729852274356,
+      "title": "ESTASOM CENTRAL LTDA EPP",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.92302845931897,
+      "lat": -19.933319413759374,
+      "title": "ORGANIZAÇÃO VERDEMAR LTDA",
+      "meta": "HIPERMERCADO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.9308511477486,
+      "lat": -19.91357291410137,
+      "title": "CLUBE ODEON EMPREENDIMENTOS LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · LESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96391470466271,
+      "lat": -19.911692141697912,
+      "title": "INSTITUTO EDUCACIONAL LENOIR",
+      "meta": "ESCOLAS INFANTIS, ESTABELECIMENTOS DE ENSINO FUNDAMENTAL E MÉDIO LINDEIROS A VIAS ARTERIAIS. · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.979448326035886,
+      "lat": -19.81524488872708,
+      "title": "FUNDAÇÃO EDUCACIONAL MINAS GERAIS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · VENDA NOVA · position : multipolygon-centroid"
+    },
+    {
+      "lon": -43.94820735211117,
+      "lat": -19.939971725651667,
+      "title": "IBS BUSINESS SCHOOL DE MINAS GERAIS LTDA",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.94588342436639,
+      "lat": -19.933496071152472,
+      "title": "CASA DE FESTAS E EVENTOS NMC BH LTDA - NA MATA CAFÉ",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.93486127882871,
+      "lat": -19.97286114929454,
+      "title": "HELIPONTO BELVEDERE",
+      "meta": "HELIPONTO · CENTRO-SUL · position : polygon-centroid"
+    },
+    {
+      "lon": -43.99653519833552,
+      "lat": -19.883926198605803,
+      "title": "FABIANA AMARAL LOPES DA SILVA BUFFET EIRELI (CASTELO DAS CORES FESTAS)",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · PAMPULHA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.96802945805703,
+      "lat": -19.890222488189732,
+      "title": "CONDOMINIO DO SHOPPING DEL REY",
+      "meta": "EDIFÍCIOS NÃO RESIDENCIAIS COM ÁREA DE ESTACIONAMENTO MAIOR QUE 10.000 M²  OU COM MAIS DE 400  VAGAS · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95495305702765,
+      "lat": -19.815684924940204,
+      "title": "RESTAURANTE PARRILHA LTDA",
+      "meta": "CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.950305406989855,
+      "lat": -19.889605446579495,
+      "title": "OPERAÇÃO URBANA CONSORCIADA CORREDOR ANTÔNIO CARLOS PEDRO I",
+      "meta": "OPERAÇÃO URBANA CONSORCIADA · PAMPULHA / OUTROS · position : polygon-centroid"
+    },
+    {
+      "lon": -43.999228336763274,
+      "lat": -19.80317990490269,
+      "title": "PIZZARIA E LANCHONETE ENGENHO LTDA",
+      "meta": "CASA DE SHOW / CASA DE FESTAS E EVENTOS COM ÁREA UTILIZADA SUPERIOR A 360 M² · VENDA NOVA · position : polygon-centroid"
+    },
+    {
+      "lon": -43.97918622032901,
+      "lat": -19.915409342449255,
+      "title": "ABRIGO DE JESUS",
+      "meta": "SERVIÇO DE USO COLETIVO COM ÁREA MAIOR QUE 6.000 M² · NOROESTE · position : polygon-centroid"
+    },
+    {
+      "lon": -43.95626289297789,
+      "lat": -19.928544810463123,
+      "title": "JR & R ENTRETERIMENTOS LTDA",
+      "meta": "CASA DE SHOW · CENTRO-SUL · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "BR",
+    "Zone": "Belo Horizonte",
+    "Points sans coordonnée": "109",
+    "Positions dérivées": "665"
+  },
+  "snapshot": {
+    "entry": "br-belo-horizonte-urban-projects",
+    "path": "data/layers/br-belo-horizonte-urban-projects.json",
+    "writtenAt": "2026-12-12T23:09:12.807Z"
+  }
+}

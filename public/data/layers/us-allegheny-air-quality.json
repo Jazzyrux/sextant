@@ -1,0 +1,155 @@
+{
+  "ok": true,
+  "id": "us-allegheny-air-quality",
+  "label": "Stations de mesure de la qualité de l’air",
+  "unit": "points",
+  "count": 22,
+  "sourceUrl": "https://data.wprdc.org/dataset/c7b3266c-adc6-41c0-b19a-8d4353bfcdaf/resource/7f7072ce-7c19-4813-a45c-6135cf4505bb/download/sourcesites.geojson",
+  "license": "Open Data — WPRDC",
+  "attribution": "Allegheny County Air Quality — https://data.wprdc.org",
+  "readAt": 1797117080086,
+  "points": [
+    {
+      "lon": -79.727664,
+      "lat": 40.617488,
+      "title": "Harrison Township",
+      "meta": "HT1 · position : source"
+    },
+    {
+      "lon": -80.169931,
+      "lat": 40.375647,
+      "title": "South Fayette",
+      "meta": "SF1 · position : source"
+    },
+    {
+      "lon": -79.960742,
+      "lat": 40.465433,
+      "title": "Lawrenceville",
+      "meta": "LV1 · position : source"
+    },
+    {
+      "lon": -79.868151,
+      "lat": 40.323761,
+      "title": "Liberty",
+      "meta": "position : source"
+    },
+    {
+      "lon": -80.267303,
+      "lat": 40.444747,
+      "title": "West Allegheny",
+      "meta": "position : source"
+    },
+    {
+      "lon": -80.066488,
+      "lat": 40.50084,
+      "title": "Avalon",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.960742,
+      "lat": 40.465433,
+      "title": "Lawrenceville 2",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.770961,
+      "lat": 40.450117,
+      "title": "Monroeville",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.860942,
+      "lat": 40.402267,
+      "title": "North Braddock",
+      "meta": "NB · position : source"
+    },
+    {
+      "lon": -79.885303,
+      "lat": 40.294381,
+      "title": "Clairton",
+      "meta": "position : source"
+    },
+    {
+      "lon": -80.026417,
+      "lat": 40.456383,
+      "title": "Pittsburgh 8_Manchester",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.869103,
+      "lat": 40.308278,
+      "title": "Lincoln",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.863572,
+      "lat": 40.437431,
+      "title": "Parkway East",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.719397,
+      "lat": 40.618917,
+      "title": "Natrona Lead",
+      "meta": "Allegheny · position : source"
+    },
+    {
+      "lon": -80.102131,
+      "lat": 40.362992,
+      "title": "Bridgeville",
+      "meta": "Allegheny · position : source"
+    },
+    {
+      "lon": -79.868151,
+      "lat": 40.323761,
+      "title": "Liberty 2",
+      "meta": "LB1 · position : source"
+    },
+    {
+      "lon": -79.881747,
+      "lat": 40.326019,
+      "title": "Glassport High Street",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.990353,
+      "lat": 40.443417,
+      "title": "Flag Plaza",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.9968,
+      "lat": 40.438369,
+      "title": "Court House",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.86506,
+      "lat": 40.3629,
+      "title": "West Mifflin",
+      "meta": "position : source"
+    },
+    {
+      "lon": -79.960742,
+      "lat": 40.465433,
+      "title": "Pittsburgh",
+      "meta": "LV1 · position : source"
+    },
+    {
+      "lon": -79.866448,
+      "lat": 40.324736,
+      "title": "Liberty Trailer",
+      "meta": "Allegheny · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Comté d’Allegheny (PA)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "us-allegheny-air-quality",
+    "path": "data/layers/us-allegheny-air-quality.json",
+    "writtenAt": "2026-12-12T23:11:20.428Z"
+  }
+}

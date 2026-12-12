@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "id": "ca-bc-air-zones",
+  "label": "Zones de qualité de l’air",
+  "unit": "points",
+  "count": 7,
+  "sourceUrl": "https://catalogue.data.gov.bc.ca/dataset/e8eeefc4-2826-47bc-8430-85703d328516/resource/c495d082-b586-4df0-9e06-bd6b66a8acd9/download/bcairzones.geojson",
+  "license": "Open Government Licence — British Columbia",
+  "attribution": "British Columbia Air Zones — https://catalogue.data.gov.bc.ca",
+  "readAt": 1797116951711,
+  "points": [
+    {
+      "lon": -122.72657146347385,
+      "lat": 57.90038586886946,
+      "title": "Northeast",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -129.71657601749317,
+      "lat": 58.20447258844286,
+      "title": "Northwest",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.55156461978758,
+      "lat": 50.39793695415593,
+      "title": "Southern Interior",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -122.11911924621384,
+      "lat": 49.490545136813466,
+      "title": "Lower Fraser Valley",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -124.20453061871939,
+      "lat": 53.8309694903436,
+      "title": "Central Interior",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -123.69164625759466,
+      "lat": 50.88362273015467,
+      "title": "Coastal",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -122.30583577701817,
+      "lat": 50.164904168059635,
+      "title": "Georgia Strait",
+      "meta": "position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "CA",
+    "Zone": "Colombie-Britannique",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "7"
+  },
+  "snapshot": {
+    "entry": "ca-bc-air-zones",
+    "path": "data/layers/ca-bc-air-zones.json",
+    "writtenAt": "2026-12-12T23:09:12.223Z"
+  }
+}

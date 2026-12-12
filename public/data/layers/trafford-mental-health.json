@@ -1,0 +1,383 @@
+{
+  "ok": true,
+  "id": "trafford-mental-health",
+  "label": "Services de santé mentale",
+  "unit": "points",
+  "count": 60,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/mental_health/trafford_mental_health_services.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Mental Health Services — https://data.gov.uk",
+  "readAt": 1797116842215,
+  "points": [
+    {
+      "lon": -2.235277,
+      "lat": 53.487919,
+      "title": "Mood Swings Network",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.229492,
+      "lat": 53.483368,
+      "title": "42nd Street",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.235649,
+      "lat": 53.477732,
+      "title": "LGBT Foundation",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.237142,
+      "lat": 53.470846,
+      "title": "The Proud Trust",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.250157,
+      "lat": 53.465265,
+      "title": "African Caribbean Care Group",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.244547,
+      "lat": 53.45652,
+      "title": "LMCP Care Link",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.244723,
+      "lat": 53.455408,
+      "title": "Manchester Refugee Support Network",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.253404,
+      "lat": 53.456426,
+      "title": "African and Caribbean Mental Health Services",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.266819,
+      "lat": 53.46762,
+      "title": "Relate Greater Manchester South",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.266906,
+      "lat": 53.467359,
+      "title": "Talk Listen Change (TLC)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.274413,
+      "lat": 53.462183,
+      "title": "Black Health Agency",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.276217,
+      "lat": 53.45937,
+      "title": "Old Trafford Wellbeing Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.282318,
+      "lat": 53.460874,
+      "title": "Trafford Domestic Abuse Service",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.283477,
+      "lat": 53.460599,
+      "title": "Alchemy Arts",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.283593,
+      "lat": 53.460438,
+      "title": "Voice of BME Trafford",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.283774,
+      "lat": 53.460292,
+      "title": "Trafford Centre for Independent Living",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.284032,
+      "lat": 53.4603,
+      "title": "Trafford Mental Health Advocacy Service",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.284135,
+      "lat": 53.460138,
+      "title": "CDI Community Counselling Service",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.284418,
+      "lat": 53.4602,
+      "title": "South Asian Disability Support Network",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.27608,
+      "lat": 53.45954,
+      "title": "Pakistani Resource Centre (Trafford South Asian Mental Health Service)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.27616,
+      "lat": 53.459692,
+      "title": "Trafford eTherapy Service",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.252901,
+      "lat": 53.466414,
+      "title": "Zion Centre (Peer Support)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.282079,
+      "lat": 53.441785,
+      "title": "Chorlton Anxiety Group",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.25238,
+      "lat": 53.466491,
+      "title": "Zion Anxiety Group",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.303315,
+      "lat": 53.445169,
+      "title": "Stretford Hearing Voices",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.30622,
+      "lat": 53.447165,
+      "title": "Autistic Society for the Greater Manchester Area (ASGMA)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.312517,
+      "lat": 53.446077,
+      "title": "Collaborative Women UK",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.313776,
+      "lat": 53.441382,
+      "title": "Homestart",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.353239,
+      "lat": 53.445965,
+      "title": "Age UK Trafford (Dementia Service)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.353897,
+      "lat": 53.449552,
+      "title": "Urmston Depression Group (Trafford Self Help Services)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.354541,
+      "lat": 53.449443,
+      "title": "Leonard Cheshire Disability",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.395263,
+      "lat": 53.447662,
+      "title": "The Toy House",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.371226,
+      "lat": 53.452643,
+      "title": "MacMillan Wellbeing Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.371917,
+      "lat": 53.452557,
+      "title": "Being There",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.322126,
+      "lat": 53.42897,
+      "title": "Alzheimers Society Trafford",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.329711,
+      "lat": 53.42623,
+      "title": "Salvation Army",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.330324,
+      "lat": 53.426219,
+      "title": "Trafford Psychological Therapies",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.319314,
+      "lat": 53.425127,
+      "title": "Victim Support & Witness Service",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.319938,
+      "lat": 53.425084,
+      "title": "Talkshop Trafford",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.321125,
+      "lat": 53.424899,
+      "title": "Trafford Carers Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.305235,
+      "lat": 53.414169,
+      "title": "Dance System CIC",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.334586,
+      "lat": 53.416695,
+      "title": "Parent Support Group",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.341423,
+      "lat": 53.414682,
+      "title": "New Way Forward",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.348685,
+      "lat": 53.41484,
+      "title": "Coppice Library and Wellbeing Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.356671,
+      "lat": 53.418598,
+      "title": "Sporting Memories",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.420843,
+      "lat": 53.415076,
+      "title": "Ear4U (listening ear service)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.425598,
+      "lat": 53.417851,
+      "title": "Partington Library & Wellbeing Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.371908,
+      "lat": 53.393459,
+      "title": "Creative Support",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.349538,
+      "lat": 53.390123,
+      "title": "Altrincham Anxiety Group (Trafford Self Help Services)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.349797,
+      "lat": 53.385998,
+      "title": "Open Studios CIC",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.342488,
+      "lat": 53.384941,
+      "title": "The Counselling and Family Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.335795,
+      "lat": 53.383215,
+      "title": "Dance System CIC",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.31862,
+      "lat": 53.395805,
+      "title": "Larkhill Demetia Cafe (Later Life Living)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.307814,
+      "lat": 53.391508,
+      "title": "Broomwood Wellbeing Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.311584,
+      "lat": 53.392497,
+      "title": "G-Force",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.29034,
+      "lat": 53.390348,
+      "title": "Being There",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.261802,
+      "lat": 53.373375,
+      "title": "United Response",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.231155,
+      "lat": 53.36647,
+      "title": "Manchester Rape Crisis",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.241545,
+      "lat": 53.474012,
+      "title": "Samaritans",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.306673,
+      "lat": 53.446697,
+      "title": "Target Cafe",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-mental-health",
+    "path": "data/layers/trafford-mental-health.json",
+    "writtenAt": "2026-12-12T23:07:22.369Z"
+  }
+}

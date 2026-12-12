@@ -1,0 +1,515 @@
+{
+  "ok": true,
+  "id": "ar-community-actors",
+  "label": "Acteurs communautaires",
+  "unit": "points",
+  "count": 82,
+  "sourceUrl": "https://infra.datos.gob.ar/catalog/jgm/dataset/25/distribution/25.4/download/comunidad-abierta-actores.geojson",
+  "license": "Licence ouverte — données ouvertes Argentine",
+  "attribution": "Comunidad Abierta — actores — https://datos.gob.ar",
+  "readAt": 1797117078653,
+  "points": [
+    {
+      "lon": -67.4764778,
+      "lat": -45.86188107,
+      "title": "Municipalidad de Comodoro Rivadavia",
+      "meta": "Comunidad de inter�s · Chubut · position : source"
+    },
+    {
+      "lon": -67.46384353,
+      "lat": -45.82451855,
+      "title": "Universidad Nacional de la Patagonia San Juan Bosco",
+      "meta": "Comunidad de inter�s · Chubut · position : source"
+    },
+    {
+      "lon": -67.48291216,
+      "lat": -45.8616316,
+      "title": "Municipalidad de Comodoro Rivadavia",
+      "meta": "Comunidad de inter�s · Chubut · position : source"
+    },
+    {
+      "lon": -67.48237833,
+      "lat": -45.86356939,
+      "title": "Municipalidad de Comodoro Rivadavia",
+      "meta": "Comunidad de inter�s · Chubut · position : source"
+    },
+    {
+      "lon": -58.4437971,
+      "lat": -34.54107405,
+      "title": "Universidad Nacional de Buenos Aires",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.28987874,
+      "lat": -36.62043661,
+      "title": "Universidad Nacional de La Pampa",
+      "meta": "Comunidad de inter�s · La Pampa · position : source"
+    },
+    {
+      "lon": -64.29063004,
+      "lat": -36.62040119,
+      "title": "Organizaci�n Defensa Arbolado Urbano de la Ciudad de Santa Rosa",
+      "meta": "Comunidad de inter�s · La Pampa · position : source"
+    },
+    {
+      "lon": -64.27875956,
+      "lat": -36.61988788,
+      "title": "Provincia de La Pampa",
+      "meta": "Comunidad de inter�s · La Pampa · position : source"
+    },
+    {
+      "lon": -58.25641396,
+      "lat": -34.71625103,
+      "title": "Colegio Nacional de Quilmes",
+      "meta": "Comunidad de inter�s · Buenos Aires · position : source"
+    },
+    {
+      "lon": -57.94178678,
+      "lat": -34.91187131,
+      "title": "Colegio de Arquitectos de la Provincia de Buenos Aires",
+      "meta": "Comunidad de inter�s · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.3796325,
+      "lat": -34.59623692,
+      "title": "Fundaci�n Ebert",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.38293096,
+      "lat": -34.60889764,
+      "title": "Asociaci�n Civil por la Igualdad y la Justicia (ACIJ)",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.4797492,
+      "lat": -34.57513187,
+      "title": "Alianza Cristiana de Iglesias Evang�licas de la Rep�blica Argentina (ACIERA)",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.78987971,
+      "lat": -34.64781766,
+      "title": "Sindicato de Trabajadores Municipales de Moreno",
+      "meta": "Comunidad de inter�s · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.51543666,
+      "lat": -34.58366728,
+      "title": "Federaci�n Cofraternidad Evang�lica Pentecostal (FECEP)",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.29051702,
+      "lat": -36.6203987,
+      "title": "Asamblea Permanente por los R�os Pampeanos",
+      "meta": "Comunidad de inter�s · La Pampa · position : source"
+    },
+    {
+      "lon": -64.28989681,
+      "lat": -36.61518423,
+      "title": "Cooperativa Popular de Electricidad de Santa Rosa",
+      "meta": "Comunidad de inter�s · La Pampa · position : source"
+    },
+    {
+      "lon": -58.97898915,
+      "lat": -27.45103921,
+      "title": "Universidad Tecnol�gica Nacional",
+      "meta": "Comunidad de inter�s · Chaco · position : source"
+    },
+    {
+      "lon": -58.98744373,
+      "lat": -27.44934539,
+      "title": "Provincia de Chaco",
+      "meta": "Comunidad de inter�s · Chaco · position : source"
+    },
+    {
+      "lon": -58.84517537,
+      "lat": -27.46806122,
+      "title": "Fundaci�n Integrarnos",
+      "meta": "Comunidad de inter�s · Corrientes · position : source"
+    },
+    {
+      "lon": -65.25404455,
+      "lat": -27.09117968,
+      "title": "Comuna Rural de Quilmes y los Sueldos",
+      "meta": "Comunidad de inter�s · Tucum�n · position : source"
+    },
+    {
+      "lon": -65.20710621,
+      "lat": -26.63186615,
+      "title": "El Cadillal Mariposario",
+      "meta": "Comunidad de inter�s · Tucum�n · position : source"
+    },
+    {
+      "lon": -58.39511166,
+      "lat": -34.61008171,
+      "title": "Asociaci�n Civil Techo",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.3832031,
+      "lat": -34.59347129,
+      "title": "C�mara Empresarial de la C�mara Argentina de Consultoras de Ingenier�a (CADECI)",
+      "meta": "Comunidad de inter�s · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.6321007,
+      "lat": -34.46457978,
+      "title": "Municipalidad de Luj�n",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.19103278,
+      "lat": -31.41547166,
+      "title": "Secretar�a de Planeamiento, Modernizaci�n y Relaciones Internacionales de C�rdoba",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    },
+    {
+      "lon": -66.86096408,
+      "lat": -29.41730376,
+      "title": "Municipalidad de La Rioja",
+      "meta": "Comunidad de pr�ctica · La Rioja · position : source"
+    },
+    {
+      "lon": -64.17381199,
+      "lat": -31.41901115,
+      "title": "Ministerio de Coordinaci�n - Provincia de C�rdoba",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    },
+    {
+      "lon": -61.49169715,
+      "lat": -31.25169531,
+      "title": "Municipalidad de Rafaela",
+      "meta": "Comunidad de pr�ctica · Santa Fe · position : source"
+    },
+    {
+      "lon": -58.40730446,
+      "lat": -34.64052126,
+      "title": "Gobierno de la Ciudad de Buenos Aires",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -62.18550278,
+      "lat": -33.28302127,
+      "title": "Municipalidad de Corral de Bustos Ifflinger",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    },
+    {
+      "lon": -60.77378055,
+      "lat": -33.0011686,
+      "title": "Municipalidad de P�rez",
+      "meta": "Comunidad de pr�ctica · Santa Fe · position : source"
+    },
+    {
+      "lon": -60.57482476,
+      "lat": -33.8974343,
+      "title": "Municipalidad de Pergamino",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.28007823,
+      "lat": -36.62148062,
+      "title": "Ministerio de Conectividad y Modernizaci�n - Provincia de la Pampa",
+      "meta": "Comunidad de pr�ctica · La Pampa · position : source"
+    },
+    {
+      "lon": -58.25585162,
+      "lat": -34.7139399,
+      "title": "Municipalidad de Quilmes",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.83605511,
+      "lat": -27.46428622,
+      "title": "Municipalidad de Corrientes",
+      "meta": "Comunidad de pr�ctica · Corrientes · position : source"
+    },
+    {
+      "lon": -68.84596938,
+      "lat": -32.89949305,
+      "title": "Subsecretar�a de Gesti�n Publica y Modernizaci�n del Estado - Provincia de Mendoza",
+      "meta": "Comunidad de pr�ctica · Mendoza · position : source"
+    },
+    {
+      "lon": -58.08330071,
+      "lat": -34.85453556,
+      "title": "Ministerio de Hacienda y Finanzas - Provincia de Buenos Aires",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.3813832,
+      "lat": -34.61211673,
+      "title": "Ministerio de Salud",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.37146668,
+      "lat": -34.60412313,
+      "title": "Ministerio de Justicia",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.37985723,
+      "lat": -34.59484502,
+      "title": "Secretar�a de Turismo, Ambiente y Deportes - Ministerio del Interior",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.3758475,
+      "lat": -34.61068307,
+      "title": "Secretar�a de Miner�a - Ministerio de Econom�a",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -68.05071487,
+      "lat": -38.95105635,
+      "title": "Provincia de Neuqu�n",
+      "meta": "Comunidad de pr�ctica · Neuqu�n · position : source"
+    },
+    {
+      "lon": -60.7121386,
+      "lat": -31.64933517,
+      "title": "Municipalidad de Santa Fe",
+      "meta": "Comunidad de pr�ctica · Santa Fe · position : source"
+    },
+    {
+      "lon": -65.20502823,
+      "lat": -26.82975499,
+      "title": "Provincia de Tucum�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -60.5714414,
+      "lat": -33.89345722,
+      "title": "Municipalidad de Pergamino",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -65.76291063,
+      "lat": -28.45884015,
+      "title": "Provincia de Catamarca",
+      "meta": "Comunidad de pr�ctica · Catamarca · position : source"
+    },
+    {
+      "lon": -58.3683477,
+      "lat": -34.61843818,
+      "title": "Secretar�a de Agricultura, Ganader�a y Pesca - Ministerio de Econom�a",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.3756973,
+      "lat": -34.61085084,
+      "title": "Secretar�a de Industria y Desarrollo Productivo - Ministerio de Econom�a",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -68.8780104,
+      "lat": -32.87928647,
+      "title": "Universidad Nacional de Cuyo",
+      "meta": "Comunidad de pr�ctica · Mendoza · position : source"
+    },
+    {
+      "lon": -57.54940005,
+      "lat": -37.99733103,
+      "title": "Municipalidad de Gral. Pueyrredon",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -57.94730392,
+      "lat": -34.91460986,
+      "title": "Ministerio de Jefatura de Gabinete de Ministros - Provincia de Buenos Aires",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -65.41039832,
+      "lat": -24.78448266,
+      "title": "Ministerio de Gobierno, Derechos Humanos y Trabajo - Provincia de Salta",
+      "meta": "Comunidad de pr�ctica · Salta · position : source"
+    },
+    {
+      "lon": -58.40640385,
+      "lat": -34.60015303,
+      "title": "Consejo Interuniversitario Nacional",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.37516283,
+      "lat": -34.60933837,
+      "title": "Ente Nacional de Comunicaciones",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.70043256,
+      "lat": -34.52055115,
+      "title": "Universidad Nacional de General Sarmiento",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.39641109,
+      "lat": -34.58572566,
+      "title": "Ministerio de Seguridad",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.37021035,
+      "lat": -34.60912463,
+      "title": "Secretar�a de Energ�a - Ministerio de Econom�a",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -57.5808543,
+      "lat": -38.05279774,
+      "title": "Universidad FASTA",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -58.38287471,
+      "lat": -34.61078952,
+      "title": "Secretar�a de Cultura - Ministerio de Capital Humano",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -67.51499047,
+      "lat": -45.87242198,
+      "title": "Urbana",
+      "meta": "Comunidad de pr�ctica · Chubut · position : source"
+    },
+    {
+      "lon": -67.5701573,
+      "lat": -45.96346809,
+      "title": "Municipalidad de Comodoro Rivadavia",
+      "meta": "Comunidad de pr�ctica · Chubut · position : source"
+    },
+    {
+      "lon": -65.1053155,
+      "lat": -43.29894464,
+      "title": "Provincia de Chubut",
+      "meta": "Comunidad de pr�ctica · Chubut · position : source"
+    },
+    {
+      "lon": -58.37022053,
+      "lat": -34.60903758,
+      "title": "Ministerio de Econom�a / Ministerio de Obras P�blicas de la Naci�n",
+      "meta": "Comunidad de pr�ctica · Ciudad Aut�noma de Buenos Aires · position : source"
+    },
+    {
+      "lon": -67.50408743,
+      "lat": -45.88096846,
+      "title": "Municipalidad de Comodoro Rivadavia",
+      "meta": "Comunidad de pr�ctica · Chubut · position : source"
+    },
+    {
+      "lon": -58.49602433,
+      "lat": -34.50656937,
+      "title": "Municipio de Vicente L�pez",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -57.9454928,
+      "lat": -34.91256789,
+      "title": "Ministerio de Salud",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.29610749,
+      "lat": -36.6221073,
+      "title": "Provincia de La Pampa",
+      "meta": "Comunidad de pr�ctica · La Pampa · position : source"
+    },
+    {
+      "lon": -57.95995605,
+      "lat": -34.9252003,
+      "title": "Provincia de Buenos Aires",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -64.29084424,
+      "lat": -36.62097738,
+      "title": "Municipalidad de Santa Rosa",
+      "meta": "Comunidad de pr�ctica · La Pampa · position : source"
+    },
+    {
+      "lon": -58.98285413,
+      "lat": -27.4649288,
+      "title": "Universidad Nacional del Nordeste",
+      "meta": "Comunidad de pr�ctica · Chaco · position : source"
+    },
+    {
+      "lon": -63.24543157,
+      "lat": -32.41380754,
+      "title": "Municipalidad de Villa Mar�a",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    },
+    {
+      "lon": -65.21094476,
+      "lat": -26.82082868,
+      "title": "Provincia de Tucum�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -57.9440657,
+      "lat": -34.92017228,
+      "title": "Provincia de Buenos Aires",
+      "meta": "Comunidad de pr�ctica · Buenos Aires · position : source"
+    },
+    {
+      "lon": -65.2373462,
+      "lat": -26.85850266,
+      "title": "Fundaci�n Futuro en Acci�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -65.29828112,
+      "lat": -24.19046019,
+      "title": "Provincia de Jujuy",
+      "meta": "Comunidad de pr�ctica · Jujuy · position : source"
+    },
+    {
+      "lon": -65.21911381,
+      "lat": -26.83185232,
+      "title": "Provincia de Tucum�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -65.20656917,
+      "lat": -26.83702291,
+      "title": "Provincia de Tucum�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -65.29829158,
+      "lat": -26.8119276,
+      "title": "Municipalidad de Yerba Buena",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -64.18773284,
+      "lat": -31.41331164,
+      "title": "TECHO Argentina",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    },
+    {
+      "lon": -65.21948416,
+      "lat": -26.82423855,
+      "title": "Provincia de Tucum�n",
+      "meta": "Comunidad de pr�ctica · Tucum�n · position : source"
+    },
+    {
+      "lon": -64.24795649,
+      "lat": -31.48766107,
+      "title": "Universidad Cat�lica de C�rdoba",
+      "meta": "Comunidad de pr�ctica · C�rdoba · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "AR",
+    "Zone": "Argentine",
+    "Points sans coordonnée": "1"
+  },
+  "snapshot": {
+    "entry": "ar-community-actors",
+    "path": "data/layers/ar-community-actors.json",
+    "writtenAt": "2026-12-12T23:11:19.677Z"
+  }
+}

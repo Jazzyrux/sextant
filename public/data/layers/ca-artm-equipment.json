@@ -1,0 +1,221 @@
+{
+  "ok": true,
+  "id": "ca-artm-equipment",
+  "label": "Équipements métropolitains",
+  "unit": "points",
+  "count": 33,
+  "sourceUrl": "https://www.donneesquebec.ca/recherche/dataset/6ade5ad9-ca3a-4d78-bbcf-2935b4a6b4e1/resource/8f53754c-5d8c-4664-954b-72c6bce5306d/download/artm-equip-metropolitains.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "ARTM — Metropolitan equipment — https://www.donneesquebec.ca",
+  "readAt": 1797116947169,
+  "points": [
+    {
+      "lon": -73.603409,
+      "lat": 45.445907,
+      "title": "Angrignon",
+      "meta": "Terminus / Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.873041,
+      "lat": 45.31463,
+      "title": "Beauharnois",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.443401,
+      "lat": 45.456391,
+      "title": "Brossard-Chevrier",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.468969,
+      "lat": 45.466907,
+      "title": "Brossard-Panama",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.682423,
+      "lat": 45.559757,
+      "title": "Cartier",
+      "meta": "Terminus / Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.566174,
+      "lat": 45.498263,
+      "title": "TCV",
+      "meta": "Terminus / Métro · position : source"
+    },
+    {
+      "lon": -73.303298,
+      "lat": 45.432691,
+      "title": "Chambly",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.711277,
+      "lat": 45.365512,
+      "title": "Châteauguay",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.68321,
+      "lat": 45.513479,
+      "title": "Côte-Vertu",
+      "meta": "Terminus / Métro · position : source"
+    },
+    {
+      "lon": -73.4502,
+      "lat": 45.600998,
+      "title": "De Montarville",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.548349,
+      "lat": 45.384669,
+      "title": "Georges-Gagné",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.480045,
+      "lat": 45.425752,
+      "title": "La Prairie",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.747921,
+      "lat": 45.568033,
+      "title": "Le Carrefour",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.521693,
+      "lat": 45.523484,
+      "title": "Longueuil",
+      "meta": "Terminus / Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.745437,
+      "lat": 45.3103,
+      "title": "Mercier",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.72043,
+      "lat": 45.557648,
+      "title": "Montmorency",
+      "meta": "Terminus / Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.655255,
+      "lat": 45.493371,
+      "title": "Namur",
+      "meta": "Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.538691,
+      "lat": 45.58988,
+      "title": "Radisson",
+      "meta": "Terminus / Stationnement / Accès métro · position : source"
+    },
+    {
+      "lon": -73.453769,
+      "lat": 45.746591,
+      "title": "Repentigny",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.892805,
+      "lat": 45.561337,
+      "title": "Saint-Eustache",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.330074,
+      "lat": 45.581293,
+      "title": "Sainte-Julie",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.834313,
+      "lat": 45.635773,
+      "title": "Sainte-Thérèse",
+      "meta": "terminus · position : source"
+    },
+    {
+      "lon": -73.345341,
+      "lat": 45.514111,
+      "title": "Seigneurial",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.506082,
+      "lat": 45.667727,
+      "title": "Sherbrooke",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.654096,
+      "lat": 45.699061,
+      "title": "Terrebonne",
+      "meta": "Terminus / Stationnement · position : source"
+    },
+    {
+      "lon": -73.662466,
+      "lat": 45.611266,
+      "title": "Saint-Martin",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.667434,
+      "lat": 45.555806,
+      "title": "Henri-Bourassa",
+      "meta": "Terminus / Métro · position : source"
+    },
+    {
+      "lon": -73.561228,
+      "lat": 45.515682,
+      "title": "Gare d'autocars de Montréal",
+      "meta": "Terminus / Accès métro · position : source"
+    },
+    {
+      "lon": -73.516992,
+      "lat": 45.393609,
+      "title": "Montcalm-Candiac",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.648269,
+      "lat": 45.709269,
+      "title": "Terrebonne - Guzzo",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.359193,
+      "lat": 45.775983,
+      "title": "Verchères",
+      "meta": "Stationnement · position : source"
+    },
+    {
+      "lon": -73.938211,
+      "lat": 45.690581,
+      "title": "Halte-covoiturage Mirabel",
+      "meta": "Halte covoiturage · position : source"
+    },
+    {
+      "lon": -73.564248,
+      "lat": 45.498244,
+      "title": "Mansfield",
+      "meta": "terminus · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "CA",
+    "Zone": "Québec (ARTM)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ca-artm-equipment",
+    "path": "data/layers/ca-artm-equipment.json",
+    "writtenAt": "2026-12-12T23:09:07.445Z"
+  }
+}

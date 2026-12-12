@@ -1,0 +1,702 @@
+{
+  "ok": true,
+  "id": "ca-artm-sectors",
+  "label": "Secteurs municipaux de l'enquête OD 2013",
+  "unit": "points",
+  "count": 113,
+  "sourceUrl": "https://www.donneesquebec.ca/recherche/dataset/b57cdeb1-98e7-4db7-bb84-32530f0367eb/resource/95ab084b-727e-4322-9433-0fed7baa690d/download/artm-sm-od13.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "ARTM — Municipal sectors of the OD 2013 survey — https://www.donneesquebec.ca",
+  "readAt": 1797116951171,
+  "points": [
+    {
+      "lon": -73.5661438014427,
+      "lat": 45.503492649606585,
+      "title": "Montreal : Centre-ville",
+      "meta": "1 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.54127899281046,
+      "lat": 45.50894127459281,
+      "title": "Montreal : Centre-ville peripherique",
+      "meta": "1 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.57191988566905,
+      "lat": 45.471603255087736,
+      "title": "Montreal : Sud-Ouest",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.62613857878371,
+      "lat": 45.46619130551111,
+      "title": "Montreal : Notre-Dame-de-Grace",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.62520668136906,
+      "lat": 45.49786556044469,
+      "title": "Montreal : Cote-des-Neiges",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.58108926943629,
+      "lat": 45.528138471328425,
+      "title": "Montreal : Plateau Mont-Royal",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.61780515674153,
+      "lat": 45.538943674558745,
+      "title": "Montreal : Villeray",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.6798515498732,
+      "lat": 45.544918779152056,
+      "title": "Montreal : Ahuntsic",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.6161892084827,
+      "lat": 45.56688058609792,
+      "title": "Montreal : Saint-Michel",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.57257892449877,
+      "lat": 45.55886565723703,
+      "title": "Montreal : Rosemont",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.54059839206626,
+      "lat": 45.54597993647336,
+      "title": "Montreal : Sud-Est",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.52809966514437,
+      "lat": 45.58660074377365,
+      "title": "Montreal : Mercier",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.50201834105982,
+      "lat": 45.665110077987976,
+      "title": "Montreal : Pointe-aux-Trembles",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.56472710785988,
+      "lat": 45.65323446215769,
+      "title": "Montreal : Riviere-des-Prairies",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.52608744851689,
+      "lat": 45.628487186318004,
+      "title": "Montreal-Est",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.56562804315755,
+      "lat": 45.6124685441801,
+      "title": "Montreal : Anjou",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.59532206903839,
+      "lat": 45.58943181582455,
+      "title": "Montreal : Saint-Leonard",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.63016947538318,
+      "lat": 45.6042928635469,
+      "title": "Montreal : Montreal-Nord",
+      "meta": "3 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.71271546861459,
+      "lat": 45.4982774917587,
+      "title": "Montreal : Saint-Laurent",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.65182768499649,
+      "lat": 45.50979460334597,
+      "title": "Mont-Royal",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.60861487883895,
+      "lat": 45.51557395083602,
+      "title": "Montreal : Outremont",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.60062862567689,
+      "lat": 45.485295736637525,
+      "title": "Westmount",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.6454903060096,
+      "lat": 45.48089891307815,
+      "title": "Hampstead",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.66795227512154,
+      "lat": 45.468070114971475,
+      "title": "Cote-Saint-Luc",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.64944633746057,
+      "lat": 45.452951323979754,
+      "title": "Montreal-Ouest",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.65195658141666,
+      "lat": 45.44770869591744,
+      "title": "Montreal : Saint-Pierre",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.55178002712152,
+      "lat": 45.45120976655393,
+      "title": "Montreal : Verdun",
+      "meta": "2 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.60932392275741,
+      "lat": 45.42753202737536,
+      "title": "Montreal : LaSalle",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.69296989391319,
+      "lat": 45.44349826982759,
+      "title": "Montreal : Lachine",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.75069253082061,
+      "lat": 45.45041828011219,
+      "title": "Dorval, L'ile-Dorval",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.80591029228576,
+      "lat": 45.44089580686201,
+      "title": "Pointe-Claire",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.81714335204822,
+      "lat": 45.48707036855463,
+      "title": "Dollard-Des Ormeaux",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.8072829055862,
+      "lat": 45.506364335859764,
+      "title": "Montreal : Roxboro",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.90274753062985,
+      "lat": 45.49509876344916,
+      "title": "Montreal : L'ile-Bizard",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.87052148099805,
+      "lat": 45.480987741432976,
+      "title": "Montreal : Sainte-Genevieve",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.8917568185209,
+      "lat": 45.47429381105437,
+      "title": "Montreal : Pierrefonds",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.86699431255141,
+      "lat": 45.450168496462204,
+      "title": "Kirkland",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.86010572468709,
+      "lat": 45.422536705780075,
+      "title": "Beaconsfield",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.9138054612816,
+      "lat": 45.415621982594985,
+      "title": "Baie-D'Urfe",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.9334970551211,
+      "lat": 45.425020602663544,
+      "title": "Sainte-Anne-de-Bellevue",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.96566410242751,
+      "lat": 45.43687684569706,
+      "title": "Senneville",
+      "meta": "4 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.50770799108759,
+      "lat": 45.52740027860984,
+      "title": "Longueuil : Vieux-Longueuil",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.47033959143715,
+      "lat": 45.55087669644443,
+      "title": "Longueuil : Longueuil Est",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.47044281811684,
+      "lat": 45.51416743669694,
+      "title": "Longueuil : De Lyon",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.50701251906328,
+      "lat": 45.4937694379021,
+      "title": "Saint-Lambert",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.49467460693981,
+      "lat": 45.502919415917006,
+      "title": "Longueuil : LeMoyne",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.46871528340093,
+      "lat": 45.48822938717524,
+      "title": "Longueuil : Greenfield Park",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.40360112627826,
+      "lat": 45.491102820110065,
+      "title": "Longueuil : Saint-Hubert",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.45559496875522,
+      "lat": 45.44729348459432,
+      "title": "Brossard",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.42926638383786,
+      "lat": 45.5964393655834,
+      "title": "Boucherville",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.34332141095248,
+      "lat": 45.5314986297968,
+      "title": "Saint-Bruno-de-Montarville",
+      "meta": "5 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.84824561954905,
+      "lat": 45.55557108690735,
+      "title": "Laval : Ouest",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.76288278151573,
+      "lat": 45.5489727374305,
+      "title": "Laval : Chomedey",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.79194232203385,
+      "lat": 45.59485089665004,
+      "title": "Laval : Sainte-Rose, Fabreville",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.73134229243466,
+      "lat": 45.641941326055466,
+      "title": "Laval : Vimont, Auteuil",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.71206246596242,
+      "lat": 45.57584392275082,
+      "title": "Laval : Pont-Viau, Laval-des-Rapides",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.66189871144994,
+      "lat": 45.60590522928704,
+      "title": "Laval : Duvernay, Saint-Vincent-de-Paul",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.63769965413888,
+      "lat": 45.65963784288545,
+      "title": "Laval : Saint-Francois",
+      "meta": "6 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.22562654162776,
+      "lat": 45.45402387387148,
+      "title": "Richelieu, Saint-Mathias-sur-Richelieu",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.15841486278542,
+      "lat": 45.43279930525459,
+      "title": "Marieville",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.29388225421454,
+      "lat": 45.31867023502485,
+      "title": "Saint-Jean-sur-Richelieu",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.31264864657928,
+      "lat": 45.4356978395952,
+      "title": "Carignan, Chambly",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.27578655421584,
+      "lat": 45.523741577219795,
+      "title": "Saint-Basile-le-Grand",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.2380826364731,
+      "lat": 45.59374257949695,
+      "title": "Beloeil, Saint-Mathieu-de-Beloeil, McMasterville",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.14122738325939,
+      "lat": 45.53229348222209,
+      "title": "Mont-Saint-Hilaire, Otterburn Park, Saint-Jean-Baptiste",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.17290502007233,
+      "lat": 45.72697485630696,
+      "title": "Saint-Charles-sur-Richelieu, Saint-Marc-sur-Richelieu, Saint-Antoine-sur-Richelieu, Saint-Denis-sur-Richelieu",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.31697174320348,
+      "lat": 45.62547344930483,
+      "title": "Saint-Amable, Sainte-Julie",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.32467855594163,
+      "lat": 45.75834267884732,
+      "title": "Vercheres, Calixa-Lavallee, Varennes, Contrecoeur",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.13289250996502,
+      "lat": 45.97618530996947,
+      "title": "St-Joseph-de-Sorel, St-Roch-de-Richelieu, Sorel-Tracy",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.48390087976371,
+      "lat": 45.33147526941229,
+      "title": "Saint-Philippe, Saint-Mathieu",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.45267622846823,
+      "lat": 45.40221318820743,
+      "title": "La Prairie",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.51247465123373,
+      "lat": 45.37715206959413,
+      "title": "Candiac",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.58190026117069,
+      "lat": 45.36142432860203,
+      "title": "Sainte-Catherine, Saint-Constant, Delson",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.7100324726332,
+      "lat": 45.30136944964039,
+      "title": "Mercier, Saint-Isidore",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.77661104319097,
+      "lat": 45.3618826589667,
+      "title": "Chateauguay, Lery",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.67766707129397,
+      "lat": 45.390511451741666,
+      "title": "Kahnawake",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.53806519802656,
+      "lat": 45.22422013434188,
+      "title": "Saint-edouard, Saint-Michel, Saint-Remi, Saint-Patrice-de-Sherrington, Saint-Jacques-le-Mineur",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.88736959983372,
+      "lat": 45.298657024466,
+      "title": "Beauharnois",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.06794898239124,
+      "lat": 45.26542249025692,
+      "title": "Salaberry-de-Valleyfield",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.02403359194838,
+      "lat": 45.205215637720755,
+      "title": "Saint-etienne-de-Beauharnois, Saint-Louis-de-Gonzague, Saint-Stanislas-de-Kostka",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.77032843898303,
+      "lat": 45.22939607382147,
+      "title": "Sainte-Martine, Saint-Urbain-Premier",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.14678266563917,
+      "lat": 45.324532074822585,
+      "title": "Les Coteaux, Coteau-du-Lac, Saint-Clet, Les Cedres, Pointe-des-Cascades",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.91370481595108,
+      "lat": 45.37524003768601,
+      "title": "Notre-Dame-de-l'ile-Perrot, Pincourt, Terrasse-Vaudreuil, L'Ile-Perrot",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.04039441202333,
+      "lat": 45.39984339209728,
+      "title": "Vaudreuil-Dorion, Vaudreuil-sur-le-Lac, L'ile-Cadieux",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.15861054710336,
+      "lat": 45.4248762567169,
+      "title": "Hudson, Saint-Lazare",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.32030345761682,
+      "lat": 45.48186838653962,
+      "title": "Rigaud, Pointe-Fortune",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.33874802134628,
+      "lat": 45.326711080006554,
+      "title": "Riviere-Beaudette, Saint-Polycarpe, Saint-Telesphore, Saint-Zotique, Sainte-Justine-de-Newton, Sainte-Marthe, Tres-Saint-Redempteur",
+      "meta": "8 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.27690595854367,
+      "lat": 45.947579064615034,
+      "title": "Lavaltrie, Lanoraie",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.4001331187718,
+      "lat": 46.00660221677002,
+      "title": "Crabtree, Joliette, Notre-Dame-des-Prairies, St-Charles-Borromee, St-Paul, St-Pierre, St-Thomas",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.4719748914398,
+      "lat": 45.760680573164635,
+      "title": "Repentigny, Charlemagne",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.42791616146275,
+      "lat": 45.846956734641594,
+      "title": "L'Assomption, Saint-Sulpice, L'epiphanie (V), L'epiphanie (P)",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.56069880741431,
+      "lat": 45.717810370210806,
+      "title": "Terrebonne : Lachenaie",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.72603887511222,
+      "lat": 45.710316896946026,
+      "title": "Terrebonne : Terrebonne (ex-municipalite)",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.61063037250695,
+      "lat": 45.76619526763269,
+      "title": "Mascouche",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.74423245791438,
+      "lat": 45.78878803084842,
+      "title": "Terrebonne : La Plaine",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.93184610389203,
+      "lat": 45.5768798541891,
+      "title": "Saint-Eustache",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.90264855365261,
+      "lat": 45.54138662652335,
+      "title": "Deux-Montagnes",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.08444288377709,
+      "lat": 45.51078268440897,
+      "title": "Pointe-Calumet, Saint-Joseph-du-Lac, Oka, Sainte-Marthe-sur-le-lac, Saint-Placide",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.85973077491727,
+      "lat": 45.617130467635356,
+      "title": "Boisbriand",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.84403374834251,
+      "lat": 45.64475742430485,
+      "title": "Sainte-Therese",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.85418206226196,
+      "lat": 45.68417638808741,
+      "title": "Blainville",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.78659568234478,
+      "lat": 45.652231962988765,
+      "title": "Lorraine, Bois-des-Filion, Rosemere",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.82057374601638,
+      "lat": 45.76158735613604,
+      "title": "Sainte-Anne-des-Plaines",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.05991788292472,
+      "lat": 45.65207418225795,
+      "title": "Mirabel",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.0396336174301,
+      "lat": 45.79573770830186,
+      "title": "Saint-Jerome",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.13950112910211,
+      "lat": 45.7393372989983,
+      "title": "Saint-Colomban",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.97428082898229,
+      "lat": 45.87696337444701,
+      "title": "Sainte-Sophie, Prevost, Saint-Hippolyte",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.76221637170386,
+      "lat": 45.91041334270291,
+      "title": "Saint-Roch-de-l'Achigan, Saint-Roch-Ouest, Saint-Lin-Laurentides, Saint-Calixte, Sainte-Julienne",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.59402985368592,
+      "lat": 45.9505070122953,
+      "title": "St-Alexis (V), St-Alexis (P), Ste-Marie-Salome, St-Esprit, St-Jacques, St-Liguori",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.74607101502838,
+      "lat": 46.058873877719805,
+      "title": "Rawdon",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.34832576376212,
+      "lat": 45.69521982920248,
+      "title": "Lachute, Browsburg-Chatham, Saint-Andre-d'Argenteuil, Wentworth, Gore, Mille-Isles",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -74.29126923528678,
+      "lat": 45.90643451807958,
+      "title": "Saint-Sauveur, Piedmont, Sainte-Adele, Morin-Heights, Saint-Adolphe-d'Howard, Sainte-Anne-des-Lacs, Wentworth-Nord, Lac-des-Seizes-iles",
+      "meta": "7 · position : multipolygon-centroid"
+    },
+    {
+      "lon": -73.82729537459718,
+      "lat": 45.52854457309165,
+      "title": "Laval : Sainte-Dorothee, Laval-sur-le-lac",
+      "meta": "6 · position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "CA",
+    "Zone": "Québec (ARTM)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "113"
+  },
+  "snapshot": {
+    "entry": "ca-artm-sectors",
+    "path": "data/layers/ca-artm-sectors.json",
+    "writtenAt": "2026-12-12T23:09:11.584Z"
+  }
+}

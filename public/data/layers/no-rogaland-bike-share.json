@@ -1,0 +1,1583 @@
+{
+  "ok": true,
+  "id": "no-rogaland-bike-share",
+  "label": "Vélos en libre-service",
+  "unit": "points",
+  "count": 260,
+  "sourceUrl": "https://opencom.no/dataset/3e1b1ea2-1155-4058-8f92-8cbc9f547e72/resource/8d15aac9-ba1b-48c0-8b37-44fad6c74064/download/citybikesstvg_entur.geojson",
+  "license": "NLOD",
+  "attribution": "Bysykler Rogaland — https://opencom.no",
+  "readAt": 1797116948954,
+  "points": [
+    {
+      "lon": 5.640528934080521,
+      "lat": 58.71827021142778,
+      "title": "Ixys",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.975856282748281,
+      "lat": 58.4363618864779,
+      "title": "UniNor",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.640165880355198,
+      "lat": 58.718215416241975,
+      "title": "Ixys Teststasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.679985787719489,
+      "lat": 58.89663517756725,
+      "title": "Ranso",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.688632223755121,
+      "lat": 58.95382771423209,
+      "title": "Clarion Hotel Energy",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7024,
+      "lat": 58.8957,
+      "title": "Matsalen Tvedtsenteret",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.689653502831788,
+      "lat": 58.8952761226611,
+      "title": "Backe",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7301,
+      "lat": 58.8917,
+      "title": "Scandic Forus Hotel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.729046508669851,
+      "lat": 58.96755705942553,
+      "title": "Clarion Hotel Stavanger",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.738349616527556,
+      "lat": 58.88220878008113,
+      "title": "Lura Bydelshus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.737889617812471,
+      "lat": 58.89044244236263,
+      "title": "2020park",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7407,
+      "lat": 58.8995,
+      "title": "Gausel Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.705074869063537,
+      "lat": 58.90062938114247,
+      "title": "Maskinveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.747309946455061,
+      "lat": 58.93322503626857,
+      "title": "Lyse, Mariero",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7384,
+      "lat": 58.961,
+      "title": "Statens hus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73271,
+      "lat": 58.96564,
+      "title": "Rogaland Teater",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73933,
+      "lat": 58.97194,
+      "title": "Fiskepiren (Hurtigbåtterminalen)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73798,
+      "lat": 58.97004,
+      "title": "Nytorget",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.734907411970198,
+      "lat": 58.97290736936259,
+      "title": "Oljemuseet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73005,
+      "lat": 58.97045,
+      "title": "Fisketorget",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.725375,
+      "lat": 58.97421,
+      "title": "Konserthuset",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.68622,
+      "lat": 58.89572,
+      "title": "Subsea7",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.72201,
+      "lat": 58.87585,
+      "title": "Kvadrat Hovedinngang",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.71459087729454,
+      "lat": 58.842901206063146,
+      "title": "Sandneshallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73173,
+      "lat": 58.95238,
+      "title": "Hovedinngang SUS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73209,
+      "lat": 58.95368,
+      "title": "Inngang 5 SUS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73359,
+      "lat": 58.95372,
+      "title": "Inngang 6 SUS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73611,
+      "lat": 58.95261,
+      "title": "Psykiatrisk klinikk",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.738229453563691,
+      "lat": 58.94828386370338,
+      "title": "Kilden Kjøpesenter",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.681310296058656,
+      "lat": 58.952581345557945,
+      "title": "Amfi Madla",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.722484635189176,
+      "lat": 58.97391141479332,
+      "title": "Smedvigkvartalet v/Coop Extra",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.725085019803374,
+      "lat": 58.87779439969606,
+      "title": "Elsykkelsenteret",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.741689369049708,
+      "lat": 58.954507042278095,
+      "title": "Paradis Hillevågsveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.728564113247558,
+      "lat": 58.91461844240053,
+      "title": "Jåttåvågen Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.730932950973513,
+      "lat": 58.86642176721418,
+      "title": "Varatun Gård",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.751435,
+      "lat": 58.97273,
+      "title": "Badehusgata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73145125992596,
+      "lat": 58.9647795732192,
+      "title": "Fylkeskommunen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.719654653221368,
+      "lat": 58.97963996257866,
+      "title": "Veritasbygget",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.714779,
+      "lat": 58.98187,
+      "title": "Stavanger Offshore Tekniske Fagskole",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721865044906735,
+      "lat": 58.94020928257217,
+      "title": "Sørmarka Arena",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7314,
+      "lat": 58.9168,
+      "title": "Hinna Park v/ kanalen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7044,
+      "lat": 58.93356,
+      "title": "Innovasjonspark Stavanger",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.6205,
+      "lat": 58.9991,
+      "title": "Randaberg kommunehus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.6283,
+      "lat": 59.0036,
+      "title": "Randaberg Arena",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73664,
+      "lat": 58.85221,
+      "title": "Ruten Sandnes",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.76550309353479,
+      "lat": 58.85502888807858,
+      "title": "Hana Skippergata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.742503486573696,
+      "lat": 58.8200401815254,
+      "title": "Bogafjellhallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.729576123412699,
+      "lat": 58.82610182137543,
+      "title": "Sørbøhallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.773607455161255,
+      "lat": 58.880514916338825,
+      "title": "Strondavika",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7657,
+      "lat": 58.8708,
+      "title": "Sandvika",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.708738062530756,
+      "lat": 58.8903883950106,
+      "title": "Equinor Vest",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.72,
+      "lat": 58.8926,
+      "title": "Equinor Øst",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.6919,
+      "lat": 58.9843,
+      "title": "Tastasenteret",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.720529958540282,
+      "lat": 58.97425109001748,
+      "title": "SR Bank Bjergsted",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7371986805083,
+      "lat": 58.97068315765094,
+      "title": "Stavanger Aftenblad",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.732638835906984,
+      "lat": 58.96659267602664,
+      "title": "Stavanger Stasjon Perrongen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7377,
+      "lat": 58.8587,
+      "title": "Eidsvollsgata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.708399735423883,
+      "lat": 58.85995155072124,
+      "title": "Archer Stangeland",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7374,
+      "lat": 58.8678,
+      "title": "Varatun DPS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.7446,
+      "lat": 58.86776,
+      "title": "Strandgata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.753239,
+      "lat": 58.9346,
+      "title": "Mariero Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.667113229697863,
+      "lat": 58.89195449234092,
+      "title": "Åsenhallen Sola",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.650433979961235,
+      "lat": 58.88910848283322,
+      "title": "Kulturhuset Sola",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.646443,
+      "lat": 58.88504,
+      "title": "Sola sentrum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.758364997804166,
+      "lat": 58.96937510900764,
+      "title": "Tou Scene",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.640425,
+      "lat": 58.669802,
+      "title": "Samfunnshuset Nærbø",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.631377245299517,
+      "lat": 58.64495752500059,
+      "title": "Tine Meieri",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.632141255773603,
+      "lat": 58.65626821369324,
+      "title": "Vitengarden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.640044258907436,
+      "lat": 58.665591838648055,
+      "title": "Nærbø Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 6.002134177833796,
+      "lat": 58.46125046876168,
+      "title": "Egersund Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 6.003013942390679,
+      "lat": 58.45159091285498,
+      "title": "Lerviksbakken (Egersund)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.324034187942743,
+      "lat": 59.35502600606199,
+      "title": "Vormedal",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.306573007255793,
+      "lat": 59.37959330938261,
+      "title": "Norheim",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.27315268293023,
+      "lat": 59.42297173461824,
+      "title": "Djervhallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.280271265655754,
+      "lat": 59.42352295974382,
+      "title": "Haraldshallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.27261,
+      "lat": 59.41691,
+      "title": "Flotmyr Terminal",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.274642849929108,
+      "lat": 59.41008019746912,
+      "title": "Festiviteten",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.714207463897764,
+      "lat": 58.981942379685705,
+      "title": "Byfjordparken",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.735431537304305,
+      "lat": 58.84729549481256,
+      "title": "Skeiane Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.717168496921659,
+      "lat": 58.82319818445521,
+      "title": "Ganddal Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.755773246681201,
+      "lat": 58.84327228544621,
+      "title": "Austrått Bydelshus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.726027581840754,
+      "lat": 58.858181830923485,
+      "title": "Giskehallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.741903032176197,
+      "lat": 58.9481979477398,
+      "title": "Hillevåg Torg",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.649788707560219,
+      "lat": 58.73513207041529,
+      "title": "Bryne Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.651882976293565,
+      "lat": 58.736125425493015,
+      "title": "Storstova",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.635858399327844,
+      "lat": 58.72293686907497,
+      "title": "Depro",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.64116,
+      "lat": 58.71894,
+      "title": "Nordic Steel",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.586185619235037,
+      "lat": 58.93544924267624,
+      "title": "Tananger Sentrum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.62831,
+      "lat": 58.88332,
+      "title": "Flyplassen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.604641765225097,
+      "lat": 58.88570145846788,
+      "title": "Solastranden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.847252532807033,
+      "lat": 58.76934401571765,
+      "title": "Amfi Ålgård",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.861342512103874,
+      "lat": 58.767443663485295,
+      "title": "Meierikrossen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.632190478499978,
+      "lat": 58.77547639109858,
+      "title": "Klepp Sentrum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.677667319905594,
+      "lat": 58.77182309960128,
+      "title": "Klepp stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.833277553450898,
+      "lat": 58.76493596294316,
+      "title": "Øygardsvatnet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.275002904236317,
+      "lat": 59.41133251309785,
+      "title": "Servicesenteret Kirkegata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.271011777222157,
+      "lat": 59.41122332101685,
+      "title": "Strandgata Terminal",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.268705077469349,
+      "lat": 59.4139639357802,
+      "title": "Torggata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.757712215119683,
+      "lat": 58.85556172770941,
+      "title": "Hana Stadion",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.180723,
+      "lat": 59.259013,
+      "title": "Stiftelsen Åkra Blåkors",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.705293016508222,
+      "lat": 58.78245638649256,
+      "title": "Jæren Industripartner",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.726471869549925,
+      "lat": 58.94536930062529,
+      "title": "Site 4016, Åsen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.758916325867174,
+      "lat": 58.86366470677882,
+      "title": "Rovik BOAS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.742501709610224,
+      "lat": 58.84430223852215,
+      "title": "Austrått BOAS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.71532556787133,
+      "lat": 58.95206535511088,
+      "title": "Nye Gamlingen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.698780193924903,
+      "lat": 58.937787307699296,
+      "title": "UiS Øst",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.830930368974803,
+      "lat": 58.77204848671474,
+      "title": "Torvmyra",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.741262763607665,
+      "lat": 58.85348636758877,
+      "title": "Sandnes Rådhus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.617037736810744,
+      "lat": 58.99973280415611,
+      "title": "Randaberg Sentrum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.690820906311273,
+      "lat": 58.93823172107872,
+      "title": "UiS Vest",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.722115063703797,
+      "lat": 58.962612245900544,
+      "title": "Stavanger Kunsthall",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.752176814712582,
+      "lat": 58.95980440134514,
+      "title": "Varden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.761370658874512,
+      "lat": 58.99212408541737,
+      "title": "Roaldsøy",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73068212601356,
+      "lat": 58.8423740002614,
+      "title": "Sandvedparken",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.6565195769399,
+      "lat": 58.65800813375935,
+      "title": "Nærbø Kirke",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.611024643294513,
+      "lat": 58.9659923137873,
+      "title": "Kvernevik Svømmehall",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.756836339896837,
+      "lat": 58.96901277880377,
+      "title": "Sats, Kvitsøygata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.66387,
+      "lat": 58.91035,
+      "title": "Ormen Lange",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.696179959923028,
+      "lat": 58.94965268609391,
+      "title": "Tjensvolltorget",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.728236280414423,
+      "lat": 58.92383410814773,
+      "title": "Hinna Kirke",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.733526493422686,
+      "lat": 58.93662287944642,
+      "title": "Hetlandshallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.72276370230611,
+      "lat": 58.89844484303964,
+      "title": "Gausel Bydelshus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.750358692025388,
+      "lat": 58.94355106280457,
+      "title": "Bondekompaniet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.744110071100296,
+      "lat": 58.97095034717674,
+      "title": "Scandic Stavanger City",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.739052623444876,
+      "lat": 58.558659444109225,
+      "title": "Stokkelandsmarka",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.689954804256559,
+      "lat": 58.57076439526915,
+      "title": "Vigrestad sentrum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.864536855369807,
+      "lat": 58.774445365594005,
+      "title": "Gjesdal Idrettspark",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.729019963182509,
+      "lat": 58.993278753314826,
+      "title": "Hundvågkrossen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.749042965793805,
+      "lat": 58.99564671159604,
+      "title": "Børesvingen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.661746012046933,
+      "lat": 58.62186707385479,
+      "title": "Varhaug IL",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.645271632820369,
+      "lat": 58.61569433071426,
+      "title": "Rådhuset, Varhaug",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.704295821487903,
+      "lat": 58.56677249274082,
+      "title": "Vigrestad IK",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.773815647664142,
+      "lat": 58.83832751382178,
+      "title": "Kleivanehallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.606159158051014,
+      "lat": 58.69949982371989,
+      "title": "Hå legevakt",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.720272915413688,
+      "lat": 58.97579300648778,
+      "title": "Campus Bjergsted (Bjergstedparken)",
+      "meta": "position : source"
+    },
+    {
+      "lon": 6.018785331398249,
+      "lat": 58.465231948048256,
+      "title": "Lagård BSS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.998365925624967,
+      "lat": 58.45024153507927,
+      "title": "Egersund Musikk- og Kulturskole",
+      "meta": "position : source"
+    },
+    {
+      "lon": 6.001361689631938,
+      "lat": 58.44471160937877,
+      "title": "Egersundshallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 6.010854290798307,
+      "lat": 58.46470167133529,
+      "title": "Dalane VGS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.982090281322597,
+      "lat": 58.45917116614055,
+      "title": "Langholmen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.72455,
+      "lat": 58.86125325456845,
+      "title": "Østerhus Arena",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.730187939479946,
+      "lat": 58.963678804822905,
+      "title": "Arkeologisk Museum",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.681953513836481,
+      "lat": 58.99535272658656,
+      "title": "Vardeneset",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.70205249462669,
+      "lat": 58.97871147386212,
+      "title": "Tastahallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.693487022072076,
+      "lat": 58.96007132941591,
+      "title": "Stavanger DPS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.694731567054987,
+      "lat": 58.90509868141987,
+      "title": "Moreld",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721650468185543,
+      "lat": 58.88527913458273,
+      "title": "Beyonder",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.749346,
+      "lat": 58.94522,
+      "title": "Pådriv, Flintegata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.69219,
+      "lat": 58.93748,
+      "title": "Kjølv Egelands hus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.702944742515683,
+      "lat": 58.949584896511055,
+      "title": "Soltun Borettslag",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.738419638946652,
+      "lat": 58.89375719725351,
+      "title": "Gamle Forusvei 1",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.664527462795377,
+      "lat": 58.89520106710984,
+      "title": "Sola Arena",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.763536331525623,
+      "lat": 58.96149698543513,
+      "title": "Rosenli",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.717771742492914,
+      "lat": 58.99975145373264,
+      "title": "Kvitodden borettslag",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.679215692287791,
+      "lat": 58.89422500276055,
+      "title": "Forus Sportssenter",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.602853158060749,
+      "lat": 58.9167968289868,
+      "title": "Kontinentalvegen 2",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.72715,
+      "lat": 58.9697,
+      "title": "Stavanger kommune",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.749015078282912,
+      "lat": 58.54029508969697,
+      "title": "Brusand stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.806930682305947,
+      "lat": 58.5172660801498,
+      "title": "Ogna skule",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.698883626610041,
+      "lat": 58.88799081628247,
+      "title": "Vestre Svanholmen 24",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.602395976893604,
+      "lat": 58.87490375929576,
+      "title": "Regestranden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.697945356369019,
+      "lat": 58.88609388572635,
+      "title": "Vestre Svanholmen 1",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.711053060367703,
+      "lat": 58.89184279889392,
+      "title": "Vassbotnen 23",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.705947014510001,
+      "lat": 58.89422810129139,
+      "title": "- Verkstedet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.807121489197017,
+      "lat": 58.50260751426976,
+      "title": "Sirevåg stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.599094722419976,
+      "lat": 58.84121173212088,
+      "title": "Tjelta",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.575807783752679,
+      "lat": 58.85294780796599,
+      "title": "Hålandsmarka",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.651033017784358,
+      "lat": 59.00827808687328,
+      "title": "Grødem",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.616834852844477,
+      "lat": 58.98608205855524,
+      "title": "Goa",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.60850391164422,
+      "lat": 58.99889908869105,
+      "title": "Vistestølen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.755719090811909,
+      "lat": 58.96745114129413,
+      "title": "Johannes Læringssenter",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.855111028067766,
+      "lat": 58.765483957682335,
+      "title": "Veveriet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.720040870364755,
+      "lat": 58.973242284841945,
+      "title": "Innoasis",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.621189167723061,
+      "lat": 58.8877344179663,
+      "title": "Hotel Clarion Air",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.999777605757116,
+      "lat": 58.43757254344649,
+      "title": "Rundevoll Barnehage",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.965167428366839,
+      "lat": 58.46151703712928,
+      "title": "Leidlandshagen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.974577832572456,
+      "lat": 58.45265518416613,
+      "title": "SPAR Eigerøy",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.558095694137176,
+      "lat": 58.67964565956029,
+      "title": "Nærland",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.742696484780954,
+      "lat": 58.96765781127769,
+      "title": "Saudagata",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721856355667115,
+      "lat": 58.77939280399863,
+      "title": "Extra Kvernaland",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.702245524153113,
+      "lat": 58.78675171253977,
+      "title": "Øksnavadporten Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.689742113463581,
+      "lat": 58.943435550580006,
+      "title": "Extra Madlamark",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721579373275745,
+      "lat": 58.88695135149098,
+      "title": "Ikea",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.702361881863908,
+      "lat": 58.903924803999416,
+      "title": "Kontorveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.725335027091204,
+      "lat": 58.77395104649085,
+      "title": "Frøyland Skule",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.655332803747601,
+      "lat": 59.00159721158317,
+      "title": "Ryggveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.723558664321899,
+      "lat": 58.55837784911776,
+      "title": "Skogateigen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.638404632918537,
+      "lat": 59.01162227638471,
+      "title": "Bronseveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.654840162023903,
+      "lat": 58.99753139242139,
+      "title": "Randaberg VGS",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.700902324169873,
+      "lat": 58.939904836818414,
+      "title": "Hulda Garborgs Hus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.615200957981869,
+      "lat": 58.98142942014289,
+      "title": "Varheihagen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.613326502498238,
+      "lat": 58.976912316651095,
+      "title": "Endrestø",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.612610352691263,
+      "lat": 59.02329124856635,
+      "title": "Mekjarvik Kai",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.76535,
+      "lat": 58.98956,
+      "title": "Ormøy",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.698131518438458,
+      "lat": 58.94489048975905,
+      "title": "Haugtussa",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.629729696952119,
+      "lat": 58.89273371239133,
+      "title": "Quality Airport Hotel Stavanger",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.713178711012005,
+      "lat": 58.9194330031645,
+      "title": "Diagonalen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.702541070058943,
+      "lat": 58.88927000758588,
+      "title": "Quality Hotel Pond",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.697177329327087,
+      "lat": 58.88485048735728,
+      "title": "Vestre Svanholmen 3",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.604897786397487,
+      "lat": 58.95659003786844,
+      "title": "Jåsund",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.713628903031349,
+      "lat": 58.81290280608272,
+      "title": "Næringsveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.622224500402808,
+      "lat": 58.72192621758501,
+      "title": "Ree Næringspark",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.730513911694288,
+      "lat": 58.83705361542201,
+      "title": "Hovebakken 33",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.695237959735096,
+      "lat": 58.93889045953773,
+      "title": "Energisentralen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73026924394071,
+      "lat": 58.96745321541255,
+      "title": "K8",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.718653186578771,
+      "lat": 58.88879956797962,
+      "title": "FOMO, Grenseveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.710383346304297,
+      "lat": 58.97027390091415,
+      "title": "Bennetters Gate",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.725228786468506,
+      "lat": 58.91347240201836,
+      "title": "Jåttå",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.670848633162677,
+      "lat": 58.88319100170074,
+      "title": "Varabergtunet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.73418095242232,
+      "lat": 58.91833771079513,
+      "title": "Skråtårnet",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.628858651034533,
+      "lat": 58.77345254879438,
+      "title": "Jæren Sparebank",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.731717608814506,
+      "lat": 58.9739980504545,
+      "title": "Holmen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.704893451184033,
+      "lat": 58.93058472963549,
+      "title": "SUS Ullandhaug",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.702301263809204,
+      "lat": 58.89607724408,
+      "title": "Sabi Sushi Tvedtsenteret",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.703448201529682,
+      "lat": 58.89662270729798,
+      "title": "Kiwi Tvedtsenteret",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.803456229623407,
+      "lat": 58.519750200401575,
+      "title": "Ogna Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.706207691516859,
+      "lat": 58.89412911995794,
+      "title": "Svanholmen 1",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.647367527708411,
+      "lat": 58.8882680015127,
+      "title": "Sola Rådhus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.743879820220171,
+      "lat": 58.88997957108856,
+      "title": "Attende, Forusskogen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.723271591123193,
+      "lat": 58.938058038991215,
+      "title": "Attende, Auglendsdalen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721563841216267,
+      "lat": 58.92115410670908,
+      "title": "Vågedalen Sykehjem",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.705382074229419,
+      "lat": 58.81705826564951,
+      "title": "Ganddal IL",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.733503988012672,
+      "lat": 58.84219983599706,
+      "title": "Hoveveien 9",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.719930899795144,
+      "lat": 58.85056567019001,
+      "title": "Slåttaveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.706052165478467,
+      "lat": 58.84971238936805,
+      "title": "Foren",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.742890085093676,
+      "lat": 58.85891145164405,
+      "title": "Gamlaverksparken",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.741389682516457,
+      "lat": 58.93411155265591,
+      "title": "Coop Extra Mariero",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.742860580794513,
+      "lat": 58.93386795323187,
+      "title": "Coop Obs! Mariero",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.722462381236256,
+      "lat": 58.96750161147267,
+      "title": "Hermetikken",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.721616437658667,
+      "lat": 58.87762526575952,
+      "title": "Kvadrat Inngang E",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.723371650092302,
+      "lat": 58.87611134156626,
+      "title": "Kvadrat Inngang A",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.713713015429674,
+      "lat": 58.89029692973932,
+      "title": "Forus Atrium",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.609876657836139,
+      "lat": 58.961115510047705,
+      "title": "Kiwi Sunde",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.719336559996008,
+      "lat": 58.91428025689908,
+      "title": "Husene i Skogen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.741409212350844,
+      "lat": 58.95666887911116,
+      "title": "Paradis Stasjon",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.739161814562975,
+      "lat": 58.84806959115406,
+      "title": "Maxi Sandnes",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.791676784865558,
+      "lat": 58.86402252682271,
+      "title": "Einartangen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.797363591846079,
+      "lat": 58.86448019823146,
+      "title": "Kommandantveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.841403529157105,
+      "lat": 58.91850110680432,
+      "title": "Riska Stadion",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.845734140602872,
+      "lat": 58.92672010550092,
+      "title": "Riskahallen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.610046307778635,
+      "lat": 58.98658170949616,
+      "title": "Viste Barnehage",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.618247249917631,
+      "lat": 59.0067056890521,
+      "title": "Randaberg Stadion",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.632569645745368,
+      "lat": 59.003163981308006,
+      "title": "Myrå 2",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.713725881651044,
+      "lat": 58.97244041778731,
+      "title": "Misjonsveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.84757978693928,
+      "lat": 58.93053548692217,
+      "title": "Hommersåk kai",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.765510201454163,
+      "lat": 58.9671385011234,
+      "title": "Lervigbrygga",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.565747690852732,
+      "lat": 58.86870874952987,
+      "title": "Ølbergstranden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.703216483816504,
+      "lat": 58.85118029684514,
+      "title": "Folkvordveien",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.665098378638172,
+      "lat": 58.72722950937703,
+      "title": "Eivindsholen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.701645757071674,
+      "lat": 58.95410160497431,
+      "title": "ONS 2026",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.712822522036732,
+      "lat": 58.96511076487224,
+      "title": "Stavanger Stadion",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.723323076963425,
+      "lat": 58.98998045488702,
+      "title": "Tømmerodden",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.726941670291125,
+      "lat": 58.82922317673618,
+      "title": "Jonashagen",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.697060227394105,
+      "lat": 58.88964557914434,
+      "title": "Vestre Svanholmen 12",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.631131529808044,
+      "lat": 58.96140317279844,
+      "title": "Obs Bygg Sunde",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.71528,
+      "lat": 58.8329,
+      "title": "Åse bo- og aktivitetssenter",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.69559901021421,
+      "lat": 58.95155489047795,
+      "title": "Tjensvoll Bydelshus",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.751190325694876,
+      "lat": 58.969208661096445,
+      "title": "Kjelvene",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.737658811908204,
+      "lat": 58.81260348822869,
+      "title": "Buggelandsbakken",
+      "meta": "position : source"
+    },
+    {
+      "lon": 5.740144171906779,
+      "lat": 58.9971988473809,
+      "title": "Øyane sykehjem",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "NO",
+    "Zone": "Rogaland",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "no-rogaland-bike-share",
+    "path": "data/layers/no-rogaland-bike-share.json",
+    "writtenAt": "2026-12-12T23:09:09.752Z"
+  }
+}

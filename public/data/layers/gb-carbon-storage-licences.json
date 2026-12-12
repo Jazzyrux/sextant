@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "id": "gb-carbon-storage-licences",
+  "label": "Licences de stockage carbone",
+  "unit": "points",
+  "count": 24,
+  "sourceUrl": "https://open-data-ukcs-transition.hub.arcgis.com/api/download/v1/items/ae0b0c44c6214112a0612ee66cf493dc/geojson?layers=0",
+  "license": "OGL v3.0",
+  "attribution": "UKCS Carbon Storage Licences (WGS84) — https://opendata-ukcs-transition.hub.arcgis.com",
+  "readAt": 1797116951993,
+  "points": [
+    {
+      "lon": 1.032016613529822,
+      "lat": 54.20624669990951,
+      "title": "CS001",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 2.278054083825524,
+      "lat": 53.39873793256982,
+      "title": "CS005",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.6946294867573974,
+      "lat": 54.20915123967595,
+      "title": "CS006",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 2.1288881079476187,
+      "lat": 54.11806399632932,
+      "title": "CS007",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.1619918695056617,
+      "lat": 54.37380624860271,
+      "title": "CS025",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.9916453783613866,
+      "lat": 53.29420055564716,
+      "title": "CS023",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.9997543166578047,
+      "lat": 53.55218443971945,
+      "title": "CS024",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.7769992131462555,
+      "lat": 53.04789278415445,
+      "title": "CS008",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.314895554999949,
+      "lat": 61.5995103948404,
+      "title": "CS013",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.5482478676391467,
+      "lat": 61.382838121162955,
+      "title": "CS014",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.5764014991539963,
+      "lat": 54.407978889050305,
+      "title": "CS020",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -0.1251524355859907,
+      "lat": 58.00064707444417,
+      "title": "CS011",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 2.175739179664274,
+      "lat": 53.08676170490419,
+      "title": "CS009",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 0.7626242264562644,
+      "lat": 53.63124936423964,
+      "title": "CS017",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 1.1443950133140435,
+      "lat": 53.765525733993144,
+      "title": "CS018",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 2.6677605805464415,
+      "lat": 53.34400602341824,
+      "title": "CS027",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 2.8093009360808625,
+      "lat": 53.20732398532312,
+      "title": "CS026",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 0.5069241273905665,
+      "lat": 53.494876500504716,
+      "title": "CS028",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -3.6167776316349265,
+      "lat": 53.89869044583963,
+      "title": "CS010",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -0.38446559075898273,
+      "lat": 57.99189842657273,
+      "title": "CS003",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": 0.8895468241054945,
+      "lat": 58.408498804418954,
+      "title": "CS012",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -3.1890161958970373,
+      "lat": 53.62834290871885,
+      "title": "CS004C",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -3.4515229045018274,
+      "lat": 53.649173776110025,
+      "title": "CS004B",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    },
+    {
+      "lon": -3.4781332876688626,
+      "lat": 53.55696617138794,
+      "title": "CS004A",
+      "meta": "Carbon Storage · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Royaume-Uni",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "24"
+  },
+  "snapshot": {
+    "entry": "gb-carbon-storage-licences",
+    "path": "data/layers/gb-carbon-storage-licences.json",
+    "writtenAt": "2026-12-12T23:09:18.850Z"
+  }
+}

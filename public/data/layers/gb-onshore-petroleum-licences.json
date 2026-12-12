@@ -1,0 +1,1404 @@
+{
+  "ok": true,
+  "id": "gb-onshore-petroleum-licences",
+  "label": "Licences pétrolières onshore",
+  "unit": "points",
+  "count": 230,
+  "sourceUrl": "https://open-data-ukcs-transition.hub.arcgis.com/api/download/v1/items/37f9460e590c4aa6bf8c357bdbfd29a2/geojson?layers=0",
+  "license": "OGL v3.0",
+  "attribution": "UKCS Onshore Petroleum Licences (WGS84) — https://opendata-ukcs-transition.hub.arcgis.com",
+  "readAt": 1797116952019,
+  "points": [
+    {
+      "lon": -1.975715137582676,
+      "lat": 50.681571040002225,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.157061568239119,
+      "lat": 50.68255033502235,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.0721351032003614,
+      "lat": 50.68261339516603,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6684466856047069,
+      "lat": 53.221851129039486,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6656771043033183,
+      "lat": 53.20769443576115,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.241568163425362,
+      "lat": 51.04866298460791,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.1878108324735965,
+      "lat": 53.02463677497292,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.230180886634518,
+      "lat": 50.99875845543306,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.07090213512409366,
+      "lat": 51.00605578014586,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.16827440026641852,
+      "lat": 51.045982618639236,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0311763381337313,
+      "lat": 50.90984540536466,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9702790511941131,
+      "lat": 50.90517205301401,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1371161487426613,
+      "lat": 54.594149844082374,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4115965763424127,
+      "lat": 53.241179044212075,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2377079032696554,
+      "lat": 50.66496312394509,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3555463209851455,
+      "lat": 50.72525465882744,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2379594999293064,
+      "lat": 50.72556632542901,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3462480043152576,
+      "lat": 50.670973332063404,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2389699048928438,
+      "lat": 50.617974411014956,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7476897276970234,
+      "lat": 53.256099263191615,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5734664244718091,
+      "lat": 51.20720485899596,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6187692595680091,
+      "lat": 53.60108293863969,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5189239295418004,
+      "lat": 51.21128643063204,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0816778578907775,
+      "lat": 53.85720574634077,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4394534600693892,
+      "lat": 53.340435856687,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.500655700402147,
+      "lat": 51.18064457962186,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4745067633659688,
+      "lat": 53.24200113523202,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4332495805103194,
+      "lat": 53.24326394597127,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.982235439719862,
+      "lat": 53.537595635209705,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8183071012652975,
+      "lat": 53.31606692952024,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7871526849301264,
+      "lat": 53.31578526625479,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7885030285439715,
+      "lat": 53.30263696852854,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8198866570434923,
+      "lat": 53.30288835610092,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8591313610881132,
+      "lat": 53.396664806860564,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0349982698056817,
+      "lat": 51.21372013679356,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8669126052315559,
+      "lat": 53.40246133380996,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0098351656075573,
+      "lat": 53.261554874039895,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.05629070372843647,
+      "lat": 51.25158675326837,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7266030986353482,
+      "lat": 53.51139835512831,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8770189231419433,
+      "lat": 53.20200439106618,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9182553512075997,
+      "lat": 52.81760552897719,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.875544919736802,
+      "lat": 53.52259807382568,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7568302071222931,
+      "lat": 50.9137521001351,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.03708364338444345,
+      "lat": 51.24986007847772,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6940327622975553,
+      "lat": 50.91702418026354,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1408856748002105,
+      "lat": 52.814930004492226,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9067566381704699,
+      "lat": 53.225883088906166,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9276426544278711,
+      "lat": 51.21276940761887,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.09501321777452078,
+      "lat": 51.22038542194094,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.48069883265564883,
+      "lat": 50.917360874292044,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6705403149781404,
+      "lat": 53.42096196582842,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8548338743221322,
+      "lat": 53.41581672840626,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8301178361374567,
+      "lat": 53.39821933428921,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6247586969202628,
+      "lat": 53.41362396336508,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8078166429248502,
+      "lat": 53.39641539959627,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8134756581640059,
+      "lat": 53.41656236285881,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7686677093730558,
+      "lat": 53.41255113644651,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6481671999441446,
+      "lat": 53.39856856423865,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6115352421662987,
+      "lat": 53.38500739724934,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.767921573375104,
+      "lat": 53.394659224854905,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.1001706122136596,
+      "lat": 50.602853185330034,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.1509147609694064,
+      "lat": 50.60833741599049,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.147795832892278,
+      "lat": 50.62289463170696,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.1220613276355036,
+      "lat": 50.62280583821937,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1945030240121635,
+      "lat": 53.64772871961784,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8840487941733772,
+      "lat": 53.368465622195934,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.320478446345202,
+      "lat": 53.62938458163396,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7094973758758448,
+      "lat": 53.416044114597675,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.8793971129614645,
+      "lat": 53.45319387528983,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7139948403212322,
+      "lat": 53.359043873837315,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7238010064013496,
+      "lat": 53.29515070764447,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4718079179659116,
+      "lat": 53.62991666091153,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0227727367085209,
+      "lat": 53.44775302703568,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.3933994006823574,
+      "lat": 53.27689793887952,
+      "title": "All",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.09581520094689591,
+      "lat": 53.38167891177664,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.14088299671395957,
+      "lat": 53.380873329388585,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.14196565928571983,
+      "lat": 53.40243216049808,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5575627693163313,
+      "lat": 53.37242121298198,
+      "title": "All",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.09687511158707317,
+      "lat": 53.40323837275001,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5245331196733325,
+      "lat": 53.31679825672383,
+      "title": "All",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5284491013233367,
+      "lat": 53.264032256776815,
+      "title": "All",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.37114837966500425,
+      "lat": 53.31480201197849,
+      "title": "All",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.44219234044129335,
+      "lat": 54.32742550191524,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5386327747207652,
+      "lat": 54.346994076764425,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.024080394979493852,
+      "lat": 51.21500602289457,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.01137232421291203,
+      "lat": 51.21251632903869,
+      "title": "ALL",
+      "meta": "ML · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.21217531409059637,
+      "lat": 51.190305286372336,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6703150531667748,
+      "lat": 50.82570285071646,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7246135443983152,
+      "lat": 53.460866158333076,
+      "title": "LOWER AREA",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.24141468917538617,
+      "lat": 53.807254642180595,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.42122969637492147,
+      "lat": 53.817421267189864,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.02394141169643315,
+      "lat": 53.69598324893411,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.11243893155209118,
+      "lat": 53.792284997302346,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.2517305856186027,
+      "lat": 53.88842790286953,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.40381497966406144,
+      "lat": 53.89054647897345,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.014469819015882922,
+      "lat": 53.761383240659015,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.150068521450245,
+      "lat": 53.87112190025308,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5590070580542778,
+      "lat": 53.80262215009198,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.1072961596534273,
+      "lat": 53.706721575421184,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.833133665469862,
+      "lat": 53.62861328137247,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.984321823169393,
+      "lat": 53.627465164995094,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.8349093432893007,
+      "lat": 53.71848515269944,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.6848510213517907,
+      "lat": 53.80931907755763,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.9963984426465315,
+      "lat": 53.810826696317456,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.6833895325484036,
+      "lat": 53.71944545897723,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.983916588239223,
+      "lat": 53.717902784340005,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.9851122201106017,
+      "lat": 53.89671032223531,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.838489693433359,
+      "lat": 53.898224702938776,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.681935936624688,
+      "lat": 53.629570455841595,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.807002018833737,
+      "lat": 53.81009741178836,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.2770338249541945,
+      "lat": 51.22490561791108,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.882718164201903,
+      "lat": 53.8305045503533,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.31604434261963876,
+      "lat": 51.22132531962415,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.9348380556256655,
+      "lat": 53.78292195192829,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.8762884162039075,
+      "lat": 53.78239822347352,
+      "title": "ALL",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5141310985265726,
+      "lat": 53.35262355204021,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.3966081125824957,
+      "lat": 53.48144944952221,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.3938012162917044,
+      "lat": 53.49875068455122,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.540832761838556,
+      "lat": 53.56718246804374,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.15812234438749417,
+      "lat": 53.448870206649254,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.7246135443983152,
+      "lat": 53.460866158333076,
+      "title": "UPPER AREA",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.05108563245830654,
+      "lat": 53.37369174154055,
+      "title": "KEDDINGTON",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5595803952230981,
+      "lat": 53.58676696833278,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": 0.03311004252536393,
+      "lat": 53.36716652416956,
+      "title": "LOUTH",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.102522378799167,
+      "lat": 53.102354476118634,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.7250677365464258,
+      "lat": 53.891319386212224,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3792728239149954,
+      "lat": 53.678230540561245,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3793388620434732,
+      "lat": 53.673736650413254,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3922800192162994,
+      "lat": 53.64751249775618,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.597435944209025,
+      "lat": 53.48172061860396,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1318696015261727,
+      "lat": 53.221767096076405,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.113148814404217,
+      "lat": 52.97978953133022,
+      "title": "REST OF BLOCK",
+      "meta": "AL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3998434401928292,
+      "lat": 53.6475506488156,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1317787385683415,
+      "lat": 53.22626100018427,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3793388620434732,
+      "lat": 53.673736650413254,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1477569036527615,
+      "lat": 53.60716672333166,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.406087877824004,
+      "lat": 53.223313753790734,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1318696015261727,
+      "lat": 53.221767096076405,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3909515684618998,
+      "lat": 53.23447371056908,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.189054351472501,
+      "lat": 53.44861464002697,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9780275169569097,
+      "lat": 53.54579904003153,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1317787385683415,
+      "lat": 53.22626100018427,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3922800192162994,
+      "lat": 53.64751249775618,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3792728239149954,
+      "lat": 53.678230540561245,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3998434401928292,
+      "lat": 53.6475506488156,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3911109538407687,
+      "lat": 53.223237742397664,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.189054351472501,
+      "lat": 53.44861464002697,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0468681438193843,
+      "lat": 53.53263245016547,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1477569036527615,
+      "lat": 53.60716672333166,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.172704368050928,
+      "lat": 52.97522556898796,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2991506634294545,
+      "lat": 53.58003978947702,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3823462471823145,
+      "lat": 53.57150959012594,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2997815107711435,
+      "lat": 53.541842314435264,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2251174349289176,
+      "lat": 53.498686080102146,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3713213069740078,
+      "lat": 53.55122812327849,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4059324138729041,
+      "lat": 53.234549748688764,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.319327043250114,
+      "lat": 53.49925945816511,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3823462471823145,
+      "lat": 53.57150959012594,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2991506634294545,
+      "lat": 53.58003978947702,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2997815107711435,
+      "lat": 53.541842314435264,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3713213069740078,
+      "lat": 53.55122812327849,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9595249870296673,
+      "lat": 53.262951519247295,
+      "title": "BEVERCOTES VENT",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2251174349289176,
+      "lat": 53.498686080102146,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.319327043250114,
+      "lat": 53.49925945816511,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.316113222450049,
+      "lat": 53.698784582066075,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3290284563434005,
+      "lat": 53.60088444866522,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3623567142490909,
+      "lat": 53.74577836802471,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3322678439928184,
+      "lat": 53.73078401076629,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4412117580009596,
+      "lat": 53.57359658235629,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4490527574768426,
+      "lat": 53.72544535720071,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3444176628749018,
+      "lat": 53.661012097055384,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4362967714716035,
+      "lat": 53.60251618236713,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1120259292563954,
+      "lat": 53.138336182977284,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3285025906449544,
+      "lat": 53.24240810143765,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1835074232258544,
+      "lat": 53.15269097133931,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2345896993275205,
+      "lat": 53.139186788793786,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2018544768817518,
+      "lat": 53.276055645759556,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1115067241947683,
+      "lat": 53.163502175134674,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1484761249141968,
+      "lat": 53.147142095805116,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.176469004980593,
+      "lat": 53.207925805177666,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3109275601671289,
+      "lat": 53.23574588631485,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2098615745444568,
+      "lat": 53.19961218189004,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3322678439928184,
+      "lat": 53.73078401076629,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3623567142490909,
+      "lat": 53.74577836802471,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.316113222450049,
+      "lat": 53.698784582066075,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4490527574768426,
+      "lat": 53.72544535720071,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3290284563434005,
+      "lat": 53.60088444866522,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4362967714716035,
+      "lat": 53.60251618236713,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4412117580009596,
+      "lat": 53.57359658235629,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3444176628749018,
+      "lat": 53.661012097055384,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0902100888640596,
+      "lat": 52.98912760588114,
+      "title": "GEDLING VENT",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2018544768817518,
+      "lat": 53.276055645759556,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.128015585911606,
+      "lat": 52.97078712018249,
+      "title": "FLORENCE AREA",
+      "meta": "AL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.176469004980593,
+      "lat": 53.207925805177666,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1484761249141968,
+      "lat": 53.147142095805116,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3109275601671289,
+      "lat": 53.23574588631485,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2098615745444568,
+      "lat": 53.19961218189004,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1835074232258544,
+      "lat": 53.15269097133931,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1115067241947683,
+      "lat": 53.163502175134674,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.2345896993275205,
+      "lat": 53.139186788793786,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3285025906449544,
+      "lat": 53.24240810143765,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1120259292563954,
+      "lat": 53.138336182977284,
+      "title": "Above the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9658271480477051,
+      "lat": 53.2445724668604,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.9389683693461488,
+      "lat": 53.23740790483251,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6796766301610431,
+      "lat": 53.22197623012376,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6798838415068614,
+      "lat": 53.21523651339111,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.937133051139534,
+      "lat": 50.700031333006656,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.8582405092180165,
+      "lat": 50.718418658185385,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.919325167717316,
+      "lat": 50.71452747903058,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.338627609002368,
+      "lat": 53.17890310735451,
+      "title": "ALL",
+      "meta": "CE · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.0468681438193843,
+      "lat": 53.53263245016547,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4596516791923168,
+      "lat": 54.098569902063566,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.5413037581825326,
+      "lat": 54.15771943202676,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6384104361152725,
+      "lat": 54.16310110629725,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4540859369839585,
+      "lat": 54.15360382457194,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.4876037889413953,
+      "lat": 54.09837941878128,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.3786895724568601,
+      "lat": 54.141643228559616,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.597435944209025,
+      "lat": 53.48172061860396,
+      "title": "Below the base of the Subcrenatum Marine Band",
+      "meta": "EXL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.022145273610859,
+      "lat": 53.14662547979069,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.1680459851355478,
+      "lat": 53.718509363568316,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6269233229980224,
+      "lat": 54.27869257751817,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -0.6038932744339196,
+      "lat": 54.27842743684306,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3639496609027497,
+      "lat": 51.12183727138479,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.5318618290229806,
+      "lat": 53.7202141740226,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.167123176721508,
+      "lat": 50.725700463324465,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4493498241464535,
+      "lat": 51.11372007197138,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -2.172894917800083,
+      "lat": 50.65560710455968,
+      "title": "ALL",
+      "meta": "PEDL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4352138782566297,
+      "lat": 51.10357328126942,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.3537691798030362,
+      "lat": 51.08726230297963,
+      "title": "ALL",
+      "meta": "PL · ONSHORE · position : polygon-centroid"
+    },
+    {
+      "lon": -1.4202156721101262,
+      "lat": 51.09225877288264,
+      "title": "ALL",
+      "meta": "DL · ONSHORE · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Royaume-Uni",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "230"
+  },
+  "snapshot": {
+    "entry": "gb-onshore-petroleum-licences",
+    "path": "data/layers/gb-onshore-petroleum-licences.json",
+    "writtenAt": "2026-12-12T23:09:16.023Z"
+  }
+}

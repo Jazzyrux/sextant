@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "id": "ie-dlr-arts-venues",
+  "label": "Lieux culturels",
+  "unit": "points",
+  "count": 9,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/18a436df-4d3d-4cca-b525-e08556a969f4/resource/dc47f606-1695-4f9a-a22c-93911b1fe065/download/dlr_-artsvenues.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Arts Venues DLR — https://data.gov.ie",
+  "readAt": 1797116948445,
+  "points": [
+    {
+      "lon": -6.131892400098939,
+      "lat": 53.29291449966215,
+      "title": "Lexicon library",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.133669999411039,
+      "lat": 53.293896999681536,
+      "title": "Pavilion theatre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.243090400209412,
+      "lat": 53.28842189988703,
+      "title": "Mill theatre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.105539700346812,
+      "lat": 53.27790719984992,
+      "title": "Dalkey Castle and Heritage Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.161269999582544,
+      "lat": 53.260258999812045,
+      "title": "Grainstore, dlr's Youth Arts Facility",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.154886000406761,
+      "lat": 53.29454100015549,
+      "title": "Lambert Puppet Theatre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.162258600653309,
+      "lat": 53.29536620020304,
+      "title": "Comhaltas Ceoltoiri Eireann",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.226576799848103,
+      "lat": 53.308248799913514,
+      "title": "UCD Student Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.235076000617936,
+      "lat": 53.28793099983611,
+      "title": "Airfield",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-arts-venues",
+    "path": "data/layers/ie-dlr-arts-venues.json",
+    "writtenAt": "2026-12-12T23:09:08.798Z"
+  }
+}

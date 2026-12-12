@@ -1,0 +1,2195 @@
+{
+  "ok": true,
+  "id": "fr-paris-schools",
+  "label": "Écoles élémentaires de Paris",
+  "unit": "points",
+  "count": 362,
+  "sourceUrl": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/etablissements-scolaires-ecoles-elementaires/exports/geojson?limit=-1&where=annee_scol%3D%222025-2026%22",
+  "license": "Open Database License (ODbL)",
+  "attribution": "Ville de Paris — Établissements scolaires, écoles élémentaires (2025-2026) — https://opendata.paris.fr",
+  "readAt": 1797117080553,
+  "points": [
+    {
+      "lon": 2.3444301537371888,
+      "lat": 48.89416202254935,
+      "title": "ST ISAURE (18) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3476035919781615,
+      "lat": 48.841970799603374,
+      "title": "PIERRE BROSSOLETTE (2) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3856093541592727,
+      "lat": 48.86946324999071,
+      "title": "JULIEN LACROIX (16) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3827617701459625,
+      "lat": 48.863557047700674,
+      "title": "REPUBLIQUE (100) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.398716274912107,
+      "lat": 48.88764655890308,
+      "title": "CHEMINETS (16) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3431821295641404,
+      "lat": 48.83377350532776,
+      "title": "L.M.NORDMANN (140) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2761485510551496,
+      "lat": 48.85138249712522,
+      "title": "GROS (18) POLY",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3317864542700892,
+      "lat": 48.877968149024085,
+      "title": "BLANCHE (9) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3098026721213376,
+      "lat": 48.83114136955225,
+      "title": "MAURICE ROUVIER (8) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3141714544791356,
+      "lat": 48.89340359717558,
+      "title": "GILBERT CESBRON (1) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.399715638303088,
+      "lat": 48.85905211145858,
+      "title": "LESSEPS (11) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3774345605795686,
+      "lat": 48.87127461968392,
+      "title": "BELLEVILLE (77) ELEM A",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.273564906582162,
+      "lat": 48.85598013689167,
+      "title": "BAUCHES (15) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.353506735372658,
+      "lat": 48.87111111278698,
+      "title": "FAUBOURG ST DENIS (34) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3532818415788683,
+      "lat": 48.84827305751572,
+      "title": "CARDINAL LEMOINE (24) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3708054996786063,
+      "lat": 48.831268625458605,
+      "title": "PIERRE GOURDAULT (11) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3870939730686542,
+      "lat": 48.8645887365069,
+      "title": "TLEMCEN (9) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3477978551722156,
+      "lat": 48.88793298898723,
+      "title": "CLIGNANCOURT (61) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2892896889989873,
+      "lat": 48.88056489268451,
+      "title": "PEREIRE (221) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.333048442224477,
+      "lat": 48.85509962285549,
+      "title": "ST BENOIT (12) POLY",
+      "meta": "Polyvalent · 6ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3904995764405164,
+      "lat": 48.852651927441485,
+      "title": "VOLTAIRE (8) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.320407237813889,
+      "lat": 48.893826590439986,
+      "title": "POUCHET (42) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.394791134190265,
+      "lat": 48.86940017074716,
+      "title": "PYRENEES (293) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.268341258697311,
+      "lat": 48.827963593963766,
+      "title": "FRERES VOISIN (3) POLY",
+      "meta": "Polyvalent · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3647740287957335,
+      "lat": 48.87833744574122,
+      "title": "EUGENE VARLIN (10) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.389781418436631,
+      "lat": 48.880385546568775,
+      "title": "COMPANS (106) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.319889926990038,
+      "lat": 48.87680400093471,
+      "title": "BIENFAISANCE (12 B) ELEM",
+      "meta": "Elémentaire · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3288013997792945,
+      "lat": 48.882999745994724,
+      "title": "BRUXELLES (32) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4042089809108966,
+      "lat": 48.85333032620816,
+      "title": "CHAMPAGNE (17) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.392126579139312,
+      "lat": 48.86643405486063,
+      "title": "SORBIER (15) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.30740416964641,
+      "lat": 48.87234525840762,
+      "title": "PAUL BAUDRY (10) POLY",
+      "meta": "Polyvalent · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.361158272620496,
+      "lat": 48.886364926211776,
+      "title": "PHILIPPE DE GIRARD (58) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.340562813126252,
+      "lat": 48.87734792111272,
+      "title": "MILTON (5) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.326808868876013,
+      "lat": 48.84159829348391,
+      "title": "DELAMBRE (24) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.339143362226737,
+      "lat": 48.895588312904216,
+      "title": "CHAMPIONNET (113) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3746839087651463,
+      "lat": 48.88463842304931,
+      "title": "HENRI NOGUERES (10) POLY",
+      "meta": "Polyvalent · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3702364147193737,
+      "lat": 48.887768133734,
+      "title": "TANGER (41) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3464852491451595,
+      "lat": 48.8394017671965,
+      "title": "ARBALETE (41) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.397131782225847,
+      "lat": 48.83551942987147,
+      "title": "WATTIGNIES (52) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.318990564141351,
+      "lat": 48.8966040384689,
+      "title": "BESSIERES (92) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.352953080890981,
+      "lat": 48.8593047674744,
+      "title": "ST MERRI (11) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3235273608754685,
+      "lat": 48.83245025289119,
+      "title": "SEVERO (12) POLY",
+      "meta": "Polyvalent · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.345661862991428,
+      "lat": 48.85133508348417,
+      "title": "ST JACQUES (28) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3604653249850376,
+      "lat": 48.8944552684476,
+      "title": "MAURICE GENEVOIX (3) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.299626336508781,
+      "lat": 48.84423314603248,
+      "title": "AMIRAL ROUSSIN (35) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.405256423917241,
+      "lat": 48.85502457451934,
+      "title": "PYRENEES (97) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3792231081235613,
+      "lat": 48.82607471323481,
+      "title": "LOUISE BOURGEOIS(19) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3736445553251295,
+      "lat": 48.836467195826174,
+      "title": "BALANCHINE (8-10) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3751822013075987,
+      "lat": 48.821401135417254,
+      "title": "FRANC NOHAIN (9) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.349694357988328,
+      "lat": 48.86716386438895,
+      "title": "DUSSOUBS (42) POLY",
+      "meta": "Polyvalent · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.396473857834625,
+      "lat": 48.85596385977355,
+      "title": "PLANCHAT (54) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3693696822056296,
+      "lat": 48.89194768694661,
+      "title": "AUBERVILLIERS (132) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.374187395474631,
+      "lat": 48.87983801495678,
+      "title": "SIMON BOLIVAR (119) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3746351915586983,
+      "lat": 48.89969071537215,
+      "title": "EMILE BOLLAERT (53) POLY",
+      "meta": "Polyvalent · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.364618639218445,
+      "lat": 48.85856653813548,
+      "title": "TURENNE (54) ELEM",
+      "meta": "Elémentaire · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3403547178238604,
+      "lat": 48.82655422621689,
+      "title": "ALESIA (3) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.355167024686983,
+      "lat": 48.886707348741396,
+      "title": "CAVE (11) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2546492073005466,
+      "lat": 48.840918388943386,
+      "title": "PARC DES PRINCES (23) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.368120345247023,
+      "lat": 48.885634471865814,
+      "title": "TANGER (17) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.360525786029718,
+      "lat": 48.87430550401081,
+      "title": "RECOLLETS (19) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3488832432127746,
+      "lat": 48.82534794391871,
+      "title": "PROVIDENCE (5) ELEM A",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3374870250719155,
+      "lat": 48.86827460244168,
+      "title": "LOUVOIS (6) POLY",
+      "meta": "Polyvalent · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3316036092806876,
+      "lat": 48.84894226433001,
+      "title": "MADAME (42) ELEM",
+      "meta": "Elémentaire · 6ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3738819813832723,
+      "lat": 48.8634548011733,
+      "title": "PIHET (1) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.399105785179328,
+      "lat": 48.873410665618245,
+      "title": "TELEGRAPHE (29) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3129223063567297,
+      "lat": 48.84899535283046,
+      "title": "EBLE (14) ELEM",
+      "meta": "Elémentaire · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3049460969373756,
+      "lat": 48.88531855079069,
+      "title": "AMPERE (18) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3591417819637286,
+      "lat": 48.85791478449449,
+      "title": "HOSPITALIER ST GERVAIS (10) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.404086116145681,
+      "lat": 48.87473729137813,
+      "title": "TOURELLES (5/7) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3696028414804537,
+      "lat": 48.87169627827069,
+      "title": "PARMENTIER (159) ELEM - ANNETTE ZAIDMAN",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.355622850347276,
+      "lat": 48.857756219209755,
+      "title": "MOUSSY (9) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3336321508838727,
+      "lat": 48.88082464785626,
+      "title": "CHAPTAL (12) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.369042817839281,
+      "lat": 48.820889245438714,
+      "title": "EMILE LEVASSOR (3) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3483376284291317,
+      "lat": 48.86927024119969,
+      "title": "BEAUREGARD (5) POLY",
+      "meta": "Polyvalent · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.322696528996835,
+      "lat": 48.83509126253949,
+      "title": "ASSELINE (7) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3004089747378615,
+      "lat": 48.84338040601088,
+      "title": "MADEMOISELLE (81) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.320559194450543,
+      "lat": 48.83040457696267,
+      "title": "HIPPOLYTE MAINDRON (48) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.382861773109085,
+      "lat": 48.89213866778307,
+      "title": "BARBANEGRE (7) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4108996524547845,
+      "lat": 48.85660868082338,
+      "title": "EUGENE REISZ (4) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2807781660877846,
+      "lat": 48.868835717142865,
+      "title": "BELLES FEUILLES (3) POLY - FRANÇOIS JACOB",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.335684623235041,
+      "lat": 48.83435989215087,
+      "title": "ARAGO (87) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.369445127094934,
+      "lat": 48.861117342857185,
+      "title": "ST SEBASTIEN (24) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4035314271191126,
+      "lat": 48.837253839976825,
+      "title": "MICHEL BIZOT (83) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3848223857345108,
+      "lat": 48.87222675535386,
+      "title": "PIAT (36) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.378744900613383,
+      "lat": 48.830541965283786,
+      "title": "PRIMO LEVI (21) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.310896770755844,
+      "lat": 48.886500433015385,
+      "title": "JOUFFROY (20) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.390258806812806,
+      "lat": 48.88026543101532,
+      "title": "GENERAL BRUNET (7) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3307267239389824,
+      "lat": 48.89154833265846,
+      "title": "JOSEPH DE MAISTRE (29) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3788002257014074,
+      "lat": 48.859756038515556,
+      "title": "PARMENTIER (11B) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3304673759654397,
+      "lat": 48.877726909314475,
+      "title": "CLICHY (10) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.295450619155225,
+      "lat": 48.88828196110204,
+      "title": "REIMS (38-40) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3129853283505617,
+      "lat": 48.89002009578474,
+      "title": "M. ROSTROPOVITCH (34) ELE",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3002060575306875,
+      "lat": 48.85863065065178,
+      "title": "RAPP (28) POLY",
+      "meta": "Polyvalent · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3643829890695662,
+      "lat": 48.864815899074266,
+      "title": "BERANGER (3) POLY",
+      "meta": "Polyvalent · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.382979549055326,
+      "lat": 48.86075053788084,
+      "title": "SERVAN (29) ELEM B",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3852236415460415,
+      "lat": 48.87709682178561,
+      "title": "ALOUETTES (5) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2782542113508386,
+      "lat": 48.86727564812386,
+      "title": "LONGCHAMP (130) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2901010627457095,
+      "lat": 48.87801285587208,
+      "title": "COLONEL MOLL (16) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.366908902090558,
+      "lat": 48.8327478426862,
+      "title": "DUNOIS (64) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3632610167782233,
+      "lat": 48.825936484563044,
+      "title": "BAUDRICOURT (53) ELEM A",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3180828693182614,
+      "lat": 48.889703306158204,
+      "title": "LEMERCIER (105) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3705586931454286,
+      "lat": 48.876069592939636,
+      "title": "VICQ D'AZIR (16) POLY",
+      "meta": "Polyvalent · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3587182496320507,
+      "lat": 48.886181734472096,
+      "title": "JEAN FRANCOIS LEPINE (6) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.261070247176204,
+      "lat": 48.84402438713324,
+      "title": "MICHEL ANGE (51) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3835694843911455,
+      "lat": 48.82614483666812,
+      "title": "GENERAL JEAN-SIMON (31) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.350931337623831,
+      "lat": 48.88502480929333,
+      "title": "GOUTTE D'OR (57) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.410732854164186,
+      "lat": 48.85132892108274,
+      "title": "DAVOUT (51) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3259283574306444,
+      "lat": 48.889053645118366,
+      "title": "ST OUEN (23) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.359792237813677,
+      "lat": 48.82483604940251,
+      "title": "AUGUSTE PERRET (9) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.355436266356012,
+      "lat": 48.825097701173775,
+      "title": "DAMESME (5) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3109555168157114,
+      "lat": 48.83885497070429,
+      "title": "VIGEE LEBRUN (17) ELEM A",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.386640944554726,
+      "lat": 48.874457976184885,
+      "title": "BELLEVILLE (104) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.36180629302491,
+      "lat": 48.83038656153507,
+      "title": "CHAT.DES RENTIERS (173) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3071755219437526,
+      "lat": 48.843154953332736,
+      "title": "BLOMET (19) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3766751079846076,
+      "lat": 48.88265802269051,
+      "title": "ARMAND CARREL (43) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2825335586619566,
+      "lat": 48.865251799611215,
+      "title": "DECAMPS (4) POLY",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.307674934788748,
+      "lat": 48.828324298488255,
+      "title": "ALAIN-FOURNIER ( 5) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3128098933727257,
+      "lat": 48.83250682565385,
+      "title": "ALESIA (188) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.355614517489312,
+      "lat": 48.85773889422884,
+      "title": "MOUSSY (9) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3688892064970237,
+      "lat": 48.83008507701475,
+      "title": "JEANNE D'ARC (30) ELEM B",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.394876559204671,
+      "lat": 48.86929088174666,
+      "title": "PYRENEES (291) ELEM B",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3411735342141595,
+      "lat": 48.87868749469112,
+      "title": "MILTON (21) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3032996648591224,
+      "lat": 48.836539511701346,
+      "title": "CORBON (3) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.328290185878548,
+      "lat": 48.82511885826271,
+      "title": "PRISSE D'AVENNES (5) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.406501323731271,
+      "lat": 48.85090897148368,
+      "title": "PYRENEES (40) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3587359522961213,
+      "lat": 48.888872046029746,
+      "title": "DOUDEAUVILLE (7) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3288053656244885,
+      "lat": 48.88303600230994,
+      "title": "BRUXELLES (32) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2909042375396065,
+      "lat": 48.838126665571444,
+      "title": "ST LAMBERT (10) ELEM A",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2900006682192444,
+      "lat": 48.87034290370526,
+      "title": "PAUL VALERY (18) POLY",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3797415138896936,
+      "lat": 48.89862625694644,
+      "title": "MACDONALD (141) POLY",
+      "meta": "Polyvalent · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3529941442705398,
+      "lat": 48.84585881555829,
+      "title": "BOULANGERS (19) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3890523258108693,
+      "lat": 48.88335333939429,
+      "title": "MANIN (30) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2842520263403903,
+      "lat": 48.84385786191493,
+      "title": "LACORDAIRE (7) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4128899141500915,
+      "lat": 48.850756462767364,
+      "title": "MARYSE HILSZ (20) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3058764604394946,
+      "lat": 48.87590706075656,
+      "title": "LOUIS DE FUNES (2) POLY",
+      "meta": "Polyvalent · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2968603794471623,
+      "lat": 48.83561984016854,
+      "title": "OLIVIER DE SERRES (27) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.37004498183649,
+      "lat": 48.82451628461481,
+      "title": "CHAT.DES RENTIERS (31-37) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3813455643169386,
+      "lat": 48.899088333111806,
+      "title": "MACDONALD (118) POLY",
+      "meta": "Polyvalent · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3514565316595917,
+      "lat": 48.89357315361589,
+      "title": "SIMPLON (14) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3524903048533665,
+      "lat": 48.85911493354362,
+      "title": "RENARD (16) ELEM",
+      "meta": "Elémentaire · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3206367230825946,
+      "lat": 48.83762121194944,
+      "title": "JEAN ZAY (18) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.311717565640409,
+      "lat": 48.8874299696971,
+      "title": "SAUSSURE (101) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4032320643144987,
+      "lat": 48.87737810883743,
+      "title": "ROMAINVILLE (59) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.382861773109085,
+      "lat": 48.89213866778307,
+      "title": "BARBANEGRE (7) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3185603650345095,
+      "lat": 48.835649604477425,
+      "title": "OUEST (69) POLY",
+      "meta": "Polyvalent · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.389634851915271,
+      "lat": 48.87307278089847,
+      "title": "LEVERT (1) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.393254262343635,
+      "lat": 48.8537486681614,
+      "title": "ALEXANDRE DUMAS (39) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.39650049769645,
+      "lat": 48.84985276951626,
+      "title": "BOUVINES (4) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.375498128730608,
+      "lat": 48.890865288285724,
+      "title": "MATHIS (14) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3945249391432957,
+      "lat": 48.87874197496205,
+      "title": "EUGENIE COTTON (16) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4122502419822465,
+      "lat": 48.84473017003697,
+      "title": "LAMORICIERE (8) ELEM B",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.36087574556163,
+      "lat": 48.83603938481635,
+      "title": "JENNER (46) ELEM B",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3420801982320647,
+      "lat": 48.84743178989317,
+      "title": "VICTOR COUSIN (14) POLY",
+      "meta": "Polyvalent · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3796037681272924,
+      "lat": 48.88590938841017,
+      "title": "PIERRE GIRARD (9) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3040995473322767,
+      "lat": 48.83106253163441,
+      "title": "CHERBOURG (15) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3530219082435435,
+      "lat": 48.896813673292016,
+      "title": "POISSONNIERS (142) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2740406982019294,
+      "lat": 48.85595162146971,
+      "title": "BAUCHES (10) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.376856491618321,
+      "lat": 48.85362018914469,
+      "title": "KELLER (4) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3686660481548145,
+      "lat": 48.89989353303013,
+      "title": "CHARLES HERMITE (4) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3486871261789273,
+      "lat": 48.82543046311987,
+      "title": "PROVIDENCE (7) ELEM B",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.331632220240775,
+      "lat": 48.895321103349815,
+      "title": "VAUVENARGUES (50) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.362632090671074,
+      "lat": 48.890753007443514,
+      "title": "GUADELOUPE (2) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3764664925550947,
+      "lat": 48.84883039534485,
+      "title": "CHARLES BAUDELAIRE (8) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4001687751364003,
+      "lat": 48.858711483181985,
+      "title": "LESSEPS (9) ELEM B",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2973220022149365,
+      "lat": 48.88074263795132,
+      "title": "FOURCROY (12B) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3451482912275083,
+      "lat": 48.89575027758258,
+      "title": "CHAMPIONNET (69) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.399914835474164,
+      "lat": 48.849964001623064,
+      "title": "PLAINE (9) ELEM B",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.321071444973094,
+      "lat": 48.88867104666562,
+      "title": "LECOMTE (6) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2798377959842973,
+      "lat": 48.842730877018894,
+      "title": "GUTENBERG (50) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.337452792317367,
+      "lat": 48.8993899007631,
+      "title": "FRANCOISE DORLEAC ELEM B",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.381214745951107,
+      "lat": 48.87425637487898,
+      "title": "GENERAL LASALLE (1) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.287603099939645,
+      "lat": 48.86614055402534,
+      "title": "ST DIDIER (15B) POLY",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.318591447403378,
+      "lat": 48.858978422295145,
+      "title": "LAS CASES (27) POLY",
+      "meta": "Polyvalent · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.335628779107625,
+      "lat": 48.89634919984214,
+      "title": "BELLIARD (129) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2801710195474265,
+      "lat": 48.84028793767265,
+      "title": "ST CHARLES (197) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3772752541889886,
+      "lat": 48.876359484795394,
+      "title": "SIMON BOLIVAR (67) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.297107585629458,
+      "lat": 48.85093752536021,
+      "title": "CARDINAL AMETTE (3) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3643829958629166,
+      "lat": 48.86481590090902,
+      "title": "BERANGER (3) POLY",
+      "meta": "Polyvalent · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3353586926764733,
+      "lat": 48.89237869925132,
+      "title": "DAMREMONT (67) ELEM A",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4123379233341313,
+      "lat": 48.8448676922089,
+      "title": "LAMORICIERE (10) ELEM A",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3160474717627473,
+      "lat": 48.891687680548905,
+      "title": "BERNARD BUFFET (14) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3521819392766203,
+      "lat": 48.886416749925715,
+      "title": "RICHOMME (9) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.394091328021627,
+      "lat": 48.83746315942699,
+      "title": "BRECHE AUX LOUPS (18) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4059821312439307,
+      "lat": 48.859968853223876,
+      "title": "RIBLETTE (14) ELEM B",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.362516253533549,
+      "lat": 48.88240948656542,
+      "title": "LOUIS BLANC (49B) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.352834090670799,
+      "lat": 48.87919121558662,
+      "title": "BELZUNCE (3) POLY",
+      "meta": "Polyvalent · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3648160774486953,
+      "lat": 48.89109046908713,
+      "title": "TORCY (5-7) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3496943647589115,
+      "lat": 48.86716386802309,
+      "title": "DUSSOUBS (42) POLY",
+      "meta": "Polyvalent · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2847863656369185,
+      "lat": 48.84239912308548,
+      "title": "CONVENTION (78) POLY",
+      "meta": "Polyvalent · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3576876625309735,
+      "lat": 48.89716088986233,
+      "title": "EVA KOTCHEVER (4) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3205725293511055,
+      "lat": 48.87105988952709,
+      "title": "SURENE (18) ELEM",
+      "meta": "Elémentaire · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3562566111428294,
+      "lat": 48.82163734442746,
+      "title": "44 ENFANTS D'IZIEU (2) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3903302155166273,
+      "lat": 48.88459274589403,
+      "title": "GOUBET (4) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.325594516536988,
+      "lat": 48.892040018011365,
+      "title": "CAPITAINE LAGACHE (19) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3674346036287446,
+      "lat": 48.829783700856794,
+      "title": "JEANNE D'ARC (33) ELEM A",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.396622583993179,
+      "lat": 48.84359141551742,
+      "title": "PICPUS (56) ELEM B",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3612490633925756,
+      "lat": 48.84248272252251,
+      "title": "BUFFON (21)  ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.351019164902994,
+      "lat": 48.88506323432988,
+      "title": "GOUTTE D'OR (57) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.394340268963193,
+      "lat": 48.87289260018306,
+      "title": "OLIVIER METRA (22) ELEM B",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3567881058857116,
+      "lat": 48.86711766168113,
+      "title": "VAUCANSON (6) POLY",
+      "meta": "Polyvalent · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.351264112994486,
+      "lat": 48.84874986089501,
+      "title": "PONTOISE (21) POLY",
+      "meta": "Polyvalent · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3865243847790976,
+      "lat": 48.85149661585574,
+      "title": "TITON (14) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.351305571901135,
+      "lat": 48.8222309853145,
+      "title": "KUSS (8) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.411209868048887,
+      "lat": 48.86753211258313,
+      "title": "LE VAU (20) ELEM A - CÉCILE ROL-TANGUY",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3290873902091733,
+      "lat": 48.885733364741284,
+      "title": "FOREST (14) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.363136633035867,
+      "lat": 48.853791125770925,
+      "title": "NEUVE ST PIERRE (15) ELEM",
+      "meta": "Elémentaire · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.293162588036355,
+      "lat": 48.83174298046158,
+      "title": "SAIDA (20) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.388081995529941,
+      "lat": 48.87841779580429,
+      "title": "VILLETTE (61) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3606096722049075,
+      "lat": 48.88557045298243,
+      "title": "PAJOL (11) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.325599930184956,
+      "lat": 48.88229243303906,
+      "title": "FLORENCE (4) ELEM",
+      "meta": "Elémentaire · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.352078967239756,
+      "lat": 48.8951291384835,
+      "title": "CHAMPIONNET (7) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.338452334183276,
+      "lat": 48.883228400416456,
+      "title": "HOUDON (15) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.365782181735675,
+      "lat": 48.82306036550549,
+      "title": "IVRY (47) ELEM A",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3527287013006752,
+      "lat": 48.889684350238106,
+      "title": "PIERRE BUDIN (5) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3569508083552697,
+      "lat": 48.83254786248175,
+      "title": "FAGON (13) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.374620279812698,
+      "lat": 48.89490828414763,
+      "title": "COLETTE MAGNY (15) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.359654071343642,
+      "lat": 48.85364219238481,
+      "title": "FAUCONNIER (4) POLY - RAPHAËL ESRAIL",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3416321034164453,
+      "lat": 48.84377707722694,
+      "title": "ST JACQUES (250 B) ELEM - ÉLIE BUZYN",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.322540242614652,
+      "lat": 48.88493024951725,
+      "title": "TRUFFAUT (15) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.314210381405044,
+      "lat": 48.82909769717928,
+      "title": "PIERRE LAROUSSE (28) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3870772710662354,
+      "lat": 48.835589428004425,
+      "title": "GERTY ARCHIMEDE (5) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.409709173567288,
+      "lat": 48.87135911993382,
+      "title": "PIERRE FONCIN (8) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3750753793415953,
+      "lat": 48.893558392617535,
+      "title": "OURCQ (105B) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3090800630685306,
+      "lat": 48.85691248507425,
+      "title": "MOTTE PICQUET (10) ELEM",
+      "meta": "Elémentaire · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3339874505395874,
+      "lat": 48.8277006434855,
+      "title": "ALESIA (12) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.340911945925924,
+      "lat": 48.879722479512736,
+      "title": "TOUR D'AUVERGNE (45) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.389964695261338,
+      "lat": 48.87110111953217,
+      "title": "MARE (42) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.286964097530639,
+      "lat": 48.886092219404,
+      "title": "CHAMPERRET (7) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.360343892968746,
+      "lat": 48.8695684314418,
+      "title": "LANCRY (15) POLY",
+      "meta": "Polyvalent · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.382373624144395,
+      "lat": 48.86363057742458,
+      "title": "REPUBLIQUE (98) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3400083983518742,
+      "lat": 48.85266457082728,
+      "title": "JARDINET (7) ELEM",
+      "meta": "Elémentaire · 6ème Ardt · position : source"
+    },
+    {
+      "lon": 2.374620279812698,
+      "lat": 48.89490828414763,
+      "title": "COLETTE MAGNY (17) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.279313380280919,
+      "lat": 48.83735652788694,
+      "title": "FELIX FAURE (146) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3746009950485596,
+      "lat": 48.86734855731877,
+      "title": "TROIS BORNES (39) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4065700810665573,
+      "lat": 48.86006880940258,
+      "title": "RIBLETTE (16) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.31057696198502,
+      "lat": 48.839038409461246,
+      "title": "VIGEE LEBRUN (11) ELEM B",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4030100064609767,
+      "lat": 48.877417068605105,
+      "title": "ROMAINVILLE (57) ELEM A",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2819172941522194,
+      "lat": 48.85737009298764,
+      "title": "CHERNOVIZ (8) ELEM - GUY CHAULIAC",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.370133568074786,
+      "lat": 48.87686235763899,
+      "title": "CLAUDE VELLEFAUX (33) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.377315062294461,
+      "lat": 48.84611204518538,
+      "title": "DIDEROT (40) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3207974578832173,
+      "lat": 48.882953381230074,
+      "title": "BOURSAULT (10) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4093898611624813,
+      "lat": 48.87134728251425,
+      "title": "PIERRE FONCIN (4) POLY B",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3583141395507186,
+      "lat": 48.85147073607516,
+      "title": "POULLETIER (18) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.363923017199924,
+      "lat": 48.88247900358761,
+      "title": "AQUEDUC (39) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4031960101954963,
+      "lat": 48.86772369046553,
+      "title": "BRETONNEAU (9) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.396622583993179,
+      "lat": 48.84359141551742,
+      "title": "PICPUS (56) ELEM A",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.265105062095442,
+      "lat": 48.838953773242956,
+      "title": "MURAT (162) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3724940822965785,
+      "lat": 48.857415457084,
+      "title": "FROMENT (13) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3750753793415953,
+      "lat": 48.893558392617535,
+      "title": "OURCQ (105B) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2635396931463285,
+      "lat": 48.84208224093171,
+      "title": "MUSSET (20) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2881262031443153,
+      "lat": 48.851594038090354,
+      "title": "EMERIAU (10) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.301658092229931,
+      "lat": 48.88919934607106,
+      "title": "BERTHIER (112) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3403163219867738,
+      "lat": 48.896314757756535,
+      "title": "GUSTAVE ROUANET (7) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3023472724059744,
+      "lat": 48.84538458709622,
+      "title": "MIOLLIS (33 BIS) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.313024269188942,
+      "lat": 48.84959294215656,
+      "title": "DUQUESNE (42) ELEM",
+      "meta": "Elémentaire · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3528123089676223,
+      "lat": 48.86407166494785,
+      "title": "ST MARTIN (211) POLY",
+      "meta": "Polyvalent · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3508535762464757,
+      "lat": 48.844748853550115,
+      "title": "ROLLIN (10) ELEM",
+      "meta": "Elémentaire · 5ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3853632373377347,
+      "lat": 48.86814996343167,
+      "title": "ETIENNE DOLET (31) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.37958145628075,
+      "lat": 48.88971237770382,
+      "title": "JOMARD (9) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.341922027050532,
+      "lat": 48.85965121371535,
+      "title": "ARBRE SEC (15) ELEM",
+      "meta": "Elémentaire · 1er Ardt · position : source"
+    },
+    {
+      "lon": 2.348314568902024,
+      "lat": 48.86414057425542,
+      "title": "ETIENNE MARCEL (20) ELEM",
+      "meta": "Elémentaire · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.324738339747166,
+      "lat": 48.89663856496533,
+      "title": "JACQUES KELLNER (5) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3696084528341466,
+      "lat": 48.82112753395738,
+      "title": "PORTE D'IVRY (51) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3835692779153312,
+      "lat": 48.826154926567035,
+      "title": "GENERAL JEAN-SIMON (31) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3631352050621324,
+      "lat": 48.82577112828068,
+      "title": "BAUDRICOURT (55) ELEM B",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3885836839710275,
+      "lat": 48.845764391837214,
+      "title": "REUILLY (57) ELEM A",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.333823253346665,
+      "lat": 48.864885757850296,
+      "title": "ARGENTEUIL (11) ELEM",
+      "meta": "Elémentaire · 1er Ardt · position : source"
+    },
+    {
+      "lon": 2.333048442235988,
+      "lat": 48.855099621956185,
+      "title": "ST BENOIT (12) POLY",
+      "meta": "Polyvalent · 6ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3596540713546945,
+      "lat": 48.8536421914855,
+      "title": "FAUCONNIER (4) POLY - RAPHAËL ESRAIL",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.372733395437256,
+      "lat": 48.85107476602295,
+      "title": "CHARENTON (51) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3726220771708006,
+      "lat": 48.867615107544516,
+      "title": "PARMENTIER (109) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.337452792317367,
+      "lat": 48.8993899007631,
+      "title": "FRANCOISE DORLEAC  ELEM A",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3601561880625743,
+      "lat": 48.860411900549714,
+      "title": "QUATRE FILS (10 B) ELEM - DANIEL CORDIER",
+      "meta": "Elémentaire · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.304519099872852,
+      "lat": 48.89101309347151,
+      "title": "MARGUERITE LONG (5) POLY",
+      "meta": "Polyvalent · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3804942839878795,
+      "lat": 48.85608077094007,
+      "title": "GODEFROY CAVAIGNAC (35) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2982071009745404,
+      "lat": 48.835881038952365,
+      "title": "DOMBASLE (28) POLY",
+      "meta": "Polyvalent · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3458796699567097,
+      "lat": 48.891647996030606,
+      "title": "FERDINAND FLOCON (5) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3159676579232036,
+      "lat": 48.88525363944682,
+      "title": "LEGENDRE (49) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4083763117233428,
+      "lat": 48.86126569638179,
+      "title": "ALQUIER DEBROUSSE (12) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.353018658033968,
+      "lat": 48.87681430565876,
+      "title": "CHABROL (41) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3578727079980313,
+      "lat": 48.864164450013334,
+      "title": "VERTUS (8) ELEM",
+      "meta": "Elémentaire · 3ème Ardt · position : source"
+    },
+    {
+      "lon": 2.333969772249816,
+      "lat": 48.886944762308715,
+      "title": "LEPIC (62) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3702364147193737,
+      "lat": 48.887768133734,
+      "title": "TANGER (41) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.351305571901135,
+      "lat": 48.8222309853145,
+      "title": "KUSS (8) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2652642274848054,
+      "lat": 48.84634434555367,
+      "title": "BOILEAU (17-23) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.345147048298475,
+      "lat": 48.88050057618935,
+      "title": "TURGOT (15) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2922481732760325,
+      "lat": 48.848405604867764,
+      "title": "FONDARY (12) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.323889402242462,
+      "lat": 48.89681677443847,
+      "title": "EPINETTES (42) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3979874549024034,
+      "lat": 48.87336492633465,
+      "title": "PELLEPORT (166) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.388823859761124,
+      "lat": 48.86743831631731,
+      "title": "AMANDIERS (103-111) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.338465797187959,
+      "lat": 48.825976518289444,
+      "title": "SIBELLE (13) POLY",
+      "meta": "Polyvalent · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.385128853002577,
+      "lat": 48.83564931307004,
+      "title": "POMMARD (4) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.377695614470156,
+      "lat": 48.82792649539958,
+      "title": "GRANDS MOULINS (47) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3255494745445104,
+      "lat": 48.85217391881051,
+      "title": "CHOMEL (8) POLY",
+      "meta": "Polyvalent · 7ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3672825842629583,
+      "lat": 48.88190322214652,
+      "title": "LAFAYETTE (216 B) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2703807160167,
+      "lat": 48.85017170540044,
+      "title": "LA FONTAINE (41B) ELEM",
+      "meta": "Elémentaire · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3440910498073237,
+      "lat": 48.86530003557967,
+      "title": "JUSSIENNE (3) ELEM",
+      "meta": "Elémentaire · 2ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3529146234831875,
+      "lat": 48.873975166082054,
+      "title": "MARTEL (9) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.342510683558092,
+      "lat": 48.876430241183726,
+      "title": "BUFFAULT (34) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.335058903965475,
+      "lat": 48.89195637084083,
+      "title": "DAMREMONT (65) ELEM B",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.379257318602095,
+      "lat": 48.8860453090761,
+      "title": "TANDOU (9) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3423908901878874,
+      "lat": 48.884669209199586,
+      "title": "FOYATIER (1) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.380426212045084,
+      "lat": 48.87230792478985,
+      "title": "TOURTILLE (38) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3885157740248113,
+      "lat": 48.84043115837375,
+      "title": "BIGNON (4) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.394262605141225,
+      "lat": 48.87300073074146,
+      "title": "OLIVIER METRA (24) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.407718615101166,
+      "lat": 48.85477058113677,
+      "title": "MOURAUD (5) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2909530840946912,
+      "lat": 48.838088826246874,
+      "title": "ST LAMBERT (12) ELEM B",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3886273989289553,
+      "lat": 48.87620483668461,
+      "title": "FESSART (4) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.361854828058952,
+      "lat": 48.83560332890016,
+      "title": "JENNER (40) ELEM A",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3336321508723668,
+      "lat": 48.880824648755556,
+      "title": "CHAPTAL (12) POLY",
+      "meta": "Polyvalent · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3051147792050424,
+      "lat": 48.86861806590406,
+      "title": "ROBERT ESTIENNE (8) POLY",
+      "meta": "Polyvalent · 8ème Ardt · position : source"
+    },
+    {
+      "lon": 2.344618527667761,
+      "lat": 48.82693192147904,
+      "title": "WURTZ (16) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3645871569749612,
+      "lat": 48.892715722912946,
+      "title": "CUGNOT (30) POLY",
+      "meta": "Polyvalent · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3445130809929275,
+      "lat": 48.89130095300317,
+      "title": "HERMEL (20) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.287841502930166,
+      "lat": 48.83987528329247,
+      "title": "FRANCOIS COPPEE (14) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.327836191601366,
+      "lat": 48.832662575018674,
+      "title": "BOULARD (46) ELEM - AGNÈS VARDA",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3808836576778427,
+      "lat": 48.85270349257682,
+      "title": "ST BERNARD (31) ELEM",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3981829889288093,
+      "lat": 48.87535879101553,
+      "title": "BELLEVILLE (236) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.365421164172451,
+      "lat": 48.87488150537698,
+      "title": "HOPITAL ST LOUIS(5) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2866154944624646,
+      "lat": 48.84069866655919,
+      "title": "FELIX FAURE (56) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.353029211880464,
+      "lat": 48.88904593860851,
+      "title": "ORAN (18) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.360656188518404,
+      "lat": 48.82500093127865,
+      "title": "CHOISY (103) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4005097395061084,
+      "lat": 48.85004071996684,
+      "title": "PLAINE (11) ELEM A",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.365782181735675,
+      "lat": 48.82306036550549,
+      "title": "IVRY (47) ELEM B",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3673903615961445,
+      "lat": 48.85432879792764,
+      "title": "TOURNELLES (21) POLY",
+      "meta": "Polyvalent · 4ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3166256618717864,
+      "lat": 48.84323079035598,
+      "title": "FALGUIERE (20) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.374187395474631,
+      "lat": 48.87983801495678,
+      "title": "SIMON BOLIVAR (119) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.379668279625725,
+      "lat": 48.87371568774451,
+      "title": "RAMPAL (11) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3951603278960523,
+      "lat": 48.833631434636594,
+      "title": "CHARENTON (315) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.342154627313641,
+      "lat": 48.88854677723922,
+      "title": "MONT CENIS (26) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.29683196052162,
+      "lat": 48.88025971883633,
+      "title": "LAUGIER (16) ELEM",
+      "meta": "Elémentaire · 17ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3531537130965767,
+      "lat": 48.82785931453252,
+      "title": "VANDREZANNE (40) POLY",
+      "meta": "Polyvalent · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.288044144313185,
+      "lat": 48.86804861016124,
+      "title": "BOISSIERE (56) POLY",
+      "meta": "Polyvalent · 16ème Ardt · position : source"
+    },
+    {
+      "lon": 2.382040686270864,
+      "lat": 48.86030901280041,
+      "title": "ST MAUR (22) ELEM A",
+      "meta": "Elémentaire · 11ème Ardt · position : source"
+    },
+    {
+      "lon": 2.323773103790429,
+      "lat": 48.84564322059343,
+      "title": "LITTRE (6) ELEM",
+      "meta": "Elémentaire · 6ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3716848483262667,
+      "lat": 48.87223208176609,
+      "title": "ST MAUR (200) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2971938831414604,
+      "lat": 48.851482443324564,
+      "title": "DUPLEIX (21) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4031182944378773,
+      "lat": 48.83704465692328,
+      "title": "DAUMESNIL (253 T) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3651224005960807,
+      "lat": 48.89406873070228,
+      "title": "EVANGILE (33) ELEM",
+      "meta": "Elémentaire · 18ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3880225161215285,
+      "lat": 48.88728920069014,
+      "title": "JEAN JAURES (160) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3799596807432652,
+      "lat": 48.886153622529065,
+      "title": "TANDOU (16) POLY",
+      "meta": "Polyvalent · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.407014351230721,
+      "lat": 48.840138661603454,
+      "title": "MONTEMPOIVRE (16) POLY",
+      "meta": "Polyvalent · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3429107032425702,
+      "lat": 48.829792234688384,
+      "title": "GLACIERE (100) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3945249391432957,
+      "lat": 48.87874197496205,
+      "title": "EUGENIE COTTON (16) ELEM B",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3864250336308817,
+      "lat": 48.84795893066709,
+      "title": "REUILLY (27) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3226565449649197,
+      "lat": 48.82725292984934,
+      "title": "ANTOINE CHANTIN (20) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.346494705695409,
+      "lat": 48.831548188287286,
+      "title": "VULPIAN (13) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4027654872962483,
+      "lat": 48.85475759113608,
+      "title": "JOSSEAUME (3-7) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.363824662201402,
+      "lat": 48.87175161155988,
+      "title": "MARSEILLE (17) ELEM",
+      "meta": "Elémentaire · 10ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3474585187845385,
+      "lat": 48.83560045283759,
+      "title": "ARAGO (30) ELEM",
+      "meta": "Elémentaire · 13ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4102841370381127,
+      "lat": 48.853885396628215,
+      "title": "ANNE SYLVESTRE- DAVOUT (73) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3885836839710275,
+      "lat": 48.845764391837214,
+      "title": "REUILLY (57) ELEM B",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3938520000480055,
+      "lat": 48.873298373241624,
+      "title": "OLIVIER METRA (32-34) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4113117143747926,
+      "lat": 48.86659751849793,
+      "title": "LE VAU (10) POLY",
+      "meta": "Polyvalent · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.4031566848379704,
+      "lat": 48.84639431441528,
+      "title": "MARSOULAN (19) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3999711395936014,
+      "lat": 48.86682852043191,
+      "title": "GAMBETTA (103) ELEM",
+      "meta": "Elémentaire · 20ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3753979306747715,
+      "lat": 48.84252115757894,
+      "title": "BERCY (165) ELEM",
+      "meta": "Elémentaire · 12ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3121556478273724,
+      "lat": 48.82469959361119,
+      "title": "MAURICE D'OCAGNE (7) ELEM",
+      "meta": "Elémentaire · 14ème Ardt · position : source"
+    },
+    {
+      "lon": 2.339189892132677,
+      "lat": 48.87514754428802,
+      "title": "VICTOIRE (16) ELEM",
+      "meta": "Elémentaire · 9ème Ardt · position : source"
+    },
+    {
+      "lon": 2.2873973804104635,
+      "lat": 48.85042161897221,
+      "title": "ROUELLE (25) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3020938881021684,
+      "lat": 48.82745045804661,
+      "title": "PORTE BRANCION (5) ELEM",
+      "meta": "Elémentaire · 15ème Ardt · position : source"
+    },
+    {
+      "lon": 2.3907149240403682,
+      "lat": 48.88401210073235,
+      "title": "MANIN (40B) ELEM",
+      "meta": "Elémentaire · 19ème Ardt · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "FR",
+    "Zone": "Paris",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "fr-paris-schools",
+    "path": "data/layers/fr-paris-schools.json",
+    "writtenAt": "2026-12-12T23:11:21.011Z"
+  }
+}

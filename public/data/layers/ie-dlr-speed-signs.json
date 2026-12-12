@@ -1,0 +1,4481 @@
+{
+  "ok": true,
+  "id": "ie-dlr-speed-signs",
+  "label": "Panneaux de limitation de vitesse",
+  "unit": "points",
+  "count": 743,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/e04b7646-c4bb-4104-a9b6-8969f1b50fdc/resource/1ff4065e-36b1-428c-a7fa-71b3e0ac9591/download/dlr_speed_signs_standard.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Speed Signs DLR — https://data.gov.ie",
+  "readAt": 1797116947562,
+  "points": [
+    {
+      "lon": -6.128617657385995,
+      "lat": 53.24115522792436,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.136430526518981,
+      "lat": 53.292227319345116,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.141182860137345,
+      "lat": 53.24988742862337,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.135012547607232,
+      "lat": 53.26603352741361,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.262954046557476,
+      "lat": 53.27442715741536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2193015063138315,
+      "lat": 53.310325619660055,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.178839132933303,
+      "lat": 53.25353543085484,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.181675012347006,
+      "lat": 53.281080338855965,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198667180646381,
+      "lat": 53.276352164415094,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1504008459676385,
+      "lat": 53.24135293881013,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.115145801941117,
+      "lat": 53.26985763544866,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.267271532889688,
+      "lat": 53.30617551588451,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2097636019418445,
+      "lat": 53.30480811579072,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.215892548057979,
+      "lat": 53.21121147311803,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2977547004065215,
+      "lat": 53.242880567636924,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.111025491533976,
+      "lat": 53.28507911520518,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.157327602553661,
+      "lat": 53.26554284836638,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1255030522127525,
+      "lat": 53.22484469975005,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137677909371566,
+      "lat": 53.29613791707801,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.2163462793044655,
+      "lat": 53.27085698273137,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.2869702437560795,
+      "lat": 53.26732917898949,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.220786626855762,
+      "lat": 53.25677314347117,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135845945770718,
+      "lat": 53.20379230960044,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.116823715903008,
+      "lat": 53.23941832600233,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.162474864268933,
+      "lat": 53.27537843424262,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.247147955588214,
+      "lat": 53.310319263233254,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194227541586853,
+      "lat": 53.299451848059334,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.212872360389485,
+      "lat": 53.27029014670884,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.246875077136513,
+      "lat": 53.26907913312207,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.1351552234021405,
+      "lat": 53.24515390300981,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.134832610413775,
+      "lat": 53.27576079942765,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.196901170244856,
+      "lat": 53.24081802161124,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1939587278166055,
+      "lat": 53.28612026818145,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.148164570538826,
+      "lat": 53.26107740409676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.196484296028605,
+      "lat": 53.28903373854197,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.229537293986238,
+      "lat": 53.27197289045257,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.2348291734979915,
+      "lat": 53.26539214196552,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215750166294169,
+      "lat": 53.28106863445699,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.220915586524394,
+      "lat": 53.272458877021435,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.229011287891249,
+      "lat": 53.269703595853315,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.181845617909743,
+      "lat": 53.22142404450591,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.210664537488256,
+      "lat": 53.250863374665094,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209459906778572,
+      "lat": 53.223744964536486,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.180959583488255,
+      "lat": 53.302247779338956,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.169812956135728,
+      "lat": 53.27192154721965,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1980546831312315,
+      "lat": 53.257908733150884,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.142943077341428,
+      "lat": 53.24436052682616,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.159481743296166,
+      "lat": 53.2696546294566,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.193630989793668,
+      "lat": 53.27445681128995,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.192904976551453,
+      "lat": 53.282473586512474,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.224397622700086,
+      "lat": 53.281570740306606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1265943321014,
+      "lat": 53.285913147238986,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2016720890238375,
+      "lat": 53.29274012201404,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.213635059620583,
+      "lat": 53.30105413273536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2193411049692395,
+      "lat": 53.26749664315848,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.130294134494027,
+      "lat": 53.242390727242494,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.253895683760445,
+      "lat": 53.27175211327222,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.171180306715946,
+      "lat": 53.20489296170771,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.173001678303393,
+      "lat": 53.273755189102424,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.2178667813732655,
+      "lat": 53.271973487462596,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.143634984149584,
+      "lat": 53.2537097404547,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.226668202284035,
+      "lat": 53.260707576364,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.254625879795426,
+      "lat": 53.3077415101323,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.255449987670186,
+      "lat": 53.27697131992783,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.181175202604027,
+      "lat": 53.254016617326045,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194848580669068,
+      "lat": 53.28966532510676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.147980629005331,
+      "lat": 53.23717705811798,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.184214289161672,
+      "lat": 53.254916500620354,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.139365151305284,
+      "lat": 53.24874290313627,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.221144527620405,
+      "lat": 53.22984307343738,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.220926865526673,
+      "lat": 53.27543448014836,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.117212642623176,
+      "lat": 53.277689907988936,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2783436542863775,
+      "lat": 53.266879982509344,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.280228150751954,
+      "lat": 53.267484622306895,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.204471310225178,
+      "lat": 53.297529690792196,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.262611231290097,
+      "lat": 53.275019454676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.164782950186343,
+      "lat": 53.20467529006681,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1466899483228685,
+      "lat": 53.259527960847926,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.16789405986231,
+      "lat": 53.27115213128916,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.220004973321741,
+      "lat": 53.3102509243492,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.190991629116309,
+      "lat": 53.23434458752283,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.244652163014395,
+      "lat": 53.270686685895534,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.151012524579781,
+      "lat": 53.237905312082056,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1311219958003775,
+      "lat": 53.235177584633,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.201143258754841,
+      "lat": 53.31153253511214,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131005478198329,
+      "lat": 53.24357592495836,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131670610238387,
+      "lat": 53.22974290449951,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.143683738738585,
+      "lat": 53.270422939222776,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209545276573835,
+      "lat": 53.30426811549277,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.185461090631436,
+      "lat": 53.30150239451404,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1828852596454045,
+      "lat": 53.24759343006215,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.114189561771028,
+      "lat": 53.239804016510014,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.108168963730062,
+      "lat": 53.27817079194454,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.26433333306075,
+      "lat": 53.26831244937987,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.215328790706062,
+      "lat": 53.30824426107478,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.196140855259911,
+      "lat": 53.23957119349703,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1724189920662935,
+      "lat": 53.27297927100685,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.1179373614446195,
+      "lat": 53.2114157441742,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135387589726514,
+      "lat": 53.29195064447357,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1352665522039525,
+      "lat": 53.278060376986794,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.159047585438825,
+      "lat": 53.265786926466916,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.243633378198486,
+      "lat": 53.22474578164064,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.224754757727755,
+      "lat": 53.30014067713055,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.2573096922476354,
+      "lat": 53.26703693332301,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.219595901700868,
+      "lat": 53.24527292749244,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1525163690223605,
+      "lat": 53.24180556671188,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.132650968452003,
+      "lat": 53.26698471800287,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.243994981679635,
+      "lat": 53.270539139732726,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.137532466721528,
+      "lat": 53.292382228551276,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.138166764147673,
+      "lat": 53.23358682565059,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.128036166174647,
+      "lat": 53.23897084703124,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1346318431601885,
+      "lat": 53.26607978610754,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.292467179593071,
+      "lat": 53.262366219131614,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.17814981144969,
+      "lat": 53.25429763149624,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.202410698950089,
+      "lat": 53.272133668505425,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.209689836168972,
+      "lat": 53.303149928983046,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.185262233547975,
+      "lat": 53.30377478253388,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.247758105724638,
+      "lat": 53.31054841905705,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.201018818510009,
+      "lat": 53.31194281546491,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.124874920178079,
+      "lat": 53.252260294744836,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194818421679494,
+      "lat": 53.28737731934283,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.191901216949283,
+      "lat": 53.281210919090505,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.216708090931115,
+      "lat": 53.308768097475074,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.18326285891829,
+      "lat": 53.27783746127216,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.197733422448041,
+      "lat": 53.27895175125871,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.225697664064502,
+      "lat": 53.28624462645419,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.141002510144493,
+      "lat": 53.296275008954005,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.225748902621705,
+      "lat": 53.252402348448896,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1236513487418405,
+      "lat": 53.223084727683776,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1784021513221585,
+      "lat": 53.25498785807114,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.143258827317663,
+      "lat": 53.25220189434844,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.252608325116909,
+      "lat": 53.27165361846893,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209616696760005,
+      "lat": 53.30411685323711,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.117657518406828,
+      "lat": 53.23962850917178,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.159216381913311,
+      "lat": 53.26868860730964,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.192298865396344,
+      "lat": 53.27444730910069,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200559587386283,
+      "lat": 53.29736996277267,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200807499867627,
+      "lat": 53.2287928762891,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.134428686756916,
+      "lat": 53.29386964564686,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.18957897316899,
+      "lat": 53.300581963800376,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.217138661554953,
+      "lat": 53.27071299836518,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.25023170245303,
+      "lat": 53.2717745000224,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2012219393480095,
+      "lat": 53.31160687881606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131743782807228,
+      "lat": 53.231780801965535,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.134678418471806,
+      "lat": 53.20952048151268,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.218369669030773,
+      "lat": 53.2819022969897,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.126478435631016,
+      "lat": 53.235517086267784,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.172364445282729,
+      "lat": 53.27317085474105,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.215772441020062,
+      "lat": 53.271420796977736,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.188720413364739,
+      "lat": 53.232455972299825,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.171556961502008,
+      "lat": 53.271987051769536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.186704961663535,
+      "lat": 53.30115301888519,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.203211961679104,
+      "lat": 53.293981933689764,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.161893155230221,
+      "lat": 53.274482856333115,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.180642224665203,
+      "lat": 53.28949203559075,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.225121250741188,
+      "lat": 53.28374242674527,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1866257136450615,
+      "lat": 53.25550990158011,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.249757481463825,
+      "lat": 53.26735504497204,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2445262675668864,
+      "lat": 53.27088336106037,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137518561512884,
+      "lat": 53.24800925460419,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.141012144133878,
+      "lat": 53.26985831694035,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.150966362582537,
+      "lat": 53.262295389828665,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.12619373744616,
+      "lat": 53.21372899860162,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.209824782057788,
+      "lat": 53.266678227971084,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1358300319053,
+      "lat": 53.29255693578117,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1345585658571125,
+      "lat": 53.26930927121047,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.140624714917991,
+      "lat": 53.29386830883714,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.174236757502933,
+      "lat": 53.289083315531734,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200310266963358,
+      "lat": 53.292720199418234,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.199817649142792,
+      "lat": 53.297839763196734,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.126697067771872,
+      "lat": 53.27718992258721,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.123750870444677,
+      "lat": 53.285832383107056,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.188826422072995,
+      "lat": 53.24376609569938,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.152539203566413,
+      "lat": 53.24167137840854,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.264311611983425,
+      "lat": 53.28333264105234,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.12198475146709,
+      "lat": 53.275766654879426,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.157595903733514,
+      "lat": 53.280946579002546,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.213436908107179,
+      "lat": 53.30719092645345,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.176485719224921,
+      "lat": 53.27412840735753,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.250953975618837,
+      "lat": 53.267359219530064,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.204719620972527,
+      "lat": 53.299475679799606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.269793616410605,
+      "lat": 53.27931559137003,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.183780695843297,
+      "lat": 53.302014069992566,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.255620709293523,
+      "lat": 53.30211028545334,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.183035505467493,
+      "lat": 53.24766402565743,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138034712955471,
+      "lat": 53.23357514521066,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.158810928402989,
+      "lat": 53.26570696715567,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.261776313710089,
+      "lat": 53.28041977306721,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.262411211946331,
+      "lat": 53.26889881155935,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2926764803562945,
+      "lat": 53.26287151501225,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.251243628790638,
+      "lat": 53.26774740734159,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.267131960053086,
+      "lat": 53.30591860977643,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1996361755400855,
+      "lat": 53.310433378116876,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.176017907721661,
+      "lat": 53.25258607763069,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.202571564743139,
+      "lat": 53.27242243184857,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.193889069940309,
+      "lat": 53.28214886998266,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.2436478150153985,
+      "lat": 53.287196999716,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.22181250657827,
+      "lat": 53.299621310919925,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.243612212654786,
+      "lat": 53.22480721275565,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.212025757878451,
+      "lat": 53.27077903250631,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.188940466131131,
+      "lat": 53.27606123475294,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131757320902744,
+      "lat": 53.25127498632185,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.158267297350115,
+      "lat": 53.26665339118475,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1696377797218975,
+      "lat": 53.29619100372639,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209886844428222,
+      "lat": 53.27118047459065,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.198898951589174,
+      "lat": 53.29825521160001,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.184249571502704,
+      "lat": 53.267351550796675,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.241150399931683,
+      "lat": 53.27090081404268,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.117827483100579,
+      "lat": 53.23962966655065,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.128716534571957,
+      "lat": 53.29116297309891,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.166832272684433,
+      "lat": 53.27020237182093,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.160455293049589,
+      "lat": 53.27131022380243,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215894125176126,
+      "lat": 53.21862871918404,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.171940469718613,
+      "lat": 53.25222269383674,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.215855620994779,
+      "lat": 53.27123465619113,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.166206256722868,
+      "lat": 53.266644869968154,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.139041102148415,
+      "lat": 53.24777833923162,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.223698673386553,
+      "lat": 53.25136953354694,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.224735354189899,
+      "lat": 53.27224810208376,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.245991021764091,
+      "lat": 53.27191761550861,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.119309694347844,
+      "lat": 53.24881107885027,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.117763776265476,
+      "lat": 53.211443379011335,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2543765240885785,
+      "lat": 53.30745943497638,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.139939008115645,
+      "lat": 53.29412921105652,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.238735713004485,
+      "lat": 53.313505840749045,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.172531073468845,
+      "lat": 53.27307077375014,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.218446285676799,
+      "lat": 53.28180278416957,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.241584997798104,
+      "lat": 53.27179256613088,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.107739500592479,
+      "lat": 53.27792086286748,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2031490049393945,
+      "lat": 53.2938755634169,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.262309367178388,
+      "lat": 53.269693329859514,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.133034258426245,
+      "lat": 53.251070853122116,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.1223742850083545,
+      "lat": 53.23668421213987,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137502262919936,
+      "lat": 53.262283710799984,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.206539427820407,
+      "lat": 53.271712978870006,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.222828310833639,
+      "lat": 53.28259203799767,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.220918794079654,
+      "lat": 53.31135507973635,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.207875038738624,
+      "lat": 53.30230607610535,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.145567889615988,
+      "lat": 53.24348261997049,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.150004587584652,
+      "lat": 53.261413533960365,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1924284097801525,
+      "lat": 53.29957161575912,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210771827809515,
+      "lat": 53.261356387467586,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.226689362727972,
+      "lat": 53.26282440897709,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.249856725433577,
+      "lat": 53.267395237672396,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.165095895787375,
+      "lat": 53.27004434465592,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.161085142936943,
+      "lat": 53.272836660090874,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.140016437463088,
+      "lat": 53.29415234850166,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135712042178855,
+      "lat": 53.29251365853302,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.184209466066454,
+      "lat": 53.30180948855051,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138555010801154,
+      "lat": 53.23980316115668,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.127949528719078,
+      "lat": 53.23500976898823,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.179173746964273,
+      "lat": 53.2999410558988,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.236732173455081,
+      "lat": 53.31455856391633,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.186486811805759,
+      "lat": 53.27885728471531,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.26717680767783,
+      "lat": 53.278129185361045,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.25548970863367,
+      "lat": 53.278212055504326,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.19196289656473,
+      "lat": 53.23521511399699,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137208601066774,
+      "lat": 53.22443982217965,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.195047900364266,
+      "lat": 53.257359934482096,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.206695133936589,
+      "lat": 53.3026147530018,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.266973652538865,
+      "lat": 53.306001957029935,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.204749819827781,
+      "lat": 53.29959045323091,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135582934352714,
+      "lat": 53.27946233469003,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.1260757108931605,
+      "lat": 53.213748262452356,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.196087226344616,
+      "lat": 53.23950378482116,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1762247418217235,
+      "lat": 53.274083431611366,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.136363345021246,
+      "lat": 53.29237519067969,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.1817041648056925,
+      "lat": 53.24841016322361,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1787533340197855,
+      "lat": 53.25358831362008,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.128568079248252,
+      "lat": 53.2407992630598,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1319578505767325,
+      "lat": 53.27872252792893,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2035332201809315,
+      "lat": 53.247526275328305,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.141299121497076,
+      "lat": 53.249970848538624,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.123774256263043,
+      "lat": 53.252112020781205,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2008017056365246,
+      "lat": 53.29336005616674,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.245367841382961,
+      "lat": 53.271802752005904,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.160046702778531,
+      "lat": 53.267060865403174,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.280256283447027,
+      "lat": 53.29473541149369,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.179923220361944,
+      "lat": 53.27563861545656,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.176209219837456,
+      "lat": 53.286959686555804,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.13577358695882,
+      "lat": 53.29562148330156,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.224647296096822,
+      "lat": 53.28151181776342,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1199089756479195,
+      "lat": 53.23673511744852,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.221435921682297,
+      "lat": 53.22152581860158,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.220130657896961,
+      "lat": 53.22386461579929,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.278437513439758,
+      "lat": 53.26716551549436,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.2187725670015945,
+      "lat": 53.25529627047202,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.154917541121458,
+      "lat": 53.23641164978669,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.127929868857246,
+      "lat": 53.25731409100318,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.15081391411248,
+      "lat": 53.26242190424059,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.247827844900253,
+      "lat": 53.31044420331728,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2129152614089005,
+      "lat": 53.270174673519556,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.135438556920009,
+      "lat": 53.28066178702066,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.163300738240583,
+      "lat": 53.277576272315585,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.212111552289264,
+      "lat": 53.27109334878706,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.211165904129172,
+      "lat": 53.26443867566668,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.235276927466957,
+      "lat": 53.26549197156896,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.247037690136845,
+      "lat": 53.29155288005907,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.140778299661038,
+      "lat": 53.296497725519366,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.170951296179661,
+      "lat": 53.25948040597545,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215664647800996,
+      "lat": 53.280889045722546,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.169899430025545,
+      "lat": 53.271813498422354,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.200403357948621,
+      "lat": 53.297419191759836,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.219110300969938,
+      "lat": 53.22071770653938,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137763653982379,
+      "lat": 53.247473836658536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.114470215227397,
+      "lat": 53.264251876911885,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.254687153782054,
+      "lat": 53.27200088053178,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194137418757,
+      "lat": 53.29948229808733,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.187975159885373,
+      "lat": 53.23135868803694,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.210536009147126,
+      "lat": 53.250798173411646,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.147459878298236,
+      "lat": 53.28274144827724,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215091734092329,
+      "lat": 53.3076172640485,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138496370721148,
+      "lat": 53.25972199911465,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.172374043636079,
+      "lat": 53.27276054746843,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.106727590081274,
+      "lat": 53.27810386574421,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135872528143902,
+      "lat": 53.27944637295252,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.213538524385636,
+      "lat": 53.301081355717834,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.272014545841301,
+      "lat": 53.26839872233742,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.219542305537593,
+      "lat": 53.26737957833502,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.206176818370641,
+      "lat": 53.30084085873972,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.142711690924597,
+      "lat": 53.24419083150561,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.131090798368566,
+      "lat": 53.23526409429176,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.254615272278668,
+      "lat": 53.30754354576377,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.238929265242234,
+      "lat": 53.31286629089582,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.173222577605552,
+      "lat": 53.27386992896513,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.159887622049597,
+      "lat": 53.234782068742696,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.120627498271064,
+      "lat": 53.23694462923675,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.133879131643526,
+      "lat": 53.20864722433088,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2578959832119585,
+      "lat": 53.26826148474891,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.214323321206307,
+      "lat": 53.254032293828864,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1965601043811445,
+      "lat": 53.298362392357646,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1493216703226175,
+      "lat": 53.24254041175371,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.2554445431538035,
+      "lat": 53.276889456018885,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210237849108861,
+      "lat": 53.26642955072941,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.122544035632896,
+      "lat": 53.21278715017053,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.200530021137253,
+      "lat": 53.31095285717754,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.152314341423929,
+      "lat": 53.24067603440533,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.226129247280335,
+      "lat": 53.288345001576815,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.24453136778676,
+      "lat": 53.2705568377008,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.2800655666247085,
+      "lat": 53.267481646980436,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.13600815294538,
+      "lat": 53.24684692097165,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.146052157062892,
+      "lat": 53.26868406775101,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.221007698493653,
+      "lat": 53.22985999361093,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2231079007593,
+      "lat": 53.271565078507805,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.244531069401437,
+      "lat": 53.27756189095652,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137277145171197,
+      "lat": 53.292856459884945,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.134939978056046,
+      "lat": 53.29175274908268,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.186322994106575,
+      "lat": 53.301439027538564,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.119562111729513,
+      "lat": 53.21685901310773,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.186838892122329,
+      "lat": 53.24507040743604,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.189336666745852,
+      "lat": 53.28045938057179,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.171937810593649,
+      "lat": 53.28806378391899,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.222195448192598,
+      "lat": 53.276316911249125,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215838259031213,
+      "lat": 53.271286343100876,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.13301926626991,
+      "lat": 53.1983576587319,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.128836327517602,
+      "lat": 53.240221805145204,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.11521040742146,
+      "lat": 53.23972517268919,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.143552182861184,
+      "lat": 53.28284062580381,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.162361946552762,
+      "lat": 53.279349126924224,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1333171372448385,
+      "lat": 53.25003282689192,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.204769726209895,
+      "lat": 53.299077756928696,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.201157324076014,
+      "lat": 53.31178070708731,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.128574821586388,
+      "lat": 53.24150812342635,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.109523422483838,
+      "lat": 53.277987997964715,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.255347353600682,
+      "lat": 53.274421834302046,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2152490525772865,
+      "lat": 53.308301574746515,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.220563214913722,
+      "lat": 53.24489507917557,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200694012968372,
+      "lat": 53.311585072689695,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.203296441373518,
+      "lat": 53.29679003828703,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.181838272112493,
+      "lat": 53.24846793165133,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.14769476343672,
+      "lat": 53.21857884029004,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1347899329648685,
+      "lat": 53.26606078050676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.159859192345413,
+      "lat": 53.26714613687413,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.296316517510688,
+      "lat": 53.26058971071775,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1763996521488,
+      "lat": 53.28690292390787,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.21170462070842,
+      "lat": 53.26290596870761,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.154645817780421,
+      "lat": 53.24121807340538,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.143188706870702,
+      "lat": 53.25212872218621,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.178080097483655,
+      "lat": 53.25439075370516,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.20256089681934,
+      "lat": 53.27228773024309,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.229636615263956,
+      "lat": 53.2653169162699,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137465461723429,
+      "lat": 53.29233570528378,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.117686060810609,
+      "lat": 53.236788903056826,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.168678173036218,
+      "lat": 53.27625959024366,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2555218661646625,
+      "lat": 53.27812696730365,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.216574067355816,
+      "lat": 53.308868907399805,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.184685358959148,
+      "lat": 53.278663774804805,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.127958976285419,
+      "lat": 53.25710055632946,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.221554181410626,
+      "lat": 53.221476535846875,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.141290134333842,
+      "lat": 53.2962756293117,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.195959455346924,
+      "lat": 53.27358489437465,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132037390907347,
+      "lat": 53.19941986907203,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.23658206228649,
+      "lat": 53.314548974438985,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.225284971750803,
+      "lat": 53.28362991678697,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1229229053719765,
+      "lat": 53.222675013349644,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.120637072035417,
+      "lat": 53.24528905814138,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1298407811020095,
+      "lat": 53.28907674740408,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.169315696426271,
+      "lat": 53.26269866955178,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.14148896375261,
+      "lat": 53.29672540361916,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.219228342724794,
+      "lat": 53.22068558876315,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1784970313628556,
+      "lat": 53.300400936623106,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.188128328793519,
+      "lat": 53.23130925009341,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.214990166185495,
+      "lat": 53.30768467599778,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.197456381335588,
+      "lat": 53.23510638663586,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.170594856953084,
+      "lat": 53.27204454623708,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.133886130017595,
+      "lat": 53.26478191546709,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.256520434949037,
+      "lat": 53.288777379046515,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1252936702504055,
+      "lat": 53.20967268643756,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.124657371708927,
+      "lat": 53.22763819391925,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137651430745556,
+      "lat": 53.24752816449815,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.253584590474656,
+      "lat": 53.271861154484476,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210877632643005,
+      "lat": 53.30256956486198,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.193754454009429,
+      "lat": 53.299465262239686,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.192211301687965,
+      "lat": 53.27473762104966,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.189998408983457,
+      "lat": 53.30034549472367,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131048468364959,
+      "lat": 53.254487051204165,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.149819751410183,
+      "lat": 53.261342539508426,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.217947324533579,
+      "lat": 53.27197828672721,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.233618634631643,
+      "lat": 53.28203703994665,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.255559439561934,
+      "lat": 53.27566590212294,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135460200513464,
+      "lat": 53.20997886405749,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.207740448378171,
+      "lat": 53.30222253796836,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.142834747007364,
+      "lat": 53.244296824690814,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.131657220805435,
+      "lat": 53.20935296302612,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1700083663181715,
+      "lat": 53.271663014433045,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.217666460247198,
+      "lat": 53.30011157807505,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.124693965611108,
+      "lat": 53.21454159552683,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.272033424381978,
+      "lat": 53.268727570483456,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.23211035787164,
+      "lat": 53.26536693970037,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.124426388480528,
+      "lat": 53.22778779469357,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1685052655357016,
+      "lat": 53.234272169680686,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138118148091692,
+      "lat": 53.234680922856704,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.158816887944022,
+      "lat": 53.280666435070074,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1728201228432695,
+      "lat": 53.25374930857901,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.126409293194038,
+      "lat": 53.23541713625344,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198696828109162,
+      "lat": 53.24263915865092,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2291001001618325,
+      "lat": 53.265079768155935,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1491638201568515,
+      "lat": 53.242375735874774,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.247651158352587,
+      "lat": 53.26958700496632,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.21553189936333,
+      "lat": 53.255369833363176,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2430849684092,
+      "lat": 53.265722462886686,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.114575049305295,
+      "lat": 53.27732223680768,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.140625050975531,
+      "lat": 53.294185120493076,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.179844786467141,
+      "lat": 53.27521177516759,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.224740994869675,
+      "lat": 53.272332756832654,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1376593651016496,
+      "lat": 53.24794566712673,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.243550303885411,
+      "lat": 53.27444439885796,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194305598223422,
+      "lat": 53.30775336543921,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.225515200931253,
+      "lat": 53.286251077406405,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2447527543998085,
+      "lat": 53.27755697734539,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.118841764549626,
+      "lat": 53.285543713412174,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.218219307743487,
+      "lat": 53.29968629474168,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.187494037078643,
+      "lat": 53.279694230873204,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.124646740971427,
+      "lat": 53.2240955922783,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.196248212919765,
+      "lat": 53.239418774717585,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137330683752936,
+      "lat": 53.29281164036722,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.133668932747934,
+      "lat": 53.235627431861644,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2385211290311355,
+      "lat": 53.313541136307755,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132815456955366,
+      "lat": 53.19833523000824,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.128400837330357,
+      "lat": 53.24113753193496,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.136597286447203,
+      "lat": 53.267073540525786,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2731794872888225,
+      "lat": 53.280050149733704,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.150587515002411,
+      "lat": 53.241273511346044,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.114982425812109,
+      "lat": 53.239700265331614,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.168329293702231,
+      "lat": 53.286301684814035,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.257371453204596,
+      "lat": 53.26671923706541,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.1398983384589645,
+      "lat": 53.20733923916489,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.221149509592752,
+      "lat": 53.27539439450091,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.219177436311592,
+      "lat": 53.31040141674496,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.267381691302036,
+      "lat": 53.30608940148009,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.185881281150744,
+      "lat": 53.27803237601509,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.198962284919144,
+      "lat": 53.27632166327654,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1891152433797325,
+      "lat": 53.30099948257787,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.139186239432317,
+      "lat": 53.248824591433355,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.223846995384898,
+      "lat": 53.27973496598017,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2494574734707875,
+      "lat": 53.27168242495377,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209163752409141,
+      "lat": 53.303792888460904,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.138168329707252,
+      "lat": 53.29615231807975,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.126443492891874,
+      "lat": 53.27699063926901,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.216394683419816,
+      "lat": 53.270739793248225,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.241535555095789,
+      "lat": 53.28527825945854,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.175967017858775,
+      "lat": 53.25265504100407,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.297784159071242,
+      "lat": 53.24281394349697,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1349278175972595,
+      "lat": 53.26716731761875,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.178432199795144,
+      "lat": 53.28353974067242,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.286108203972471,
+      "lat": 53.2669413879327,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.193995019675024,
+      "lat": 53.28232285282098,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.196678702219309,
+      "lat": 53.29834315605049,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.126469906898723,
+      "lat": 53.23588193503902,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.179595872129311,
+      "lat": 53.275810667564514,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.196583348874395,
+      "lat": 53.28918415740634,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.197176282186521,
+      "lat": 53.29855855864229,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135239221295229,
+      "lat": 53.245180202910895,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.2578653707038745,
+      "lat": 53.272631103235845,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210960537404059,
+      "lat": 53.30253405089363,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.187901710620974,
+      "lat": 53.27623067591292,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215804123758118,
+      "lat": 53.21125643378073,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132704341286861,
+      "lat": 53.25098416684671,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.157162894565744,
+      "lat": 53.265672866079186,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1611551645780445,
+      "lat": 53.27268037084781,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210803520533755,
+      "lat": 53.26293288639683,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.147994818371824,
+      "lat": 53.261160865797784,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.197075148642477,
+      "lat": 53.2407796718866,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.122388342776188,
+      "lat": 53.23681178681814,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1347195809414234,
+      "lat": 53.269890493767775,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.166101896591182,
+      "lat": 53.26646324615085,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.260420209203766,
+      "lat": 53.28067625775504,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.172018379221252,
+      "lat": 53.252152079543606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.220969204823054,
+      "lat": 53.27252546464112,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209478576631372,
+      "lat": 53.22368826497981,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.117652497861135,
+      "lat": 53.23972315831516,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.128914390450335,
+      "lat": 53.20952713358992,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200836344077468,
+      "lat": 53.25888679885705,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.243785294328442,
+      "lat": 53.27239309585778,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132726679772813,
+      "lat": 53.28676117020693,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.166303580375619,
+      "lat": 53.27080268610762,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.146575483170909,
+      "lat": 53.23685718144664,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.261245806615656,
+      "lat": 53.26918765198369,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.193027438988494,
+      "lat": 53.282232874339584,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.21334224740456,
+      "lat": 53.264195501722554,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.17998471440748,
+      "lat": 53.292771013827114,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.143116752132502,
+      "lat": 53.244447626090874,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.133783302883764,
+      "lat": 53.208627747730326,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.243638001086168,
+      "lat": 53.27324390985137,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137140375503356,
+      "lat": 53.29295749823901,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.129944449017978,
+      "lat": 53.241416206884736,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.13474881148971,
+      "lat": 53.20943206810844,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.269519896303667,
+      "lat": 53.303771375181626,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.146952183238807,
+      "lat": 53.25948683209625,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1340229430585875,
+      "lat": 53.264922015340105,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.149068031647758,
+      "lat": 53.26239228331583,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.192611409178505,
+      "lat": 53.29965060286779,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.217998231398186,
+      "lat": 53.271869222656015,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.124809200450334,
+      "lat": 53.2144902035487,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.214048602311261,
+      "lat": 53.310184141350724,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.165227775589522,
+      "lat": 53.269938705847665,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.196438402958322,
+      "lat": 53.289946607490414,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.246990249836507,
+      "lat": 53.26917726095769,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.144394335677573,
+      "lat": 53.25454679691374,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.226718966849087,
+      "lat": 53.262739379935645,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.119405076119769,
+      "lat": 53.27684689546796,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.255576913997852,
+      "lat": 53.287662635945416,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.262871747304288,
+      "lat": 53.274940928508606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.164873838800088,
+      "lat": 53.20474113093644,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.192026304609191,
+      "lat": 53.23529058198663,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1670542640399955,
+      "lat": 53.27037456975748,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.254478412479303,
+      "lat": 53.30774950686684,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.179267865950623,
+      "lat": 53.29997979088171,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.272104930930324,
+      "lat": 53.26874181849533,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194746051246573,
+      "lat": 53.28954172428686,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.263045169581238,
+      "lat": 53.271305767904636,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.140642973234072,
+      "lat": 53.23961323515673,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.128059141768404,
+      "lat": 53.23497796797307,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1855415444153445,
+      "lat": 53.30140260129644,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198809841053176,
+      "lat": 53.244460725671956,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1799436378707915,
+      "lat": 53.275260109020685,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.1139570996927075,
+      "lat": 53.239577625812615,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.262782184647284,
+      "lat": 53.27441449694844,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.175205734756627,
+      "lat": 53.28914911131882,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1353232046374275,
+      "lat": 53.29201156070466,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.134955291352609,
+      "lat": 53.21310509085074,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135516030917045,
+      "lat": 53.27906754826408,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.203416669902365,
+      "lat": 53.26002919815536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.210636324136383,
+      "lat": 53.25073101635042,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1855727286745275,
+      "lat": 53.3014667062831,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.207048398087619,
+      "lat": 53.26127750720958,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.19492398498683,
+      "lat": 53.2873555508445,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137689598405055,
+      "lat": 53.19943550304007,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.130924173988107,
+      "lat": 53.24360700450786,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.136312331721645,
+      "lat": 53.29242166698632,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.1816964764093205,
+      "lat": 53.22141700465306,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.216209904266462,
+      "lat": 53.309280110376164,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.185664757612112,
+      "lat": 53.27793273558773,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.197931923308679,
+      "lat": 53.278948551324284,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.251238181102629,
+      "lat": 53.27163558951041,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.114598949701273,
+      "lat": 53.26968002060068,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.123915008354576,
+      "lat": 53.25208709477261,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131853904000847,
+      "lat": 53.27848875291205,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135726126855569,
+      "lat": 53.20366595660533,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.155073410740419,
+      "lat": 53.23643859946381,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137535661495583,
+      "lat": 53.29610594641423,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.134661196970555,
+      "lat": 53.266967128189556,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.218268228663467,
+      "lat": 53.30938413352827,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.179749191145773,
+      "lat": 53.27572097839526,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.242687626753375,
+      "lat": 53.28628627710287,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1350452871610095,
+      "lat": 53.24567264767602,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.260107608538814,
+      "lat": 53.273678879955234,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198411182759146,
+      "lat": 53.241773846693654,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.170729195746348,
+      "lat": 53.25722430010241,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.148731123947678,
+      "lat": 53.262315869380856,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.21754854943789,
+      "lat": 53.30015007832161,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.193921499208191,
+      "lat": 53.286026415416565,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.238431145095497,
+      "lat": 53.2648505679152,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.188011844441326,
+      "lat": 53.276173393162296,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209184312237756,
+      "lat": 53.2829204187701,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.230669402784338,
+      "lat": 53.2652155086647,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132874477158181,
+      "lat": 53.251027815915194,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.139590111794169,
+      "lat": 53.29644287931143,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.170938192279208,
+      "lat": 53.25731172036847,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.174457941272183,
+      "lat": 53.29932762795902,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.262306508584391,
+      "lat": 53.26888919644314,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2050373498431535,
+      "lat": 53.22779841687104,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.125212817174498,
+      "lat": 53.20986725243137,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.214634742260618,
+      "lat": 53.2533273179769,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.170184721821962,
+      "lat": 53.26160287948111,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.217181439024556,
+      "lat": 53.27059428643061,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.24358482998761,
+      "lat": 53.27239679238849,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.258252510143392,
+      "lat": 53.26840545941126,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.271888606705124,
+      "lat": 53.26858446052666,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.171729354748115,
+      "lat": 53.27205018165884,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.228804970248189,
+      "lat": 53.26539137672712,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.155397304672185,
+      "lat": 53.23635931233866,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.137062542011167,
+      "lat": 53.29292383729491,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.129018626999515,
+      "lat": 53.24021217550574,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.189387006846243,
+      "lat": 53.280397862851835,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.180427871143347,
+      "lat": 53.28909008428774,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.18575205659105,
+      "lat": 53.301483365780676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2555863958561675,
+      "lat": 53.27557184035508,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.214121006747579,
+      "lat": 53.31025218118109,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138335594060982,
+      "lat": 53.26083033795102,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.175746573121286,
+      "lat": 53.2743879760942,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.144429019094974,
+      "lat": 53.25458787047517,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.162477523724018,
+      "lat": 53.275786144098326,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.122592311216315,
+      "lat": 53.21285783425415,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.227679249640384,
+      "lat": 53.26283536000676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.195969567819626,
+      "lat": 53.2987495291377,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.194568978766804,
+      "lat": 53.28401281201262,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.244676531418687,
+      "lat": 53.27102128247102,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.237111846965598,
+      "lat": 53.2843752124919,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198000805822218,
+      "lat": 53.29112924353211,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.233463170135462,
+      "lat": 53.282174937875084,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.164698517882695,
+      "lat": 53.27789699473581,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1364591373117,
+      "lat": 53.24721248617871,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.148334687715112,
+      "lat": 53.265987462041984,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.119653950222328,
+      "lat": 53.21825200477064,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200636629490986,
+      "lat": 53.311028162017536,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.120902762317271,
+      "lat": 53.27960019075013,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2923357354549925,
+      "lat": 53.26234851815524,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2034568090207065,
+      "lat": 53.29473283014939,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.188745903086373,
+      "lat": 53.24372110298145,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2230757940800405,
+      "lat": 53.27165645032045,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.114121083903607,
+      "lat": 53.239563055512676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.135795436145328,
+      "lat": 53.29188296697064,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.119537340064512,
+      "lat": 53.21445984518611,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.203653501040903,
+      "lat": 53.247472277084,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.135073702075488,
+      "lat": 53.21312231362226,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.154521594688767,
+      "lat": 53.24134251304356,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "120 Km/h · position : source"
+    },
+    {
+      "lon": -6.1710946526241,
+      "lat": 53.28777242127412,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.207701942397484,
+      "lat": 53.30324489455506,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.268722719211217,
+      "lat": 53.278653048940065,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.18386848109132,
+      "lat": 53.30211184149891,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131046145407955,
+      "lat": 53.28642485545102,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.256726925870579,
+      "lat": 53.274341093250655,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1994575309561215,
+      "lat": 53.29780933996659,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.152336625104689,
+      "lat": 53.24053455772552,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.115658671060001,
+      "lat": 53.239489150938226,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.203369652362863,
+      "lat": 53.29688802498818,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.134854393111412,
+      "lat": 53.26605118417688,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.292681765047071,
+      "lat": 53.262800950971595,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.17831608545996,
+      "lat": 53.283492669765316,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.209812174923158,
+      "lat": 53.30323957201085,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.137826785474296,
+      "lat": 53.199460117140404,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.223445008044887,
+      "lat": 53.276216550902525,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.095335342372293,
+      "lat": 53.27113948227113,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.296329894086584,
+      "lat": 53.260517554636685,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.237161715463147,
+      "lat": 53.27190409371766,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.188758615520571,
+      "lat": 53.23250499535338,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.140522840654001,
+      "lat": 53.29382978149303,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.184927825896787,
+      "lat": 53.278769923484084,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.132241241803855,
+      "lat": 53.19945847733692,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.199750773514273,
+      "lat": 53.31048346020345,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2120847793586185,
+      "lat": 53.270958676226854,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.170735109764581,
+      "lat": 53.298087914605986,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.202720136700983,
+      "lat": 53.29694051670633,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131703857408653,
+      "lat": 53.251194429048624,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.158550051680518,
+      "lat": 53.26670800029565,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.167571986459401,
+      "lat": 53.26470725013373,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.230499436123176,
+      "lat": 53.27717582524374,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.241273915376959,
+      "lat": 53.271000328772416,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.116688568280469,
+      "lat": 53.239420593578394,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.111238326817889,
+      "lat": 53.28545546800927,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.200733165322345,
+      "lat": 53.31166052778867,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215800293721294,
+      "lat": 53.21863108846492,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.139159168417847,
+      "lat": 53.247859812274505,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.129856249686804,
+      "lat": 53.241293850706306,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.254714406080787,
+      "lat": 53.27884095905889,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2700106170099215,
+      "lat": 53.303227580042694,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.195316393149282,
+      "lat": 53.23750697187467,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.124053419551941,
+      "lat": 53.233312933390174,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.169573428551084,
+      "lat": 53.29628393369458,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.265364534768009,
+      "lat": 53.29161201366666,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.215933416844128,
+      "lat": 53.27108869802827,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.189051721776029,
+      "lat": 53.2760036984772,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.180888863593068,
+      "lat": 53.30213876223796,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.125401681229158,
+      "lat": 53.20966198370805,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.130471098860552,
+      "lat": 53.242350633852574,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.2550611977302495,
+      "lat": 53.275120180926336,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.201854383824269,
+      "lat": 53.29289152234041,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.192310157700858,
+      "lat": 53.299600110066336,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.247491545676136,
+      "lat": 53.269505210319736,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.198090455657358,
+      "lat": 53.27327767881418,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.222900770333219,
+      "lat": 53.282702673677505,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.211298278593249,
+      "lat": 53.2690903585809,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131118249401044,
+      "lat": 53.2543635791842,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.17282465003372,
+      "lat": 53.273394776869424,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.217944642064455,
+      "lat": 53.271864466956124,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.1698846028251495,
+      "lat": 53.27178720727108,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.272036010840808,
+      "lat": 53.26856233217219,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.262440802722832,
+      "lat": 53.2696749348982,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.211436611543285,
+      "lat": 53.25986790441326,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1456694740246895,
+      "lat": 53.24360804844842,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.143588399591562,
+      "lat": 53.25360961333997,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.160248783591843,
+      "lat": 53.27121563410332,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.138046159839677,
+      "lat": 53.234762572610784,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1204823264191335,
+      "lat": 53.236947461930676,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "30 Km/h · position : source"
+    },
+    {
+      "lon": -6.166425580614015,
+      "lat": 53.27084114190033,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.140544989644372,
+      "lat": 53.29425954572775,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.198996866939922,
+      "lat": 53.29822173016514,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1456468145235785,
+      "lat": 53.28340699449199,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.184338552384313,
+      "lat": 53.301779639366124,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.273825795825678,
+      "lat": 53.28039976848861,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.121209204389386,
+      "lat": 53.22142605048005,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1351836114613345,
+      "lat": 53.219836547511385,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.1337383269841945,
+      "lat": 53.2355176131775,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.133854968568155,
+      "lat": 53.209370522207244,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.220254006434469,
+      "lat": 53.22384767508497,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.187558021578484,
+      "lat": 53.27963471886647,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.180385456090632,
+      "lat": 53.291274624464215,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.120754978179928,
+      "lat": 53.220430165877964,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.168404658990431,
+      "lat": 53.23421535012628,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.132434008852447,
+      "lat": 53.26694734560867,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2007637919436425,
+      "lat": 53.29330259413235,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.172578627443948,
+      "lat": 53.27288366629495,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.228479904362681,
+      "lat": 53.270886518694326,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.244099655023497,
+      "lat": 53.270685197721285,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "100 Km/h · position : source"
+    },
+    {
+      "lon": -6.236999160523533,
+      "lat": 53.28455562840387,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.2067359882313236,
+      "lat": 53.3026821432341,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.209317717157601,
+      "lat": 53.30435079622882,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.1156291347548315,
+      "lat": 53.28036903333606,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.201304235010426,
+      "lat": 53.311957187281436,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    },
+    {
+      "lon": -6.131536566677686,
+      "lat": 53.22979427784905,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "80 Km/h · position : source"
+    },
+    {
+      "lon": -6.192981131338837,
+      "lat": 53.28257396146908,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "60 Km/h · position : source"
+    },
+    {
+      "lon": -6.220678460239112,
+      "lat": 53.24496168904659,
+      "title": "Panneaux de limitation de vitesse · Dún Laoghaire–Rathdown",
+      "meta": "50 Km/h · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-speed-signs",
+    "path": "data/layers/ie-dlr-speed-signs.json",
+    "writtenAt": "2026-12-12T23:09:08.309Z"
+  }
+}

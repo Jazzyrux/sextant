@@ -1,0 +1,6173 @@
+{
+  "ok": true,
+  "id": "trafford-bus-stops",
+  "label": "Arrêts de bus",
+  "unit": "points",
+  "count": 1025,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/transport/bus/stops/trafford_bus_stops.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Bus Stops — https://data.gov.uk",
+  "readAt": 1797116842539,
+  "points": [
+    {
+      "lon": -2.317611,
+      "lat": 53.41754,
+      "title": "Abington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.368715,
+      "lat": 53.43231,
+      "title": "Ackers Farm",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.369411,
+      "lat": 53.43271,
+      "title": "Ackers Farm",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.386555,
+      "lat": 53.43278,
+      "title": "Ackers Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.386209,
+      "lat": 53.43283,
+      "title": "Ackers Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.397987,
+      "lat": 53.43206,
+      "title": "Addison Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.399914,
+      "lat": 53.432,
+      "title": "Addison Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.408297,
+      "lat": 53.43203,
+      "title": "Air Products",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.406467,
+      "lat": 53.43266,
+      "title": "Air Products",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327146,
+      "lat": 53.46003,
+      "title": "Akzo Nobel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330949,
+      "lat": 53.37003,
+      "title": "Alan Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330739,
+      "lat": 53.36999,
+      "title": "Alan Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307209,
+      "lat": 53.4188,
+      "title": "Alexandra Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307522,
+      "lat": 53.41848,
+      "title": "Alexandra Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31381,
+      "lat": 53.36917,
+      "title": "All Saints Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313931,
+      "lat": 53.36938,
+      "title": "All Saints Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323584,
+      "lat": 53.38377,
+      "title": "Altrincham College of Arts",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351686,
+      "lat": 53.37683,
+      "title": "Altrincham Grammar School for Boys",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351819,
+      "lat": 53.37662,
+      "title": "Altrincham Grammar School for Boys",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358642,
+      "lat": 53.38187,
+      "title": "Altrincham Grammar School For Girls",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359152,
+      "lat": 53.38167,
+      "title": "Altrincham Grammar School for Girls",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34662,
+      "lat": 53.38799,
+      "title": "Altrincham Railway Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328798,
+      "lat": 53.40675,
+      "title": "Arderne Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328932,
+      "lat": 53.4066,
+      "title": "Arderne Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354558,
+      "lat": 53.46198,
+      "title": "Arran Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355055,
+      "lat": 53.46194,
+      "title": "Arran Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.339627,
+      "lat": 53.37073,
+      "title": "Arthog Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.339746,
+      "lat": 53.37062,
+      "title": "Arthog Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352531,
+      "lat": 53.41724,
+      "title": "Ascot Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352664,
+      "lat": 53.41695,
+      "title": "Ascot Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362906,
+      "lat": 53.39882,
+      "title": "Asda",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362549,
+      "lat": 53.39747,
+      "title": "Asda",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312088,
+      "lat": 53.38043,
+      "title": "Ash Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333776,
+      "lat": 53.47379,
+      "title": "Ashburton Road West",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333462,
+      "lat": 53.47412,
+      "title": "Ashburton Road West",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345774,
+      "lat": 53.38375,
+      "title": "Ashfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32315,
+      "lat": 53.42768,
+      "title": "Ashfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322759,
+      "lat": 53.42768,
+      "title": "Ashfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33244,
+      "lat": 53.42637,
+      "title": "Ashlands",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332695,
+      "lat": 53.42622,
+      "title": "Ashlands",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345181,
+      "lat": 53.39407,
+      "title": "Ashton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344954,
+      "lat": 53.39392,
+      "title": "Ashton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.337546,
+      "lat": 53.42691,
+      "title": "Ashton Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33759,
+      "lat": 53.42672,
+      "title": "Ashton Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332987,
+      "lat": 53.43087,
+      "title": "Ashton Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.274593,
+      "lat": 53.45686,
+      "title": "Ayres Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.275156,
+      "lat": 53.45782,
+      "title": "Ayres Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364658,
+      "lat": 53.4542,
+      "title": "Balmain Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331277,
+      "lat": 53.38129,
+      "title": "Bancroft Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331502,
+      "lat": 53.38123,
+      "title": "Bancroft Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350313,
+      "lat": 53.38177,
+      "title": "Baptist Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329636,
+      "lat": 53.42183,
+      "title": "Barkers Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335708,
+      "lat": 53.42855,
+      "title": "Barnfield Crescent",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334407,
+      "lat": 53.42958,
+      "title": "Barnfield Crescent",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348467,
+      "lat": 53.39316,
+      "title": "Barrington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34856,
+      "lat": 53.39346,
+      "title": "Barrington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373792,
+      "lat": 53.37965,
+      "title": "Barry Rise",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356383,
+      "lat": 53.46947,
+      "title": "Barton Embankment",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358757,
+      "lat": 53.45974,
+      "title": "Barton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358908,
+      "lat": 53.45984,
+      "title": "Barton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34351,
+      "lat": 53.38073,
+      "title": "Beech Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.339346,
+      "lat": 53.41286,
+      "title": "Beechfield",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.445848,
+      "lat": 53.4002,
+      "title": "Bent Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.445952,
+      "lat": 53.40014,
+      "title": "Bent Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.374814,
+      "lat": 53.45999,
+      "title": "Bent Lanes",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.438434,
+      "lat": 53.41785,
+      "title": "Birch Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34157,
+      "lat": 53.3863,
+      "title": "Blessed Thomas Holford",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321919,
+      "lat": 53.3963,
+      "title": "Bloomsbury Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320901,
+      "lat": 53.39682,
+      "title": "Bloomsbury Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.37041,
+      "lat": 53.39016,
+      "title": "Bonville Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345413,
+      "lat": 53.38377,
+      "title": "Borough Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364655,
+      "lat": 53.37645,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.372092,
+      "lat": 53.37259,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381068,
+      "lat": 53.3746,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.380886,
+      "lat": 53.37444,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.368635,
+      "lat": 53.37613,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364744,
+      "lat": 53.37638,
+      "title": "Bow Green Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363212,
+      "lat": 53.36944,
+      "title": "Bow Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352772,
+      "lat": 53.381,
+      "title": "Bowden Prepatory School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363891,
+      "lat": 53.37858,
+      "title": "Bowdon Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363711,
+      "lat": 53.37863,
+      "title": "Bowdon Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356803,
+      "lat": 53.37227,
+      "title": "Bowdon Primary School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.369499,
+      "lat": 53.45672,
+      "title": "Bowers Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.369889,
+      "lat": 53.45661,
+      "title": "Bowers Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364987,
+      "lat": 53.4521,
+      "title": "Bowfell Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364386,
+      "lat": 53.45234,
+      "title": "Bowfell Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.370825,
+      "lat": 53.36871,
+      "title": "Bowgreen Farm",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.435217,
+      "lat": 53.41516,
+      "title": "Box Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.279984,
+      "lat": 53.46143,
+      "title": "Boyer Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.279601,
+      "lat": 53.46266,
+      "title": "Boyer Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.279895,
+      "lat": 53.46162,
+      "title": "Boyer Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307986,
+      "lat": 53.39528,
+      "title": "Brackenfield Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349699,
+      "lat": 53.42966,
+      "title": "Brayton Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349157,
+      "lat": 53.42972,
+      "title": "Brayton Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309147,
+      "lat": 53.39564,
+      "title": "Briarfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30859,
+      "lat": 53.39556,
+      "title": "Briarfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313617,
+      "lat": 53.43081,
+      "title": "Bridge Inn",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32553,
+      "lat": 53.4595,
+      "title": "Brightgate Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322079,
+      "lat": 53.37363,
+      "title": "Broad Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318055,
+      "lat": 53.42457,
+      "title": "Broad Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361571,
+      "lat": 53.40452,
+      "title": "Broadheath Primary",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359954,
+      "lat": 53.40371,
+      "title": "Broadheath Primary",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.338177,
+      "lat": 53.47215,
+      "title": "Broadoak",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.337623,
+      "lat": 53.47263,
+      "title": "Broadoak",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.431711,
+      "lat": 53.41216,
+      "title": "Broadoak School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.431818,
+      "lat": 53.41233,
+      "title": "Broadoak School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327857,
+      "lat": 53.42339,
+      "title": "Broadoaks Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327765,
+      "lat": 53.42315,
+      "title": "Broadoaks Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.419526,
+      "lat": 53.42136,
+      "title": "Broadway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.421148,
+      "lat": 53.42112,
+      "title": "Broadway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.415961,
+      "lat": 53.41848,
+      "title": "Broadway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323121,
+      "lat": 53.37423,
+      "title": "Broadway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373755,
+      "lat": 53.45943,
+      "title": "Broadway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.374633,
+      "lat": 53.44968,
+      "title": "Brook Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.374745,
+      "lat": 53.4522,
+      "title": "Brook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.375499,
+      "lat": 53.45227,
+      "title": "Brook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.259135,
+      "lat": 53.45839,
+      "title": "Brook's Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32778,
+      "lat": 53.40162,
+      "title": "Brookfield Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328111,
+      "lat": 53.40156,
+      "title": "Brookfield Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303686,
+      "lat": 53.36582,
+      "title": "Brooks Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344051,
+      "lat": 53.38074,
+      "title": "Broom Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34104,
+      "lat": 53.38016,
+      "title": "Broomfield Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345511,
+      "lat": 53.42917,
+      "title": "Buck Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344711,
+      "lat": 53.42894,
+      "title": "Buck Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316127,
+      "lat": 53.36958,
+      "title": "Bulls Head",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316231,
+      "lat": 53.36935,
+      "title": "Bulls Head",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.38859,
+      "lat": 53.45787,
+      "title": "Calderbank Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.389538,
+      "lat": 53.45771,
+      "title": "Calderbank Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317744,
+      "lat": 53.45945,
+      "title": "Canal Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317546,
+      "lat": 53.45924,
+      "title": "Canal Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302583,
+      "lat": 53.46448,
+      "title": "Canalside North",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356051,
+      "lat": 53.45504,
+      "title": "Canterbury Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363817,
+      "lat": 53.45441,
+      "title": "Canterbury Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355534,
+      "lat": 53.4544,
+      "title": "Canterbury Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314456,
+      "lat": 53.47115,
+      "title": "Carborundum",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313882,
+      "lat": 53.47094,
+      "title": "Carborundum",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322397,
+      "lat": 53.37386,
+      "title": "Carlton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342222,
+      "lat": 53.45817,
+      "title": "Carnall Leisure Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342827,
+      "lat": 53.45848,
+      "title": "Carnall Leisure Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324218,
+      "lat": 53.37815,
+      "title": "Carr Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324575,
+      "lat": 53.37774,
+      "title": "Carr Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.430179,
+      "lat": 53.39754,
+      "title": "Carrgreen Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.430284,
+      "lat": 53.3975,
+      "title": "Carrgreen Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353115,
+      "lat": 53.42969,
+      "title": "Carrington Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.385723,
+      "lat": 53.4423,
+      "title": "Carrington Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.384987,
+      "lat": 53.44244,
+      "title": "Carrington Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360997,
+      "lat": 53.41322,
+      "title": "Catterick Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361041,
+      "lat": 53.41301,
+      "title": "Catterick Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.297054,
+      "lat": 53.45572,
+      "title": "Cavendish Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345036,
+      "lat": 53.45234,
+      "title": "Cavendish Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332807,
+      "lat": 53.37895,
+      "title": "Cemetery",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333619,
+      "lat": 53.37893,
+      "title": "Cemetery",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.424511,
+      "lat": 53.41579,
+      "title": "Central Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.426939,
+      "lat": 53.41936,
+      "title": "Central Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.426398,
+      "lat": 53.41944,
+      "title": "Central Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31204,
+      "lat": 53.3635,
+      "title": "Chapel Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312129,
+      "lat": 53.36343,
+      "title": "Chapel Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310378,
+      "lat": 53.44279,
+      "title": "Chapel Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307886,
+      "lat": 53.36048,
+      "title": "Chapel Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319137,
+      "lat": 53.36814,
+      "title": "Chapel Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.427048,
+      "lat": 53.4152,
+      "title": "Chapel Ln",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321682,
+      "lat": 53.42858,
+      "title": "Chapel Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.390391,
+      "lat": 53.38323,
+      "title": "Charcoal Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.375197,
+      "lat": 53.38042,
+      "title": "Charcoal Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323514,
+      "lat": 53.45377,
+      "title": "Chatsworth Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321945,
+      "lat": 53.45345,
+      "title": "Chatsworth Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361939,
+      "lat": 53.41777,
+      "title": "Chepstow Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361935,
+      "lat": 53.41734,
+      "title": "Chepstow Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309898,
+      "lat": 53.42655,
+      "title": "Cheriton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352691,
+      "lat": 53.40028,
+      "title": "Cheshire Cheese",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.266324,
+      "lat": 53.46874,
+      "title": "Chester Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.265418,
+      "lat": 53.46605,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29845,
+      "lat": 53.45295,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311329,
+      "lat": 53.44321,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.265538,
+      "lat": 53.46591,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303527,
+      "lat": 53.45111,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298316,
+      "lat": 53.45315,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303073,
+      "lat": 53.45078,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.281752,
+      "lat": 53.46223,
+      "title": "Chester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.36126,
+      "lat": 53.46898,
+      "title": "Chill Factore",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.256115,
+      "lat": 53.45954,
+      "title": "Chorlton Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.367792,
+      "lat": 53.37774,
+      "title": "Church Brow",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.340054,
+      "lat": 53.42805,
+      "title": "Church Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.339749,
+      "lat": 53.42762,
+      "title": "Church Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352054,
+      "lat": 53.47239,
+      "title": "Church Rectory",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352931,
+      "lat": 53.3929,
+      "title": "Church Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.347155,
+      "lat": 53.44624,
+      "title": "Ciss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346629,
+      "lat": 53.44642,
+      "title": "Ciss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.266762,
+      "lat": 53.4666,
+      "title": "City Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.266431,
+      "lat": 53.46662,
+      "title": "City Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320308,
+      "lat": 53.42596,
+      "title": "Claremont Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321127,
+      "lat": 53.41286,
+      "title": "Cloverley",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.270147,
+      "lat": 53.45163,
+      "title": "College Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.422693,
+      "lat": 53.41606,
+      "title": "Columbine Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.414921,
+      "lat": 53.426,
+      "title": "Common Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.415017,
+      "lat": 53.42658,
+      "title": "Common Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.42559,
+      "lat": 53.41683,
+      "title": "Community Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332039,
+      "lat": 53.4501,
+      "title": "Community Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321508,
+      "lat": 53.40557,
+      "title": "Conservative Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321599,
+      "lat": 53.40567,
+      "title": "Conservative Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.267608,
+      "lat": 53.46936,
+      "title": "Cornbrook Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.258188,
+      "lat": 53.46111,
+      "title": "Cornbrook Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.257967,
+      "lat": 53.46183,
+      "title": "Cornbrook Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.262053,
+      "lat": 53.46495,
+      "title": "Cornbrook Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.263571,
+      "lat": 53.46453,
+      "title": "Cornbrook Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363491,
+      "lat": 53.45678,
+      "title": "Cornhill Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363837,
+      "lat": 53.45684,
+      "title": "Cornhill Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305871,
+      "lat": 53.36243,
+      "title": "Crabtree Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315623,
+      "lat": 53.41117,
+      "title": "Craddock Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311804,
+      "lat": 53.41137,
+      "title": "Craddock Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358218,
+      "lat": 53.40293,
+      "title": "Craven Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325318,
+      "lat": 53.44556,
+      "title": "Cressingham Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349572,
+      "lat": 53.39045,
+      "title": "Cresta Court Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349424,
+      "lat": 53.39069,
+      "title": "Cresta Court Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355319,
+      "lat": 53.45213,
+      "title": "Crofts Bank Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353757,
+      "lat": 53.45252,
+      "title": "Crofts Bank Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.293314,
+      "lat": 53.45066,
+      "title": "Cromwell Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.42755,
+      "lat": 53.41431,
+      "title": "Cross Lane West",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322737,
+      "lat": 53.42681,
+      "title": "Cross Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322904,
+      "lat": 53.42705,
+      "title": "Cross Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316634,
+      "lat": 53.43385,
+      "title": "Crossford Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316659,
+      "lat": 53.43314,
+      "title": "Crossford Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308691,
+      "lat": 53.41571,
+      "title": "Cumberland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308889,
+      "lat": 53.41612,
+      "title": "Cumberland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308231,
+      "lat": 53.42912,
+      "title": "Dane Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30826,
+      "lat": 53.42896,
+      "title": "Dane Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318486,
+      "lat": 53.43184,
+      "title": "Dane Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31911,
+      "lat": 53.43079,
+      "title": "Dane Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31422,
+      "lat": 53.431,
+      "title": "Danefield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359364,
+      "lat": 53.44603,
+      "title": "Dartford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360881,
+      "lat": 53.44561,
+      "title": "Dartford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355632,
+      "lat": 53.39939,
+      "title": "Davenport Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356948,
+      "lat": 53.39853,
+      "title": "Davenport Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.357849,
+      "lat": 53.45746,
+      "title": "Davyhulme Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.35682,
+      "lat": 53.45692,
+      "title": "Davyhulme Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358255,
+      "lat": 53.45735,
+      "title": "Davyhulme Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358536,
+      "lat": 53.4568,
+      "title": "Davyhulme Library",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358852,
+      "lat": 53.4568,
+      "title": "Davyhulme Library",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353836,
+      "lat": 53.45478,
+      "title": "Davyhulme Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.384742,
+      "lat": 53.45872,
+      "title": "Davyhulme Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316992,
+      "lat": 53.45353,
+      "title": "Davyhulme Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373428,
+      "lat": 53.45655,
+      "title": "Davyhulme Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315852,
+      "lat": 53.4522,
+      "title": "Davyhulme Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302722,
+      "lat": 53.45021,
+      "title": "Davyhulme Road East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310201,
+      "lat": 53.4516,
+      "title": "Davyhulme Road East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302299,
+      "lat": 53.44999,
+      "title": "Davyhulme Road East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345522,
+      "lat": 53.42686,
+      "title": "Dawlish Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346834,
+      "lat": 53.40683,
+      "title": "De Quincey Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.338814,
+      "lat": 53.39704,
+      "title": "Deansgate Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.338574,
+      "lat": 53.3972,
+      "title": "Deansgate Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305602,
+      "lat": 53.39206,
+      "title": "Dee Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322744,
+      "lat": 53.38003,
+      "title": "Delahays Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326777,
+      "lat": 53.37674,
+      "title": "Delahays Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323136,
+      "lat": 53.38023,
+      "title": "Delahays Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326341,
+      "lat": 53.37666,
+      "title": "Delahays Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3146,
+      "lat": 53.44977,
+      "title": "Derbyshire Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304038,
+      "lat": 53.44888,
+      "title": "Derbyshire Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315409,
+      "lat": 53.45136,
+      "title": "Derbyshire Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307669,
+      "lat": 53.41166,
+      "title": "Derbyshire Rd South",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307875,
+      "lat": 53.41313,
+      "title": "Derbyshire Rd South",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309411,
+      "lat": 53.41331,
+      "title": "Derbyshire Rd Sth",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311733,
+      "lat": 53.42231,
+      "title": "Derbyshire Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.365908,
+      "lat": 53.4034,
+      "title": "Drake Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.365622,
+      "lat": 53.40336,
+      "title": "Drake Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381,
+      "lat": 53.38215,
+      "title": "Dunham House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381647,
+      "lat": 53.38222,
+      "title": "Dunham House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.404557,
+      "lat": 53.38531,
+      "title": "Dunham Massey",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.404767,
+      "lat": 53.38523,
+      "title": "Dunham Massey",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.374367,
+      "lat": 53.38005,
+      "title": "Dunham Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393031,
+      "lat": 53.38428,
+      "title": "Dunham Town",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393137,
+      "lat": 53.38435,
+      "title": "Dunham Town",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341677,
+      "lat": 53.41092,
+      "title": "Eastway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.452544,
+      "lat": 53.40191,
+      "title": "Egerton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.452003,
+      "lat": 53.40199,
+      "title": "Egerton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343902,
+      "lat": 53.45919,
+      "title": "Egerton High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344055,
+      "lat": 53.45947,
+      "title": "Egerton High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307978,
+      "lat": 53.46693,
+      "title": "Eleventh Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308157,
+      "lat": 53.46671,
+      "title": "Eleventh Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312405,
+      "lat": 53.46669,
+      "title": "Eleventh Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312235,
+      "lat": 53.46609,
+      "title": "Eleventh Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350249,
+      "lat": 53.4709,
+      "title": "Ellesmere Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351276,
+      "lat": 53.46946,
+      "title": "Ellesmere Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350706,
+      "lat": 53.47158,
+      "title": "Ellesmere Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350496,
+      "lat": 53.39484,
+      "title": "Ellesmere Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31867,
+      "lat": 53.36797,
+      "title": "Elmsway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.347071,
+      "lat": 53.41199,
+      "title": "Elton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346441,
+      "lat": 53.41217,
+      "title": "Elton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343288,
+      "lat": 53.42784,
+      "title": "Ennerdale Dr",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.357591,
+      "lat": 53.42858,
+      "title": "Epping Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354471,
+      "lat": 53.42988,
+      "title": "Epping Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362132,
+      "lat": 53.41565,
+      "title": "Epsom Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362284,
+      "lat": 53.41594,
+      "title": "Epsom Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.260005,
+      "lat": 53.4652,
+      "title": "Erskine St",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3401,
+      "lat": 53.46457,
+      "title": "Event City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33992,
+      "lat": 53.46483,
+      "title": "Event City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353105,
+      "lat": 53.45751,
+      "title": "Exeter Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352548,
+      "lat": 53.45752,
+      "title": "Exeter Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327759,
+      "lat": 53.42615,
+      "title": "Fairbairn House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352339,
+      "lat": 53.38318,
+      "title": "Fairbank House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310979,
+      "lat": 53.46737,
+      "title": "Fifth Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313659,
+      "lat": 53.46723,
+      "title": "Fifth Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355186,
+      "lat": 53.42173,
+      "title": "Fir Tree Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354768,
+      "lat": 53.42209,
+      "title": "Fir Tree Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353501,
+      "lat": 53.42355,
+      "title": "Firs Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359468,
+      "lat": 53.41196,
+      "title": "Firsway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353491,
+      "lat": 53.42232,
+      "title": "Firsway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359319,
+      "lat": 53.41222,
+      "title": "Firsway",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328481,
+      "lat": 53.44571,
+      "title": "Firwood Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327443,
+      "lat": 53.44581,
+      "title": "Firwood Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.38913,
+      "lat": 53.43951,
+      "title": "Flixton Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.386456,
+      "lat": 53.43513,
+      "title": "Flixton Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.385435,
+      "lat": 53.43369,
+      "title": "Flixton Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.388014,
+      "lat": 53.4376,
+      "title": "Flixton Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381574,
+      "lat": 53.44799,
+      "title": "Flixton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.38177,
+      "lat": 53.44799,
+      "title": "Flixton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.387699,
+      "lat": 53.44102,
+      "title": "Flixton Terminus",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.38421,
+      "lat": 53.44474,
+      "title": "Flixton Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.384073,
+      "lat": 53.44455,
+      "title": "Flixton Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33711,
+      "lat": 53.38314,
+      "title": "Football Ground",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336752,
+      "lat": 53.38358,
+      "title": "Football Ground",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336252,
+      "lat": 53.38306,
+      "title": "Football Ground",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335414,
+      "lat": 53.45234,
+      "title": "Fountains Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316788,
+      "lat": 53.408,
+      "title": "Framingham Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323569,
+      "lat": 53.42334,
+      "title": "Friars Court",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345911,
+      "lat": 53.4525,
+      "title": "Furness Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.370537,
+      "lat": 53.37185,
+      "title": "Gaddum Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350131,
+      "lat": 53.39437,
+      "title": "Garrick Playhouse",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352282,
+      "lat": 53.39985,
+      "title": "George Richards Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.370968,
+      "lat": 53.44898,
+      "title": "Girls High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.371855,
+      "lat": 53.44886,
+      "title": "Girls High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329336,
+      "lat": 53.43169,
+      "title": "Glen Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329756,
+      "lat": 53.4315,
+      "title": "Glen Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.375588,
+      "lat": 53.44191,
+      "title": "Golf Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.375,
+      "lat": 53.44184,
+      "title": "Golf Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289837,
+      "lat": 53.45521,
+      "title": "Gorse Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290138,
+      "lat": 53.45525,
+      "title": "Gorse Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.294472,
+      "lat": 53.45474,
+      "title": "Gorse Hill Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.294938,
+      "lat": 53.45466,
+      "title": "Gorse Hill Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.419352,
+      "lat": 53.3945,
+      "title": "Gorsey Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363368,
+      "lat": 53.39123,
+      "title": "Gorsey Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364287,
+      "lat": 53.39149,
+      "title": "Gorsey Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.41929,
+      "lat": 53.39437,
+      "title": "Gorsey Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328469,
+      "lat": 53.3778,
+      "title": "Grange Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.293159,
+      "lat": 53.41929,
+      "title": "Gratrix Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33696,
+      "lat": 53.37944,
+      "title": "Graysands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336555,
+      "lat": 53.37948,
+      "title": "Graysands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.286834,
+      "lat": 53.45197,
+      "title": "Greatstone Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.292933,
+      "lat": 53.45874,
+      "title": "Greatstone Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.286645,
+      "lat": 53.453,
+      "title": "Greatstone Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29283,
+      "lat": 53.45901,
+      "title": "Greatstone Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320026,
+      "lat": 53.38844,
+      "title": "Green Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320702,
+      "lat": 53.38844,
+      "title": "Green Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307904,
+      "lat": 53.36089,
+      "title": "Greengate",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332028,
+      "lat": 53.43135,
+      "title": "Grosvenor Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311888,
+      "lat": 53.37978,
+      "title": "Grove Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324416,
+      "lat": 53.47531,
+      "title": "Guiness Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324644,
+      "lat": 53.47559,
+      "title": "Guinness Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327694,
+      "lat": 53.47645,
+      "title": "Guinness Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30415,
+      "lat": 53.36555,
+      "title": "Hale Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304134,
+      "lat": 53.36538,
+      "title": "Hale Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346899,
+      "lat": 53.37786,
+      "title": "Hale Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.347154,
+      "lat": 53.37786,
+      "title": "Hale Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345085,
+      "lat": 53.37661,
+      "title": "Hale Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344993,
+      "lat": 53.37636,
+      "title": "Hale Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364784,
+      "lat": 53.45303,
+      "title": "Hall Farm Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.365851,
+      "lat": 53.45285,
+      "title": "Hall Farm Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343754,
+      "lat": 53.42776,
+      "title": "Harboro Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3521,
+      "lat": 53.39604,
+      "title": "Harcourt Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.422829,
+      "lat": 53.41763,
+      "title": "Hardwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330846,
+      "lat": 53.39154,
+      "title": "Hare and Hounds",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328864,
+      "lat": 53.39192,
+      "title": "Hare and Hounds",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353122,
+      "lat": 53.41964,
+      "title": "Harewood Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346446,
+      "lat": 53.45711,
+      "title": "Hartford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345769,
+      "lat": 53.45724,
+      "title": "Hartford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359629,
+      "lat": 53.3919,
+      "title": "Hartley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359853,
+      "lat": 53.39168,
+      "title": "Hartley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323992,
+      "lat": 53.46515,
+      "title": "Hattons Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323404,
+      "lat": 53.46506,
+      "title": "Hattons Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361773,
+      "lat": 53.45317,
+      "title": "Hayeswater Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361595,
+      "lat": 53.45351,
+      "title": "Hayeswater Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359231,
+      "lat": 53.45707,
+      "title": "Hayeswater Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324425,
+      "lat": 53.42519,
+      "title": "Hayfield Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32459,
+      "lat": 53.42506,
+      "title": "Hayfield Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348247,
+      "lat": 53.39206,
+      "title": "Hazel Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348762,
+      "lat": 53.39251,
+      "title": "Hazel Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355512,
+      "lat": 53.37605,
+      "title": "Heald Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355556,
+      "lat": 53.37593,
+      "title": "Heald Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.426662,
+      "lat": 53.41879,
+      "title": "Health Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315466,
+      "lat": 53.37165,
+      "title": "Health Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315316,
+      "lat": 53.37167,
+      "title": "Health Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.295912,
+      "lat": 53.41499,
+      "title": "Helsby Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.295538,
+      "lat": 53.41523,
+      "title": "Helsby Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.266429,
+      "lat": 53.46396,
+      "title": "Henrietta Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.265829,
+      "lat": 53.46421,
+      "title": "Henrietta Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.270854,
+      "lat": 53.46326,
+      "title": "Henry Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.271454,
+      "lat": 53.46302,
+      "title": "Henry Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323425,
+      "lat": 53.40047,
+      "title": "Heyes Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323697,
+      "lat": 53.40071,
+      "title": "Heyes Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306721,
+      "lat": 53.36362,
+      "title": "High Elm Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304724,
+      "lat": 53.36598,
+      "title": "High Elm Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314001,
+      "lat": 53.36654,
+      "title": "High Elm Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314224,
+      "lat": 53.36631,
+      "title": "High Elm Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323345,
+      "lat": 53.38405,
+      "title": "High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322629,
+      "lat": 53.38475,
+      "title": "High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352183,
+      "lat": 53.44802,
+      "title": "Higher Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351823,
+      "lat": 53.44815,
+      "title": "Higher Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.299324,
+      "lat": 53.44867,
+      "title": "Hillingdon Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.299623,
+      "lat": 53.44836,
+      "title": "Hillingdon Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336743,
+      "lat": 53.42613,
+      "title": "Hillington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336713,
+      "lat": 53.42624,
+      "title": "Hillington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334876,
+      "lat": 53.44904,
+      "title": "Hilrose Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334634,
+      "lat": 53.44894,
+      "title": "Hilrose Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308228,
+      "lat": 53.39127,
+      "title": "Hollinscroft Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306664,
+      "lat": 53.39125,
+      "title": "Hollinscroft Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354856,
+      "lat": 53.40199,
+      "title": "Holt Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356124,
+      "lat": 53.40258,
+      "title": "Holt Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33724,
+      "lat": 53.4148,
+      "title": "Homelands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33763,
+      "lat": 53.41467,
+      "title": "Homelands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332932,
+      "lat": 53.44886,
+      "title": "Humphrey Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327849,
+      "lat": 53.45163,
+      "title": "Humphrey Park Rail Stn",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328474,
+      "lat": 53.45252,
+      "title": "Humphrey Park Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328399,
+      "lat": 53.45263,
+      "title": "Humphrey Park Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328135,
+      "lat": 53.45153,
+      "title": "Humphrey Pk Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354066,
+      "lat": 53.41373,
+      "title": "Hurst Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354547,
+      "lat": 53.41365,
+      "title": "Hurst Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321827,
+      "lat": 53.45769,
+      "title": "Icopal",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30005,
+      "lat": 53.46925,
+      "title": "Imperial War Museum",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29954,
+      "lat": 53.46926,
+      "title": "Imperial War Museum",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29657,
+      "lat": 53.46859,
+      "title": "Imperial War Museum Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34693,
+      "lat": 53.4678,
+      "title": "intu Trafford Centre Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34676,
+      "lat": 53.46755,
+      "title": "intu Trafford Centre Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.391442,
+      "lat": 53.44859,
+      "title": "Irlam Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.391245,
+      "lat": 53.44844,
+      "title": "Irlam Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.404017,
+      "lat": 53.44731,
+      "title": "Irlam Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381058,
+      "lat": 53.44748,
+      "title": "Irlam Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.403882,
+      "lat": 53.44731,
+      "title": "Irlam Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.395652,
+      "lat": 53.44794,
+      "title": "Irlam Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.380623,
+      "lat": 53.44772,
+      "title": "Irlam Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.296222,
+      "lat": 53.46597,
+      "title": "John Gilbert Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29809,
+      "lat": 53.46598,
+      "title": "John Gilbert Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355866,
+      "lat": 53.39329,
+      "title": "John Leigh Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355489,
+      "lat": 53.39307,
+      "title": "John Leigh Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31783,
+      "lat": 53.45687,
+      "title": "Kellogg's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318088,
+      "lat": 53.45712,
+      "title": "Kellogg's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319803,
+      "lat": 53.45695,
+      "title": "Kellogg's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319288,
+      "lat": 53.45657,
+      "title": "Kellogg's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306416,
+      "lat": 53.3943,
+      "title": "Keswick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305574,
+      "lat": 53.39232,
+      "title": "Keswick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.273688,
+      "lat": 53.45441,
+      "title": "Kings Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.262406,
+      "lat": 53.45638,
+      "title": "Kings Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.274206,
+      "lat": 53.4553,
+      "title": "Kings Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290474,
+      "lat": 53.45146,
+      "title": "Kings Terrace",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290188,
+      "lat": 53.4514,
+      "title": "Kings Terrace",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358178,
+      "lat": 53.46079,
+      "title": "Kingsway Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320271,
+      "lat": 53.40311,
+      "title": "Ladybrook Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31991,
+      "lat": 53.40303,
+      "title": "Ladybrook Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316697,
+      "lat": 53.47258,
+      "title": "Lake Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316607,
+      "lat": 53.47267,
+      "title": "Lake Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311512,
+      "lat": 53.39214,
+      "title": "Lakes Medical Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310699,
+      "lat": 53.39189,
+      "title": "Lakes Medical Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.288182,
+      "lat": 53.45756,
+      "title": "Lancashire Cricket Ground",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.432961,
+      "lat": 53.41671,
+      "title": "Langdale Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.432108,
+      "lat": 53.41714,
+      "title": "Langdale Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317347,
+      "lat": 53.39423,
+      "title": "Larkhill Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317095,
+      "lat": 53.39471,
+      "title": "Larkhill Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.434463,
+      "lat": 53.41502,
+      "title": "Laurel Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.386104,
+      "lat": 53.4527,
+      "title": "Lawrence Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.387112,
+      "lat": 53.45263,
+      "title": "Lawrence Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359555,
+      "lat": 53.40091,
+      "title": "Lee Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302118,
+      "lat": 53.42022,
+      "title": "Legh Arms",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343013,
+      "lat": 53.40499,
+      "title": "Leys Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343374,
+      "lat": 53.40499,
+      "title": "Leys Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.440566,
+      "lat": 53.413,
+      "title": "Link Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.44046,
+      "lat": 53.41295,
+      "title": "Link Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348155,
+      "lat": 53.46174,
+      "title": "Lismore Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348608,
+      "lat": 53.46182,
+      "title": "Lismore Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353158,
+      "lat": 53.384,
+      "title": "Lloyd Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.437495,
+      "lat": 53.41874,
+      "title": "Lock Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.431168,
+      "lat": 53.41945,
+      "title": "Lock Ln",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342371,
+      "lat": 53.44673,
+      "title": "Lodge Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.438726,
+      "lat": 53.41699,
+      "title": "Long Walk",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.295834,
+      "lat": 53.44482,
+      "title": "Longford Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.295562,
+      "lat": 53.44469,
+      "title": "Longford Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358203,
+      "lat": 53.38867,
+      "title": "Loreto Grammar School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336636,
+      "lat": 53.45644,
+      "title": "Lostock Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.337183,
+      "lat": 53.45702,
+      "title": "Lostock Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328355,
+      "lat": 53.45472,
+      "title": "Lostock Clinic",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324647,
+      "lat": 53.45422,
+      "title": "Lostock Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314718,
+      "lat": 53.4251,
+      "title": "Lynwood Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329824,
+      "lat": 53.47128,
+      "title": "Lyons Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329251,
+      "lat": 53.47118,
+      "title": "Lyons Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.396576,
+      "lat": 53.45021,
+      "title": "Lytham Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325935,
+      "lat": 53.42582,
+      "title": "Magistrates Court",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317301,
+      "lat": 53.39208,
+      "title": "Mainwood Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31709,
+      "lat": 53.392,
+      "title": "Mainwood Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345681,
+      "lat": 53.4057,
+      "title": "Malpas Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.419492,
+      "lat": 53.42105,
+      "title": "Manchester Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353013,
+      "lat": 53.40101,
+      "title": "Manchester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354128,
+      "lat": 53.43018,
+      "title": "Manor Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350861,
+      "lat": 53.41175,
+      "title": "Manor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352445,
+      "lat": 53.42319,
+      "title": "Manor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352625,
+      "lat": 53.42323,
+      "title": "Manor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352728,
+      "lat": 53.43013,
+      "title": "Manor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351265,
+      "lat": 53.41158,
+      "title": "Manor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353747,
+      "lat": 53.42415,
+      "title": "Manor High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315241,
+      "lat": 53.40628,
+      "title": "Maple Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.379957,
+      "lat": 53.45243,
+      "title": "Mardale Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.378857,
+      "lat": 53.45227,
+      "title": "Mardale Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321777,
+      "lat": 53.42329,
+      "title": "Market",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321779,
+      "lat": 53.42346,
+      "title": "Market",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325975,
+      "lat": 53.42515,
+      "title": "Marks and Spencer",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325883,
+      "lat": 53.42487,
+      "title": "Marks and Spencer",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314718,
+      "lat": 53.39244,
+      "title": "Marshfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314326,
+      "lat": 53.39235,
+      "title": "Marshfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3236,
+      "lat": 53.4176,
+      "title": "Marsland Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310026,
+      "lat": 53.41727,
+      "title": "Marsland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310192,
+      "lat": 53.41726,
+      "title": "Marsland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30511,
+      "lat": 53.41986,
+      "title": "Marsland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.294831,
+      "lat": 53.45006,
+      "title": "Marston Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.295959,
+      "lat": 53.44983,
+      "title": "Marston Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290264,
+      "lat": 53.46486,
+      "title": "Matt Busby Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318578,
+      "lat": 53.37986,
+      "title": "Meadow Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318353,
+      "lat": 53.37983,
+      "title": "Meadow Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.367065,
+      "lat": 53.45913,
+      "title": "Medical Ctr",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.367306,
+      "lat": 53.45917,
+      "title": "Medical Ctr",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318681,
+      "lat": 53.474,
+      "title": "Mellors Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319316,
+      "lat": 53.47425,
+      "title": "Mellors Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.273163,
+      "lat": 53.45229,
+      "title": "Memorial Hospital",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.273422,
+      "lat": 53.45272,
+      "title": "Memorial Hospital",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356717,
+      "lat": 53.43026,
+      "title": "Mersey Farm",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320667,
+      "lat": 53.42972,
+      "title": "Mersey Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324208,
+      "lat": 53.39468,
+      "title": "Merton Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324251,
+      "lat": 53.39446,
+      "title": "Merton Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319535,
+      "lat": 53.39721,
+      "title": "Methodist Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.429544,
+      "lat": 53.41811,
+      "title": "Methodist Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.429244,
+      "lat": 53.41812,
+      "title": "Methodist Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.394508,
+      "lat": 53.43174,
+      "title": "Millhouse Cafe",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.394476,
+      "lat": 53.4316,
+      "title": "Millhouse Cafe",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362484,
+      "lat": 53.40046,
+      "title": "Milner Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363147,
+      "lat": 53.40058,
+      "title": "Milner Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326373,
+      "lat": 53.43192,
+      "title": "Milton Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325651,
+      "lat": 53.43194,
+      "title": "Milton Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.296156,
+      "lat": 53.45217,
+      "title": "Milton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322514,
+      "lat": 53.45098,
+      "title": "Montrose Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322952,
+      "lat": 53.45119,
+      "title": "Montrose Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321268,
+      "lat": 53.47547,
+      "title": "Moorings Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3214,
+      "lat": 53.47493,
+      "title": "Moorings Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324548,
+      "lat": 53.42355,
+      "title": "Moorside Court",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354158,
+      "lat": 53.45189,
+      "title": "Moorside Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355164,
+      "lat": 53.45335,
+      "title": "Moorside Road East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.388315,
+      "lat": 53.44096,
+      "title": "Morris Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.388107,
+      "lat": 53.44121,
+      "title": "Morris Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316282,
+      "lat": 53.46743,
+      "title": "Mosley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31845,
+      "lat": 53.46731,
+      "title": "Mosley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.437948,
+      "lat": 53.39978,
+      "title": "Moss Brow",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.438039,
+      "lat": 53.39991,
+      "title": "Moss Brow",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335571,
+      "lat": 53.39782,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.42573,
+      "lat": 53.40921,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345214,
+      "lat": 53.41857,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341151,
+      "lat": 53.4223,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351384,
+      "lat": 53.41682,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.434484,
+      "lat": 53.40823,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346371,
+      "lat": 53.41836,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.425077,
+      "lat": 53.41976,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335796,
+      "lat": 53.39767,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.42575,
+      "lat": 53.40916,
+      "title": "Moss Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.423466,
+      "lat": 53.41815,
+      "title": "Moss Ln",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315793,
+      "lat": 53.4483,
+      "title": "Moss Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316309,
+      "lat": 53.44877,
+      "title": "Moss Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308486,
+      "lat": 53.45181,
+      "title": "Moss Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310959,
+      "lat": 53.4502,
+      "title": "Moss Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3342,
+      "lat": 53.39936,
+      "title": "Moss Trooper",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334254,
+      "lat": 53.39854,
+      "title": "Moss Trooper",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343811,
+      "lat": 53.4572,
+      "title": "Moss Vale Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343029,
+      "lat": 53.45739,
+      "title": "Moss Vale Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341949,
+      "lat": 53.45231,
+      "title": "Moss Vale Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33826,
+      "lat": 53.45238,
+      "title": "Moss Vale Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306371,
+      "lat": 53.39442,
+      "title": "Mossfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34252,
+      "lat": 53.3754,
+      "title": "Murieston Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343032,
+      "lat": 53.37553,
+      "title": "Murieston Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34301,
+      "lat": 53.47367,
+      "title": "Nash Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343598,
+      "lat": 53.47375,
+      "title": "Nash Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342225,
+      "lat": 53.39485,
+      "title": "Navigation Road Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342271,
+      "lat": 53.39499,
+      "title": "Navigation Road Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333212,
+      "lat": 53.39613,
+      "title": "New Wellington High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332447,
+      "lat": 53.39449,
+      "title": "New Wellington HS",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302889,
+      "lat": 53.41655,
+      "title": "Newby Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303162,
+      "lat": 53.4168,
+      "title": "Newby Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360586,
+      "lat": 53.44815,
+      "title": "Newton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353605,
+      "lat": 53.42704,
+      "title": "Nisa",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353551,
+      "lat": 53.42595,
+      "title": "Nisa",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298895,
+      "lat": 53.41975,
+      "title": "Norley Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318464,
+      "lat": 53.4128,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320233,
+      "lat": 53.41204,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302607,
+      "lat": 53.41496,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.2889,
+      "lat": 53.41698,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319531,
+      "lat": 53.41267,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320141,
+      "lat": 53.41176,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289,
+      "lat": 53.41624,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302835,
+      "lat": 53.41533,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307973,
+      "lat": 53.41426,
+      "title": "Norris Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290655,
+      "lat": 53.41628,
+      "title": "Northenden Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303481,
+      "lat": 53.41938,
+      "title": "Northenden Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.300562,
+      "lat": 53.44499,
+      "title": "Norwood Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298831,
+      "lat": 53.44492,
+      "title": "Norwood Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.271504,
+      "lat": 53.46373,
+      "title": "Nuttall Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.271535,
+      "lat": 53.46388,
+      "title": "Nuttall Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.43296,
+      "lat": 53.41073,
+      "title": "Oak Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.433246,
+      "lat": 53.41068,
+      "title": "Oak Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.438564,
+      "lat": 53.41437,
+      "title": "Oak Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327386,
+      "lat": 53.42468,
+      "title": "Oaklands Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.283707,
+      "lat": 53.45954,
+      "title": "Oaklands House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.283408,
+      "lat": 53.45996,
+      "title": "Oaklands House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.366677,
+      "lat": 53.3966,
+      "title": "Ocean Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348129,
+      "lat": 53.42546,
+      "title": "Okehampton Crescent",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.347501,
+      "lat": 53.42593,
+      "title": "Okehampton Crescent",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333708,
+      "lat": 53.45562,
+      "title": "Old Hall Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331704,
+      "lat": 53.45546,
+      "title": "Old Hall Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323357,
+      "lat": 53.38163,
+      "title": "Old Meadow Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315104,
+      "lat": 53.3817,
+      "title": "Old Meadow Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323701,
+      "lat": 53.3814,
+      "title": "Old Meadow Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.35648,
+      "lat": 53.46631,
+      "title": "Old Park Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.35544,
+      "lat": 53.46693,
+      "title": "Old Park Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373628,
+      "lat": 53.39017,
+      "title": "Oldfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313592,
+      "lat": 53.42538,
+      "title": "Oldfield Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.370402,
+      "lat": 53.39269,
+      "title": "Oldfield Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.454016,
+      "lat": 53.40173,
+      "title": "Paddock Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.45412,
+      "lat": 53.40164,
+      "title": "Paddock Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.27606,
+      "lat": 53.46025,
+      "title": "Paragon House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310317,
+      "lat": 53.42201,
+      "title": "Park House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314304,
+      "lat": 53.45047,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343093,
+      "lat": 53.37191,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342899,
+      "lat": 53.37204,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33289,
+      "lat": 53.40305,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314501,
+      "lat": 53.45272,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316427,
+      "lat": 53.45045,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332461,
+      "lat": 53.40205,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332701,
+      "lat": 53.40191,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332829,
+      "lat": 53.40295,
+      "title": "Park Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33595,
+      "lat": 53.46308,
+      "title": "Park Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326044,
+      "lat": 53.46952,
+      "title": "Park Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32642,
+      "lat": 53.46941,
+      "title": "Park Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33582,
+      "lat": 53.46287,
+      "title": "Park Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.436669,
+      "lat": 53.4115,
+      "title": "Partington Terminus",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352418,
+      "lat": 53.38365,
+      "title": "Peter Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312728,
+      "lat": 53.44098,
+      "title": "Poplar Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312141,
+      "lat": 53.44101,
+      "title": "Poplar Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315055,
+      "lat": 53.46254,
+      "title": "Praed Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314575,
+      "lat": 53.46276,
+      "title": "Praed Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.36414,
+      "lat": 53.44818,
+      "title": "Princess Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.364685,
+      "lat": 53.44849,
+      "title": "Princess Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359194,
+      "lat": 53.40271,
+      "title": "Princess Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359203,
+      "lat": 53.40199,
+      "title": "Princess Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309464,
+      "lat": 53.42682,
+      "title": "Priory Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324056,
+      "lat": 53.47747,
+      "title": "Proctor & Gamble",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.339971,
+      "lat": 53.38,
+      "title": "Queens Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353945,
+      "lat": 53.44625,
+      "title": "Queens Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354835,
+      "lat": 53.44635,
+      "title": "Queens Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352331,
+      "lat": 53.44588,
+      "title": "Queens Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352394,
+      "lat": 53.44619,
+      "title": "Queens Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305291,
+      "lat": 53.44722,
+      "title": "Radnor Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334998,
+      "lat": 53.4167,
+      "title": "Raglan Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335015,
+      "lat": 53.41697,
+      "title": "Raglan Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350027,
+      "lat": 53.40371,
+      "title": "Railway Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350955,
+      "lat": 53.40308,
+      "title": "Railway Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348148,
+      "lat": 53.38167,
+      "title": "Railway Bridge",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305719,
+      "lat": 53.36422,
+      "title": "Ravenwood Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381633,
+      "lat": 53.45964,
+      "title": "Redbourne Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.381649,
+      "lat": 53.45974,
+      "title": "Redbourne Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.431883,
+      "lat": 53.4143,
+      "title": "Redbrook Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.430607,
+      "lat": 53.41453,
+      "title": "Redbrook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.430714,
+      "lat": 53.41473,
+      "title": "Redbrook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317229,
+      "lat": 53.46516,
+      "title": "Redwing Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.299021,
+      "lat": 53.45066,
+      "title": "Renton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.397539,
+      "lat": 53.45015,
+      "title": "Repton Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33182,
+      "lat": 53.47222,
+      "title": "Richmond Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332347,
+      "lat": 53.47228,
+      "title": "Richmond Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.357791,
+      "lat": 53.46137,
+      "title": "Rivers Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313806,
+      "lat": 53.44632,
+      "title": "Robin Hood",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314061,
+      "lat": 53.44623,
+      "title": "Robin Hood",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315712,
+      "lat": 53.44548,
+      "title": "Robin Hood",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314613,
+      "lat": 53.44551,
+      "title": "Robin Hood",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.366672,
+      "lat": 53.44328,
+      "title": "Roebuck Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.365727,
+      "lat": 53.44368,
+      "title": "Roebuck Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.401952,
+      "lat": 53.44868,
+      "title": "Roedean Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.396967,
+      "lat": 53.44853,
+      "title": "Roedean Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.39712,
+      "lat": 53.44883,
+      "title": "Roedean Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.400809,
+      "lat": 53.44881,
+      "title": "Roedean Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.413976,
+      "lat": 53.39219,
+      "title": "Rope and Anchor",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.414141,
+      "lat": 53.39215,
+      "title": "Rope and Anchor",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359958,
+      "lat": 53.45222,
+      "title": "Roseneath Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.356914,
+      "lat": 53.44836,
+      "title": "Roseneath Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358679,
+      "lat": 53.4523,
+      "title": "Roseneath Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358102,
+      "lat": 53.4482,
+      "title": "Roseneath Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309228,
+      "lat": 53.3674,
+      "title": "Rydal Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308189,
+      "lat": 53.36718,
+      "title": "Rydal Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32168,
+      "lat": 53.42638,
+      "title": "Sainsbury's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349852,
+      "lat": 53.38422,
+      "title": "Sainsbury's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.35029,
+      "lat": 53.38443,
+      "title": "Sainsbury's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327741,
+      "lat": 53.41802,
+      "title": "Sale Cemetery",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327544,
+      "lat": 53.41782,
+      "title": "Sale Cemetery",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314587,
+      "lat": 53.41752,
+      "title": "Sale Grammar School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315611,
+      "lat": 53.41766,
+      "title": "Sale Grammar School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304454,
+      "lat": 53.41449,
+      "title": "Sale High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303807,
+      "lat": 53.41445,
+      "title": "Sale High School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30431,
+      "lat": 53.41952,
+      "title": "Sale Moor Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31944,
+      "lat": 53.42462,
+      "title": "Sale Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317635,
+      "lat": 53.42472,
+      "title": "Sale Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319548,
+      "lat": 53.44499,
+      "title": "Sandy Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31988,
+      "lat": 53.44507,
+      "title": "Sandy Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.443587,
+      "lat": 53.39975,
+      "title": "Saracens Head",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298958,
+      "lat": 53.46515,
+      "title": "Scania",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320778,
+      "lat": 53.42443,
+      "title": "School Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309482,
+      "lat": 53.46245,
+      "title": "Second Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.377482,
+      "lat": 53.46022,
+      "title": "Selby Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.378204,
+      "lat": 53.46017,
+      "title": "Selby Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318217,
+      "lat": 53.45029,
+      "title": "Sevenways",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3179,
+      "lat": 53.4502,
+      "title": "Sevenways",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.272233,
+      "lat": 53.45523,
+      "title": "Seymour Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.274594,
+      "lat": 53.45474,
+      "title": "Seymour Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310882,
+      "lat": 53.39851,
+      "title": "Shaftesbury Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314618,
+      "lat": 53.39325,
+      "title": "Shaftesbury Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311724,
+      "lat": 53.39645,
+      "title": "Shaftesbury Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.328234,
+      "lat": 53.39217,
+      "title": "Shaftesbury Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.413859,
+      "lat": 53.42821,
+      "title": "Shell Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.413536,
+      "lat": 53.429,
+      "title": "Shell Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298439,
+      "lat": 53.41479,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331368,
+      "lat": 53.40456,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34569,
+      "lat": 53.45488,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322888,
+      "lat": 53.407,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322798,
+      "lat": 53.40708,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308254,
+      "lat": 53.41355,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.297777,
+      "lat": 53.41493,
+      "title": "Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.350453,
+      "lat": 53.42439,
+      "title": "Sidmouth Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351231,
+      "lat": 53.42385,
+      "title": "Sidmouth Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.380169,
+      "lat": 53.40875,
+      "title": "Sinderland Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.366254,
+      "lat": 53.40518,
+      "title": "Sinderland Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.378813,
+      "lat": 53.40848,
+      "title": "Sinderland Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.40671,
+      "lat": 53.40875,
+      "title": "Sinderland Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352114,
+      "lat": 53.40147,
+      "title": "Sinderland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363706,
+      "lat": 53.40441,
+      "title": "Sinderland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.363584,
+      "lat": 53.40427,
+      "title": "Sinderland Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289111,
+      "lat": 53.46583,
+      "title": "Sir Alex Ferguson Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29066,
+      "lat": 53.4669,
+      "title": "Sir Alex Ferguson Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29044,
+      "lat": 53.46673,
+      "title": "Sir Alex Ferguson Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289471,
+      "lat": 53.46558,
+      "title": "Sir Alex Ferguson Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290553,
+      "lat": 53.46521,
+      "title": "Sir Matt Busby Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.27646,
+      "lat": 53.45457,
+      "title": "Skerton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.369812,
+      "lat": 53.44242,
+      "title": "Snowden Ave",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.36978,
+      "lat": 53.4423,
+      "title": "Snowden Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310395,
+      "lat": 53.45131,
+      "title": "Social Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318697,
+      "lat": 53.37165,
+      "title": "St Ambrose",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318276,
+      "lat": 53.37164,
+      "title": "St Ambrose",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319397,
+      "lat": 53.37069,
+      "title": "St Ambrose College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.338552,
+      "lat": 53.44928,
+      "title": "St Antony's College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32637,
+      "lat": 53.38052,
+      "title": "St David's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326973,
+      "lat": 53.38071,
+      "title": "St David's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.392596,
+      "lat": 53.44803,
+      "title": "St John's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318199,
+      "lat": 53.40958,
+      "title": "St John's Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355359,
+      "lat": 53.38294,
+      "title": "St John's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.266636,
+      "lat": 53.45611,
+      "title": "St John's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.26662,
+      "lat": 53.45599,
+      "title": "St John's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.355838,
+      "lat": 53.38272,
+      "title": "St John's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361683,
+      "lat": 53.37164,
+      "title": "St Luke's Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361624,
+      "lat": 53.37175,
+      "title": "St Luke's Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360353,
+      "lat": 53.38149,
+      "title": "St Margaret's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360474,
+      "lat": 53.38159,
+      "title": "St Margaret's Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361482,
+      "lat": 53.38171,
+      "title": "St Margarets Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.380196,
+      "lat": 53.44201,
+      "title": "St Michael's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.382426,
+      "lat": 53.44228,
+      "title": "St Michael's",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.329336,
+      "lat": 53.46085,
+      "title": "St Modwen Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33202,
+      "lat": 53.46118,
+      "title": "St Modwen Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.34253,
+      "lat": 53.38975,
+      "title": "St Vincents School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.445829,
+      "lat": 53.39841,
+      "title": "St Werburg's Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.334574,
+      "lat": 53.40292,
+      "title": "St. Hughs School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.349895,
+      "lat": 53.40417,
+      "title": "Stamford Brook Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354089,
+      "lat": 53.40554,
+      "title": "Stamford Brook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354539,
+      "lat": 53.40548,
+      "title": "Stamford Brook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352053,
+      "lat": 53.37945,
+      "title": "Stamford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351871,
+      "lat": 53.37933,
+      "title": "Stamford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346997,
+      "lat": 53.38991,
+      "title": "Stamford Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346853,
+      "lat": 53.38881,
+      "title": "Stamford Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327854,
+      "lat": 53.38968,
+      "title": "Stanley Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.333133,
+      "lat": 53.41868,
+      "title": "Stanley Mount",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.346674,
+      "lat": 53.38902,
+      "title": "Station House",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311748,
+      "lat": 53.39969,
+      "title": "Stelfox Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311342,
+      "lat": 53.39967,
+      "title": "Stelfox Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.37349,
+      "lat": 53.39322,
+      "title": "Stokoe Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317419,
+      "lat": 53.39779,
+      "title": "Stonemasons Arms",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317643,
+      "lat": 53.39758,
+      "title": "Stonemasons Arms",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29633,
+      "lat": 53.46824,
+      "title": "stops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310507,
+      "lat": 53.44612,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307849,
+      "lat": 53.44499,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310162,
+      "lat": 53.4462,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.309425,
+      "lat": 53.44425,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310765,
+      "lat": 53.4463,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31105,
+      "lat": 53.44622,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308104,
+      "lat": 53.44477,
+      "title": "Stretford Arndale",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304064,
+      "lat": 53.44621,
+      "title": "Stretford Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.303623,
+      "lat": 53.44562,
+      "title": "Stretford Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306507,
+      "lat": 53.44669,
+      "title": "Stretford Public Hall",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.306297,
+      "lat": 53.44688,
+      "title": "Stretford Public Hall",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352662,
+      "lat": 53.4458,
+      "title": "Stretford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305807,
+      "lat": 53.44569,
+      "title": "Stretford Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.296742,
+      "lat": 53.41964,
+      "title": "Sunningdale Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.265152,
+      "lat": 53.45471,
+      "title": "Sylvan Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330758,
+      "lat": 53.40546,
+      "title": "Tabley Grove",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.286061,
+      "lat": 53.45805,
+      "title": "Talbot Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353215,
+      "lat": 53.42173,
+      "title": "Taunton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348667,
+      "lat": 53.47089,
+      "title": "Taylor Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348009,
+      "lat": 53.47154,
+      "title": "Taylor Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.368967,
+      "lat": 53.39193,
+      "title": "Taylor Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298028,
+      "lat": 53.45505,
+      "title": "Taylors Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298148,
+      "lat": 53.45494,
+      "title": "Taylors Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.298698,
+      "lat": 53.45399,
+      "title": "Taylors Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302702,
+      "lat": 53.42411,
+      "title": "Temple Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305058,
+      "lat": 53.42101,
+      "title": "Temple Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.300927,
+      "lat": 53.42636,
+      "title": "Temple Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.305626,
+      "lat": 53.42054,
+      "title": "Temple Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30094,
+      "lat": 53.42597,
+      "title": "Temple Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321519,
+      "lat": 53.4748,
+      "title": "Tenax Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304281,
+      "lat": 53.42819,
+      "title": "Tennis Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304326,
+      "lat": 53.4281,
+      "title": "Tennis Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290532,
+      "lat": 53.45994,
+      "title": "Tesco",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290892,
+      "lat": 53.45975,
+      "title": "Tesco",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320952,
+      "lat": 53.46354,
+      "title": "Textilose Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32053,
+      "lat": 53.46346,
+      "title": "Textilose Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.371415,
+      "lat": 53.45881,
+      "title": "The Bent Brook",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.357424,
+      "lat": 53.4212,
+      "title": "The Brigadier",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.357948,
+      "lat": 53.42096,
+      "title": "The Brigadier",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.290536,
+      "lat": 53.41868,
+      "title": "The Carters Arms",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.351977,
+      "lat": 53.38482,
+      "title": "The Downs",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.344324,
+      "lat": 53.40897,
+      "title": "The Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345279,
+      "lat": 53.40794,
+      "title": "The Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324335,
+      "lat": 53.45882,
+      "title": "The Furrows",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323007,
+      "lat": 53.45837,
+      "title": "The Furrows",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319209,
+      "lat": 53.40185,
+      "title": "The Green",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319421,
+      "lat": 53.40199,
+      "title": "The Green",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.320786,
+      "lat": 53.41756,
+      "title": "The Little B",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319689,
+      "lat": 53.41766,
+      "title": "The Little B",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319824,
+      "lat": 53.45173,
+      "title": "The Melville",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.319716,
+      "lat": 53.45143,
+      "title": "The Melville",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310857,
+      "lat": 53.4177,
+      "title": "The Moorfield",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311202,
+      "lat": 53.41754,
+      "title": "The Moorfield",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352273,
+      "lat": 53.39703,
+      "title": "The Navigation",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336034,
+      "lat": 53.39166,
+      "title": "The Old Hall",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336305,
+      "lat": 53.39174,
+      "title": "The Old Hall",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.287874,
+      "lat": 53.45219,
+      "title": "The Quadrant",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.367836,
+      "lat": 53.37764,
+      "title": "The Springs",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.435275,
+      "lat": 53.41644,
+      "title": "The Squire",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.352235,
+      "lat": 53.39241,
+      "title": "The Wheatsheaf",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311275,
+      "lat": 53.46248,
+      "title": "Third Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311457,
+      "lat": 53.4627,
+      "title": "Third Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.310613,
+      "lat": 53.46886,
+      "title": "Third Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359883,
+      "lat": 53.42021,
+      "title": "Thirsk Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360436,
+      "lat": 53.41971,
+      "title": "Thirsk Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.300017,
+      "lat": 53.45303,
+      "title": "Thomas Street",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31646,
+      "lat": 53.39014,
+      "title": "Timperley Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.316659,
+      "lat": 53.39062,
+      "title": "Timperley Church",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.337663,
+      "lat": 53.40372,
+      "title": "Timperley Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.340254,
+      "lat": 53.40417,
+      "title": "Timperley Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318488,
+      "lat": 53.39798,
+      "title": "Timperley Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.318338,
+      "lat": 53.39802,
+      "title": "Timperley Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317861,
+      "lat": 53.39661,
+      "title": "Timperley Village",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313866,
+      "lat": 53.37886,
+      "title": "Tintern Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314472,
+      "lat": 53.37744,
+      "title": "Tintern Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.343184,
+      "lat": 53.44666,
+      "title": "Torbay Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.400978,
+      "lat": 53.44749,
+      "title": "Towns Gate",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.400964,
+      "lat": 53.44763,
+      "title": "Towns Gate",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331061,
+      "lat": 53.47538,
+      "title": "Trading Estate",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331182,
+      "lat": 53.47545,
+      "title": "Trading Estate",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.27652,
+      "lat": 53.46144,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.277488,
+      "lat": 53.46209,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.276217,
+      "lat": 53.46117,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.277012,
+      "lat": 53.46294,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.277296,
+      "lat": 53.4627,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.277954,
+      "lat": 53.4619,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.27704,
+      "lat": 53.46266,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.276635,
+      "lat": 53.46286,
+      "title": "Trafford Bar",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289653,
+      "lat": 53.4569,
+      "title": "Trafford College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348265,
+      "lat": 53.40528,
+      "title": "Trafford College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348865,
+      "lat": 53.40508,
+      "title": "Trafford College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29039,
+      "lat": 53.45673,
+      "title": "Trafford College",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348106,
+      "lat": 53.44835,
+      "title": "Trafford Depot",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.370303,
+      "lat": 53.45218,
+      "title": "Trafford Gen Hosp",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.371313,
+      "lat": 53.45236,
+      "title": "Trafford Gen Hosp",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.275497,
+      "lat": 53.45929,
+      "title": "Trafford Plaza",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.358764,
+      "lat": 53.46236,
+      "title": "Trafford Retail Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.285487,
+      "lat": 53.46456,
+      "title": "Trafford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.285217,
+      "lat": 53.46468,
+      "title": "Trafford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30318,
+      "lat": 53.46968,
+      "title": "Trafford Wharf Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373347,
+      "lat": 53.43358,
+      "title": "Training Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373663,
+      "lat": 53.43353,
+      "title": "Training Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324436,
+      "lat": 53.41674,
+      "title": "Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324313,
+      "lat": 53.41642,
+      "title": "Tram Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.301942,
+      "lat": 53.44629,
+      "title": "Tresco Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.301984,
+      "lat": 53.44582,
+      "title": "Tresco Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.377722,
+      "lat": 53.44826,
+      "title": "Trevor Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.376231,
+      "lat": 53.44829,
+      "title": "Trevor Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308234,
+      "lat": 53.42122,
+      "title": "Trinity Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.432641,
+      "lat": 53.41339,
+      "title": "Tulip Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.435334,
+      "lat": 53.41333,
+      "title": "Tulip Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362246,
+      "lat": 53.38668,
+      "title": "Turning Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.262694,
+      "lat": 53.45668,
+      "title": "Upper Chorlton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.263342,
+      "lat": 53.45671,
+      "title": "Upper Chorlton Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341863,
+      "lat": 53.38537,
+      "title": "Urban Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341155,
+      "lat": 53.38522,
+      "title": "Urban Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331569,
+      "lat": 53.44586,
+      "title": "Urmston Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.332427,
+      "lat": 53.44583,
+      "title": "Urmston Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331313,
+      "lat": 53.44585,
+      "title": "Urmston Hotel",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373472,
+      "lat": 53.44952,
+      "title": "Urmston Leisure Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373141,
+      "lat": 53.44955,
+      "title": "Urmston Leisure Centre",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353614,
+      "lat": 53.44986,
+      "title": "Urmston Library",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353374,
+      "lat": 53.45004,
+      "title": "Urmston Library",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353737,
+      "lat": 53.45013,
+      "title": "Urmston Library",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.348526,
+      "lat": 53.44823,
+      "title": "Urmston Mens Club",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.354535,
+      "lat": 53.44838,
+      "title": "Urmston Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.35419,
+      "lat": 53.44852,
+      "title": "Urmston Station",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.327293,
+      "lat": 53.39297,
+      "title": "Vale Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393127,
+      "lat": 53.45498,
+      "title": "Valley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393542,
+      "lat": 53.45592,
+      "title": "Valley Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.410961,
+      "lat": 53.43048,
+      "title": "Vicarage Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.411517,
+      "lat": 53.43034,
+      "title": "Vicarage Gardens",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.359696,
+      "lat": 53.37486,
+      "title": "Vicarage Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.360103,
+      "lat": 53.37502,
+      "title": "Vicarage Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.302752,
+      "lat": 53.46699,
+      "title": "Village Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307655,
+      "lat": 53.46803,
+      "title": "Village Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30278,
+      "lat": 53.46681,
+      "title": "Village Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308287,
+      "lat": 53.46806,
+      "title": "Village Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.304234,
+      "lat": 53.46786,
+      "title": "Village Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308748,
+      "lat": 53.46714,
+      "title": "Village Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30805,
+      "lat": 53.46727,
+      "title": "Village Metrolink Stop",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.415048,
+      "lat": 53.38809,
+      "title": "Vine Inn",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.414958,
+      "lat": 53.38805,
+      "title": "Vine Inn",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330515,
+      "lat": 53.42066,
+      "title": "Vine Inn",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.341393,
+      "lat": 53.45242,
+      "title": "Wallingford Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.439985,
+      "lat": 53.41504,
+      "title": "Walnut Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.361974,
+      "lat": 53.38645,
+      "title": "War Memorial",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30582,
+      "lat": 53.36159,
+      "title": "Warburton Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30567,
+      "lat": 53.36157,
+      "title": "Warburton Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.427692,
+      "lat": 53.41944,
+      "title": "Warburton Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315821,
+      "lat": 53.4236,
+      "title": "Wardle Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.28971,
+      "lat": 53.46079,
+      "title": "Warwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.285328,
+      "lat": 53.45883,
+      "title": "Warwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.289093,
+      "lat": 53.46095,
+      "title": "Warwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.288926,
+      "lat": 53.46073,
+      "title": "Warwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.28578,
+      "lat": 53.45882,
+      "title": "Warwick Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.28195,
+      "lat": 53.45363,
+      "title": "Warwick Road South",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.283365,
+      "lat": 53.45342,
+      "title": "Warwick Road South",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.331,
+      "lat": 53.41921,
+      "title": "Washway Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.345014,
+      "lat": 53.40868,
+      "title": "Washway Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.342286,
+      "lat": 53.41177,
+      "title": "Washway Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330503,
+      "lat": 53.41914,
+      "title": "Washway Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313505,
+      "lat": 53.38095,
+      "title": "Well Green Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31313,
+      "lat": 53.38098,
+      "title": "Well Green Shops",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.335599,
+      "lat": 53.39372,
+      "title": "Wellington HS",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362826,
+      "lat": 53.46004,
+      "title": "Welwyn Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.362615,
+      "lat": 53.46011,
+      "title": "Welwyn Close",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.311262,
+      "lat": 53.46904,
+      "title": "Westbrook Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317612,
+      "lat": 53.46205,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317306,
+      "lat": 53.46333,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.317414,
+      "lat": 53.46174,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308163,
+      "lat": 53.46331,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.308388,
+      "lat": 53.46319,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31232,
+      "lat": 53.46341,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312561,
+      "lat": 53.46331,
+      "title": "Westinghouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.330504,
+      "lat": 53.37852,
+      "title": "Westminster Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33841,
+      "lat": 53.44662,
+      "title": "Westwood Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.337252,
+      "lat": 53.44673,
+      "title": "Westwood Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.284613,
+      "lat": 53.46219,
+      "title": "White City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.286073,
+      "lat": 53.46206,
+      "title": "White City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.284883,
+      "lat": 53.46211,
+      "title": "White City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.286719,
+      "lat": 53.46177,
+      "title": "White City",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.281871,
+      "lat": 53.46208,
+      "title": "White City Way",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32449,
+      "lat": 53.36846,
+      "title": "Whitehouse Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.324399,
+      "lat": 53.36834,
+      "title": "Whitehouse Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393374,
+      "lat": 53.40675,
+      "title": "Whitehouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.39357,
+      "lat": 53.40688,
+      "title": "Whitehouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.385777,
+      "lat": 53.44825,
+      "title": "Wibbersley Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.384662,
+      "lat": 53.44819,
+      "title": "Wibbersley Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312592,
+      "lat": 53.36713,
+      "title": "Wilton Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.312489,
+      "lat": 53.36738,
+      "title": "Wilton Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313329,
+      "lat": 53.37326,
+      "title": "Winchester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313029,
+      "lat": 53.37343,
+      "title": "Winchester Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321568,
+      "lat": 53.43135,
+      "title": "Windsor Avenue",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.313669,
+      "lat": 53.3746,
+      "title": "Woburn Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.314136,
+      "lat": 53.37469,
+      "title": "Woburn Drive",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321329,
+      "lat": 53.38784,
+      "title": "Wood Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.323984,
+      "lat": 53.389,
+      "title": "Wood Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32891,
+      "lat": 53.39009,
+      "title": "Wood Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.321355,
+      "lat": 53.3873,
+      "title": "Wood Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.267597,
+      "lat": 53.4532,
+      "title": "Wood Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.268637,
+      "lat": 53.45579,
+      "title": "Wood Road North",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.270081,
+      "lat": 53.45544,
+      "title": "Wood Road North",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.322826,
+      "lat": 53.41475,
+      "title": "Woodbourne Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.32216,
+      "lat": 53.41418,
+      "title": "Woodbourne Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393316,
+      "lat": 53.45259,
+      "title": "Woodbridge Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.411153,
+      "lat": 53.38637,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.395522,
+      "lat": 53.38373,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.411227,
+      "lat": 53.38631,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.39364,
+      "lat": 53.38347,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.340723,
+      "lat": 53.41197,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.392812,
+      "lat": 53.38333,
+      "title": "Woodhouse Lane",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.326371,
+      "lat": 53.40812,
+      "title": "Woodhouse Lane East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.325966,
+      "lat": 53.40821,
+      "title": "Woodhouse Lane East",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.373199,
+      "lat": 53.45964,
+      "title": "Woodhouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.372464,
+      "lat": 53.45648,
+      "title": "Woodhouse Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.31457,
+      "lat": 53.42334,
+      "title": "Woodlands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.315333,
+      "lat": 53.4248,
+      "title": "Woodlands Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.39184,
+      "lat": 53.45255,
+      "title": "Woodsend Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.393673,
+      "lat": 53.45212,
+      "title": "Woodsend Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.392614,
+      "lat": 53.45327,
+      "title": "Woodsend Circle",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.396429,
+      "lat": 53.45055,
+      "title": "Woodsend Clinic",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.398812,
+      "lat": 53.44778,
+      "title": "Woodsend Crescent Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.396223,
+      "lat": 53.44785,
+      "title": "Woodsend Crescent Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.390609,
+      "lat": 53.44811,
+      "title": "Woodsend Rd",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.279846,
+      "lat": 53.45414,
+      "title": "Woodstock Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.307482,
+      "lat": 53.42533,
+      "title": "Worthington Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.30694,
+      "lat": 53.42533,
+      "title": "Worthington Park",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.293385,
+      "lat": 53.42162,
+      "title": "Worthington Primary School",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.294681,
+      "lat": 53.41971,
+      "title": "Worthington Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.33678,
+      "lat": 53.36993,
+      "title": "Wyngate Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.336901,
+      "lat": 53.37002,
+      "title": "Wyngate Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.296781,
+      "lat": 53.42301,
+      "title": "Wythenshawe Road",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.29624,
+      "lat": 53.42311,
+      "title": "Wythenshawe Road",
+      "meta": "Trafford · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-bus-stops",
+    "path": "data/layers/trafford-bus-stops.json",
+    "writtenAt": "2026-12-12T23:07:22.749Z"
+  }
+}

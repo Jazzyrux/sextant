@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "id": "hk-roadworks",
+  "label": "Travaux routiers",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://resource.data.one.gov.hk/td/roadworks-location/get_all_the_roadworks.geojson",
+  "license": "Données ouvertes du gouvernement de Hong Kong",
+  "attribution": "Roadworks location data — https://data.gov.hk",
+  "readAt": 1797116953148,
+  "points": [
+    {
+      "lon": 114.0928288176,
+      "lat": 22.3449862155,
+      "title": "CHEUNG TSING HIGHWAY",
+      "meta": "Structure maintenance works · Kwai Tsing · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "HK",
+    "Zone": "Hong Kong",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "hk-roadworks",
+    "path": "data/layers/hk-roadworks.json",
+    "writtenAt": "2026-12-12T23:09:14.541Z"
+  }
+}

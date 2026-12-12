@@ -1,0 +1,4403 @@
+{
+  "ok": true,
+  "id": "ie-dlr-bike-parking",
+  "label": "Stationnements vélo",
+  "unit": "points",
+  "count": 730,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/96e08b9b-55b8-4774-9c14-e805183ca623/resource/37c53f3a-30e1-420d-ad31-48eded65870d/download/dlrcycleparking.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Bicycle Parking Stands DLR — https://data.gov.ie",
+  "readAt": 1797116947526,
+  "points": [
+    {
+      "lon": -6.210289788590843,
+      "lat": 53.27930098658025,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21367624938212,
+      "lat": 53.27991605584301,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214365794850018,
+      "lat": 53.28017097490341,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21308660537174,
+      "lat": 53.27973240243358,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.243344100050727,
+      "lat": 53.302675628592716,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.210610863734007,
+      "lat": 53.28000916177082,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.250848499495604,
+      "lat": 53.30162969989272,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1791530516893935,
+      "lat": 53.30257580491876,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.17689050054123,
+      "lat": 53.3010843998045,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180685435185895,
+      "lat": 53.301685444857306,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1996925001416265,
+      "lat": 53.28993229969522,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.241196284068887,
+      "lat": 53.28800304999812,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.242146836559217,
+      "lat": 53.28818894022835,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.244016042338994,
+      "lat": 53.28884118164039,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.240413800231431,
+      "lat": 53.286417600063935,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.239217500016791,
+      "lat": 53.28550049957186,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2569900000573835,
+      "lat": 53.281775299761335,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255780199890614,
+      "lat": 53.281869599616265,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.188785185965725,
+      "lat": 53.30088179183281,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178140836323184,
+      "lat": 53.301843920898335,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180948561247484,
+      "lat": 53.30090515361253,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1948534996935,
+      "lat": 53.284666500032166,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.117210339996608,
+      "lat": 53.236399416279106,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224350700667105,
+      "lat": 53.277225400444486,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.199578000046283,
+      "lat": 53.289551599961456,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1948894909852505,
+      "lat": 53.28918009585424,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2163632007229355,
+      "lat": 53.30904790021274,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200278400094377,
+      "lat": 53.288343500140826,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.211147599338451,
+      "lat": 53.30559150039729,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208848399613371,
+      "lat": 53.299560400363795,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216177499868798,
+      "lat": 53.308936900029174,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.211177100153782,
+      "lat": 53.29573680002609,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.193828699706769,
+      "lat": 53.28256360012209,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.13451687798113,
+      "lat": 53.294559439335146,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198642099262298,
+      "lat": 53.28870280037483,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200781600510316,
+      "lat": 53.28818279971042,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180699000358283,
+      "lat": 53.29602350003652,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.19881059964348,
+      "lat": 53.289640300264956,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200335200093807,
+      "lat": 53.288502000154566,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199382200304134,
+      "lat": 53.28926580019366,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.133989200476031,
+      "lat": 53.294593499909254,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.175119399835268,
+      "lat": 53.30067120029357,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178509913529211,
+      "lat": 53.30194311895616,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.177253700698737,
+      "lat": 53.30225149982644,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.179174900149433,
+      "lat": 53.298265999935715,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178990199846592,
+      "lat": 53.29830470002585,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180693800718429,
+      "lat": 53.30336569958636,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199001599906951,
+      "lat": 53.28980890044729,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.114765999292931,
+      "lat": 53.266733300322905,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.110381900566454,
+      "lat": 53.269116299786376,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.175066800533829,
+      "lat": 53.29976870025082,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1282324993419985,
+      "lat": 53.290894799565926,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.19728150043439,
+      "lat": 53.29031789990993,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.153492500667095,
+      "lat": 53.2619524001331,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.156841899591912,
+      "lat": 53.2611913999294,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158280400190039,
+      "lat": 53.26139000009647,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178658899440414,
+      "lat": 53.302022099709994,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160364900415181,
+      "lat": 53.29811009999928,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.149812902571676,
+      "lat": 53.260560185504644,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245008299939305,
+      "lat": 53.29249299961259,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.172061800664349,
+      "lat": 53.25453049972633,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.204639500443719,
+      "lat": 53.27742959956677,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.272535499939235,
+      "lat": 53.269242400370146,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.237004771388663,
+      "lat": 53.28602679002665,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22814946688717,
+      "lat": 53.30802990359248,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198878799863678,
+      "lat": 53.28886839974148,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1132969999837785,
+      "lat": 53.256508399803884,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135587599803634,
+      "lat": 53.29261459987691,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135777000301553,
+      "lat": 53.2924383009172,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.134282900201342,
+      "lat": 53.29385220002943,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.166332699838056,
+      "lat": 53.26942199960351,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216577900074078,
+      "lat": 53.28858669955838,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216657700549803,
+      "lat": 53.288639599848814,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1405696998258685,
+      "lat": 53.29393150025413,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.134650978083337,
+      "lat": 53.29159510650321,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.138561299903858,
+      "lat": 53.29368870019295,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135543232907805,
+      "lat": 53.2919682324028,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.143744400010712,
+      "lat": 53.29486539961226,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.140618686595868,
+      "lat": 53.27782016451337,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.133768099109576,
+      "lat": 53.29436930158254,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132136455293795,
+      "lat": 53.293707826234,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1358675296762994,
+      "lat": 53.295126343822716,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136745399296028,
+      "lat": 53.29198850107483,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137381418516891,
+      "lat": 53.292501429616706,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1329593997347045,
+      "lat": 53.2908365004306,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132336894044618,
+      "lat": 53.29061447647823,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131220700103144,
+      "lat": 53.290318901468346,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.128512300383257,
+      "lat": 53.289272500284156,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1245774989553565,
+      "lat": 53.28728510109778,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.209372899627666,
+      "lat": 53.27645170053678,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222490200629737,
+      "lat": 53.28896860056957,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.246020799659253,
+      "lat": 53.29225360110589,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.245660956927432,
+      "lat": 53.29317133886478,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2601839011083396,
+      "lat": 53.29584470085827,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.24230510050862,
+      "lat": 53.29597960154606,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.236740600193039,
+      "lat": 53.30768040066025,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.237149698948592,
+      "lat": 53.30530410164895,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.202050499269153,
+      "lat": 53.292810152527785,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199857699923244,
+      "lat": 53.28862070072339,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151883800478164,
+      "lat": 53.2938394012517,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.153799995080237,
+      "lat": 53.293868247772096,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1536233608889255,
+      "lat": 53.29379218413857,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.153545800665458,
+      "lat": 53.29344040025796,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.165734971234304,
+      "lat": 53.298328826531055,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.147149699002491,
+      "lat": 53.283571401505895,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.147824200712638,
+      "lat": 53.28359060052595,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.133566403090688,
+      "lat": 53.294795874696455,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137301761049156,
+      "lat": 53.29474830431538,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.115705183499259,
+      "lat": 53.28747998619189,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.196104235205262,
+      "lat": 53.308944246704264,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.195164421042769,
+      "lat": 53.309753180087924,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.247054096356528,
+      "lat": 53.29243635408724,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245707227189357,
+      "lat": 53.29216490529401,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.122729297726764,
+      "lat": 53.28096958043861,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.105707020258263,
+      "lat": 53.27785929599974,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.145158168075271,
+      "lat": 53.240809047502474,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.124135590342495,
+      "lat": 53.2306010198423,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151696104527994,
+      "lat": 53.26138932657967,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.163547753947702,
+      "lat": 53.27835757883948,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.152859882456554,
+      "lat": 53.28138932415408,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135528708400198,
+      "lat": 53.2950062605277,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1231163998532265,
+      "lat": 53.23420580065092,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.122702927282778,
+      "lat": 53.23356913970878,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.122250246739572,
+      "lat": 53.23443505571497,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.124061832483081,
+      "lat": 53.23087976394875,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.124122937757594,
+      "lat": 53.23031355922059,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.124161326915649,
+      "lat": 53.229957226232926,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1173160992120446,
+      "lat": 53.22305036992104,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.149932419588127,
+      "lat": 53.261829515292334,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135897974789057,
+      "lat": 53.292464020405404,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136368399552931,
+      "lat": 53.292267163735254,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137101924495744,
+      "lat": 53.2926514572342,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137863899900927,
+      "lat": 53.29310250114546,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.140032042236972,
+      "lat": 53.29409738451338,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.14462952017397,
+      "lat": 53.294966484575845,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144335844729707,
+      "lat": 53.29501055956645,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1802507994023035,
+      "lat": 53.29499770104751,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.17930966713675,
+      "lat": 53.298030520474114,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1784098002120755,
+      "lat": 53.29815830089645,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180426500550873,
+      "lat": 53.30078700051448,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.181064695077454,
+      "lat": 53.30080218907593,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.18063407301698,
+      "lat": 53.30197717153841,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.185942399759998,
+      "lat": 53.30425880062056,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.186953954515365,
+      "lat": 53.30434010118888,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.195017686001117,
+      "lat": 53.30862310136746,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1881575048674,
+      "lat": 53.306529784819396,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.179146399528759,
+      "lat": 53.302554801084554,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.179384393689492,
+      "lat": 53.30220907625859,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.17920035925659,
+      "lat": 53.30222756867701,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.174567199533247,
+      "lat": 53.29956160129881,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.17556900025703,
+      "lat": 53.300784600945114,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.175203013788832,
+      "lat": 53.300704337938406,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.175228791046155,
+      "lat": 53.30063730309825,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.167506299613699,
+      "lat": 53.298591400500875,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160069483794309,
+      "lat": 53.298258814554515,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159954243116418,
+      "lat": 53.29794070048962,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159730181865425,
+      "lat": 53.29781093892208,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159965633406791,
+      "lat": 53.29779940726833,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157610421872384,
+      "lat": 53.29606854849351,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.156960847930293,
+      "lat": 53.29592420485066,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.152282700059425,
+      "lat": 53.29517840077406,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.1522980265032485,
+      "lat": 53.29514301929021,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.151911900583431,
+      "lat": 53.29527500098238,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.147645537937933,
+      "lat": 53.29522169749103,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135549153024664,
+      "lat": 53.2946027951847,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135717554792288,
+      "lat": 53.291883483338744,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.134748658945831,
+      "lat": 53.291562125575794,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.13350730389877,
+      "lat": 53.29026065930483,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1324464979396724,
+      "lat": 53.29065908305677,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132119899670117,
+      "lat": 53.290525500825076,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130872453029386,
+      "lat": 53.28911369525901,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.127468951194182,
+      "lat": 53.290060384916586,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.126456480132759,
+      "lat": 53.287940545171466,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.126421338285815,
+      "lat": 53.287924545523964,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.12363221371561,
+      "lat": 53.28722808369411,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.123068367160257,
+      "lat": 53.287643415845025,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.123043308956678,
+      "lat": 53.28703240235971,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.122010847699641,
+      "lat": 53.28681163065053,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.121843206620837,
+      "lat": 53.2867634556994,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.118139597031691,
+      "lat": 53.286104813361085,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.111972208167374,
+      "lat": 53.28796969823701,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1138618280743255,
+      "lat": 53.289115707207415,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.113911507456482,
+      "lat": 53.289190849621924,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.113951267234999,
+      "lat": 53.28906398170797,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.114313536710447,
+      "lat": 53.28853035017775,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1156539042015075,
+      "lat": 53.28741032462297,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.120236201051554,
+      "lat": 53.28770394762176,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.125136800442255,
+      "lat": 53.289384700743504,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.12871999948026,
+      "lat": 53.291441667712704,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131633331327944,
+      "lat": 53.29321041921314,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.13005166738998,
+      "lat": 53.29278500080152,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131271471610727,
+      "lat": 53.29392755180762,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1340037936059275,
+      "lat": 53.2950569183902,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135374599973207,
+      "lat": 53.29608830084035,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1355127391228,
+      "lat": 53.29597604089492,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136801799621882,
+      "lat": 53.29609500089791,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1432672001344395,
+      "lat": 53.29679240078559,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1466824256328865,
+      "lat": 53.296030767140735,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135782711622786,
+      "lat": 53.29485742083144,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.103409781423809,
+      "lat": 53.27706660482518,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.107438801717651,
+      "lat": 53.27810086616014,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.107203429925222,
+      "lat": 53.27841736091965,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.10351722422657,
+      "lat": 53.27588198481509,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.104452742480635,
+      "lat": 53.26784713197976,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.106126616037315,
+      "lat": 53.26722389944611,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.113215381208411,
+      "lat": 53.25541493882974,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.11258293957981,
+      "lat": 53.25748426047199,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.112036718579315,
+      "lat": 53.25897205989773,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.111157368590794,
+      "lat": 53.270258137022026,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.117252399377312,
+      "lat": 53.27735310088685,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180035466964975,
+      "lat": 53.29274274447961,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180577274554918,
+      "lat": 53.289593888508335,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.172069843028872,
+      "lat": 53.29074956476474,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.213775361033254,
+      "lat": 53.25270149249432,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2134075123519725,
+      "lat": 53.25258867950154,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2134075123519725,
+      "lat": 53.25258867950154,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.176629598823997,
+      "lat": 53.28736518112712,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178143973128951,
+      "lat": 53.287594470880016,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216231172993871,
+      "lat": 53.25922730935088,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200433505057782,
+      "lat": 53.29127660564042,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200541128943486,
+      "lat": 53.29137843922842,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.20062780103807,
+      "lat": 53.291049702327165,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.20045435271615,
+      "lat": 53.28885986279266,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.199265341098208,
+      "lat": 53.289037048145424,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.204484599607452,
+      "lat": 53.28819180075573,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.205714233096258,
+      "lat": 53.288996381095494,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222693818052397,
+      "lat": 53.28890285328303,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.229080199613285,
+      "lat": 53.292236901342605,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.246919999406965,
+      "lat": 53.2925737007724,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245930985886734,
+      "lat": 53.292072407030616,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245716225925425,
+      "lat": 53.29143436639792,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245699722032706,
+      "lat": 53.29130866346109,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245822530870048,
+      "lat": 53.290776858160726,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.245193014889267,
+      "lat": 53.2906983250704,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.244172587066463,
+      "lat": 53.28956243267849,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.244055142411961,
+      "lat": 53.289425723581296,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.243341524885657,
+      "lat": 53.28901429121036,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.242642363554101,
+      "lat": 53.28872083653383,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.242618433318427,
+      "lat": 53.2889399374559,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.243595629839609,
+      "lat": 53.2878235473007,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.242679307408224,
+      "lat": 53.28808954705731,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.241354154715153,
+      "lat": 53.28805182701896,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.215258891275657,
+      "lat": 53.278478895549746,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.215029815281585,
+      "lat": 53.27960818392233,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2145182780884705,
+      "lat": 53.27951518068244,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.207971236514071,
+      "lat": 53.278197930122204,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.209304798664484,
+      "lat": 53.2776930727278,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208448398209813,
+      "lat": 53.276157362558635,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2069743457353255,
+      "lat": 53.2777416969923,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.207134218366462,
+      "lat": 53.27790806821855,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.204912105925517,
+      "lat": 53.27754945200156,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1896602294925325,
+      "lat": 53.28013993934898,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.173240133195813,
+      "lat": 53.27465180048119,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.16472241203934,
+      "lat": 53.27780183548371,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142643048933133,
+      "lat": 53.29456396577346,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.257174728170989,
+      "lat": 53.29484901460455,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2711987416487,
+      "lat": 53.29125770506941,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2410550608596775,
+      "lat": 53.297228956981364,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255654950401802,
+      "lat": 53.282292814249466,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218714300670379,
+      "lat": 53.309296933169854,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208143320264061,
+      "lat": 53.310559194586006,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.236823301508536,
+      "lat": 53.30794722286204,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.229024512210001,
+      "lat": 53.307921579908204,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22875629263863,
+      "lat": 53.30805844636834,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208686040649338,
+      "lat": 53.307835397251544,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.228138333232427,
+      "lat": 53.25904333429643,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.161646666104649,
+      "lat": 53.260568334317476,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.162381168005854,
+      "lat": 53.27823427503737,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224952178875803,
+      "lat": 53.270475483278425,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.122745678041411,
+      "lat": 53.28549410381771,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.140335532718146,
+      "lat": 53.27741247995587,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.236012248786464,
+      "lat": 53.305220452492186,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.205345821156165,
+      "lat": 53.26100769316395,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1308846584241214,
+      "lat": 53.2889044637441,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178895426900513,
+      "lat": 53.297505014000876,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.227116181381517,
+      "lat": 53.308901172618064,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224417878776329,
+      "lat": 53.30975215596635,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224774612427496,
+      "lat": 53.309864337266426,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224458111979474,
+      "lat": 53.31003100577703,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2225224026255335,
+      "lat": 53.30711270237319,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218261377166438,
+      "lat": 53.30669407152346,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.217698113526653,
+      "lat": 53.306253145891006,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.170610899452867,
+      "lat": 53.22052502003529,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1664670862497175,
+      "lat": 53.220170246027,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.295417992524907,
+      "lat": 53.24327928159508,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.276577204909493,
+      "lat": 53.25841114326422,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.246957293328417,
+      "lat": 53.25398972774615,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.139030667688594,
+      "lat": 53.293041240063665,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.1390437008633745,
+      "lat": 53.293027959140915,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.132998739860718,
+      "lat": 53.291575544219214,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142598203200193,
+      "lat": 53.29511690554965,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136056667299025,
+      "lat": 53.293683334032536,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.135193650021919,
+      "lat": 53.29299178405577,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132577883855675,
+      "lat": 53.292457267834735,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.131648067057697,
+      "lat": 53.29351023422156,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132132817105405,
+      "lat": 53.29353521775971,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135757698976988,
+      "lat": 53.293652383566226,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.134445313068513,
+      "lat": 53.29459263006382,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.139087660699426,
+      "lat": 53.29358895785316,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.139195470990282,
+      "lat": 53.29364347662721,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132998737426121,
+      "lat": 53.29080056609081,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131508333928414,
+      "lat": 53.29399166736751,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1323950227506,
+      "lat": 53.29063529263012,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130726667094484,
+      "lat": 53.29317833376189,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131867439124152,
+      "lat": 53.28961006530633,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.14387424946014,
+      "lat": 53.29503191762377,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.131783333372676,
+      "lat": 53.293106667257035,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.13043499965885,
+      "lat": 53.29221333374414,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131076666833718,
+      "lat": 53.291955001223016,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.127511666324773,
+      "lat": 53.29082500137555,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.126608333482141,
+      "lat": 53.290646667735665,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.134824999587013,
+      "lat": 53.293565000729615,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136620371422776,
+      "lat": 53.29201511585642,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135544564494074,
+      "lat": 53.296049045816424,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160266566736528,
+      "lat": 53.29810666032247,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.165591468864174,
+      "lat": 53.29831625731943,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.114279637038507,
+      "lat": 53.288581730134005,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137572550855688,
+      "lat": 53.294374917057894,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.236491783645631,
+      "lat": 53.285862317845414,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.241129949678672,
+      "lat": 53.2870995174761,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245739965260254,
+      "lat": 53.29162810956208,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1757486447645835,
+      "lat": 53.289200120560324,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.113251236615135,
+      "lat": 53.25746415733322,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.113539431316417,
+      "lat": 53.25740449924473,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.112644580214526,
+      "lat": 53.25755399185409,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.112507261312904,
+      "lat": 53.25822101065323,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.103375796608297,
+      "lat": 53.27687427259404,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1033995007234925,
+      "lat": 53.277141229516,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.10403349085397,
+      "lat": 53.27734858934416,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.10458455976965,
+      "lat": 53.27723707698669,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.106807457301092,
+      "lat": 53.27804035665835,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.123863366654058,
+      "lat": 53.23126375087758,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.114820275918896,
+      "lat": 53.26641413018663,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1988769832207655,
+      "lat": 53.31036203430815,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214969832830157,
+      "lat": 53.30837201715033,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214888565877698,
+      "lat": 53.3083919994914,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214768901919391,
+      "lat": 53.30502438257409,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.214720472075635,
+      "lat": 53.30496905405959,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.215261221607291,
+      "lat": 53.304226125320845,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.215225771686577,
+      "lat": 53.30413701393419,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.214081149759359,
+      "lat": 53.30418161001982,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.214089628598507,
+      "lat": 53.304071073836184,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.214062059657188,
+      "lat": 53.30403562123136,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.223168316711527,
+      "lat": 53.30906555060601,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.223282716115203,
+      "lat": 53.309232900584014,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22328789077462,
+      "lat": 53.30937125778144,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22395160030487,
+      "lat": 53.309143800820934,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.225180532904147,
+      "lat": 53.30930816781025,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.225323949647806,
+      "lat": 53.30931058424662,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.225122066610324,
+      "lat": 53.309667117458794,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.225107988943161,
+      "lat": 53.30973792921425,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216485932783801,
+      "lat": 53.303448700653455,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216503926598163,
+      "lat": 53.30347365414627,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2166483747748575,
+      "lat": 53.303441520644576,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.226236117549433,
+      "lat": 53.30893838384844,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.217332978573596,
+      "lat": 53.30314257740703,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.226532682756067,
+      "lat": 53.30901491749037,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.217788822314882,
+      "lat": 53.30299323279652,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.217939197872575,
+      "lat": 53.30266568650775,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218267498335396,
+      "lat": 53.302778741135306,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.218625609043227,
+      "lat": 53.302237957103145,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.226423833269463,
+      "lat": 53.30773408376065,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.227697266974416,
+      "lat": 53.307876050950334,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.219829633731642,
+      "lat": 53.301744948467245,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.219923077372952,
+      "lat": 53.30184870850644,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.221252932636442,
+      "lat": 53.30155771644957,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222257307309716,
+      "lat": 53.301458095283586,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.2323281337575835,
+      "lat": 53.309415667804046,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.232871549655866,
+      "lat": 53.30943683383749,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.233551115952171,
+      "lat": 53.30941646712207,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.234064334419172,
+      "lat": 53.30943405074994,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.235143716360825,
+      "lat": 53.31068703469029,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.235505449143923,
+      "lat": 53.31097631789239,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.235729482671543,
+      "lat": 53.31117650158967,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.236108283332161,
+      "lat": 53.31134970115836,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2362042162165805,
+      "lat": 53.31125818470004,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2365356795663285,
+      "lat": 53.31060640418964,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2187388967320985,
+      "lat": 53.30373967630953,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218277557670177,
+      "lat": 53.303779188979966,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.2178061914120075,
+      "lat": 53.30387068535492,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21778399110073,
+      "lat": 53.303847956706534,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.2171177933852855,
+      "lat": 53.30403537221969,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.217688178488369,
+      "lat": 53.30360760500621,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.218227255483264,
+      "lat": 53.30447684357753,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21824869579543,
+      "lat": 53.30451257573897,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218259966767135,
+      "lat": 53.304547231970815,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218304146906199,
+      "lat": 53.3046595644966,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218353112984712,
+      "lat": 53.304768822623274,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218377943632182,
+      "lat": 53.30482040312007,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21993312314915,
+      "lat": 53.30499282939579,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.219909767898656,
+      "lat": 53.30497383560509,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.2200945542129285,
+      "lat": 53.30503738377492,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2201707395243,
+      "lat": 53.30503343888078,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22066173019581,
+      "lat": 53.305881893609566,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.219184579734587,
+      "lat": 53.30603079483376,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.220669743231395,
+      "lat": 53.306569941255475,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222323439716553,
+      "lat": 53.30656416796827,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.188107020252308,
+      "lat": 53.27951776210398,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.16669206604594,
+      "lat": 53.276994900773026,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.165109009886744,
+      "lat": 53.277604062745496,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157689835419336,
+      "lat": 53.280815091403774,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1074377817941485,
+      "lat": 53.272223770575316,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.218018584277432,
+      "lat": 53.30652154342739,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.217972052628649,
+      "lat": 53.30658562088902,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.21817945811378,
+      "lat": 53.30660900812453,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.134672326021235,
+      "lat": 53.29161579822493,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.147377083534075,
+      "lat": 53.28277415758617,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2150327753040315,
+      "lat": 53.27553401311301,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.189862855129838,
+      "lat": 53.256609196701184,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.196222204371238,
+      "lat": 53.2397309481944,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1667059817701615,
+      "lat": 53.2685663179676,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.16276509523834,
+      "lat": 53.26157556963937,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.211996763841977,
+      "lat": 53.27943953972588,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.211810716087697,
+      "lat": 53.27926881700981,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.211353516184986,
+      "lat": 53.279153117039165,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208165362731815,
+      "lat": 53.27811300003679,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.150942643040397,
+      "lat": 53.26107441599074,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.150456873916082,
+      "lat": 53.26247112931672,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198238848119003,
+      "lat": 53.2889136980341,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198530498044666,
+      "lat": 53.289325765473635,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199353749888483,
+      "lat": 53.28914656799918,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.121253452237865,
+      "lat": 53.222045590387566,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.10906274998264,
+      "lat": 53.23021218075673,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.09330689209474,
+      "lat": 53.274616036788835,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.103427180906964,
+      "lat": 53.27555183904706,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.145536867780025,
+      "lat": 53.286403056798896,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.27206385487012,
+      "lat": 53.29246494278062,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.272166275457182,
+      "lat": 53.29249494907655,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.272537578094979,
+      "lat": 53.29260428859965,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.272448839294938,
+      "lat": 53.29257718628495,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.272270007679298,
+      "lat": 53.29252000203124,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.267779324268238,
+      "lat": 53.2918952666444,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.258707743396079,
+      "lat": 53.29576682271266,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.138501529363819,
+      "lat": 53.29138033480303,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.221872357778669,
+      "lat": 53.30418241036995,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.22166046653127,
+      "lat": 53.3043207371644,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.2219127504424,
+      "lat": 53.304566908691946,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.222195300600719,
+      "lat": 53.30441143187342,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2221974031074385,
+      "lat": 53.30452388972124,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222722490339006,
+      "lat": 53.304502989059905,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.222385988290713,
+      "lat": 53.304852563563095,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222425288792771,
+      "lat": 53.30405550742204,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.223326648471251,
+      "lat": 53.30444954749849,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.223101986064271,
+      "lat": 53.30466029791757,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.117852200900884,
+      "lat": 53.22299883438813,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.223432255140158,
+      "lat": 53.304792077310466,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22376591209719,
+      "lat": 53.30424925749862,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.223521956035214,
+      "lat": 53.30467306846224,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.224424690487658,
+      "lat": 53.30482967870892,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.225122978383284,
+      "lat": 53.304837020032174,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2241662968875175,
+      "lat": 53.30522411279526,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2238619580161405,
+      "lat": 53.30536558248517,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.222127668989222,
+      "lat": 53.30532145739598,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.222216277578297,
+      "lat": 53.30524571960767,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.103156067061145,
+      "lat": 53.275479600885525,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.103613517510868,
+      "lat": 53.275873374081606,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1096299664287885,
+      "lat": 53.27986291724261,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130090102542297,
+      "lat": 53.2895633480811,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.15940562782987,
+      "lat": 53.28652578003899,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155600032263751,
+      "lat": 53.28695511794945,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.219120431069404,
+      "lat": 53.288970582888645,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222971179409864,
+      "lat": 53.28896292559641,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222856649330829,
+      "lat": 53.28907212099638,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222758185901072,
+      "lat": 53.28901995881739,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2359421902003485,
+      "lat": 53.29356896587473,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.24511455792236,
+      "lat": 53.30231674584925,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.243854430295679,
+      "lat": 53.30295035944768,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.250393398468935,
+      "lat": 53.30176330875055,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.178955516124053,
+      "lat": 53.3013890346028,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.185639399073718,
+      "lat": 53.29655881767738,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184960849514237,
+      "lat": 53.296330367966476,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184962834246758,
+      "lat": 53.29623718424176,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184926300642093,
+      "lat": 53.29606466782077,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.184878816561138,
+      "lat": 53.29624773394083,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184928584038195,
+      "lat": 53.29624031754209,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.184360384338294,
+      "lat": 53.29632006800434,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184093249362072,
+      "lat": 53.295467967703885,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.18118956755768,
+      "lat": 53.29648958434675,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.180453650275683,
+      "lat": 53.29837345055314,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2227585505980265,
+      "lat": 53.3064204220894,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.222894742802937,
+      "lat": 53.3064769202355,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.146181262187994,
+      "lat": 53.282439593851,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.145957555583673,
+      "lat": 53.28146607851648,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144066928818373,
+      "lat": 53.28031798540691,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.144274479280871,
+      "lat": 53.280163319327116,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.143488027831748,
+      "lat": 53.279627572912815,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.143703954517875,
+      "lat": 53.27934775386416,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144459068082065,
+      "lat": 53.27921551874569,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.143025163135141,
+      "lat": 53.27991873589504,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.194479014978391,
+      "lat": 53.29024319896539,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.161707988877867,
+      "lat": 53.26604706242336,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.161230783504011,
+      "lat": 53.25262501774154,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1458285168945475,
+      "lat": 53.245459867499044,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.145616166955894,
+      "lat": 53.245296367579265,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.145421683505918,
+      "lat": 53.24518653467538,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144869232392227,
+      "lat": 53.24511108422249,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144755316841243,
+      "lat": 53.24494833383085,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1462836454367045,
+      "lat": 53.24599453581872,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.146660283602399,
+      "lat": 53.24590011787295,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.146341500989704,
+      "lat": 53.24596292910527,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.249362029338954,
+      "lat": 53.27654888840345,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142744133426439,
+      "lat": 53.24165618415464,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142625067372043,
+      "lat": 53.24169273424092,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142660450463383,
+      "lat": 53.24179913425865,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142648100225492,
+      "lat": 53.241918717895636,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142658132509323,
+      "lat": 53.24208161772013,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142680099763155,
+      "lat": 53.24217583425917,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142999033521468,
+      "lat": 53.24257940132143,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.25594516186132,
+      "lat": 53.28067360400259,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255598925656888,
+      "lat": 53.2809568562738,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255791718202318,
+      "lat": 53.280961655151,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.25584771915302,
+      "lat": 53.28104501312448,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255918827741094,
+      "lat": 53.280951367038355,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.255922286404296,
+      "lat": 53.2808817212537,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.256248697951707,
+      "lat": 53.28100161301204,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.202871061060018,
+      "lat": 53.294888189519426,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1986620616427865,
+      "lat": 53.27232196362683,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1425647660462115,
+      "lat": 53.275827750393624,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.263425467316982,
+      "lat": 53.27539361801351,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.274909166818497,
+      "lat": 53.272895001187905,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216519520262278,
+      "lat": 53.28391393800915,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.274928966257954,
+      "lat": 53.27099493481453,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.274492699732855,
+      "lat": 53.26954221759731,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.262947349862759,
+      "lat": 53.27442271770034,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.264885616272429,
+      "lat": 53.27688511784603,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.265063700881288,
+      "lat": 53.276994075878136,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.265125000055776,
+      "lat": 53.27710336741735,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.265384983066871,
+      "lat": 53.277295100788876,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.265626883132464,
+      "lat": 53.2774080343065,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.225266901106602,
+      "lat": 53.27022427484274,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.221466170963595,
+      "lat": 53.26080580527626,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.221457097067668,
+      "lat": 53.26082134725538,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.221450885509095,
+      "lat": 53.261108827555944,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.220338434084655,
+      "lat": 53.26109114892263,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22059884195789,
+      "lat": 53.26121158851069,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.144425842248359,
+      "lat": 53.29445166156779,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214292157548445,
+      "lat": 53.25319380571145,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.214005376209301,
+      "lat": 53.25325086030598,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.205379845925034,
+      "lat": 53.26101893207514,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.142849209085478,
+      "lat": 53.24259249435621,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.1546743083360855,
+      "lat": 53.28581746770836,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.156003605340778,
+      "lat": 53.27581445717098,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1606928208296985,
+      "lat": 53.26600989459711,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.149361533448675,
+      "lat": 53.26003636775551,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.143935502676912,
+      "lat": 53.260158606178614,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1345863825945885,
+      "lat": 53.256430167098245,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.204590929278186,
+      "lat": 53.29789806682639,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.232321116523706,
+      "lat": 53.27999251721443,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.236266066947011,
+      "lat": 53.27842413475391,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.245183314385833,
+      "lat": 53.279177107203886,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.24520818147554,
+      "lat": 53.27943181756083,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.229796286170147,
+      "lat": 53.287651793892735,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.229935330502349,
+      "lat": 53.287077613269055,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1405203741220475,
+      "lat": 53.286302807225,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.175060099608587,
+      "lat": 53.285331583942366,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.174883000314465,
+      "lat": 53.28460121758226,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.143093365700906,
+      "lat": 53.28614842904205,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1405665492255785,
+      "lat": 53.28538906813648,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.139842681267202,
+      "lat": 53.285518362896724,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.142361990897459,
+      "lat": 53.2846409518009,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.142644511288755,
+      "lat": 53.28454567506999,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.141267039140828,
+      "lat": 53.28465379723785,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.141164154935381,
+      "lat": 53.284115022388654,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.142096514656336,
+      "lat": 53.28372722497128,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.141884966239903,
+      "lat": 53.283180858278165,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.141325592175712,
+      "lat": 53.28370653176099,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.140685059763408,
+      "lat": 53.2832228717863,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.140125340143764,
+      "lat": 53.28310302921035,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1400970429782085,
+      "lat": 53.28241100728725,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.140011059158384,
+      "lat": 53.28363128966031,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.140215599869612,
+      "lat": 53.28398834263083,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.1380157891524805,
+      "lat": 53.290961294688366,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137730783628378,
+      "lat": 53.27912983321825,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1382708839168485,
+      "lat": 53.27890533390148,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144129883907998,
+      "lat": 53.27332645112512,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144167350135505,
+      "lat": 53.27358286696308,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1451801278558715,
+      "lat": 53.27403354313966,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.141100032168527,
+      "lat": 53.278227595097746,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.13782383354126,
+      "lat": 53.27502901729891,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137829283881722,
+      "lat": 53.27469935097289,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.135732733701788,
+      "lat": 53.27229286777113,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.117250469572408,
+      "lat": 53.27719402317262,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1164782097204125,
+      "lat": 53.277383493106434,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151694228767495,
+      "lat": 53.28010961719833,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.149981366891005,
+      "lat": 53.27923353420378,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151862217041317,
+      "lat": 53.278744567275815,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.152091200131482,
+      "lat": 53.27892395059422,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.153179532765239,
+      "lat": 53.27974768418787,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1530866495975935,
+      "lat": 53.27995306738585,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.152669732420676,
+      "lat": 53.28017326737331,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136285835575636,
+      "lat": 53.26709995431643,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.136164777748382,
+      "lat": 53.26703242828996,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.13588176657756,
+      "lat": 53.26714297889135,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151635650041526,
+      "lat": 53.27595141723547,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.135114300609409,
+      "lat": 53.26770406700551,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.146101366678228,
+      "lat": 53.26868618465164,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.138864159972682,
+      "lat": 53.27315983267452,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.137464430756301,
+      "lat": 53.27583644613604,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.138639041391901,
+      "lat": 53.276508384426414,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.137343571350433,
+      "lat": 53.27886872719832,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.137307858210496,
+      "lat": 53.27906144544478,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198169293042931,
+      "lat": 53.289873833672964,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.184808071152512,
+      "lat": 53.26643682782874,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.197206570286458,
+      "lat": 53.26885113580934,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.169464863485358,
+      "lat": 53.25383346592941,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1843637161305915,
+      "lat": 53.254967808853344,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.148496163984705,
+      "lat": 53.289839008347855,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.161485721623736,
+      "lat": 53.24906262894285,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2675082447718715,
+      "lat": 53.27785554419883,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.267459600135945,
+      "lat": 53.29050637979949,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.266289416576184,
+      "lat": 53.29041019359933,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.233234504890062,
+      "lat": 53.29723948883134,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.21945487017546,
+      "lat": 53.29553089939852,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.205683209267627,
+      "lat": 53.299899055760314,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208317541877153,
+      "lat": 53.30316710866237,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2225648378996405,
+      "lat": 53.25762312990267,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216387718043809,
+      "lat": 53.277708330876955,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.219875386052558,
+      "lat": 53.29927529746512,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.253593363593229,
+      "lat": 53.27493058275498,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.265136466780194,
+      "lat": 53.277747764581456,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.262780571103222,
+      "lat": 53.278298623425144,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.262089936076001,
+      "lat": 53.28076902192692,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157348811395662,
+      "lat": 53.27239834714727,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.139877886189506,
+      "lat": 53.24321912969989,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.216669720101874,
+      "lat": 53.30535250694669,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130273249422208,
+      "lat": 53.289773167665366,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.125062248295177,
+      "lat": 53.23448697809632,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130716066987004,
+      "lat": 53.242613245938514,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130512181240046,
+      "lat": 53.24295719202414,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1298027888631195,
+      "lat": 53.245656380262226,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.128942692042755,
+      "lat": 53.246440093249305,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.130038736119446,
+      "lat": 53.24637846081241,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.132517354495502,
+      "lat": 53.24989373053861,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.262233083435531,
+      "lat": 53.27931613411707,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2668093834231,
+      "lat": 53.2886919108728,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.138478605847595,
+      "lat": 53.24497309006527,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.138686577382673,
+      "lat": 53.244901112438164,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.13887232021035,
+      "lat": 53.244680635626146,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.139179254903765,
+      "lat": 53.24445224450958,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.139515916359475,
+      "lat": 53.24458070677292,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.139415448148816,
+      "lat": 53.24455686679271,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158241844993306,
+      "lat": 53.24893474589798,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159500385949588,
+      "lat": 53.24929301220729,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159126013186175,
+      "lat": 53.24942919923717,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159707126732605,
+      "lat": 53.24935881774467,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1618202990490145,
+      "lat": 53.249980020759466,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160853874630718,
+      "lat": 53.25021309673384,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160359522360222,
+      "lat": 53.25017188042859,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159476696563951,
+      "lat": 53.2506486685941,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.159320793142265,
+      "lat": 53.25062395896127,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158669331178843,
+      "lat": 53.25028771110249,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158816022290259,
+      "lat": 53.25019052618497,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159521580042809,
+      "lat": 53.24978432836591,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159310006826115,
+      "lat": 53.24993013879522,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158192057799301,
+      "lat": 53.24976785549054,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157538596815028,
+      "lat": 53.249583455285624,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157291105402703,
+      "lat": 53.24935573633468,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157429515558436,
+      "lat": 53.24926669979052,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2047827196960075,
+      "lat": 53.269613932392275,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.205741685457459,
+      "lat": 53.27437105615908,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2128184825094985,
+      "lat": 53.27781778603161,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.213178255323235,
+      "lat": 53.278006041459506,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.213514721330055,
+      "lat": 53.27811329297119,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2168346245783805,
+      "lat": 53.27725659990641,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.213544883007531,
+      "lat": 53.278017767255875,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.196107961290212,
+      "lat": 53.27279334793374,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.124093033447746,
+      "lat": 53.25260878393392,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.124029285641516,
+      "lat": 53.252236440463136,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.124038279419337,
+      "lat": 53.2523287773007,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.127493809639086,
+      "lat": 53.247011131698635,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.144107783406427,
+      "lat": 53.24588835072321,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.147127583638255,
+      "lat": 53.24536656742178,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.147839833561443,
+      "lat": 53.24514448384587,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.148492566927813,
+      "lat": 53.24495173451401,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.148697466809188,
+      "lat": 53.24468876810135,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.148504167247928,
+      "lat": 53.24445068414574,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.148456082072913,
+      "lat": 53.244384152722425,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155381749296057,
+      "lat": 53.24457596730069,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.154710883199708,
+      "lat": 53.244644434347926,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.154908333614218,
+      "lat": 53.244757334165655,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155138532713704,
+      "lat": 53.24569248435477,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155471366490524,
+      "lat": 53.246206684125546,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.156209182593983,
+      "lat": 53.24596371762732,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155464233135317,
+      "lat": 53.2468014339546,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.155819216249189,
+      "lat": 53.24690511759217,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.154069717677528,
+      "lat": 53.245427984111416,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157460116440921,
+      "lat": 53.24562060059133,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157168888781721,
+      "lat": 53.24407804637712,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.15835276583336,
+      "lat": 53.24449011762648,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.16047896707591,
+      "lat": 53.24637148405964,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.160513117364114,
+      "lat": 53.24705223363249,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.159743866452214,
+      "lat": 53.24747075108756,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158664216354699,
+      "lat": 53.24661130139067,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.157881183763885,
+      "lat": 53.24661208400712,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158241951023345,
+      "lat": 53.24706080095325,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.158743600518189,
+      "lat": 53.24894693433779,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.152270782873635,
+      "lat": 53.24840943388641,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.151282367391903,
+      "lat": 53.247786084663915,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.181764949677933,
+      "lat": 53.25075663422296,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.1816842331969415,
+      "lat": 53.25062800998707,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.18635100036768,
+      "lat": 53.250594334439754,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.186299532320535,
+      "lat": 53.251228584294076,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.187164533775707,
+      "lat": 53.25171880144341,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.195327405545824,
+      "lat": 53.259874985348596,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.195775183363732,
+      "lat": 53.26002533436988,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.197148220990169,
+      "lat": 53.25977635800501,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199138499963862,
+      "lat": 53.25784798460478,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.199065150610578,
+      "lat": 53.25707226740292,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.201911116636525,
+      "lat": 53.25581423381557,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200764232787889,
+      "lat": 53.25528423408979,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.200302116676514,
+      "lat": 53.25378571807215,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.201935929165918,
+      "lat": 53.25418109419874,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.203359300220782,
+      "lat": 53.255370417371,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.202252449462134,
+      "lat": 53.25879638481521,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.202546299126345,
+      "lat": 53.25865698442887,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.2051138673223845,
+      "lat": 53.259306584235404,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.204835633175806,
+      "lat": 53.25979738407016,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.198740040140114,
+      "lat": 53.25851985126557,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.203371399897369,
+      "lat": 53.25930630060482,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.224923022804147,
+      "lat": 53.28351596974797,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.22654390297156,
+      "lat": 53.288709914784825,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.197203644482479,
+      "lat": 53.241084296840896,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.249223357067926,
+      "lat": 53.25570625962765,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "position : source"
+    },
+    {
+      "lon": -6.251649156827143,
+      "lat": 53.27569712760929,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    },
+    {
+      "lon": -6.20921803359064,
+      "lat": 53.29531476756753,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.162136675630431,
+      "lat": 53.26228093538548,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.162436428865695,
+      "lat": 53.2624899215848,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.120912409811122,
+      "lat": 53.236552343611066,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.107697267732749,
+      "lat": 53.278256721465524,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.131155942191799,
+      "lat": 53.29208261757209,
+      "title": "Stationnements vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-bike-parking",
+    "path": "data/layers/ie-dlr-bike-parking.json",
+    "writtenAt": "2026-12-12T23:09:08.275Z"
+  }
+}

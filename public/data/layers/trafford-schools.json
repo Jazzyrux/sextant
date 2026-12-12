@@ -1,0 +1,641 @@
+{
+  "ok": true,
+  "id": "trafford-schools",
+  "label": "Écoles et collèges",
+  "unit": "points",
+  "count": 103,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/schools_and_colleges/trafford_schools_and_colleges.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Schools and Colleges — https://data.gov.uk",
+  "readAt": 1797116842462,
+  "points": [
+    {
+      "lon": -2.278292152005369,
+      "lat": 53.45146177422409,
+      "title": "St John Vianney School",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.348176824998722,
+      "lat": 53.39631330758996,
+      "title": "Navigation Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.376891833126674,
+      "lat": 53.391938490479475,
+      "title": "Oldfield Brow Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.339823766238934,
+      "lat": 53.3822702017949,
+      "title": "Stamford Park Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.324264812373625,
+      "lat": 53.40609736247714,
+      "title": "Heyes Lane Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.359975587890383,
+      "lat": 53.4044489395868,
+      "title": "Broadheath Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.309194836358792,
+      "lat": 53.391872462184246,
+      "title": "Broomwood Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.316594825670867,
+      "lat": 53.37591622954982,
+      "title": "Well Green Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.330915069923288,
+      "lat": 53.39663208859675,
+      "title": "Willows Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.319832762907243,
+      "lat": 53.39077477331819,
+      "title": "Cloverlea Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.320428139520386,
+      "lat": 53.423968025024344,
+      "title": "Springfield Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.345596962514379,
+      "lat": 53.41383958227008,
+      "title": "Woodheys Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.29459668474178,
+      "lat": 53.420547025353535,
+      "title": "Worthington Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.325733701399618,
+      "lat": 53.41328422907354,
+      "title": "Brooklands Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.352275988216846,
+      "lat": 53.42283559771597,
+      "title": "Firs Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.336954725293151,
+      "lat": 53.43012461708697,
+      "title": "Wellfield Junior School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.301620501646826,
+      "lat": 53.42434961677568,
+      "title": "Moorlands Junior School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.303202866492292,
+      "lat": 53.422556884043054,
+      "title": "Templemoor Infant and Nursery School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.339024054647708,
+      "lat": 53.4291659702574,
+      "title": "Wellfield Infant and Nursery School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.359487897627668,
+      "lat": 53.45004042068477,
+      "title": "Urmston Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.351148328483297,
+      "lat": 53.45396626118588,
+      "title": "Davyhulme Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.378581498562475,
+      "lat": 53.45011623135482,
+      "title": "Flixton Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.298729899899362,
+      "lat": 53.4563290929208,
+      "title": "Gorse Hill Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.279923029732981,
+      "lat": 53.454451133960816,
+      "title": "Kings Road Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.321137265930017,
+      "lat": 53.448154288680385,
+      "title": "Moss Park Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.272358315395107,
+      "lat": 53.458360654479975,
+      "title": "Seymour Park Community Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.304231715480046,
+      "lat": 53.45071535552262,
+      "title": "Victoria Park Junior School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.308183292511418,
+      "lat": 53.44952772350173,
+      "title": "Victoria Park Infant School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.338798536071375,
+      "lat": 53.4481054726096,
+      "title": "Highfield Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.371363442266162,
+      "lat": 53.45811172657782,
+      "title": "Woodhouse Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.341315854117942,
+      "lat": 53.457841860983,
+      "title": "Kingsway Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.315869717589233,
+      "lat": 53.440357310716,
+      "title": "St Matthew's CofE Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.356309576293384,
+      "lat": 53.372550325557995,
+      "title": "Bowdon CofE Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.335110234118457,
+      "lat": 53.40229218764538,
+      "title": "St Hugh's Catholic Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.353270045630667,
+      "lat": 53.39028495239897,
+      "title": "Altrincham CofE (Aided) Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.308588762330567,
+      "lat": 53.42031391532524,
+      "title": "St Anne's CofE Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.3323347222079,
+      "lat": 53.42440286934697,
+      "title": "St Mary's CofE Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.299144416312514,
+      "lat": 53.421048059821345,
+      "title": "Holy Family Catholic Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.437026597059185,
+      "lat": 53.41851051349819,
+      "title": "Our Lady of Lourdes Catholic School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.351785092500696,
+      "lat": 53.43080990301625,
+      "title": "All Saints' Catholic Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.364749523878009,
+      "lat": 53.456073742122015,
+      "title": "St Mary's CofE Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.381696542008172,
+      "lat": 53.44319412299812,
+      "title": "St Michael's CofE (Aided) Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.358589602739571,
+      "lat": 53.4488656242829,
+      "title": "English Martyrs' RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.337347572408269,
+      "lat": 53.45310720168053,
+      "title": "St Hugh of Lincoln RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.283459652866242,
+      "lat": 53.451854097919735,
+      "title": "St Teresa's RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.391847117717025,
+      "lat": 53.446837555507464,
+      "title": "St Monica's RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.36075390088791,
+      "lat": 53.457281355012626,
+      "title": "Our Lady of the Rosary RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.356324332170086,
+      "lat": 53.413897920981626,
+      "title": "St Margaret Ward Catholic Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.263595086019899,
+      "lat": 53.463530733075636,
+      "title": "St Alphonsus RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.330358259126767,
+      "lat": 53.454771645396875,
+      "title": "Lostock High School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.298264788796133,
+      "lat": 53.443692401715914,
+      "title": "Stretford Grammar School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.293706003890704,
+      "lat": 53.457204455256345,
+      "title": "Stretford High School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.304738080926417,
+      "lat": 53.41419360746527,
+      "title": "Sale High School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.340977836387079,
+      "lat": 53.38747132309851,
+      "title": "Blessed Thomas Holford Catholic College",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.3534218292323,
+      "lat": 53.38138576153886,
+      "title": "Bowdon Preparatory School for Girls",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.353480427693338,
+      "lat": 53.375758700160496,
+      "title": "Altrincham Preparatory School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.316535506796635,
+      "lat": 53.3699479317534,
+      "title": "St Ambrose Prep School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.329908076468449,
+      "lat": 53.42390624222703,
+      "title": "Forest Park Preparatory School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.34227082230001,
+      "lat": 53.37997110515945,
+      "title": "Hale Preparatory School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.334464604335514,
+      "lat": 53.39668511154955,
+      "title": "Forest School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.37216822349357,
+      "lat": 53.448536435173445,
+      "title": "Abbotsford Preparatory School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.358125650565921,
+      "lat": 53.413416134058906,
+      "title": "Brentwood School",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.39673152404321,
+      "lat": 53.447495566109886,
+      "title": "Delamere School",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.349545218478077,
+      "lat": 53.405468694008064,
+      "title": "The Trafford and Stockport College Group",
+      "meta": "Colleges · position : source"
+    },
+    {
+      "lon": -2.343457469984839,
+      "lat": 53.39852020581557,
+      "title": "Trafford Alternative Education Provision",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.343076362496009,
+      "lat": 53.45951766750951,
+      "title": "Egerton High School",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.306231055694495,
+      "lat": 53.45025182900872,
+      "title": "St Ann's RC Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.262621953877538,
+      "lat": 53.46204977717231,
+      "title": "Afifah School",
+      "meta": "Independent schools · position : source"
+    },
+    {
+      "lon": -2.34212537165623,
+      "lat": 53.389948897073225,
+      "title": "St Vincent's Catholic Primary School",
+      "meta": "Local authority maintained schools · position : source"
+    },
+    {
+      "lon": -2.430149078045665,
+      "lat": 53.41689058162876,
+      "title": "Fairfield House School",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.361043129136509,
+      "lat": 53.45054807404403,
+      "title": "Urmston Grammar Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.340044067194059,
+      "lat": 53.40612534855225,
+      "title": "Park Road Academy Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.335015503228647,
+      "lat": 53.39406788100948,
+      "title": "Wellington School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.394994057820362,
+      "lat": 53.44685415143109,
+      "title": "Wellacre Technology Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.351246666406801,
+      "lat": 53.37647540083294,
+      "title": "Altrincham Grammar School for Boys",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.315027636148995,
+      "lat": 53.418112870054365,
+      "title": "Sale Grammar School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.371094106463183,
+      "lat": 53.44968132283736,
+      "title": "Flixton Girls School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.360470965798624,
+      "lat": 53.381211863960516,
+      "title": "Altrincham Grammar School for Girls",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.339322577274194,
+      "lat": 53.41941252817327,
+      "title": "Ashton-on-Mersey School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.429722178612903,
+      "lat": 53.41335060813359,
+      "title": "Broadoak School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.319741114919813,
+      "lat": 53.37053263206114,
+      "title": "Saint Ambrose College",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.357252760985918,
+      "lat": 53.38825964192651,
+      "title": "Loreto Grammar School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.324081958462246,
+      "lat": 53.384030831894655,
+      "title": "Altrincham College",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.310653603680585,
+      "lat": 53.36713197382526,
+      "title": "Elmridge Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.441229992384575,
+      "lat": 53.416131045871474,
+      "title": "Forest Gate Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.39412398982378,
+      "lat": 53.44882551834581,
+      "title": "Acre Hall Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.329110410203544,
+      "lat": 53.42973303084613,
+      "title": "Park Road Sale Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.265141279921472,
+      "lat": 53.46510928269957,
+      "title": "Old Trafford Community Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.298679873633995,
+      "lat": 53.41703133558527,
+      "title": "Lime Tree Primary Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.354684489552462,
+      "lat": 53.424743030201995,
+      "title": "Manor Academy Sale",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.325626731650589,
+      "lat": 53.39732078379481,
+      "title": "Pictor Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.335362436356399,
+      "lat": 53.45725650126017,
+      "title": "The Orchards",
+      "meta": "Free Schools · position : source"
+    },
+    {
+      "lon": -2.35757339132405,
+      "lat": 53.41393912804267,
+      "title": "Brentwood Community College",
+      "meta": "Other types · position : source"
+    },
+    {
+      "lon": -2.355929352534671,
+      "lat": 53.38822764278875,
+      "title": "North Cestrian School",
+      "meta": "Free Schools · position : source"
+    },
+    {
+      "lon": -2.426586044276544,
+      "lat": 53.417173026897025,
+      "title": "Partington Central Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.335087420045766,
+      "lat": 53.45866847009236,
+      "title": "Barton Clough Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.344834250755242,
+      "lat": 53.410686795111346,
+      "title": "Tyntesfield Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.365795522972498,
+      "lat": 53.37277329722936,
+      "title": "Bollin Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.294816985271788,
+      "lat": 53.448015457789396,
+      "title": "Longford Park School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.279340527159955,
+      "lat": 53.45059642842174,
+      "title": "St Hilda's CofE Primary School",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.3373631640142,
+      "lat": 53.449376919960784,
+      "title": "St Antony's Roman Catholic School, a Voluntary Academy",
+      "meta": "Academies · position : source"
+    },
+    {
+      "lon": -2.374923955816111,
+      "lat": 53.42464521660447,
+      "title": "Changing Lives",
+      "meta": "Special schools · position : source"
+    },
+    {
+      "lon": -2.319015748566554,
+      "lat": 53.42224600480915,
+      "title": "St Joseph's Catholic Primary School, a Voluntary Academy",
+      "meta": "Academies · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-schools",
+    "path": "data/layers/trafford-schools.json",
+    "writtenAt": "2026-12-12T23:07:22.651Z"
+  }
+}

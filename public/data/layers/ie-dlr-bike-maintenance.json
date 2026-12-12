@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "id": "ie-dlr-bike-maintenance",
+  "label": "Stations de réparation vélo",
+  "unit": "points",
+  "count": 8,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/306befcf-e8df-42bb-a380-132aa967ed70/resource/a24259ef-d6ef-4eb7-8388-992ee3396897/download/dlrcyclemaintenance.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Bicycle Maintenance Stands DLR — https://data.gov.ie",
+  "readAt": 1797116954670,
+  "points": [
+    {
+      "lon": -6.12871999948026,
+      "lat": 53.29144166680913,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.208448398209813,
+      "lat": 53.27615736165491,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.222522402625533,
+      "lat": 53.30711270146977,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.226423833269462,
+      "lat": 53.30773408285724,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.235729482671541,
+      "lat": 53.31117650068628,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.236108283332163,
+      "lat": 53.311349700254986,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.185639399073718,
+      "lat": 53.29655881677385,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "No · position : source"
+    },
+    {
+      "lon": -6.158241951023344,
+      "lat": 53.24706080004926,
+      "title": "Stations de réparation vélo · Dún Laoghaire–Rathdown",
+      "meta": "Yes · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-bike-maintenance",
+    "path": "data/layers/ie-dlr-bike-maintenance.json",
+    "writtenAt": "2026-12-12T23:09:15.006Z"
+  }
+}

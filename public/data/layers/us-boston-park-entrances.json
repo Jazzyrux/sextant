@@ -1,0 +1,2387 @@
+{
+  "ok": true,
+  "id": "us-boston-park-entrances",
+  "label": "Entrées de parc sans marches",
+  "unit": "points",
+  "count": 394,
+  "sourceUrl": "https://data.boston.gov/dataset/f1f987bc-5df6-4a86-adfc-1f84e56da13c/resource/52d328a1-fd4f-463f-b02a-6069eb2d9a8a/download/bprd_stair_free_park_entrances.geojson",
+  "license": "Open Data Policy — Boston",
+  "attribution": "BPRD Stair Free Park Entrances — https://data.boston.gov",
+  "readAt": 1797116949855,
+  "points": [
+    {
+      "lon": -71.05340524999997,
+      "lat": 42.34352573000007,
+      "title": "A Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05256529999997,
+      "lat": 42.34411129000006,
+      "title": "A Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12823643999997,
+      "lat": 42.28647614000005,
+      "title": "Adams Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12863021999993,
+      "lat": 42.28676959000006,
+      "title": "Adams Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12824894999994,
+      "lat": 42.28682283000006,
+      "title": "Adams Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05719199999999,
+      "lat": 42.29326000000003,
+      "title": "Adams/King Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06368399999997,
+      "lat": 42.30835600000006,
+      "title": "Allen Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12680999999998,
+      "lat": 42.24866300000008,
+      "title": "Amatucci Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09115800999996,
+      "lat": 42.29722012000008,
+      "title": "American Legion Play Area (Franklin Park)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03016999999994,
+      "lat": 42.382205240000076,
+      "title": "American Legion Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.02879795999996,
+      "lat": 42.38195968000008,
+      "title": "American Legion Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09984999999995,
+      "lat": 42.31970600000005,
+      "title": "Amory Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05607561999994,
+      "lat": 42.35698681000008,
+      "title": "Angell Memorial Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05609843999997,
+      "lat": 42.35717814000003,
+      "title": "Angell Memorial Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12053004999996,
+      "lat": 42.30711564000006,
+      "title": "Arnold Arboretum",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12081905999997,
+      "lat": 42.297786630000076,
+      "title": "Arnold Arboretum",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12790836999994,
+      "lat": 42.29108842000005,
+      "title": "Arnold Arboretum",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09891399999998,
+      "lat": 42.340558000000044,
+      "title": "Back Bay Fens",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09223399999996,
+      "lat": 42.341495000000066,
+      "title": "Back Bay Fens",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09549699999997,
+      "lat": 42.34202800000003,
+      "title": "Back Bay Fens",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09891099999999,
+      "lat": 42.337451000000044,
+      "title": "Back Bay Fens",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09283099999993,
+      "lat": 42.340284000000054,
+      "title": "Back Bay Fens",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09104899999994,
+      "lat": 42.34623700000003,
+      "title": "Back Bay Fens",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05340799999993,
+      "lat": 42.37891900000005,
+      "title": "Barry Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07545599999997,
+      "lat": 42.315991000000054,
+      "title": "Beauford Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10708099999994,
+      "lat": 42.31829200000004,
+      "title": "Beecher Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15487619999993,
+      "lat": 42.26363961000004,
+      "title": "Beethoven School Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15750899999995,
+      "lat": 42.280497000000025,
+      "title": "Billings Field",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07277228999999,
+      "lat": 42.339681350000035,
+      "title": "Blackstone Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07367555999997,
+      "lat": 42.33905464000003,
+      "title": "Blackstone Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07438264999996,
+      "lat": 42.33965205000004,
+      "title": "Blackstone Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07392732999995,
+      "lat": 42.33997847000006,
+      "title": "Blackstone Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07347083999997,
+      "lat": 42.34027019000007,
+      "title": "Blackstone Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06340230999996,
+      "lat": 42.35525517000008,
+      "title": "Boston Common",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06220205999995,
+      "lat": 42.35654684000008,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06299978999994,
+      "lat": 42.355770680000035,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06907056999995,
+      "lat": 42.356073570000035,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06830000999997,
+      "lat": 42.35458975000006,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06479596999998,
+      "lat": 42.35255789000007,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06686899999994,
+      "lat": 42.352648000000045,
+      "title": "Boston Common",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06894699999998,
+      "lat": 42.342633000000035,
+      "title": "Bradford Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11571299999997,
+      "lat": 42.311709000000064,
+      "title": "Brewer-Burroughs Tot Lot",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15380232999996,
+      "lat": 42.34815666000003,
+      "title": "Brighton Common",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03312482999996,
+      "lat": 42.365913430000035,
+      "title": "Brophy Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03353142999998,
+      "lat": 42.36606907000004,
+      "title": "Brophy Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03399355999994,
+      "lat": 42.36545522000006,
+      "title": "Brophy Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03362007999993,
+      "lat": 42.36531866000007,
+      "title": "Brophy Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.04930855999999,
+      "lat": 42.339273340000034,
+      "title": "Buckley Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04892277999994,
+      "lat": 42.339053990000025,
+      "title": "Buckley Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.04876145999998,
+      "lat": 42.339298840000026,
+      "title": "Buckley Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.11518005999994,
+      "lat": 42.29967773000004,
+      "title": "Bussey Brook Meadow (Urban Wild)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12040696999998,
+      "lat": 42.29771897000006,
+      "title": "Bussey Brook Meadow (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05219919999996,
+      "lat": 42.30122332000008,
+      "title": "Byrne Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05273992999997,
+      "lat": 42.30102842000008,
+      "title": "Byrne Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07775799999996,
+      "lat": 42.38529300000005,
+      "title": "Caldwell Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08562799999999,
+      "lat": 42.337916000000064,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08563499999997,
+      "lat": 42.33790800000003,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08460499999995,
+      "lat": 42.338539000000026,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08394099999998,
+      "lat": 42.33902100000006,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08355499999993,
+      "lat": 42.33933500000006,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08417099999997,
+      "lat": 42.33981800000004,
+      "title": "Carter Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08527899999996,
+      "lat": 42.338145000000054,
+      "title": "Carter Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15132699999998,
+      "lat": 42.33584900000005,
+      "title": "Cassidy Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08919699999996,
+      "lat": 42.32488050000006,
+      "title": "Cedar Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08975965999997,
+      "lat": 42.32505763000006,
+      "title": "Cedar Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03928313999995,
+      "lat": 42.374838890000035,
+      "title": "Central Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03934452999994,
+      "lat": 42.375184930000046,
+      "title": "Central Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03961630999999,
+      "lat": 42.37510667000004,
+      "title": "Central Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03968484999996,
+      "lat": 42.374716110000065,
+      "title": "Central Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07354762999995,
+      "lat": 42.309642960000076,
+      "title": "Ceylon Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07473583999996,
+      "lat": 42.30955829000004,
+      "title": "Ceylon Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07283799999993,
+      "lat": 42.31071900000006,
+      "title": "Ceylon Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.16656987999994,
+      "lat": 42.34385279000003,
+      "title": "Chandler Pond",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.16704116999995,
+      "lat": 42.34629182000003,
+      "title": "Chandler Pond",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06043962999996,
+      "lat": 42.380459020000046,
+      "title": "Charlestown H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05879724999994,
+      "lat": 42.37995089000003,
+      "title": "Charlestown H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06023513999997,
+      "lat": 42.38132279000007,
+      "title": "Charlestown H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05752794999995,
+      "lat": 42.38192193000003,
+      "title": "Charlestown H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07468599999999,
+      "lat": 42.34615700000006,
+      "title": "Childe Hassam Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07824699999998,
+      "lat": 42.31046300000003,
+      "title": "Children's Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07854899999995,
+      "lat": 42.31057100000004,
+      "title": "Children's Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07796199999996,
+      "lat": 42.310704000000044,
+      "title": "Children's Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05028786999998,
+      "lat": 42.351641090000044,
+      "title": "Children's Wharf Harborwalk",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05198736999995,
+      "lat": 42.360423860000026,
+      "title": "Christopher Columbus Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05188499999997,
+      "lat": 42.361609000000044,
+      "title": "Christopher Columbus Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05088699999999,
+      "lat": 42.36215200000004,
+      "title": "Christopher Columbus Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05262199999999,
+      "lat": 42.36097500000005,
+      "title": "Christopher Columbus Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03327873999996,
+      "lat": 42.337342980000074,
+      "title": "Christopher Lee Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03080553999996,
+      "lat": 42.33745368000007,
+      "title": "Christopher Lee Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03143806999998,
+      "lat": 42.338159510000025,
+      "title": "Christopher Lee Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07682929999999,
+      "lat": 42.35288850000006,
+      "title": "Clarendon Street Playlot",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07682899999998,
+      "lat": 42.35288000000003,
+      "title": "Clarendon Street Playlot",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07657099999994,
+      "lat": 42.352613000000076,
+      "title": "Clarendon Street Playlot",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07169199999998,
+      "lat": 42.353646000000026,
+      "title": "Commonwealth Avenue Mall",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08604399999996,
+      "lat": 42.349774000000025,
+      "title": "Commonwealth Avenue Mall",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.02888225999999,
+      "lat": 42.38265545000007,
+      "title": "Condor Street Beach (Urban Wild)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.02992125999998,
+      "lat": 42.38269391000006,
+      "title": "Condor Street Beach (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06399935999997,
+      "lat": 42.380942670000024,
+      "title": "Cook Street Play Area",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07707899999997,
+      "lat": 42.34972000000005,
+      "title": "Copley Square Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07689599999998,
+      "lat": 42.34940900000004,
+      "title": "Copley Square Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07724499999995,
+      "lat": 42.35002700000007,
+      "title": "Copley Square Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07630599999999,
+      "lat": 42.34956900000003,
+      "title": "Copley Square Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07528999999994,
+      "lat": 42.35055900000003,
+      "title": "Copley Square Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05575721999998,
+      "lat": 42.367846530000065,
+      "title": "Copp's Hill Terrace",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06476399999997,
+      "lat": 42.30821600000007,
+      "title": "Coppens Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09199799999993,
+      "lat": 42.31494300000003,
+      "title": "Crawford Street Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09294299999993,
+      "lat": 42.31479900000005,
+      "title": "Crawford Street Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09199599999994,
+      "lat": 42.315976000000035,
+      "title": "Crawford Street Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09193099999999,
+      "lat": 42.31561100000005,
+      "title": "Crawford Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.01658099999997,
+      "lat": 42.38371300000006,
+      "title": "Cuneo Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.14770499999997,
+      "lat": 42.35010200000005,
+      "title": "Cunningham Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05627299999998,
+      "lat": 42.36371200000008,
+      "title": "Cutillo Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05636499999997,
+      "lat": 42.36337300000008,
+      "title": "Cutillo Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05652699999996,
+      "lat": 42.363469000000066,
+      "title": "Cutillo Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05627299999998,
+      "lat": 42.36371200000008,
+      "title": "Cutillo Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04044099999999,
+      "lat": 42.288474000000065,
+      "title": "Daniel E. O'Connor Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05690299999998,
+      "lat": 42.36610100000007,
+      "title": "DeFilippo Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07533399999994,
+      "lat": 42.32240600000006,
+      "title": "Dennis Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06848499999995,
+      "lat": 42.382062000000076,
+      "title": "Doherty Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06122638999994,
+      "lat": 42.297086130000025,
+      "title": "Doherty/Gibson Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06697099999997,
+      "lat": 42.27515400000004,
+      "title": "Dorchester Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06385199999994,
+      "lat": 42.27860700000008,
+      "title": "Dorchester Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06719099999998,
+      "lat": 42.274515000000065,
+      "title": "Dorchester Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06688699999995,
+      "lat": 42.27639300000004,
+      "title": "Dorchester Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06718299999994,
+      "lat": 42.27516700000007,
+      "title": "Dorchester Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06232799999998,
+      "lat": 42.27805500000005,
+      "title": "Dorchester Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06098399999996,
+      "lat": 42.276617000000044,
+      "title": "Dorchester Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09042408999994,
+      "lat": 42.32712389000005,
+      "title": "Doris F. Tillman Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09100532999997,
+      "lat": 42.32708059000004,
+      "title": "Doris F. Tillman Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06171899999998,
+      "lat": 42.31174200000004,
+      "title": "Downer Avenue Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15990199999999,
+      "lat": 42.25985000000003,
+      "title": "Draper Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03148099999999,
+      "lat": 42.37158400000004,
+      "title": "East Boston Memorial Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03310753999995,
+      "lat": 42.372466390000056,
+      "title": "East Boston Memorial Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03083842999996,
+      "lat": 42.37109596000005,
+      "title": "East Boston Memorial Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08802899999995,
+      "lat": 42.34616900000003,
+      "title": "Edgerly Road Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09686832999995,
+      "lat": 42.31209817000007,
+      "title": "El Parquesito de la Hermandad (Franklin Park)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06598599999995,
+      "lat": 42.34911500000004,
+      "title": "Elliot Norton Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08224699999994,
+      "lat": 42.31289600000008,
+      "title": "Elm Hill Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07662907999998,
+      "lat": 42.28934165000004,
+      "title": "Elmhurst Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10845511999997,
+      "lat": 42.307427000000075,
+      "title": "English H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10840948999999,
+      "lat": 42.30709986000005,
+      "title": "English H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08306299999998,
+      "lat": 42.301393000000076,
+      "title": "Erie/Ellington Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09913292999994,
+      "lat": 42.27437833000005,
+      "title": "Ernst Chery Jr. Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13782662999995,
+      "lat": 42.246146880000026,
+      "title": "Fairview Cemetery",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13539099999997,
+      "lat": 42.28826800000007,
+      "title": "Fallon Field",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05691009999998,
+      "lat": 42.359907530000044,
+      "title": "Faneuil Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05653816999995,
+      "lat": 42.36027774000007,
+      "title": "Faneuil Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05696864999999,
+      "lat": 42.360132340000064,
+      "title": "Faneuil Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05688131999995,
+      "lat": 42.35973782000008,
+      "title": "Faneuil Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05598684999995,
+      "lat": 42.36022733000004,
+      "title": "Faneuil Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05590902999995,
+      "lat": 42.35987104000003,
+      "title": "Faneuil Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09406399999995,
+      "lat": 42.31429200000008,
+      "title": "Father Jack Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07979999999998,
+      "lat": 42.30318500000004,
+      "title": "Fenelon Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13324170999994,
+      "lat": 42.35959446000004,
+      "title": "Fern Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.14263065999995,
+      "lat": 42.34723697000004,
+      "title": "Fidelis Way Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05301299999996,
+      "lat": 42.34168200000005,
+      "title": "Flaherty Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10391999999996,
+      "lat": 42.31190300000003,
+      "title": "Flaherty Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10426099999995,
+      "lat": 42.311266000000046,
+      "title": "Flaherty Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10468199999997,
+      "lat": 42.311821000000066,
+      "title": "Flaherty Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10619315999998,
+      "lat": 42.32058213000005,
+      "title": "Forbes Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09691899999996,
+      "lat": 42.31214300000005,
+      "title": "Franklin Park (excludes Playgrounds)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09190499999994,
+      "lat": 42.309551000000056,
+      "title": "Franklin Park (excludes Playgrounds)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09165299999995,
+      "lat": 42.29699900000003,
+      "title": "Franklin Park (excludes Playgrounds)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09351399999997,
+      "lat": 42.30688900000007,
+      "title": "Franklin Park (excludes Playgrounds)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07285736999995,
+      "lat": 42.33840502000004,
+      "title": "Franklin Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07242200999997,
+      "lat": 42.339416060000076,
+      "title": "Franklin Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07333932999995,
+      "lat": 42.338819810000075,
+      "title": "Franklin Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07271460999993,
+      "lat": 42.338134170000046,
+      "title": "Franklin Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07166826999998,
+      "lat": 42.33883944000007,
+      "title": "Franklin Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07386899999995,
+      "lat": 42.348201000000074,
+      "title": "Frieda Garcia Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07338599999997,
+      "lat": 42.34827700000005,
+      "title": "Frieda Garcia Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.04635099999996,
+      "lat": 42.287645000000055,
+      "title": "Garvey Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.04670199999998,
+      "lat": 42.288193000000035,
+      "title": "Garvey Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08597899999995,
+      "lat": 42.32864100000006,
+      "title": "General Edward O. Gourdin African-American Veterans Memorial Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09846099999999,
+      "lat": 42.331067000000075,
+      "title": "Gibbons Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03388874999996,
+      "lat": 42.36499816000003,
+      "title": "Golden Stairs Terrace Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03430160999994,
+      "lat": 42.36496237000006,
+      "title": "Golden Stairs Terrace Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06166018999994,
+      "lat": 42.357591710000065,
+      "title": "Granary Burying Ground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07134899999994,
+      "lat": 42.320080000000075,
+      "title": "Hannon Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07134199999996,
+      "lat": 42.320069000000046,
+      "title": "Hannon Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07155499999993,
+      "lat": 42.31992500000007,
+      "title": "Hannon Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07098599999995,
+      "lat": 42.31932100000006,
+      "title": "Hannon Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07093399999997,
+      "lat": 42.31936900000005,
+      "title": "Hannon Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07149699999997,
+      "lat": 42.31996200000003,
+      "title": "Hannon Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08643699999993,
+      "lat": 42.29084700000004,
+      "title": "Harambee Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08107099999995,
+      "lat": 42.29214200000007,
+      "title": "Harambee Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08107699999994,
+      "lat": 42.291738000000066,
+      "title": "Harambee Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08247599999999,
+      "lat": 42.29096300000003,
+      "title": "Harambee Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08167699999996,
+      "lat": 42.29105800000008,
+      "title": "Harambee Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08316999999994,
+      "lat": 42.293355000000076,
+      "title": "Harambee Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08773199999996,
+      "lat": 42.294710000000066,
+      "title": "Harambee Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08403899999996,
+      "lat": 42.29094300000003,
+      "title": "Harambee Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.16630297999995,
+      "lat": 42.351555880000035,
+      "title": "Hardiman Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.16671405999995,
+      "lat": 42.35141629000003,
+      "title": "Hardiman Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.16656053999998,
+      "lat": 42.35147838000006,
+      "title": "Hardiman Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07808386999994,
+      "lat": 42.34336943000005,
+      "title": "Harriet Tubman Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07544797999998,
+      "lat": 42.34392748000005,
+      "title": "Hayes Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07564302999998,
+      "lat": 42.34362263000003,
+      "title": "Hayes Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07572580999994,
+      "lat": 42.34385184000007,
+      "title": "Hayes Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05690348999997,
+      "lat": 42.37681727000006,
+      "title": "Hayes Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05671207999995,
+      "lat": 42.36155822000006,
+      "title": "Hayes Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05681149999998,
+      "lat": 42.376906020000035,
+      "title": "Hayes Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12251699999996,
+      "lat": 42.288230000000055,
+      "title": "Healy Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05715699999996,
+      "lat": 42.29156800000004,
+      "title": "Hemenway Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09476099999995,
+      "lat": 42.32445000000007,
+      "title": "Highland Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07807607999996,
+      "lat": 42.342760560000045,
+      "title": "Hiscock Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07834276999995,
+      "lat": 42.342601700000046,
+      "title": "Hiscock Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.16157499999997,
+      "lat": 42.35540000000003,
+      "title": "Hobart Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08284299999997,
+      "lat": 42.31525800000003,
+      "title": "Holborn Street Playlot",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08957699999996,
+      "lat": 42.31809300000003,
+      "title": "Horatio Harris Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07868499999995,
+      "lat": 42.324798000000044,
+      "title": "Howes Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09709099999998,
+      "lat": 42.27587500000004,
+      "title": "Hunt Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15273299999996,
+      "lat": 42.294673000000046,
+      "title": "Hynes Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13596399999994,
+      "lat": 42.239366000000075,
+      "title": "Iacono/Readville Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11705599999993,
+      "lat": 42.31560100000007,
+      "title": "Jamaica Pond Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12518799999998,
+      "lat": 42.35932900000006,
+      "title": "James H. Roberts Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09169999999995,
+      "lat": 42.33024500000005,
+      "title": "Jeep Jones Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09277599999996,
+      "lat": 42.33112200000005,
+      "title": "Jeep Jones Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10879371999994,
+      "lat": 42.32589819000003,
+      "title": "Jefferson Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06313260999997,
+      "lat": 42.37277865000004,
+      "title": "John Harvard Mall",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06247351999997,
+      "lat": 42.37271453000005,
+      "title": "John Harvard Mall",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06207199999994,
+      "lat": 42.37250188000007,
+      "title": "John Harvard Mall",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.15173399999998,
+      "lat": 42.345601000000045,
+      "title": "Joyce Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09280091999995,
+      "lat": 42.330278200000066,
+      "title": "King Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06009576999998,
+      "lat": 42.35830008000005,
+      "title": "King's Chapel Burying Ground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09252284999997,
+      "lat": 42.32791787000008,
+      "title": "Kittredge Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09238388999995,
+      "lat": 42.328224850000026,
+      "title": "Kittredge Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09251304999998,
+      "lat": 42.328279000000066,
+      "title": "Kittredge Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05652099999998,
+      "lat": 42.36836900000003,
+      "title": "Langone Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08577399999996,
+      "lat": 42.316715000000045,
+      "title": "Laviscount Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06884099999996,
+      "lat": 42.37929100000008,
+      "title": "Leo F. McCarthy Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06783499999995,
+      "lat": 42.35172800000004,
+      "title": "Lincoln Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06802999999996,
+      "lat": 42.35154200000005,
+      "title": "Lincoln Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06797999999998,
+      "lat": 42.35152700000003,
+      "title": "Lincoln Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08070999999995,
+      "lat": 42.322393000000034,
+      "title": "Little Scobie Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04331176999995,
+      "lat": 42.370307170000046,
+      "title": "LoPresti Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04254456999996,
+      "lat": 42.36999805000005,
+      "title": "LoPresti Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08798032999994,
+      "lat": 42.33285257000006,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08522699999997,
+      "lat": 42.33269900000005,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08565702999994,
+      "lat": 42.332070110000075,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08796945999995,
+      "lat": 42.332104670000035,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.08580199999994,
+      "lat": 42.33304300000003,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05162126999994,
+      "lat": 42.34179472000005,
+      "title": "Mahoney Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05109001999995,
+      "lat": 42.34225757000007,
+      "title": "Mahoney Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09548499999994,
+      "lat": 42.32321200000007,
+      "title": "Marcella Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04933999999997,
+      "lat": 42.35286300000007,
+      "title": "Martin's Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05281762999994,
+      "lat": 42.27959454000006,
+      "title": "Martin/Hilltop Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05337150999998,
+      "lat": 42.279260400000055,
+      "title": "Martin/Hilltop Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10339799999997,
+      "lat": 42.27488500000004,
+      "title": "Mattahunt Woods (Urban Wild)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10513562999995,
+      "lat": 42.274228160000064,
+      "title": "Mattahunt Woods (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10305899999997,
+      "lat": 42.27298600000006,
+      "title": "Mattahunt Woods (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10310699999997,
+      "lat": 42.274013000000025,
+      "title": "Mattahunt Woods (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05187399999994,
+      "lat": 42.308452000000045,
+      "title": "McConnell Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10310434999997,
+      "lat": 42.32902242000006,
+      "title": "McLaughlin Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10127325999997,
+      "lat": 42.32850065000008,
+      "title": "McLaughlin Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10426799999993,
+      "lat": 42.32932166000006,
+      "title": "McLaughlin Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10105358999994,
+      "lat": 42.32844171000005,
+      "title": "McLaughlin Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.01908303999994,
+      "lat": 42.38253952000008,
+      "title": "McLean Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.01932065999995,
+      "lat": 42.38288283000003,
+      "title": "McLean Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03146240999996,
+      "lat": 42.33656972000006,
+      "title": "Medal of Honor Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03141045999996,
+      "lat": 42.33585350000004,
+      "title": "Medal of Honor Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03231077999999,
+      "lat": 42.335798950000026,
+      "title": "Medal of Honor Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03320137999998,
+      "lat": 42.335817950000035,
+      "title": "Medal of Honor Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.04870999999997,
+      "lat": 42.37827200000004,
+      "title": "Menino Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.18077999999997,
+      "lat": 42.28220500000003,
+      "title": "Millennium Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09972399999998,
+      "lat": 42.33243300000004,
+      "title": "Mission Hill Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05196699999993,
+      "lat": 42.329086000000075,
+      "title": "Moakley Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07155850999999,
+      "lat": 42.29741776000003,
+      "title": "Mother's Rest at Four Corners",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07234649999998,
+      "lat": 42.29742739000005,
+      "title": "Mother's Rest at Four Corners",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07180773999994,
+      "lat": 42.298014100000046,
+      "title": "Mother's Rest at Four Corners",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09104899999994,
+      "lat": 42.34623700000003,
+      "title": "Mothers' Rest Playground (inside Back Bay Fens)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11874299999994,
+      "lat": 42.284793000000036,
+      "title": "Mount Hope Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10475599999995,
+      "lat": 42.322370000000035,
+      "title": "Mozart Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07088699999997,
+      "lat": 42.340494000000035,
+      "title": "Msgr. Reynolds Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07944035999998,
+      "lat": 42.32703408000003,
+      "title": "Mt. Pleasant Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11370399999998,
+      "lat": 42.306903000000034,
+      "title": "Murphy Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.11280199999999,
+      "lat": 42.307852000000025,
+      "title": "Murphy Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.11378199999996,
+      "lat": 42.30778400000003,
+      "title": "Murphy Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06639799999994,
+      "lat": 42.359345000000076,
+      "title": "Myrtle Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06528889999998,
+      "lat": 42.318775370000026,
+      "title": "Nellie Miranda Memorial Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07611651999997,
+      "lat": 42.33901600000007,
+      "title": "Newland Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07605343999995,
+      "lat": 42.33915876000003,
+      "title": "Newland Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.10902446999995,
+      "lat": 42.325998920000075,
+      "title": "Nira Rock (Urban Wild)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10917662999998,
+      "lat": 42.324997160000066,
+      "title": "Nira Rock (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06813400999994,
+      "lat": 42.318208980000065,
+      "title": "Nonquit Street Green",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.01040499999993,
+      "lat": 42.38890300000003,
+      "title": "Noyes Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04851624999998,
+      "lat": 42.290344840000046,
+      "title": "O'Donnell Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.16837199999998,
+      "lat": 42.350783000000035,
+      "title": "Oak Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11838872999994,
+      "lat": 42.32324974000005,
+      "title": "Olmsted Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11479299999996,
+      "lat": 42.324910000000045,
+      "title": "Olmsted Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05299493999996,
+      "lat": 42.33852347000004,
+      "title": "Orton Field",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11846007999998,
+      "lat": 42.289011670000036,
+      "title": "Pagel Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03729299999998,
+      "lat": 42.37262500000003,
+      "title": "Paris Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12367599999999,
+      "lat": 42.31764800000008,
+      "title": "Parkman Memorial",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11373999999995,
+      "lat": 42.29588400000006,
+      "title": "Parkman Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10792199999997,
+      "lat": 42.319594890000076,
+      "title": "Paul Gore Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05308699999995,
+      "lat": 42.36548700000003,
+      "title": "Paul Revere Mall",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06406849999996,
+      "lat": 42.28609766000005,
+      "title": "Peabody Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13699787999997,
+      "lat": 42.354900060000034,
+      "title": "Penniman Road Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13751584999994,
+      "lat": 42.35523387000006,
+      "title": "Penniman Road Play Area",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06538624999996,
+      "lat": 42.374050960000034,
+      "title": "Peter Looney Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06583214999995,
+      "lat": 42.37432804000008,
+      "title": "Peter Looney Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06689199999994,
+      "lat": 42.34314200000006,
+      "title": "Peters Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06735376999995,
+      "lat": 42.36034509000007,
+      "title": "Phillips Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05484999999999,
+      "lat": 42.364861000000076,
+      "title": "Polcari Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.14446799999996,
+      "lat": 42.35928100000007,
+      "title": "Portsmouth Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.02922999999998,
+      "lat": 42.36521300000004,
+      "title": "Porzio Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03078031999996,
+      "lat": 42.381305680000025,
+      "title": "Prescott Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03077686999995,
+      "lat": 42.381112020000046,
+      "title": "Prescott Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03100186999995,
+      "lat": 42.38103644000006,
+      "title": "Prescott Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06772999999998,
+      "lat": 42.35278800000003,
+      "title": "Public Garden",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06952699999994,
+      "lat": 42.35597000000007,
+      "title": "Public Garden",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.07054199999999,
+      "lat": 42.35215000000005,
+      "title": "Public Garden",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06866699999995,
+      "lat": 42.35448100000008,
+      "title": "Public Garden",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08377071999996,
+      "lat": 42.30500721000004,
+      "title": "Puddingstone Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08340042999998,
+      "lat": 42.30511007000007,
+      "title": "Puddingstone Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05652599999996,
+      "lat": 42.36833100000007,
+      "title": "Puopolo Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03284929999995,
+      "lat": 42.380318490000036,
+      "title": "Putnam Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.03316766999995,
+      "lat": 42.38020861000007,
+      "title": "Putnam Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07956799999994,
+      "lat": 42.314895000000035,
+      "title": "Quincy Street Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05354799999998,
+      "lat": 42.36350900000008,
+      "title": "Rachel Revere Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10070599999995,
+      "lat": 42.34274000000005,
+      "title": "Ramler Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08109599999995,
+      "lat": 42.33514300000007,
+      "title": "Ramsay Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12752393999995,
+      "lat": 42.360150850000025,
+      "title": "Raymond V. Mellone Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12808216999997,
+      "lat": 42.36056146000004,
+      "title": "Raymond V. Mellone Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.12887524999996,
+      "lat": 42.24985976000005,
+      "title": "Reservation Road Park and Mother Brook Urban Wild",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06674899999996,
+      "lat": 42.290166000000056,
+      "title": "Rev. Loesch Family Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07025246999996,
+      "lat": 42.34301762000007,
+      "title": "Ringgold Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06994704999994,
+      "lat": 42.34343541000004,
+      "title": "Ringgold Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06999699999994,
+      "lat": 42.34316811000008,
+      "title": "Ringgold Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07630499999993,
+      "lat": 42.299428000000034,
+      "title": "Ripley Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11346299999997,
+      "lat": 42.332002000000045,
+      "title": "Riverway",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10435499999994,
+      "lat": 42.34436900000003,
+      "title": "Riverway",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11003799999997,
+      "lat": 42.341473000000065,
+      "title": "Riverway",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.09850099999994,
+      "lat": 42.31585300000006,
+      "title": "Robert G. Lawson Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07289799999995,
+      "lat": 42.286441000000025,
+      "title": "Roberts Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15784899999994,
+      "lat": 42.34719400000006,
+      "title": "Rogers Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06347999999997,
+      "lat": 42.30564600000008,
+      "title": "Ronan Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13090562999997,
+      "lat": 42.29179633000007,
+      "title": "Roslindale Wetlands Urban Wild",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.13287218999994,
+      "lat": 42.29212683000003,
+      "title": "Roslindale Wetlands Urban Wild",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11188599999997,
+      "lat": 42.26317000000006,
+      "title": "Ross Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.10680099999996,
+      "lat": 42.30468200000007,
+      "title": "Rossmore/Stedman Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06521099999998,
+      "lat": 42.341530000000034,
+      "title": "Rotch Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05661099999998,
+      "lat": 42.31762100000003,
+      "title": "Ryan Play Area",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.04756199999997,
+      "lat": 42.31038200000006,
+      "title": "Savin Hill Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12506060999993,
+      "lat": 42.265017200000045,
+      "title": "Sherrin Woods (Urban Wild)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12393597999994,
+      "lat": 42.267712810000035,
+      "title": "Sherrin Woods (Urban Wild)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.15238899999997,
+      "lat": 42.34051200000005,
+      "title": "Shubow Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05184199999997,
+      "lat": 42.33352300000007,
+      "title": "Sister Mary Veronica",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13219299999997,
+      "lat": 42.36334100000005,
+      "title": "Smith Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.13104099999998,
+      "lat": 42.363357000000065,
+      "title": "Smith Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.13261899999998,
+      "lat": 42.36341100000004,
+      "title": "Smith Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.13158799999997,
+      "lat": 42.36624800000004,
+      "title": "Smith Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.11542174999994,
+      "lat": 42.308001940000054,
+      "title": "South Street Mall & Courts",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.11535070999997,
+      "lat": 42.307792720000066,
+      "title": "South Street Mall & Courts",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06700534999999,
+      "lat": 42.34020288000005,
+      "title": "St Helena's Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08528305999994,
+      "lat": 42.32663264000007,
+      "title": "St James Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06781899999999,
+      "lat": 42.31156600000003,
+      "title": "Stanley-Bellevue Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06771599999996,
+      "lat": 42.31151600000004,
+      "title": "Stanley-Bellevue Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06884499999995,
+      "lat": 42.35086300000006,
+      "title": "Statler Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08436087999996,
+      "lat": 42.281593850000036,
+      "title": "Steven P. Odom Serenity Garden",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.14085099999994,
+      "lat": 42.254612000000066,
+      "title": "Stonehill Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.03237099999996,
+      "lat": 42.36576800000006,
+      "title": "Sumner & Lamson Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05136957999997,
+      "lat": 42.337348270000064,
+      "title": "Sweeney Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05177170999997,
+      "lat": 42.337140900000065,
+      "title": "Sweeney Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08753499999995,
+      "lat": 42.34479200000004,
+      "title": "Symphony Community Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06153599999993,
+      "lat": 42.34824200000003,
+      "title": "Tai Tung Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07037137999998,
+      "lat": 42.30382300000008,
+      "title": "Tebroc Street Playlot",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06354134999998,
+      "lat": 42.36000566000007,
+      "title": "Temple Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07739299999997,
+      "lat": 42.28300600000006,
+      "title": "Thetford/Evans Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09152159999996,
+      "lat": 42.30899321000004,
+      "title": "Tiffany Moore Tot Lot (Franklin Park)",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07918299999994,
+      "lat": 42.34349600000007,
+      "title": "Titus Sparrow Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.08842199999998,
+      "lat": 42.31475000000006,
+      "title": "Trotter School Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07120999999995,
+      "lat": 42.34263500000003,
+      "title": "Union Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06572443999994,
+      "lat": 42.339299450000055,
+      "title": "Union Park Street Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06567341999994,
+      "lat": 42.339738530000034,
+      "title": "Union Park Street Playground",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06528449999996,
+      "lat": 42.339602040000045,
+      "title": "Union Park Street Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05688684999996,
+      "lat": 42.36052842000004,
+      "title": "Union Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05699370999997,
+      "lat": 42.360678550000046,
+      "title": "Union Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05718515999996,
+      "lat": 42.36108335000006,
+      "title": "Union Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05735924999993,
+      "lat": 42.36155822000006,
+      "title": "Union Street Park",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.05715784999995,
+      "lat": 42.360523760000035,
+      "title": "Union Street Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.09092599999997,
+      "lat": 42.277787000000046,
+      "title": "Walker Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07164499999993,
+      "lat": 42.276361000000065,
+      "title": "Walsh Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06960499999997,
+      "lat": 42.27703800000006,
+      "title": "Walsh Playground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.12790836999994,
+      "lat": 42.29108842000005,
+      "title": "Walter Street Cemetery",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.06862326999999,
+      "lat": 42.34358254000006,
+      "title": "Watson Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.17727243999997,
+      "lat": 42.28171098000007,
+      "title": "West Roxbury H.S. Athletic Fields",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.15823099999994,
+      "lat": 42.28127400000005,
+      "title": "Westerly Burying Ground",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.14585599999998,
+      "lat": 42.340967000000035,
+      "title": "Wilson Park",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.05968578999995,
+      "lat": 42.37440899000006,
+      "title": "Winthrop Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06031436999996,
+      "lat": 42.37404148000007,
+      "title": "Winthrop Square",
+      "meta": "position : source"
+    },
+    {
+      "lon": -71.06061076999998,
+      "lat": 42.37431324000005,
+      "title": "Winthrop Square",
+      "meta": "Y · position : source"
+    },
+    {
+      "lon": -71.07483399999995,
+      "lat": 42.336632000000066,
+      "title": "Worcester Square",
+      "meta": "Y · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Boston (MA)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "us-boston-park-entrances",
+    "path": "data/layers/us-boston-park-entrances.json",
+    "writtenAt": "2026-12-12T23:09:10.239Z"
+  }
+}

@@ -1,0 +1,396 @@
+{
+  "ok": true,
+  "id": "ie-wicklow-geosites",
+  "label": "Sites géologiques du Wicklow",
+  "unit": "points",
+  "count": 62,
+  "sourceUrl": "https://opendata.arcgis.com/datasets/abadee8238c347fa81915474dcc98274_0.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Wicklow County Geological Sites CDP 2016–2022 — https://data.gov.ie",
+  "readAt": 1797116955132,
+  "points": [
+    {
+      "lon": -6.205828295379857,
+      "lat": 53.14838968905362,
+      "title": "Powerscourt Waterfall",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.082361519132504,
+      "lat": 53.182692900273786,
+      "title": "Bray Head",
+      "meta": "IGH2 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.076095967347207,
+      "lat": 53.166049829560315,
+      "title": "Greystones Beach",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.15938930869654,
+      "lat": 53.1694680667756,
+      "title": "Rocky Valley",
+      "meta": "IGH2 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.199644160642659,
+      "lat": 52.9396397501985,
+      "title": "Slieveroe lane and rail cutting",
+      "meta": "IGH2 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.208375063664885,
+      "lat": 52.88703594594758,
+      "title": "Mottee Stone",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.202069853750827,
+      "lat": 53.14036423899029,
+      "title": "Powerscourt Deerpark Cave",
+      "meta": "IGH12 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.201111208548119,
+      "lat": 52.89220409577778,
+      "title": "Avoca - Connary",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.207942382279906,
+      "lat": 52.8857209542228,
+      "title": "Avoca - Cronebane",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.215786853697793,
+      "lat": 52.88137898199551,
+      "title": "Avoca - Tigroney East",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.220028242028495,
+      "lat": 52.877316205664584,
+      "title": "Avoca - Tigroney West",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.224718407045933,
+      "lat": 52.871979344114976,
+      "title": "Avoca - West Avoca",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.351915904014026,
+      "lat": 53.02011819803352,
+      "title": "Glendasan - St. Kevins",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.35593611153485,
+      "lat": 53.02349714905487,
+      "title": "Glendasan - Foxrock",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.3630360312471055,
+      "lat": 53.022863286118636,
+      "title": "Glendasan - Hero",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.371477522841407,
+      "lat": 53.03525144420504,
+      "title": "Glendasan - Ruplagh",
+      "meta": "IGH15 · Wicklow · position : multipolygon-centroid"
+    },
+    {
+      "lon": -6.375502252248463,
+      "lat": 53.023477491853654,
+      "title": "Glendasan - Luganure",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.497373969499792,
+      "lat": 53.104879131037734,
+      "title": "Ballyknockan Quarries",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.2094112243004,
+      "lat": 53.12260799018289,
+      "title": "Glasnamullen",
+      "meta": "IGH12 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.405766883654073,
+      "lat": 53.16527145940755,
+      "title": "Athdown Moraine",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.53623040328338,
+      "lat": 53.18204129166478,
+      "title": "Blessington Delta",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.586644168009162,
+      "lat": 53.11791437485311,
+      "title": "Britonstown",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.10813344651929,
+      "lat": 53.05366773560701,
+      "title": "Dunran Channel",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.150174230408931,
+      "lat": 53.197245068264145,
+      "title": "Enniskerry Delta",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.1162587483346975,
+      "lat": 53.135985629485894,
+      "title": "Glen Of The Downs",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.322321245607971,
+      "lat": 53.03770701787179,
+      "title": "Glenmacnass Valley",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.379579965833418,
+      "lat": 52.96484080105492,
+      "title": "Glenmalure",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.3663952251849585,
+      "lat": 53.06104829093875,
+      "title": "Lough Ouler",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.230283847043244,
+      "lat": 52.830837701768644,
+      "title": "Woodenbridge Wellfield",
+      "meta": "IGH16 · Wicklow · position : multipolygon-centroid"
+    },
+    {
+      "lon": -6.3921853979501515,
+      "lat": 53.032469035971005,
+      "title": "Lough Nahanagan",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.681084365055056,
+      "lat": 52.984116592334594,
+      "title": "Manger-Saundersgrove",
+      "meta": "IGH7 · Wicklow · position : multipolygon-centroid"
+    },
+    {
+      "lon": -6.1536506892313385,
+      "lat": 52.84210696041787,
+      "title": "Snugborough",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.678121088483043,
+      "lat": 53.07381743429147,
+      "title": "Tober Demesne",
+      "meta": "IGH16 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.588829928304474,
+      "lat": 53.07285665970176,
+      "title": "Toor Channel",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.558197582223224,
+      "lat": 53.18135181944258,
+      "title": "Glen Ding",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.529124893497186,
+      "lat": 53.062121006118424,
+      "title": "Upper Lockstown Delta and Kings River",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.090561191222326,
+      "lat": 53.04407079741755,
+      "title": "Wicklow Service Area",
+      "meta": "IGH4 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.306921908886724,
+      "lat": 52.864774572143666,
+      "title": "Aughrim Quarry",
+      "meta": "IGH11 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.206775111378295,
+      "lat": 52.89473438177769,
+      "title": "Avoca - Sroughmore",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.413834874523824,
+      "lat": 53.13185390226148,
+      "title": "Ballydonnell",
+      "meta": "IGH14 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.50756482069161,
+      "lat": 52.78436537825839,
+      "title": "Ballyrahan Quarry",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.3565848592011465,
+      "lat": 53.01138514952825,
+      "title": "Camaderry Appinite",
+      "meta": "IGH11 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.373568111990896,
+      "lat": 53.0064335922313,
+      "title": "Glendalough",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.42451741779003,
+      "lat": 53.194396598338365,
+      "title": "Cloghleagh Mine",
+      "meta": "IGH6 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.154839411222809,
+      "lat": 53.02799002437492,
+      "title": "Devil's Glen",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.193037909848042,
+      "lat": 53.204387762436795,
+      "title": "Glencullen River",
+      "meta": "IGH14 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.282385909838952,
+      "lat": 52.81172311851313,
+      "title": "Goldmines River",
+      "meta": "IGH15 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.148967666310312,
+      "lat": 53.15718605188987,
+      "title": "Great Sugar Loaf",
+      "meta": "IGH4 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.060715197473466,
+      "lat": 53.14786117472114,
+      "title": "Greystones (Appinite)",
+      "meta": "IGH11 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.145348791036549,
+      "lat": 52.93255986683224,
+      "title": "Kilmacurra Quarry",
+      "meta": "IGH11 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.6121564711988805,
+      "lat": 53.05519486619602,
+      "title": "Hollywood Glen",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.333473223598209,
+      "lat": 53.177132313408094,
+      "title": "Kippure",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.274800784388589,
+      "lat": 53.09316822114199,
+      "title": "Lough Dan, Lough Tay and Cloghoge River",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.302049282548295,
+      "lat": 53.18216375861515,
+      "title": "Lough Bray",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.297096606452184,
+      "lat": 53.08083520405368,
+      "title": "Lough Dan, North End (Granite contact)",
+      "meta": "IGH11 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.252455480868973,
+      "lat": 53.10366113768133,
+      "title": "Luggala",
+      "meta": "IGH4 · Wicklow · position : multipolygon-centroid"
+    },
+    {
+      "lon": -6.453728179404499,
+      "lat": 52.96443112979495,
+      "title": "Lugnaquilla",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.3988629617404955,
+      "lat": 53.096980565539596,
+      "title": "Mullaghcleevaun",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.151668661461715,
+      "lat": 53.18464176339403,
+      "title": "River Dargle Valley",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.181495722192003,
+      "lat": 53.21686490621116,
+      "title": "The Scalp",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.357808164692383,
+      "lat": 53.15731791358289,
+      "title": "Upper River Liffey",
+      "meta": "IGH7 · Wicklow · position : polygon-centroid"
+    },
+    {
+      "lon": -6.04410277391117,
+      "lat": 53.0630731591723,
+      "title": "Wicklow-Greystones Coast",
+      "meta": "IGH13 · Wicklow · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Comté de Wicklow",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "62"
+  },
+  "snapshot": {
+    "entry": "ie-wicklow-geosites",
+    "path": "data/layers/ie-wicklow-geosites.json",
+    "writtenAt": "2026-12-12T23:09:16.057Z"
+  }
+}

@@ -1,0 +1,773 @@
+{
+  "ok": true,
+  "id": "fr-paris-public-parking",
+  "label": "Stationnements en ouvrage de Paris",
+  "unit": "points",
+  "count": 125,
+  "sourceUrl": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/stationnement-en-ouvrage/exports/geojson?limit=-1",
+  "license": "Open Database License (ODbL)",
+  "attribution": "Ville de Paris — Stationnement en ouvrage — https://opendata.paris.fr",
+  "readAt": 1797117080716,
+  "points": [
+    {
+      "lon": 2.2973967390766177,
+      "lat": 48.84734233294499,
+      "title": "FREMICOURT",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.3146599819354683,
+      "lat": 48.859287581418464,
+      "title": "INVALIDES",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.333186567668599,
+      "lat": 48.865120387850915,
+      "title": "PYRAMIDES",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.337975660658169,
+      "lat": 48.844220669513405,
+      "title": "ANDRE HONNORAT",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.346124739830171,
+      "lat": 48.85543437984084,
+      "title": "NOTRE DAME ILE DE LA CITE",
+      "meta": "ouvrage · 4 · position : source"
+    },
+    {
+      "lon": 2.3396104742664696,
+      "lat": 48.86307152867238,
+      "title": "CROIX DES PETITS CHAMPS",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.3110205060696947,
+      "lat": 48.8693297583149,
+      "title": "ROND POINT DES CHAMPS ELYSEES",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.37125674571118,
+      "lat": 48.843695087061434,
+      "title": "VELOSTATION VAN GOGH",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.296856456300573,
+      "lat": 48.87815861482396,
+      "title": "TERNES",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.375746789018631,
+      "lat": 48.84497657034854,
+      "title": "MEDITERRANEE",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.3552996671955273,
+      "lat": 48.87566750305739,
+      "title": "MAGENTA GARE DE L EST",
+      "meta": "ouvrage · 10 · position : source"
+    },
+    {
+      "lon": 2.3808303836905593,
+      "lat": 48.83505676516048,
+      "title": "BERCY SEINE VEHICULES LEGERS",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.252109185193919,
+      "lat": 48.84430240843255,
+      "title": "JEAN BOUIN",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.287001022148921,
+      "lat": 48.85865229967877,
+      "title": "DELESSERT",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.340529135596298,
+      "lat": 48.85948367925792,
+      "title": "LOUVRE SAMARITAINE",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.3054179969406805,
+      "lat": 48.87067199923715,
+      "title": "CHAMPS ELYSEES",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.293277333932048,
+      "lat": 48.87597062361851,
+      "title": "CARNOT",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.280732393178407,
+      "lat": 48.86778257274994,
+      "title": "VICTOR HUGO POMPE",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.2878479439128463,
+      "lat": 48.88630952629435,
+      "title": "PORTE DE CHAMPERRET",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3045902622131673,
+      "lat": 48.8702157850909,
+      "title": "CHAMPS ELYSEES PIERRE CHARRON",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.296885315501811,
+      "lat": 48.871472070452576,
+      "title": "MARCEAU ETOILE",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.330110697382451,
+      "lat": 48.894776619487125,
+      "title": "FIRMIN GEMIER",
+      "meta": "ouvrage · 18 · position : source"
+    },
+    {
+      "lon": 2.3817547581841554,
+      "lat": 48.88342099809319,
+      "title": "MAIRIE DU 19EME",
+      "meta": "ouvrage · 19 · position : source"
+    },
+    {
+      "lon": 2.3442734753146457,
+      "lat": 48.8173331543928,
+      "title": "CHARLETY COUBERTIN",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.275324695859349,
+      "lat": 48.858193214612626,
+      "title": "PASSY",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.330000683819362,
+      "lat": 48.867835435647685,
+      "title": "VENDOME",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.319364900245522,
+      "lat": 48.858070269634204,
+      "title": "CHAMPAGNY",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.3459639824912317,
+      "lat": 48.86068215617949,
+      "title": "LES HALLES ST EUSTACHE",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.3591187731615935,
+      "lat": 48.87418353879623,
+      "title": "RECOLLETS",
+      "meta": "ouvrage · 10 · position : source"
+    },
+    {
+      "lon": 2.3411209169681033,
+      "lat": 48.85096232856644,
+      "title": "ODEON",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3773298470735043,
+      "lat": 48.832249708908634,
+      "title": "BIBLIOTHEQUE F. MITTERRAND (RIVE GAUCHE)",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.2822636671601897,
+      "lat": 48.87873860461066,
+      "title": "PORTE MAILLOT",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.375561286479554,
+      "lat": 48.850842047814744,
+      "title": "FAUBOURG SAINT ANTOINE",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.3433286110649307,
+      "lat": 48.84187545824149,
+      "title": "GAY LUSSAC",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.313201359289934,
+      "lat": 48.8871622292046,
+      "title": "JOUFFROY D ABBANS",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.294409416131613,
+      "lat": 48.87655243022576,
+      "title": "MAC MAHON",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3110479812439455,
+      "lat": 48.86932420562668,
+      "title": "ROND POINT (GARAGE)",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.333557689801471,
+      "lat": 48.85118160468436,
+      "title": "SAINT SULPICE",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3407742821452326,
+      "lat": 48.86963785246203,
+      "title": "BOURSE",
+      "meta": "ouvrage · 2 · position : source"
+    },
+    {
+      "lon": 2.32161327646211,
+      "lat": 48.83399678378567,
+      "title": "DIDOT",
+      "meta": "ouvrage · 14 · position : source"
+    },
+    {
+      "lon": 2.3257195693833568,
+      "lat": 48.83027507537193,
+      "title": "MAINE BASCH ALESIA",
+      "meta": "ouvrage · 14 · position : source"
+    },
+    {
+      "lon": 2.3169209259294323,
+      "lat": 48.89006558475738,
+      "title": "CARDINET",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3258489319746594,
+      "lat": 48.82054659457374,
+      "title": "PORTE D ORLEANS",
+      "meta": "ouvrage · 14 · position : source"
+    },
+    {
+      "lon": 2.344527559001447,
+      "lat": 48.899607507984825,
+      "title": "PORTE DE CLIGNANCOURT",
+      "meta": "ouvrage · 18 · position : source"
+    },
+    {
+      "lon": 2.3553993637059274,
+      "lat": 48.85647646118244,
+      "title": "BAUDOYER",
+      "meta": "ouvrage · 4 · position : source"
+    },
+    {
+      "lon": 2.276035120257929,
+      "lat": 48.85251507229949,
+      "title": "GROS BOULAINVILLIERS",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3509114061547716,
+      "lat": 48.84949200871469,
+      "title": "MAUBERT COLLEGE DES BERNARDINS",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.334055816625868,
+      "lat": 48.87135174212154,
+      "title": "MEYERBEER (OPERA)",
+      "meta": "ouvrage · 9 · position : source"
+    },
+    {
+      "lon": 2.3495609979908463,
+      "lat": 48.85658711867232,
+      "title": "HOTEL DE VILLE",
+      "meta": "ouvrage · 4 · position : source"
+    },
+    {
+      "lon": 2.301875262082592,
+      "lat": 48.851997645429044,
+      "title": "SUFFREN",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.3249587337003255,
+      "lat": 48.85159339414594,
+      "title": "SEVRES BABYLONE",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.3440187836403963,
+      "lat": 48.88266030197595,
+      "title": "ANVERS",
+      "meta": "ouvrage · 9 · position : source"
+    },
+    {
+      "lon": 2.4395372681261125,
+      "lat": 48.84535356884165,
+      "title": "MARIGNY CHATEAU",
+      "meta": "ouvrage · 94 · position : source"
+    },
+    {
+      "lon": 2.378907327006141,
+      "lat": 48.829433423188,
+      "title": "UNIVERSITE DIDEROT (RIVE GAUCHE)",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.3214585157403795,
+      "lat": 48.88469715436101,
+      "title": "MAIRIE DU 17 EME",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.2854013432484974,
+      "lat": 48.83364523458729,
+      "title": "PORTE DE VERSAILLES",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.314306143686253,
+      "lat": 48.88185617948149,
+      "title": "VILLIERS",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3052068295024473,
+      "lat": 48.85422716639152,
+      "title": "JOFFRE",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.2561710135174042,
+      "lat": 48.846571201526544,
+      "title": "PORTE D AUTEUIL",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3494735300059104,
+      "lat": 48.860989256516476,
+      "title": "SEBASTOPOL",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.3023162008076503,
+      "lat": 48.84025777306254,
+      "title": "GENERAL BEURET",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.399144408420854,
+      "lat": 48.84715453724536,
+      "title": "PICPUS NATION",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.298556924216501,
+      "lat": 48.885300738250976,
+      "title": "AMPERE",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.332363548769055,
+      "lat": 48.85600910000859,
+      "title": "SAINTS PERES",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3508884042109233,
+      "lat": 48.84034371247259,
+      "title": "PATRIARCHES",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.290203571278933,
+      "lat": 48.88102649263222,
+      "title": "PEREIRE",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3273826600735887,
+      "lat": 48.833055635113055,
+      "title": "MAIRIE DU 14 EME",
+      "meta": "ouvrage · 14 · position : source"
+    },
+    {
+      "lon": 2.349448326542347,
+      "lat": 48.858564906696955,
+      "title": "RIVOLI SEBASTOPOL",
+      "meta": "ouvrage · 4 · position : source"
+    },
+    {
+      "lon": 2.3534098472209912,
+      "lat": 48.85610166098035,
+      "title": "MARAIS - LOBAU",
+      "meta": "ouvrage · 4 · position : source"
+    },
+    {
+      "lon": 2.268662838369935,
+      "lat": 48.85372238443481,
+      "title": "MOZART",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3526550836173907,
+      "lat": 48.877564713407246,
+      "title": "FRANZ LISZT",
+      "meta": "ouvrage · 10 · position : source"
+    },
+    {
+      "lon": 2.371114018953063,
+      "lat": 48.839417260977825,
+      "title": "CITE DE LA MODE AUSTERLITZ (RIVE GAUCHE)",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.3481536737525515,
+      "lat": 48.819789367241626,
+      "title": "CHARLETY THOMIRE",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.378678311474703,
+      "lat": 48.8265096709657,
+      "title": "WATT (RIVE GAUCHE)",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.3015719634876675,
+      "lat": 48.865328642631724,
+      "title": "ALMA GEORGE V",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.324429494702786,
+      "lat": 48.87086907286336,
+      "title": "MADELEINE TRONCHET",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3311340161454095,
+      "lat": 48.854204424188836,
+      "title": "SAINT GERMAIN DES PRES",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3872581466986835,
+      "lat": 48.846545914051106,
+      "title": "REUILLY DIDEROT",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.2861444603254903,
+      "lat": 48.863766594329896,
+      "title": "EYLAU",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3012305914235918,
+      "lat": 48.87452021632995,
+      "title": "ETOILE FRIEDLAND",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3681824501021067,
+      "lat": 48.8494860342755,
+      "title": "BASTILLE",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.3815313586788305,
+      "lat": 48.83817784132191,
+      "title": "BERCY RELAIS MERCURE",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.3021592835248064,
+      "lat": 48.87684389094859,
+      "title": "HOCHE",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.348639083602647,
+      "lat": 48.8505417998992,
+      "title": "LAGRANGE MAUBERT",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.3424186160194695,
+      "lat": 48.84708752288243,
+      "title": "SOUFFLOT",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.357559545900926,
+      "lat": 48.8398518445111,
+      "title": "POLIVEAU",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.3366929044931606,
+      "lat": 48.851791630891825,
+      "title": "MARCHE SAINT GERMAIN",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.2626048421738476,
+      "lat": 48.839660214386925,
+      "title": "VERSAILLES REYNAUD",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3210091462608244,
+      "lat": 48.842670188104584,
+      "title": "VELOSTATION GARE MONTPARNASSE",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.2991341604743316,
+      "lat": 48.857459708094616,
+      "title": "GOURAUD",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.320321350264016,
+      "lat": 48.87574960557976,
+      "title": "SAINT AUGUSTIN",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3256922264375577,
+      "lat": 48.8486116314371,
+      "title": "SAINT PLACIDE",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3037525820336073,
+      "lat": 48.89037284556033,
+      "title": "PORTE D ASNIERES",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3056477825978714,
+      "lat": 48.86736858814069,
+      "title": "FRANCOIS 1ER",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.308628350961074,
+      "lat": 48.87491093781832,
+      "title": "HAUSSMANN BERRI",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3297361659554965,
+      "lat": 48.890297949678924,
+      "title": "CARPEAUX",
+      "meta": "ouvrage · 18 · position : source"
+    },
+    {
+      "lon": 2.2919929781623063,
+      "lat": 48.873649880979976,
+      "title": "FOCH",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.376331922012288,
+      "lat": 48.84690130645877,
+      "title": "HECTOR MALOT",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.276337004437539,
+      "lat": 48.838752905829615,
+      "title": "CITROEN CEVENNES",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.3269769107335487,
+      "lat": 48.85659157317527,
+      "title": "BAC MONTALEMBERT",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.299499649255174,
+      "lat": 48.87215419037467,
+      "title": "GEORGE V",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.34278589854009,
+      "lat": 48.855664876183866,
+      "title": "HARLAY (PONT NEUF)",
+      "meta": "ouvrage · 1 · position : source"
+    },
+    {
+      "lon": 2.371853465558223,
+      "lat": 48.84467523182838,
+      "title": "VAN GOGH",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.2537341768396497,
+      "lat": 48.83879310277174,
+      "title": "PORTE DE SAINT CLOUD",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.32000364957849,
+      "lat": 48.866171691348356,
+      "title": "CONCORDE",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3721699240728196,
+      "lat": 48.84468165061534,
+      "title": "LYON DIDEROT",
+      "meta": "ouvrage · 12 · position : source"
+    },
+    {
+      "lon": 2.2845407217105884,
+      "lat": 48.86938968994926,
+      "title": "PLACE VICTOR HUGO",
+      "meta": "ouvrage · 16 · position : source"
+    },
+    {
+      "lon": 2.3097455029277723,
+      "lat": 48.86236722539152,
+      "title": "LA TOUR MAUBOURG ORSAY",
+      "meta": "ouvrage · 7 · position : source"
+    },
+    {
+      "lon": 2.352176313316776,
+      "lat": 48.882040177817316,
+      "title": "EURONORD LARIBOISIERE",
+      "meta": "ouvrage · 10 · position : source"
+    },
+    {
+      "lon": 2.343321329762181,
+      "lat": 48.852923581339105,
+      "title": "SAINT MICHEL",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.3459506534003034,
+      "lat": 48.87687365443178,
+      "title": "MONTHOLON",
+      "meta": "ouvrage · 9 · position : source"
+    },
+    {
+      "lon": 2.3357544919147903,
+      "lat": 48.892889595874315,
+      "title": "DAMREMONT",
+      "meta": "ouvrage · 18 · position : source"
+    },
+    {
+      "lon": 2.3012881898046347,
+      "lat": 48.88189715210569,
+      "title": "WAGRAM COURCELLES",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3837058461624006,
+      "lat": 48.859860340186756,
+      "title": "ROQUETTE",
+      "meta": "ouvrage · 11 · position : source"
+    },
+    {
+      "lon": 2.3390116064848248,
+      "lat": 48.891306238379784,
+      "title": "MARCADET",
+      "meta": "ouvrage · 18 · position : source"
+    },
+    {
+      "lon": 2.3419701895587433,
+      "lat": 48.879059833388574,
+      "title": "MILTON",
+      "meta": "ouvrage · 9 · position : source"
+    },
+    {
+      "lon": 2.2995674310918996,
+      "lat": 48.84162433640969,
+      "title": "MAIRIE DU 15 EME LECOURBE",
+      "meta": "ouvrage · 15 · position : source"
+    },
+    {
+      "lon": 2.37300909944078,
+      "lat": 48.83515677295878,
+      "title": "BORDS DE SEINE FREYSSINET (RIVE GAUCHE)",
+      "meta": "ouvrage · 13 · position : source"
+    },
+    {
+      "lon": 2.3510011500538286,
+      "lat": 48.84701415261779,
+      "title": "POLYTECHNIQUE",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.321701826579308,
+      "lat": 48.872509658750424,
+      "title": "MALESHERBES ANJOU",
+      "meta": "ouvrage · 8 · position : source"
+    },
+    {
+      "lon": 2.3058292146971033,
+      "lat": 48.88158486925354,
+      "title": "PRONY",
+      "meta": "ouvrage · 17 · position : source"
+    },
+    {
+      "lon": 2.3311382642263347,
+      "lat": 48.85421111215649,
+      "title": "SAINT GERMAIN (GARAGE)",
+      "meta": "ouvrage · 6 · position : source"
+    },
+    {
+      "lon": 2.330793925436312,
+      "lat": 48.84146614197999,
+      "title": "MONTPARNASSE RASPAIL",
+      "meta": "ouvrage · 14 · position : source"
+    },
+    {
+      "lon": 2.3514158670409437,
+      "lat": 48.842538259349894,
+      "title": "CASERNE MONGE",
+      "meta": "ouvrage · 5 · position : source"
+    },
+    {
+      "lon": 2.3536026833460513,
+      "lat": 48.865883835077064,
+      "title": "SAINT MARTIN",
+      "meta": "ouvrage · 3 · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "FR",
+    "Zone": "Paris",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "fr-paris-public-parking",
+    "path": "data/layers/fr-paris-public-parking.json",
+    "writtenAt": "2026-12-12T23:11:21.230Z"
+  }
+}

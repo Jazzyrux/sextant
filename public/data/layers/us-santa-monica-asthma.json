@@ -1,0 +1,138 @@
+{
+  "ok": true,
+  "id": "us-santa-monica-asthma",
+  "label": "Prévalence de l'asthme",
+  "unit": "points",
+  "count": 19,
+  "sourceUrl": "https://data.santamonica.gov/dataset/203c4e4a-fd82-4ec4-9494-e5d688938908/resource/6c6ea398-6f1a-4540-835b-ed8c3e6a86e9/download/ql_asthma2.geojson",
+  "license": "Open Data — Santa Monica",
+  "attribution": "EPH Asthma — https://data.santamonica.gov",
+  "readAt": 1797117079754,
+  "points": [
+    {
+      "lon": -118.46721897155903,
+      "lat": 34.00816743169336,
+      "title": "7022.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.45597022578008,
+      "lat": 34.01829077660894,
+      "title": "7023",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.5037411664135,
+      "lat": 34.01960365726944,
+      "title": "7014.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.4949524025697,
+      "lat": 34.012768452037,
+      "title": "7019.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.48053875142882,
+      "lat": 34.00048199374279,
+      "title": "7021.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.49434845207699,
+      "lat": 34.04120359005397,
+      "title": "7012.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.48981317911704,
+      "lat": 34.03392431252108,
+      "title": "7012.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.49784034619533,
+      "lat": 34.027408636285045,
+      "title": "7013.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.49042114865435,
+      "lat": 34.028156724284635,
+      "title": "7015.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.4872343690332,
+      "lat": 34.025459649885825,
+      "title": "7015.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.4796270157834,
+      "lat": 34.03925567630285,
+      "title": "7016.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.47542648867754,
+      "lat": 34.03500931175774,
+      "title": "7016.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.47225418363307,
+      "lat": 34.03233744084242,
+      "title": "7017.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.48409586792333,
+      "lat": 34.02276868376,
+      "title": "7017.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.4657406264198,
+      "lat": 34.02744890819391,
+      "title": "7018.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.478971466999,
+      "lat": 34.018890891282815,
+      "title": "7018.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.47298494872727,
+      "lat": 34.01335199880817,
+      "title": "7022.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.48614355948064,
+      "lat": 34.005410109701856,
+      "title": "7020.02",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -118.50710023832966,
+      "lat": 34.02927575187574,
+      "title": "7013.04",
+      "meta": "position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Santa Monica (CA)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "19"
+  },
+  "snapshot": {
+    "entry": "us-santa-monica-asthma",
+    "path": "data/layers/us-santa-monica-asthma.json",
+    "writtenAt": "2026-12-12T23:11:21.014Z"
+  }
+}

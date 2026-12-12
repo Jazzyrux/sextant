@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "id": "basel-climate-fr",
+  "label": "Stations microclimat (France)",
+  "unit": "points",
+  "count": 2,
+  "sourceUrl": "https://data.bs.ch/api/explore/v2.1/catalog/datasets/100082/exports/geojson?limit=-1",
+  "license": "OGD Basel-Stadt",
+  "attribution": "Standorte Messstationen Smart Climate Luftklima — https://data.bs.ch",
+  "readAt": 1797116845535,
+  "points": [
+    {
+      "lon": 7.553681,
+      "lat": 47.581168,
+      "title": "Avenue General de Gaulle",
+      "meta": "position : source"
+    },
+    {
+      "lon": 7.568456,
+      "lat": 47.580795,
+      "title": "Rue Philippe Kieffer",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "FR",
+    "Zone": "Saint-Louis",
+    "Points sans coordonnée": "196"
+  },
+  "snapshot": {
+    "entry": "basel-climate-fr",
+    "path": "data/layers/basel-climate-fr.json",
+    "writtenAt": "2026-12-12T23:07:26.248Z"
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "ok": true,
+  "id": "trafford-care-homes",
+  "label": "Établissements de soins",
+  "unit": "points",
+  "count": 56,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/care_homes/trafford_care_homes.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Care Homes — https://data.gov.uk",
+  "readAt": 1797116842202,
+  "points": [
+    {
+      "lon": -2.365264,
+      "lat": 53.44763,
+      "title": "10 Spennithorne Road",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.341537,
+      "lat": 53.399099,
+      "title": "Allingham House Care Centre",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.334908,
+      "lat": 53.422443,
+      "title": "Amberley Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.342776,
+      "lat": 53.446537,
+      "title": "Ann Challis",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.355164,
+      "lat": 53.417261,
+      "title": "Ascot House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.331857,
+      "lat": 53.424879,
+      "title": "Ashlands Manor Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.333581,
+      "lat": 53.425989,
+      "title": "Ashton Lane",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.375404,
+      "lat": 53.441675,
+      "title": "Away Day Care",
+      "meta": "Residential homes|Homecare agencies|Supported living · position : source"
+    },
+    {
+      "lon": -2.322919,
+      "lat": 53.417047,
+      "title": "Bange Nursing Homes Limited t/a Bradley House Nursing Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.315424,
+      "lat": 53.416645,
+      "title": "Beckdale House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.371444,
+      "lat": 53.381213,
+      "title": "Bickham House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.374858,
+      "lat": 53.449784,
+      "title": "Bowfell House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.418231,
+      "lat": 53.41987,
+      "title": "Broadway",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.354424,
+      "lat": 53.451393,
+      "title": "Brookfield Nursing Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.422618,
+      "lat": 53.420718,
+      "title": "Buttercup Lodge",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.332335,
+      "lat": 53.424419,
+      "title": "Cheshire House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.3359,
+      "lat": 53.416553,
+      "title": "Claremont Care Home",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.366385,
+      "lat": 53.457262,
+      "title": "Davyhulme Road",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.393184,
+      "lat": 53.448269,
+      "title": "De Brook Lodge",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.358774,
+      "lat": 53.445834,
+      "title": "Faversham House Nursing Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.313984,
+      "lat": 53.423408,
+      "title": "Ferrol Lodge",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.378332,
+      "lat": 53.449225,
+      "title": "Flixton Manor",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.431583,
+      "lat": 53.417477,
+      "title": "Four Oaks Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.337293,
+      "lat": 53.417682,
+      "title": "Fownhope",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.317886,
+      "lat": 53.371785,
+      "title": "Halecroft Grange",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.317886,
+      "lat": 53.371785,
+      "title": "Halecroft Grange",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.360601,
+      "lat": 53.377147,
+      "title": "Handsworth",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.337813,
+      "lat": 53.422489,
+      "title": "Harboro",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.355097,
+      "lat": 53.452685,
+      "title": "Haylands Residential Home for Gentlemen",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.341116,
+      "lat": 53.42541,
+      "title": "Hayling Road",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.337813,
+      "lat": 53.422489,
+      "title": "Headonhey",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.350754,
+      "lat": 53.39518,
+      "title": "Heathside Retirement Home",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.352568,
+      "lat": 53.37105,
+      "title": "Lady of the Vale Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.3359,
+      "lat": 53.416553,
+      "title": "Lime Tree House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.342776,
+      "lat": 53.446537,
+      "title": "Manorhey Care Centre",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.315424,
+      "lat": 53.416645,
+      "title": "Mayfield Care Home",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.362477,
+      "lat": 53.44745,
+      "title": "Meade Close",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.329489,
+      "lat": 53.381489,
+      "title": "New Leaf Haven Homes",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.28927,
+      "lat": 53.415929,
+      "title": "Northenden House",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.306023,
+      "lat": 53.389991,
+      "title": "Norwood Drive",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.330009,
+      "lat": 53.42332,
+      "title": "Oakfield Croft",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.330009,
+      "lat": 53.42332,
+      "title": "Oakfield Croft",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.364966,
+      "lat": 53.388333,
+      "title": "Oldfield Bank Residential Care Home",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.258786,
+      "lat": 53.460439,
+      "title": "Prema Court",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.370201,
+      "lat": 53.451021,
+      "title": "SignHealth Bowfell Road",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.430119,
+      "lat": 53.417024,
+      "title": "Springfield House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.422618,
+      "lat": 53.420718,
+      "title": "Sunflower House",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.337395,
+      "lat": 53.422949,
+      "title": "Syrian House",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.355687,
+      "lat": 53.375589,
+      "title": "The Cedars Rest Home Limited",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.312822,
+      "lat": 53.392383,
+      "title": "Timperley Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.371363,
+      "lat": 53.447836,
+      "title": "Trafford Respite Service",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.353584,
+      "lat": 53.471791,
+      "title": "Trafford Waters Care Home",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.358774,
+      "lat": 53.445834,
+      "title": "Urmston Manor",
+      "meta": "Residential homes · position : source"
+    },
+    {
+      "lon": -2.373014,
+      "lat": 53.388848,
+      "title": "Woodend Care Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.331149,
+      "lat": 53.401609,
+      "title": "Wyncourt Nursing Home",
+      "meta": "Nursing homes · position : source"
+    },
+    {
+      "lon": -2.28575,
+      "lat": 53.420459,
+      "title": "Yew Tree",
+      "meta": "Residential homes · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-care-homes",
+    "path": "data/layers/trafford-care-homes.json",
+    "writtenAt": "2026-12-12T23:07:22.363Z"
+  }
+}

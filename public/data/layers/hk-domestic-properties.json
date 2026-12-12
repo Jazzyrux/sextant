@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "id": "hk-domestic-properties",
+  "label": "Logements publics à louer",
+  "unit": "points",
+  "count": 4,
+  "sourceUrl": "https://www.gpa.gov.hk/doc/psi/ds/psi-d-dpal-cs.geojson",
+  "license": "Données ouvertes du gouvernement de Hong Kong",
+  "attribution": "Domestic Properties Available for Leasing under the purview of GPA — https://data.gov.hk",
+  "readAt": 1797116952959,
+  "points": [
+    {
+      "lon": 114.176507,
+      "lat": 22.315675,
+      "title": "Flat B, 13/F, Block A, The Crescent",
+      "meta": "Ho Man Tin · position : source"
+    },
+    {
+      "lon": 114.182692,
+      "lat": 22.340519,
+      "title": "Flat A, 5/F, 91 Broadcast Drive",
+      "meta": "Kowloon Tong · position : source"
+    },
+    {
+      "lon": 114.182692,
+      "lat": 22.340519,
+      "title": "Flat B, 5/F, 91 Broadcast Drive",
+      "meta": "Kowloon Tong · position : source"
+    },
+    {
+      "lon": 114.182691,
+      "lat": 22.340519,
+      "title": "Flat B, 8/F, 91 Broadcast Drive",
+      "meta": "Kowloon Tong · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "HK",
+    "Zone": "Hong Kong",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "hk-domestic-properties",
+    "path": "data/layers/hk-domestic-properties.json",
+    "writtenAt": "2026-12-12T23:09:15.569Z"
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "ok": true,
+  "id": "trafford-ev-charging",
+  "label": "Bornes de recharge électrique",
+  "unit": "points",
+  "count": 50,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/electric_vehicle_charging_locations/trafford_electric_vehicle_charging_locations.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Electric Vehicle Charging Locations — https://data.gov.uk",
+  "readAt": 1797116842514,
+  "points": [
+    {
+      "lon": -2.346797,
+      "lat": 53.385039,
+      "title": "Tesco Extra - Altrincham",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.346797,
+      "lat": 53.385039,
+      "title": "Tesco Extra - Altrincham",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.289581,
+      "lat": 53.459078,
+      "title": "Tesco Extra-Stretford",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.289581,
+      "lat": 53.459078,
+      "title": "Tesco Extra-Stretford",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.289581,
+      "lat": 53.459078,
+      "title": "Tesco Extra-Stretford",
+      "meta": "CCS (Type 2) · position : source"
+    },
+    {
+      "lon": -2.289581,
+      "lat": 53.459078,
+      "title": "Tesco Extra-Stretford",
+      "meta": "CHAdeMO · position : source"
+    },
+    {
+      "lon": -2.267832978,
+      "lat": 53.46659601000001,
+      "title": "EVC Empress Business Centre",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.344624,
+      "lat": 53.465015,
+      "title": "Trafford Centre Parking East",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.344624,
+      "lat": 53.465015,
+      "title": "Trafford Centre Parking East",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.347697,
+      "lat": 53.37946,
+      "title": "Brown Street Car Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.347697,
+      "lat": 53.37946,
+      "title": "Brown Street Car Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.354104,
+      "lat": 53.386784,
+      "title": "Regent Road Car Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.370709,
+      "lat": 53.452091,
+      "title": "GMEV PAYG Charge Point",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.370709,
+      "lat": 53.452091,
+      "title": "GMEV PAYG Charge Point",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.307264,
+      "lat": 53.445225,
+      "title": "GMEV PAYG Charge Point",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.307264,
+      "lat": 53.445225,
+      "title": "GMEV PAYG Charge Point",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.28754,
+      "lat": 53.458839,
+      "title": "Trafford Town Hall",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.359176,
+      "lat": 53.4617,
+      "title": "Trafford Retail Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.324096,
+      "lat": 53.42447,
+      "title": "Tesco Superstore-Sale",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.324096,
+      "lat": 53.42447,
+      "title": "Tesco Superstore-Sale",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.302697283605311,
+      "lat": 53.4493877494475,
+      "title": "MFG EV Power Chester Road",
+      "meta": "CHAdeMO · position : source"
+    },
+    {
+      "lon": -2.302697283605311,
+      "lat": 53.4493877494475,
+      "title": "MFG EV Power Chester Road",
+      "meta": "CCS (Type 2) · position : source"
+    },
+    {
+      "lon": -2.3094702,
+      "lat": 53.4433286,
+      "title": "McDonald's",
+      "meta": "CCS (Type 2) · position : source"
+    },
+    {
+      "lon": -2.3094702,
+      "lat": 53.4433286,
+      "title": "McDonald's",
+      "meta": "CHAdeMO · position : source"
+    },
+    {
+      "lon": -2.352863,
+      "lat": 53.46614,
+      "title": "Manchester Trafford Centre Supercharger",
+      "meta": "CCS (Type 2) · position : source"
+    },
+    {
+      "lon": -2.356234,
+      "lat": 53.399585,
+      "title": "The Crown Estate-Altrincham Retail Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.352044,
+      "lat": 53.385641,
+      "title": "Regent Road",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.352044,
+      "lat": 53.385641,
+      "title": "Regent Road",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.38414915554586,
+      "lat": 53.4441496733071,
+      "title": "Flixton Road Railway Station Car Park",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.353065,
+      "lat": 53.465385,
+      "title": "Trafford Centre West",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.34518,
+      "lat": 53.46534,
+      "title": "Trafford Centre Parking Garage East",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.337486,
+      "lat": 53.472041,
+      "title": "Tenmat LTD",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.37023,
+      "lat": 53.45253,
+      "title": "Trafford General Hospital",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.34575797395496,
+      "lat": 53.4686649197961,
+      "title": "Asda - Barton Dock Road",
+      "meta": "BS1363 3 Pin 13 Amp · position : source"
+    },
+    {
+      "lon": -2.34575797395496,
+      "lat": 53.4686649197961,
+      "title": "Asda - Barton Dock Road",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.3075327,
+      "lat": 53.4441877,
+      "title": "Lacy Street",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.345668,
+      "lat": 53.466072,
+      "title": "Trafford Centre Parking Garage East",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.297829,
+      "lat": 53.364216,
+      "title": "Manchester Airport Marriott Hotel",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.297829,
+      "lat": 53.364216,
+      "title": "Manchester Airport Marriott Hotel",
+      "meta": "BS1363 3 Pin 13 Amp · position : source"
+    },
+    {
+      "lon": -2.354478,
+      "lat": 53.431255,
+      "title": "Environment Agency Manchester",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.354478,
+      "lat": 53.431255,
+      "title": "Environment Agency Manchester",
+      "meta": "BS1363 3 Pin 13 Amp · position : source"
+    },
+    {
+      "lon": -2.369258,
+      "lat": 53.397034,
+      "title": "ASDA Superstore, Altrincham",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.334017,
+      "lat": 53.469734,
+      "title": "LTC Wheel Forge Way",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.355507,
+      "lat": 53.468988,
+      "title": "Venus Trafford Quays",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.294976,
+      "lat": 53.466788,
+      "title": "Incom House - Manchester United Car Parking",
+      "meta": "Tesla (Model S/X) · position : source"
+    },
+    {
+      "lon": -2.31989,
+      "lat": 53.412376,
+      "title": "The Belmore At Sale",
+      "meta": "Tesla (Model S/X) · position : source"
+    },
+    {
+      "lon": -2.318762,
+      "lat": 53.430532,
+      "title": "Ducati Manchester",
+      "meta": "Tesla (Model S/X) · position : source"
+    },
+    {
+      "lon": -2.287148,
+      "lat": 53.4606,
+      "title": "Trafford Town Hall",
+      "meta": "Type 2 (Socket Only) · position : source"
+    },
+    {
+      "lon": -2.3499465,
+      "lat": 53.4034235,
+      "title": "Westway Altrincham Nissan",
+      "meta": "CHAdeMO · position : source"
+    },
+    {
+      "lon": -2.350928,
+      "lat": 53.391041,
+      "title": "Best Western Cresta Court Hotel",
+      "meta": "Type 2 (Socket Only) · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-ev-charging",
+    "path": "data/layers/trafford-ev-charging.json",
+    "writtenAt": "2026-12-12T23:07:22.696Z"
+  }
+}

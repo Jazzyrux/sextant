@@ -1,0 +1,144 @@
+{
+  "ok": true,
+  "id": "trafford-hospitals",
+  "label": "Hôpitaux",
+  "unit": "points",
+  "count": 20,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/hospitals/trafford_hospitals.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Council — Hospitals — https://data.gov.uk",
+  "readAt": 1797116841860,
+  "points": [
+    {
+      "lon": -2.370093010728268,
+      "lat": 53.4534814846731,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3712764110255615,
+      "lat": 53.45256093365707,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3708435905756895,
+      "lat": 53.45487594752615,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3704754210407133,
+      "lat": 53.45456089171248,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.370745264641305,
+      "lat": 53.454971660613054,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.369610400238801,
+      "lat": 53.45452713632954,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.369214785788185,
+      "lat": 53.4544194727073,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.368894418817686,
+      "lat": 53.454574398404816,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3686333458883855,
+      "lat": 53.45415428274011,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.36840149757821,
+      "lat": 53.45356922698067,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3725449092083344,
+      "lat": 53.45396497776901,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.372140708744593,
+      "lat": 53.45284998846453,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.372144972915708,
+      "lat": 53.45417500565798,
+      "title": "Trafford General Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3511541764005828,
+      "lat": 53.385119333649385,
+      "title": "Altrincham Hospital",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.327114357090928,
+      "lat": 53.36559127913255,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.326717595851917,
+      "lat": 53.36580989976809,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.326163191231372,
+      "lat": 53.36605201865079,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.327122885389602,
+      "lat": 53.36641802117392,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.327457734899702,
+      "lat": 53.36658689505388,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.327519231327439,
+      "lat": 53.3666941719643,
+      "title": "Priory Hospital Altrincham",
+      "meta": "Hospital · Trafford · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "20"
+  },
+  "snapshot": {
+    "entry": "trafford-hospitals",
+    "path": "data/layers/trafford-hospitals.json",
+    "writtenAt": "2026-12-12T23:07:22.004Z"
+  }
+}

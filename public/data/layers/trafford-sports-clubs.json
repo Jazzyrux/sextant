@@ -1,0 +1,845 @@
+{
+  "ok": true,
+  "id": "trafford-sports-clubs",
+  "label": "Clubs sportifs",
+  "unit": "points",
+  "count": 137,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/sports_clubs/sports_clubs.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Sports Clubs — https://data.gov.uk",
+  "readAt": 1797116842871,
+  "points": [
+    {
+      "lon": -2.42096,
+      "lat": 53.415136,
+      "title": "ABC Partington Badminton",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.373865,
+      "lat": 53.446756,
+      "title": "Acre Gate Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.313783,
+      "lat": 53.432778,
+      "title": "AFC Sale",
+      "meta": "Athletic · position : source"
+    },
+    {
+      "lon": -2.347053,
+      "lat": 53.386779,
+      "title": "Altrincham Aces",
+      "meta": "Ice Hockey · position : source"
+    },
+    {
+      "lon": -2.320228,
+      "lat": 53.398387,
+      "title": "Altrincham and District Athletic Club",
+      "meta": "Athletic · position : source"
+    },
+    {
+      "lon": -2.350516,
+      "lat": 53.37539,
+      "title": "Altrincham and District Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.350441,
+      "lat": 53.380936,
+      "title": "Altrincham Borough Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.336456,
+      "lat": 53.390265,
+      "title": "Altrincham Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.345571,
+      "lat": 53.388289,
+      "title": "Altrincham Judo Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.352674,
+      "lat": 53.387423,
+      "title": "Altrincham Karate Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.312396,
+      "lat": 53.40069,
+      "title": "Altrincham Kersal R.F.C.",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.345821,
+      "lat": 53.38838,
+      "title": "Altrincham Life Saving and Water Safety Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.345898,
+      "lat": 53.388269,
+      "title": "Altrincham Swimming Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.350382,
+      "lat": 53.375378,
+      "title": "Altrincham Tae Kwon-Do",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.350469,
+      "lat": 53.375344,
+      "title": "Blue Triangle Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.350238,
+      "lat": 53.375347,
+      "title": "Lostock Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.350673,
+      "lat": 53.375371,
+      "title": "Atlantic Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.345654,
+      "lat": 53.388441,
+      "title": "Trafford Aikido Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.335238,
+      "lat": 53.383404,
+      "title": "Altrincham Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.336582,
+      "lat": 53.436245,
+      "title": "Ashton Cricket Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.335373,
+      "lat": 53.429991,
+      "title": "Ashton Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.355586,
+      "lat": 53.433392,
+      "title": "Ashton on Mersey  RUFC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.33651,
+      "lat": 53.436232,
+      "title": "Ashton on Mersey Cricket and Tennis Club",
+      "meta": "Cricket, Tennis · position : source"
+    },
+    {
+      "lon": -2.34427,
+      "lat": 53.434156,
+      "title": "Ashton on Mersey Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.33715,
+      "lat": 53.430175,
+      "title": "Ashton on Mersey Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.334904,
+      "lat": 53.429845,
+      "title": "Ashton Park Veterans Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.342073,
+      "lat": 53.395499,
+      "title": "Atlantic Judo/Ju-jitsu Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.341813,
+      "lat": 53.414365,
+      "title": "Avenue Methodist Church Badminton",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.36107,
+      "lat": 53.378905,
+      "title": "Bowdon Bowling and Lawn Tennis Club",
+      "meta": "Bowling, Tennis · position : source"
+    },
+    {
+      "lon": -2.35557,
+      "lat": 53.373416,
+      "title": "Bowdon Cricket, Hockey and Squash Club",
+      "meta": "Multi Sports · position : source"
+    },
+    {
+      "lon": -2.362475,
+      "lat": 53.379612,
+      "title": "Bowdon Croquet Club",
+      "meta": "Croquet · position : source"
+    },
+    {
+      "lon": -2.366813,
+      "lat": 53.379662,
+      "title": "Bowdon Lawn Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.311317,
+      "lat": 53.387296,
+      "title": "Bowdon RUFC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.361789,
+      "lat": 53.369682,
+      "title": "Bowdon Vale Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.349618,
+      "lat": 53.400464,
+      "title": "Broadheath Central FC",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.297194,
+      "lat": 53.417145,
+      "title": "Brooklands Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.317819,
+      "lat": 53.414619,
+      "title": "Brooklands Sports Club",
+      "meta": "Multi Sports · position : source"
+    },
+    {
+      "lon": -2.31996,
+      "lat": 53.403849,
+      "title": "Brownley Albion",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.371155,
+      "lat": 53.401177,
+      "title": "Bucklow Trafford Riding Club",
+      "meta": "Riding · position : source"
+    },
+    {
+      "lon": -2.382194,
+      "lat": 53.434184,
+      "title": "Carrington Riding Centre",
+      "meta": "Riding · position : source"
+    },
+    {
+      "lon": -2.300003,
+      "lat": 53.431401,
+      "title": "Cheshire Jet Ski Club",
+      "meta": "Water Sports · position : source"
+    },
+    {
+      "lon": -2.348383,
+      "lat": 53.404184,
+      "title": "Claremont Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.352432,
+      "lat": 53.453066,
+      "title": "Davyhulme Park Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.383403,
+      "lat": 53.455599,
+      "title": "Davyhulme Park Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.378752,
+      "lat": 53.387525,
+      "title": "Dunham Forest Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.387818,
+      "lat": 53.452126,
+      "title": "Flixton Cricket and Sports Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.39833,
+      "lat": 53.454557,
+      "title": "Flixton Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.376749,
+      "lat": 53.441377,
+      "title": "Flixton Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.396688,
+      "lat": 53.445959,
+      "title": "Flixton Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.425135,
+      "lat": 53.41689,
+      "title": "Gendai Karate",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.355699,
+      "lat": 53.451169,
+      "title": "Golden Hill Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.35553,
+      "lat": 53.451201,
+      "title": "Golden Hill Mens Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.301104,
+      "lat": 53.367489,
+      "title": "Hale Barns Cricket Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.314644,
+      "lat": 53.366092,
+      "title": "Hale Barns Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.354889,
+      "lat": 53.371317,
+      "title": "Hale Barns United Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.329151,
+      "lat": 53.365269,
+      "title": "Hale Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.341959,
+      "lat": 53.383452,
+      "title": "Hale Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.341774,
+      "lat": 53.383524,
+      "title": "Hale Moss Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.333181,
+      "lat": 53.37549,
+      "title": "Hale Lawn Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.352851,
+      "lat": 53.379275,
+      "title": "Hale Veterans' Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.343608,
+      "lat": 53.377757,
+      "title": "Hale Village Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.324526,
+      "lat": 53.399466,
+      "title": "Heyes Grove Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.332284,
+      "lat": 53.450333,
+      "title": "Humphrey Park Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.321859,
+      "lat": 53.4295,
+      "title": "Ju Jitsu Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.329799,
+      "lat": 53.414416,
+      "title": "T50 Gymnsatics",
+      "meta": "Gymnastics · position : source"
+    },
+    {
+      "lon": -2.302699,
+      "lat": 53.419272,
+      "title": "Legh Arms Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.291386,
+      "lat": 53.447664,
+      "title": "Longford Park Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.32645,
+      "lat": 53.381147,
+      "title": "Longhey Athletic Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.315886,
+      "lat": 53.424678,
+      "title": "Manchester Korfball Club",
+      "meta": "Netball, Basketball · position : source"
+    },
+    {
+      "lon": -2.353487,
+      "lat": 53.432694,
+      "title": "Mersey Valley Sports and Social Club",
+      "meta": "Multi Sports · position : source"
+    },
+    {
+      "lon": -2.391366,
+      "lat": 53.431556,
+      "title": "Montell Carrington RUFC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.343605,
+      "lat": 53.396228,
+      "title": "Navigation Veterans Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.305593,
+      "lat": 53.414821,
+      "title": "Norris Road Veterans Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.380486,
+      "lat": 53.446623,
+      "title": "Old Stretfordians Amateur Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.280557,
+      "lat": 53.460569,
+      "title": "Old Trafford Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.291376,
+      "lat": 53.463043,
+      "title": "Manchester United Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.315587,
+      "lat": 53.372236,
+      "title": "Oldfield Table Tennis Club",
+      "meta": "Tennis · position : source"
+    },
+    {
+      "lon": -2.428356,
+      "lat": 53.413477,
+      "title": "Partington Netball Club",
+      "meta": "Netball · position : source"
+    },
+    {
+      "lon": -2.428563,
+      "lat": 53.413482,
+      "title": "Partington Trampolining Club",
+      "meta": "Trampoline · position : source"
+    },
+    {
+      "lon": -2.428442,
+      "lat": 53.413353,
+      "title": "Partington Village Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.340796,
+      "lat": 53.419769,
+      "title": "Pyramid Ventura Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.334351,
+      "lat": 53.458029,
+      "title": "Quadrant, Urmston Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.33198,
+      "lat": 53.404879,
+      "title": "Riddings Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.315035,
+      "lat": 53.370498,
+      "title": "Ringway Golf Club Ltd.",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.316155,
+      "lat": 53.424664,
+      "title": "Sailfin Swimming Club for People with Disabilities",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.321306,
+      "lat": 53.416137,
+      "title": "Sale Amateur Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.32175,
+      "lat": 53.429415,
+      "title": "Sale Atemi Ju Jitsu",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.291185,
+      "lat": 53.424694,
+      "title": "Sale Golf Club",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.313648,
+      "lat": 53.432761,
+      "title": "Sale Harriers Athletic Club",
+      "meta": "Athletic · position : source"
+    },
+    {
+      "lon": -2.315755,
+      "lat": 53.432632,
+      "title": "Sale Juniors Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.318707,
+      "lat": 53.427174,
+      "title": "Sale Excelsior Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.307784,
+      "lat": 53.425156,
+      "title": "Sale Jubilee Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.315712,
+      "lat": 53.424644,
+      "title": "Sale Judo Club",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.297263,
+      "lat": 53.417372,
+      "title": "Sale Moor Cricket Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.321038,
+      "lat": 53.416161,
+      "title": "Sale RUFC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.30452,
+      "lat": 53.427912,
+      "title": "Sale Sports Club",
+      "meta": "Multi Sports · position : source"
+    },
+    {
+      "lon": -2.315672,
+      "lat": 53.432613,
+      "title": "Sale United Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.329322,
+      "lat": 53.414747,
+      "title": "Sale Weight Training Club",
+      "meta": "Weights · position : source"
+    },
+    {
+      "lon": -2.330633,
+      "lat": 53.433544,
+      "title": "Salians RUFC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.340605,
+      "lat": 53.419806,
+      "title": "Silver Feather Badminton Club",
+      "meta": "Badminton · position : source"
+    },
+    {
+      "lon": -2.293538,
+      "lat": 53.441386,
+      "title": "St Lawrence Gaelic Football Club",
+      "meta": "Gaelic Football · position : source"
+    },
+    {
+      "lon": -2.354671,
+      "lat": 53.392356,
+      "title": "Stamford Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.292301,
+      "lat": 53.45818,
+      "title": "Stretford Amateur Swimming Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.327468,
+      "lat": 53.443106,
+      "title": "Stretford Cricket Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.321925,
+      "lat": 53.397866,
+      "title": "Stretfordians Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.294093,
+      "lat": 53.448255,
+      "title": "Tai Chi Chuan",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.315933,
+      "lat": 53.424533,
+      "title": "Tang Soo Doo",
+      "meta": "Martial Arts · position : source"
+    },
+    {
+      "lon": -2.331341,
+      "lat": 53.390761,
+      "title": "Timperley Sports Club",
+      "meta": "Multi Sports · position : source"
+    },
+    {
+      "lon": -2.342081,
+      "lat": 53.386988,
+      "title": "Timperley Villa Youth FC",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.289527,
+      "lat": 53.446315,
+      "title": "Trafford Athletic Club",
+      "meta": "Athletic · position : source"
+    },
+    {
+      "lon": -2.354758,
+      "lat": 53.424575,
+      "title": "Trafford Basketball Centre",
+      "meta": "Basketball · position : source"
+    },
+    {
+      "lon": -2.37216,
+      "lat": 53.446398,
+      "title": "Trafford Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.330858,
+      "lat": 53.433669,
+      "title": "Trafford Hawks",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.330778,
+      "lat": 53.433652,
+      "title": "Trafford MV Cricket Club",
+      "meta": "Cricket · position : source"
+    },
+    {
+      "lon": -2.330801,
+      "lat": 53.433604,
+      "title": "Trafford MV RFCC",
+      "meta": "Rugby · position : source"
+    },
+    {
+      "lon": -2.354544,
+      "lat": 53.424689,
+      "title": "Trafford Senior Netball Club",
+      "meta": "Netball · position : source"
+    },
+    {
+      "lon": -2.315692,
+      "lat": 53.424553,
+      "title": "Trafford Metro Swimming Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.315806,
+      "lat": 53.424508,
+      "title": "Trafford Synchronized Swimming Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.380233,
+      "lat": 53.443309,
+      "title": "Trafford Rangers Junior FC",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.329679,
+      "lat": 53.41457,
+      "title": "Trafford Rowing Club",
+      "meta": "Rowing · position : source"
+    },
+    {
+      "lon": -2.329562,
+      "lat": 53.414675,
+      "title": "Trafford School of Gymnastics",
+      "meta": "Gymnastics · position : source"
+    },
+    {
+      "lon": -2.371123,
+      "lat": 53.450119,
+      "title": "Trafford Sub-Aqua Club",
+      "meta": "Swimming · position : source"
+    },
+    {
+      "lon": -2.383556,
+      "lat": 53.445609,
+      "title": "Trafford Sword Club",
+      "meta": "Fencing · position : source"
+    },
+    {
+      "lon": -2.304436,
+      "lat": 53.423449,
+      "title": "Trinity Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.332913,
+      "lat": 53.409111,
+      "title": "Unicorn Athletic Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.365681,
+      "lat": 53.434985,
+      "title": "Urmston and District Riding Club",
+      "meta": "Riding · position : source"
+    },
+    {
+      "lon": -2.361136,
+      "lat": 53.451293,
+      "title": "Urmston Cricket and Tennis Club",
+      "meta": "Cricket, Tennis · position : source"
+    },
+    {
+      "lon": -2.361015,
+      "lat": 53.451227,
+      "title": "Urmston Ladies Hockey Club",
+      "meta": "Hockey · position : source"
+    },
+    {
+      "lon": -2.378689,
+      "lat": 53.447006,
+      "title": "Urmston Meadowside Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.355886,
+      "lat": 53.451137,
+      "title": "Urmston Park Mens Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.333502,
+      "lat": 53.458888,
+      "title": "Urmston Town Junior Football Club",
+      "meta": "Football · position : source"
+    },
+    {
+      "lon": -2.310281,
+      "lat": 53.449139,
+      "title": "Victoria Park Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.331591,
+      "lat": 53.413321,
+      "title": "Walton Park Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.330986,
+      "lat": 53.413174,
+      "title": "Walton Park Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.336416,
+      "lat": 53.390191,
+      "title": "William Wroe Veterans Golf Society",
+      "meta": "Golf · position : source"
+    },
+    {
+      "lon": -2.355621,
+      "lat": 53.451095,
+      "title": "Winchester Ladies Bowling Club",
+      "meta": "Bowling · position : source"
+    },
+    {
+      "lon": -2.338089,
+      "lat": 53.413401,
+      "title": "Woodheys Club Ltd",
+      "meta": "Football · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-sports-clubs",
+    "path": "data/layers/trafford-sports-clubs.json",
+    "writtenAt": "2026-12-12T23:07:23.061Z"
+  }
+}

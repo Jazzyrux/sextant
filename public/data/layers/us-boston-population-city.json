@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "id": "us-boston-population-city",
+  "label": "Population municipale",
+  "unit": "points",
+  "count": 1,
+  "sourceUrl": "https://data.boston.gov/dataset/3672c48a-8b0c-4a2d-9e83-3b64a22c174e/resource/76ba85c1-5202-46fc-ad5c-9b65448d0199/download/boston_population_estimates_2025_city_level.geojson",
+  "license": "Open Data Policy — Boston",
+  "attribution": "Boston Population Estimates 2025 — City — https://data.boston.gov",
+  "readAt": 1797117077554,
+  "points": [
+    {
+      "lon": -71.08905061057659,
+      "lat": 42.31824723754909,
+      "title": "Boston",
+      "meta": "position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Boston (MA)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "1"
+  },
+  "snapshot": {
+    "entry": "us-boston-population-city",
+    "path": "data/layers/us-boston-population-city.json",
+    "writtenAt": "2026-12-12T23:11:17.889Z"
+  }
+}

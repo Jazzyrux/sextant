@@ -1,0 +1,732 @@
+{
+  "ok": true,
+  "id": "trafford-worship",
+  "label": "Lieux de culte",
+  "unit": "points",
+  "count": 118,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/places_of_worship/trafford_places_of_worship.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Places of Worship — https://data.gov.uk",
+  "readAt": 1797116842863,
+  "points": [
+    {
+      "lon": -2.297450067491039,
+      "lat": 53.455921534565235,
+      "title": "Gorse Hill Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2688421623339705,
+      "lat": 53.458168658621,
+      "title": "St. John The Evangelist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.25984127129074,
+      "lat": 53.45832727200994,
+      "title": "New Testament Church Of God",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.266109608378171,
+      "lat": 53.458547807488564,
+      "title": "St. Alphonsus Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.268645580673297,
+      "lat": 53.458822105711306,
+      "title": "Old Trafford Christadelphian Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.263158955114128,
+      "lat": 53.4607433818436,
+      "title": "Jame'ah Masjid E Noor",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.261849578678282,
+      "lat": 53.460945859595036,
+      "title": "St. Brides Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.275101120078638,
+      "lat": 53.461135822374025,
+      "title": "Masjid E Hidayah",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.275406911705161,
+      "lat": 53.46125440240642,
+      "title": "Masjid E Hidayah",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.258511182001871,
+      "lat": 53.46128676925308,
+      "title": "Sharon Full Gospel Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2833987406981917,
+      "lat": 53.453670575816936,
+      "title": "St. Hilda's Parish Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2971285776103576,
+      "lat": 53.41519170951699,
+      "title": "Church Of St. Francis",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.2946271036838786,
+      "lat": 53.41993199102408,
+      "title": "Sale Moor Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3219683477528834,
+      "lat": 53.422626064452515,
+      "title": "St. Paul's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.319314370507689,
+      "lat": 53.422717111607945,
+      "title": "St. Joseph's Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.318782630358625,
+      "lat": 53.40916324684705,
+      "title": "St. John's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.318826982214096,
+      "lat": 53.422762092157456,
+      "title": "St. Joseph's Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.318670354925086,
+      "lat": 53.408885916878674,
+      "title": "St. John's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.317139329826138,
+      "lat": 53.42259440439025,
+      "title": "Sale United Reformed Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.309564182172111,
+      "lat": 53.420871826359786,
+      "title": "St. Anne's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3073676334421083,
+      "lat": 53.42042021186283,
+      "title": "Trinity Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3055557165556984,
+      "lat": 53.419566465191664,
+      "title": "Kingdom Hall of Jehovah's Witnesses",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3000904312527326,
+      "lat": 53.420692548186814,
+      "title": "Holy Family Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3324474291149446,
+      "lat": 53.44787874056962,
+      "title": "Urmston, Branch Church - Parish of St. Clement",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3037572960020523,
+      "lat": 53.44831676559353,
+      "title": "St. Ann's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.307843839539235,
+      "lat": 53.44875141504997,
+      "title": "Beulah Apostolic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.341585059965983,
+      "lat": 53.4486145988414,
+      "title": "Kingdom Hall of Jehovah's Witnesses",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3177785987992463,
+      "lat": 53.45037507914174,
+      "title": "Sevenways Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3020710933117634,
+      "lat": 53.4511486648921,
+      "title": "Church Of Jesus Christ Of Latter-Day Saints",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3206835418749603,
+      "lat": 53.452768264833175,
+      "title": "All Saints Parish Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.337310810744859,
+      "lat": 53.4531227783081,
+      "title": "St. Hugh Of Lincoln Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3296080339007363,
+      "lat": 53.42834027615645,
+      "title": "Ashton On Mersey United Reformed Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3055990111601368,
+      "lat": 53.44115725861179,
+      "title": "Stretford Cemetery Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3098767763984456,
+      "lat": 53.442153393382604,
+      "title": "The Salvation Army Citadel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3102833748836042,
+      "lat": 53.4439317793801,
+      "title": "St. Matthew's Parish Church, Stretford",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3141427584250405,
+      "lat": 53.44489362045849,
+      "title": "Trafford Christian Life Centre",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.303964014627165,
+      "lat": 53.44522674215759,
+      "title": "Stretford Christian Spiritualist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3110316346590922,
+      "lat": 53.46653064919804,
+      "title": "St. Antony's Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3415902837280616,
+      "lat": 53.41453107795682,
+      "title": "The Avenue Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.340109691115085,
+      "lat": 53.42360156378141,
+      "title": "St. Mary Magdalene's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.333730661912797,
+      "lat": 53.42003045645776,
+      "title": "Sale & District Hebrew Congregation",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.326458845171139,
+      "lat": 53.41879158631766,
+      "title": "Sale Cemetery Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3417367512501537,
+      "lat": 53.392284040377284,
+      "title": "Woodlands United Reformed Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3366090829134736,
+      "lat": 53.39728489585133,
+      "title": "Brethren Meeting Hall",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.319621915919534,
+      "lat": 53.3976215716442,
+      "title": "Timperley Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3194211838800904,
+      "lat": 53.39794976282245,
+      "title": "Timperley Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3360639591779644,
+      "lat": 53.39996606709699,
+      "title": "Newstead Evangelical Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3226844870885297,
+      "lat": 53.4017982019286,
+      "title": "Timperley Congregational Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3231410561830295,
+      "lat": 53.40191238335558,
+      "title": "Timperley Congregational Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3314255030814675,
+      "lat": 53.402363699113145,
+      "title": "Holy Cross Church, Parish of Timperley",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3316749605510516,
+      "lat": 53.40254729849706,
+      "title": "Holy Cross Church, Parish of Timperley",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3585208334755468,
+      "lat": 53.457529570772486,
+      "title": "Our Lady Of The Rosary Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3584755227043326,
+      "lat": 53.45636693714384,
+      "title": "Cornerstone Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3578004729381314,
+      "lat": 53.44862968275309,
+      "title": "Our Lady & The English Martyrs",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.353594332880184,
+      "lat": 53.44191155895834,
+      "title": "Urmston Cemetery Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3530965830472987,
+      "lat": 53.44568038925453,
+      "title": "Urmston Unitarian Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.35172195478027,
+      "lat": 53.44928688075602,
+      "title": "Greenfield Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.350510955849305,
+      "lat": 53.44511941520085,
+      "title": "St. Clement's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.349027675644299,
+      "lat": 53.4479737069916,
+      "title": "Urmston Evangelical Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3453443669250515,
+      "lat": 53.45756881820296,
+      "title": "Christ Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3449267184581997,
+      "lat": 53.45745217329048,
+      "title": "Christ Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.344082323622042,
+      "lat": 53.4332144783499,
+      "title": "St. Martin's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3437531434481187,
+      "lat": 53.44731527085019,
+      "title": "Urmston Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.342697458877567,
+      "lat": 53.44934968524295,
+      "title": "Urmston Jewish Cemetery Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3473931728902206,
+      "lat": 53.40482943338519,
+      "title": "St. Hugh of Lincoln Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.342995426764282,
+      "lat": 53.42768251422757,
+      "title": "Carrington Lane Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.352381045154515,
+      "lat": 53.43038955765855,
+      "title": "All Saints Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3524714586287683,
+      "lat": 53.430607729892046,
+      "title": "All Saints Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.352859251010762,
+      "lat": 53.47335637213012,
+      "title": "All Saints' Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.352453288870515,
+      "lat": 53.47291720187346,
+      "title": "All Saints' Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.352375336822308,
+      "lat": 53.473348127587016,
+      "title": "All Saints' Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.367233309152661,
+      "lat": 53.456612465512734,
+      "title": "St. Mary's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3529706913051265,
+      "lat": 53.388762817175845,
+      "title": "Dunham Road Unitarian Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3511601339802484,
+      "lat": 53.390075402006005,
+      "title": "St. George's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3481158587071116,
+      "lat": 53.390595621250114,
+      "title": "Altrincham Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3439729561824914,
+      "lat": 53.391480636076345,
+      "title": "Altrincham Spiritualist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3422720760640448,
+      "lat": 53.39220660204551,
+      "title": "Woodlands United Reformed Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3697250337262763,
+      "lat": 53.39229226020297,
+      "title": "Oldfield Congregational Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3421945210886896,
+      "lat": 53.39515654124504,
+      "title": "Kingdom Hall of Jehovah's Witnesses",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3519893672685916,
+      "lat": 53.402475353197495,
+      "title": "St. Alban's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3924866119269663,
+      "lat": 53.44779052724329,
+      "title": "St. John's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.391674079405202,
+      "lat": 53.447632734636265,
+      "title": "Church Of St. Monica",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3819355165013065,
+      "lat": 53.4418373686179,
+      "title": "St. Michael's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3742639859089456,
+      "lat": 53.449846168209675,
+      "title": "Davyhulme Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4036755103938034,
+      "lat": 53.40609834582682,
+      "title": "Sinderland Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4274876731141752,
+      "lat": 53.41603513669068,
+      "title": "The Peoples Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4279948982702937,
+      "lat": 53.417667474982245,
+      "title": "Our Lady Of Lourdes Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4291406893563074,
+      "lat": 53.4179427011275,
+      "title": "Partington Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.425316670374702,
+      "lat": 53.42028897676812,
+      "title": "St. Mary's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4109097950325755,
+      "lat": 53.430086532161454,
+      "title": "St. George's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4572791150484425,
+      "lat": 53.40211002986704,
+      "title": "St. Werburg's Old Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.4453989196390586,
+      "lat": 53.39834721396542,
+      "title": "St. Werburg's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.31599599733593,
+      "lat": 53.39008763857231,
+      "title": "Christ Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3529613306304475,
+      "lat": 53.382685230479694,
+      "title": "St. John's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3525508353833207,
+      "lat": 53.37112973098064,
+      "title": "Church Of St. Emilie De Vialar",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3527400251122526,
+      "lat": 53.38859955939422,
+      "title": "Dunham Road Unitarian Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.351984745088748,
+      "lat": 53.38158831462631,
+      "title": "First Church of Christ, Scientist, Altrincham",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3504022030130884,
+      "lat": 53.38116430028348,
+      "title": "Welsh Presbyterian Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.350198506393007,
+      "lat": 53.38155424574222,
+      "title": "Altrincham Baptist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3433934807333103,
+      "lat": 53.3728246549016,
+      "title": "Altrincham United Reformed Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3420852029373846,
+      "lat": 53.375614917596536,
+      "title": "St. Peter's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.392129733101088,
+      "lat": 53.387595326706446,
+      "title": "St. Mark's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3642980376531213,
+      "lat": 53.377914101161146,
+      "title": "St. Mary's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.362059993749929,
+      "lat": 53.38698472854799,
+      "title": "St. Margaret's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.361860323284562,
+      "lat": 53.370191664203986,
+      "title": "Bowdon Vale Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.361716925946132,
+      "lat": 53.37186847020509,
+      "title": "St. Luke's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3614822593331377,
+      "lat": 53.38090978832995,
+      "title": "South Manchester Synagogue",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3576004709853553,
+      "lat": 53.38830635801001,
+      "title": "Loreto Grammar School Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3563808450306754,
+      "lat": 53.386241142283,
+      "title": "St. Vincent's Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.356080624067978,
+      "lat": 53.386291738155855,
+      "title": "St. Vincent's Roman Catholic Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3172381623584113,
+      "lat": 53.36887868901509,
+      "title": "Shaare Hayim Synagogue",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3163879265067995,
+      "lat": 53.37010695300538,
+      "title": "Church Of The Holy Angels",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.316757665016075,
+      "lat": 53.37247322004364,
+      "title": "Hale Synagogue",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3417707590581225,
+      "lat": 53.37532168804427,
+      "title": "St. Peter's Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3326171714378114,
+      "lat": 53.37791806792542,
+      "title": "Hale Cemetery Chapel",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.341935154111882,
+      "lat": 53.38057877903609,
+      "title": "Hale Methodist Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.314898275293347,
+      "lat": 53.36546334561061,
+      "title": "Hale Chapel Unitarian",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    },
+    {
+      "lon": -2.3150015148987526,
+      "lat": 53.369464230789646,
+      "title": "All Saints' Church",
+      "meta": "Place Of Worship · Trafford · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "118"
+  },
+  "snapshot": {
+    "entry": "trafford-worship",
+    "path": "data/layers/trafford-worship.json",
+    "writtenAt": "2026-12-12T23:07:23.033Z"
+  }
+}

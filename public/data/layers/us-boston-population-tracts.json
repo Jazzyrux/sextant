@@ -1,0 +1,1266 @@
+{
+  "ok": true,
+  "id": "us-boston-population-tracts",
+  "label": "Population par secteur de recensement",
+  "unit": "points",
+  "count": 207,
+  "sourceUrl": "https://data.boston.gov/dataset/1a0349b9-22ee-470c-ad7d-a15714ca04a0/resource/a8214385-2ed1-4a26-a05b-47ee2d4a4335/download/boston_population_estimates_2025_census_tract_level.geojson",
+  "license": "Open Data Policy — Boston",
+  "attribution": "Boston Population Estimates 2025 — Census tracts — https://data.boston.gov",
+  "readAt": 1797117077571,
+  "points": [
+    {
+      "lon": -71.11736378053263,
+      "lat": 42.249070670141016,
+      "title": "1402.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11883864188418,
+      "lat": 42.25881466887588,
+      "title": "1403",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11100263105322,
+      "lat": 42.26933747606297,
+      "title": "1404",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13665959858426,
+      "lat": 42.27494050980715,
+      "title": "1401.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11705031300498,
+      "lat": 42.28049578038824,
+      "title": "1102.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13840710862485,
+      "lat": 42.263983585162684,
+      "title": "9807",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08804391289324,
+      "lat": 42.33337676588321,
+      "title": "806.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06850419834424,
+      "lat": 42.36026041437318,
+      "title": "202",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05701605447183,
+      "lat": 42.36468828464179,
+      "title": "302",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05366974718069,
+      "lat": 42.36371064010107,
+      "title": "304",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05677353204271,
+      "lat": 42.37690476096623,
+      "title": "402",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06338975368537,
+      "lat": 42.37873596019551,
+      "title": "403",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03575747263008,
+      "lat": 42.37757768818267,
+      "title": "502",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04297947961996,
+      "lat": 42.372362826203826,
+      "title": "503",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03790130128793,
+      "lat": 42.36821809240049,
+      "title": "504",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03727829482625,
+      "lat": 42.37192306612936,
+      "title": "506",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03323405270577,
+      "lat": 42.375373726483375,
+      "title": "507",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09332175341918,
+      "lat": 42.3491650930418,
+      "title": "101.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0755133486482,
+      "lat": 42.351838453359925,
+      "title": "107.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.076909971081,
+      "lat": 42.354171112680184,
+      "title": "108.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08806168862304,
+      "lat": 42.34507535860123,
+      "title": "104.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03388994458761,
+      "lat": 42.3633882156871,
+      "title": "512",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03267864885845,
+      "lat": 42.33255768690131,
+      "title": "602",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04289781263513,
+      "lat": 42.33239856348589,
+      "title": "604",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05390359362016,
+      "lat": 42.33852142532561,
+      "title": "607",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05148760423334,
+      "lat": 42.33539029718657,
+      "title": "608",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0499295024832,
+      "lat": 42.33172003933944,
+      "title": "610",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07615013802855,
+      "lat": 42.345882505558436,
+      "title": "707",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.02792989404365,
+      "lat": 42.33476170826418,
+      "title": "601.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15008719335106,
+      "lat": 42.33964157269476,
+      "title": "5.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.01062588253977,
+      "lat": 42.36430147905261,
+      "title": "9813",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10182624978881,
+      "lat": 42.33942218645446,
+      "title": "103",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10533088440388,
+      "lat": 42.28786803705018,
+      "title": "9811",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11112551305531,
+      "lat": 42.328328417630566,
+      "title": "9818",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06725096366021,
+      "lat": 42.35471022542173,
+      "title": "9817",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.02735403293471,
+      "lat": 42.33191550860276,
+      "title": "9812.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13798458407713,
+      "lat": 42.346958002449725,
+      "title": "7.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15904018241477,
+      "lat": 42.33637362290639,
+      "title": "5.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14743951336864,
+      "lat": 42.35174454879247,
+      "title": "6.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03821403387994,
+      "lat": 42.33686891559443,
+      "title": "605.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03961652940772,
+      "lat": 42.38145657915048,
+      "title": "501.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1350290396781,
+      "lat": 42.29024532583894,
+      "title": "1106.07",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11709494591308,
+      "lat": 42.30426951556873,
+      "title": "1201.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1083460040742,
+      "lat": 42.30519029713621,
+      "title": "1202.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09494852517348,
+      "lat": 42.30268681989275,
+      "title": "9803",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1334043457677,
+      "lat": 42.35000274454096,
+      "title": "7.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12821652862972,
+      "lat": 42.351327763207486,
+      "title": "7.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08569893558273,
+      "lat": 42.35151445723654,
+      "title": "108.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10338662915507,
+      "lat": 42.346298350611534,
+      "title": "102.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08863830609265,
+      "lat": 42.341968220867386,
+      "title": "104.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08959559399372,
+      "lat": 42.33986556046944,
+      "title": "104.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10682968711284,
+      "lat": 42.33455751623436,
+      "title": "810.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06933406107795,
+      "lat": 42.357745346979975,
+      "title": "201.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06824613124677,
+      "lat": 42.36333379469061,
+      "title": "203.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0639955662423,
+      "lat": 42.359344202450565,
+      "title": "203.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0600997713296,
+      "lat": 42.372734040283795,
+      "title": "401",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0297903560842,
+      "lat": 42.38237208611817,
+      "title": "509.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.01571821615816,
+      "lat": 42.387257092980605,
+      "title": "510",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03694837294617,
+      "lat": 42.33346696910735,
+      "title": "603.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07052916393638,
+      "lat": 42.3293311446981,
+      "title": "801",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05429736064106,
+      "lat": 42.32628469520723,
+      "title": "611.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04861818001562,
+      "lat": 42.282411736081194,
+      "title": "1007",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11814192855881,
+      "lat": 42.31175530763721,
+      "title": "1201.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15124813765233,
+      "lat": 42.26004413938202,
+      "title": "1304.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15696533978543,
+      "lat": 42.268508901091344,
+      "title": "1304.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09584413174906,
+      "lat": 42.34316706733508,
+      "title": "104.08",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08387916727729,
+      "lat": 42.34972043415473,
+      "title": "107.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1265655669794,
+      "lat": 42.27791364052446,
+      "title": "1104.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05207155087952,
+      "lat": 42.37905137549413,
+      "title": "408.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06703656977086,
+      "lat": 42.33978717552921,
+      "title": "712.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10194036075511,
+      "lat": 42.31268924123285,
+      "title": "1203.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12859210946118,
+      "lat": 42.30935141448347,
+      "title": "1201.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12518563656064,
+      "lat": 42.268007271701286,
+      "title": "1401.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07278978332155,
+      "lat": 42.335952939035685,
+      "title": "711.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.16116779060147,
+      "lat": 42.354065215955146,
+      "title": "2.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15434427431094,
+      "lat": 42.35260518182583,
+      "title": "2.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.16881954824817,
+      "lat": 42.35414425885034,
+      "title": "3.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.16726358175518,
+      "lat": 42.346627543446175,
+      "title": "3.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14929343573066,
+      "lat": 42.343849830133365,
+      "title": "4.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1588286999914,
+      "lat": 42.344174221362856,
+      "title": "4.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06686973566478,
+      "lat": 42.31993547782945,
+      "title": "913",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14144897131305,
+      "lat": 42.28216209336129,
+      "title": "1105.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05179037576929,
+      "lat": 42.36765645610466,
+      "title": "305",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08415669600184,
+      "lat": 42.344686803573985,
+      "title": "105",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06987206368838,
+      "lat": 42.3834827504423,
+      "title": "406",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09944510626948,
+      "lat": 42.34327277419888,
+      "title": "102.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11140711846413,
+      "lat": 42.298867203929596,
+      "title": "1101.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0566871020295,
+      "lat": 42.34150143415538,
+      "title": "612.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0598076838263,
+      "lat": 42.347852902447855,
+      "title": "701.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05772309280619,
+      "lat": 42.36014032356019,
+      "title": "303.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0653750323419,
+      "lat": 42.35000428626299,
+      "title": "702.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12468688965221,
+      "lat": 42.363153120594355,
+      "title": "8.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14398842841874,
+      "lat": 42.35908090350827,
+      "title": "1.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05765043860679,
+      "lat": 42.332607685135365,
+      "title": "612.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06442371069357,
+      "lat": 42.366697335324076,
+      "title": "203.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06099240060448,
+      "lat": 42.36405105754219,
+      "title": "203.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1657772850337,
+      "lat": 42.29270615620668,
+      "title": "1301.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14111249795056,
+      "lat": 42.34318361023792,
+      "title": "5.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14589951971728,
+      "lat": 42.34015299351342,
+      "title": "5.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0950243615023,
+      "lat": 42.34628824294554,
+      "title": "102.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13977199957179,
+      "lat": 42.35104372111468,
+      "title": "6.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04898423952639,
+      "lat": 42.359993424199885,
+      "title": "303.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11688886112437,
+      "lat": 42.352465969173444,
+      "title": "8.07",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11245165984107,
+      "lat": 42.32704527481498,
+      "title": "811.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06942040388304,
+      "lat": 42.349954361624505,
+      "title": "703.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09933987520586,
+      "lat": 42.31868914246564,
+      "title": "813.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07163579685094,
+      "lat": 42.34632401726491,
+      "title": "703.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1792146706064,
+      "lat": 42.2780362099733,
+      "title": "9819",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0617630362458,
+      "lat": 42.35568790125983,
+      "title": "701.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.069158310243,
+      "lat": 42.34312070850189,
+      "title": "705.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10593096074247,
+      "lat": 42.32880490566859,
+      "title": "811.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14492679181707,
+      "lat": 42.34760168077928,
+      "title": "6.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06195978826942,
+      "lat": 42.35006561007448,
+      "title": "702.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12788211344561,
+      "lat": 42.353990793459836,
+      "title": "8.05",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0965633206445,
+      "lat": 42.31976401102522,
+      "title": "813.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11654132794673,
+      "lat": 42.29245437731595,
+      "title": "1101.06",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0737003778302,
+      "lat": 42.34110143549059,
+      "title": "705.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13305173148335,
+      "lat": 42.36087819213906,
+      "title": "1.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12088868377155,
+      "lat": 42.293430317038826,
+      "title": "1101.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.17995465070993,
+      "lat": 42.285592817544206,
+      "title": "9809",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13089921749118,
+      "lat": 42.35862544838919,
+      "title": "8.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12991728473467,
+      "lat": 42.237090300814664,
+      "title": "1402.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08722901153502,
+      "lat": 42.309448363320236,
+      "title": "821",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.03192477934496,
+      "lat": 42.37085860061343,
+      "title": "505",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09587930705723,
+      "lat": 42.28488083458306,
+      "title": "1011.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1088373118685,
+      "lat": 42.31910032637017,
+      "title": "1206",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06591831833201,
+      "lat": 42.30360838255407,
+      "title": "917",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05614007866221,
+      "lat": 42.3669371715278,
+      "title": "301",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07937317660696,
+      "lat": 42.347641465142715,
+      "title": "106",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1042019130937,
+      "lat": 42.320658401863874,
+      "title": "1205",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07538968500619,
+      "lat": 42.34325868756522,
+      "title": "706",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0432938590509,
+      "lat": 42.29113265384526,
+      "title": "1006.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10349931112727,
+      "lat": 42.349850367557785,
+      "title": "101.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06516766798546,
+      "lat": 42.34554362691896,
+      "title": "704.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12842056498046,
+      "lat": 42.25772172777267,
+      "title": "1401.07",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.02864132506203,
+      "lat": 42.342971554944796,
+      "title": "9812.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0040260421169,
+      "lat": 42.38564059403789,
+      "title": "511.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -70.99315866528768,
+      "lat": 42.38842447823668,
+      "title": "9816",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04115763806855,
+      "lat": 42.31648559674556,
+      "title": "909.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0534160301005,
+      "lat": 42.2983915840536,
+      "title": "921.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1132778205393,
+      "lat": 42.28680541799268,
+      "title": "1103.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12369758695137,
+      "lat": 42.29867158068843,
+      "title": "9810",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.00925294170928,
+      "lat": 42.31549702512823,
+      "title": "9801.01",
+      "meta": "position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.05057911892534,
+      "lat": 42.30936188964059,
+      "title": "910.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06579269327409,
+      "lat": 42.3739122477013,
+      "title": "404.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07905034132801,
+      "lat": 42.3274519310032,
+      "title": "803",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08089730470056,
+      "lat": 42.33211782703316,
+      "title": "804.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08250870692117,
+      "lat": 42.33568442551074,
+      "title": "805",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09621149388556,
+      "lat": 42.334606360368724,
+      "title": "808.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10169142697951,
+      "lat": 42.33234304148988,
+      "title": "809",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0021642742507,
+      "lat": 42.39674093883885,
+      "title": "9815.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10375425654745,
+      "lat": 42.32436597837353,
+      "title": "812",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09375428333803,
+      "lat": 42.327759836677814,
+      "title": "814",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09291393551048,
+      "lat": 42.320718622900564,
+      "title": "815",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08603330300237,
+      "lat": 42.32269904457166,
+      "title": "817",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08003082667713,
+      "lat": 42.3203187861006,
+      "title": "818",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08965166819799,
+      "lat": 42.3154740532525,
+      "title": "819",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08394843265228,
+      "lat": 42.31374797735696,
+      "title": "820",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08201998952913,
+      "lat": 42.30237615211214,
+      "title": "901",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07905611070031,
+      "lat": 42.30713793116327,
+      "title": "902",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0765043066492,
+      "lat": 42.3109361912747,
+      "title": "903",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07471025530434,
+      "lat": 42.31716388089327,
+      "title": "904",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07227485631657,
+      "lat": 42.32296011115188,
+      "title": "906",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06001421632465,
+      "lat": 42.32411512049892,
+      "title": "907",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05560964237519,
+      "lat": 42.315624929872534,
+      "title": "911",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06221988147401,
+      "lat": 42.316325985439605,
+      "title": "912",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06985343715561,
+      "lat": 42.315268733890434,
+      "title": "914",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06437026199865,
+      "lat": 42.31149382969376,
+      "title": "915",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06119193626978,
+      "lat": 42.30603528606634,
+      "title": "916",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07051654383294,
+      "lat": 42.30736629901601,
+      "title": "918",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07553086859744,
+      "lat": 42.300840872656316,
+      "title": "919",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06756736974272,
+      "lat": 42.2996761820149,
+      "title": "920",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06617981925905,
+      "lat": 42.295012916076004,
+      "title": "922",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07506048029188,
+      "lat": 42.29394337243238,
+      "title": "923",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08499041812213,
+      "lat": 42.29604095990409,
+      "title": "924",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08742983644369,
+      "lat": 42.29018501893628,
+      "title": "1001",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08572246149761,
+      "lat": 42.28480042579517,
+      "title": "1002",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07979710015906,
+      "lat": 42.282797895512594,
+      "title": "1003",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07084415392661,
+      "lat": 42.281786540959764,
+      "title": "1004",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07074690206302,
+      "lat": 42.28823170945103,
+      "title": "1005",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05627956935922,
+      "lat": 42.29084924034444,
+      "title": "1006.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06059448050773,
+      "lat": 42.27778387172376,
+      "title": "1008",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07459026945779,
+      "lat": 42.27384100556728,
+      "title": "1009",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1001824963109,
+      "lat": 42.272232124558556,
+      "title": "1010.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08594503212026,
+      "lat": 42.2741563432497,
+      "title": "1010.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.09204638294266,
+      "lat": 42.27879579304625,
+      "title": "1011.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.12254972197907,
+      "lat": 42.28643713916517,
+      "title": "1104.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1326052328765,
+      "lat": 42.28291736982589,
+      "title": "1105.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.14044407415233,
+      "lat": 42.29599475724584,
+      "title": "1106.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11166356315807,
+      "lat": 42.3139087865985,
+      "title": "1204",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.11099533947079,
+      "lat": 42.32432041507508,
+      "title": "1207",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.1570118505463,
+      "lat": 42.28733204784239,
+      "title": "1302",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.15071175893334,
+      "lat": 42.27912986626516,
+      "title": "1303",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.16748019689113,
+      "lat": 42.27178878476037,
+      "title": "1304.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.13800715692491,
+      "lat": 42.245767756846575,
+      "title": "1401.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05592899175373,
+      "lat": 42.35248994789664,
+      "title": "701.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.05202222680792,
+      "lat": 42.34633933586249,
+      "title": "612.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04144200476753,
+      "lat": 42.35252187572283,
+      "title": "606.04",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07744931589026,
+      "lat": 42.33880697916791,
+      "title": "709.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.0461105014884,
+      "lat": 42.344130307742915,
+      "title": "606.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04114645979983,
+      "lat": 42.34770338563594,
+      "title": "606.03",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08023320148281,
+      "lat": 42.34170542884168,
+      "title": "708.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.06230316569437,
+      "lat": 42.33795004034587,
+      "title": "612.02",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.08253227854512,
+      "lat": 42.33997714907364,
+      "title": "708.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.04896012713388,
+      "lat": 42.33925120784817,
+      "title": "606.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.07956662822566,
+      "lat": 42.337717090446695,
+      "title": "709.01",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": -71.10541437580515,
+      "lat": 42.35946585303292,
+      "title": "9815.01",
+      "meta": "position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Boston (MA)",
+    "Points sans coordonnée": "1",
+    "Positions dérivées": "207"
+  },
+  "snapshot": {
+    "entry": "us-boston-population-tracts",
+    "path": "data/layers/us-boston-population-tracts.json",
+    "writtenAt": "2026-12-12T23:11:18.041Z"
+  }
+}

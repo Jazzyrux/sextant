@@ -1,0 +1,341 @@
+{
+  "ok": true,
+  "id": "trafford-dentists",
+  "label": "Dentistes",
+  "unit": "points",
+  "count": 53,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/dentists/trafford_dentists.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Dentists — https://data.gov.uk",
+  "readAt": 1797116842155,
+  "points": [
+    {
+      "lon": -2.2994,
+      "lat": 53.414594,
+      "title": "Smile Creator Dental Surgery",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.315487,
+      "lat": 53.445617,
+      "title": "Poppies Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.356522,
+      "lat": 53.457445,
+      "title": "Revive Dental Care - Circle OOH",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.343866,
+      "lat": 53.374573,
+      "title": "Crescent Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.3339,
+      "lat": 53.420586,
+      "title": "Ash Villa Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.362664,
+      "lat": 53.448267,
+      "title": "Calm Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.351254,
+      "lat": 53.38842,
+      "title": "Lotus Orthodontics",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.336501,
+      "lat": 53.456569,
+      "title": "Circle Dental",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.35454,
+      "lat": 53.458028,
+      "title": "Simkins Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.342935,
+      "lat": 53.376518,
+      "title": "Hale Family Dental Centre",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.425053,
+      "lat": 53.417437,
+      "title": "Gary Knowles Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.312745,
+      "lat": 53.369473,
+      "title": "The Square Advanced Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.35188,
+      "lat": 53.394981,
+      "title": "Grays Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.310817,
+      "lat": 53.445206,
+      "title": "Mr C Carre BDS Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.337966,
+      "lat": 53.413385,
+      "title": "KS Dental Sale Manchester",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.352566,
+      "lat": 53.396022,
+      "title": "Dental Practice - Manchester Road",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.352158,
+      "lat": 53.38672,
+      "title": "Greenwood Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.384388,
+      "lat": 53.44448,
+      "title": "The Dental Treatment Centre",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.352258,
+      "lat": 53.386045,
+      "title": "Regent Dental Centre",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.315515,
+      "lat": 53.398597,
+      "title": "Bupa - Stockport Road, Timperley",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.325507,
+      "lat": 53.424941,
+      "title": "Bupa - Washway Road, Sale",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.281641,
+      "lat": 53.452335,
+      "title": "Firswood Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.304805,
+      "lat": 53.41929,
+      "title": "Sale Moor Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.341857,
+      "lat": 53.429643,
+      "title": "Green Lane Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.348577,
+      "lat": 53.391872,
+      "title": "Butterfly Dental Care Limited - Altrincham",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.349202,
+      "lat": 53.394746,
+      "title": "Ellesmere Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.362664,
+      "lat": 53.448267,
+      "title": "Manchester Dental",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.306545,
+      "lat": 53.420551,
+      "title": "Bupa - Northenden Road, Sale Moor",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.319176,
+      "lat": 53.423511,
+      "title": "DCO Dental Group - Sale",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.312943,
+      "lat": 53.392375,
+      "title": "DCO Dental Group - Timperley",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.271872,
+      "lat": 53.457679,
+      "title": "Ayres Road Dental Surgery",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.349202,
+      "lat": 53.394746,
+      "title": "Ellesmere Endodontic Centre",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.323197,
+      "lat": 53.376312,
+      "title": "Delahays Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.329303,
+      "lat": 53.42158,
+      "title": "Sale Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.349039,
+      "lat": 53.378531,
+      "title": "Hale Bowden Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.335899,
+      "lat": 53.416537,
+      "title": "Turret Orthodontics Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.348577,
+      "lat": 53.391872,
+      "title": "Barrington Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.358598,
+      "lat": 53.44803,
+      "title": "KS Dental",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.393504,
+      "lat": 53.455039,
+      "title": "Kissdental Flixton",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.354115,
+      "lat": 53.385292,
+      "title": "Kissdental Altrincham",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.323207,
+      "lat": 53.395555,
+      "title": "Timperley Village Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.332836,
+      "lat": 53.419231,
+      "title": "Manor Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.321359,
+      "lat": 53.425646,
+      "title": "Claremont Dental Surgery",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.297611,
+      "lat": 53.455685,
+      "title": "The Dental Team",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.320468,
+      "lat": 53.417325,
+      "title": "Brooklands Dental Surgery",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.346183,
+      "lat": 53.376688,
+      "title": "Re-Enhance Limited",
+      "meta": "Clinic|Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.337966,
+      "lat": 53.413385,
+      "title": "KS Dental Care Limited",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.346371,
+      "lat": 53.377613,
+      "title": "Hale Dental Clinic",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.343866,
+      "lat": 53.374573,
+      "title": "Crescent Dental Care",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.309059,
+      "lat": 53.451988,
+      "title": "Trafford Dental Centre",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.350554,
+      "lat": 53.385457,
+      "title": "Goose Green Dental",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.258524,
+      "lat": 53.459478,
+      "title": "Brooks Bar Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    },
+    {
+      "lon": -2.351459,
+      "lat": 53.445957,
+      "title": "Stretford Road Dental Practice",
+      "meta": "Dentist · Trafford · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-dentists",
+    "path": "data/layers/trafford-dentists.json",
+    "writtenAt": "2026-12-12T23:07:22.302Z"
+  }
+}

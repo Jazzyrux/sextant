@@ -1,0 +1,203 @@
+{
+  "ok": true,
+  "id": "gb-petrol-stations",
+  "label": "Stations-service",
+  "unit": "points",
+  "count": 30,
+  "sourceUrl": "https://opendata.wigan.gov.uk/api/download/v1/items/ebdfd34d1ca944b5b1a151769ec91d98/geojson?layers=0",
+  "license": "OGL v3.0",
+  "attribution": "Petrol Filling Stations — Wigan Council — https://data.gov.uk",
+  "readAt": 1797116950114,
+  "points": [
+    {
+      "lon": -2.525111851606012,
+      "lat": 53.502728742029625,
+      "title": "ASDA Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.650343524079354,
+      "lat": 53.541869148989,
+      "title": "ASDA Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.605558600573642,
+      "lat": 53.479948176679514,
+      "title": "ASDA Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.53208041485314,
+      "lat": 53.491314258390645,
+      "title": "Wm Morrison Supermarkets Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.652314734879112,
+      "lat": 53.51642998643463,
+      "title": "Shell UK Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.630886511396124,
+      "lat": 53.491136036861995,
+      "title": "Tesco Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.677669888199559,
+      "lat": 53.535331097908525,
+      "title": "ROC UK Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.626399089078567,
+      "lat": 53.54936017946824,
+      "title": "Tesco Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.490806683056725,
+      "lat": 53.52269971546785,
+      "title": "Tesco Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.513188857338092,
+      "lat": 53.49381918583463,
+      "title": "Tesco Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.580899598021726,
+      "lat": 53.536646901835965,
+      "title": "Tesco Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.506099141534243,
+      "lat": 53.524125190534164,
+      "title": "Snax 24",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.536170081781123,
+      "lat": 53.522779786170204,
+      "title": "Remilon Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.6655882292138,
+      "lat": 53.5520280555244,
+      "title": "EuroGarages Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.535045260451604,
+      "lat": 53.504223696547015,
+      "title": "Mosi Al Tunya Service Station Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.569382572030102,
+      "lat": 53.52989085628726,
+      "title": "Aleef Garages Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.641052952150254,
+      "lat": 53.57288226468641,
+      "title": "Cooke Petroleum Limited",
+      "meta": "Petrol Filliiig Station · position : source"
+    },
+    {
+      "lon": -2.657182419257897,
+      "lat": 53.554970513241386,
+      "title": "TotalFinaElf UK Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.681392947735118,
+      "lat": 53.588602966342336,
+      "title": "TotalFinaElf UK Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.654495023121323,
+      "lat": 53.53349750356956,
+      "title": "EuroGarages Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.653760247549217,
+      "lat": 53.519866301543104,
+      "title": "Sainsbury's Supermarkets Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.716324057726279,
+      "lat": 53.52390007860659,
+      "title": "Fishwick Garages",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.652902133862432,
+      "lat": 53.521247453542244,
+      "title": "RaisCorp Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.567067263406118,
+      "lat": 53.46799865491955,
+      "title": "Somerfield Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.447178677158695,
+      "lat": 53.502255860371314,
+      "title": "Somerfield Stores Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.425112514000587,
+      "lat": 53.50616052143787,
+      "title": "Manor Service Stations Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.443341460079671,
+      "lat": 53.50089622585462,
+      "title": "Aleef Garages Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.518418637294756,
+      "lat": 53.503698993015554,
+      "title": "Star Service Stations",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.527675925795322,
+      "lat": 53.501887074219354,
+      "title": "Sainsbury's Supermarkets Limited",
+      "meta": "Petrol Filling Station · position : source"
+    },
+    {
+      "lon": -2.615519490470978,
+      "lat": 53.55333804666071,
+      "title": "Petrol Express Limited",
+      "meta": "Petrol Filling Station · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Wigan",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "gb-petrol-stations",
+    "path": "data/layers/gb-petrol-stations.json",
+    "writtenAt": "2026-12-12T23:09:11.865Z"
+  }
+}

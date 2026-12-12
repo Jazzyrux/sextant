@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "id": "trafford-food-banks",
+  "label": "Banques alimentaires",
+  "unit": "points",
+  "count": 7,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/food_banks/trafford_food_banks.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — Food Banks — https://data.gov.uk",
+  "readAt": 1797116842857,
+  "points": [
+    {
+      "lon": -2.4320577,
+      "lat": 53.4122276,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3138088,
+      "lat": 53.4446413,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.2978433,
+      "lat": 53.41573909999999,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3580273,
+      "lat": 53.4196186,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.353799,
+      "lat": 53.4032899,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.3189359,
+      "lat": 53.3975187,
+      "title": "Trussell Trust",
+      "meta": "Trafford · position : source"
+    },
+    {
+      "lon": -2.259220499999969,
+      "lat": 53.4624527,
+      "title": "The Globe: Old Trafford Pantry",
+      "meta": "Trafford · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-food-banks",
+    "path": "data/layers/trafford-food-banks.json",
+    "writtenAt": "2026-12-12T23:07:23.028Z"
+  }
+}

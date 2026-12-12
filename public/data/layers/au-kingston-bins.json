@@ -1,0 +1,4805 @@
+{
+  "ok": true,
+  "id": "au-kingston-bins",
+  "label": "Points de collecte des déchets",
+  "unit": "points",
+  "count": 797,
+  "sourceUrl": "https://data.gov.au/data/dataset/7d041990-5658-43b2-8f60-1dcc280de87c/resource/ebe81e8f-f014-4ba7-8eba-e9818b3ef493/download/kingston-city-council-public-bins.json",
+  "license": "CC BY 3.0 AU",
+  "attribution": "Kingston City Council Public Bins — https://data.gov.au",
+  "readAt": 1797116946474,
+  "points": [
+    {
+      "lon": 145.1394356061,
+      "lat": -37.9405308427,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0557805823,
+      "lat": -37.9670825862,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1046586742,
+      "lat": -37.9407479248,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1337430077,
+      "lat": -38.0786669135,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1167228804,
+      "lat": -38.0542270568,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1284694922,
+      "lat": -38.0506496562,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1021068495,
+      "lat": -38.0265433601,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1327034454,
+      "lat": -37.983768136,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0658352436,
+      "lat": -37.9804009388,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1227518512,
+      "lat": -38.0679157728,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0605787,
+      "lat": -37.9806595014,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.044509699,
+      "lat": -37.9491183731,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1231723795,
+      "lat": -38.0759022805,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1388534265,
+      "lat": -37.9404684629,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1323341404,
+      "lat": -37.9832900548,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1180218508,
+      "lat": -37.928500972,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1395505195,
+      "lat": -37.9407119955,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0720720256,
+      "lat": -37.9764877583,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.070565723,
+      "lat": -37.9589253907,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0985321131,
+      "lat": -38.0243317993,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1164486762,
+      "lat": -38.05514275,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0727780544,
+      "lat": -37.9975411363,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0619463233,
+      "lat": -37.9763654613,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0871162659,
+      "lat": -37.9686170595,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1254571723,
+      "lat": -38.0484721901,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1267756003,
+      "lat": -38.0497940457,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0496387693,
+      "lat": -37.9568661775,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0632630454,
+      "lat": -37.9532937988,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1338102248,
+      "lat": -38.0792068763,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1217246915,
+      "lat": -38.0762981856,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0422102025,
+      "lat": -37.9382102163,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0570710463,
+      "lat": -37.9664064104,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0493181352,
+      "lat": -37.9567247833,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.101929715,
+      "lat": -38.0185300342,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1327240276,
+      "lat": -38.0768425405,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1358918825,
+      "lat": -37.9835952358,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0777386532,
+      "lat": -37.9783891766,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1316598297,
+      "lat": -38.0285262941,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1077616337,
+      "lat": -38.0384474596,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1005572697,
+      "lat": -38.0278308063,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0486255284,
+      "lat": -37.9380374573,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.124290421,
+      "lat": -37.9747801871,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0905890596,
+      "lat": -38.0135539659,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0565040778,
+      "lat": -37.9656328511,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0645370248,
+      "lat": -37.9827523493,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1019539767,
+      "lat": -38.0230641938,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1207334816,
+      "lat": -38.0751387616,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1127989649,
+      "lat": -38.0512988563,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0845220306,
+      "lat": -38.00860654,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0646970665,
+      "lat": -37.9827712046,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1443617473,
+      "lat": -38.0787485974,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.107261932,
+      "lat": -38.0386268554,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0503994823,
+      "lat": -37.9592389503,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1068020435,
+      "lat": -38.0385432996,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0766916851,
+      "lat": -37.9827328113,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0647516878,
+      "lat": -37.9841157431,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0682615833,
+      "lat": -37.9705820452,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0623139734,
+      "lat": -37.9826012871,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1324308348,
+      "lat": -37.9458692767,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0868668961,
+      "lat": -38.0068203134,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1090771417,
+      "lat": -38.0420340903,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1096807242,
+      "lat": -38.0027285826,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1100776173,
+      "lat": -38.0381337216,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1356196868,
+      "lat": -38.0135702636,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1092628829,
+      "lat": -37.932836679,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0663473786,
+      "lat": -37.9577179306,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1312867358,
+      "lat": -37.9745788693,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1120468969,
+      "lat": -37.9319540798,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.038370151,
+      "lat": -37.9351192098,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.102415735,
+      "lat": -37.9399998319,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1261318246,
+      "lat": -38.0627258565,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1255348921,
+      "lat": -37.9843948411,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1084315372,
+      "lat": -37.9480442131,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1064581417,
+      "lat": -38.0379159558,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0385802913,
+      "lat": -37.9350470158,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0877122721,
+      "lat": -38.0077956126,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1072954542,
+      "lat": -38.0397146502,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1277313901,
+      "lat": -37.9302897475,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0764365933,
+      "lat": -37.9934155845,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0800377808,
+      "lat": -38.0038315557,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1229148141,
+      "lat": -38.0762559268,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1349226675,
+      "lat": -37.9767931093,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0967955365,
+      "lat": -38.0218164771,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1275260609,
+      "lat": -37.9698004875,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0646875854,
+      "lat": -37.9820920193,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0552761205,
+      "lat": -37.9671328207,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1328697836,
+      "lat": -38.0466049264,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0847297757,
+      "lat": -38.0084797064,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0769695928,
+      "lat": -37.9932819193,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0609694308,
+      "lat": -37.9533497283,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1143820447,
+      "lat": -37.9353664528,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0833599788,
+      "lat": -37.9661997853,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1467578805,
+      "lat": -38.0601052621,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1053732743,
+      "lat": -38.0359096017,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0575539674,
+      "lat": -37.9562014427,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.067497173,
+      "lat": -37.9651768893,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0965461276,
+      "lat": -37.9347182701,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0762909238,
+      "lat": -37.9725295285,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1163120361,
+      "lat": -38.0533598605,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1178135466,
+      "lat": -38.0638356102,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1298888805,
+      "lat": -38.051299464,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1228950836,
+      "lat": -37.9386864785,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1361140479,
+      "lat": -38.0452596167,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0540586716,
+      "lat": -37.9408913584,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.107647109,
+      "lat": -37.986495521,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1387696917,
+      "lat": -38.0702964424,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0667667573,
+      "lat": -37.9930596238,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0694675315,
+      "lat": -37.9430512523,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1158200374,
+      "lat": -38.0538800547,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0745542397,
+      "lat": -37.9658432616,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1257375267,
+      "lat": -38.0208495713,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1131518377,
+      "lat": -37.9456075477,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.094780181,
+      "lat": -37.9849729247,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0637099523,
+      "lat": -37.982597249,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0761771598,
+      "lat": -37.993364479,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0979610326,
+      "lat": -38.0094965702,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0364146262,
+      "lat": -37.9347198061,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0936803898,
+      "lat": -38.010169793,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1174375627,
+      "lat": -37.9821531256,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0426805641,
+      "lat": -37.9487869567,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555437462,
+      "lat": -37.9657043894,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0996794173,
+      "lat": -38.0130821698,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0709253179,
+      "lat": -37.9840198376,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0426381208,
+      "lat": -37.9488853789,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0866786457,
+      "lat": -38.0065261729,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0915299435,
+      "lat": -37.9986630413,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0803612796,
+      "lat": -37.9746056551,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1250601279,
+      "lat": -38.0584498607,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1065137536,
+      "lat": -38.024761638,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1281662395,
+      "lat": -37.9351702585,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0644780598,
+      "lat": -37.9849096726,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1357675373,
+      "lat": -37.9422413346,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0883718547,
+      "lat": -37.9914762836,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0558973824,
+      "lat": -37.9638628417,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0575589527,
+      "lat": -37.9514757908,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0712621781,
+      "lat": -37.9543615686,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1136038307,
+      "lat": -38.0528635828,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1451649159,
+      "lat": -38.0786360184,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0553094012,
+      "lat": -37.9654400768,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1201738955,
+      "lat": -38.0249493577,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1166826654,
+      "lat": -38.05268362,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0835912102,
+      "lat": -37.9554228307,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0867598546,
+      "lat": -38.0075205799,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0376451631,
+      "lat": -37.9335435877,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0752296151,
+      "lat": -37.992541525,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.042206976,
+      "lat": -37.9483645369,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1125946285,
+      "lat": -37.9758231473,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0929001827,
+      "lat": -38.0023899782,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0921335467,
+      "lat": -37.9937398419,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0576135591,
+      "lat": -37.9672877031,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1237191673,
+      "lat": -38.0795985658,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0370917492,
+      "lat": -37.9350573309,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1040421527,
+      "lat": -37.9437497237,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1059923232,
+      "lat": -37.9270940193,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1175644491,
+      "lat": -37.9349253791,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1154466268,
+      "lat": -38.0515094133,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1129608487,
+      "lat": -38.0517182441,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0440174136,
+      "lat": -37.9361396544,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1381100224,
+      "lat": -37.9376864642,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.055957227,
+      "lat": -37.9671179485,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1330307867,
+      "lat": -37.982982102,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0873486153,
+      "lat": -38.0082465877,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1088694786,
+      "lat": -38.0150200953,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.115740573,
+      "lat": -38.0582449166,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0997222117,
+      "lat": -38.0125277426,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.083290498,
+      "lat": -37.9242039309,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0719940935,
+      "lat": -37.9785087025,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1106913433,
+      "lat": -38.032674416,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1263023198,
+      "lat": -38.0494499153,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1334908582,
+      "lat": -38.0821269751,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0760443145,
+      "lat": -37.9715540329,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0707374758,
+      "lat": -37.9881049002,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1156604467,
+      "lat": -38.0519706334,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0642282041,
+      "lat": -37.9856219866,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0644041086,
+      "lat": -37.9817012031,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1171260135,
+      "lat": -38.0550842154,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.11623983,
+      "lat": -38.0548870765,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0987608202,
+      "lat": -38.0246509068,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1313953265,
+      "lat": -38.0288924698,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0564639425,
+      "lat": -37.9670253934,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0928826327,
+      "lat": -37.9846898346,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1181572553,
+      "lat": -38.0657020156,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1104156995,
+      "lat": -38.0463023562,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0921780117,
+      "lat": -37.9952319977,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0597178671,
+      "lat": -37.9889189031,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0975840119,
+      "lat": -37.9426541532,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0791192101,
+      "lat": -37.9775763536,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0552287682,
+      "lat": -37.9683233812,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0890903775,
+      "lat": -37.9696183651,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1085700448,
+      "lat": -38.0388466218,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0922535025,
+      "lat": -37.9949115055,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0814431243,
+      "lat": -38.0053188937,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0892219392,
+      "lat": -38.0064143407,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1319002346,
+      "lat": -37.9572923144,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1334403056,
+      "lat": -38.0318564658,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.121743811,
+      "lat": -38.0528195945,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1144925351,
+      "lat": -38.0556480217,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0787071047,
+      "lat": -38.0028671965,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1171615439,
+      "lat": -38.0625247869,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1236541349,
+      "lat": -38.0243723453,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.053812646,
+      "lat": -37.9416767137,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0474162576,
+      "lat": -37.9448194216,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0541898099,
+      "lat": -37.9637399778,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0663322389,
+      "lat": -37.9926947153,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.069513989,
+      "lat": -37.9876058479,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0632998769,
+      "lat": -37.9845099798,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1103677755,
+      "lat": -37.9333663028,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1036715553,
+      "lat": -37.9310731871,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1397361769,
+      "lat": -37.9407050188,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.129912377,
+      "lat": -38.0521226021,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0557391946,
+      "lat": -37.9655877656,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1174018317,
+      "lat": -38.062933259,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0737725443,
+      "lat": -37.9677039929,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0646552103,
+      "lat": -37.9893472273,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0593846606,
+      "lat": -37.9888655196,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1275126179,
+      "lat": -37.9676861129,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1306123704,
+      "lat": -38.0734300518,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0710827967,
+      "lat": -37.9961566294,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1314584229,
+      "lat": -37.9835203603,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1370202019,
+      "lat": -37.9793415432,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1126214411,
+      "lat": -37.9424088671,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0636160548,
+      "lat": -37.9820329241,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0919804491,
+      "lat": -38.0049199514,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0720103938,
+      "lat": -37.9583480021,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0724147954,
+      "lat": -37.9760491017,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1334532091,
+      "lat": -37.9839701884,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1297347835,
+      "lat": -38.0518016643,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Recycling · position : source"
+    },
+    {
+      "lon": 145.1411805755,
+      "lat": -38.0498502065,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0911176678,
+      "lat": -38.0099939329,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0651397828,
+      "lat": -37.9824747973,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1197883491,
+      "lat": -37.9839507316,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1268502992,
+      "lat": -37.9309804453,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.060323067,
+      "lat": -37.989286201,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0484749148,
+      "lat": -37.9549129635,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.053251452,
+      "lat": -37.9797859432,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0537194757,
+      "lat": -37.9765071388,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1133317119,
+      "lat": -38.0502791829,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1085043459,
+      "lat": -38.0386986746,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0647703775,
+      "lat": -37.9837510782,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0631532044,
+      "lat": -37.9809948166,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0740572353,
+      "lat": -37.9689630844,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.092336095,
+      "lat": -37.9944487438,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0741060841,
+      "lat": -37.9686619925,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0862936326,
+      "lat": -38.0095942341,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1322763606,
+      "lat": -38.0558297445,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1175403815,
+      "lat": -38.0361501698,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.138607483,
+      "lat": -37.9404294251,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1194507203,
+      "lat": -38.0176770752,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0577980578,
+      "lat": -37.9651675983,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0862728288,
+      "lat": -38.0069341038,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1162960061,
+      "lat": -38.0518068983,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0442564856,
+      "lat": -37.9489681735,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0681900699,
+      "lat": -37.9375150995,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0625865427,
+      "lat": -37.9532249817,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.138471702,
+      "lat": -38.0148374508,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0901303374,
+      "lat": -38.0138930121,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0648204125,
+      "lat": -37.9829300377,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0811025351,
+      "lat": -37.9535690925,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.055486236,
+      "lat": -37.9661152722,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0549600853,
+      "lat": -37.9697049328,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1232365029,
+      "lat": -38.0762033915,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0897210502,
+      "lat": -37.9918118192,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1297376537,
+      "lat": -38.0291616878,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1135103036,
+      "lat": -38.0525336073,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1077701011,
+      "lat": -37.9436619625,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1086955633,
+      "lat": -38.0391496308,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0775530614,
+      "lat": -37.9946170778,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1161958854,
+      "lat": -38.0530894518,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0990257987,
+      "lat": -37.9354995875,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1340112198,
+      "lat": -37.9838763111,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1175834389,
+      "lat": -37.9776919466,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0885421885,
+      "lat": -37.9690723575,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1260376636,
+      "lat": -37.9356058833,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0532328316,
+      "lat": -37.9791980749,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1075795898,
+      "lat": -38.0230089117,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0998533317,
+      "lat": -38.0264145814,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1214928267,
+      "lat": -38.0772064537,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.037162867,
+      "lat": -37.934779155,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1462580367,
+      "lat": -38.0581878058,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1204472323,
+      "lat": -38.0736067142,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.103341913,
+      "lat": -37.9412421735,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1339586698,
+      "lat": -38.0370653402,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0568000034,
+      "lat": -37.9670156272,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0358883113,
+      "lat": -37.9341883407,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0967338612,
+      "lat": -38.0061243652,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0429466449,
+      "lat": -37.9489238563,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0634344842,
+      "lat": -37.9815554695,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.135235838,
+      "lat": -37.9822096391,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1162895717,
+      "lat": -38.0515688879,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0519327909,
+      "lat": -37.9462442667,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0864045001,
+      "lat": -38.0061846745,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1180870899,
+      "lat": -37.9832458326,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1068930134,
+      "lat": -37.931943345,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0553103063,
+      "lat": -37.9868892447,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1222403,
+      "lat": -38.0757508614,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0689649351,
+      "lat": -37.9706751531,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1166157137,
+      "lat": -37.9399540952,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1335533129,
+      "lat": -37.9840636973,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0376824821,
+      "lat": -37.93509242,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1148549257,
+      "lat": -38.0502301829,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1068546929,
+      "lat": -38.0387996279,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0819235335,
+      "lat": -37.9343847691,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.055837876,
+      "lat": -37.9512283692,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1319756793,
+      "lat": -37.9455529441,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0553929597,
+      "lat": -37.9668031231,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1219679154,
+      "lat": -38.044452254,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0655117684,
+      "lat": -37.9592433874,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1431299415,
+      "lat": -38.0687631602,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1275305101,
+      "lat": -37.9301802107,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1360002139,
+      "lat": -38.0171638614,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1344101137,
+      "lat": -38.0757442238,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1113107167,
+      "lat": -37.9352450852,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1262965884,
+      "lat": -38.0500098982,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0856158815,
+      "lat": -37.9821142562,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1100048402,
+      "lat": -38.0450192506,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0871594932,
+      "lat": -37.9687497843,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0656838333,
+      "lat": -37.9914557606,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1201011756,
+      "lat": -37.9830919584,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0861050984,
+      "lat": -37.9852393652,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0820723595,
+      "lat": -37.932117134,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0985784885,
+      "lat": -37.9364764437,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0647962246,
+      "lat": -37.9833306588,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1127254831,
+      "lat": -38.0504104806,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0774293053,
+      "lat": -37.9511453285,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1270400995,
+      "lat": -38.0615697258,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1072652279,
+      "lat": -37.9318484024,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0722403365,
+      "lat": -37.9753198997,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1345335542,
+      "lat": -37.9340457989,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0646688443,
+      "lat": -37.9811369245,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0758016312,
+      "lat": -38.0001738542,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0637806044,
+      "lat": -37.9812088133,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0973553438,
+      "lat": -37.9310027385,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1077103348,
+      "lat": -38.0373638843,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1150253373,
+      "lat": -38.0563590263,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0443693911,
+      "lat": -37.9366402494,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0735917586,
+      "lat": -37.9458719554,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0562675733,
+      "lat": -37.9619107221,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0563661102,
+      "lat": -37.9631811958,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1326874734,
+      "lat": -38.0774953023,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0532910966,
+      "lat": -37.9788457825,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0648773755,
+      "lat": -37.9819969158,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1358942668,
+      "lat": -38.045343544,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1219593955,
+      "lat": -38.0720921613,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.127369984,
+      "lat": -37.9298703524,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Recycling · position : source"
+    },
+    {
+      "lon": 145.0766190653,
+      "lat": -38.0008153432,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0962584168,
+      "lat": -38.0040746206,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1390491802,
+      "lat": -38.0703333113,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0872849081,
+      "lat": -37.9687860687,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.064196069,
+      "lat": -37.9813859745,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.130309561,
+      "lat": -38.013610287,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1295777378,
+      "lat": -38.0465543791,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0704551102,
+      "lat": -37.9955785949,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0362162818,
+      "lat": -37.934648006,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1409417474,
+      "lat": -37.9811045795,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1142400403,
+      "lat": -38.0237801163,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1329753513,
+      "lat": -37.9836868421,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0363850988,
+      "lat": -37.9348887331,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0486998328,
+      "lat": -37.9548432502,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0767670591,
+      "lat": -37.9629218288,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0598982989,
+      "lat": -37.9890286687,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0883701705,
+      "lat": -38.0088201249,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1293137135,
+      "lat": -37.9298976732,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1370742512,
+      "lat": -37.9486031983,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0909940482,
+      "lat": -38.0100613152,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1192005762,
+      "lat": -38.0225601106,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0930449857,
+      "lat": -38.0103397206,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1086162973,
+      "lat": -38.0315966481,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0560860064,
+      "lat": -37.9668533317,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0432455723,
+      "lat": -37.9488522306,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1043797205,
+      "lat": -38.0196005048,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0860617336,
+      "lat": -38.0074965995,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1205144221,
+      "lat": -38.0744332529,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1066534475,
+      "lat": -38.0355751728,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0370286491,
+      "lat": -37.9354618042,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0919839738,
+      "lat": -37.9963039429,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0816140223,
+      "lat": -38.0055131803,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1160428121,
+      "lat": -38.0527923173,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1437304791,
+      "lat": -38.0636296986,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0629962269,
+      "lat": -37.953269579,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.075670725,
+      "lat": -37.9929173228,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1323932092,
+      "lat": -38.0355814834,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1320628388,
+      "lat": -37.9462004747,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1215803486,
+      "lat": -37.9812325945,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1021310958,
+      "lat": -38.0306363938,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0786117921,
+      "lat": -37.9783052198,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0969972418,
+      "lat": -38.0038666976,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0861429442,
+      "lat": -38.0075709162,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0665601196,
+      "lat": -37.945003198,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1341454784,
+      "lat": -37.9819472223,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1064618919,
+      "lat": -37.9271502422,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0849756139,
+      "lat": -38.0082458036,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1179932491,
+      "lat": -37.9827297605,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0491245136,
+      "lat": -37.9355188508,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.076592888,
+      "lat": -37.9938840448,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0869305367,
+      "lat": -37.9643699693,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1415929915,
+      "lat": -38.0480976503,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.064167369,
+      "lat": -37.9828246654,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0828322425,
+      "lat": -37.9540154454,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0708695438,
+      "lat": -37.9589718286,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0563846737,
+      "lat": -37.950409682,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1258916831,
+      "lat": -38.0493307217,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1123774145,
+      "lat": -37.9425175985,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0429929034,
+      "lat": -37.9359423796,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.075889507,
+      "lat": -37.9677602778,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0869584611,
+      "lat": -38.0069344493,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0925894752,
+      "lat": -37.9923603406,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0558668714,
+      "lat": -37.9774897885,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1320814823,
+      "lat": -37.9460484713,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1153081146,
+      "lat": -38.0512224242,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0859163289,
+      "lat": -38.0064966411,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0447249736,
+      "lat": -37.9490255271,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0696944771,
+      "lat": -37.958902082,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0701006644,
+      "lat": -37.9813812042,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1346080873,
+      "lat": -37.9398740235,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0989606545,
+      "lat": -38.0196959248,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0409939149,
+      "lat": -37.9359996723,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1351995006,
+      "lat": -37.9556396419,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1071947735,
+      "lat": -38.0385135788,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1015515425,
+      "lat": -38.0269155852,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0527246091,
+      "lat": -37.9515111987,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1230987591,
+      "lat": -38.0757497093,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0390899563,
+      "lat": -37.9337226828,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.102471116,
+      "lat": -38.0271728479,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0553436519,
+      "lat": -37.9680247417,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0432438419,
+      "lat": -37.9489603421,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1164092986,
+      "lat": -38.0535668849,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1414290705,
+      "lat": -38.0479103186,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1361310956,
+      "lat": -38.0454860801,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.036983227,
+      "lat": -37.9349879321,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.125864853,
+      "lat": -38.0391435116,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1389386726,
+      "lat": -37.9816825392,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1188381315,
+      "lat": -37.9297747803,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0890905167,
+      "lat": -37.9842299493,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0608226924,
+      "lat": -37.9797812835,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0626205499,
+      "lat": -37.9856198391,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0645318523,
+      "lat": -37.9748021664,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0648759248,
+      "lat": -37.9823771843,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0851963164,
+      "lat": -37.9259490058,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1224943083,
+      "lat": -37.9349843412,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.076350205,
+      "lat": -37.9712616512,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.113084167,
+      "lat": -37.9485641279,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0706173449,
+      "lat": -37.988322363,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0894431043,
+      "lat": -37.9913549162,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1021472111,
+      "lat": -38.0113350225,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0912000246,
+      "lat": -38.0150737918,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1021321089,
+      "lat": -38.0217675886,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.112927162,
+      "lat": -38.0502564663,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1135730186,
+      "lat": -38.0523769105,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1154724097,
+      "lat": -38.0539700037,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.058735571,
+      "lat": -37.9674314929,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1478864597,
+      "lat": -38.0636682448,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0700672575,
+      "lat": -37.9875013837,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0762371607,
+      "lat": -37.992680574,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0764688371,
+      "lat": -37.9936197758,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1167396995,
+      "lat": -38.0559273714,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.116593221,
+      "lat": -37.9409243051,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0968780019,
+      "lat": -38.0025319397,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1160184611,
+      "lat": -37.9283166051,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1061941324,
+      "lat": -37.9686054752,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.136797614,
+      "lat": -37.9427952104,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0723061521,
+      "lat": -37.989576552,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0851017728,
+      "lat": -37.9835396453,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.078582637,
+      "lat": -37.9794230942,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0689937393,
+      "lat": -37.9624069451,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0722122516,
+      "lat": -37.9749139133,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.118804073,
+      "lat": -38.0354783077,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0875047876,
+      "lat": -37.9823756942,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.044142284,
+      "lat": -37.9490690076,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0908402761,
+      "lat": -37.9667089667,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.056381144,
+      "lat": -37.9682658341,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0790089884,
+      "lat": -37.978921801,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1165844509,
+      "lat": -38.0539364659,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0742223006,
+      "lat": -37.9682223225,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0575191557,
+      "lat": -37.951647257,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1335713937,
+      "lat": -37.9740924712,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0956898371,
+      "lat": -37.9950600354,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0653361154,
+      "lat": -37.9819355254,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1151147081,
+      "lat": -37.9281984922,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0850955479,
+      "lat": -38.0094801016,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1180737095,
+      "lat": -38.0226574238,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0993653083,
+      "lat": -37.9409599,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1313957261,
+      "lat": -37.9870240333,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.055030599,
+      "lat": -37.9501210017,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0628805721,
+      "lat": -37.9809714009,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1159501546,
+      "lat": -38.0525835641,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1282834269,
+      "lat": -38.0513775381,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0494917427,
+      "lat": -37.9350563318,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1314529372,
+      "lat": -37.9832877699,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0662198179,
+      "lat": -37.9580249346,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0553713378,
+      "lat": -37.9675363161,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1074986555,
+      "lat": -38.0370000099,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0856971342,
+      "lat": -38.0062101058,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.134930142,
+      "lat": -37.9817596099,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1184695945,
+      "lat": -38.0376402584,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1210652797,
+      "lat": -38.0760051278,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1324981947,
+      "lat": -38.0785272788,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0554319602,
+      "lat": -37.9663603935,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1261496684,
+      "lat": -38.0487103279,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0871654769,
+      "lat": -38.0079761616,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0573501279,
+      "lat": -37.9673058808,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.12583564,
+      "lat": -37.9360784883,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1204974028,
+      "lat": -38.0370080943,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.11306951,
+      "lat": -38.0235801966,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1212870379,
+      "lat": -38.0761600692,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1365555479,
+      "lat": -37.98283525,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1142256761,
+      "lat": -38.0544814444,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1104792088,
+      "lat": -37.9393230836,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0497026895,
+      "lat": -37.9350823588,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555664954,
+      "lat": -37.9665248283,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0855124132,
+      "lat": -38.0094801327,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0775679284,
+      "lat": -38.0015923484,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0523927683,
+      "lat": -37.9506743752,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0382281027,
+      "lat": -37.9336145907,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0719451344,
+      "lat": -37.984946744,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.126839871,
+      "lat": -37.9358736947,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1167791326,
+      "lat": -37.9409074558,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1089795517,
+      "lat": -38.0228800466,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1078934236,
+      "lat": -38.0376876467,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0601516816,
+      "lat": -37.9698087125,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0722615822,
+      "lat": -37.9946935456,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0832128169,
+      "lat": -38.0073932595,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.06496263,
+      "lat": -37.9816770529,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0876205517,
+      "lat": -38.005934113,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.13817975,
+      "lat": -37.9403793989,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0924788564,
+      "lat": -38.0078370071,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0899091636,
+      "lat": -38.0109169225,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1151104158,
+      "lat": -38.0507993109,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0822400985,
+      "lat": -37.9322298122,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0763720925,
+      "lat": -37.9935307797,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1216404537,
+      "lat": -38.0764315545,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.057610308,
+      "lat": -37.9649058621,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.057773851,
+      "lat": -37.9632783496,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1236398133,
+      "lat": -38.0761242229,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1031068195,
+      "lat": -37.9339217192,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0893478094,
+      "lat": -37.9915606365,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0968510374,
+      "lat": -38.0200015269,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1335997456,
+      "lat": -38.0433038317,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0908131205,
+      "lat": -37.9652963886,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1197447902,
+      "lat": -37.9838283766,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Recycling · position : source"
+    },
+    {
+      "lon": 145.1200202339,
+      "lat": -37.9287483074,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0435763318,
+      "lat": -37.9353307279,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0988679138,
+      "lat": -37.9353564522,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555142441,
+      "lat": -37.9659165772,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0951387564,
+      "lat": -37.9850201882,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1361483,
+      "lat": -38.0120376425,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1045655383,
+      "lat": -38.0348895262,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0824514286,
+      "lat": -37.924490349,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.081907626,
+      "lat": -37.9636140752,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0571593847,
+      "lat": -37.9671143855,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0636244775,
+      "lat": -37.9533556227,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0740779318,
+      "lat": -37.9671691939,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0871108535,
+      "lat": -38.0078633281,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0823587532,
+      "lat": -37.9917244107,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.132855574,
+      "lat": -38.0778336569,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0376781443,
+      "lat": -37.9408598311,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0847367787,
+      "lat": -37.9243671685,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0894535957,
+      "lat": -38.013218757,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0686047449,
+      "lat": -37.9722999027,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1325428166,
+      "lat": -37.9834123243,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1229110378,
+      "lat": -38.0753335277,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0438167432,
+      "lat": -37.949028448,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1356715445,
+      "lat": -37.9777025566,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1194963574,
+      "lat": -37.9838816281,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0646122946,
+      "lat": -37.9856508387,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1023063889,
+      "lat": -38.026889926,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0554396608,
+      "lat": -37.9671039842,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0645861054,
+      "lat": -37.9885972209,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0568036673,
+      "lat": -37.9672220552,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1111054533,
+      "lat": -38.0474646817,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1224025942,
+      "lat": -38.079813186,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0802600287,
+      "lat": -37.9588263009,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1330439208,
+      "lat": -38.0602035811,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0558390414,
+      "lat": -37.9651253149,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1433555323,
+      "lat": -38.068902801,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0651899287,
+      "lat": -37.9829063803,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0836712861,
+      "lat": -37.9555385844,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0849526583,
+      "lat": -38.0099810841,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1104439443,
+      "lat": -38.0381558328,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0907836028,
+      "lat": -37.9393141535,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0845300349,
+      "lat": -38.0089558844,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1310707569,
+      "lat": -38.0777246247,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Recycling · position : source"
+    },
+    {
+      "lon": 145.0777722473,
+      "lat": -37.9932657572,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1161990101,
+      "lat": -37.9283303106,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1080171636,
+      "lat": -38.037882488,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1310790163,
+      "lat": -38.0770867332,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0678751217,
+      "lat": -37.962266013,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0857841926,
+      "lat": -38.0095188028,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1253334902,
+      "lat": -38.0484512927,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1268031585,
+      "lat": -38.0489811831,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1193074436,
+      "lat": -38.0623383678,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1070711068,
+      "lat": -37.9321417668,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0482602624,
+      "lat": -37.9348547696,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1376433963,
+      "lat": -37.9836031645,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1282696008,
+      "lat": -37.9305569515,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1073783351,
+      "lat": -38.0368052231,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0914571513,
+      "lat": -38.0038426726,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0872642636,
+      "lat": -38.007241316,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0989918462,
+      "lat": -37.9261727448,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0452801925,
+      "lat": -37.9391543339,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1315025531,
+      "lat": -38.0152090083,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.088974207,
+      "lat": -38.0100992385,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1019989506,
+      "lat": -38.0218510493,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1261148307,
+      "lat": -38.0502552712,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0921798787,
+      "lat": -37.9386510133,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1012106831,
+      "lat": -37.9479355233,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0560871597,
+      "lat": -37.9653853483,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555900548,
+      "lat": -37.9669262375,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1029895875,
+      "lat": -37.9413581508,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1108673214,
+      "lat": -38.0203465807,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0872012758,
+      "lat": -38.0067725858,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1260447192,
+      "lat": -38.049585939,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1355808868,
+      "lat": -37.942219902,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1198479675,
+      "lat": -38.0370292477,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1169510176,
+      "lat": -38.0547083295,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0829825175,
+      "lat": -38.0065619871,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0556622898,
+      "lat": -37.9660866423,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0753237367,
+      "lat": -37.9998248206,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0823160305,
+      "lat": -37.9322851206,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0981916906,
+      "lat": -38.0237071911,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1022039319,
+      "lat": -37.9329275752,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1401657377,
+      "lat": -37.9810630198,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1164207182,
+      "lat": -38.0600338154,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1317864277,
+      "lat": -38.0473077412,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0709097849,
+      "lat": -37.9592608634,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.106527901,
+      "lat": -38.0353622776,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.08425274,
+      "lat": -37.9917557375,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0838002983,
+      "lat": -38.0086141528,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0382409676,
+      "lat": -37.9344573991,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1194086525,
+      "lat": -38.0362080151,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1168839647,
+      "lat": -38.0545675747,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0787428538,
+      "lat": -37.9782127385,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0979327958,
+      "lat": -38.0087382315,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0768611133,
+      "lat": -37.9826103202,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1285795059,
+      "lat": -38.0164701077,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.118173414,
+      "lat": -38.0580198618,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.093625121,
+      "lat": -38.0101049139,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1236385237,
+      "lat": -38.0763530974,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0836669184,
+      "lat": -38.0073503464,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1119823453,
+      "lat": -37.9277616553,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0875141974,
+      "lat": -38.0075725057,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1118551083,
+      "lat": -38.0490207212,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1460644927,
+      "lat": -38.0742543379,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.118009841,
+      "lat": -37.9777573482,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0933578098,
+      "lat": -38.0102452159,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1071012223,
+      "lat": -38.0363276488,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1286054654,
+      "lat": -38.013389419,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0695820444,
+      "lat": -37.9807517863,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0566532484,
+      "lat": -37.9679188758,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1380705883,
+      "lat": -38.0191197729,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1208089255,
+      "lat": -38.0735719475,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0810490992,
+      "lat": -37.9600827961,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0499363116,
+      "lat": -37.9351114648,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0640591509,
+      "lat": -37.9826534643,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.08712294,
+      "lat": -37.9827430176,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0720008057,
+      "lat": -37.9825154056,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1131489787,
+      "lat": -37.9412259726,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1390952296,
+      "lat": -37.9404912134,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1026750805,
+      "lat": -38.0120221228,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0649137877,
+      "lat": -37.981889375,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0814133082,
+      "lat": -37.9536102095,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0709027399,
+      "lat": -37.9823604178,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0519199561,
+      "lat": -37.93531105,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1157976146,
+      "lat": -38.052265711,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1221015178,
+      "lat": -38.023608592,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.113669688,
+      "lat": -38.0520517905,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0639419814,
+      "lat": -37.9833859859,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1361365721,
+      "lat": -37.9882563894,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0860909297,
+      "lat": -37.9837251702,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0773739329,
+      "lat": -37.9491221915,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1012931518,
+      "lat": -38.0291134088,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.081878597,
+      "lat": -37.9339248873,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.061892442,
+      "lat": -37.9562072331,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.134412174,
+      "lat": -38.0785342562,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0473825726,
+      "lat": -37.9453181104,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1144584107,
+      "lat": -37.9280582048,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0893596543,
+      "lat": -37.9904019259,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1088617278,
+      "lat": -38.03933434,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1123664458,
+      "lat": -38.0507232753,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0635822236,
+      "lat": -37.9810460399,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1344372573,
+      "lat": -37.9434345851,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0548919346,
+      "lat": -37.961115676,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1068807158,
+      "lat": -38.0359528172,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1164922749,
+      "lat": -38.0522417018,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0880721229,
+      "lat": -37.9685429375,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0636375186,
+      "lat": -37.9811947419,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.081266124,
+      "lat": -38.0051402776,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0854115362,
+      "lat": -37.9835807364,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1135199124,
+      "lat": -38.015390402,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0596503099,
+      "lat": -37.973199645,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1159304155,
+      "lat": -38.0252112425,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0895613138,
+      "lat": -37.9916704438,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0912030367,
+      "lat": -38.0045288411,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1002745404,
+      "lat": -37.9370697869,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0754532663,
+      "lat": -37.9927416405,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1365362996,
+      "lat": -38.0450103814,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1317469495,
+      "lat": -38.0782116434,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0373579384,
+      "lat": -37.9338190595,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0526098126,
+      "lat": -37.9410534714,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1191956589,
+      "lat": -38.0362496651,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1087619714,
+      "lat": -37.9341794943,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1131477702,
+      "lat": -38.0520280917,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1015754792,
+      "lat": -37.9486848823,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0536854461,
+      "lat": -37.9407184666,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1211213829,
+      "lat": -38.0761515626,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0870156531,
+      "lat": -37.998927611,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.11925801,
+      "lat": -38.0619987394,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1337819482,
+      "lat": -38.0785702065,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1072650576,
+      "lat": -38.0366024391,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0923643694,
+      "lat": -37.9918849264,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1138282787,
+      "lat": -38.0523999323,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1168208052,
+      "lat": -38.0610107803,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0731471537,
+      "lat": -37.9978842223,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1222497789,
+      "lat": -37.9362321779,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1117364249,
+      "lat": -37.933727124,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.088031691,
+      "lat": -38.006197633,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0944895672,
+      "lat": -37.9849393779,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1149954354,
+      "lat": -38.0505280186,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1155108546,
+      "lat": -38.0524710839,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0551902292,
+      "lat": -37.9685759719,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0842497358,
+      "lat": -38.0084565646,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0770190383,
+      "lat": -37.9940919759,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0759544782,
+      "lat": -37.9931706888,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1083833977,
+      "lat": -37.9361199535,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1155125757,
+      "lat": -37.9282562338,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1065113306,
+      "lat": -37.9927620039,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0559621431,
+      "lat": -37.9626157942,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0861672512,
+      "lat": -38.0058946335,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1170705712,
+      "lat": -38.0616050445,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0541969013,
+      "lat": -37.9738620062,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.082878477,
+      "lat": -37.9381825698,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555057491,
+      "lat": -37.9667563252,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1108287884,
+      "lat": -38.023133272,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0847588255,
+      "lat": -38.00885146,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0887921931,
+      "lat": -37.9507808069,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0719025338,
+      "lat": -37.9967504266,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0651620729,
+      "lat": -37.9812360596,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0832155268,
+      "lat": -37.9557330201,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.12159467,
+      "lat": -38.0777262496,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1065875476,
+      "lat": -38.0196378914,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0966380771,
+      "lat": -37.9880246389,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1298394811,
+      "lat": -38.028741561,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1295270602,
+      "lat": -38.051410857,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0606321586,
+      "lat": -37.9365283094,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0847706029,
+      "lat": -37.9880437009,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0438345177,
+      "lat": -37.9489160976,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0869339721,
+      "lat": -38.0077451004,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1360650501,
+      "lat": -37.9841986146,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1050514219,
+      "lat": -38.0353781326,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1093751428,
+      "lat": -37.9274332074,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1058993655,
+      "lat": -37.9339522988,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0712789737,
+      "lat": -37.9580269075,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1266988772,
+      "lat": -38.0627930232,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1003319739,
+      "lat": -38.0272022768,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0818110116,
+      "lat": -37.9332420459,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0421758665,
+      "lat": -37.9486361719,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0912100609,
+      "lat": -38.0004151255,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1250388586,
+      "lat": -38.0259138122,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1256501108,
+      "lat": -38.0119401125,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0789939232,
+      "lat": -37.9637350351,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0558208617,
+      "lat": -37.9662460672,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1268925522,
+      "lat": -37.9365774548,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0842027462,
+      "lat": -38.0092776742,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0766339058,
+      "lat": -37.9946678297,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0560008654,
+      "lat": -37.9506146631,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1005230625,
+      "lat": -37.987233156,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1067003253,
+      "lat": -37.9416702676,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0555960006,
+      "lat": -37.9662693845,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.142311771,
+      "lat": -37.9806166163,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1009910925,
+      "lat": -37.9409717401,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0773307534,
+      "lat": -37.9933184657,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.089492642,
+      "lat": -38.0097188121,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0491474853,
+      "lat": -37.9549583662,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0372281427,
+      "lat": -37.9344639337,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.12626766,
+      "lat": -38.0488203491,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1162553563,
+      "lat": -38.0547260171,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1368824636,
+      "lat": -38.0492008899,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1103814113,
+      "lat": -37.9331448317,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1321249366,
+      "lat": -37.9569588424,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.057600565,
+      "lat": -37.9658586865,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0875431734,
+      "lat": -37.9688353278,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Recycling · position : source"
+    },
+    {
+      "lon": 145.0652635493,
+      "lat": -37.9909396866,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1158539876,
+      "lat": -38.0523783592,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0967745375,
+      "lat": -37.9851674343,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1016234103,
+      "lat": -38.0296923351,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.1304729209,
+      "lat": -38.0772275844,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0514969791,
+      "lat": -37.94107333,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.136401217,
+      "lat": -38.0451695483,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1189721307,
+      "lat": -38.0673533766,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.096633616,
+      "lat": -38.0080187987,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.110070928,
+      "lat": -38.0006162055,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0723243772,
+      "lat": -37.9848997933,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1425427765,
+      "lat": -38.0564628806,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0726775264,
+      "lat": -37.9897876557,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    },
+    {
+      "lon": 145.0727575156,
+      "lat": -37.9599409017,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.1179215609,
+      "lat": -38.0192539783,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0658734993,
+      "lat": -37.9813288691,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill · position : source"
+    },
+    {
+      "lon": 145.0874030084,
+      "lat": -38.0084763689,
+      "title": "Points de collecte des déchets · Kingston (VIC)",
+      "meta": "Landfill and Recycling · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Kingston (VIC)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "au-kingston-bins",
+    "path": "data/layers/au-kingston-bins.json",
+    "writtenAt": "2026-12-12T23:09:06.866Z"
+  }
+}

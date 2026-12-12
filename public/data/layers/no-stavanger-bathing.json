@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "id": "no-stavanger-bathing",
+  "label": "Températures de baignade",
+  "unit": "points",
+  "count": 2,
+  "sourceUrl": "https://opencom.no/dataset/55baed04-96f3-46ef-b74a-81de2f3f24dd/resource/32a58947-11b4-4c61-b935-c07422c795bf/download/badetemperaturerstavanger.geojson",
+  "license": "NLOD — données ouvertes norvégiennes",
+  "attribution": "Badetemperaturer Stavanger levert av Yr — https://opencom.no",
+  "readAt": 1797117077998,
+  "points": [
+    {
+      "lon": 5.73906,
+      "lat": 58.98805,
+      "title": "Grønnavigå",
+      "meta": "Stavanger · position : source"
+    },
+    {
+      "lon": 5.76353,
+      "lat": 58.99288,
+      "title": "Roaldsøy",
+      "meta": "Stavanger · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "NO",
+    "Zone": "Stavanger",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "no-stavanger-bathing",
+    "path": "data/layers/no-stavanger-bathing.json",
+    "writtenAt": "2026-12-12T23:11:18.559Z"
+  }
+}

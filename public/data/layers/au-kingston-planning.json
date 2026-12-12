@@ -1,0 +1,1577 @@
+{
+  "ok": true,
+  "id": "au-kingston-planning",
+  "label": "Demandes d'urbanisme",
+  "unit": "points",
+  "count": 259,
+  "sourceUrl": "https://data.gov.au/data/dataset/cd2ee0c6-c72e-4db2-9f8f-4b3bfe206ec4/resource/045fa3b5-25c3-4938-9cbf-1d0866e01a28/download/kingston-city-council-active-planning-applications.json",
+  "license": "CC BY 3.0 AU",
+  "attribution": "Kingston City Council Active Planning Applications — https://data.gov.au",
+  "readAt": 1797116946473,
+  "points": [
+    {
+      "lon": 145.1287776772,
+      "lat": -38.0711915975,
+      "title": "KP-2026/695",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1263448646,
+      "lat": -37.943813518,
+      "title": "KA-2/2015",
+      "meta": "Application to end or amend a S173 Agreement · position : source"
+    },
+    {
+      "lon": 145.1075406003,
+      "lat": -37.9923363203,
+      "title": "KP-2026/613",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0552663893,
+      "lat": -37.9403451308,
+      "title": "KP-2026/739",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1139053834,
+      "lat": -37.9696290361,
+      "title": "KP-2019/121",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0594051132,
+      "lat": -37.9474188575,
+      "title": "KP-2024/473",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.0748065507,
+      "lat": -37.9867665036,
+      "title": "KP-2026/751",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.1279885235,
+      "lat": -38.0779533148,
+      "title": "KP-2026/779",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0428577337,
+      "lat": -37.9462095519,
+      "title": "KP-2025/359/A",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.1352524716,
+      "lat": -37.9322597742,
+      "title": "KP-2025/529",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1476577534,
+      "lat": -38.0649956424,
+      "title": "KP-2026/372",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1051611939,
+      "lat": -38.0283216735,
+      "title": "KP-2026/778",
+      "meta": "Subdivision 2 Lots · position : source"
+    },
+    {
+      "lon": 145.1272118704,
+      "lat": -37.9808395246,
+      "title": "KP-2026/371",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.0859771191,
+      "lat": -37.9695918224,
+      "title": "KP-2026/450",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.117623922,
+      "lat": -37.9377830922,
+      "title": "KP-2026/705",
+      "meta": "Subdivision 2 Lots · position : source"
+    },
+    {
+      "lon": 145.1182335598,
+      "lat": -38.0409734331,
+      "title": "KP-1998/1025/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0667066794,
+      "lat": -37.9535819861,
+      "title": "KP-2025/460",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.098267482,
+      "lat": -38.0076126258,
+      "title": "KP-2026/653",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1019195362,
+      "lat": -37.9313581707,
+      "title": "KP-2025/580",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1201832277,
+      "lat": -37.9340952472,
+      "title": "KP-2026/330",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.0899736988,
+      "lat": -37.98603994,
+      "title": "KP-2026/134",
+      "meta": "ePathway Application - VicSmart · position : source"
+    },
+    {
+      "lon": 145.0380069843,
+      "lat": -37.9342875984,
+      "title": "KP-2026/567",
+      "meta": "Subdivision 10 or more lots · position : source"
+    },
+    {
+      "lon": 145.1342187828,
+      "lat": -38.0454073656,
+      "title": "KP-2026/552",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0739427599,
+      "lat": -37.9382590366,
+      "title": "KP-2026/332",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1217292136,
+      "lat": -37.9327136088,
+      "title": "KP-2026/614",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0661619026,
+      "lat": -37.9825844407,
+      "title": "KP-2026/773",
+      "meta": "Mixed Use Development · position : source"
+    },
+    {
+      "lon": 145.0764345638,
+      "lat": -37.9938310954,
+      "title": "KP-2011/713/E",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1312712818,
+      "lat": -38.0412094657,
+      "title": "KP-2026/87",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1032278139,
+      "lat": -37.9405900285,
+      "title": "KP-2026/767",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.1060002145,
+      "lat": -37.9291497748,
+      "title": "KP-2026/112",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1133587739,
+      "lat": -37.9680796749,
+      "title": "KP-2025/132",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0643369253,
+      "lat": -37.9615341346,
+      "title": "KP-2026/774",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1285641501,
+      "lat": -37.9532850172,
+      "title": "KP-2026/367",
+      "meta": "Removal of Native Vegetation · position : source"
+    },
+    {
+      "lon": 145.1160241451,
+      "lat": -38.0492066628,
+      "title": "KP-2026/741",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0446069569,
+      "lat": -37.9459587434,
+      "title": "KP-2026/693",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.1256543505,
+      "lat": -38.0111052766,
+      "title": "KP-2010/106/A",
+      "meta": "Fast Track LSIO Application · position : source"
+    },
+    {
+      "lon": 145.0635016581,
+      "lat": -37.937143936,
+      "title": "KP-2026/736",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.1187143481,
+      "lat": -38.0500802294,
+      "title": "KP-2026/697",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0810333471,
+      "lat": -37.985657344,
+      "title": "KP-2013/677/C",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0744651236,
+      "lat": -37.9435775415,
+      "title": "KP-2026/78",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1131486009,
+      "lat": -37.9859695522,
+      "title": "KP-2025/484",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.0422307378,
+      "lat": -37.940020292,
+      "title": "KP-2026/756",
+      "meta": "Vicsmart - Three to Four Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1146121886,
+      "lat": -38.0478930184,
+      "title": "KP-2026/686",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1222836989,
+      "lat": -37.9338325163,
+      "title": "KP-2026/684",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0804897657,
+      "lat": -37.9749500271,
+      "title": "KP-2026/713",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1262376982,
+      "lat": -37.9328635928,
+      "title": "KP-1999/874/D",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0552344873,
+      "lat": -37.9698414942,
+      "title": "KP-2019/834/A",
+      "meta": "Mixed Use Development · position : source"
+    },
+    {
+      "lon": 145.0699429485,
+      "lat": -37.9822076349,
+      "title": "KP-2025/200",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.117598156,
+      "lat": -37.9411220612,
+      "title": "KP-2026/569",
+      "meta": "Subdivision 10 or more lots · position : source"
+    },
+    {
+      "lon": 145.1183858613,
+      "lat": -37.9298198785,
+      "title": "KP-2026/443",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0592993578,
+      "lat": -37.949893487,
+      "title": "KP-2026/692",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1349697561,
+      "lat": -37.939540507,
+      "title": "KP-2026/711",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0618092348,
+      "lat": -37.9634978249,
+      "title": "KP-2025/578",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1219305952,
+      "lat": -37.930064087,
+      "title": "KP-2026/749",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.0961383283,
+      "lat": -38.0170108499,
+      "title": "KP-2013/156/B",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1078975665,
+      "lat": -38.0104489348,
+      "title": "KP-2026/719",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1147480764,
+      "lat": -37.9884534644,
+      "title": "KP-2026/607",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1234501111,
+      "lat": -38.0728398231,
+      "title": "KP-2026/775",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0380069843,
+      "lat": -37.9342875984,
+      "title": "KP-2026/703",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.0616152663,
+      "lat": -37.9499923061,
+      "title": "KP-2026/414",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.0552344873,
+      "lat": -37.9698414942,
+      "title": "KP-2026/392",
+      "meta": "Subdivision 10 or more lots · position : source"
+    },
+    {
+      "lon": 145.1322629626,
+      "lat": -38.0644581889,
+      "title": "KP-2026/622",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1360309679,
+      "lat": -38.0344261181,
+      "title": "KP-2026/714",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0516340811,
+      "lat": -37.9427489651,
+      "title": "KP-2020/414/A",
+      "meta": "VicSmart - One dwelling or Small Second - Cl54 · position : source"
+    },
+    {
+      "lon": 145.0587826475,
+      "lat": -37.9690278303,
+      "title": "KP-2026/561",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0649357104,
+      "lat": -37.9611132572,
+      "title": "KP-2026/750",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.07557993,
+      "lat": -37.9931424527,
+      "title": "KP-2026/730",
+      "meta": "Subdivision of Existing Buildings · position : source"
+    },
+    {
+      "lon": 145.0724937435,
+      "lat": -37.9860278667,
+      "title": "KP-2026/547",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1107369253,
+      "lat": -37.929893374,
+      "title": "KP-2026/777",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1352524716,
+      "lat": -37.9322597742,
+      "title": "KP-2025/13",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.0835986789,
+      "lat": -37.9827138183,
+      "title": "KP-2026/704",
+      "meta": "VicSmart - 2 Lot Res Subdivision - Cl 59.11 · position : source"
+    },
+    {
+      "lon": 145.0947384746,
+      "lat": -37.9943667204,
+      "title": "KP-2026/735",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0654890161,
+      "lat": -37.949333136,
+      "title": "KP-2026/698",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.07557993,
+      "lat": -37.9931424527,
+      "title": "KP-2026/730",
+      "meta": "Subdivision of Existing Buildings · position : source"
+    },
+    {
+      "lon": 145.0664907263,
+      "lat": -37.9536155964,
+      "title": "KP-2026/701",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.07288748,
+      "lat": -37.9958319277,
+      "title": "KP-2026/202",
+      "meta": "Boundary Realignment · position : source"
+    },
+    {
+      "lon": 145.0947437478,
+      "lat": -37.9960875161,
+      "title": "KP-2026/62/A",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1267223533,
+      "lat": -37.979942219,
+      "title": "KP-1999/1056",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0395561644,
+      "lat": -37.9444989174,
+      "title": "KP-2026/138",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1227807286,
+      "lat": -37.9293258522,
+      "title": "KP-1982/2876/A",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1196762348,
+      "lat": -38.0490424585,
+      "title": "KP-2026/492",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0810662979,
+      "lat": -37.9854862461,
+      "title": "KP-2013/677/C",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0829472275,
+      "lat": -37.9711815315,
+      "title": "KP-2026/780",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1097568704,
+      "lat": -37.9946826876,
+      "title": "KP-2026/635",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0877025107,
+      "lat": -38.0104829324,
+      "title": "KP-2025/354",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.114578742,
+      "lat": -37.9638785183,
+      "title": "KP-2012/667/A",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0641416076,
+      "lat": -37.9808970499,
+      "title": "KP-2008/1098/D",
+      "meta": "More than 10 dwellings · position : source"
+    },
+    {
+      "lon": 145.1133730562,
+      "lat": -38.0434286507,
+      "title": "KP-2003/190/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1287214282,
+      "lat": -38.072350467,
+      "title": "KP-2026/476",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0702506702,
+      "lat": -37.9797562631,
+      "title": "KP-2026/620",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0670843381,
+      "lat": -37.9890032697,
+      "title": "KP-2026/743",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0927668787,
+      "lat": -37.9981835378,
+      "title": "KP-2026/765",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.1237422531,
+      "lat": -38.0773358439,
+      "title": "KP-2026/573",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1198034603,
+      "lat": -37.9348868103,
+      "title": "KP-2026/527",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0570245137,
+      "lat": -37.9659559746,
+      "title": "KP-2026/696",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0523427727,
+      "lat": -37.9518649616,
+      "title": "KP-2026/140/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0677211495,
+      "lat": -37.9442996806,
+      "title": "KP-2026/662",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0703854321,
+      "lat": -37.9677711507,
+      "title": "KP-2022/644/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0867846192,
+      "lat": -38.0045351669,
+      "title": "KP-2026/655",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.0748392799,
+      "lat": -37.9925190185,
+      "title": "KP-1995/110/B",
+      "meta": "Miscellaneous / Other · position : source"
+    },
+    {
+      "lon": 145.1029057676,
+      "lat": -38.0301591264,
+      "title": "KP-2026/393",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0753435242,
+      "lat": -37.9732011865,
+      "title": "KP-2026/740",
+      "meta": "Vicsmart - Three to Four Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0606864279,
+      "lat": -37.9367245145,
+      "title": "KP-2022/54",
+      "meta": "Miscellaneous / Other · position : source"
+    },
+    {
+      "lon": 145.1251652581,
+      "lat": -38.0741603003,
+      "title": "KP-2026/574",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1412234244,
+      "lat": -38.0014924705,
+      "title": "KP-2026/417",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.096523152,
+      "lat": -37.9868188317,
+      "title": "KP-2026/744",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1231712545,
+      "lat": -38.0602951761,
+      "title": "KP-2026/723",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.0756308344,
+      "lat": -37.9612622848,
+      "title": "KP-2026/738",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0516644736,
+      "lat": -37.9465387153,
+      "title": "KP-2026/746",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0746210109,
+      "lat": -37.9733322953,
+      "title": "KP-2026/776",
+      "meta": "VicSmart - 2 Lot Res Subdivision - Cl 59.11 · position : source"
+    },
+    {
+      "lon": 145.1009052571,
+      "lat": -38.0230962036,
+      "title": "KP-2026/725",
+      "meta": "Vicsmart - Three to Four Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1018850674,
+      "lat": -37.9315373993,
+      "title": "KP-2025/580",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0880190513,
+      "lat": -38.0078204063,
+      "title": "KP-2026/612",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.1330944107,
+      "lat": -37.9829750489,
+      "title": "KP-2007/825/E",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.1387673225,
+      "lat": -38.0701486428,
+      "title": "KP-2026/731",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.062435892,
+      "lat": -37.9706752762,
+      "title": "KP-2026/643",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1383716291,
+      "lat": -37.9454177174,
+      "title": "KP-2024/403/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1097238824,
+      "lat": -38.0434934792,
+      "title": "KP-2026/248",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1381530961,
+      "lat": -38.0430793457,
+      "title": "KP-2025/368",
+      "meta": "More than 10 dwellings · position : source"
+    },
+    {
+      "lon": 145.1020657193,
+      "lat": -37.9573627687,
+      "title": "KP-2017/974/E",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0899314181,
+      "lat": -37.9780057571,
+      "title": "KP-2024/597",
+      "meta": "Removal of Native Vegetation · position : source"
+    },
+    {
+      "lon": 145.134465294,
+      "lat": -37.9724240672,
+      "title": "KP-2003/189/A",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0641838029,
+      "lat": -37.9553107135,
+      "title": "KP-2026/632",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0991307812,
+      "lat": -37.9864215527,
+      "title": "KP-2026/717",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0932797179,
+      "lat": -37.9946634971,
+      "title": "KP-2026/721",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0786589399,
+      "lat": -37.970649222,
+      "title": "KP-2026/360",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0694130877,
+      "lat": -37.9382901039,
+      "title": "KP-2024/167/B",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0495859654,
+      "lat": -37.9428825328,
+      "title": "KP-2026/161",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0905914554,
+      "lat": -37.9913725205,
+      "title": "KP-2026/759",
+      "meta": "Telecommunication Facility · position : source"
+    },
+    {
+      "lon": 145.0853025119,
+      "lat": -38.0003971252,
+      "title": "KP-1997/189/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.123593383,
+      "lat": -37.9332947133,
+      "title": "KP-2026/444",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0902974004,
+      "lat": -37.9978819925,
+      "title": "KP-2026/507",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0675147205,
+      "lat": -37.9509325742,
+      "title": "KP-2026/758",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0900882413,
+      "lat": -37.9637955246,
+      "title": "KP-2026/484",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.1330585887,
+      "lat": -37.9567306162,
+      "title": "KP-2026/766",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.07557993,
+      "lat": -37.9931424527,
+      "title": "KP-2026/730",
+      "meta": "Subdivision of Existing Buildings · position : source"
+    },
+    {
+      "lon": 145.1189427607,
+      "lat": -38.0615064965,
+      "title": "KP-2025/464",
+      "meta": "Mixed Use Development · position : source"
+    },
+    {
+      "lon": 145.0942278127,
+      "lat": -38.0000378402,
+      "title": "KP-2021/283/A",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.0546474021,
+      "lat": -37.9637481412,
+      "title": "KP-2026/728",
+      "meta": "One New Building · position : source"
+    },
+    {
+      "lon": 145.0864282306,
+      "lat": -38.010165669,
+      "title": "KP-2025/599",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0829148758,
+      "lat": -37.9867445277,
+      "title": "KP-2005/725/C",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0982908886,
+      "lat": -37.9901661006,
+      "title": "KP-2026/345",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.0860551634,
+      "lat": -38.0081198768,
+      "title": "KP-2026/559",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.0544635404,
+      "lat": -37.9412873038,
+      "title": "KP-2026/757",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1214588031,
+      "lat": -38.0680022294,
+      "title": "KP-2026/606",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1277197358,
+      "lat": -37.9431881254,
+      "title": "KP-2026/760",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.1153609524,
+      "lat": -37.9289647342,
+      "title": "KP-2026/637",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0922126292,
+      "lat": -37.9936467796,
+      "title": "KP-2025/395",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1351241311,
+      "lat": -37.9439964919,
+      "title": "KP-2026/579",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.0751491085,
+      "lat": -37.9576534936,
+      "title": "KP-2026/403",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.1188882814,
+      "lat": -37.9411105194,
+      "title": "KP-2026/364",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0876228214,
+      "lat": -37.9806505481,
+      "title": "KP-2026/83",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1182112236,
+      "lat": -38.0456095733,
+      "title": "KP-2026/580",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1219305952,
+      "lat": -37.930064087,
+      "title": "KP-2026/748",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.0818059155,
+      "lat": -38.0048748647,
+      "title": "KP-2026/761",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0663423671,
+      "lat": -37.951978952,
+      "title": "KP-2026/677",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1263370207,
+      "lat": -37.9707349921,
+      "title": "KP-2026/700",
+      "meta": "VicSmart - One dwelling or Small Second - Cl54 · position : source"
+    },
+    {
+      "lon": 145.119092262,
+      "lat": -37.9299111787,
+      "title": "KP-2026/652",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1173020301,
+      "lat": -38.0418957192,
+      "title": "KP-2026/456",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0872763244,
+      "lat": -37.9841336568,
+      "title": "KP-2026/586",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.133108797,
+      "lat": -38.0702867674,
+      "title": "KP-2010/459/A",
+      "meta": "Extension to a Dwelling / Structure · position : source"
+    },
+    {
+      "lon": 145.1254657215,
+      "lat": -37.9630403323,
+      "title": "KP-2025/258",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1346199801,
+      "lat": -37.9807501472,
+      "title": "KP-2026/224",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1335517442,
+      "lat": -38.072778846,
+      "title": "KP-2026/434",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1291702937,
+      "lat": -38.0760804819,
+      "title": "KP-2026/257",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0610254836,
+      "lat": -37.9367888872,
+      "title": "KP-2022/54",
+      "meta": "Miscellaneous / Other · position : source"
+    },
+    {
+      "lon": 145.1279559233,
+      "lat": -37.985826212,
+      "title": "KP-2026/754",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0780362822,
+      "lat": -37.9925907349,
+      "title": "KP-2026/781",
+      "meta": "One New Building · position : source"
+    },
+    {
+      "lon": 145.0745630094,
+      "lat": -37.9508885142,
+      "title": "KP-2026/73/A",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.1339078365,
+      "lat": -38.0588894003,
+      "title": "KP-2026/424",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0387494509,
+      "lat": -37.93388937,
+      "title": "KP-2021/629/B",
+      "meta": "Mixed Use Development · position : source"
+    },
+    {
+      "lon": 145.079479722,
+      "lat": -38.0019015297,
+      "title": "KP-2026/441/A",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.0899314181,
+      "lat": -37.9780057571,
+      "title": "KP-2026/204",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.0578294911,
+      "lat": -37.9648939497,
+      "title": "KP-2026/769",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.13716602,
+      "lat": -37.9859504071,
+      "title": "KP-2025/533",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1164862973,
+      "lat": -38.0362897207,
+      "title": "KP-2026/596",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.120009169,
+      "lat": -38.0046185128,
+      "title": "KP-2025/62",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1078164552,
+      "lat": -38.0379612527,
+      "title": "KP-2025/459",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1348938876,
+      "lat": -37.9500810999,
+      "title": "KP-2026/554",
+      "meta": "One New Building · position : source"
+    },
+    {
+      "lon": 145.0608621841,
+      "lat": -37.9367426898,
+      "title": "KP-2022/54",
+      "meta": "Miscellaneous / Other · position : source"
+    },
+    {
+      "lon": 145.1424789438,
+      "lat": -37.985137288,
+      "title": "KP-2023/706",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0637840682,
+      "lat": -37.9640910217,
+      "title": "KP-2026/737",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.119204368,
+      "lat": -37.933447872,
+      "title": "KP-2026/25",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0851956294,
+      "lat": -37.9713688151,
+      "title": "KP-2026/745",
+      "meta": "Warehouse · position : source"
+    },
+    {
+      "lon": 145.0386127427,
+      "lat": -37.93387453,
+      "title": "KP-2021/629/B",
+      "meta": "Mixed Use Development · position : source"
+    },
+    {
+      "lon": 145.1098910095,
+      "lat": -38.0414820963,
+      "title": "KP-2026/509",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1254109089,
+      "lat": -38.0758088977,
+      "title": "KP-2025/557",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0775497081,
+      "lat": -37.9686884715,
+      "title": "KP-2026/726",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0728584482,
+      "lat": -37.9958150588,
+      "title": "KP-2026/202",
+      "meta": "Boundary Realignment · position : source"
+    },
+    {
+      "lon": 145.0653710262,
+      "lat": -37.987729998,
+      "title": "KP-2026/710",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.1346281291,
+      "lat": -37.9776175838,
+      "title": "KP-2026/342",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.098618166,
+      "lat": -37.9884447466,
+      "title": "KP-2026/321",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0521885296,
+      "lat": -37.944322122,
+      "title": "KP-2026/718",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1382192108,
+      "lat": -37.9340668953,
+      "title": "KP-2026/753",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.087458057,
+      "lat": -38.0103939913,
+      "title": "KP-2022/208/A",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.1072734866,
+      "lat": -37.9273892224,
+      "title": "KP-2003/406/B",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0881505004,
+      "lat": -38.0117158734,
+      "title": "KP-2026/426",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0625089947,
+      "lat": -37.989439865,
+      "title": "KP-2023/95/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0772230403,
+      "lat": -37.966402162,
+      "title": "KP-2026/747",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0545208579,
+      "lat": -37.9358305496,
+      "title": "KP-2026/685",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.0838254621,
+      "lat": -38.0056948096,
+      "title": "KP-2026/621",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0555274424,
+      "lat": -37.985758298,
+      "title": "KP-2026/99",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0742134138,
+      "lat": -37.9447703008,
+      "title": "KP-2026/734",
+      "meta": "VicSmart - B & W all zones (except Rural)- Cl59.04 · position : source"
+    },
+    {
+      "lon": 145.0779237808,
+      "lat": -37.9950150058,
+      "title": "KP-2014/197/A",
+      "meta": "Miscellaneous / Other · position : source"
+    },
+    {
+      "lon": 145.0442448125,
+      "lat": -37.9443730721,
+      "title": "KP-2026/715",
+      "meta": "VicSmart - 2 Lot Res Subdivision - Cl 59.11 · position : source"
+    },
+    {
+      "lon": 145.0581390369,
+      "lat": -37.9814992905,
+      "title": "KP-2026/782",
+      "meta": "ePathway Application - VicSmart · position : source"
+    },
+    {
+      "lon": 145.1344680001,
+      "lat": -38.071360506,
+      "title": "KP-2026/671",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1375721339,
+      "lat": -37.9523682608,
+      "title": "KP-2026/651",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.11795388,
+      "lat": -37.9369198792,
+      "title": "KP-2026/672",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1251279711,
+      "lat": -38.0632696626,
+      "title": "KP-2016/226/B",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0742618553,
+      "lat": -37.9522891916,
+      "title": "KP-2026/483",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.1017676231,
+      "lat": -37.9294104154,
+      "title": "KP-2026/515",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.1023835714,
+      "lat": -38.0103856249,
+      "title": "KP-2026/716",
+      "meta": "Subdivision 3 - 9 Lots · position : source"
+    },
+    {
+      "lon": 145.087797828,
+      "lat": -37.9303529743,
+      "title": "KP-2026/771",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.1268110357,
+      "lat": -38.0150932147,
+      "title": "KP-2026/646",
+      "meta": "One New Dwelling · position : source"
+    },
+    {
+      "lon": 145.1252264016,
+      "lat": -38.0700751371,
+      "title": "KP-2026/772",
+      "meta": "VicSmart - Buildings and Works Overlay - Cl 59.05 · position : source"
+    },
+    {
+      "lon": 145.0540452129,
+      "lat": -37.9529651835,
+      "title": "KP-1999/100/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0377368646,
+      "lat": -37.939222762,
+      "title": "KP-2026/557",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.1133181453,
+      "lat": -37.9564563329,
+      "title": "KP-2024/111",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.0872597364,
+      "lat": -37.9518055723,
+      "title": "KP-2026/609",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1199793742,
+      "lat": -38.0079916604,
+      "title": "KP-2025/62",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1352298327,
+      "lat": -37.9530139158,
+      "title": "KP-2024/156",
+      "meta": "Refuse Transfer Station · position : source"
+    },
+    {
+      "lon": 145.041926146,
+      "lat": -37.9375260875,
+      "title": "KP-2026/623",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0723534582,
+      "lat": -37.9954335056,
+      "title": "KP-2026/202",
+      "meta": "Boundary Realignment · position : source"
+    },
+    {
+      "lon": 145.1167033024,
+      "lat": -37.9385466953,
+      "title": "KP-2026/675",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1265242546,
+      "lat": -38.0444924971,
+      "title": "KP-2026/681",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1124060385,
+      "lat": -37.9567076886,
+      "title": "KP-2024/111",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.0526682678,
+      "lat": -37.9427780388,
+      "title": "KP-2017/939/B",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.0729272247,
+      "lat": -37.9513066267,
+      "title": "KP-2026/694",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0798412644,
+      "lat": -37.9989978795,
+      "title": "KP-2026/474",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1147398327,
+      "lat": -37.9672858614,
+      "title": "KP-2007/95/A",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0692705567,
+      "lat": -37.9815047362,
+      "title": "KP-2026/707",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1026397508,
+      "lat": -38.019762188,
+      "title": "KP-2026/664",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.0855811553,
+      "lat": -38.0003845978,
+      "title": "KP-1997/189/A",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.1296480934,
+      "lat": -37.9301708204,
+      "title": "KP-2025/106",
+      "meta": "More than 10 dwellings · position : source"
+    },
+    {
+      "lon": 145.1024153202,
+      "lat": -38.026645539,
+      "title": "KP-2026/550",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1271068744,
+      "lat": -37.939211843,
+      "title": "KP-2026/768",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0631972082,
+      "lat": -37.9414306485,
+      "title": "KP-2016/1055/O",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1232550944,
+      "lat": -38.0535855197,
+      "title": "KP-2026/706",
+      "meta": "Vicsmart - Remove Destroy lop Canopy Trees-Cl52.37 · position : source"
+    },
+    {
+      "lon": 145.1014087337,
+      "lat": -38.0081774387,
+      "title": "KP-2019/651/C",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0939815888,
+      "lat": -37.994074423,
+      "title": "KP-2026/533",
+      "meta": "Vicsmart - Two Dwellings - Cl55 · position : source"
+    },
+    {
+      "lon": 145.139255571,
+      "lat": -38.0796912935,
+      "title": "KP-2025/154",
+      "meta": "ePathway Application - VicSmart · position : source"
+    },
+    {
+      "lon": 145.0819914482,
+      "lat": -37.9899676443,
+      "title": "KP-2026/578",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0369060851,
+      "lat": -37.9371691346,
+      "title": "KP-2026/185",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1295142778,
+      "lat": -37.9854939568,
+      "title": "KP-2026/680",
+      "meta": "Removal of Covenant · position : source"
+    },
+    {
+      "lon": 145.1484669386,
+      "lat": -38.0777127736,
+      "title": "KP-2026/667",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0704261292,
+      "lat": -37.9444497643,
+      "title": "KP-2026/683",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0646495759,
+      "lat": -37.991115098,
+      "title": "KP-2022/333/A",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0640159519,
+      "lat": -37.9372179898,
+      "title": "KP-2022/657/D",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.13444003,
+      "lat": -37.9500602987,
+      "title": "KP-2026/712",
+      "meta": "Alterations to Building, Structure or Dwelling · position : source"
+    },
+    {
+      "lon": 145.0521096157,
+      "lat": -37.9447459205,
+      "title": "KP-2026/496",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.107795326,
+      "lat": -37.9906509639,
+      "title": "KP-2026/455",
+      "meta": "Advertising Signs · position : source"
+    },
+    {
+      "lon": 145.0553146126,
+      "lat": -37.9446444682,
+      "title": "KP-2026/673",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.0842805753,
+      "lat": -37.957323263,
+      "title": "KP-2026/708",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.0655396896,
+      "lat": -37.9416514726,
+      "title": "KP-2026/682",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.073276248,
+      "lat": -37.9840928976,
+      "title": "KP-2026/676",
+      "meta": "Other Buildings & Works (Septic Tanks ETC.) · position : source"
+    },
+    {
+      "lon": 145.1116926863,
+      "lat": -37.9813313302,
+      "title": "KP-2026/619",
+      "meta": "Change of Use · position : source"
+    },
+    {
+      "lon": 145.1286522642,
+      "lat": -38.0787336763,
+      "title": "KP-2026/592",
+      "meta": "More than One New Dwelling (2 - 10) · position : source"
+    },
+    {
+      "lon": 145.0848270064,
+      "lat": -37.9767664249,
+      "title": "KP-2022/697/A",
+      "meta": "Change of Use · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Kingston (VIC)",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "au-kingston-planning",
+    "path": "data/layers/au-kingston-planning.json",
+    "writtenAt": "2026-12-12T23:09:07.075Z"
+  }
+}

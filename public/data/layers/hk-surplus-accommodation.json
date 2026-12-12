@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "id": "hk-surplus-accommodation",
+  "label": "Locaux publics excédentaires",
+  "unit": "points",
+  "count": 13,
+  "sourceUrl": "https://www.gpa.gov.hk/doc/psi/ds/psi-d-sgaal-cs.geojson",
+  "license": "Données ouvertes du gouvernement de Hong Kong",
+  "attribution": "Surplus Government Accommodation Available for Leasing — https://data.gov.hk",
+  "readAt": 1797116946463,
+  "points": [
+    {
+      "lon": 114.139656,
+      "lat": 22.24333,
+      "title": "Magazine Building",
+      "meta": "Southern · position : source"
+    },
+    {
+      "lon": 114.121315,
+      "lat": 22.276508,
+      "title": "Mount Davis Battery",
+      "meta": "Central and Western · position : source"
+    },
+    {
+      "lon": 114.250699,
+      "lat": 22.210227,
+      "title": "Cape D'Aguilar Battery",
+      "meta": "Southern · position : source"
+    },
+    {
+      "lon": 114.133551,
+      "lat": 22.283011,
+      "title": "Treatment Works Building,Elliot Pumping Station & Filters",
+      "meta": "Central and Western · position : source"
+    },
+    {
+      "lon": 114.149709,
+      "lat": 22.271857,
+      "title": "Peak Depot",
+      "meta": "Central and Western · position : source"
+    },
+    {
+      "lon": 114.211859,
+      "lat": 22.254878,
+      "title": "Tai Tam Byewash Reservoir,Workmen's Quarters",
+      "meta": "Southern · position : source"
+    },
+    {
+      "lon": 114.213492,
+      "lat": 22.254943,
+      "title": "Red-brick Building",
+      "meta": "Southern · position : source"
+    },
+    {
+      "lon": 114.126571,
+      "lat": 22.283875,
+      "title": "Davis Street Pier",
+      "meta": "Central and Western · position : source"
+    },
+    {
+      "lon": 114.111257,
+      "lat": 22.283628,
+      "title": "Green Island Lighthouse Compound (Portion) and the surrounding area",
+      "meta": "Central and Western · position : source"
+    },
+    {
+      "lon": 114.252679,
+      "lat": 22.310796,
+      "title": "Observation Post at Mau Wu Shan",
+      "meta": "Sai Kung · position : source"
+    },
+    {
+      "lon": 114.242234,
+      "lat": 22.291519,
+      "title": "Fortifications at Devil's Peak",
+      "meta": "Sai Kung · position : source"
+    },
+    {
+      "lon": 114.14164,
+      "lat": 22.364323,
+      "title": "Shek Lei Hill Fresh Water Pump House",
+      "meta": "Kwai Tsing · position : source"
+    },
+    {
+      "lon": 114.124568,
+      "lat": 22.372708,
+      "title": "Tsuen Wan Raw Water Pumping Station Staff Quarters",
+      "meta": "Tsuen Wan · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "HK",
+    "Zone": "Hong Kong",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "hk-surplus-accommodation",
+    "path": "data/layers/hk-surplus-accommodation.json",
+    "writtenAt": "2026-12-12T23:09:08.919Z"
+  }
+}

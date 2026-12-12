@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "id": "trafford-gp",
+  "label": "Cabinets de médecine générale",
+  "unit": "points",
+  "count": 26,
+  "sourceUrl": "https://raw.githubusercontent.com/traffordDataLab/open_data/master/general_practice/trafford_general_practices.geojson",
+  "license": "OGL v3.0",
+  "attribution": "Trafford Data Lab — General Practices — https://data.gov.uk",
+  "readAt": 1797116841867,
+  "points": [
+    {
+      "lon": -2.315695,
+      "lat": 53.398559,
+      "title": "Park Medical Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.351613,
+      "lat": 53.384527,
+      "title": "Altrincham Medical Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.394066,
+      "lat": 53.452491,
+      "title": "Urmston Group Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.323566,
+      "lat": 53.397244,
+      "title": "Timperley Health Centre (Westwood)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.315559,
+      "lat": 53.372205,
+      "title": "Shay Lane Medical Centre (Kelman)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.366781,
+      "lat": 53.459499,
+      "title": "Davyhulme Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.315559,
+      "lat": 53.372205,
+      "title": "Shay Lane Medical Centre (Patel)",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.35731,
+      "lat": 53.456175,
+      "title": "Primrose Surgery",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.288937,
+      "lat": 53.415652,
+      "title": "Boundary House Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.328392,
+      "lat": 53.422417,
+      "title": "Washway Road Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.353117,
+      "lat": 53.402715,
+      "title": "West Timperley Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.351718,
+      "lat": 53.428139,
+      "title": "Bodmin Road Health Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.30738,
+      "lat": 53.450859,
+      "title": "Delamere Medical Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.42617,
+      "lat": 53.417784,
+      "title": "Partington Central Surgery",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.26197,
+      "lat": 53.461412,
+      "title": "Limelight Health And Wellbeing Hub",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.355468,
+      "lat": 53.421305,
+      "title": "Firsway Health Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.42617,
+      "lat": 53.417784,
+      "title": "Partington Family Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.362664,
+      "lat": 53.448267,
+      "title": "Flixton Road Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.303547,
+      "lat": 53.417934,
+      "title": "Conway Road Medical Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.352958,
+      "lat": 53.387183,
+      "title": "Barrington Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.352958,
+      "lat": 53.387183,
+      "title": "St Johns Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.346055,
+      "lat": 53.39621,
+      "title": "Family Surgery",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.323566,
+      "lat": 53.397244,
+      "title": "Village Surgery",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.32852,
+      "lat": 53.45464,
+      "title": "Lostock Medical Centre",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.299421,
+      "lat": 53.453953,
+      "title": "North Trafford Group Practice",
+      "meta": "position : source"
+    },
+    {
+      "lon": -2.331292,
+      "lat": 53.40444,
+      "title": "Riddings Family Health Centre",
+      "meta": "position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "GB",
+    "Zone": "Trafford",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "trafford-gp",
+    "path": "data/layers/trafford-gp.json",
+    "writtenAt": "2026-12-12T23:07:22.026Z"
+  }
+}

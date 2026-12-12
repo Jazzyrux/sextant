@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "id": "ie-dlr-libraries",
+  "label": "Bibliothèques",
+  "unit": "points",
+  "count": 8,
+  "sourceUrl": "https://data.smartdublin.ie/dataset/a6d9b80d-563d-4bc7-b2db-dae2c57ba361/resource/65a50300-8d9b-4b34-bcdb-bffbfa72a082/download/librarylocationsdlr.geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Libraries DLR — https://data.gov.ie",
+  "readAt": 1797116948381,
+  "points": [
+    {
+      "lon": -6.175445862237797,
+      "lat": 53.30083739183872,
+      "title": "Blackrock",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.149560986395195,
+      "lat": 53.25985609128635,
+      "title": "Cabinteely",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.104578237942925,
+      "lat": 53.27732648864706,
+      "title": "Dalkey",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.164656611827935,
+      "lat": 53.27750371198419,
+      "title": "Deansgrange",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.246878230233167,
+      "lat": 53.29265619072918,
+      "title": "Dundrum",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.127029874547789,
+      "lat": 53.233535674954254,
+      "title": "Shankill",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.196652527915142,
+      "lat": 53.28981732413203,
+      "title": "Stillorgan",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    },
+    {
+      "lon": -6.131784449283965,
+      "lat": 53.29291277686544,
+      "title": "DLR LEXICON",
+      "meta": "DÚN LAOGHAIRE-RATHDOWN COUNTY COUNCIL · position : source"
+    }
+  ],
+  "meta": {
+    "Pays": "IE",
+    "Zone": "Dún Laoghaire–Rathdown",
+    "Points sans coordonnée": "0"
+  },
+  "snapshot": {
+    "entry": "ie-dlr-libraries",
+    "path": "data/layers/ie-dlr-libraries.json",
+    "writtenAt": "2026-12-12T23:09:08.716Z"
+  }
+}

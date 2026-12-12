@@ -1,0 +1,1620 @@
+{
+  "ok": true,
+  "id": "us-boston-accessible-parks",
+  "label": "Parcs accessibles",
+  "unit": "points",
+  "count": 266,
+  "sourceUrl": "https://data.boston.gov/dataset/a2094f7e-3330-4c9e-9f32-2d8e20c1af21/resource/7b1cfe67-68be-40a3-96a6-cf9d86fbc866/download/bprd_accessible_park_details_augmented.geojson",
+  "license": "Open Data Policy — Boston",
+  "attribution": "BPRD Accessible Park Details Augmented — https://data.boston.gov",
+  "readAt": 1797117077570,
+  "points": [
+    {
+      "lon": -71.07571935738471,
+      "lat": 42.326655837213636,
+      "title": "Dudley Town Common",
+      "meta": "⚠ Active project · Roxbury · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.07275596063388,
+      "lat": 42.30378910517206,
+      "title": "Geneva Cliffs (Urban Wild)",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15293415724281,
+      "lat": 42.354793034581256,
+      "title": "McKinney Playground",
+      "meta": "⚠ Active project · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07012479815053,
+      "lat": 42.30361290001021,
+      "title": "Tebroc Street Playlot",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06383909744886,
+      "lat": 42.36027431954436,
+      "title": "Temple Street Park",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0528761586686,
+      "lat": 42.34373152127768,
+      "title": "A Street Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1283526698371,
+      "lat": 42.28649029333605,
+      "title": "Adams Park",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05681932085893,
+      "lat": 42.2935291437074,
+      "title": "Adams/King Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13762877224016,
+      "lat": 42.298219869386614,
+      "title": "Allandale Woods (Urban Wild)",
+      "meta": "✔ Done · West Roxbury · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.06309950678715,
+      "lat": 42.30813776543019,
+      "title": "Allen Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12647698826456,
+      "lat": 42.24858243013012,
+      "title": "Amatucci Playground",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.090953218634,
+      "lat": 42.29759745650859,
+      "title": "American Legion Play Area (Franklin Park)",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.02949794075685,
+      "lat": 42.38194656210103,
+      "title": "American Legion Playground",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09962306936548,
+      "lat": 42.31946824180947,
+      "title": "Amory Street Park",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05606256450325,
+      "lat": 42.35701071699583,
+      "title": "Angell Memorial Square",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12317227517924,
+      "lat": 42.3006221069364,
+      "title": "Arnold Arboretum",
+      "meta": "✔ Done · Jamaica Plain · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.0956523438622,
+      "lat": 42.341081724256135,
+      "title": "Back Bay Fens",
+      "meta": "✔ Done · Fenway/Longwood · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.05352457414887,
+      "lat": 42.37946641113122,
+      "title": "Barry Playground",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06857153478454,
+      "lat": 42.34925909339341,
+      "title": "Bay Village Garden",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06683137416526,
+      "lat": 42.34955001397277,
+      "title": "Bay Village Neighborhood Park",
+      "meta": "⚠ Active project · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0756885341939,
+      "lat": 42.31588479250403,
+      "title": "Beauford Play Area",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10695651198782,
+      "lat": 42.31824078780785,
+      "title": "Beecher Street Play Area",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15528618642193,
+      "lat": 42.26386664590085,
+      "title": "Beethoven School Play Area",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.156129885267,
+      "lat": 42.281322143059406,
+      "title": "Billings Field",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07354549706795,
+      "lat": 42.33965294597854,
+      "title": "Blackstone Square",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06569132863156,
+      "lat": 42.355185411854876,
+      "title": "Boston Common",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06956520459185,
+      "lat": 42.343006334190704,
+      "title": "Bradford Street Play Area",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1154725841306,
+      "lat": 42.31164889328119,
+      "title": "Brewer-Burroughs Tot Lot",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15355536572285,
+      "lat": 42.34776624439675,
+      "title": "Brighton Common",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03355701107418,
+      "lat": 42.36568851098771,
+      "title": "Brophy Park",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04912936654692,
+      "lat": 42.3393414901848,
+      "title": "Buckley Playground",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0833274326941,
+      "lat": 42.32353384182948,
+      "title": "Buena Vista (Urban Wild)",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.118699336874,
+      "lat": 42.29820137498365,
+      "title": "Bussey Brook Meadow (Urban Wild)",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07661481776985,
+      "lat": 42.329512103937546,
+      "title": "Bynoe Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05234124846429,
+      "lat": 42.3008836780052,
+      "title": "Byrne Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07793127764312,
+      "lat": 42.38542006741619,
+      "title": "Caldwell Street Play Area",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15979360590777,
+      "lat": 42.25638635043149,
+      "title": "Carroll Pond Playground",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08484173767245,
+      "lat": 42.33892588243003,
+      "title": "Carter Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15223379581816,
+      "lat": 42.33485885745548,
+      "title": "Cassidy Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08943299447736,
+      "lat": 42.324744794355645,
+      "title": "Cedar Square",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06598778924219,
+      "lat": 42.352871026416956,
+      "title": "Central Burying Ground",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03950112683498,
+      "lat": 42.37491381841821,
+      "title": "Central Square",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0738893577559,
+      "lat": 42.310165245980116,
+      "title": "Ceylon Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1660060926273,
+      "lat": 42.34517401761115,
+      "title": "Chandler Pond",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0592461870368,
+      "lat": 42.38102605698638,
+      "title": "Charlestown H.S. Athletic Fields",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05318539577938,
+      "lat": 42.36674918129528,
+      "title": "Charter Street Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07894118555184,
+      "lat": 42.33837979099701,
+      "title": "Chester Square",
+      "meta": "✔ Done · South End · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.07458736640318,
+      "lat": 42.3460830133588,
+      "title": "Childe Hassam Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07806562248194,
+      "lat": 42.31056805211486,
+      "title": "Children's Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04999856670662,
+      "lat": 42.35206747315813,
+      "title": "Children's Wharf Harborwalk",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05150394155486,
+      "lat": 42.36107987578975,
+      "title": "Christopher Columbus Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09572028955237,
+      "lat": 42.326113937878404,
+      "title": "Paula Titus Park",
+      "meta": "❌ Not completed yet · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03190008070575,
+      "lat": 42.33772507970694,
+      "title": "Christopher Lee Playground",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07659745293707,
+      "lat": 42.35279954737861,
+      "title": "Clarendon Street Playlot",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06891188113654,
+      "lat": 42.32629396600514,
+      "title": "Clifford Playground",
+      "meta": "⚠ Active project · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07110178286956,
+      "lat": 42.2903704392705,
+      "title": "Codman Square Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.02544413898418,
+      "lat": 42.333065497794394,
+      "title": "Columbia Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0890721743431,
+      "lat": 42.34881905253357,
+      "title": "Commonwealth Avenue Mall",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.0939228296353,
+      "lat": 42.348995969813515,
+      "title": "Commonwealth Avenue Mall Kenmore Block",
+      "meta": "⚠ Active project · Fenway/Longwood · position : polygon-centroid"
+    },
+    {
+      "lon": -71.02955273775649,
+      "lat": 42.38296992348509,
+      "title": "Condor Street Beach (Urban Wild)",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06409106063938,
+      "lat": 42.38090217997187,
+      "title": "Cook Street Play Area",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0763778145516,
+      "lat": 42.34996679558295,
+      "title": "Copley Square Park",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05584693934468,
+      "lat": 42.36729389881645,
+      "title": "Copp's Hill Burying Ground",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0553595285036,
+      "lat": 42.367822352229446,
+      "title": "Copp's Hill Terrace",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06426500946465,
+      "lat": 42.30833242890421,
+      "title": "Coppens Square",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09262276847373,
+      "lat": 42.31550688773773,
+      "title": "Crawford Street Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.01672275283094,
+      "lat": 42.38366526640107,
+      "title": "Cuneo Park",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14778536847597,
+      "lat": 42.35014885253259,
+      "title": "Cunningham Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05633428592034,
+      "lat": 42.36354015689829,
+      "title": "Cutillo Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04033902210435,
+      "lat": 42.28845769256608,
+      "title": "Daniel E. O'Connor Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05685018280914,
+      "lat": 42.36650287873408,
+      "title": "DeFilippo Playground",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13037035100774,
+      "lat": 42.26799190700765,
+      "title": "DeForest Urban Wild",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12212024438138,
+      "lat": 42.260178965091455,
+      "title": "Dell Rock (Urban Wild)",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07484671043251,
+      "lat": 42.3223912316868,
+      "title": "Dennis Street Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0677113011258,
+      "lat": 42.38245938490045,
+      "title": "Doherty Playground",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0618857956303,
+      "lat": 42.29734058129914,
+      "title": "Doherty/Gibson Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06369493724527,
+      "lat": 42.276661100371314,
+      "title": "Dorchester Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09065716763938,
+      "lat": 42.32722652312484,
+      "title": "Doris F. Tillman Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0616757231742,
+      "lat": 42.31155290937067,
+      "title": "Downer Avenue Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.090239479167,
+      "lat": 42.326459986754585,
+      "title": "Rockledge Street Urban Wild",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1605600384894,
+      "lat": 42.26014284656733,
+      "title": "Draper Playground",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03026836344101,
+      "lat": 42.37169257109463,
+      "title": "East Boston Memorial Park",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08789961051964,
+      "lat": 42.346234547725004,
+      "title": "Edgerly Road Playground",
+      "meta": "✔ Done · Fenway/Longwood · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09972830278909,
+      "lat": 42.314523782080315,
+      "title": "Egleston Square Peace Garden",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09682456797931,
+      "lat": 42.31184606573597,
+      "title": "El Parquesito de la Hermandad (Franklin Park)",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06588667901251,
+      "lat": 42.349160123745875,
+      "title": "Elliot Norton Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08192624804467,
+      "lat": 42.31279076306409,
+      "title": "Elm Hill Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07640177251456,
+      "lat": 42.289350721177314,
+      "title": "Elmhurst Street Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10847857549753,
+      "lat": 42.306213420500775,
+      "title": "English H.S. Athletic Fields",
+      "meta": "✔ Done · Jamaica Plain · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.08342603801832,
+      "lat": 42.301321716389694,
+      "title": "Erie/Ellington Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09904837904837,
+      "lat": 42.27422036184943,
+      "title": "Ernst Chery Jr. Playground",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.16271747886246,
+      "lat": 42.338705044600225,
+      "title": "Evergreen Cemetery",
+      "meta": "❌ Not completed yet · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14189791488025,
+      "lat": 42.246952690600395,
+      "title": "Fairview Cemetery",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13529043357764,
+      "lat": 42.28747970428283,
+      "title": "Fallon Field",
+      "meta": "✔ Done · Roslindale · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.0564495406858,
+      "lat": 42.359996407367724,
+      "title": "Faneuil Square",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09415678040963,
+      "lat": 42.31448977610238,
+      "title": "Father Jack Play Area",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07957070775664,
+      "lat": 42.30317119213756,
+      "title": "Fenelon Street Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13332694753413,
+      "lat": 42.35954253980118,
+      "title": "Fern Square",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14332213818778,
+      "lat": 42.34783835494521,
+      "title": "Fidelis Way Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05308879619764,
+      "lat": 42.34189239851218,
+      "title": "Flaherty Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10434188285528,
+      "lat": 42.31166965380668,
+      "title": "Flaherty Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1060762494838,
+      "lat": 42.32057306702501,
+      "title": "Forbes Street Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09470186364342,
+      "lat": 42.29971426963822,
+      "title": "Franklin Park (excludes Playgrounds)",
+      "meta": "✔ Done · Roxbury · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.07253273964291,
+      "lat": 42.338813439585756,
+      "title": "Franklin Square",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07330010392906,
+      "lat": 42.348074096471706,
+      "title": "Frieda Garcia Park",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0456158833609,
+      "lat": 42.28796979532846,
+      "title": "Garvey Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08583130593674,
+      "lat": 42.32895774376262,
+      "title": "General Edward O. Gourdin African-American Veterans Memorial Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13349616439532,
+      "lat": 42.26741826165507,
+      "title": "George Wright Golf Course",
+      "meta": "❌ Not completed yet · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09840223816947,
+      "lat": 42.33118175877738,
+      "title": "Gibbons Playground",
+      "meta": "✔ Done · Mission Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08720913684242,
+      "lat": 42.27439378386496,
+      "title": "Gladeside Urban Wild",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03420045524172,
+      "lat": 42.36498418052694,
+      "title": "Golden Stairs Terrace Park",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06174329572634,
+      "lat": 42.35740419963535,
+      "title": "Granary Burying Ground",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08317572029293,
+      "lat": 42.30909550685355,
+      "title": "Grove Hall Plaza",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07146880070724,
+      "lat": 42.31950157169282,
+      "title": "Hannon Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08506551193737,
+      "lat": 42.2922513405561,
+      "title": "Harambee Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.16611858083303,
+      "lat": 42.351285704939365,
+      "title": "Hardiman Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07794386951322,
+      "lat": 42.34346200821489,
+      "title": "Harriet Tubman Square",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07556031071879,
+      "lat": 42.34379817446749,
+      "title": "Hayes Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05677888691207,
+      "lat": 42.376828628802606,
+      "title": "Hayes Square",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12366020499071,
+      "lat": 42.28835647630951,
+      "title": "Healy Playground",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05614030800083,
+      "lat": 42.29137845516806,
+      "title": "Hemenway Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09498859323355,
+      "lat": 42.32523269204146,
+      "title": "Highland Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07823047446774,
+      "lat": 42.34269004016964,
+      "title": "Hiscock Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.16128185712982,
+      "lat": 42.35571064003534,
+      "title": "Hobart Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08266401082822,
+      "lat": 42.31538802623493,
+      "title": "Holborn Street Playlot",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0899934446361,
+      "lat": 42.31857165911076,
+      "title": "Horatio Harris Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07868468545,
+      "lat": 42.32425989084849,
+      "title": "Howes Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09692708485336,
+      "lat": 42.27429357710846,
+      "title": "Hunt Playground",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15352857904176,
+      "lat": 42.294587192624014,
+      "title": "Hynes Playground",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13492809903124,
+      "lat": 42.23962589451749,
+      "title": "Iacono/Readville Playground",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12013847965065,
+      "lat": 42.31763011640596,
+      "title": "Jamaica Pond Park",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1253673452503,
+      "lat": 42.35951972550365,
+      "title": "James H. Roberts Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09208167518335,
+      "lat": 42.33074775792714,
+      "title": "Jeep Jones Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10856546295123,
+      "lat": 42.32614164829348,
+      "title": "Jefferson Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13241218823549,
+      "lat": 42.23747106218811,
+      "title": "Jeremiah Hurley Memorial Park",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06248510874389,
+      "lat": 42.372586124840744,
+      "title": "John Harvard Mall",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10876415441061,
+      "lat": 42.338400118482724,
+      "title": "Joslin Park",
+      "meta": "⚠ Active project · Fenway/Longwood · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15145677885444,
+      "lat": 42.345356142004675,
+      "title": "Joyce Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09276708221353,
+      "lat": 42.33030931817381,
+      "title": "King Street Play Area",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05987564942053,
+      "lat": 42.35829124879168,
+      "title": "King's Chapel Burying Ground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09217074082721,
+      "lat": 42.32786035946378,
+      "title": "Kittredge Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05603398161823,
+      "lat": 42.368684643649765,
+      "title": "Langone Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08612929274405,
+      "lat": 42.31652828904158,
+      "title": "Laviscount Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06840659558301,
+      "lat": 42.37946119683109,
+      "title": "Leo F. McCarthy Playground",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.068774466294,
+      "lat": 42.35214330607725,
+      "title": "Lincoln Square",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08073270375317,
+      "lat": 42.32271526101252,
+      "title": "Little Scobie Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04363438906822,
+      "lat": 42.37005176804163,
+      "title": "LoPresti Park",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06428608432155,
+      "lat": 42.286175297725514,
+      "title": "Peabody Square",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.086810884759,
+      "lat": 42.33247910454315,
+      "title": "Madison Park H.S. Athletic Fields",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05135404765441,
+      "lat": 42.34198288414351,
+      "title": "Mahoney Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08890173493286,
+      "lat": 42.32160753529173,
+      "title": "Malcolm X Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09619451044705,
+      "lat": 42.32275873204784,
+      "title": "Marcella Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0491382682053,
+      "lat": 42.35281180331936,
+      "title": "Martin's Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05317765087558,
+      "lat": 42.27959775441776,
+      "title": "Martin/Hilltop Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03741006974043,
+      "lat": 42.36937868605529,
+      "title": "Mary Ellen Welch Greenway",
+      "meta": "⚠ Active project · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10440308146947,
+      "lat": 42.273451541295174,
+      "title": "Mattahunt Woods (Urban Wild)",
+      "meta": "✔ Done · Mattapan · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.05228400709105,
+      "lat": 42.30863264000202,
+      "title": "McConnell Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12772880514564,
+      "lat": 42.264234776807285,
+      "title": "McGann Park",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1027420319616,
+      "lat": 42.32830353725704,
+      "title": "McLaughlin Playground",
+      "meta": "✔ Done · Mission Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.01928015914642,
+      "lat": 42.382716156404456,
+      "title": "McLean Playground",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03233881879817,
+      "lat": 42.33651413283224,
+      "title": "Medal of Honor Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04823670750379,
+      "lat": 42.37763948986587,
+      "title": "Menino Park",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.18234295857505,
+      "lat": 42.28212336769086,
+      "title": "Millennium Park",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1896635299224,
+      "lat": 42.28282495152266,
+      "title": "Millennium Shoreline (Urban Wild)",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0991713168714,
+      "lat": 42.3330481490398,
+      "title": "Mission Hill Playground",
+      "meta": "✔ Done · Mission Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05015973684218,
+      "lat": 42.32650972155189,
+      "title": "Moakley Park",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09122049715539,
+      "lat": 42.345643189204445,
+      "title": "Mothers' Rest Playground (inside Back Bay Fens)",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07196134190451,
+      "lat": 42.297539062687086,
+      "title": "Mother's Rest at Four Corners",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11855290674475,
+      "lat": 42.28458422647182,
+      "title": "Mount Hope Park",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10450645548018,
+      "lat": 42.32237462153149,
+      "title": "Mozart Street Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07053991391219,
+      "lat": 42.340402067341834,
+      "title": "Msgr. Reynolds Playground",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10718956737203,
+      "lat": 42.28228622750303,
+      "title": "Mt. Hope Cemetery",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07922460368891,
+      "lat": 42.32709268607616,
+      "title": "Mt. Pleasant Play Area",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11334946206794,
+      "lat": 42.30734862158086,
+      "title": "Murphy Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06615998471763,
+      "lat": 42.35923075835939,
+      "title": "Myrtle Street Playground",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06507412116945,
+      "lat": 42.318679737976666,
+      "title": "Nellie Miranda Memorial Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07596969370451,
+      "lat": 42.33911896680443,
+      "title": "Newland Street Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10970021610856,
+      "lat": 42.325341548887316,
+      "title": "Nira Rock (Urban Wild)",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06836539196821,
+      "lat": 42.31811015780402,
+      "title": "Nonquit Street Green",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.01028072408974,
+      "lat": 42.38781119283567,
+      "title": "Noyes Playground",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07532162857922,
+      "lat": 42.34071556570412,
+      "title": "O'Day Playground",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0471805426404,
+      "lat": 42.289750101893695,
+      "title": "O'Donnell Square",
+      "meta": "✔ Done · Dorchester · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.16818010565227,
+      "lat": 42.35093028190745,
+      "title": "Oak Square",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1091490177722,
+      "lat": 42.319039117714816,
+      "title": "Oakview Terrace",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11377243838338,
+      "lat": 42.32749967890046,
+      "title": "Olmsted Park",
+      "meta": "✔ Done · Jamaica Plain · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.05336591368243,
+      "lat": 42.338713969984745,
+      "title": "Orton Field",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11883881590444,
+      "lat": 42.28909045474156,
+      "title": "Pagel Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03707921815145,
+      "lat": 42.37228578268254,
+      "title": "Paris Street Playground",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12411463473808,
+      "lat": 42.31740632244335,
+      "title": "Parkman Memorial",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11312569652279,
+      "lat": 42.29596394408783,
+      "title": "Parkman Playground",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10796391895015,
+      "lat": 42.31990140959924,
+      "title": "Paul Gore Street Park",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0536795148904,
+      "lat": 42.365833821441385,
+      "title": "Paul Revere Mall",
+      "meta": "✔ Done · Central Boston · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.13707947200032,
+      "lat": 42.35529668912808,
+      "title": "Penniman Road Play Area",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06573777442898,
+      "lat": 42.37428647663103,
+      "title": "Peter Looney Park",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06736991073848,
+      "lat": 42.343277050629766,
+      "title": "Peters Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06734629570158,
+      "lat": 42.360534655945514,
+      "title": "Phillips Street Play Area",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05444709083237,
+      "lat": 42.36502306394029,
+      "title": "Polcari Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1263964836411,
+      "lat": 42.280755535737335,
+      "title": "Poplar Street Play Area",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14542968170123,
+      "lat": 42.35945248796109,
+      "title": "Portsmouth Street Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.02925120333762,
+      "lat": 42.363929095502186,
+      "title": "Porzio Park",
+      "meta": "✔ Done · East Boston · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.03083783143629,
+      "lat": 42.381140282304564,
+      "title": "Prescott Square",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07002149971437,
+      "lat": 42.35404426426425,
+      "title": "Public Garden",
+      "meta": "✔ Done · Back Bay/Beacon Hill · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08382936579231,
+      "lat": 42.30523812030547,
+      "title": "Puddingstone Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05448942775568,
+      "lat": 42.368386698649914,
+      "title": "Puopolo Playground",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03325597526305,
+      "lat": 42.38050678055983,
+      "title": "Putnam Square",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07974566746293,
+      "lat": 42.31472853201348,
+      "title": "Quincy Street Play Area",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06880523032262,
+      "lat": 42.31108491402324,
+      "title": "Quincy/Stanley Play Area",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05343651026139,
+      "lat": 42.363479354951494,
+      "title": "Rachel Revere Square",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10068107239167,
+      "lat": 42.34252359165991,
+      "title": "Ramler Park",
+      "meta": "✔ Done · Fenway/Longwood · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0806321967848,
+      "lat": 42.3345812233147,
+      "title": "Ramsay Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12746354517773,
+      "lat": 42.36064420500829,
+      "title": "Raymond V. Mellone Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12870068648643,
+      "lat": 42.2500985451765,
+      "title": "Reservation Road Park and Mother Brook Urban Wild",
+      "meta": "✔ Done · Hyde Park · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.06647361487155,
+      "lat": 42.290663935091196,
+      "title": "Rev. Loesch Family Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13800190910318,
+      "lat": 42.350547664121194,
+      "title": "Ringer Playground",
+      "meta": "⚠ Active project · Allston-Brighton · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.0700959811122,
+      "lat": 42.34324302243858,
+      "title": "Ringgold Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07600008681327,
+      "lat": 42.299354607317355,
+      "title": "Ripley Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.17888362805944,
+      "lat": 42.27781620938836,
+      "title": "Rivermoor",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10712142108031,
+      "lat": 42.34255565744822,
+      "title": "Riverway",
+      "meta": "✔ Done · Fenway/Longwood · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.09489759056727,
+      "lat": 42.31377809113616,
+      "title": "Robert G. Lawson Park",
+      "meta": "✔ Done · Roxbury · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.0736017433441,
+      "lat": 42.28567745222368,
+      "title": "Roberts Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15941694988042,
+      "lat": 42.34765586170219,
+      "title": "Rogers Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06256371496156,
+      "lat": 42.30431440201323,
+      "title": "Ronan Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13212609798973,
+      "lat": 42.293230604850315,
+      "title": "Roslindale Wetlands Urban Wild",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11296514591064,
+      "lat": 42.264051050524515,
+      "title": "Ross Playground",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.10676676196047,
+      "lat": 42.30477568347694,
+      "title": "Rossmore/Stedman Park",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06411919176442,
+      "lat": 42.34163771930199,
+      "title": "Rotch Playground",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05628196600577,
+      "lat": 42.317766634878836,
+      "title": "Ryan Play Area",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07154621898849,
+      "lat": 42.386213543617394,
+      "title": "Ryan Playground",
+      "meta": "⚠ Active project · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.04891094935367,
+      "lat": 42.3108170362085,
+      "title": "Savin Hill Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.1235146668885,
+      "lat": 42.267495017851644,
+      "title": "Sherrin Woods (Urban Wild)",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15202447915985,
+      "lat": 42.34026860185913,
+      "title": "Shubow Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05151263260781,
+      "lat": 42.3334193088112,
+      "title": "Sister Mary Veronica",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.13114313308022,
+      "lat": 42.365005726592436,
+      "title": "Smith Playground",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11569822120265,
+      "lat": 42.30932957892325,
+      "title": "Soldier's Monument",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -71.11516663669856,
+      "lat": 42.307945683327624,
+      "title": "South Street Mall & Courts",
+      "meta": "✔ Done · Jamaica Plain · position : polygon-centroid"
+    },
+    {
+      "lon": -70.98723624975354,
+      "lat": 42.32632977497316,
+      "title": "Spectacle Island",
+      "meta": "✔ Done · Harbor Islands · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.13790110837779,
+      "lat": 42.23370373257575,
+      "title": "Sprague Pond (Urban Wild)",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06695218750582,
+      "lat": 42.34005725910797,
+      "title": "St Helena's Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08518155315892,
+      "lat": 42.32693304764632,
+      "title": "St James Street Park",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06797249963827,
+      "lat": 42.31135168812836,
+      "title": "Stanley-Bellevue Park",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06901651024515,
+      "lat": 42.35061149815527,
+      "title": "Statler Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08465685483726,
+      "lat": 42.28171372801187,
+      "title": "Steven P. Odom Serenity Garden",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14107216411291,
+      "lat": 42.2548787370583,
+      "title": "Stonehill Park",
+      "meta": "✔ Done · Hyde Park · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03247021749532,
+      "lat": 42.36596765031062,
+      "title": "Sumner & Lamson Street Playground",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0515082258036,
+      "lat": 42.33719554095455,
+      "title": "Sweeney Playground",
+      "meta": "✔ Done · South Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08758705400899,
+      "lat": 42.34470932222688,
+      "title": "Symphony Community Park",
+      "meta": "✔ Done · Fenway/Longwood · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06049348356655,
+      "lat": 42.34767953129358,
+      "title": "Tai Tung Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.03505116291153,
+      "lat": 42.36511369928994,
+      "title": "The Rockies Urban Wild",
+      "meta": "✔ Done · East Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07783056412904,
+      "lat": 42.283236937944054,
+      "title": "Thetford/Evans Playground",
+      "meta": "✔ Done · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.09157352616525,
+      "lat": 42.308958607527494,
+      "title": "Tiffany Moore Tot Lot (Franklin Park)",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.0798847673995,
+      "lat": 42.343555073751006,
+      "title": "Titus Sparrow Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08871404791624,
+      "lat": 42.315084042742825,
+      "title": "Trotter School Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07143131773276,
+      "lat": 42.34285091517445,
+      "title": "Union Park",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06559823805514,
+      "lat": 42.33953439595889,
+      "title": "Union Park Street Playground",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    },
+    {
+      "lon": -71.05723172431341,
+      "lat": 42.360994256122524,
+      "title": "Union Street Park",
+      "meta": "✔ Done · Central Boston · position : polygon-centroid"
+    },
+    {
+      "lon": -71.08952844329119,
+      "lat": 42.27798767402954,
+      "title": "Walker Playground",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07073236996227,
+      "lat": 42.27691499383217,
+      "title": "Walsh Playground",
+      "meta": "✔ Done · Mattapan · position : polygon-centroid"
+    },
+    {
+      "lon": -71.12997061756656,
+      "lat": 42.293143212312515,
+      "title": "Walter Street Cemetery",
+      "meta": "✔ Done · Roslindale · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06862847920891,
+      "lat": 42.34378813533642,
+      "title": "Watson Park",
+      "meta": "✔ Done · South End · position : multipolygon-centroid"
+    },
+    {
+      "lon": -71.07829343287453,
+      "lat": 42.29469002396145,
+      "title": "West of Washington Family Park",
+      "meta": "⚠ Active project · Dorchester · position : polygon-centroid"
+    },
+    {
+      "lon": -71.17627501446835,
+      "lat": 42.281938492770436,
+      "title": "West Roxbury H.S. Athletic Fields",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.15875808148546,
+      "lat": 42.281493893542994,
+      "title": "Westerly Burying Ground",
+      "meta": "✔ Done · West Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.14591353264534,
+      "lat": 42.34097183932815,
+      "title": "Wilson Park",
+      "meta": "✔ Done · Allston-Brighton · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07598503485076,
+      "lat": 42.3174217718813,
+      "title": "Winthrop Playground",
+      "meta": "✔ Done · Roxbury · position : polygon-centroid"
+    },
+    {
+      "lon": -71.06024008408305,
+      "lat": 42.37439275816846,
+      "title": "Winthrop Square",
+      "meta": "✔ Done · Charlestown · position : polygon-centroid"
+    },
+    {
+      "lon": -71.07485240020401,
+      "lat": 42.33676452074674,
+      "title": "Worcester Square",
+      "meta": "✔ Done · South End · position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "US",
+    "Zone": "Boston (MA)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "266"
+  },
+  "snapshot": {
+    "entry": "us-boston-accessible-parks",
+    "path": "data/layers/us-boston-accessible-parks.json",
+    "writtenAt": "2026-12-12T23:11:18.003Z"
+  }
+}

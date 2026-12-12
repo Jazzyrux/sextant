@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "id": "ar-provinces",
+  "label": "Provinces",
+  "unit": "points",
+  "count": 24,
+  "sourceUrl": "https://infra.datos.gob.ar/georef/provincias.geojson",
+  "license": "Licence ouverte — données ouvertes Argentine",
+  "attribution": "Servicio de normalización de direcciones y unidades territoriales — https://datos.gob.ar",
+  "readAt": 1797117078146,
+  "points": [
+    {
+      "lon": -58.44589182262161,
+      "lat": -34.61454338146676,
+      "title": "Ciudad Autónoma de Buenos Aires",
+      "meta": "Ciudad Autónoma · position : polygon-centroid"
+    },
+    {
+      "lon": -70.11955855271803,
+      "lat": -38.64169760045935,
+      "title": "Neuquén",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -66.0252732455704,
+      "lat": -33.76124883775262,
+      "title": "San Luis",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -60.95126829959567,
+      "lat": -30.708604709343515,
+      "title": "Santa Fe",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -67.18144951361349,
+      "lat": -29.684575616476472,
+      "title": "La Rioja",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -66.94766947944085,
+      "lat": -27.336000146195936,
+      "title": "Catamarca",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -65.36499499231113,
+      "lat": -26.94758102517188,
+      "title": "Tucumán",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -60.76654378319624,
+      "lat": -26.385883181785445,
+      "title": "Chaco",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -59.932613757455435,
+      "lat": -24.895016643037305,
+      "title": "Formosa",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -69.95529282270087,
+      "lat": -48.81524393999555,
+      "title": "Santa Cruz",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -68.5256906932272,
+      "lat": -43.78832824499273,
+      "title": "Chubut",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -68.58299633219438,
+      "lat": -34.6290085367204,
+      "title": "Mendoza",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -59.200872038874266,
+      "lat": -32.05923168968249,
+      "title": "Entre Ríos",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -68.88778206353304,
+      "lat": -30.86575800540493,
+      "title": "San Juan",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -65.7645348829268,
+      "lat": -23.32060391923489,
+      "title": "Jujuy",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -63.25285487941784,
+      "lat": -27.783024432469237,
+      "title": "Santiago del Estero",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -67.22966349989596,
+      "lat": -40.40491829115862,
+      "title": "Río Negro",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -57.80425899508111,
+      "lat": -28.779736946017394,
+      "title": "Corrientes",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -54.651085903968884,
+      "lat": -26.875313012651578,
+      "title": "Misiones",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -64.81469985335866,
+      "lat": -24.298780636853017,
+      "title": "Salta",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -63.80224283930985,
+      "lat": -32.14458481423928,
+      "title": "Córdoba",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -60.55566572287899,
+      "lat": -36.67307303830608,
+      "title": "Buenos Aires",
+      "meta": "Provincia · position : multipolygon-centroid"
+    },
+    {
+      "lon": -65.44831875426655,
+      "lat": -37.134572405436714,
+      "title": "La Pampa",
+      "meta": "Provincia · position : polygon-centroid"
+    },
+    {
+      "lon": -66.26046074166042,
+      "lat": -72.09940580369421,
+      "title": "Tierra del Fuego, Antártida e Islas del Atlántico Sur",
+      "meta": "Provincia · position : multipolygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "AR",
+    "Zone": "Argentine",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "24"
+  },
+  "snapshot": {
+    "entry": "ar-provinces",
+    "path": "data/layers/ar-provinces.json",
+    "writtenAt": "2026-12-12T23:11:19.647Z"
+  }
+}
