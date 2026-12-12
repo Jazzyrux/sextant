@@ -12,7 +12,9 @@
   --rc-accent: oklch(0.97 0 0);
   --rc-danger: oklch(0.577 0.245 27.325);
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  /* Sous la barre du titre et sous la barre de question, qui se peignent
+     par-dessus : la surface reste lisible sans les recouvrir. */
+  top: calc(env(safe-area-inset-top, 0px) + 208px);
   left: calc(env(safe-area-inset-left, 0px) + 16px);
   /* La barre du titre porte z 100 : la surface se lit par-dessus. */
   z-index: 110;
@@ -145,6 +147,44 @@
 .rc-vide {
   padding: 12px;
   font-size: 12px;
+  color: var(--rc-doux);
+}
+
+/* Les rendus que la fiche autorise : une seule commande, un bouton par rendu. */
+.rc-rendus-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rc-bord);
+}
+
+.rc-rendu-bouton {
+  padding: 4px 10px;
+  border: 1px solid var(--rc-bord);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rc-encre);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rc-rendu-bouton[aria-pressed='true'] {
+  background: var(--rc-encre);
+  border-color: var(--rc-encre);
+  color: var(--rc-fond);
+}
+
+.rc-rendu-bouton:hover,
+.rc-rendu-bouton:focus-visible {
+  border-color: var(--rc-encre);
+  outline: none;
+}
+
+.rc-rendu-trahit {
+  flex: 1 0 100%;
+  margin: 2px 0 0;
+  font-size: 11px;
   color: var(--rc-doux);
 }
 

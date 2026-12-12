@@ -2,6 +2,7 @@ import * as React from 'react';
 import { t } from '../../../i18n/index.js';
 import { createLayerSearch } from '../../../app/layerSearch.js';
 import { planLayerLaunch } from '../../../app/layerLaunch.js';
+import { renderChoices } from '../../../app/renderModes.js';
 import { gestionnaire } from '../../../ui/bibliotheque/etat/contexte.js';
 import './recherche-couches.css';
 
@@ -30,6 +31,7 @@ function licenceLabel(layer: Any) {
 export function RechercheCouches({ index }: { index: Any | null }) {
   const [query, setQuery] = React.useState('');
   const [choix, setChoix] = React.useState<Any | null>(null);
+  const [rendu, setRendu] = React.useState<Any | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
   // Ouvert d'entrée : une recherche vide montre les couches disponibles.
   const [ouvert, setOuvert] = React.useState(true);
@@ -41,6 +43,41 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     () => (moteur ? moteur.search(query, { limit: 12 }) : []),
     [moteur, query],
   );
+
+  /** Les rendus que la fiche autorise, et rien d'autre. */
+  const choixRendus = React.useMemo(
+    () => renderChoices(choix?.rendus || []),
+    [choix],
+  );
+
+  /** Le nombre de primitives posées, lu sur la couche après le changement. */
+  function drawnNow() {
+    const manager = gestionnaire() as Any;
+    const record = manager?.layers?.get?.('world-feeds');
+    const module = record?.module || record;
+    return Number(module?.getRenderStats?.()?.drawn ?? 0);
+  }
+
+  /** Changer de rendu : la couche retire l'ancien dessin, puis pose le nouveau. */
+  function appliquerRendu(choice: Any) {
+    setRendu(choice);
+    const manager = gestionnaire() as Any;
+    try {
+      manager?.setLayerParams?.(
+        'world-feeds',
+        { render: choice.kind, cellKm: choice.cellKm },
+        { origin: 'user' },
+      );
+      const drawn = drawnNow();
+      setNote(
+        drawn > 0
+          ? `${choice.label} · ${drawn} ${t('primitives dessinées')}`
+          : t('Ce rendu n’a rien à dessiner : aucun point lu.'),
+      );
+    } catch (error: Any) {
+      setNote(`${t('Rendu refusé')} : ${String(error?.message || error)}`);
+    }
+  }
 
   function choisir(layer: Any) {
     setChoix(layer);
@@ -56,14 +93,21 @@ export function RechercheCouches({ index }: { index: Any | null }) {
         : {},
     });
     if (plan.action === 'refuse' || plan.action === 'missing') {
+      setRendu(null);
       setNote(plan.message);
       return;
     }
+    const choices = renderChoices(layer.rendus || []);
+    const premier = choices[0] || null;
+    setRendu(premier);
     try {
       if (plan.action === 'world-feed') {
         manager?.setLayerParams?.(
           'world-feeds',
-          { entry: layer.id },
+          {
+            entry: layer.id,
+            ...(premier ? { render: premier.kind, cellKm: premier.cellKm } : {}),
+          },
           { origin: 'user' },
         );
       }
@@ -156,6 +200,24 @@ export function RechercheCouches({ index }: { index: Any | null }) {
             <li className="rc-vide">{t('Aucune couche ne correspond.')}</li>
           ) : null}
         </ul>
+      ) : null}
+
+      {choix && choixRendus.length ? (
+        <div className="rc-rendus-choix" role="group" aria-label={t('Rendus possibles')}>
+          {choixRendus.map((choice: Any) => (
+            <button
+              key={choice.kind}
+              type="button"
+              className="rc-rendu-bouton"
+              aria-pressed={rendu?.kind === choice.kind}
+              data-render-kind={choice.kind}
+              onClick={() => appliquerRendu(choice)}
+            >
+              {choice.label}
+            </button>
+          ))}
+          {rendu ? <p className="rc-rendu-trahit">{rendu.trahit}</p> : null}
+        </div>
       ) : null}
 
       {choix ? (

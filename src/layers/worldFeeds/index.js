@@ -47,6 +47,9 @@ export function createWorldFeedsLayer({
   let statusMessage = EMPTY;
   let inflight = null;
   let color = null;
+  // Le rendu courant : les quatre formes que la fiche peut autoriser.
+  let renderMode = 'points';
+  let cellKm = 1;
 
   function selected() {
     return worldEntry(entry);
@@ -65,23 +68,113 @@ export function createWorldFeedsLayer({
     return { available: true, source: chosen.id, reason: null };
   }
 
+  /** La valeur numérique d'un point, quand la source en publie une. */
+  function valueOf(point) {
+    for (const key of ['value', 'capacity', 'count', 'spots', 'nb_places', 'total']) {
+      const value = Number(point?.[key]);
+      if (Number.isFinite(value) && value > 0) return value;
+    }
+    return null;
+  }
+
+  /** Les points valides, une fois pour toutes : rien n'est dessiné sans position. */
+  function drawable() {
+    return points
+      .slice(0, MAX_POINTS)
+      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon));
+  }
+
+  function addPoint(lon, lat, pixelSize, alpha, id) {
+    collection.add({
+      position: Cesium.Cartesian3.fromDegrees(lon, lat),
+      pixelSize,
+      color: color.withAlpha(alpha),
+      outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
+      outlineWidth: 1,
+      disableDepthTestDistance: 2500,
+      id,
+    });
+  }
+
+  /** La maille : une case par groupe de points, au centre de la case. */
+  function gridOf(list) {
+    const stepLat = cellKm / 111.32;
+    const meanLat =
+      list.reduce((sum, point) => sum + point.lat, 0) / Math.max(1, list.length);
+    const stepLon = stepLat / Math.max(0.01, Math.cos((meanLat * Math.PI) / 180));
+    const cells = new Map();
+    for (const point of list) {
+      const row = Math.floor(point.lat / stepLat);
+      const column = Math.floor(point.lon / stepLon);
+      const key = `${row}:${column}`;
+      const cell = cells.get(key) || {
+        count: 0,
+        lat: (row + 0.5) * stepLat,
+        lon: (column + 0.5) * stepLon,
+      };
+      cell.count += 1;
+      cells.set(key, cell);
+    }
+    return cells;
+  }
+
+  function renderPoints(list) {
+    for (const point of list) addPoint(point.lon, point.lat, 7, 0.9, point);
+  }
+
+  function renderSized(list) {
+    const values = list.map(valueOf).filter((value) => value !== null);
+    const max = values.length ? Math.max(...values) : 0;
+    for (const point of list) {
+      const value = valueOf(point);
+      const share = value !== null && max > 0 ? value / max : 0.5;
+      addPoint(point.lon, point.lat, 5 + 11 * share, 0.9, point);
+    }
+  }
+
+  function renderGrid(list) {
+    const cells = gridOf(list);
+    const most = Math.max(1, ...[...cells.values()].map((cell) => cell.count));
+    for (const cell of cells.values()) {
+      const share = cell.count / most;
+      addPoint(cell.lon, cell.lat, 6 + 14 * share, 0.55 + 0.4 * share, {
+        cell: true,
+        count: cell.count,
+      });
+    }
+    return cells.size;
+  }
+
+  function renderHeat(list) {
+    const cells = gridOf(list);
+    const most = Math.max(1, ...[...cells.values()].map((cell) => cell.count));
+    const stepLat = cellKm / 111.32;
+    const meanLat =
+      list.reduce((sum, point) => sum + point.lat, 0) / Math.max(1, list.length);
+    const stepLon = stepLat / Math.max(0.01, Math.cos((meanLat * Math.PI) / 180));
+    for (const point of list) {
+      const key = `${Math.floor(point.lat / stepLat)}:${Math.floor(point.lon / stepLon)}`;
+      const count = cells.get(key)?.count || 1;
+      const share = count / most;
+      addPoint(point.lon, point.lat, 10 + 22 * share, 0.18 + 0.55 * share, point);
+    }
+  }
+
+  /**
+   * Le dessin courant, recalculé depuis les points déjà lus : changer de rendu
+   * retire l'ancien avant de poser le nouveau, jamais les deux ensemble.
+   */
   function render() {
     if (!collection) return;
     collection.removeAll();
     const chosen = selected();
     color = safeColor(chosen?.access === 'live' ? '#7fd8ff' : '#8a94a6');
-    for (const point of points.slice(0, MAX_POINTS)) {
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
-      collection.add({
-        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
-        pixelSize: 7,
-        color: color.withAlpha(0.9),
-        outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
-        outlineWidth: 1,
-        disableDepthTestDistance: 2500,
-        id: point,
-      });
-    }
+    const list = drawable();
+    if (!list.length) return;
+    if (renderMode === 'taille') renderSized(list);
+    else if (renderMode === 'maille') renderGrid(list);
+    else if (renderMode === 'chaleur') renderHeat(list);
+    else renderPoints(list);
   }
 
   async function load() {
@@ -165,18 +258,34 @@ export function createWorldFeedsLayer({
 
     setParams(params = {}) {
       const next = String(params?.entry || '').trim();
-      if (!next || next === entry) return;
-      entry = next;
-      points = [];
-      count = 0;
-      lastRead = null;
-      error = null;
+      const nextMode = String(params?.render || '').trim();
+      const nextCell = Number(params?.cellKm);
+      let changed = false;
+      let entryChanged = false;
+      if (next && next !== entry) {
+        entry = next;
+        points = [];
+        count = 0;
+        lastRead = null;
+        error = null;
+        changed = true;
+        entryChanged = true;
+      }
+      if (nextMode && nextMode !== renderMode) {
+        renderMode = nextMode;
+        changed = true;
+      }
+      if (Number.isFinite(nextCell) && nextCell > 0 && nextCell !== cellKm) {
+        cellKm = nextCell;
+        changed = true;
+      }
+      if (!changed) return;
       render();
-      if (enabled) void load();
+      if (enabled && entryChanged) void load();
     },
 
     getParams() {
-      return { entry };
+      return { entry, render: renderMode, cellKm };
     },
 
     destroy() {
@@ -199,6 +308,8 @@ export function createWorldFeedsLayer({
         points: points.length,
         drawn: collection ? collection.length : 0,
         visible: Boolean(enabled && collection?.show),
+        mode: renderMode,
+        cellKm,
       };
     },
 
