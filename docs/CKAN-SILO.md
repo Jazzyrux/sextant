@@ -251,7 +251,13 @@ aussi exposée par l’outil MCP `pipeline_gdp` et par la ressource
 | `services/pipeline/ckanSurvey.mjs`    | inventaire des portails CKAN                          |
 | `src/layers/gdp/`                     | couche Cesium PIB (thématique, enregistrée)           |
 | `src/app/layers/gdp.js`               | adaptateur de la couche PIB au catalogue              |
-| `src/layers/ckan/`, `ckanServices/`, `ckanGeo/`, `pipeline/` | modules historiques, plus enregistrés |
+| `src/layers/pipeline/` | module historique, plus enregistré |
+
+Les trois familles de couches génériques `src/layers/ckan/`, `ckanServices/` et
+`ckanGeo/` ont été supprimées le 2026-12-12, avec leurs adaptateurs
+`src/app/layers/ckan*.js`. Il reste une seule famille CKAN : le lecteur
+générique du pipeline (`services/pipeline/ckan.mjs`), ses routes d'analyse et
+son recensement. Aucune couche du catalogue ne porte plus le nom du format.
 
 ## Vérifier
 
