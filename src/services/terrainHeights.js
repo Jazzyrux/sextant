@@ -1,3 +1,4 @@
+import { serverIsAbsent } from '../ui/serverPresence.js';
 import { ensureGeoidReady, geoidHeight } from '../data/geoid.js';
 
 /** Default live-entry ceiling for the in-memory cache (see CACHE_MAX_ENTRIES). */
@@ -173,6 +174,9 @@ export function createTerrainHeights({
    * @returns {Promise<Map<string, number>>} key -> ellipsoid height (m)
    */
   async function fetchChunk(chunk, requestSignal = signal) {
+    // Published site: the proxy is not there, so the request would only fetch
+    // the page. Refuse here; callers already fall back per point.
+    if (serverIsAbsent()) throw new Error('terrain heights unavailable: no server');
     // lon,lat order (matches the proxy's documented `points=lon,lat;…` contract
     // and Task 2's implementation).
     const results = await source.getHeights(chunk, {

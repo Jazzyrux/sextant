@@ -1,3 +1,4 @@
+import { serverIsAbsent } from '../../ui/serverPresence.js';
 import {
   createFrameSlot,
   CCTV_OVERLAY_SOURCE_ID,
@@ -346,6 +347,8 @@ export function createCards({ state: layerState, services, parts, source }) {
 
   function startCardFrameLoop() {
     if (layerState._cardFetchTimer) return;
+    // Published site: no frame route. The cards still render from the scene.
+    if (serverIsAbsent()) return;
     layerState._cardFetchTimer = setInterval(
       parts.model.cardFrameTick,
       CARD_FETCH_TICK_MS,

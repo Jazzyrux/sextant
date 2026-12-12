@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
+import { serverIsAbsent } from '../../serverPresence.js';
+import { PHRASE_SANS_SERVEUR } from '../../../front/lib/releve.ts';
 import FactionTheater from '../FactionTheater.vue';
 import StewardView from '../StewardView.vue';
 
@@ -97,6 +99,12 @@ async function getJson(path) {
 }
 
 async function load() {
+  // Published site: no server, no request, one calm sentence.
+  if (serverIsAbsent()) {
+    payload.value = null;
+    error.value = PHRASE_SANS_SERVEUR;
+    return;
+  }
   try {
     payload.value = await getJson('/api/businesses/factions');
     error.value = null;
@@ -185,7 +193,9 @@ async function scopeGlobe(country) {
 
 onMounted(() => {
   void load();
-  timer = setInterval(() => void load(), POLL_MS);
+  // The timer itself is pointless without a server: nothing to read, nobody
+  // to ask.
+  if (!serverIsAbsent()) timer = setInterval(() => void load(), POLL_MS);
 });
 
 onBeforeUnmount(() => {

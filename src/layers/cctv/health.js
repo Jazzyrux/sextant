@@ -1,3 +1,4 @@
+import { serverIsAbsent } from '../../ui/serverPresence.js';
 import { HEALTH_SYNC_INTERVAL_MS } from './policy.js';
 
 export function createHealth({ state: layerState, services, parts, source }) {
@@ -15,6 +16,8 @@ export function createHealth({ state: layerState, services, parts, source }) {
 
     try {
       const signal = layerState._sourceAbort?.signal;
+      // Published site: the health route is the page itself.
+      if (serverIsAbsent()) throw new Error('CCTV health unavailable: no server');
       const data = await source.getHealth({ signal });
       signal?.throwIfAborted();
       const rows = Array.isArray(data?.cameras) ? data.cameras : [];

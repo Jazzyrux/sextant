@@ -2,15 +2,24 @@
   "providerModules": [
     {
       "entry": "application",
-      "modules": ["src/worldFeeds/measurements.json"]
+      "modules": [
+        "src/worldFeeds/measurements.json"
+      ]
     },
     {
       "entry": "application-components",
-      "modules": ["src/worldFeeds/measurements.json"]
+      "modules": [
+        "src/worldFeeds/measurements.json",
+        "src/ui/serverPresence.js",
+        "src/ui/lire-api.ts"
+      ]
     },
     {
       "entry": "application-layer-construction",
-      "modules": ["src/worldFeeds/measurements.json"]
+      "modules": [
+        "src/worldFeeds/measurements.json",
+        "src/ui/serverPresence.js"
+      ]
     },
     {
       "entry": "cctv-provider",
@@ -80,11 +89,15 @@
     },
     {
       "entry": "civil-flight-ingestion",
-      "modules": ["src/layers/aircraft/ingestion.js"]
+      "modules": [
+        "src/layers/aircraft/ingestion.js"
+      ]
     },
     {
       "entry": "military-flight-ingestion",
-      "modules": ["src/layers/aircraft/ingestion.js"]
+      "modules": [
+        "src/layers/aircraft/ingestion.js"
+      ]
     },
     {
       "entry": "civil-flight-records",
@@ -137,12 +150,39 @@
         "src/layers/aircraft/records.js",
         "src/layers/aircraft/lifecycle.js"
       ]
+    },
+    {
+      "entry": "cctv-layer",
+      "modules": [
+        "src/ui/serverPresence.js",
+        "src/ui/lire-api.ts"
+      ]
+    },
+    {
+      "entry": "cctv-controls",
+      "modules": [
+        "src/ui/serverPresence.js"
+      ]
+    },
+    {
+      "entry": "application-operations",
+      "modules": [
+        "src/ui/serverPresence.js"
+      ]
+    },
+    {
+      "entry": "transit-standalone",
+      "modules": [
+        "src/ui/serverPresence.js"
+      ]
     }
   ],
   "entries": {
     "weather-provider": {
       "runtime": "node",
-      "exports": ["./server/providers/weather"],
+      "exports": [
+        "./server/providers/weather"
+      ],
       "modules": [
         "server/providers/weather.js",
         "server/providers/weather/handler.js",
