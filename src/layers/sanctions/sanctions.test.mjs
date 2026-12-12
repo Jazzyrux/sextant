@@ -208,6 +208,65 @@ test('trois listes, trois totaux, et une somme qui dit ce qu’elle additionne',
   assert.ok(Number.isFinite(stats.lastUpdate));
 });
 
+const many = (n, prefix) => () =>
+  reply(200, {
+    ok: true,
+    count: n,
+    license: 'Test',
+    meta: { 'Report Date': '2026-12-10' },
+    records: Array.from({ length: n }, (_, i) => ({
+      id: `${prefix}${i}`,
+      name: `${prefix} NAME ${i}`,
+      designation: 'Entity',
+      regime: 'Test',
+      updatedAt: '2026-12-10',
+    })),
+  });
+
+test('le chemin des fiches rend tout le jeu lu, pas les 2 000 premières', async () => {
+  const layer = createSanctionsLayer({
+    fetchImpl: byId({
+      'sanctions-uk': many(2600, 'UK'),
+      'sanctions-eu': many(1, 'EU'),
+      sanctions: many(2, 'OFAC'),
+    }),
+  });
+  layer.init({});
+  layer.enable();
+  await layer.update();
+  const rows = layer.getAnalystRecords();
+  // 2 600 + 1 + 2 : le total dépasse l'ancienne taille de page de 2 000.
+  assert.equal(rows.length, 2603);
+  assert.equal(layer.getStats().count, 2603, 'le total annoncé est celui qui est servi');
+  assert.equal(layer.getStats().records, 2603, 'le total réel des fiches lues');
+  // Une fiche au milieu du jeu, pas la première : elle était coupée avant.
+  assert.equal(rows[2200].id, 'UK2200');
+  // La dernière fiche du jeu est là : aucune page de fin tronquée en silence.
+  assert.equal(rows[2599].id, 'UK2599');
+  assert.equal(rows[2602].id, 'OFAC1');
+  // Un appel qui demande moins reste un appel explicite, pas le défaut.
+  assert.equal(layer.getAnalystRecords(10).length, 10);
+});
+
+test('une liste qui ne répond pas a un compte null, jamais 0, et sort du total', async () => {
+  const layer = createSanctionsLayer({
+    fetchImpl: byId({
+      'sanctions-uk': many(2600, 'UK'),
+      'sanctions-eu': () => reply(500, { ok: false, reason: 'HTTP 500' }),
+      sanctions: many(2, 'OFAC'),
+    }),
+  });
+  layer.init({});
+  layer.enable();
+  await layer.update();
+  const stats = layer.getStats();
+  assert.equal(stats.sources[1].count, null);
+  assert.equal(stats.count, 2602);
+  assert.equal(layer.getAnalystRecords().length, 2602);
+  // La liste tombée garde sa date de panne : null n'est pas « zéro fiche ».
+  assert.equal(stats.sources[1].failedHttp, 500);
+});
+
 test('une recherche trouve le nom dans les trois listes et dit laquelle', async () => {
   const layer = createSanctionsLayer({
     fetchImpl: byId({ 'sanctions-uk': uk, 'sanctions-eu': eu, sanctions: ofac }),

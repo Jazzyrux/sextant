@@ -29,6 +29,7 @@ import {
   sourceOf,
 } from './sources.js';
 
+
 export const SANCTIONS_LAYER_ID = 'sanctions';
 export {
   SANCTIONS_EU_ENTRY_ID,
@@ -46,6 +47,22 @@ const TOTAL_NOTE = msg(
   'Somme des listes lues : {count} fiches. Une même entité désignée dans deux listes compte deux fois.',
 );
 const COUNT_LABEL = msg('{count} fiches · {lists} listes');
+
+/**
+ * Ce que le chemin des fiches d'analyste rend, au plus.
+ *
+ * Le plafond de 2 000 est parti : il coupait la queue de l'OFAC sans que rien
+ * ne le dise, alors que le panneau annonçait le total des trois listes.
+ *
+ * La nouvelle borne vient d'une mesure, pas d'un choix de confort : chaque
+ * lecteur plafonne sa liste à 20 000 fiches (`MAX_RECORDS` dans
+ * `worldFeeds/readers.mjs`), donc trois listes ne peuvent pas dépasser
+ * 60 000. Le 2026-12-12 elles en lisaient 32 553 (6 475 Royaume-Uni, 6 443
+ * Union européenne, 19 635 OFAC). 60 000 reste sous le plafond du chemin
+ * d'analyste (250 000), donc `coverage.records` peut y annoncer un `returned`
+ * égal au `total`, sans troncature cachée.
+ */
+export const ANALYST_RECORD_LIMIT = 60_000;
 
 /** "Source indisponible", plus the code and the time it happened. */
 function stamped(statement, { http = null, at }) {
@@ -337,7 +354,7 @@ export function createSanctionsLayer({
       return searchSanctions(records, query, options);
     },
 
-    getAnalystRecords(maxCount = 2000) {
+    getAnalystRecords(maxCount = ANALYST_RECORD_LIMIT) {
       if (!enabled) return [];
       return records.slice(0, maxCount).map((record) => ({ ...record }));
     },

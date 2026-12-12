@@ -3,7 +3,7 @@
   "mesure": "Liste SDN de l’OFAC : un enregistrement par `sdnEntry` de l’export XML du Trésor américain (uid, nom, type, programme). Aucune coordonnée n’est publiée : la couche porte des fiches, pas des points.",
   "forme": "serie",
   "granularite": { "echelle": "monde", "maille": null },
-  "couverture": "Le monde entier, tel que l’OFAC le désigne : 19 635 enregistrements lus le 2026-12-12, dont 10 146 entités, 7 583 personnes, 1 564 navires et 342 aéronefs. Aucun n’a de coordonnée : la couche ne dessine aucun point et n’en invente pas. Elle est lue par la route du catalogue (`/api/world/read`) et par le panneau Sanctions, qui lit désormais les trois listes — britannique, européenne et celle-ci — avec un compte, une date et une licence par liste ; le total du panneau n’est que leur somme, et il dit ce qu’il additionne.",
+  "couverture": "Le monde entier, tel que l’OFAC le désigne : 19 635 enregistrements lus le 2026-12-12 (10 146 entités, 7 583 personnes, 1 564 navires, 342 aéronefs), sans coordonnée. Le panneau Sanctions lit les trois listes — Royaume-Uni, Union européenne et celle-ci — avec un compte, une date et une licence par liste ; son total n’est que leur somme. Le chemin des fiches d’analyste rend toutes les fiches lues : le plafond de 2 000 est supprimé, la borne restante est de 60 000 (trois lecteurs à 20 000), mesurée à 32 553 le 2026-12-12, sous le plafond de 250 000 du chemin.",
   "periode": "L’export porte sa date de publication, 2026-12-10 ; il ne porte pas de période couverte.",
   "cadence": "Non déclarée : l’export est publié par l’OFAC quand la liste change. La couche relit toutes les six heures.",
   "licence": "U.S. Public Domain (OFAC) : aucune condition de réutilisation, le crédit est demandé.",
