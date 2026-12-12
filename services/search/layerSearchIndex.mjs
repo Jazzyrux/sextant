@@ -88,7 +88,9 @@ function localeNames(label, locales) {
 export function indexLayer(layer, fiche, locales) {
   const points =
     Number.isFinite(layer.points) && layer.points > 0 ? Number(layer.points) : null;
-  const available = points !== null && points > 0;
+  // Une couche de champ n'a pas de points : c'est le champ qui est la donnée.
+  const fieldForm = fiche?.forme === 'champ-vecteurs';
+  const available = fieldForm || (points !== null && points > 0);
   const label = String(layer.label || layer.id);
   const variables = new Set();
   if (fiche) for (const word of words(fiche.mesure)) variables.add(word);

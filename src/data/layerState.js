@@ -2161,6 +2161,11 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     optionOwner: 'wind',
   }),
   Object.freeze({
+    id: 'wind-field',
+    token: 'v00',
+    disposition: 'enabled-only',
+  }),
+  Object.freeze({
     id: 'world-feeds',
     token: 'v0',
     disposition: 'enabled-only',

@@ -50,10 +50,21 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     [choix],
   );
 
+  /** Ce que la couche publie : un nombre de points, ou un champ sans points. */
+  function donneesLabel(row: Any) {
+    const points = Number(row?.donnees?.points || 0);
+    if (points > 0)
+      return `${POINTS.format(points)} ${row.donnees.unite || t('points')}`;
+    return t('champ');
+  }
+
+  /** La couche qui porte le rendu : celle du plan, pas toujours `world-feeds`. */
+  const [cible, setCible] = React.useState('world-feeds');
+
   /** Le nombre de primitives posées, lu sur la couche après le changement. */
   function drawnNow() {
     const manager = gestionnaire() as Any;
-    const record = manager?.layers?.get?.('world-feeds');
+    const record = manager?.layers?.get?.(cible);
     const module = record?.module || record;
     return Number(module?.getRenderStats?.()?.drawn ?? 0);
   }
@@ -64,7 +75,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     const manager = gestionnaire() as Any;
     try {
       manager?.setLayerParams?.(
-        'world-feeds',
+        cible,
         { render: choice.kind, cellKm: choice.cellKm },
         { origin: 'user' },
       );
@@ -100,6 +111,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     const choices = renderChoices(layer.rendus || []);
     const premier = choices[0] || null;
     setRendu(premier);
+    setCible(plan.layerId || 'world-feeds');
     try {
       if (plan.action === 'world-feed') {
         manager?.setLayerParams?.(
@@ -180,9 +192,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                 <span className="rc-ligne">
                   <span className="rc-nom">{layer.noms?.fr || layer.id}</span>
                   {layer.donnees?.disponible ? (
-                    <span className="rc-points">
-                      {POINTS.format(layer.donnees.points || 0)} {layer.donnees.unite || t('points')}
-                    </span>
+                    <span className="rc-points">{donneesLabel(layer)}</span>
                   ) : (
                     <span className="rc-sans-donnees">{t('sans données')}</span>
                   )}
@@ -253,7 +263,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
             <dt>{t('Données')}</dt>
             <dd>
               {choix.donnees?.disponible
-                ? `${POINTS.format(choix.donnees.points || 0)} ${choix.donnees.unite || t('points')}`
+                ? donneesLabel(choix)
                 : t('aucune donnée publiée')}
             </dd>
           </dl>

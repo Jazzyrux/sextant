@@ -1,20 +1,30 @@
 /* Les rendus qu'une fiche autorise, traduits en modes que la couche sait dessiner.
  *
- * La fiche dit, en clair, ce que chaque rendu ajoute et trahit. La couche ne
- * sait faire que quatre choses : des points, des points de taille variable, une
- * maille et une chaleur de densité. Ce module fait le pont, sans rien inventer :
- * un rendu de la fiche qui ne correspond à aucun de ces quatre modes est laissé
- * de côté, et la surface n'affiche que ce qui est réellement dessinable.
+ * La fiche dit, en clair, ce que chaque rendu ajoute et trahit. La couche de
+ * points sait faire quatre choses : des points, des points de taille variable,
+ * une maille et une chaleur de densité. La couche de vent en sait deux : des
+ * flèches et des particules. Ce module fait le pont, sans rien inventer : un
+ * rendu de la fiche qui ne correspond à aucun de ces modes est laissé de côté,
+ * et la surface n'affiche que ce qui est réellement dessinable.
  */
 
-/** Les quatre modes que la couche sait dessiner. */
-export const RENDER_KINDS = Object.freeze(['points', 'taille', 'maille', 'chaleur']);
+/** Les modes que les couches savent dessiner. */
+export const RENDER_KINDS = Object.freeze([
+  'points',
+  'taille',
+  'maille',
+  'chaleur',
+  'fleches',
+  'particules',
+]);
 
 const LABELS = Object.freeze({
   points: 'Points',
   taille: 'Taille selon une valeur',
   maille: 'Maille',
   chaleur: 'Chaleur de densité',
+  fleches: 'Flèches',
+  particules: 'Particules',
 });
 
 /** La taille de maille annoncée par la fiche, en kilomètres. */
@@ -31,6 +41,10 @@ export function cellKmFromMode(mode) {
 export function kindOfMode(mode) {
   const text = String(mode || '').toLowerCase();
   if (!text) return null;
+  if (text.includes('flèche') || text.includes('fleche') || text.includes('arrow'))
+    return 'fleches';
+  if (text.includes('particule') || text.includes('particle'))
+    return 'particules';
   if (text.includes('chaleur')) return 'chaleur';
   if (text.startsWith('maille') || text.includes('maille ')) return 'maille';
   if (text.includes('taille')) return 'taille';

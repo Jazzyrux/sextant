@@ -147,6 +147,17 @@ const WIKIDATA_STOCK_EXCHANGES = [
 
 export const LOCAL_ENTRIES = Object.freeze([
   Object.freeze({
+    id: "wind-field",
+    kind: "layer",
+    label: msg("Wind field"),
+    category: "meteo",
+    provider: "NOAA NCEP GFS, servi par le proxy de vent du site",
+    attribution: msg("Source : NOAA NCEP GFS, domaine public des États-Unis"),
+    license: "U.S. Public Domain (NOAA GFS)",
+    access: "live",
+    unit: "nœuds",
+  }),
+  Object.freeze({
     id: 'spaceports',
     kind: 'layer',
     label: msg('Spaceports'),

@@ -41,6 +41,7 @@ import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
 import { createLiveSourceLayers } from '../layers/liveSources/index.js';
 import { createApplicationWorldFeeds } from './layers/worldFeeds.js';
+import { createApplicationWindField } from './layers/windField.js';
 import { createApplicationConflits } from './layers/conflits.js';
 import { createApplicationNucleaire } from './layers/nucleaire.js';
 import { createApplicationMatieresPremieres } from './layers/matieresPremieres.js';
@@ -267,6 +268,7 @@ export function createApplicationCatalog({
         createApplicationRail({ surface, source: sources.rail }),
         ...createLiveSourceLayers(),
         createApplicationWorldFeeds(),
+        createApplicationWindField(),
         // Les 15 couches du catalogue repris au lot 3 : chacune lit ses
         // entrées par /api/world/read, le lecteur et le cache existants.
         createApplicationConflits(),

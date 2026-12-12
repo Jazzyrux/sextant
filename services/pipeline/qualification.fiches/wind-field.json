@@ -1,0 +1,42 @@
+{
+  "source": "wind-field",
+  "mesure": "Champ de vent à 10 mètres : une composante est-ouest et une composante nord-sud par nœud de la grille, en mètres par seconde, lues sur le modèle GFS de la NOAA.",
+  "forme": "champ-vecteurs",
+  "granularite": { "echelle": "maille", "maille": "grille GFS resamplée à 1°" },
+  "couverture": "Le monde entier, de 90° sud à 90° nord et de 180° ouest à 180° est. La grille du proxy fait 360 × 181 nœuds à 1° ; le modèle GFS publie à 0,25°, donc chaque nœud porte une moyenne sur environ quatre nœuds du modèle.",
+  "periode": "Une échéance de prévision à la fois : le champ est celui du cycle GFS courant, avec son heure de validité publiée par le proxy.",
+  "cadence": "Le GFS sort un nouveau cycle toutes les six heures ; le proxy garde son relevé une heure et la couche relit à chaque ouverture.",
+  "licence": "Domaine public des États-Unis (NOAA/NCEP GFS). Le modèle IFS d'ECMWF, servi par le même proxy, est sous CC BY 4.0 avec attribution.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "flèches",
+      "ajoute": "Une flèche par nœud, orientée et dimensionnée par la vitesse : le sens et la force se lisent d’un coup d’œil.",
+      "trahit": "Une flèche moyenne sur une maille n’est pas un vent local : un détroit ou une vallée peut avoir un vent très différent de la flèche posée dessus."
+    },
+    {
+      "mode": "particules",
+      "ajoute": "Des particules qui suivent le champ et se renouvellent : les flux, les convergences et les tourbillons se voient en mouvement.",
+      "trahit": "La vitesse est accélérée pour rester lisible ; la densité des particules n’est pas une mesure, et une particule ne dit pas d’où elle vient."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le vent à un point précis, à l’échelle d’une rue.",
+      "faudrait": "Un modèle régional à quelques kilomètres, ou des mesures au sol, que le GFS ne fournit pas."
+    },
+    {
+      "quoi": "Les rafales.",
+      "faudrait": "Un champ de rafales publié par le modèle, absent de ce relevé."
+    },
+    {
+      "quoi": "Le vent en altitude.",
+      "faudrait": "Les niveaux de pression du GFS, que la couche ne demande pas."
+    },
+    {
+      "quoi": "L’historique du vent.",
+      "faudrait": "Des cycles conservés, alors que le proxy ne garde que le relevé courant."
+    }
+  ],
+  "statut": "qualifie"
+}
