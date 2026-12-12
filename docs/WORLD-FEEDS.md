@@ -134,9 +134,16 @@ route (points, fiches, compte, heure de lecture, licence, attribution), plus un
 bloc `snapshot` qui nomme le fichier et sa date d'écriture. `index.json` liste
 les relevés avec leur compte et leur poids.
 
+Le catalogue suit la même règle, mais il n'a pas besoin du réseau : il vient du
+registre local. `npm run build` écrit donc `public/data/catalogue.json`, le
+corps de `/api/world/catalogue` (résumé, 63 couches, 1305 flux), par le même
+gestionnaire de route ; le fichier n'est pas versionné, le build le refait. Le
+panneau « MONDE EN DIRECT » le lit quand la route ne répond pas en JSON.
+
 ```bash
 npm run layers:snapshot          # interroge chaque lecteur, écrit public/data/layers
 npm run layers:snapshot:check     # vérifie les fichiers, sans réseau
+node scripts/build-layer-snapshots.mjs --catalogue-seul  # seul le catalogue
 ```
 
 Les fichiers sont versionnés ; `npm run build` les copie dans `dist/` sans
@@ -144,9 +151,11 @@ réseau. Une couche dont la source ne répond pas garde son relevé précédent 
 un échec de lecture n'est jamais écrit à la place d'un relevé.
 
 Côté page, `src/worldFeeds/readSource.js` est le seul lecteur : il essaie la
-route, et lit le relevé quand la route ne rend pas du JSON. Une réponse JSON de
-la route fait foi, refus compris ; un site statique ne remplace donc jamais un
-refus par un vieux relevé.
+route, et lit le relevé quand la route ne rend pas du JSON. `readWorldEntry`
+lit une couche, `readWorldCatalogue` lit le catalogue ; les deux passent par la
+même fonction. Une réponse JSON de la route fait foi, refus compris ; un site
+statique ne remplace donc jamais un refus par un vieux relevé. Un relevé absent
+donne une phrase en français dans le panneau, jamais l'erreur du navigateur.
 
 ## Dans l'application
 
