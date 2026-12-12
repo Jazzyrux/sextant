@@ -138,7 +138,7 @@ sans moisson.
 | Jeux data.gouv.fr lus | **2 000 lus sur 77 738 annoncés** (2 pages de 1 000, lecture bornée et dite telle) | 2026-12-12 |
 | Ressources data.gouv.fr qualifiées | **1 224** ressources classées sur ces 2 000 jeux, dont **888 géo** (395 WFS, 346 WMS, 144 ArcGIS, 1 GeoJSON, 2 raster) | 2026-12-12 |
 | Points français du census | **2 013** points sur 4 jeux sources au 2026-11-28 : Paris écoles 362, parkings 125, Vélib' 1 524 (ODbL), 2 stations microclimat Basel. Le chiffre 6 015 de la table pays est retiré (voir §3.5). | 2026-11-28 |
-| Points français de l'atlas | **25 091** points au 2026-12-12, sur 8 couches sources françaises : BAN 12 000, DVF 7 390, cadastre 5 000, GTFS-RT 202, écoles de Paris 362, stationnements de Paris 125, stations Basel en France 2, Géorisques 10. C'est la somme des points **posés** (`stored`), pas des points construits. | 2026-12-12 |
+| Points français de l'atlas | **24 624** points au 2026-12-12, relevés sur le service `pipeline` (`breakdown.countries[FR]`), sur 8 couches sources françaises : BAN 12 000, DVF 7 390, cadastre 5 000, GTFS-RT 202, Géorisques 10, et 22 points des couches Paris et Basel. C'est le compte des points **posés** (`stored`) par pays, pas une somme de totaux de couches ni de points construits : il bouge avec les sources vivantes (DVF, GTFS-RT). | 2026-12-12 |
 | SIRENE | 30 279 536 lignes, 0 coordonnée | 2026-11-29 |
 | Manque | 75 738 jeux data.gouv.fr non lus (la lecture s'arrête à 2 000), et les 4 632 jeux rattachés à la France ne sont pas distingués dans cette lecture | 2026-12-12 |
 
@@ -186,9 +186,10 @@ Décision : le chiffre 6 015 est **retiré**, pas réconcilié. La table pays et
 répartition par thème lisent désormais la même fonction
 (`pointsByCountryFrom`, `services/pipeline/atlas/runtime.mjs`) et donc le même
 snapshot que la couche ; un test vérifie cette égalité. Le chiffre France publié
-est celui que la couche pose sur la carte, et il est daté : **25 091 points au
-2026-12-12**, mesurés par `GET /api/pipeline/atlas` sur le service `pipeline`
-(port 4190).
+est celui que la couche pose sur la carte, et il est daté : **24 624 points au
+2026-12-12**, lus dans `breakdown.countries[FR]` de `GET /api/pipeline/atlas`
+sur le service `pipeline` (port 4190). Le chiffre est relevé, pas recopié : il
+change quand les sources vivantes publient de nouvelles lignes.
 
 Conclusion CKAN : le chiffre vrai est **415 450 jeux inventoriés sur 19 portails,
 84 jeux réellement utilisés**. Aucun total mondial de CKAN n'est mesurable : le
