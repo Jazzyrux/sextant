@@ -1,0 +1,58 @@
+{
+  "source": "accelerators",
+  "mesure": "Incubateurs d’entreprises : le point publié (P625) de chaque objet de la classe « incubateur d’entreprises » (Q1132207) de Wikidata, avec son nom et le pays.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque incubateur. Lecture du 2026-12-12 : la classe compte 169 objets, dont 47 portent une coordonnée ; la requête de points rend 51 lignes géolocalisées, donc 51 points posés. Un objet sans coordonnée ne produit pas de point. La couche dessine au plus 2 000 objets ; la classe en compte moins, donc rien n’est coupé.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque incubateur, avec son nom.",
+      "trahit": "Rien de son statut ni de sa taille : un incubateur fermé reste un point."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays qui hébergent des incubateurs.",
+      "trahit": "La couleur dit le pays de l’objet ; un incubateur transfrontalier se lit comme national."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque incubateur, un par un.",
+      "trahit": "Rien à petite échelle, où les étiquettes se recouvrent."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les régions où les incubateurs se concentrent.",
+      "trahit": "La tache déborde les frontières et invente une densité là où la source ne compte que 169 objets."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les entreprises accompagnées, les promotions et les levées de fonds.",
+      "faudrait": "Un registre d’incubation daté, rattaché à l’identifiant Wikidata de chaque structure."
+    },
+    {
+      "quoi": "La taille réelle et le statut d’activité.",
+      "faudrait": "Un champ de statut et d’effectif publié par chaque structure, absent de la requête."
+    },
+    {
+      "quoi": "Les programmes et les services offerts.",
+      "faudrait": "Une fiche de programme par structure, que Wikidata ne porte pas de façon homogène."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": null,
+  "statut": "qualifie",
+  "connue": false,
+  "deposeLe": "2026-12-12T17:22:50.454Z"
+}

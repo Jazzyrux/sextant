@@ -80,3 +80,34 @@ de ces jeux n'est simplement pas déclarée, ce qui suffit à les laisser fermé
   éprouvée pour `tech-h-qs`.
 - Les couches à clé (B, 4) et la couche à licence limitée (`species-recovery`)
   restent fermées : elles sont notées ici et remontées, pas débloquées en douce.
+
+## Déblocages du 12 décembre 2026
+
+Lecture faite le 2026-12-12, sans clé. Wikidata ne publie pas de date de mise à
+jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
+
+| Couche | Source lue | Licence | Objets réellement dessinés | Fiche |
+|---|---|---|---|---|
+| `accelerators` | Wikidata, classe Q1132207 « incubateur d'entreprises », point `P625` | CC0 1.0 | **51 points** ; 47 objets géolocalisés sur 169 dans la classe | `accelerators.json` |
+
+### Refusées, avec leur motif
+
+- `ai-labs` — aucune classe Wikidata ne rassemble les laboratoires d'IA :
+  Q4801036 est une page d'homonymie, sans objet géolocalisé. Reste fermée.
+- `mining-sites` — doublon : la couche `minerals` lit déjà le USGS MRDS
+  (domaine public), qui est le registre des sites miniers. Pas de seconde couche.
+- `commodity-ports` — déjà servi : la couche `world-ports` lit le World Port
+  Index de la NGA (3 807 ports, commit `52122eaf`). La ligne du tableau plus haut
+  est périmée.
+
+### Écarts constatés le 2026-12-12
+
+- Le tableau plus haut ne porte **aucune ligne « D »**, alors que le résumé en
+  compte 28 : les lettres de la colonne « Famille » sont périmées, et la liste
+  des 28 ne se lit pas dans ce tableau.
+- Sept lignes décrivent encore une couche que le registre sert déjà : `bases`,
+  `nuclear`, `spaceports`, `central-banks`, `financial-centers`,
+  `stock-exchanges`, `tech-h-qs`. `src/worldFeeds/registry.mjs` est la source de
+  vérité, pas ce tableau.
+- Le catalogue worldmonitor porte **57 couches et 1 305 flux**
+  (`catalogueSummary()`), et non 170 couches.

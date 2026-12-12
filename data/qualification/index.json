@@ -1,12 +1,12 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T16:42:16.484Z",
+  "generatedAt": "2026-12-12T17:30:19.591Z",
   "compte": {
     "sources": 199,
-    "fiches": 163,
-    "qualifiees": 149,
+    "fiches": 164,
+    "qualifiees": 150,
     "aRevoir": 14,
-    "refusees": 36
+    "refusees": 35
   },
   "rangs": {
     "0": 11,
@@ -19,12 +19,12 @@
   "sources": [
     {
       "source": "accelerators",
-      "statut": "refuse",
+      "statut": "qualifie",
       "ordre": 5,
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "Jeu de donnees embarque dans la source (accelerateurs), aucun flux public.",
-      "fiche": false,
-      "sha256": null
+      "fiche": true,
+      "sha256": "ba6aa71d9871f6c7465309f556e2ecdc557f2ffaa9c493b2f4449824113371ca"
     },
     {
       "source": "accessible-parks",

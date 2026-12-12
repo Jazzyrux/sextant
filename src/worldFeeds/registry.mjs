@@ -21,6 +21,7 @@ import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
 // Une couche ATLAS par fichier : le registre les range, il ne les définit pas.
+import { ACCELERATORS_ENTRY } from './layers/accelerators.mjs';
 import { BASES_ENTRY } from './layers/bases.mjs';
 import { CENTRAL_BANKS_ENTRY } from './layers/centralBanks.mjs';
 import { FINANCIAL_CENTERS_ENTRY } from './layers/financialCenters.mjs';
@@ -425,6 +426,9 @@ export const LOCAL_ENTRIES = Object.freeze([
   CENTRAL_BANKS_ENTRY,
   FINANCIAL_CENTERS_ENTRY,
   NUCLEAR_PLANTS_ENTRY,
+  // Une classe Wikidata de plus, point publié par P625 : les incubateurs
+  // d'entreprises. CC0, sans clé.
+  ACCELERATORS_ENTRY,
   // Ports mondiaux : World Port Index (NGA), point publié par la source,
   // lu page par page sur le service cartographique officiel.
   WORLD_PORTS_ENTRY,

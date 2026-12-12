@@ -8,7 +8,8 @@
     "Financial centres": "المراكز المالية",
     "Spaceports": "موانئ فضائية",
     "World ports": "الموانئ العالمية",
-    "Nuclear power plants": "محطات نووية"
+    "Nuclear power plants": "محطات نووية",
+    "Business incubators": "حاضنات الأعمال"
   },
   "de": {
     "AI Data Centers": "KI-Rechenzentren",
@@ -19,7 +20,8 @@
     "Financial centres": "Finanzzentren",
     "Spaceports": "Weltraumbahnhöfe",
     "World ports": "Welthäfen",
-    "Nuclear power plants": "Kernkraftwerke"
+    "Nuclear power plants": "Kernkraftwerke",
+    "Business incubators": "Gründerzentren"
   },
   "es": {
     "AI Data Centers": "Centros de datos de IA",
@@ -30,7 +32,8 @@
     "Financial centres": "Centros financieros",
     "Spaceports": "Cosmódromos",
     "World ports": "Puertos del mundo",
-    "Nuclear power plants": "Centrales nucleares"
+    "Nuclear power plants": "Centrales nucleares",
+    "Business incubators": "Incubadoras de empresas"
   },
   "fr": {
     "AI Data Centers": "Centres de données d’IA",
@@ -41,7 +44,8 @@
     "Financial centres": "Centres financiers",
     "Spaceports": "Cosmodromes",
     "World ports": "Ports mondiaux",
-    "Nuclear power plants": "Centrales nucléaires"
+    "Nuclear power plants": "Centrales nucléaires",
+    "Business incubators": "Incubateurs d’entreprises"
   },
   "he": {
     "AI Data Centers": "מרכזי נתונים של בינה מלאכותית",
@@ -52,7 +56,8 @@
     "Financial centres": "מרכזים פיננסיים",
     "Spaceports": "נמלי חלל",
     "World ports": "נמלים בעולם",
-    "Nuclear power plants": "תחנות כוח גרעיניות"
+    "Nuclear power plants": "תחנות כוח גרעיניות",
+    "Business incubators": "חממות עסקיות"
   },
   "it": {
     "AI Data Centers": "Data center per l’IA",
@@ -63,7 +68,8 @@
     "Financial centres": "Centri finanziari",
     "Spaceports": "Cosmodromi",
     "World ports": "Porti mondiali",
-    "Nuclear power plants": "Centrali nucleari"
+    "Nuclear power plants": "Centrali nucleari",
+    "Business incubators": "Incubatori d’imprese"
   },
   "ja": {
     "AI Data Centers": "AIデータセンター",
@@ -74,7 +80,8 @@
     "Financial centres": "金融センター",
     "Spaceports": "宇宙港",
     "World ports": "世界の港",
-    "Nuclear power plants": "原子力発電所"
+    "Nuclear power plants": "原子力発電所",
+    "Business incubators": "ビジネスインキュベーター"
   },
   "pt": {
     "AI Data Centers": "Data centers de IA",
@@ -85,7 +92,8 @@
     "Financial centres": "Centros financeiros",
     "Spaceports": "Cosmódromos",
     "World ports": "Portos mundiais",
-    "Nuclear power plants": "Centrais nucleares"
+    "Nuclear power plants": "Centrais nucleares",
+    "Business incubators": "Incubadoras de empresas"
   },
   "ru": {
     "AI Data Centers": "Дата-центры ИИ",
@@ -96,7 +104,8 @@
     "Financial centres": "Финансовые центры",
     "Spaceports": "Космодромы",
     "World ports": "Мировые порты",
-    "Nuclear power plants": "АЭС"
+    "Nuclear power plants": "АЭС",
+    "Business incubators": "Бизнес-инкубаторы"
   },
   "sv": {
     "AI Data Centers": "AI-datacenter",
@@ -107,7 +116,8 @@
     "Financial centres": "Finanscentrum",
     "Spaceports": "Rymdhamnar",
     "World ports": "Världshamnar",
-    "Nuclear power plants": "Kärnkraftverk"
+    "Nuclear power plants": "Kärnkraftverk",
+    "Business incubators": "Företagsinkubatorer"
   },
   "uk": {
     "AI Data Centers": "Дата-центри ШІ",
@@ -118,7 +128,8 @@
     "Financial centres": "Фінансові центри",
     "Spaceports": "Космодроми",
     "World ports": "Світові порти",
-    "Nuclear power plants": "АЕС"
+    "Nuclear power plants": "АЕС",
+    "Business incubators": "Бізнес-інкубатори"
   },
   "zh-CN": {
     "AI Data Centers": "人工智能数据中心",
@@ -129,7 +140,8 @@
     "Financial centres": "金融中心",
     "Spaceports": "航天发射场",
     "World ports": "世界港口",
-    "Nuclear power plants": "核电站"
+    "Nuclear power plants": "核电站",
+    "Business incubators": "企业孵化器"
   },
   "zh-Hant": {
     "AI Data Centers": "人工智慧資料中心",
@@ -140,6 +152,7 @@
     "Financial centres": "金融中心",
     "Spaceports": "航太發射場",
     "World ports": "世界港口",
-    "Nuclear power plants": "核電廠"
+    "Nuclear power plants": "核電廠",
+    "Business incubators": "企業育成中心"
   }
 }
