@@ -22,6 +22,10 @@ export const PHRASE_SANS_SERVEUR =
 export const PHRASE_SERVEUR_MUET =
   'Le serveur n’a pas répondu à cette demande. Réessayez quand il répond.';
 
+/** What the camera frame says when the page has no server to stream from. */
+export const PHRASE_IMAGES_SANS_SERVEUR =
+  'Les images des caméras viennent du serveur : ce site est publié sans lui.';
+
 /**
  * Ask the host once what it is. A static host answers `/health` with its own
  * JSON code, the application answers with the page; the probe memoises.

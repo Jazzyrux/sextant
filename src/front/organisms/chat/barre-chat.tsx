@@ -5,11 +5,8 @@ import { MessageChat } from '../../molecules/chat/message-chat.tsx';
 import { BandeauAgents } from '../../molecules/chat/bandeau-agents.tsx';
 import { ConsolePlateforme } from './console-plateforme.tsx';
 import { ConsoleIntel } from './console-intel.tsx';
-import {
-  PHRASE_SANS_SERVEUR,
-  phraseErreur,
-  serveurAbsent,
-} from '../../lib/releve.ts';
+import { PHRASE_SANS_SERVEUR, phraseErreur } from '../../lib/releve.ts';
+import { serverIsAbsent } from '../../../ui/serverPresence.js';
 
 type Any = Record<string, any>;
 
@@ -284,17 +281,22 @@ export function BarreChat() {
       observer = new ResizeObserver(publishBarBottom);
       observer.observe(barEl.current);
     }
+    // The boot probe already asked the host what it is: on a published site
+    // the bar reads nothing at all and says why, instead of polling a host
+    // that answers with its own page.
+    if (serverIsAbsent()) {
+      setSansServeur(true);
+      return () => {
+        observer?.disconnect();
+        document.documentElement.style.removeProperty('--bc-bar-bottom');
+      };
+    }
     void loadStatus();
     void loadRegisters();
     poll = setInterval(() => {
       void loadStatus();
       void loadRegisters();
     }, 20_000);
-    // The probe only decides what the bar says: a published site reports "no
-    // server", never "agents offline".
-    void serveurAbsent().then((absent) => {
-      if (absent) setSansServeur(true);
-    });
     return () => {
       if (poll) clearInterval(poll);
       observer?.disconnect();

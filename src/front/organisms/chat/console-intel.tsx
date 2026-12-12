@@ -3,8 +3,8 @@ import {
   PHRASE_SANS_SERVEUR,
   PHRASE_SERVEUR_MUET,
   phraseErreur,
-  serveurAbsent,
 } from '../../lib/releve.ts';
+import { serverIsAbsent } from '../../../ui/serverPresence.js';
 import { t } from '../../../i18n/index.js';
 import { MAP_SCENARIOS } from '../../../ui/mapScenarios.js';
 
@@ -428,6 +428,12 @@ export function ConsoleIntel() {
   }, [active]);
 
   useEffect(() => {
+    // A published site answers /api with its own page: the console says so once
+    // and asks nothing, instead of printing a parser error eight times.
+    if (serverIsAbsent()) {
+      setSansServeur(true);
+      return;
+    }
     void loadLegend();
     void loadRecent();
     void loadSources();
@@ -436,11 +442,6 @@ export function ConsoleIntel() {
     void loadScout();
     void loadInventory();
     void loadWorld();
-    // A published site answers /api with its own page: the probe switches the
-    // console to one sentence instead of a parser error.
-    void serveurAbsent().then((absent) => {
-      if (absent) setSansServeur(true);
-    });
   }, []);
 
   const studyMetrics = study?.graph?.metrics ?? {};

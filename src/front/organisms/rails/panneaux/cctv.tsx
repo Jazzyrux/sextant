@@ -10,6 +10,7 @@ import {
 import { useCctvStore } from '../../../../ui/stores/cctv.js';
 import { applicationPinia } from '../../../../ui/vueRuntime.js';
 import { useMagasin } from '../../../lib/pont.ts';
+import { PHRASE_IMAGES_SANS_SERVEUR, serveurAbsent } from '../../../lib/releve.ts';
 import { BoutonUi } from '../../../molecules/bouton-ui.tsx';
 
 type Any = Record<string, any>;
@@ -136,6 +137,14 @@ export function PanneauCctv({ pinia }: { pinia?: unknown }) {
 
   const [cameraQuery, setCameraQuery] = React.useState('');
   const [cameraSource, setCameraSource] = React.useState('');
+  // A published site has no server to stream from: say so once, in a calm
+  // line, instead of the red "source unavailable" a failed frame paints.
+  const [sansServeur, setSansServeur] = React.useState(false);
+  React.useEffect(() => {
+    void serveurAbsent().then((absent) => {
+      if (absent) setSansServeur(true);
+    });
+  }, []);
   const select = React.useRef<HTMLSelectElement>(null);
   const appliedPick = React.useRef<Any>(undefined);
   // Re-read with each publish: source labels and statuses live on the layer's
@@ -205,10 +214,16 @@ export function PanneauCctv({ pinia }: { pinia?: unknown }) {
         {sourceBadge?.label ?? t('SOURCE · UNKNOWN')}
       </span>
       {frame?.error ? (
-        <div id="cctv-frame-error" className="ui-empty cctv-frame-error" role="alert">
-          {activeLabel(picker)
-            ? `${activeLabel(picker)} · ${t('Source unavailable')}`
-            : t('Source unavailable')}
+        <div
+          id="cctv-frame-error"
+          className={sansServeur ? 'ui-empty' : 'ui-empty cctv-frame-error'}
+          role={sansServeur ? 'status' : 'alert'}
+        >
+          {sansServeur
+            ? t(PHRASE_IMAGES_SANS_SERVEUR)
+            : activeLabel(picker)
+              ? `${activeLabel(picker)} · ${t('Source unavailable')}`
+              : t('Source unavailable')}
         </div>
       ) : null}
       <div id="cctv-meta">

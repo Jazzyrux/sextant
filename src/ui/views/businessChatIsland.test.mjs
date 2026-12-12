@@ -64,6 +64,9 @@ test('the consoles are React too, and open inside the same island', async (t) =>
   assert.ok(panel, 'the intelligence console is React');
   assert.match(panel.textContent, /Study/);
   assert.equal(ancre.querySelector('.pp-root'), null);
+  // The bar probes the host once before it reads anything: let that chain
+  // settle before the teardown checks for pending work.
+  await new Promise((resolve) => setTimeout(resolve, 60));
 });
 
 test('the island goes away with the view', async (t) => {
