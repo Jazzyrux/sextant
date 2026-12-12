@@ -17,6 +17,11 @@
  */
 import { readResponseTextCapped } from './common/http.js';
 import {
+  portCountUrl,
+  portPageUrl,
+  PORTS_PAGE_SIZE,
+} from '../../src/worldFeeds/layers/worldPorts.mjs';
+import {
   publicCatalogue,
   worldEntry,
   isReadable,
@@ -251,6 +256,44 @@ export function createWorldFeedsHandler({
     };
   }
 
+  /**
+   * World Port Index : le total d'abord, puis une page d'objets à la fois.
+   * Le lecteur vérifie que les pages couvrent le total avant de rendre la
+   * couche ; une page manquante est donc une lecture refusée, jamais un relevé
+   * partiel écrit sous le nom de la source.
+   */
+  async function loadWorldPorts(entry, bounds) {
+    const count = parseJson(
+      await fetchDocument(portCountUrl(entry), 'application/json', bounds),
+      'World Port Index',
+    );
+    const total = Number(count?.count);
+    if (!Number.isFinite(total))
+      throw new ReadError('World Port Index : compte publie illisible');
+    const pageSize = Math.min(
+      Number(entry.pageSize) || PORTS_PAGE_SIZE,
+      PORTS_PAGE_SIZE,
+    );
+    const pages = [];
+    for (let offset = 0; offset < total; offset += pageSize) {
+      pages.push(
+        parseJson(
+          await fetchDocument(
+            portPageUrl(entry, offset),
+            'application/json',
+            bounds,
+          ),
+          'World Port Index',
+        ),
+      );
+    }
+    return readEntry(entry, {
+      pages,
+      total,
+      readAt: new Date(now()).toISOString(),
+    });
+  }
+
   async function readLayer(entry) {
     const bounds = boundsOf(entry);
     switch (entry.reader) {
@@ -262,6 +305,8 @@ export function createWorldFeedsHandler({
         return loadCanadaAlerts(entry, bounds);
       case 'gpsjam':
         return loadGpsJam(entry, bounds);
+      case 'arcgis-ports':
+        return loadWorldPorts(entry, bounds);
       case 'gppd':
         // One CSV document: the count is the rows, the points capped below.
         return readEntry(

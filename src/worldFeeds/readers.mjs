@@ -812,6 +812,75 @@ export function readWikidataPlaces(document) {
   return { count, points };
 }
 
+/**
+ * World Port Index (NGA) lu sur son service cartographique : une page par
+ * appel, `x` et `y` en WGS 84 grâce à `outSR=4326`.
+ *
+ * Le total publié par `returnCountOnly` est vérifié avant que la couche existe :
+ * un relevé qui ne couvre pas ce total est une erreur nommée, jamais une couche
+ * partielle présentée comme complète. Un objet dont la géométrie manque ne
+ * produit aucun point : il est compté, et la fiche dit combien. Le point est
+ * celui de la source ; aucun centre n'est calculé.
+ */
+export function readWorldPorts(pages, { total, readAt } = {}) {
+  if (!Array.isArray(pages))
+    throw new Error('World Port Index: pages attendues');
+  const features = [];
+  for (const page of pages) {
+    if (!Array.isArray(page?.features))
+      throw new Error('World Port Index: page sans tableau features');
+    features.push(...page.features);
+  }
+  const published = Number(total);
+  if (!Number.isFinite(published))
+    throw new Error('World Port Index: compte publie absent');
+  // Le compte de la source est la référence : un écart est une lecture qui n'a
+  // pas couvert les ports, et elle ne s'écrit pas sous le nom de la couche.
+  if (features.length !== published)
+    throw new Error(
+      `World Port Index: ${features.length} ports lus sur ${published} publies`,
+    );
+  const points = [];
+  let unplaced = 0;
+  for (const feature of features) {
+    const pair = coordinatePair(feature?.geometry?.x, feature?.geometry?.y);
+    if (!pair) {
+      unplaced += 1;
+      continue;
+    }
+    const attributes = feature?.attributes || {};
+    const name = String(
+      attributes.Main_Port_Name || attributes.Alternate_Port_Name || '',
+    ).trim();
+    const number = attributes.World_Port_Index_Number;
+    const region = String(attributes.Region_Name || '').trim();
+    const alternate = String(attributes.Alternate_Port_Name || '').trim();
+    points.push({
+      ...pair,
+      // Un port sans nom publié garde son numéro World Port Index : aucun mot
+      // n'est ajouté à la donnée de la source.
+      title: name || String(number ?? ''),
+      // Le point est celui de la source : la ligne de la fiche le redit.
+      meta: [region, alternate, 'position : World Port Index (NGA)']
+        .filter(Boolean)
+        .join(' · '),
+    });
+  }
+  return {
+    count: points.length,
+    points,
+    meta: {
+      'Ports publiés': String(published),
+      'Ports posés': String(points.length),
+      'Ports sans coordonnée': String(unplaced),
+      Source: 'World Port Index (Pub. 150), NGA',
+      Licence: 'U.S. Public Domain (NGA)',
+      Position: 'point de la source (NGA), non dérivé',
+      ...(readAt ? { 'Date de lecture': String(readAt) } : {}),
+    },
+  };
+}
+
 /** Dispatch by the reader name the catalogue declares. */
 export function readEntry(entry, payload) {
   switch (entry.reader) {
@@ -849,6 +918,11 @@ export function readEntry(entry, payload) {
       return readWikidataPlaces(payload);
     case 'wikidata-counted':
       return readWikidataCounted(payload, entry.pairDocument);
+    case 'arcgis-ports':
+      return readWorldPorts(payload.pages, {
+        total: payload.total,
+        readAt: payload.readAt,
+      });
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

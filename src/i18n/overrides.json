@@ -7,6 +7,7 @@
     "Central banks": "البنوك المركزية",
     "Financial centres": "المراكز المالية",
     "Spaceports": "موانئ فضائية",
+    "World ports": "الموانئ العالمية",
     "Nuclear power plants": "محطات نووية"
   },
   "de": {
@@ -17,6 +18,7 @@
     "Central banks": "Zentralbanken",
     "Financial centres": "Finanzzentren",
     "Spaceports": "Weltraumbahnhöfe",
+    "World ports": "Welthäfen",
     "Nuclear power plants": "Kernkraftwerke"
   },
   "es": {
@@ -27,6 +29,7 @@
     "Central banks": "Bancos centrales",
     "Financial centres": "Centros financieros",
     "Spaceports": "Cosmódromos",
+    "World ports": "Puertos del mundo",
     "Nuclear power plants": "Centrales nucleares"
   },
   "fr": {
@@ -37,6 +40,7 @@
     "Central banks": "Banques centrales",
     "Financial centres": "Centres financiers",
     "Spaceports": "Cosmodromes",
+    "World ports": "Ports mondiaux",
     "Nuclear power plants": "Centrales nucléaires"
   },
   "he": {
@@ -47,6 +51,7 @@
     "Central banks": "בנקים מרכזיים",
     "Financial centres": "מרכזים פיננסיים",
     "Spaceports": "נמלי חלל",
+    "World ports": "נמלים בעולם",
     "Nuclear power plants": "תחנות כוח גרעיניות"
   },
   "it": {
@@ -57,6 +62,7 @@
     "Central banks": "Banche centrali",
     "Financial centres": "Centri finanziari",
     "Spaceports": "Cosmodromi",
+    "World ports": "Porti mondiali",
     "Nuclear power plants": "Centrali nucleari"
   },
   "ja": {
@@ -67,6 +73,7 @@
     "Central banks": "中央銀行",
     "Financial centres": "金融センター",
     "Spaceports": "宇宙港",
+    "World ports": "世界の港",
     "Nuclear power plants": "原子力発電所"
   },
   "pt": {
@@ -77,6 +84,7 @@
     "Central banks": "Bancos centrais",
     "Financial centres": "Centros financeiros",
     "Spaceports": "Cosmódromos",
+    "World ports": "Portos mundiais",
     "Nuclear power plants": "Centrais nucleares"
   },
   "ru": {
@@ -87,6 +95,7 @@
     "Central banks": "Центральные банки",
     "Financial centres": "Финансовые центры",
     "Spaceports": "Космодромы",
+    "World ports": "Мировые порты",
     "Nuclear power plants": "АЭС"
   },
   "sv": {
@@ -97,6 +106,7 @@
     "Central banks": "Centralbanker",
     "Financial centres": "Finanscentrum",
     "Spaceports": "Rymdhamnar",
+    "World ports": "Världshamnar",
     "Nuclear power plants": "Kärnkraftverk"
   },
   "uk": {
@@ -107,6 +117,7 @@
     "Central banks": "Центральні банки",
     "Financial centres": "Фінансові центри",
     "Spaceports": "Космодроми",
+    "World ports": "Світові порти",
     "Nuclear power plants": "АЕС"
   },
   "zh-CN": {
@@ -117,6 +128,7 @@
     "Central banks": "中央银行",
     "Financial centres": "金融中心",
     "Spaceports": "航天发射场",
+    "World ports": "世界港口",
     "Nuclear power plants": "核电站"
   },
   "zh-Hant": {
@@ -127,6 +139,7 @@
     "Central banks": "中央銀行",
     "Financial centres": "金融中心",
     "Spaceports": "航太發射場",
+    "World ports": "世界港口",
     "Nuclear power plants": "核電廠"
   }
 }
