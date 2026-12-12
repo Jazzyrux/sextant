@@ -145,7 +145,7 @@ test('a missing catalogue file is named as the catalogue, not a layer', async ()
   const fetchImpl = async () => response('nope', { ok: false, status: 404 });
   await assert.rejects(
     readWorldCatalogue({ fetchImpl }),
-    /HTTP 404 · catalogue introuvable \\(404\\)/,
+    /HTTP 404 · catalogue introuvable \(404\)/,
   );
 });
 
@@ -156,6 +156,6 @@ test('when neither answers, the error names both', async () => {
       : response('not found', { ok: false, status: 404 });
   await assert.rejects(
     readWorldEntry('spaceports', { fetchImpl }),
-    /HTTP 404 · relevé introuvable \\(404\\)/,
+    /HTTP 404 · relevé introuvable \(404\)/,
   );
 });
