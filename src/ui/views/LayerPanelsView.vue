@@ -14,7 +14,7 @@ import FactionsPanel from './panels/FactionsPanel.vue';
 import OfferPanel from './panels/OfferPanel.vue';
 import StreetLevelPanel from './panels/StreetLevelPanel.vue';
 import DrawControls from './panels/DrawControls.vue';
-import LiveSourcesPanel from './panels/LiveSourcesPanel.vue';
+import SourcesLinkPanel from './panels/SourcesLinkPanel.vue';
 import WorldFeedsPanel from './panels/WorldFeedsPanel.vue';
 import GeoImport from './panels/GeoImport.vue';
 import UiSelect from '../kit/UiSelect.js';
@@ -54,7 +54,7 @@ async function importChosen(event) {
     <div id="data-toggles" class="data-toggle-list ui-scroll"></div>
   </RailPanel>
 
-  <LiveSourcesPanel />
+  <SourcesLinkPanel />
 
   <WorldFeedsPanel />
 

@@ -12,13 +12,18 @@ import { Table } from '@/components/ui/table';
 export function TableScroll({
   children,
   minWidth = '44rem',
+  className,
 }: {
   children: React.ReactNode;
   minWidth?: string;
+  /** Classes posées sur le `table` (largeurs de colonnes fixes, par exemple). */
+  className?: string;
 }) {
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border">
-      <Table style={{ minWidth }}>{children}</Table>
+      <Table className={className} style={{ minWidth }}>
+        {children}
+      </Table>
     </div>
   );
 }

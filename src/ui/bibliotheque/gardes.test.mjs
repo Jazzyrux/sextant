@@ -36,14 +36,9 @@ test('aucun fichier de la bibliothèque ne dépasse son plafond de lignes', () =
   assert.deepEqual(fautifs, []);
 });
 
-test('le panneau assemble la bibliothèque et tient sous 400 lignes', () => {
-  const chemin = new URL('../views/panels/LiveSourcesPanel.vue', import.meta.url).pathname;
-  const source = readFileSync(chemin, 'utf8');
-  const lignes = source.split('\n').length;
-  assert.ok(lignes < PLAFOND_PANNEAU, `${lignes} lignes`);
-  assert.match(source, /resoudreComposant\(/, 'les composants sont résolus par nom');
-  assert.doesNotMatch(source, /<style scoped>[\s\S]{2000,}/, 'la feuille est sortie');
-});
+/* Le panneau SOURCES LIVE de la bibliothèque a été fusionné dans la liste
+ * unique de `/sources/` : plus de panneau à mesurer ici, la garde de taille
+ * des composants reste plus bas. */
 
 test('un composant de la bibliothèque déclare sa description et son style scopé', () => {
   const composants = tous.filter((chemin) => chemin.endsWith('.vue'));

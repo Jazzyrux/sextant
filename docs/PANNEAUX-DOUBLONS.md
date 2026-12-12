@@ -24,9 +24,9 @@ Un panneau est un composant monté qui occupe une surface du front.
 ### Panneaux Vue du globe
 
 `src/ui/views/panels/` en contient une cinquantaine. Les panneaux montés dans la
-colonne de gauche sont : data layers, sources live (`LiveSourcesPanel`),
-catalogue des flux (`WorldFeedsPanel`), utilitaires, StarNet, factions, offre,
-CCTV, street level, scène. Les autres sont des cartes ou des overlays
+colonne de gauche sont : data layers, sources (`SourcesLinkPanel`, qui mène à
+`/sources/`), catalogue des flux (`WorldFeedsPanel`), utilitaires, StarNet,
+factions, offre, CCTV, street level, scène. Les autres sont des cartes ou des overlays
 (`CelestialRing`, `WorldTimeline`, `WindInspectionMarker`…).
 
 ### Pages React séparées
@@ -57,19 +57,41 @@ subsiste alors), et `surface-champ.tsx` + `surface-champ.css` sont supprimés.
 `.rc-intervalle*`, `.rc-echelle` : le style des boutons partis dans la surface.
 La fusion les a rendus morts ; ils sont supprimés, pas déplacés.
 
-### C. Sources live ↔ catalogue des flux (constaté, non fusionné)
+### C. Sources live ↔ catalogue des flux (fusionné)
 
-- `LiveSourcesPanel.vue` : sources live et couches live, avec comptes, fiche de
-  source, légende de chaleur, carte globe.
-- `WorldFeedsPanel.vue` : catalogue des couches et des flux repris, avec ses
-  deux comptes et sa liste.
+- `LiveSourcesPanel.vue` (supprimé) : sources live et couches live, avec
+  comptes, fiche de source, légende de chaleur, carte globe.
+- Catalogue des flux : `WorldFeedsPanel.vue`, corps dans
+  `organisms/rails/panneaux/world-feeds.tsx`.
 
-Les deux listent des couches et des flux avec un compteur. **Non fusionnés** :
-ils ne lisent pas la même source (`live/registry.mjs` contre
-`worldFeeds/catalogue.json`), et le second porte la qualification alors que le
-premier porte la lecture en direct. Une fusion demanderait de décider quelle
-liste fait autorité sur les 198 couches du catalogue repris : hors du champ de
-cette étape, et un mauvais choix retirerait des informations.
+Les deux listaient des couches et des flux avec un compteur. **Fusion faite** sur
+la règle d'autorité retenue : **le registre des flux est la liste qui fait
+autorité, et l'état live devient une colonne, pas un panneau.**
+
+- Une seule liste : `lignesDe(catalogue, LIVE_SOURCES)` dans
+  `src/front/mechanics/sources/lignes.mjs` — les couches et les flux du
+  catalogue, puis les sources du registre live, dans la même table, jamais dans
+  un second onglet.
+- Chaque ligne porte la source, la fraîcheur de la dernière mesure et un état
+  lisible (`live`, `muet`, `jamais lu`, `fermée`) avec sa raison. L'état se
+  calcule sur l'accès et le dernier relevé mesuré : une source sans relevé est
+  « jamais lu », jamais « live ».
+- Les filtres de l'ancien panneau (par état, par famille) sont des filtres de la
+  table ; le titre `SOURCES LIVE` disparaît, la notion de flux live survit dans
+  la colonne, le filtre « Sources live » et les comptes d'en-tête.
+- La fiche d'une ligne reprend licence, attribution, unité, échantillon, relevé
+  (HTTP, octets, échec), sources citées, protocole, cadence, rendu, pistes,
+  région, authentification et documentation : rien des deux panneaux n'est
+  perdu.
+- Le panneau du globe devient `SourcesLinkPanel.vue` : il garde la place et le
+  titre `Sources`, affiche les comptes et mène à `/sources/`.
+
+Limite déclarée : la carte globe du panneau live, sa légende de chaleur et ses
+boutons « voler vers » / « basculer la couche » n'ont pas d'équivalent dans la
+table ; la couche s'ouvre depuis la recherche de couches et le globe. La feuille
+`src/ui/styles/live-sources.css` et la bibliothèque Vue qu'elle habillait
+restent en place, sans panneau monté, tant que la refonte Tailwind du globe
+n'est pas faite : les supprimer demanderait de toucher le style partagé.
 
 ### D. Pays servis ↔ plafonds par pays, sur `/statut/` (fusionné)
 
@@ -97,3 +119,6 @@ porte désormais `autorite` : la colonne de la section Sources ne se perd pas.
 | Licence, couverture, période, cadence, fraîcheur, points | fiche de couche | fiche |
 | `ajoute` et `trahit` d'une couche sans champ | fiche de couche | fiche |
 | Pays servis, autorité, état atteint et plafond | `paysServis` + `pays-section` | section « Pays servis et plafonds » de `/statut/` |
+| Couches et flux du catalogue, leurs licences et relevés | `worldFeeds/catalogue.json` | liste unique de `/sources/` |
+| Sources du registre live (famille, protocole, cadence, rendu, pistes) | `live/registry.mjs` | mêmes lignes, détail de la fiche |
+| État live, sa raison et la fraîcheur | `mechanics/sources/lignes.mjs` | colonne « État » et « Fraîcheur » de `/sources/` |

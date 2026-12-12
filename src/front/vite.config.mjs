@@ -29,6 +29,7 @@ export default defineConfig({
       input: {
         nautique: `${repo}/nautique.html`,
         statut: `${repo}/statut/index.html`,
+        sources: `${repo}/sources/index.html`,
       },
     },
   },
