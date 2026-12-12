@@ -7,7 +7,14 @@
  *
  * Decoupe de `services/pipeline/ckanCensus.mjs` ; les exports gardent leur nom.
  */
-import { CKAN_CENSUS_MAX_BYTES, FETCH_TIMEOUT_MS, USER_AGENT, textOf } from './schema.mjs';
+import {
+  CKAN_CENSUS_MAX_BYTES,
+  FETCH_TIMEOUT_MS,
+  USER_AGENT,
+  packageSearchUrl,
+  textOf,
+} from './schema.mjs';
+import { datagouvPage } from './datagouv.mjs';
 
 export async function fetchJson(
   url,
@@ -42,6 +49,26 @@ export async function fetchJson(
     }
   }
   throw lastError || new Error('page CKAN illisible');
+}
+
+/**
+ * Une page de portail, quel que soit son dialecte. Le balayage ne connaît que
+ * cette fonction : CKAN rend sa réponse telle quelle, data.gouv.fr passe par
+ * son adaptateur, qui la remet au même format.
+ */
+export async function fetchPortalPage(
+  portal,
+  start,
+  rows,
+  { fetchImpl = globalThis.fetch, signal = null, timeoutMs = FETCH_TIMEOUT_MS } = {},
+) {
+  const body = await fetchJson(packageSearchUrl(portal, start, rows), {
+    fetchImpl,
+    signal,
+    timeoutMs,
+  });
+  if ((portal?.dialect || '') === 'datagouv') return datagouvPage(body);
+  return body;
 }
 
 export async function fetchText(

@@ -6,8 +6,8 @@
  *
  * Decoupe de `services/pipeline/ckanCensus.mjs` ; les exports gardent leur nom.
  */
-import { CKAN_CENSUS_ROWS, nowIso, openCensus, packageSearchUrl, readSurvey } from './schema.mjs';
-import { fetchJson } from './fetchers.mjs';
+import { CKAN_CENSUS_ROWS, nowIso, openCensus, readSurvey } from './schema.mjs';
+import { fetchPortalPage } from './fetchers.mjs';
 import { compactDataset } from './sources.mjs';
 
 function upsertPortal(db, portal) {
@@ -100,8 +100,10 @@ export async function scanCensus({
         }
         let page;
         try {
-          page = await fetchJson(
-            packageSearchUrl(portal, Number(state.next_start) || 0, rows),
+          page = await fetchPortalPage(
+            portal,
+            Number(state.next_start) || 0,
+            rows,
             { fetchImpl },
           );
         } catch (error) {

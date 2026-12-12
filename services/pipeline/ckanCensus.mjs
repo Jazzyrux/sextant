@@ -15,6 +15,8 @@ export {
   CKAN_CENSUS_MAX_POINTS_PER_DATASET,
   CKAN_PORTAL_COUNTRY,
   CKAN_PORTAL_SOURCE,
+  CKAN_PORTAL_DIALECT,
+  CKAN_EXTRA_PORTALS,
   censusFile,
   openCensus,
   readSurvey,
@@ -22,6 +24,12 @@ export {
   closeCensus,
 } from './ckanCensus/schema.mjs';
 export { compactDataset } from './ckanCensus/sources.mjs';
+export {
+  datagouvDataset,
+  datagouvPage,
+  datagouvPageUrl,
+} from './ckanCensus/datagouv.mjs';
+export { fetchPortalPage } from './ckanCensus/fetchers.mjs';
 export { scanCensus } from './ckanCensus/scan.mjs';
 export { countryAt, countryPack, placeInText } from './ckanCensus/geography.mjs';
 export {

@@ -22,6 +22,7 @@ export const USER_AGENT = 'Sextant CKAN census';
 export const FETCH_TIMEOUT_MS = 90_000;
 export const MAX_RESOURCE_ATTEMPTS = 2;
 export const CKAN_PORTAL_COUNTRY = Object.freeze({
+  'data-gouv-fr': 'FR',
   au: 'AU',
   ca: 'CA',
   uk: 'GB',
@@ -45,6 +46,7 @@ export const CKAN_PORTAL_COUNTRY = Object.freeze({
 
 /** Stable atlas source id for each portal. One source per country, never per package. */
 export const CKAN_PORTAL_SOURCE = Object.freeze({
+  'data-gouv-fr': 'ckan-fr',
   au: 'ckan-au',
   ca: 'ckan-ca',
   uk: 'ckan-uk',
@@ -218,20 +220,78 @@ export function openCensus({ file = CKAN_CENSUS_DEFAULT_FILE } = {}) {
 }
 
 export function readSurvey(file = CKAN_CENSUS_DEFAULT_SURVEY) {
-  const survey = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
-  return (Array.isArray(survey?.portals) ? survey.portals : []).map((portal) => ({
-    id: String(portal.id),
-    label: portal.label || portal.id,
-    base: String(portal.base || ''),
-    country: CKAN_PORTAL_COUNTRY[portal.id] || null,
-    ok: portal.ok === true,
-    count: Number(portal.count) || null,
-    error: portal.error || null,
-  }));
+  const target = path.resolve(file);
+  let survey = null;
+  try {
+    survey = JSON.parse(fs.readFileSync(target, 'utf8'));
+  } catch {
+    // Sans inventaire local, la liste des portails connus reste la seule
+    // vérité : un portail absent d'un fichier ne disparaît pas du census.
+    survey = null;
+  }
+  const rows = (Array.isArray(survey?.portals) ? survey.portals : []).map(
+    (portal) => ({
+      id: String(portal.id),
+      label: portal.label || portal.id,
+      base: String(portal.base || ''),
+      country: CKAN_PORTAL_COUNTRY[portal.id] || null,
+      dialect: CKAN_PORTAL_DIALECT[portal.id] || null,
+      ok: portal.ok === true,
+      count: Number(portal.count) || null,
+      error: portal.error || null,
+    }),
+  );
+  const known = new Set(rows.map((portal) => portal.id));
+  for (const portal of CKAN_EXTRA_PORTALS) {
+    if (!known.has(portal.id))
+      rows.push({ ...portal, country: CKAN_PORTAL_COUNTRY[portal.id] || portal.country });
+  }
+  return rows;
 }
 
-/** The page URL is explicit: CKAN's `start` is the only cursor we trust. */
+/**
+ * Le dialecte d'un portail. Un portail absent d'ici parle CKAN ; le portail
+ * national français parle sa propre API v1 (voir `datagouv.mjs`).
+ */
+export const CKAN_PORTAL_DIALECT = Object.freeze({
+  'data-gouv-fr': 'datagouv',
+});
+
+/**
+ * Les portails connus sans inventaire réseau. data.gouv.fr n'est pas dans
+ * DataPortals ; sans cette entrée, le recensement ne saurait pas que la France
+ * existe. Elle n'invente aucun chiffre : `count` reste inconnu jusqu'à la
+ * première page lue.
+ */
+export const CKAN_EXTRA_PORTALS = Object.freeze([
+  Object.freeze({
+    id: 'data-gouv-fr',
+    label: 'data.gouv.fr',
+    base: 'https://www.data.gouv.fr',
+    country: 'FR',
+    dialect: 'datagouv',
+    ok: true,
+    count: null,
+    error: null,
+  }),
+]);
+
+/**
+ * The page URL is explicit: CKAN's `start` is the only cursor we trust.
+ * data.gouv.fr paginates by page number instead; the row offset is converted
+ * there, so the census keeps one cursor everywhere.
+ */
 export function packageSearchUrl(portal, start = 0, rows = CKAN_CENSUS_ROWS) {
+  if ((portal?.dialect || CKAN_PORTAL_DIALECT[portal?.id]) === 'datagouv') {
+    const size = Math.max(1, Number(rows) || CKAN_CENSUS_ROWS);
+    const page = Math.floor(Math.max(0, Number(start) || 0) / size) + 1;
+    const url = new URL(
+      `${String(portal.base || '').replace(/\/+$/, '')}/api/1/datasets/`,
+    );
+    url.searchParams.set('page_size', String(size));
+    url.searchParams.set('page', String(page));
+    return url.href;
+  }
   const url = new URL(`${actionBaseFor(portal.base)}/package_search`);
   url.searchParams.set('rows', String(Math.max(1, Number(rows) || CKAN_CENSUS_ROWS)));
   url.searchParams.set('start', String(Math.max(0, Number(start) || 0)));

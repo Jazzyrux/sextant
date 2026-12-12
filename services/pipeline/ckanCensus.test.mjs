@@ -5,8 +5,11 @@ import {
   censusStatus,
   compactDataset,
   countryAt,
+  datagouvPage,
+  datagouvPageUrl,
   examineDataset,
   packageSearchUrl,
+  readSurvey,
   scanCensus,
 } from './ckanCensus.mjs';
 import { openCensus, closeCensus } from './ckanCensus.mjs';
@@ -343,6 +346,145 @@ test('examineDataset turns a named statistical package into one city point', asy
     assert.equal(result.points.length, 1);
     assert.equal(result.points[0].name, 'Paris');
     assert.ok(db);
+  } finally {
+    closeCensus(db);
+  }
+});
+
+test('datagouvPage traduit une page réelle au nom de champ CKAN', () => {
+  const page = datagouvPage({
+    total: 77636,
+    page: 1,
+    page_size: 1,
+    data: [
+      {
+        id: '5f1a',
+        slug: 'base-adresse-nationale',
+        title: 'Base Adresse Nationale',
+        description: 'Adresses géolocalisées du territoire.',
+        license: 'lov2',
+        last_modified: '2026-12-12T06:00:00+00:00',
+        organization: { name: 'ign', title: 'IGN' },
+        spatial: { granularity: 'poi', zones: ['country:fr'] },
+        extras: { geographic_coverage: 'France métropolitaine', contact: 'x' },
+        tags: [{ name: 'adresse' }, { name: 'commune' }],
+        resources: [
+          {
+            id: 'r1',
+            title: 'BAN géolocalisée',
+            format: 'geojson',
+            url: 'https://example.test/adresses.geojson',
+            filesize: 1200,
+          },
+          {
+            id: 'r2',
+            title: 'Fichier du département',
+            format: 'csv',
+            url: 'https://example.test/adresses.csv.gz',
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(page.result.count, 77636);
+  const [dataset] = page.result.results;
+  assert.equal(dataset.id, '5f1a');
+  assert.equal(dataset.name, 'base-adresse-nationale');
+  assert.equal(dataset.license_id, 'lov2');
+  assert.equal(dataset.license_title, 'Licence Ouverte 2.0');
+  assert.equal(dataset.organization.title, 'IGN');
+  assert.equal(dataset.metadata_modified, '2026-12-12T06:00:00+00:00');
+  assert.equal(dataset.spatial, 'France métropolitaine');
+  assert.equal(dataset.extras.length, 2);
+  assert.ok(!dataset.extras.some((extra) => extra.key === 'contact'));
+  assert.equal(dataset.resources[0].size, 1200);
+  assert.equal(dataset.resources[0].datastore_active, false);
+  // Un champ absent reste absent : rien n'est complété d'office.
+  const [bare] = datagouvPage({ total: 1, data: [{ id: 'x' }] }).result.results;
+  assert.equal(bare.license_title, null);
+  assert.equal(bare.organization, null);
+  assert.equal(bare.spatial, null);
+});
+
+test('data.gouv.fr est un portail du census, paginé par page et non par start', () => {
+  const portal = { id: 'data-gouv-fr', base: 'https://www.data.gouv.fr', dialect: 'datagouv' };
+  assert.equal(
+    datagouvPageUrl('https://www.data.gouv.fr', 0, 1000),
+    'https://www.data.gouv.fr/api/1/datasets/?page_size=1000&page=1',
+  );
+  assert.equal(
+    packageSearchUrl(portal, 2000, 1000),
+    'https://www.data.gouv.fr/api/1/datasets/?page_size=1000&page=3',
+  );
+  // Les autres portails gardent le curseur CKAN, octet pour octet.
+  assert.equal(
+    packageSearchUrl({ base: 'https://data.gov.au/data' }, 2000, 1000),
+    'https://data.gov.au/data/api/3/action/package_search?rows=1000&start=2000',
+  );
+  const france = readSurvey().find((entry) => entry.id === 'data-gouv-fr');
+  assert.ok(france, 'data.gouv.fr doit être connu même sans survey.json');
+  assert.equal(france.country, 'FR');
+  assert.equal(france.dialect, 'datagouv');
+  assert.equal(france.ok, true);
+});
+
+test('scanCensus lit data.gouv.fr page par page sans se croire complet', async () => {
+  const db = openCensus({ file: ':memory:' });
+  const portal = {
+    id: 'data-gouv-fr',
+    label: 'data.gouv.fr',
+    base: 'https://www.data.gouv.fr',
+    country: 'FR',
+    dialect: 'datagouv',
+    ok: true,
+    count: null,
+  };
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(String(url));
+    const page = Number(new URL(url).searchParams.get('page'));
+    const rowsOf = {
+      1: [
+        { id: 'a', slug: 'ban', title: 'Base Adresse Nationale', license: 'lov2', resources: [{ id: 'r1', title: 'a.geojson', format: 'geojson', url: 'https://example.test/a.geojson' }] },
+        { id: 'b', slug: 'dvf', title: 'Valeurs foncières', license: 'lov2', resources: [] },
+      ],
+      2: [{ id: 'c', slug: 'cadastre', title: 'Plan cadastral', license: null, resources: [] }],
+    };
+    return jsonResponse({ total: 3, page, page_size: 2, data: rowsOf[page] || [] });
+  };
+  try {
+    const scan = await scanCensus({
+      db,
+      survey: [portal],
+      rows: 2,
+      concurrency: 1,
+      maxPages: 1,
+      fetchImpl,
+    });
+    assert.equal(scan.packages, 2);
+    assert.equal(scan.pages, 1);
+    let state = censusStatus({ db }).portals[0];
+    assert.equal(state.announced, 3);
+    assert.equal(state.status, 'reading');
+
+    const rest = await scanCensus({
+      db,
+      survey: [portal],
+      rows: 2,
+      concurrency: 1,
+      fetchImpl,
+    });
+    assert.equal(rest.packages, 1);
+    state = censusStatus({ db }).portals[0];
+    assert.equal(state.status, 'complete');
+    assert.equal(state.scanned, 3);
+    const row = db
+      .prepare('SELECT country, licence, resources FROM census_datasets WHERE package_id = ?')
+      .get('a');
+    assert.equal(row.country, 'FR');
+    assert.equal(row.licence, 'Licence Ouverte 2.0');
+    assert.equal(JSON.parse(row.resources)[0].kind, 'geojson');
+    assert.ok(calls.every((url) => /\/api\/1\/datasets\//.test(url)));
   } finally {
     closeCensus(db);
   }
