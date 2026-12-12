@@ -20,6 +20,9 @@
 import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
+// Une couche ATLAS par fichier : le registre les range, il ne les définit pas.
+import { DATA_CENTERS_ENTRY } from './layers/dataCenters.mjs';
+import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 
 export const CATALOGUE_ORIGIN = catalogue.origin;
 export const MEASURED_AT = measurements.measuredAt;
@@ -363,6 +366,9 @@ export const LOCAL_ENTRIES = Object.freeze([
     timeoutMs: 200_000,
     cacheMs: 6 * 60 * 60 * 1000,
   }),
+  // Deux entrées du catalogue amont sans flux public, lues chez Wikidata.
+  DATA_CENTERS_ENTRY,
+  TECH_HQ_ENTRY,
 ]);
 
 const BY_ID = new Map(

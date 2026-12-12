@@ -155,6 +155,22 @@ test('the served catalogue carries no reader internals', () => {
   }
 });
 
+test('les deux couches ATLAS servent les points publiés par Wikidata', () => {
+  for (const id of ['datacenters', 'tech-h-qs']) {
+    const entry = worldEntry(id);
+    assert.equal(entry.access, 'live', `${id}: live`);
+    assert.equal(entry.reader, 'wikidata', `${id}: lecteur`);
+    assert.equal(entry.license, 'CC0 1.0 (Wikidata)', `${id}: licence`);
+    assert.match(entry.sourceUrl, /^https:\/\/query\.wikidata\.org\//, id);
+    assert.ok(entry.unit, `${id}: unite`);
+    assert.ok(isReadable(entry), `${id}: lisible`);
+    // Le verdict du catalogue amont n'est pas réécrit : il reste mesuré.
+    const upstream = WORLD_LAYERS.find((row) => row.id === id);
+    assert.equal(upstream.access, 'unavailable', `${id}: verdict amont`);
+    assert.notEqual(upstream.reason, undefined, `${id}: raison amont`);
+  }
+});
+
 test('lookup is exact: an unknown id is null', () => {
   assert.equal(worldEntry('natural').id, 'natural');
   assert.equal(worldEntry('natural ')?.id, undefined);

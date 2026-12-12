@@ -1,215 +1,235 @@
 {
- "writtenAt": "2026-12-12T00:25:30.741Z",
- "layers": [
-  {
-   "id": "radiation-watch",
-   "label": "Radiation Watch",
-   "unit": "mesures",
-   "count": 25,
-   "points": 25,
-   "records": 0,
-   "readAt": 1797035079728,
-   "bytes": 3049
-  },
-  {
-   "id": "satellites",
-   "label": "Orbital Surveillance",
-   "unit": "objets",
-   "count": 18,
-   "points": 0,
-   "records": 0,
-   "readAt": 1797035080093,
-   "bytes": 439
-  },
-  {
-   "id": "military",
-   "label": "Military Activity",
-   "unit": "aeronefs",
-   "count": 12,
-   "points": 12,
-   "records": 0,
-   "readAt": 1797035085227,
-   "bytes": 1259
-  },
-  {
-   "id": "aircraft-emergencies",
-   "label": "Aircraft Emergencies",
-   "unit": "aeronefs",
-   "count": 1,
-   "points": 1,
-   "records": 0,
-   "readAt": 1797035088223,
-   "bytes": 571
-  },
-  {
-   "id": "flights",
-   "label": "Aviation",
-   "unit": "aeronefs",
-   "count": 1375,
-   "points": 1375,
-   "records": 0,
-   "readAt": 1797035088225,
-   "bytes": 91246
-  },
-  {
-   "id": "weather",
-   "label": "Weather Alerts",
-   "unit": "alertes",
-   "count": 7,
-   "points": 7,
-   "records": 0,
-   "readAt": 1797035088585,
-   "bytes": 1446
-  },
-  {
-   "id": "canada-roads",
-   "label": "Canada Roads",
-   "unit": "evenements",
-   "count": 50,
-   "points": 50,
-   "records": 0,
-   "readAt": 1797035089127,
-   "bytes": 4322
-  },
-  {
-   "id": "canada-alerts",
-   "label": "Canada Alerts",
-   "unit": "alertes",
-   "count": 24,
-   "points": 24,
-   "records": 0,
-   "readAt": 1797035089286,
-   "bytes": 2944
-  },
-  {
-   "id": "natural",
-   "label": "Natural Events",
-   "unit": "evenements",
-   "count": 43,
-   "points": 43,
-   "records": 0,
-   "readAt": 1797035091246,
-   "bytes": 4798
-  },
-  {
-   "id": "gps-jamming",
-   "label": "Navigation Interference",
-   "unit": "cellules",
-   "count": 648,
-   "points": 0,
-   "records": 0,
-   "readAt": 1797035091728,
-   "bytes": 565
-  },
-  {
-   "id": "renewable-installations",
-   "label": "Clean Energy",
-   "unit": "centrales",
-   "count": 24794,
-   "points": 2000,
-   "records": 0,
-   "readAt": 1797035092892,
-   "bytes": 143878
-  },
-  {
-   "id": "disease-outbreaks",
-   "label": "Disease Outbreaks",
-   "unit": "avis",
-   "count": 3211,
-   "points": 0,
-   "records": 0,
-   "readAt": 1797035093081,
-   "bytes": 636
-  },
-  {
-   "id": "spaceports",
-   "label": "Spaceports",
-   "unit": "spatioports",
-   "count": 99,
-   "points": 99,
-   "records": 0,
-   "readAt": 1797035095099,
-   "bytes": 11978
-  },
-  {
-   "id": "central-banks",
-   "label": "Central Banks",
-   "unit": "banques centrales",
-   "count": 87,
-   "points": 87,
-   "records": 0,
-   "readAt": 1797035097052,
-   "bytes": 10825
-  },
-  {
-   "id": "stock-exchanges",
-   "label": "Stock Exchanges",
-   "unit": "bourses",
-   "count": 80,
-   "points": 80,
-   "records": 0,
-   "readAt": 1797035099081,
-   "bytes": 9386
-  },
-  {
-   "id": "sanctions-uk",
-   "label": "UK Sanctions List",
-   "unit": "fiches",
-   "count": 6475,
-   "points": 0,
-   "records": 6475,
-   "readAt": 1797035103499,
-   "bytes": 1841076
-  },
-  {
-   "id": "nuclear",
-   "label": "Nuclear",
-   "unit": "réacteurs",
-   "count": 195,
-   "points": 195,
-   "records": 0,
-   "readAt": 1797035104014,
-   "bytes": 17143
-  },
-  {
-   "id": "happiness",
-   "label": "World Happiness",
-   "unit": "pays",
-   "count": 144,
-   "points": 144,
-   "records": 0,
-   "readAt": 1797035104139,
-   "bytes": 17984
-  },
-  {
-   "id": "displacement",
-   "label": "Displacement Flows",
-   "unit": "fiches",
-   "count": 6198,
-   "points": 201,
-   "records": 6198,
-   "readAt": 1797035105377,
-   "bytes": 1611125
-  },
-  {
-   "id": "minerals",
-   "label": "Critical Minerals",
-   "unit": "gisements",
-   "count": 304613,
-   "points": 2000,
-   "records": 0,
-   "readAt": 1797035116076,
-   "bytes": 351467
-  },
-  {
-   "id": "sanctions-eu",
-   "label": "EU consolidated sanctions list",
-   "unit": "fiches",
-   "count": 6443,
-   "points": 0,
-   "records": 6443,
-   "readAt": 1797035130726,
-   "bytes": 1357374
-  }
- ]
+  "writtenAt": "2026-12-12T12:21:51.838Z",
+  "layers": [
+    {
+      "id": "radiation-watch",
+      "label": "Radiation Watch",
+      "unit": "mesures",
+      "count": 25,
+      "points": 25,
+      "records": 0,
+      "readAt": 1797035079728,
+      "bytes": 3049
+    },
+    {
+      "id": "satellites",
+      "label": "Orbital Surveillance",
+      "unit": "objets",
+      "count": 18,
+      "points": 0,
+      "records": 0,
+      "readAt": 1797035080093,
+      "bytes": 439
+    },
+    {
+      "id": "military",
+      "label": "Military Activity",
+      "unit": "aeronefs",
+      "count": 12,
+      "points": 12,
+      "records": 0,
+      "readAt": 1797035085227,
+      "bytes": 1259
+    },
+    {
+      "id": "aircraft-emergencies",
+      "label": "Aircraft Emergencies",
+      "unit": "aeronefs",
+      "count": 1,
+      "points": 1,
+      "records": 0,
+      "readAt": 1797035088223,
+      "bytes": 571
+    },
+    {
+      "id": "flights",
+      "label": "Aviation",
+      "unit": "aeronefs",
+      "count": 1375,
+      "points": 1375,
+      "records": 0,
+      "readAt": 1797035088225,
+      "bytes": 91246
+    },
+    {
+      "id": "weather",
+      "label": "Weather Alerts",
+      "unit": "alertes",
+      "count": 7,
+      "points": 7,
+      "records": 0,
+      "readAt": 1797035088585,
+      "bytes": 1446
+    },
+    {
+      "id": "canada-roads",
+      "label": "Canada Roads",
+      "unit": "evenements",
+      "count": 50,
+      "points": 50,
+      "records": 0,
+      "readAt": 1797035089127,
+      "bytes": 4322
+    },
+    {
+      "id": "canada-alerts",
+      "label": "Canada Alerts",
+      "unit": "alertes",
+      "count": 24,
+      "points": 24,
+      "records": 0,
+      "readAt": 1797035089286,
+      "bytes": 2944
+    },
+    {
+      "id": "natural",
+      "label": "Natural Events",
+      "unit": "evenements",
+      "count": 43,
+      "points": 43,
+      "records": 0,
+      "readAt": 1797035091246,
+      "bytes": 4798
+    },
+    {
+      "id": "gps-jamming",
+      "label": "Navigation Interference",
+      "unit": "cellules",
+      "count": 648,
+      "points": 0,
+      "records": 0,
+      "readAt": 1797035091728,
+      "bytes": 565
+    },
+    {
+      "id": "renewable-installations",
+      "label": "Clean Energy",
+      "unit": "centrales",
+      "count": 24794,
+      "points": 2000,
+      "records": 0,
+      "readAt": 1797035092892,
+      "bytes": 143878
+    },
+    {
+      "id": "disease-outbreaks",
+      "label": "Disease Outbreaks",
+      "unit": "avis",
+      "count": 3211,
+      "points": 0,
+      "records": 0,
+      "readAt": 1797035093081,
+      "bytes": 636
+    },
+    {
+      "id": "spaceports",
+      "label": "Spaceports",
+      "unit": "spatioports",
+      "count": 99,
+      "points": 99,
+      "records": 0,
+      "readAt": 1797035095099,
+      "bytes": 11978
+    },
+    {
+      "id": "central-banks",
+      "label": "Central Banks",
+      "unit": "banques centrales",
+      "count": 87,
+      "points": 87,
+      "records": 0,
+      "readAt": 1797035097052,
+      "bytes": 10825
+    },
+    {
+      "id": "stock-exchanges",
+      "label": "Stock Exchanges",
+      "unit": "bourses",
+      "count": 80,
+      "points": 80,
+      "records": 0,
+      "readAt": 1797035099081,
+      "bytes": 9386
+    },
+    {
+      "id": "sanctions-uk",
+      "label": "UK Sanctions List",
+      "unit": "fiches",
+      "count": 6475,
+      "points": 0,
+      "records": 6475,
+      "readAt": 1797035103499,
+      "bytes": 1841076
+    },
+    {
+      "id": "nuclear",
+      "label": "Nuclear",
+      "unit": "réacteurs",
+      "count": 195,
+      "points": 195,
+      "records": 0,
+      "readAt": 1797035104014,
+      "bytes": 17143
+    },
+    {
+      "id": "happiness",
+      "label": "World Happiness",
+      "unit": "pays",
+      "count": 144,
+      "points": 144,
+      "records": 0,
+      "readAt": 1797035104139,
+      "bytes": 17984
+    },
+    {
+      "id": "displacement",
+      "label": "Displacement Flows",
+      "unit": "fiches",
+      "count": 6198,
+      "points": 201,
+      "records": 6198,
+      "readAt": 1797035105377,
+      "bytes": 1611125
+    },
+    {
+      "id": "minerals",
+      "label": "Critical Minerals",
+      "unit": "gisements",
+      "count": 304613,
+      "points": 2000,
+      "records": 0,
+      "readAt": 1797035116076,
+      "bytes": 351467
+    },
+    {
+      "id": "sanctions-eu",
+      "label": "EU consolidated sanctions list",
+      "unit": "fiches",
+      "count": 6443,
+      "points": 0,
+      "records": 6443,
+      "readAt": 1797035130726,
+      "bytes": 1357374
+    },
+    {
+      "id": "datacenters",
+      "label": "AI Data Centers",
+      "unit": "centres de données",
+      "count": 87,
+      "points": 87,
+      "records": 0,
+      "readAt": 1797078083504,
+      "bytes": 14575
+    },
+    {
+      "id": "tech-h-qs",
+      "label": "Tech HQs",
+      "unit": "sièges",
+      "count": 6128,
+      "points": 2000,
+      "records": 0,
+      "readAt": 1797078111827,
+      "bytes": 292640
+    }
+  ]
 }

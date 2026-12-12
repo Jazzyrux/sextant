@@ -43,9 +43,17 @@ for (const locale of shippedLocales()) {
 
 test('an untranslated key shows its source text, never the lookup key', async () => {
   const { setLocale, t } = await import('./index.js');
+  const { default: overrides } = await import('./overrides.json', {
+    with: { type: 'json' },
+  });
   const catalog = readCatalog('ru');
+  // A key the override file carries is translated by the application, so the
+  // fallback case is a key neither the catalog nor the overrides hold.
   const untranslated = checkCatalog('ru', catalog, messages).missing.find(
-    (text) => !text.includes('|') && !Object.hasOwn(catalog, text),
+    (text) =>
+      !text.includes('|') &&
+      !Object.hasOwn(catalog, text) &&
+      !Object.hasOwn(overrides.ru ?? {}, text),
   );
   assert.ok(untranslated, 'expected at least one key ru has no entry for');
   try {

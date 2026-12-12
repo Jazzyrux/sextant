@@ -9,6 +9,11 @@
  * (licence, attribution), et l'heure de lecture. Les fichiers sont versionnés :
  * `npm run build` les copie tels quels dans `dist/`, sans réseau.
  *
+ * Le fichier et l'index passent par `scripts/lib/ecrire-releve.mjs` : une seule
+ * version de l'écriture, la même que les autres relevés du dépôt. L'index garde
+ * les lignes des couches non relues, pour qu'une relecture d'une seule couche
+ * ne fasse pas disparaître les autres.
+ *
  * Une couche dont la source ne répond pas garde son relevé précédent : un
  * échec de lecture n'est jamais écrit à la place d'un relevé, et le script sort
  * avec le code 1 pour le dire.
@@ -22,11 +27,13 @@
  *   node scripts/build-layer-snapshots.mjs            # écrit public/data/layers
  *   node scripts/build-layer-snapshots.mjs --check    # vérifie les fichiers, sans réseau
  *   node scripts/build-layer-snapshots.mjs --catalogue-seul  # seul le catalogue
+ *   node scripts/build-layer-snapshots.mjs --id datacenters  # une couche seule
  *   node scripts/build-layer-snapshots.mjs <dossier>  # écrit ailleurs
  */
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
 import {
   LOCAL_ENTRIES,
   WORLD_LAYERS,
@@ -39,12 +46,27 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const catalogueOnly = args.includes('--catalogue-seul');
-const target = args.find((arg) => !arg.startsWith('--'));
+// `--id <couche>` names the layers to read; every other word is the output
+// folder. A value after `--id` is never read as a folder.
+const selected = [];
+const positional = [];
+for (let index = 0; index < args.length; index += 1) {
+  const arg = args[index];
+  if (arg === '--id') {
+    selected.push(args[index + 1]);
+    index += 1;
+    continue;
+  }
+  if (arg.startsWith('--')) continue;
+  positional.push(arg);
+}
+const target = positional[0];
 const outDir = resolve(root, target || 'public/data/layers');
 // The catalogue sits beside the layer directory: data/layers/*.json and
 // data/catalogue.json share the one `data` folder of the published package.
 const dataDir = resolve(outDir, '..');
 const cataloguePath = resolve(dataDir, 'catalogue.json');
+const indexPath = resolve(outDir, 'index.json');
 
 /** Les entrées qu'un lecteur sait lire ici, sans clé, et qui sont des couches. */
 export function readableLayerIds() {
@@ -104,8 +126,12 @@ async function writeCatalogue(handler) {
       writtenAt: new Date().toISOString(),
     },
   };
-  const text = `${JSON.stringify(snapshot)}\n`;
-  await writeFile(cataloguePath, text, 'utf8');
+  const text = texteReleve(snapshot);
+  await ecrireReleve({
+    path: cataloguePath,
+    payload: snapshot,
+    label: 'catalogue.json',
+  });
   const summary = snapshot.summary || {};
   console.log(
     `catalogue.json · ${summary.layers} couches · ${summary.feeds} flux · ${bytesOf(text)} octets`,
@@ -137,9 +163,7 @@ async function checkCatalogue(handler) {
     published &&
     (published.summary?.layers !== layers || published.summary?.feeds !== feeds)
   ) {
-    console.error(
-      `${cataloguePath} · relevé publié en retard sur le registre`,
-    );
+    console.error(`${cataloguePath} · relevé publié en retard sur le registre`);
     return false;
   }
   console.log(
@@ -148,13 +172,35 @@ async function checkCatalogue(handler) {
   return true;
 }
 
+/** The manifest row of one written relevé. */
+function manifestRow(payload, bytes) {
+  return {
+    id: payload.id,
+    label: payload.label || payload.id,
+    unit: payload.unit || 'points',
+    count: payload.count ?? null,
+    points: Array.isArray(payload.points) ? payload.points.length : 0,
+    records: Array.isArray(payload.records) ? payload.records.length : 0,
+    readAt: payload.readAt ?? null,
+    bytes,
+  };
+}
+
 async function main() {
-  const ids = readableLayerIds();
+  const allIds = readableLayerIds();
+  const unknown = selected.filter((id) => !allIds.includes(id));
+  if (unknown.length) {
+    console.error(`couche non lisible ici : ${unknown.join(', ')}`);
+    process.exit(1);
+  }
+  const ids = selected.length ? selected : allIds;
 
   if (check) {
     let missing = 0;
     if (!(await checkCatalogue(createWorldFeedsHandler({}).handle)))
       missing += 1;
+    const publishedIndex = await readSnapshot(indexPath);
+    const indexed = new Set((publishedIndex?.layers || []).map((row) => row.id));
     let layersMissing = 0;
     for (const id of ids) {
       const path = resolve(outDir, fileName(id));
@@ -164,6 +210,10 @@ async function main() {
         layersMissing += 1;
         missing += 1;
         continue;
+      }
+      if (!indexed.has(id)) {
+        console.error(`absent de index.json : ${fileName(id)}`);
+        missing += 1;
       }
       const bytes = (await stat(path)).size;
       console.log(
@@ -178,7 +228,11 @@ async function main() {
 
   await mkdir(outDir, { recursive: true });
   const reader = createWorldFeedsHandler({});
-  const manifest = [];
+  // Relecture d'une couche : les lignes des autres restent dans l'index.
+  const rowsById = new Map();
+  const previousIndex = await readSnapshot(indexPath);
+  for (const row of previousIndex?.layers || [])
+    if (row?.id) rowsById.set(row.id, row);
   let failed = 0;
   let total = 0;
 
@@ -194,13 +248,12 @@ async function main() {
     const payload = await reader.read(entry);
     const path = resolve(outDir, fileName(id));
     if (payload?.ok !== true) {
-      const kept = await readSnapshot(path);
+      const kept = rowsById.get(id);
       console.error(
         `échec ${id} : ${payload?.reason || 'lecture impossible'}` +
           (kept ? ' — relevé précédent conservé' : ' — aucun relevé'),
       );
       failed += 1;
-      if (kept) manifest.push(manifestRow(kept, path));
       continue;
     }
     const snapshot = {
@@ -212,52 +265,28 @@ async function main() {
         writtenAt: new Date().toISOString(),
       },
     };
-    const text = `${JSON.stringify(snapshot)}\n`;
-    await writeFile(path, text, 'utf8');
-    const bytes = bytesOf(text);
+    await ecrireReleve({ path, payload: snapshot, label: fileName(id) });
+    const bytes = bytesOf(texteReleve(snapshot));
     total += bytes;
-    manifest.push({
-      id,
-      label: snapshot.label || id,
-      unit: snapshot.unit || 'points',
-      count: snapshot.count ?? null,
-      points: Array.isArray(snapshot.points) ? snapshot.points.length : 0,
-      records: Array.isArray(snapshot.records) ? snapshot.records.length : 0,
-      readAt: snapshot.readAt ?? null,
-      bytes,
-    });
+    rowsById.set(id, manifestRow(snapshot, bytes));
     console.log(
-      `${fileName(id)} · ${snapshot.count} ${snapshot.unit || 'points'} · ${manifest.at(-1).points} points · ${bytes} octets`,
+      `${fileName(id)} · ${snapshot.count} ${snapshot.unit || 'points'} · ${rowsById.get(id).points} points · ${bytes} octets`,
     );
   }
 
+  // The route and the files are the same payload; the index names only the
+  // ones the directory holds, in the registry's order.
   const index = {
     writtenAt: new Date().toISOString(),
-    // The route and the files are the same payload; the reader names only the
-    // ones it wrote, so a missing file is a missing layer, never a zero.
-    layers: manifest,
+    layers: allIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
   };
-  const indexText = `${JSON.stringify(index, null, 1)}\n`;
-  await writeFile(resolve(outDir, 'index.json'), indexText, 'utf8');
+  const indexText = texteReleve(index);
+  await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
 
   console.log(
-    `${manifest.length}/${ids.length} relevés · ${total} octets + index ${bytesOf(indexText)} octets · ${outDir}`,
+    `${index.layers.length}/${allIds.length} relevés · ${total} octets + index ${bytesOf(indexText)} octets · ${outDir}`,
   );
   process.exit(failed ? 1 : 0);
-}
-
-function manifestRow(payload, path) {
-  return {
-    id: payload.id,
-    label: payload.label || payload.id,
-    unit: payload.unit || 'points',
-    count: payload.count ?? null,
-    points: Array.isArray(payload.points) ? payload.points.length : 0,
-    records: Array.isArray(payload.records) ? payload.records.length : 0,
-    readAt: payload.readAt ?? null,
-    bytes: 0,
-    path,
-  };
 }
 
 await main();

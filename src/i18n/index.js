@@ -31,21 +31,28 @@ import sv from './locales/sv.json' with { type: 'json' };
 import uk from './locales/uk.json' with { type: 'json' };
 import zhCN from './locales/zh-CN.json' with { type: 'json' };
 import zhHant from './locales/zh-Hant.json' with { type: 'json' };
+// Un libellé de couche vit dans les données (l'entrée ATLAS), pas dans treize
+// catalogues : `overrides.json` en porte quelques-uns, un seul endroit, et il
+// passe par-dessus le catalogue de chaque langue.
+import overrides from './overrides.json' with { type: 'json' };
+
+const withOverrides = (code, catalog) =>
+  overrides[code] ? { ...catalog, ...overrides[code] } : catalog;
 
 const CATALOGS = Object.freeze({
-  ar,
-  de,
-  es,
-  fr,
-  he,
-  it,
-  ja,
-  pt,
-  ru,
-  sv,
-  uk,
-  'zh-CN': zhCN,
-  'zh-Hant': zhHant,
+  ar: withOverrides('ar', ar),
+  de: withOverrides('de', de),
+  es: withOverrides('es', es),
+  fr: withOverrides('fr', fr),
+  he: withOverrides('he', he),
+  it: withOverrides('it', it),
+  ja: withOverrides('ja', ja),
+  pt: withOverrides('pt', pt),
+  ru: withOverrides('ru', ru),
+  sv: withOverrides('sv', sv),
+  uk: withOverrides('uk', uk),
+  'zh-CN': withOverrides('zh-CN', zhCN),
+  'zh-Hant': withOverrides('zh-Hant', zhHant),
 });
 
 // The page's locale. The UI binds it to its vue-i18n instance's

@@ -1,0 +1,54 @@
+{
+  "ar": {
+    "AI Data Centers": "مراكز بيانات الذكاء الاصطناعي",
+    "Tech HQs": "مقرات شركات التقنية"
+  },
+  "de": {
+    "AI Data Centers": "KI-Rechenzentren",
+    "Tech HQs": "Tech-Zentralen"
+  },
+  "es": {
+    "AI Data Centers": "Centros de datos de IA",
+    "Tech HQs": "Sedes tecnológicas"
+  },
+  "fr": {
+    "AI Data Centers": "Centres de données d’IA",
+    "Tech HQs": "Sièges tech"
+  },
+  "he": {
+    "AI Data Centers": "מרכזי נתונים של בינה מלאכותית",
+    "Tech HQs": "מטות חברות טכנולוגיה"
+  },
+  "it": {
+    "AI Data Centers": "Data center per l’IA",
+    "Tech HQs": "Sedi tech"
+  },
+  "ja": {
+    "AI Data Centers": "AIデータセンター",
+    "Tech HQs": "テック企業本社"
+  },
+  "pt": {
+    "AI Data Centers": "Data centers de IA",
+    "Tech HQs": "Sedes tecnológicas"
+  },
+  "ru": {
+    "AI Data Centers": "Дата-центры ИИ",
+    "Tech HQs": "Штаб-квартиры технокомпаний"
+  },
+  "sv": {
+    "AI Data Centers": "AI-datacenter",
+    "Tech HQs": "Teknikhuvudkontor"
+  },
+  "uk": {
+    "AI Data Centers": "Дата-центри ШІ",
+    "Tech HQs": "Штаб-квартири технокомпаній"
+  },
+  "zh-CN": {
+    "AI Data Centers": "人工智能数据中心",
+    "Tech HQs": "科技公司总部"
+  },
+  "zh-Hant": {
+    "AI Data Centers": "人工智慧資料中心",
+    "Tech HQs": "科技公司總部"
+  }
+}

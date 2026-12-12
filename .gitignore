@@ -50,3 +50,8 @@ starnet-harness/
 
 # Le relevé du catalogue est écrit par le build, du registre local, sans réseau
 public/data/catalogue.json
+# Un relevé de couche est un cache, pas une source : `npm run layers:snapshot`
+# l'écrit et le service `pipeline` le produit. Seul l'index, qui dit ce que la
+# page publiée contient, reste dans le dépôt.
+public/data/layers/*.json
+!public/data/layers/index.json
