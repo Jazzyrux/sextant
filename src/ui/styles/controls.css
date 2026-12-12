@@ -440,6 +440,35 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
   animation: pulse 2s ease-in-out infinite;
 }
 
+/* Le démarrage a dépassé son délai : le statut cesse de pulser, dit ce qui se
+   passe, et un bouton recharge la page. On ne laisse jamais un écran figé. */
+#loading-screen.startup-stuck .loader-status {
+  animation: none;
+  color: var(--text-primary);
+  letter-spacing: 0.4px;
+  line-height: 1.5;
+  max-width: 46ch;
+}
+
+#loading-screen .loader-retry {
+  margin-top: 18px;
+  padding: 8px 18px;
+  border: 1px solid var(--text-dim);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#loading-screen .loader-retry:hover,
+#loading-screen .loader-retry:focus-visible {
+  border-color: var(--text-primary);
+}
+
 @keyframes pulse {
   0%,
   100% {

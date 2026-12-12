@@ -1,4 +1,6 @@
 import { initFirstRunExperience } from '../firstRunExperience.js';
+import { t } from '../i18n/index.js';
+import { armStartupWatchdog } from './startupWatchdog.js';
 
 /** Reveal welcome controls only after restoration and the loading transition. */
 export function startApplicationChrome({
@@ -17,6 +19,13 @@ export function startApplicationChrome({
     resolveDelay = resolve;
   });
   const delayTimer = setTimeout(resolveDelay, 1000);
+  // Un démarrage qui n'aboutit pas ne laisse pas l'écran de chargement figé :
+  // le garde-fou pose un délai maximum, un message et un bouton de reprise.
+  const stopStartupWatchdog = armStartupWatchdog({
+    loadingScreen,
+    status: loadingScreen.querySelector?.('.loader-status') || null,
+    translate: t,
+  });
   const revealFirstRun = () => {
     if (disposed || signal.aborted || firstRun) return;
     firstRun = initializeWelcome?.({ styleManager, dataManager });
@@ -29,6 +38,7 @@ export function startApplicationChrome({
     })
     .then(() => {
       if (disposed || signal.aborted) return;
+      stopStartupWatchdog();
       loadingScreen.classList.add('hidden');
       loadingScreen.addEventListener('transitionend', revealFirstRun, {
         once: true,
@@ -44,6 +54,7 @@ export function startApplicationChrome({
   );
   return async () => {
     disposed = true;
+    stopStartupWatchdog();
     clearTimeout(delayTimer);
     clearTimeout(revealTimer);
     resolveDelay();
