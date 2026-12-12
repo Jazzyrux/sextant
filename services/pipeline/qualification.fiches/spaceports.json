@@ -1,0 +1,52 @@
+{
+  "source": "spaceports",
+  "mesure": "Cosmodromes et bases de lancement : le point publié (P625) de chaque objet de la classe « spaceport » (Q194188) de Wikidata, avec son nom et le pays.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Le monde entier, à la position publiée de chaque base. La couche dessine au plus 2 000 objets ; le nombre total de cosmodromes est bien plus petit, donc la couverture est complète à la date de lecture.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque base, avec son nom.",
+      "trahit": "Rien de l’activité : une base abandonnée et une base en service font le même point."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays qui hébergent des bases de lancement.",
+      "trahit": "Le pays est celui de l’objet Wikidata, pas celui de l’opérateur ; les sites loués deviennent ambigus."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom lisible de chaque base, une par une.",
+      "trahit": "Rien à petite échelle : les points voisins se recouvrent."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les rares régions qui concentrent plusieurs bases.",
+      "trahit": "Avec si peu de points, la tache exagère : elle suggère une densité que la source ne permet pas de mesurer."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le nombre de lancements par an et par base.",
+      "faudrait": "Un registre de lancements datés, par site, comme les catalogues orbitaux."
+    },
+    {
+      "quoi": "L’état d’activité actuel de chaque base.",
+      "faudrait": "Un champ daté d’activité, ou un rapprochement avec les annonces des opérateurs."
+    },
+    {
+      "quoi": "Les pas de tir et leur géométrie.",
+      "faudrait": "Un jeu d’emprises de sites, par pas de tir, rattaché aux identifiants Wikidata."
+    },
+    {
+      "quoi": "La capacité et la taille des lanceurs.",
+      "faudrait": "Une source technique par lanceur et par site, que Wikidata ne publie pas de façon homogène."
+    }
+  ],
+  "statut": "qualifie"
+}

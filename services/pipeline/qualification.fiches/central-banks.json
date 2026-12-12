@@ -1,0 +1,52 @@
+{
+  "source": "central-banks",
+  "mesure": "Banques centrales : le point publié (P625) de chaque objet de la classe « banque centrale » (Q66344) de Wikidata, avec son nom et le pays.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Le monde entier, à la position publiée du siège de chaque banque centrale. Le point marque l’institution, pas ses succursales ; la couche dessine au plus 2 000 objets, bien plus que le nombre réel de banques centrales.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position du siège, avec le nom de l’institution.",
+      "trahit": "Rien de la zone monétaire : une banque centrale supranationale n’a qu’un point pour plusieurs pays."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "La lecture par pays.",
+      "trahit": "La couleur dit le pays de l’objet, pas la monnaie émise ; les unions monétaires deviennent illisibles."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque banque, une par une.",
+      "trahit": "Rien à petite échelle, où une seule étiquette par pays devrait suffire."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Rien de plus que les points : la source compte une institution par pays.",
+      "trahit": "La tache invente une densité ; il n’y a presque jamais deux banques centrales au même endroit."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le taux directeur et son historique.",
+      "faudrait": "Une série de décisions datées par banque, par exemple les publications de chaque institut."
+    },
+    {
+      "quoi": "Le bilan, les réserves ou la masse monétaire.",
+      "faudrait": "Les états financiers publiés par chaque banque, rapprochés de l’identifiant Wikidata."
+    },
+    {
+      "quoi": "La zone monétaire réelle de chaque institution.",
+      "faudrait": "Un champ de pays desservis, plusieurs par banque, que la couche ne lit pas."
+    },
+    {
+      "quoi": "Les succursales et les représentations.",
+      "faudrait": "Un jeu d’agences, par pays et par ville, rattaché à l’institution."
+    }
+  ],
+  "statut": "qualifie"
+}

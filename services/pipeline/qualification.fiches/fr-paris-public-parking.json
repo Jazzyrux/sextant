@@ -1,0 +1,57 @@
+{
+  "source": "fr-paris-public-parking",
+  "mesure": "Stationnements en ouvrage de Paris : nom, adresse, arrondissement, type d’ouvrage, nombre de places, gratuité, public accueilli et lien de l’exploitant.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Paris (France) : les parkings en ouvrage de la Ville, une entrée par ouvrage. La source publie une adresse et un point par ouvrage ; le stationnement en voirie et les parkings privés n’y sont pas.",
+  "periode": "Non publiée : le jeu décrit l’état courant du registre parisien, sans millésime de campagne.",
+  "cadence": "Non déclarée : le portail parisien met le jeu à jour sans calendrier publié dans la couche ; la couche relit toutes les six heures.",
+  "licence": "Open Database License (ODbL) 1.0 : attribution et partage à l’identique si une base dérivée est diffusée.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position exacte de chaque ouvrage, avec son adresse et son type.",
+      "trahit": "Rien de l’occupation : un ouvrage complet et un ouvrage vide font le même point."
+    },
+    {
+      "mode": "points + taille selon le nombre de places",
+      "ajoute": "La capacité de chaque ouvrage, comparable d’un arrondissement à l’autre.",
+      "trahit": "La capacité n’est pas une surface : un gros point ne dit rien du nombre de niveaux ni de l’emprise."
+    },
+    {
+      "mode": "points + couleur selon le type d’ouvrage",
+      "ajoute": "La distinction entre les types d’ouvrage publiés.",
+      "trahit": "La couleur efface la capacité, et le type déclaré ne dit pas qui peut y entrer."
+    },
+    {
+      "mode": "maille 500 m (compte de places par carré)",
+      "ajoute": "La répartition de l’offre dans Paris intra-muros.",
+      "trahit": "Les places sont rattachées au point de l’ouvrage, pas au bâti ; une maille de bord coupe le périphérique."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les quartiers les mieux desservis, sans lire les noms.",
+      "trahit": "Les adresses disparaissent, et la tache s’arrête net au boulevard périphérique, ce qui suggère une offre nulle juste au-delà."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les places libres à un instant donné.",
+      "faudrait": "Un flux d’occupation en temps réel par ouvrage, que ce jeu ne publie pas."
+    },
+    {
+      "quoi": "Les tarifs et les horaires d’ouverture.",
+      "faudrait": "Un jeu de tarifs et d’horaires par ouvrage, ou les pages des exploitants rapprochées des noms."
+    },
+    {
+      "quoi": "Le détail des places par usage (abonnés, livraisons, personnes handicapées).",
+      "faudrait": "Un découpage des places par usage, absent des champs de la couche."
+    },
+    {
+      "quoi": "Le stationnement en voirie et les parkings privés.",
+      "faudrait": "D’autres jeux du portail parisien, ou une source privée, avec leurs propres emplacements."
+    }
+  ],
+  "statut": "qualifie"
+}

@@ -1,0 +1,52 @@
+{
+  "source": "tech-h-qs",
+  "mesure": "Sièges des sociétés de logiciels : le point du siège social (P159 puis P625) d’une entreprise de la classe « software company » (Q1058914) de Wikidata, avec son nom et le pays du siège.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Le monde entier, à la position du siège que la source nomme. La couche dessine au plus 2 000 sièges ; la requête en lit davantage (plus de 5 500), donc la carte ne montre qu’une partie du total.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu par ses contributeurs, sans calendrier ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution, la source est citée par correction.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position publiée du siège, avec le nom de l’entreprise.",
+      "trahit": "Rien du siège réel : un siège social déclaré peut être une boîte postale ou un domicile fiscal."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "La répartition des sièges par pays.",
+      "trahit": "Le pays est celui du siège (P17), pas celui du marché ni des salariés."
+    },
+    {
+      "mode": "maille 25 km (compte de sièges par carré)",
+      "ajoute": "Les métropoles qui concentrent les sièges.",
+      "trahit": "Le compte quitte le point exact ; une ville coupée par une frontière compte dans deux mailles."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les pôles technologiques lisibles d’un coup d’œil.",
+      "trahit": "Les noms disparaissent, et une seule entreprise très connue ne se distingue pas des autres."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’effectif, le chiffre d’affaires ou la valorisation d’une entreprise.",
+      "faudrait": "Une source financière par entreprise, rapprochée de l’identifiant Wikidata."
+    },
+    {
+      "quoi": "Le nombre total de sociétés de logiciels, et la part sans coordonnées.",
+      "faudrait": "Le compte de la classe avec et sans P625, que cette couche ne demande pas."
+    },
+    {
+      "quoi": "Un siège opérationnel plutôt que déclaré.",
+      "faudrait": "Un registre d’établissements employeurs, ou une source d’adresses vérifiées."
+    },
+    {
+      "quoi": "La présence d’autres bureaux d’une même entreprise.",
+      "faudrait": "Une requête sur les sites secondaires (P1971 ou équivalent), que la couche ne lance pas."
+    }
+  ],
+  "statut": "qualifie"
+}
