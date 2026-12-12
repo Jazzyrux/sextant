@@ -9,6 +9,29 @@
  * panneau et les nœuds de son corps). Une règle par panneau porté, dans la
  * feuille déjà chargée par ce panneau. */
 
+/* ── Largeur du panneau ─────────────────────────────────────────────────────
+ * Le rail empile ses panneaux avec `align-items: flex-start`, et chaque
+ * panneau déclare sa largeur ; celui-ci n'en avait aucune et se réduisait à
+ * 0 px (mesuré à 1440 : panneau 0 px, corps 0 px, contenu débordant à 95,92 px).
+ *
+ * La largeur reprend le contrat de son voisin direct dans le rail, le panneau
+ * des sources live : même famille de panneau, même corps d'île, même jeton.
+ * La règle est portée par une classe, pas par l'id : une règle d'id
+ * l'emporterait sur la règle téléphone ci-dessous, qui doit faire remplir la
+ * feuille au panneau. */
+.ui-panel:has(.wf-panel) {
+  width: min(100%, var(--panel-expanded-width, 340px));
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Dans la feuille téléphone, le panneau remplit la feuille au lieu de garder sa
+   largeur de rail : 340 px sur 390 laisseraient une bande morte. */
+body.mobile-shell .ui-panel:has(.wf-panel) {
+  width: 100%;
+  max-width: 100%;
+}
+
 /* Le panneau ne pose que la disposition de sa propre région. */
 #world-feeds-panel .wf-panel {
   display: grid;
