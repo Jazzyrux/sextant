@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readWorldEntry, snapshotUrl } from './readSource.js';
+import {
+  catalogueSnapshotUrl,
+  readWorldCatalogue,
+  readWorldEntry,
+  snapshotUrl,
+} from './readSource.js';
 
 /** A response whose body is the text given, as the browser would get it. */
 function response(body, { ok = true, status = 200 } = {}) {
@@ -92,6 +97,58 @@ test('an error answer in JSON is the route’s word, not a reason to fall back',
   assert.deepEqual(asked, ['/api/world/read?id=spaceports']);
 });
 
+test('the catalogue has its own static file, under the same base', () => {
+  assert.equal(catalogueSnapshotUrl(), '/data/catalogue.json');
+  assert.equal(
+    catalogueSnapshotUrl('/sextant/'),
+    '/sextant/data/catalogue.json',
+  );
+});
+
+test('the catalogue reads the route when it answers JSON', async () => {
+  const asked = [];
+  const fetchImpl = async (url) => {
+    asked.push(url);
+    return response(
+      JSON.stringify({ ok: true, summary: { layers: 63, feeds: 12 } }),
+    );
+  };
+  const payload = await readWorldCatalogue({ fetchImpl });
+  assert.equal(payload.summary.layers, 63);
+  assert.equal(payload.via, 'api');
+  assert.deepEqual(asked, ['/api/world/catalogue']);
+});
+
+test('a static site serves the page, so the catalogue reads data/catalogue.json', async () => {
+  const asked = [];
+  const fetchImpl = async (url) => {
+    asked.push(url);
+    if (url === '/api/world/catalogue')
+      return response('<!DOCTYPE html><html></html>');
+    return response(
+      JSON.stringify({
+        ok: true,
+        summary: { layers: 63, feeds: 12 },
+        layers: [{ id: 'spaceports' }],
+        feeds: [],
+      }),
+    );
+  };
+  const payload = await readWorldCatalogue({ fetchImpl });
+  assert.equal(payload.summary.feeds, 12);
+  assert.equal(payload.layers.length, 1);
+  assert.equal(payload.via, 'snapshot');
+  assert.deepEqual(asked, ['/api/world/catalogue', '/data/catalogue.json']);
+});
+
+test('a missing catalogue file is named as the catalogue, not a layer', async () => {
+  const fetchImpl = async () => response('nope', { ok: false, status: 404 });
+  await assert.rejects(
+    readWorldCatalogue({ fetchImpl }),
+    /HTTP 404 · catalogue introuvable \\(404\\)/,
+  );
+});
+
 test('when neither answers, the error names both', async () => {
   const fetchImpl = async (url) =>
     url.startsWith('/api/world/read')
@@ -99,6 +156,6 @@ test('when neither answers, the error names both', async () => {
       : response('not found', { ok: false, status: 404 });
   await assert.rejects(
     readWorldEntry('spaceports', { fetchImpl }),
-    /HTTP 404 · relevé introuvable \(404\)/,
+    /HTTP 404 · relevé introuvable \\(404\\)/,
   );
 });
