@@ -8,55 +8,16 @@
  * exploitable est écartée, jamais posée à (0, 0).
  *
  * Le fichier est séparé par des points-virgules, et ses valeurs peuvent
- * contenir des virgules : le lecteur partagé (`csv.mjs`) coupe sur les deux
- * séparateurs, ce qui abîmerait ces valeurs. Cette couche découpe donc sur le
- * seul point-virgule, en respectant les guillemets.
+ * contenir des virgules : le lecteur partagé (`csv.mjs`) reçoit donc le
+ * séparateur en paramètre, au lieu d'en avoir une seconde copie ici.
  */
 
+import { parseCsv } from './csv.mjs';
 import { fetchTextMaybeGzip } from './http.mjs';
-
-const DELIMITER = ';';
-
-function splitLine(line) {
-  const cells = [];
-  let cell = '';
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (quoted) {
-      if (char === '"') {
-        if (line[index + 1] === '"') {
-          cell += '"';
-          index += 1;
-        } else quoted = false;
-      } else cell += char;
-    } else if (char === '"') quoted = true;
-    else if (char === DELIMITER) {
-      cells.push(cell);
-      cell = '';
-    } else cell += char;
-  }
-  cells.push(cell);
-  return cells;
-}
 
 /** Les lignes du fichier, colonne par colonne, sans rien compléter. */
 export function banRows(text) {
-  const rows = [];
-  let header = null;
-  for (const raw of String(text || '').split(/\r?\n/)) {
-    if (!raw.trim()) continue;
-    const cells = splitLine(raw);
-    if (!header) {
-      header = cells.map((cell) => cell.trim());
-      continue;
-    }
-    const row = {};
-    for (let index = 0; index < header.length; index += 1)
-      row[header[index]] = (cells[index] ?? '').trim();
-    rows.push(row);
-  }
-  return rows;
+  return parseCsv(text, { delimiter: ';' }).rows;
 }
 
 function numberOrNull(value) {

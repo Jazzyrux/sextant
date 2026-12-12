@@ -554,7 +554,9 @@ export async function loadSourceSnapshot(
       generatedAt,
       errors: [],
       stored: stored.length,
-      truncated: built.points.length > stored.length,
+      // Une source peut dire elle-même qu'elle a coupé sa lecture (le WFS
+      // annonce 17 408 parcelles, la couche en demande 5 000).
+      truncated: built.points.length > stored.length || geojson?.truncated === true,
       points: stored.map((point) => ({ ...point, fetchedAt: generatedAt })),
       cached: false,
     };

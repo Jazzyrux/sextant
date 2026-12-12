@@ -4,10 +4,10 @@
   "forme": "point",
   "granularite": { "echelle": "objet", "maille": null },
   "couverture": "Réseau Atoumod, agrégat des réseaux urbains et interurbains de Normandie : 187 véhicules positionnés à la lecture du 2026-12-12T17:40Z. Les autres réseaux français ne sont pas lus.",
-  "periode": "Instant de la lecture : le flux ne contient que les véhicules en service à cet instant. L'horodatage du flux est conservé sur chaque point.",
+  "periode": "Instant du flux : le flux ne contient que les véhicules en service à cet instant. La date de fraîcheur est celle que le flux publie dans son en-tête (champ `header.timestamp`), pas la date de lecture.",
   "cadence": "Temps réel : le flux est réémis en continu ; la couche relit toutes les heures.",
   "licence": "Licence Ouverte 2.0, licence du jeu transport.data.gouv.fr : réutilisation libre avec mention de la source.",
-  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T17:40:00Z" },
+  "fraicheur": { "type": "date", "valeur": "2026-12-12T17:57:59Z" },
   "rendus": [
     {
       "mode": "points",

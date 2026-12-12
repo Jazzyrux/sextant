@@ -58,12 +58,19 @@ ceux réellement publiés au moment de l'inventaire.
 | Israël (IL) | 1 | 1 221 | 34 | 0 | 0 | 1 | 1 336 |
 | États-Unis (US) | 3 | 692 | 289 | 0 | 0 | 9 | 5 251 |
 | Norvège (NO) | 1 | 360 | 113 | 0 | 0 | 7 | 7 426 |
-| France (FR) | 0 | 0 | 0 | 0 | 0 | 5 | 6 015 |
+| France (FR) | 0 | 0 | 0 | 0 | 0 | 5 | retiré (voir note) |
 | Allemagne (DE) | 0 | 0 | 0 | 0 | 0 | 2 | 1 317 |
 | Népal (NP) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Jersey (JE) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Palestine (PS) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Afrique du Sud (ZA) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+> **Chiffre France retiré le 2026-12-12.** La colonne « Points » de cette
+> ligne (6 015) venait d'une somme de snapshots non versionnés, alors que
+> l'inventaire par indicateur comptait 2 013 points publiés. L'écart de 4 002
+> points n'est pas reproductible depuis le dépôt : voir
+> `docs/SOURCES-INVENTAIRE.md` §3.5. Le chiffre France publié est celui que la
+> couche pose sur la carte, et il est daté.
 
 ## Portails non joignables
 

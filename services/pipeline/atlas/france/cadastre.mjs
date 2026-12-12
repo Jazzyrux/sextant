@@ -98,8 +98,14 @@ export const LAYER = Object.freeze({
     const features = Array.isArray(body?.features) ? body.features : [];
     if (body?.type !== 'FeatureCollection')
       throw new Error('réponse WFS sans FeatureCollection');
+    // Le GeoJSON du WFS porte `numberMatched` : la fenêtre contient 17 408
+    // parcelles, la couche n'en demande que 5 000. Un plafond atteint est un
+    // snapshot tronqué, et le snapshot doit le dire au lieu de passer pour
+    // complet.
+    const matched = Number(body?.numberMatched);
     return {
       type: 'FeatureCollection',
+      truncated: Number.isFinite(matched) && matched > features.length,
       features: features.map((feature) => ({
         type: 'Feature',
         id: feature?.id || undefined,

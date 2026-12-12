@@ -7,7 +7,7 @@
  */
 
 /** Découpe une ligne CSV en respectant les guillemets doublés. */
-export function splitCsvLine(line) {
+export function splitCsvLine(line, delimiter = null) {
   const cells = [];
   let cell = '';
   let quoted = false;
@@ -21,7 +21,7 @@ export function splitCsvLine(line) {
         } else quoted = false;
       } else cell += char;
     } else if (char === '"') quoted = true;
-    else if (char === ',' || char === ';') {
+    else if (delimiter ? char === delimiter : char === ',' || char === ';') {
       cells.push(cell);
       cell = '';
     } else cell += char;
@@ -35,12 +35,12 @@ export function splitCsvLine(line) {
  * valeurs. Une ligne vide est ignorée, une ligne courte laisse les colonnes
  * manquantes à `''`.
  */
-export function parseCsv(text) {
+export function parseCsv(text, { delimiter = null } = {}) {
   const rows = [];
   let header = null;
   for (const raw of String(text || '').split(/\r?\n/)) {
     if (!raw.trim()) continue;
-    const cells = splitCsvLine(raw);
+    const cells = splitCsvLine(raw, delimiter);
     if (!header) {
       header = cells.map((cell) => cell.trim());
       continue;

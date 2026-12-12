@@ -78,6 +78,12 @@ export function baselClimateCountry(properties) {
  * Les 19 portails CKAN joignables, une source par portail, jamais une couche
  * par pays ni par jeu. Le census écrit leur snapshot local ; l'atlas les
  * agrège dans l'indicateur mondial `statistical-observations`.
+ *
+ * data.gouv.fr est recensé par le même census (dialecte `datagouv`, source
+ * `ckan-fr`) mais n'entre pas encore dans cette liste : sa couche n'aurait
+ * aucun snapshot tant qu'un recensement complet n'a pas écrit
+ * `.gev/pipeline/ckan/atlas-ckan-fr.json`, et une source absente fait échouer
+ * l'indicateur entier. Elle rejoint la liste quand ce snapshot existe.
  */
 const CKAN_CENSUS_PORTALS = Object.freeze([
   ['ckan-au', 'AU', 'data.gov.au', 'https://data.gov.au/data'],

@@ -470,6 +470,15 @@ const LIVE_SOURCE_REASON =
   'live feed layer; drawn on the globe, no voice toggle yet';
 
 export const VOICE_OFF_LAYERS = Object.freeze({
+  // The five French layers publish points, but their fiches declare no analyst
+  // record fields (name, category, notes): a voice filter would have nothing
+  // to select. Naming them in the manifest would also push the Realtime
+  // prompt past its size budget. They stay drawn on the map, not addressable.
+  addresses: 'published points; no analyst record fields to filter by voice',
+  'property-sales': 'published sale rows; no analyst record fields to filter by voice',
+  'cadastral-parcels': 'published parcels; no analyst record fields to filter by voice',
+  'natural-hazards': 'commune risk lists; no analyst record fields to filter by voice',
+  'transit-vehicles': 'live vehicle positions; no analyst record fields to filter by voice',
   // Grouped world layers aggregate hundreds of operator feeds; the voice dock
   // addresses the layer as a whole, not each city's feed.
   // The catalogue layer draws whichever entry the panel selected; a voice
