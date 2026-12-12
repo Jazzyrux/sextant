@@ -48,6 +48,7 @@
 @import './src/ui/styles/weather.css' layer(components);
 @import './src/ui/styles/news.css' layer(components);
 @import './src/ui/styles/world-feeds.css' layer(components);
+@import './src/ui/styles/offer.css' layer(components);
 @import './src/ui/styles/world-timeline.css' layer(components);
 @import './src/ui/styles/live-sources.css' layer(components);
 @import './src/ui/styles/segmented-control.css' layer(components);

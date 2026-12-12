@@ -1,0 +1,74 @@
+/* ── L'offre : le texte des plans ────────────────────────────────────────
+   The card's frame, header and wrapping belong to the front-end library
+   (`src/ui/bibliotheque/styles/`); this sheet only adds what a plan says, in
+   semantic tokens so the cards are readable in both themes. The rules were the
+   panel's `scoped` block and now reach the same elements by the panel id. */
+#offer-panel .offer-panel {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+
+#offer-panel .offer-note,
+#offer-panel .offer-status {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+#offer-panel .offer-status--error {
+  color: var(--state-danger);
+}
+
+#offer-panel .offer-plan-tagline {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+#offer-panel .offer-plan-limits,
+#offer-panel .offer-plan-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+#offer-panel .offer-plan-limits li {
+  color: var(--text-body);
+}
+
+#offer-panel .offer-plan-features li {
+  color: var(--text-muted);
+}
+
+#offer-panel .offer-plan-features li::before {
+  content: '· ';
+}
+
+#offer-panel .offer-plan-missing {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+#offer-panel .offer-plan-cta {
+  justify-self: start;
+  padding: 5px 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+
+#offer-panel .offer-plan-cta:hover,
+#offer-panel .offer-plan-cta:focus-visible {
+  background: var(--surface-fill-hover);
+}
