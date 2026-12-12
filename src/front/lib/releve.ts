@@ -46,7 +46,7 @@ export async function serveurAbsent(signal?: AbortSignal): Promise<boolean> {
 export function phraseErreur(failure: unknown): string {
   const text = String((failure as Error)?.message ?? failure ?? '').trim();
   const technique =
-    /Unexpected token|not valid JSON|HTTP \d|Failed to fetch|NetworkError|Load failed|aborted/i.test(
+    /Unexpected token|not valid JSON|HTTP \d|Failed to |NetworkError|Load failed|aborted|ERR_/i.test(
       text,
     );
   return !text || technique ? PHRASE_SERVEUR_MUET : text;
