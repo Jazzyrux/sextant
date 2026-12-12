@@ -7,6 +7,7 @@
  */
 
 import { XMLParser } from 'fast-xml-parser';
+import { cellToLatLng, getResolution } from 'h3-js';
 import countryPoints from './countryPoints.json' with { type: 'json' };
 
 export const MAX_POINTS = 2000;
@@ -284,6 +285,50 @@ export function readGpsJamManifest(text) {
   }
   if (!latest) throw new Error('gpsjam: manifeste sans date lisible');
   return latest;
+}
+
+/** Resolution of the gpsjam day file: one hexagon per line, about 22 km wide. */
+export const GPSJAM_RESOLUTION = 4;
+
+/**
+ * Cells of a gpsjam day file: `hex,count_good_aircraft,count_bad_aircraft`.
+ * The source publishes no coordinate, so the point of a cell is its centre,
+ * computed by h3-js. A file with other columns, or an identifier that is not a
+ * cell at this resolution, fails here instead of drawing a default point.
+ */
+export function readGpsJamCells(text) {
+  const { header, rows } = csvTable(text);
+  const hex = header.indexOf('hex');
+  const good = header.indexOf('count_good_aircraft');
+  const bad = header.indexOf('count_bad_aircraft');
+  if (hex < 0 || good < 0 || bad < 0)
+    throw new Error(
+      'gpsjam: colonnes attendues hex, count_good_aircraft, count_bad_aircraft',
+    );
+  const cells = [];
+  for (const row of rows) {
+    const id = String(row[hex] || '').trim().toLowerCase();
+    if (!id) continue;
+    let resolution;
+    try {
+      resolution = getResolution(id);
+    } catch {
+      throw new Error(`gpsjam: cellule H3 illisible ${id.slice(0, 24)}`);
+    }
+    if (resolution !== GPSJAM_RESOLUTION)
+      throw new Error(
+        `gpsjam: cellule ${id} de resolution ${resolution}, ${GPSJAM_RESOLUTION} attendue`,
+      );
+    const [lat, lon] = cellToLatLng(id);
+    cells.push({
+      hex: id,
+      lat,
+      lon,
+      good: Number(row[good]),
+      bad: Number(row[bad]),
+    });
+  }
+  return cells;
 }
 
 /** Green generation fuels of the WRI global power plant database. */

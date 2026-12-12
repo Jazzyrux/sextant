@@ -1,54 +1,67 @@
 {
   "ar": {
     "AI Data Centers": "مراكز بيانات الذكاء الاصطناعي",
-    "Tech HQs": "مقرات شركات التقنية"
+    "Tech HQs": "مقرات شركات التقنية",
+    "GPS Jamming": "تشويش GPS"
   },
   "de": {
     "AI Data Centers": "KI-Rechenzentren",
-    "Tech HQs": "Tech-Zentralen"
+    "Tech HQs": "Tech-Zentralen",
+    "GPS Jamming": "GPS-Störung"
   },
   "es": {
     "AI Data Centers": "Centros de datos de IA",
-    "Tech HQs": "Sedes tecnológicas"
+    "Tech HQs": "Sedes tecnológicas",
+    "GPS Jamming": "Interferencia GPS"
   },
   "fr": {
     "AI Data Centers": "Centres de données d’IA",
-    "Tech HQs": "Sièges tech"
+    "Tech HQs": "Sièges tech",
+    "GPS Jamming": "Brouillage GPS"
   },
   "he": {
     "AI Data Centers": "מרכזי נתונים של בינה מלאכותית",
-    "Tech HQs": "מטות חברות טכנולוגיה"
+    "Tech HQs": "מטות חברות טכנולוגיה",
+    "GPS Jamming": "שיבוש GPS"
   },
   "it": {
     "AI Data Centers": "Data center per l’IA",
-    "Tech HQs": "Sedi tech"
+    "Tech HQs": "Sedi tech",
+    "GPS Jamming": "Disturbo GPS"
   },
   "ja": {
     "AI Data Centers": "AIデータセンター",
-    "Tech HQs": "テック企業本社"
+    "Tech HQs": "テック企業本社",
+    "GPS Jamming": "GPS妨害"
   },
   "pt": {
     "AI Data Centers": "Data centers de IA",
-    "Tech HQs": "Sedes tecnológicas"
+    "Tech HQs": "Sedes tecnológicas",
+    "GPS Jamming": "Interférence GPS"
   },
   "ru": {
     "AI Data Centers": "Дата-центры ИИ",
-    "Tech HQs": "Штаб-квартиры технокомпаний"
+    "Tech HQs": "Штаб-квартиры технокомпаний",
+    "GPS Jamming": "Подавление GPS"
   },
   "sv": {
     "AI Data Centers": "AI-datacenter",
-    "Tech HQs": "Teknikhuvudkontor"
+    "Tech HQs": "Teknikhuvudkontor",
+    "GPS Jamming": "GPS-störning"
   },
   "uk": {
     "AI Data Centers": "Дата-центри ШІ",
-    "Tech HQs": "Штаб-квартири технокомпаній"
+    "Tech HQs": "Штаб-квартири технокомпаній",
+    "GPS Jamming": "Придушення GPS"
   },
   "zh-CN": {
     "AI Data Centers": "人工智能数据中心",
-    "Tech HQs": "科技公司总部"
+    "Tech HQs": "科技公司总部",
+    "GPS Jamming": "GPS 干扰"
   },
   "zh-Hant": {
     "AI Data Centers": "人工智慧資料中心",
-    "Tech HQs": "科技公司總部"
+    "Tech HQs": "科技公司總部",
+    "GPS Jamming": "GPS 干擾"
   }
 }

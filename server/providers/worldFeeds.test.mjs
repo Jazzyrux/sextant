@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { latLngToCell } from 'h3-js';
+
 import { AIRCRAFT_REGIONS, createWorldFeedsHandler } from './worldFeeds.js';
 import { WORLD_FEEDS, WORLD_LAYERS } from '../../src/worldFeeds/registry.mjs';
 
@@ -154,20 +156,37 @@ test('the Canadian alert layer merges its three provincial sources by role', asy
   assert.equal(payload.unit, 'alertes');
 });
 
-test('the GPS jamming layer reports the count its manifest publishes', async () => {
+test('the GPS jamming layer draws the cells of the day file its manifest names', async () => {
   const asked = [];
+  const cells = [
+    latLngToCell(48.85, 2.35, 4),
+    latLngToCell(31.5, 34.9, 4),
+  ];
   const ask = harness(async (url) => {
     asked.push(url);
+    if (url.endsWith('manifest.csv'))
+      return response(
+        'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
+      );
     return response(
-      'date,suspect,num_bad_aircraft_hexes,source\n2026-12-09,false,714,merged\n2026-12-10,false,648,merged\n',
+      `hex,count_good_aircraft,count_bad_aircraft\n${cells.map((hex) => `${hex},1,2`).join('\n')}\n`,
     );
   });
   const { payload } = await ask('/read?id=gps-jamming');
-  assert.deepEqual(asked, ['https://gpsjam.org/data/manifest.csv']);
+  assert.deepEqual(asked, [
+    'https://gpsjam.org/data/manifest.csv',
+    'https://gpsjam.org/data/2026-12-10-h3_4.csv',
+  ]);
   assert.equal(payload.ok, true);
-  assert.equal(payload.count, 648);
+  // One point per cell of the file, not the manifest's own count.
+  assert.equal(payload.count, cells.length);
+  assert.equal(payload.points.length, cells.length);
   assert.equal(payload.unit, 'cellules');
   assert.equal(payload.sample, '2026-12-10');
+  assert.equal(payload.meta['Report Date'], '2026-12-10');
+  assert.match(payload.meta['Point dérivé'], /centre de la cellule H3 4/);
+  for (const [index, point] of payload.points.entries())
+    assert.equal(latLngToCell(point.lat, point.lon, 4), cells[index]);
 });
 
 test('the power plant CSV is read as a CSV, and its cap is the entry cap', async () => {

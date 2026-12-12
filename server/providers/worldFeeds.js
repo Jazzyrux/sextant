@@ -25,6 +25,8 @@ import {
   readCanadaAlerts,
   readEntry,
   readFeedItems,
+  GPSJAM_RESOLUTION,
+  readGpsJamCells,
   readGpsJamManifest,
   MAX_POINTS,
 } from '../../src/worldFeeds/readers.mjs';
@@ -220,7 +222,33 @@ export function createWorldFeedsHandler({
     const latest = readGpsJamManifest(
       await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
     );
-    return { count: latest.bad, points: [], sample: latest.date };
+    // The manifest names the newest day; the day file names its cells. The
+    // source publishes no coordinate, so the point of a cell is its centre.
+    const name = `${latest.date}-h3_${GPSJAM_RESOLUTION}.csv`;
+    const cells = readGpsJamCells(
+      await fetchDocument(
+        `https://gpsjam.org/data/${name}`,
+        'text/csv',
+        bounds,
+        'gpsjam',
+      ),
+    );
+    const points = cells.map((cell) => ({
+      lon: cell.lon,
+      lat: cell.lat,
+      title: `${cell.bad} / ${cell.bad + cell.good}`,
+      meta: `cellule ${cell.hex}`,
+    }));
+    return {
+      count: cells.length,
+      points,
+      sample: latest.date,
+      meta: {
+        'Report Date': latest.date,
+        Fichier: name,
+        'Point dérivé': `point = centre de la cellule H3 ${GPSJAM_RESOLUTION}`,
+      },
+    };
   }
 
   async function readLayer(entry) {

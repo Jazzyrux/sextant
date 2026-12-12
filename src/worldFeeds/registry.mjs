@@ -21,6 +21,7 @@ import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
 // Une couche ATLAS par fichier : le registre les range, il ne les définit pas.
+import { GPS_JAM_ENTRY } from './layers/gpsJamming.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 
 export const CATALOGUE_ORIGIN = catalogue.origin;
@@ -397,6 +398,9 @@ export const LOCAL_ENTRIES = Object.freeze([
   // centres de données n'ont pas d'entrée ici : la couche `local-datacenters`
   // (OpenStreetMap, 4 352 points) les sert déjà.
   TECH_HQ_ENTRY,
+  // Cellules H3 du fichier du jour de gpsjam.org, posées au centre de leur
+  // cellule par h3-js. Point dérivé, annoncé dans la fiche.
+  GPS_JAM_ENTRY,
 ]);
 
 const BY_ID = new Map(
