@@ -4,6 +4,7 @@ import * as atlas from './controllers/atlas.mjs';
 import * as ckan from './controllers/ckan.mjs';
 import * as datasets from './controllers/datasets.mjs';
 import * as forward from './controllers/forward.mjs';
+import * as integration from './controllers/integration.mjs';
 import * as layers from './controllers/layers.mjs';
 import * as mcp from './controllers/mcp.mjs';
 import * as points from './controllers/points.mjs';
@@ -95,6 +96,28 @@ export async function route(req, res) {
   );
   if (req.method === 'GET' && ficheRoute)
     return qualification.fiche(req, res, ficheRoute[1]);
+
+  /* ---- L'intégration : une source qualifiée jusqu'à une couche servie ---- */
+  if (req.method === 'GET' && pathname === '/api/pipeline/integration')
+    return integration.overview(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/integration/queue')
+    return integration.queue(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/integration/job')
+    return integration.job(req, res, url);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/integration/layer')
+    return integration.layer(req, res, url);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/integration/enqueue')
+    return integration.enqueue(req, res);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/integration/retry')
+    return integration.retry(req, res);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/integration/run')
+    return integration.run(req, res);
 
   if (pathname.startsWith('/api/pipeline/provider/'))
     return points.provider(req, res, url, pathname);
