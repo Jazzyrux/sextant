@@ -783,7 +783,7 @@ export function atlasCatalog() {
       (sum, part) =>
         sum +
         (Array.isArray(part.cached?.points)
-          ? Number(part.cached.count) || part.cached.points.length
+          ? Number(part.cached.stored) || part.cached.points.length
           : 0),
       0,
     );
@@ -840,7 +840,9 @@ export function pointsByCountryFrom(readSnapshot) {
   for (const layer of ATLAS_SOURCE_LAYERS) {
     const snapshot = readSnapshot(layer.id);
     if (!Array.isArray(snapshot?.points)) continue;
-    const count = Number(snapshot.count) || snapshot.points.length;
+    // `count` compte les points construits avant le plafond ; `stored` compte
+    // ceux que la couche pose. Un total de carte lit `stored`, jamais `count`.
+    const count = Number(snapshot.stored) || snapshot.points.length;
     totals[layer.country] = (totals[layer.country] || 0) + count;
   }
   return totals;

@@ -432,9 +432,13 @@ test('le compte par pays lit le même snapshot que la couche', () => {
     if (id === 'fr-paris-schools') return { count: 362, points: new Array(362) };
     if (id === 'fr-paris-public-parking') return { points: new Array(125) };
     if (id === 'fr-dvf-sales') return { count: 7390, points: new Array(7390) };
+    // Un snapshot plafonné : `count` dit 53 091 points construits, `stored`
+    // dit 12 000 points posés. Le total de carte lit `stored`.
+    if (id === 'fr-ban-adresses')
+      return { count: 53091, stored: 12000, points: new Array(12000) };
     return null;
   });
-  assert.equal(totals.FR, 362 + 125 + 7390);
+  assert.equal(totals.FR, 362 + 125 + 7390 + 12000);
   assert.equal(totals.CH, undefined);
   assert.equal(pointsByCountryFrom(() => null).FR, undefined);
 });
