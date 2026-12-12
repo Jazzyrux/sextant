@@ -1,6 +1,6 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T18:52:04.678Z",
+  "generatedAt": "2026-12-12T19:13:24.322Z",
   "compte": {
     "sources": 209,
     "fiches": 178,
@@ -1410,7 +1410,7 @@
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "La source repond 200 avec 129 168 826 octets : au-dela du plafond de 8 Mo, la lecture est refusee plutot que tronquee.",
       "fiche": true,
-      "sha256": "71a4d859dfd467623359fac370f20d556710e13acf432caee94cc7125c21391c"
+      "sha256": "e16bc2104cb4bb3e89e9b2b7d6d501cc733cf96cb09c3bccc8e586bda8c4572b"
     },
     {
       "source": "sanctions-eu",

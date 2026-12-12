@@ -56,6 +56,33 @@ const uk = () =>
     ],
   });
 
+const ofac = () =>
+  reply(200, {
+    ok: true,
+    count: 2,
+    attribution:
+      'Source : Specially Designated Nationals List (OFAC), Trésor américain, domaine public',
+    license: 'U.S. Public Domain (OFAC)',
+    meta: { 'Report Date': '2026-12-10' },
+    records: [
+      {
+        id: '36',
+        name: 'AEROCARIBBEAN AIRLINES',
+        subjectType: 'entity',
+        regime: 'CUBA',
+        updatedAt: '2026-12-10',
+      },
+      {
+        id: '2676',
+        name: 'HUSSEIN',
+        givenName: 'Saddam',
+        subjectType: 'individual',
+        regime: 'IRAQ2',
+        updatedAt: '2026-12-10',
+      },
+    ],
+  });
+
 const eu = () =>
   reply(200, {
     ok: true,
@@ -76,13 +103,15 @@ const eu = () =>
     ],
   });
 
-test('two fallen sanctions sources are a dated error, never a zero', async () => {
+test('three fallen sanctions sources are a dated error, never a zero', async () => {
   const layer = createSanctionsLayer({
     fetchImpl: byId({
       'sanctions-uk': () =>
         reply(503, { ok: false, reason: 'HTTP 503 sur la source' }),
       'sanctions-eu': () =>
         reply(502, { ok: false, reason: 'HTTP 502 sur la source' }),
+      // La troisième liste tombe aussi : le total reste null, pas 0.
+      sanctions: () => reply(500, { ok: false, reason: 'HTTP 500 sur la source' }),
     }),
   });
   layer.init({});
@@ -100,18 +129,20 @@ test('two fallen sanctions sources are a dated error, never a zero', async () =>
 
 test('a ship stays a ship, a person keeps both names, and each list keeps its date', async () => {
   const layer = createSanctionsLayer({
-    fetchImpl: byId({ 'sanctions-uk': uk, 'sanctions-eu': eu }),
+    // Trois listes : le compte et les dates se lisent sur les trois.
+    fetchImpl: byId({ 'sanctions-uk': uk, 'sanctions-eu': eu, sanctions: ofac }),
   });
   layer.init({});
   layer.enable();
   await layer.update();
   const stats = layer.getStats();
-  assert.equal(stats.count, 3);
+  assert.equal(stats.count, 5);
   assert.equal(stats.error, null);
   assert.equal(stats.located, 0);
-  assert.equal(stats.sources.length, 2);
+  assert.equal(stats.sources.length, 3);
   assert.equal(stats.sources[0].updatedAt, '11-Dec-2026');
   assert.equal(stats.sources[1].updatedAt, '2026-12-10');
+  assert.equal(stats.sources[2].updatedAt, '2026-12-10');
   // Each list keeps its own update date; a day on screen is ISO.
   const records = layer.getAnalystRecords();
   assert.equal(records[0].type, 'ship');
@@ -134,16 +165,72 @@ test('one list down is a partial read, with the fallen one dated', async () => {
       'sanctions-uk': uk,
       'sanctions-eu': () =>
         reply(500, { ok: false, reason: 'HTTP 500 sur la source' }),
+      sanctions: ofac,
     }),
   });
   layer.init({});
   layer.enable();
   await layer.update();
   const stats = layer.getStats();
-  // The UK list answered: its 2 records count, the EU one is null, not 0.
-  assert.equal(stats.count, 2);
+  // L'UK et l'OFAC ont répondu (2 + 2), l'UE vaut null, jamais 0.
+  assert.equal(stats.count, 4);
+  assert.equal(stats.sources[0].count, 2);
+  assert.equal(stats.sources[2].count, 2);
   assert.equal(stats.sources[1].count, null);
   assert.equal(stats.sources[1].failedHttp, 500);
   assert.ok(Number.isFinite(stats.sources[1].failedAt));
   assert.match(stats.statusMessage, /unavailable|indisponible/i);
+});
+
+test('trois listes, trois totaux, et une somme qui dit ce qu’elle additionne', async () => {
+  const layer = createSanctionsLayer({
+    fetchImpl: byId({ 'sanctions-uk': uk, 'sanctions-eu': eu, sanctions: ofac }),
+  });
+  layer.init({});
+  layer.enable();
+  await layer.update();
+  const stats = layer.getStats();
+  // Chaque liste porte son compte et sa licence, séparément.
+  assert.deepEqual(
+    stats.sources.map((source) => [source.count, source.license]),
+    [
+      [2, 'Open Government Licence v3'],
+      [1, 'Décision 2011/833/EU'],
+      [2, 'U.S. Public Domain (OFAC)'],
+    ],
+  );
+  // La somme existe, mais la phrase dit qu'une entité de deux listes compte deux fois.
+  assert.equal(stats.count, 5);
+  assert.match(stats.countNote, /5 fiches/);
+  assert.match(stats.countNote, /compte deux fois/);
+  assert.equal(stats.lists, 3);
+  assert.match(stats.countLabel, /5 fiches · 3 listes/);
+  assert.ok(Number.isFinite(stats.lastUpdate));
+});
+
+test('une recherche trouve le nom dans les trois listes et dit laquelle', async () => {
+  const layer = createSanctionsLayer({
+    fetchImpl: byId({ 'sanctions-uk': uk, 'sanctions-eu': eu, sanctions: ofac }),
+  });
+  layer.init({});
+  layer.enable();
+  await layer.update();
+  // « saddam » existe dans l'UE et dans l'OFAC : deux listes, deux lignes.
+  const found = layer.search('saddam');
+  assert.equal(found.matches.length, 2);
+  assert.deepEqual(found.byList, { 'European Union': 1, 'United States (OFAC)': 1 });
+  assert.deepEqual(
+    found.matches.map((match) => match.sourceLabel),
+    ['European Union', 'United States (OFAC)'],
+  );
+  // Un nom sans accent trouve la fiche accentuée, et une entité se trouve aussi.
+  assert.equal(layer.search('belinvestinzhiniring').matches.length, 0);
+  assert.equal(layer.search('Белинвестинжиниринг').matches.length, 1);
+  assert.equal(layer.search('aerocaribbean').matches[0].sourceLabel, 'United States (OFAC)');
+  assert.deepEqual(layer.search('  '), {
+    query: '  ',
+    matches: [],
+    byList: {},
+    limited: false,
+  });
 });

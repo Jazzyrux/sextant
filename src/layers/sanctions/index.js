@@ -1,13 +1,14 @@
 /**
  * Les listes de sanctions, une couche.
  *
- * Deux entrées, deux juridictions, le même sujet : la liste britannique
- * (FCDO, Open Government Licence v3) et la liste consolidée de l'Union
- * européenne (décision 2011/833/EU). Les deux passent par la route existante
+ * Trois entrées, trois juridictions, le même sujet : la liste britannique
+ * (FCDO, Open Government Licence v3), la liste consolidée de l'Union
+ * européenne (décision 2011/833/EU) et la liste SDN de l'OFAC (domaine public
+ * américain). Les trois passent par la route existante
  * `/api/world/read?id=…` : le même lecteur, les mêmes bornes HTTP et le même
- * cache que le reste du catalogue — CSV pour l'UK, XML pour l'UE.
+ * cache que le reste du catalogue — CSV pour l'UK, XML pour l'UE et l'OFAC.
  *
- * Aucune des deux listes ne publie de coordonnées : aucun point n'est dessiné,
+ * Aucune des trois listes ne publie de coordonnées : aucun point n'est dessiné,
  * et aucune position n'est inventée. Ce que la couche porte est une fiche : le
  * nom, le type, le régime, la date de désignation, la date de mise à jour
  * publiée par la source, l'identifiant et le lien vers la recherche officielle.
@@ -17,10 +18,23 @@
  */
 import { msg } from '../../i18n/marker.js';
 import { readWorldEntry } from '../../worldFeeds/readSource.js';
+import {
+  SANCTIONS_EU_ENTRY_ID,
+  SANCTIONS_OFAC_ENTRY_ID,
+  SANCTIONS_UK_ENTRY_ID,
+  SOURCES,
+  describeSources,
+  searchSanctions,
+  sourceLabel,
+  sourceOf,
+} from './sources.js';
 
 export const SANCTIONS_LAYER_ID = 'sanctions';
-export const SANCTIONS_UK_ENTRY_ID = 'sanctions-uk';
-export const SANCTIONS_EU_ENTRY_ID = 'sanctions-eu';
+export {
+  SANCTIONS_EU_ENTRY_ID,
+  SANCTIONS_OFAC_ENTRY_ID,
+  SANCTIONS_UK_ENTRY_ID,
+};
 
 const EMPTY = msg('No record read yet');
 const LOADED = msg('List loaded');
@@ -28,12 +42,10 @@ const PARTIAL = msg('Some catalogue entries are unavailable');
 const UNAVAILABLE = msg('Source unavailable');
 const UNAVAILABLE_HTTP = msg('{statement} (HTTP {http}) · {time}');
 const READ_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const SEARCH_URL = 'https://search-uk-sanctions-list.service.gov.uk/?q=';
-
-const SOURCES = Object.freeze([
-  Object.freeze({ id: SANCTIONS_UK_ENTRY_ID, searchUrl: SEARCH_URL }),
-  Object.freeze({ id: SANCTIONS_EU_ENTRY_ID, searchUrl: '' }),
-]);
+const TOTAL_NOTE = msg(
+  'Somme des listes lues : {count} fiches. Une même entité désignée dans deux listes compte deux fois.',
+);
+const COUNT_LABEL = msg('{count} fiches · {lists} listes');
 
 /** "Source indisponible", plus the code and the time it happened. */
 function stamped(statement, { http = null, at }) {
@@ -76,6 +88,7 @@ export function sanctionsRecord(record, source) {
   const name =
     (type === 'person' ? [given, family].filter(Boolean).join(' ') : family) ||
     nonLatin;
+  const searchUrl = sourceOf(source)?.searchUrl || '';
   return {
     id,
     name,
@@ -89,10 +102,10 @@ export function sanctionsRecord(record, source) {
     shipType: String(record?.shipType || ''),
     imo: String(record?.imo || ''),
     source,
-    link:
-      source === SANCTIONS_UK_ENTRY_ID && id
-        ? `${SEARCH_URL}${encodeURIComponent(id)}`
-        : '',
+    // La liste dont vient la fiche, en clair : le panneau la montre telle
+    // quelle, et deux listes peuvent nommer la même entité.
+    sourceLabel: sourceLabel(source),
+    link: searchUrl && id ? `${searchUrl}${encodeURIComponent(id)}` : '',
   };
 }
 
@@ -209,9 +222,9 @@ export function createSanctionsLayer({
     id: SANCTIONS_LAYER_ID,
     name: msg('Sanctions'),
     icon: 'sell',
-    // Both licences make the source mention a condition of reuse.
+    // Trois licences, trois mentions : le panneau les porte séparément.
     source: msg(
-      'Source : UK Sanctions List (FCDO), Open Government Licence v3 — Source : liste consolidée UE, décision 2011/833/EU',
+      'Source : UK Sanctions List (FCDO), Open Government Licence v3 — Source : liste consolidée UE, décision 2011/833/EU — Source : SDN List (OFAC), domaine public américain',
     ),
     updateInterval: READ_INTERVAL_MS,
 
@@ -257,26 +270,56 @@ export function createSanctionsLayer({
     },
 
     getStats() {
-      const sources = [...bySource.values()].map((result) => ({
-        id: result.id,
-        count: result.count,
-        updatedAt: result.updatedAt,
-        attribution: result.attribution,
-        license: result.license,
-        sourceUrl: result.sourceUrl,
-        http: result.http,
-        lastRead: result.lastRead,
-        error: result.error ? result.error.message : null,
-        failedAt: result.error ? result.error.at : null,
-        failedHttp: result.error ? result.error.http : null,
-      }));
+      // Une ligne par liste, même celle qui n'a pas répondu : son compte vaut
+      // null, jamais 0, et sa date de panne voyage avec elle.
+      const sources = SOURCES.map((definition) => {
+        const result = bySource.get(definition.id) || null;
+        return {
+          id: definition.id,
+          label: definition.label,
+          count: result ? result.count : null,
+          updatedAt: result ? result.updatedAt : null,
+          attribution: result ? result.attribution : '',
+          license:
+            (result && result.license) ||
+            definition.licence ||
+            '',
+          sourceUrl: result ? result.sourceUrl : '',
+          http: result ? result.http : null,
+          lastRead: result ? result.lastRead : null,
+          error: result?.error ? result.error.message : null,
+          failedAt: result?.error ? result.error.at : null,
+          failedHttp: result?.error ? result.error.http : null,
+        };
+      });
       const read = sources.filter((source) => source.error === null);
+      const total = read.length
+        ? read.reduce((sum, source) => sum + (source.count ?? 0), 0)
+        : null;
       return {
-        // Never 0 for a source that did not answer: null means "not read".
-        count: read.length
-          ? read.reduce((sum, source) => sum + (source.count ?? 0), 0)
-          : null,
+        // Trois totaux distincts, dans `sources` ; `count` n'est que leur
+        // somme, et la phrase dit ce qu'elle additionne.
+        count: total,
+        countLabel:
+          total === null
+            ? null
+            : COUNT_LABEL.replace('{count}', String(total)).replace(
+                '{lists}',
+                String(read.length),
+              ),
+        countNote:
+          total === null
+            ? null
+            : TOTAL_NOTE.replace('{count}', String(total)),
+        // Le panneau montre cette ligne telle quelle : une liste par segment,
+        // avec son compte, sa date et sa licence, sans les fondre.
+        source: describeSources(sources),
+        sourceVerbatim: true,
+        lists: sources.length,
         records: records.length,
+        // La dernière lecture donne aussi la fraîcheur du panneau : sans elle
+        // la ligne se termine par « jamais » alors que les trois listes sont là.
+        lastUpdate: lastRead,
         located: 0,
         updatedAt: read.length ? read[0].updatedAt : null,
         sources,
@@ -287,6 +330,11 @@ export function createSanctionsLayer({
         failedHttp: sources.length ? sources[0].failedHttp : null,
         statusMessage,
       };
+    },
+
+    /** Cherche un nom dans les trois listes ; chaque résultat dit sa liste. */
+    search(query, options = {}) {
+      return searchSanctions(records, query, options);
     },
 
     getAnalystRecords(maxCount = 2000) {
