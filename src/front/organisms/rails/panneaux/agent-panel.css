@@ -1,0 +1,14 @@
+/* Copied unchanged from the `scoped` block of `AgentPanel.vue`.
+ * Le registre d'agents se lit dans la largeur de son panneau : une racine
+ * bornée, des blocs qui rétrécissent, aucune largeur de contenu imposée. */
+.pi-agent-console {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+.pi-agent-console > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
