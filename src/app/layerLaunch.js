@@ -37,7 +37,10 @@ export function planLayerLaunch(layer, context = {}) {
       message: 'Couche posée sur la carte.',
     };
   }
-  if (context.worldFeeds !== false) {
+  // Une entrée du registre des flux se dessine par la couche `world-feeds` :
+  // c'est l'index qui le dit. Sans lecteur déclaré, la carte ne dessinerait
+  // rien : le résultat ne le promet pas.
+  if (layer?.lecteur === 'flux' && context.worldFeeds !== false) {
     return {
       action: 'world-feed',
       layerId: 'world-feeds',
@@ -46,7 +49,7 @@ export function planLayerLaunch(layer, context = {}) {
   }
   return {
     action: 'missing',
-    message: 'Cette couche n’a pas de lecteur dans cette page.',
+    message: 'Cette couche n’a pas de lecteur dans cette page : rien n’est dessiné.',
   };
 }
 

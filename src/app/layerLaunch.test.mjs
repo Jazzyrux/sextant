@@ -29,9 +29,15 @@ test('une source de l’atlas active l’indicateur qui la contient', () => {
 });
 
 test('sinon la couche des flux lit l’entrée choisie', () => {
-  const plan = planLayerLaunch(ready, { knownLayers: [] });
+  const plan = planLayerLaunch({ ...ready, lecteur: 'flux' }, { knownLayers: [] });
   assert.equal(plan.action, 'world-feed');
   assert.equal(plan.layerId, 'world-feeds');
+});
+
+test('une couche sans lecteur déclaré n’est jamais promise à la carte', () => {
+  const plan = planLayerLaunch(ready, { knownLayers: [] });
+  assert.equal(plan.action, 'missing');
+  assert.match(plan.message, /pas de lecteur/);
 });
 
 test('une couche déjà posée le dit, et ne se repose pas', () => {
@@ -44,7 +50,7 @@ test('une couche déjà posée le dit, et ne se repose pas', () => {
 });
 
 test('la couche des flux ne porte qu’une entrée : une autre entrée n’est pas « déjà posée »', () => {
-  const plan = planLayerLaunch(ready, { knownLayers: [] });
+  const plan = planLayerLaunch({ ...ready, lecteur: 'flux' }, { knownLayers: [] });
   assert.equal(
     placedLayer(ready, plan, {
       enabledLayers: ['world-feeds'],

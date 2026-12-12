@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { t } from '../../../i18n/index.js';
-import { createLayerSearch } from '../../../app/layerSearch.js';
-import { planLayerLaunch } from '../../../app/layerLaunch.js';
+import { createLayerSearch, emptyLayerReason } from '../../../app/layerSearch.js';
+import { placedLayer, planLayerLaunch } from '../../../app/layerLaunch.js';
 import { renderChoices } from '../../../app/renderModes.js';
 import { createFieldSurface } from '../../../app/fieldSurface.js';
 import { gestionnaire } from '../../../ui/bibliotheque/etat/contexte.js';
@@ -28,12 +28,47 @@ function licenceLabel(layer: Any) {
   return licence || t('licence non publiée');
 }
 
+/** La forme de la donnée, en clair : point, surface, champ de vecteurs. */
+const FORMES: Record<string, string> = {
+  point: 'point',
+  surface: 'surface',
+  ligne: 'ligne',
+  serie: 'série',
+  texte: 'texte',
+  grille: 'grille',
+  'champ-vecteurs': 'champ de vecteurs',
+};
+
+/** Le nombre d'objets servis, ou « aucune donnée relevée » : jamais un zéro muet. */
+function etatDonnees(row: Any) {
+  const points = Number(row?.donnees?.points || 0);
+  if (points > 0) return POINTS.format(points);
+  return null;
+}
+
+/** Les couches posées, lues sur le gestionnaire au moment du rendu. */
+function etatPose() {
+  const manager = gestionnaire() as Any;
+  const ids: string[] = manager?.getEnabledLayerIds
+    ? [...manager.getEnabledLayerIds()]
+    : manager?.layers
+      ? [...manager.layers.keys()].filter((id: string) => manager.isEnabled?.(id))
+      : [];
+  return {
+    enabledLayers: ids,
+    layerParams: Object.fromEntries(ids.map((id) => [id, manager?.getLayerParams?.(id) || {}])),
+  };
+}
+
 /** Le champ de recherche des couches : un champ, les résultats, et rien d'autre. */
 export function RechercheCouches({ index }: { index: Any | null }) {
   const [query, setQuery] = React.useState('');
   const [choix, setChoix] = React.useState<Any | null>(null);
   const [rendu, setRendu] = React.useState<Any | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
+  const [refus, setRefus] = React.useState(false);
+  /** La couche posée depuis cette fiche : ses chiffres sont ceux de la carte. */
+  const [poseId, setPoseId] = React.useState<string | null>(null);
   // Ouvert d'entrée : une recherche vide montre les couches disponibles.
   const [ouvert, setOuvert] = React.useState(true);
   const moteur = React.useMemo(
@@ -56,10 +91,28 @@ export function RechercheCouches({ index }: { index: Any | null }) {
 
   /** Ce que la couche publie : un nombre de points, ou un champ sans points. */
   function donneesLabel(row: Any) {
-    const points = Number(row?.donnees?.points || 0);
-    if (points > 0)
-      return `${POINTS.format(points)} ${row.donnees.unite || t('points')}`;
-    return t('champ');
+    const points = etatDonnees(row);
+    if (points)
+      return `${points} ${row.donnees.unite || t('points')}`;
+    return row.formes?.includes('champ-vecteurs') ? t('champ') : t('aucune donnée relevée');
+  }
+
+  /** La fiche d'une couche vide : pourquoi, et ce qui manque. */
+  function videLabel(row: Any) {
+    return emptyLayerReason(row);
+  }
+
+  /** L'état de pose de chaque résultat, calculé une fois par rendu. */
+  const pose = React.useMemo(() => etatPose(), [resultats, note, choix, poseId]);
+
+  /** Ce résultat est-il déjà sur la carte ? La question pose le plan, sans agir. */
+  function estPosee(layer: Any) {
+    const manager = gestionnaire() as Any;
+    const plan = planLayerLaunch(layer, {
+      knownLayers: manager?.layers ? [...manager.layers.keys()] : [],
+      indicatorBySource: layer.indicateur ? { [layer.id]: layer.indicateur } : {},
+    });
+    return Boolean(placedLayer(layer, plan, pose));
   }
 
   /** La couche qui porte le rendu : celle du plan, pas toujours `world-feeds`. */
@@ -78,7 +131,9 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     for (const delay of delays) {
       window.setTimeout(() => {
         const next = statsNow(layerId);
-        if (!next || !next.nodes) return;
+        // Un champ porte des nœuds ; une couche de points porte le compte
+        // réellement dessiné. Les deux disent la vérité de la carte.
+        if (!next || (!next.nodes && !Number.isFinite(next.drawn))) return;
         setStats(next);
       }, delay);
     }
@@ -125,9 +180,21 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     });
     if (plan.action === 'refuse' || plan.action === 'missing') {
       setRendu(null);
+      setRefus(true);
       setNote(plan.message);
       return;
     }
+    // Une couche déjà posée ne se pose pas deux fois : on ouvre sa fiche.
+    const deja = placedLayer(layer, plan, pose);
+    if (deja) {
+      setCible(deja);
+      setPoseId(layer.id);
+      setRefus(false);
+      setNote(t('Cette couche est déjà posée sur la carte.'));
+      return;
+    }
+    setRefus(false);
+    setPoseId(layer.id);
     const choices = renderChoices(layer.rendus || []);
     const premier = choices[0] || null;
     setRendu(premier);
@@ -198,7 +265,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
       </div>
 
       {note ? (
-        <p className="rc-note" role="status">
+        <p className="rc-note" role="status" data-etat={refus ? 'erreur' : 'ok'}>
           {note}
         </p>
       ) : null}
@@ -216,16 +283,20 @@ export function RechercheCouches({ index }: { index: Any | null }) {
               >
                 <span className="rc-ligne">
                   <span className="rc-nom">{layer.noms?.fr || layer.id}</span>
-                  {layer.donnees?.disponible ? (
+                  {etatDonnees(layer) ? (
                     <span className="rc-points">{donneesLabel(layer)}</span>
                   ) : (
-                    <span className="rc-sans-donnees">{t('sans données')}</span>
+                    <span className="rc-sans-donnees">{t('aucune donnée relevée')}</span>
                   )}
                 </span>
+                {estPosee(layer) ? (
+                  <span className="rc-posee">{t('déjà posée')}</span>
+                ) : null}
                 <span className="rc-mesure">
                   {layer.mesure || t('Cette couche n’a pas de fiche : ce qu’elle mesure reste à écrire.')}
                 </span>
                 <span className="rc-meta">
+                  {layer.source ? `${layer.source} · ` : ''}
                   {fraicheurLabel(layer)} · {licenceLabel(layer)}
                 </span>
               </button>
@@ -363,24 +434,64 @@ export function RechercheCouches({ index }: { index: Any | null }) {
               </dl>
             </section>
           ) : null}
+          {!choix.donnees?.disponible ? (
+            <div className="rc-vide-fiche" role="note" data-slot="alert">
+              <p className="rc-vide-raison">{videLabel(choix).raison}</p>
+              <p className="rc-vide-manque">
+                <strong>{t('Ce qui manque')}</strong> : {videLabel(choix).manque}
+              </p>
+            </div>
+          ) : null}
+
           <dl className="rc-fiche-champs">
+            <dt>{t('Source')}</dt>
+            <dd>{choix.source || t('non publiée')}</dd>
+            <dt>{t('Licence')}</dt>
+            <dd>{choix.licence || t('non publiée')}</dd>
+            <dt>{t('Forme')}</dt>
+            <dd>{FORMES[choix.formes?.[0]] || t('non qualifiée')}</dd>
+            {choix.pointDerive ? (
+              <>
+                <dt>{t('Point dérivé')}</dt>
+                <dd>
+                  {choix.pointDerive.base}
+                  {choix.pointDerive.source ? ` — ${choix.pointDerive.source}` : ''}
+                </dd>
+              </>
+            ) : null}
             <dt>{t('Couverture')}</dt>
             <dd>{choix.couverture || t('non publiée')}</dd>
             <dt>{t('Période')}</dt>
             <dd>{choix.periode || t('non publiée')}</dd>
             <dt>{t('Cadence')}</dt>
             <dd>{choix.cadence || t('non déclarée')}</dd>
-            <dt>{t('Licence')}</dt>
-            <dd>{choix.licence || t('non publiée')}</dd>
             <dt>{t('Fraîcheur')}</dt>
             <dd>{fraicheurLabel(choix)}</dd>
             <dt>{t('Données')}</dt>
-            <dd>
-              {choix.donnees?.disponible
-                ? donneesLabel(choix)
-                : t('aucune donnée publiée')}
-            </dd>
+            <dd>{donneesLabel(choix)}</dd>
+            {choix.id === poseId && Number.isFinite(stats?.drawn) ? (
+              <>
+                <dt>{t('Sur la carte')}</dt>
+                <dd>
+                  {POINTS.format(stats.drawn)} {t('objets dessinés à l’instant')}
+                </dd>
+              </>
+            ) : null}
           </dl>
+
+          {choix.limites?.length ? (
+            <section className="rc-limites" data-slot="limits">
+              <h3>{t('Limites')}</h3>
+              <ul>
+                {choix.limites.map((limite: Any, position: number) => (
+                  <li key={`${limite.quoi}-${position}`}>
+                    <strong>{limite.quoi}</strong>
+                    <em>{limite.faudrait}</em>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {!champ && choix.rendus?.length ? (
             <ol className="rc-rendus">
               {choix.rendus.map((rendu: Any, position: number) => (

@@ -5,12 +5,16 @@
  * Rien d'autre n'est dessiné : pas de panneau, pas de rail.
  */
 .recherche-couches {
+  /* Les jetons shadcn/ui, repris un pour un : la surface se lit comme un
+     composant de la bibliothèque, sans charger Tailwind sur la page du globe. */
   --rc-fond: oklch(1 0 0);
   --rc-encre: oklch(0.145 0 0);
   --rc-doux: oklch(0.556 0 0);
   --rc-bord: oklch(0.922 0 0);
   --rc-accent: oklch(0.97 0 0);
   --rc-danger: oklch(0.577 0.245 27.325);
+  --rc-rayon: 0.75rem;
+  --rc-neutre: oklch(0.97 0 0);
   position: fixed;
   /* Sous la barre du titre et sous la barre de question, qui se peignent
      par-dessus : la surface reste lisible sans les recouvrir. */
@@ -20,11 +24,16 @@
   z-index: 110;
   width: 340px;
   max-width: calc(100vw - 32px);
+  /* La surface ne dépasse jamais la fenêtre : elle défile d'un bloc, la fiche
+     comprise, plutôt que de sortir sous le bord bas. */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 232px);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--rc-encre);
   background: var(--rc-fond);
   border: 1px solid var(--rc-bord);
-  border-radius: 12px;
+  border-radius: var(--rc-rayon);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   overflow: hidden;
 }
@@ -73,11 +82,17 @@
   border-bottom: 1px solid var(--rc-bord);
 }
 
+/* Une couche posée, ou déjà posée : un état, pas une erreur. */
+.rc-note[data-etat='ok'] {
+  color: var(--rc-encre);
+  background: var(--rc-neutre);
+}
+
 .rc-resultats {
   margin: 0;
   padding: 4px;
   list-style: none;
-  max-height: min(38vh, 300px);
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -130,6 +145,20 @@
   white-space: nowrap;
 }
 
+/* Une couche déjà sur le globe : la pastille se lit avant le nom de la source. */
+.rc-posee {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rc-encre);
+  background: var(--rc-neutre);
+  border: 1px solid var(--rc-bord);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
 .rc-mesure {
   font-size: 12px;
   color: var(--rc-doux);
@@ -153,7 +182,7 @@
 .rc-fiche {
   padding: 12px;
   border-top: 1px solid var(--rc-bord);
-  max-height: 40vh;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -225,6 +254,60 @@
   color: var(--rc-doux);
 }
 
+/* Une couche vide : pourquoi elle l'est, et ce qui lui manque. */
+.rc-vide-fiche {
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--rc-bord);
+  border-left: 3px solid var(--rc-danger);
+  border-radius: 8px;
+  background: var(--rc-neutre);
+}
+
+.rc-vide-raison {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--rc-encre);
+}
+
+.rc-vide-manque {
+  margin: 0;
+  font-size: 11px;
+  color: var(--rc-doux);
+}
+
+/* Les limites d'une couche : ce qu'elle ne dit pas, et ce qu'il faudrait. */
+.rc-limites {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--rc-bord);
+}
+
+.rc-limites h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rc-doux);
+}
+
+.rc-limites ul {
+  margin: 0;
+  padding-left: 14px;
+  font-size: 11px;
+}
+
+.rc-limites li {
+  margin-bottom: 4px;
+}
+
+.rc-limites em {
+  display: block;
+  color: var(--rc-doux);
+  font-style: normal;
+}
+
 .rc-etat {
   margin: 0;
   padding: 10px 12px;
@@ -245,12 +328,11 @@
     max-width: calc(100vw - 16px);
   }
 
-  .rc-resultats {
-    max-height: 34vh;
-  }
-
-  .rc-fiche {
-    max-height: 34vh;
+  /* Le téléphone garde la fiche entière lisible : la surface monte plus haut
+     et défile, plutôt que de rogner les limites de la couche. */
+  .recherche-couches {
+    /* La barre de question occupe le haut : la surface s'arrête sous elle. */
+    max-height: calc(100dvh - 240px);
   }
 }
 

@@ -79,8 +79,13 @@ test('choisir nuclear dessine un point par point publié, aux bonnes coordonnée
     },
   };
 
+  // La ligne vient de l'index : elle dit que la couche des flux la dessine.
   const plan = planLayerLaunch(
-    { id: 'nuclear', donnees: { disponible: true, points: POINTS.length } },
+    {
+      id: 'nuclear',
+      lecteur: 'flux',
+      donnees: { disponible: true, points: POINTS.length },
+    },
     { knownLayers: ['world-feeds'] },
   );
   assert.equal(plan.action, 'world-feed');
