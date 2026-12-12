@@ -15,6 +15,7 @@ import {
 } from './sources.mjs';
 import { LOCAL_SOURCE_LAYERS } from './localLayers.mjs';
 import { PORTAL_SOURCE_LAYERS } from './portalLayers.mjs';
+import { FRANCE_SOURCE_LAYERS } from './france/index.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -29,6 +30,7 @@ const FETCH_TIMEOUT_MS = 45_000;
 const SOURCE_LAYER_DEFS = Object.freeze([
   ...LOCAL_SOURCE_LAYERS,
   ...PORTAL_SOURCE_LAYERS,
+  ...FRANCE_SOURCE_LAYERS,
   ...CKAN_CENSUS_SOURCE_DEFS,
 ]);
 
@@ -299,6 +301,10 @@ export function pointsFromGeojson(layer, geojson) {
       note('station hors du pays de la couche');
       continue;
     }
+    // Une source sans coordonnée est posée à un point dérivé, et le dit :
+    // `positionBasis` fixe par la couche (centre de commune, géocodage BAN).
+    const positionBasis = layer.positionBasis || position.basis;
+    const positionSource = layer.positionBasis ? layer.positionSource || null : null;
     const name = pick(properties, fields.name || []);
     const category = pick(properties, fields.category || []);
     if (category) categories[category] = (categories[category] || 0) + 1;
@@ -332,8 +338,9 @@ export function pointsFromGeojson(layer, geojson) {
       metrics,
       lat,
       lon,
-      positionBasis: position.basis,
-      positionEstimated: position.estimated,
+      positionBasis,
+      positionEstimated: layer.positionBasis ? true : position.estimated,
+      positionSource,
       source: layer.dataset,
       sourceUrl: layer.datasetUrl,
       resourceUrl: layer.resourceUrl,
@@ -519,7 +526,12 @@ export async function loadSourceSnapshot(
       Number(layer.maxBytes) || MAX_BYTES,
     );
     let geojson;
-    if (layer.businessCountry) {
+    if (typeof layer.read === 'function') {
+      // Une source qui n'est pas un fichier GeoJSON (CSV, WFS, protobuf) porte
+      // son propre lecteur ; il rend une FeatureCollection, jamais des points
+      // déjà comptés. Le reste du chemin reste identique pour toutes.
+      geojson = await layer.read({ fetchImpl, maxBytes });
+    } else if (layer.businessCountry) {
       geojson = businessGeojson(layer);
     } else if (urls.length === 1) {
       geojson = await fetchGeojson(urls[0], { fetchImpl, maxBytes });
@@ -816,8 +828,27 @@ export function atlasCatalog() {
   });
 }
 
+/**
+ * Les points publiés par pays, à partir d'un lecteur de snapshots.
+ *
+ * Une seule version du compte : la table pays et la répartition par thème
+ * lisent la même fonction, donc le même snapshot que la couche. Un snapshot
+ * absent ne compte pas zéro point « vrai » : il est simplement hors du total.
+ */
+export function pointsByCountryFrom(readSnapshot) {
+  const totals = {};
+  for (const layer of ATLAS_SOURCE_LAYERS) {
+    const snapshot = readSnapshot(layer.id);
+    if (!Array.isArray(snapshot?.points)) continue;
+    const count = Number(snapshot.count) || snapshot.points.length;
+    totals[layer.country] = (totals[layer.country] || 0) + count;
+  }
+  return totals;
+}
+
 /** Répartition par thème et par pays source, derrière les indicateurs. */
 export function atlasBreakdown() {
+  const pointsByCountry = pointsByCountryFrom(readSourceCache);
   const countries = {};
   const themes = {};
   let pointsTotal = 0;
@@ -843,13 +874,12 @@ export function atlasBreakdown() {
       country._indicators.add(layer.id);
       country.themes[layer.theme] = (country.themes[layer.theme] || 0) + 1;
       const cached = readSourceCache(source.layerId);
-      if (Array.isArray(cached?.points)) {
-        const count = Number(cached.count) || cached.points.length;
-        country.points += count;
-        pointsTotal += count;
-        country.loadedLayers += 1;
-      }
+      if (Array.isArray(cached?.points)) country.loadedLayers += 1;
     }
+  }
+  for (const [code, points] of Object.entries(pointsByCountry)) {
+    if (countries[code]) countries[code].points = points;
+    pointsTotal += points;
   }
   return {
     layers: ATLAS_LAYERS.length,
@@ -966,13 +996,12 @@ export function countryAnalysis(survey) {
       }
     } else country.failedPortals += 1;
   }
+  const pointsByCountry = pointsByCountryFrom(readSourceCache);
   for (const layer of ATLAS_SOURCE_LAYERS) {
     const country = ensure(layer.country);
     country.layers += 1;
     country.themes[layer.theme] = (country.themes[layer.theme] || 0) + 1;
-    const cached = readSourceCache(layer.id);
-    if (Array.isArray(cached?.points))
-      country.points += Number(cached.count) || cached.points.length;
+    country.points = pointsByCountry[layer.country] || 0;
   }
   return Object.values(countries).sort(
     (left, right) => right.datasets - left.datasets,

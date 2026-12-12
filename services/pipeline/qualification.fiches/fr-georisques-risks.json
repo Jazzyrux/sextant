@@ -1,0 +1,54 @@
+{
+  "source": "fr-georisques-risks",
+  "mesure": "Les risques naturels et technologiques recensés par commune (Géorisques, base Gaspar) : liste des risques et zone de sismicité.",
+  "forme": "point",
+  "granularite": { "echelle": "ville", "maille": null },
+  "couverture": "Dix communes fixées dans la couche (Paris, Marseille, Lyon, Toulouse, Nantes, Strasbourg, Lille, Rennes, Bordeaux, Nice) : 111 risques recensés au total. La source couvre toutes les communes de France ; la couche n'en lit que dix. Géorisques ne publie aucune coordonnée : chaque point est le centre publié de la commune (geo.api.gouv.fr), pas un point de risque.",
+  "periode": "État courant du recensement Gaspar ; l'API ne date pas la fiche de chaque commune.",
+  "cadence": "Continue : l'API est mise à jour en continu ; la couche relit toutes les 720 h.",
+  "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T17:40:00Z" },
+  "rendus": [
+    {
+      "mode": "points au centre de la commune",
+      "ajoute": "Une position par commune, avec la liste de ses risques et leur nombre.",
+      "trahit": "Le point est le centre administratif, pas la zone touchée : un risque peut couvrir une fraction de la commune."
+    },
+    {
+      "mode": "points + couleur selon le risque principal",
+      "ajoute": "Le risque dominant de chaque commune, lisible d'un coup d'œil.",
+      "trahit": "La couleur efface les autres risques ; une commune peut en cumuler quinze."
+    },
+    {
+      "mode": "maille communale (nombre de risques par commune)",
+      "ajoute": "La comparaison du nombre de risques entre communes.",
+      "trahit": "Le compte dépend de la finesse du recensement local, pas seulement du danger réel."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L'emprise exacte de chaque zone de risque.",
+      "faudrait": "Une géométrie par zone ; cette API ne publie que la liste des risques par commune."
+    },
+    {
+      "quoi": "Les 34 000 autres communes de France.",
+      "faudrait": "Une requête par commune ; la couche n'en lit que dix, fixées dans son code."
+    },
+    {
+      "quoi": "L'intensité ou la probabilité d'un risque.",
+      "faudrait": "Les zonages réglementaires et leurs aléas, publiés par d'autres jeux."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=75056&page=1&page_size=10",
+    "luLe": "2026-12-12T17:40:00Z",
+    "http": 200,
+    "octets": 359,
+    "echantillon": "{\"results\":2,\"page\":1,\"total_pages\":2,\"data\":[{\"risques_detail\":[{\"num_risque\":\"11\",\"libelle_risque_long\":\"Inondation\"},{\"num_risque\":\"24\",\"libelle_risque_long\":\"Transport de marchandises dangereuses\"}],\"code_insee\":\"75056\",\"libelle_commune\":\"PARIS\"}]}",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "continue"
+  },
+  "statut": "qualifie"
+}

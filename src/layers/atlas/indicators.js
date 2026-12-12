@@ -593,6 +593,64 @@ export const ATLAS_INDICATORS = Object.freeze([
     ],
     levels: ZONE,
   }),
+  // France — cinq sources nationales, une couche chacune. Chaque indicateur
+  // reste mondial : une autre source du même thème s'y ajoute sans créer de
+  // couche pays.
+  indicator({
+    id: 'addresses',
+    label: msg('Adresses'),
+    theme: 'administrations',
+    icon: '⌂',
+    color: '#94a3b8',
+    members: [member('fr-ban-adresses')],
+    levels: SITE,
+    description:
+      'La Base Adresse Nationale : un point par adresse publiée, avec sa voie, sa commune et son code postal.',
+  }),
+  indicator({
+    id: 'property-sales',
+    label: msg('Ventes immobilières'),
+    theme: 'urbanisme',
+    icon: '⌂',
+    color: '#fbbf24',
+    members: [member('fr-dvf-sales')],
+    levels: SITE,
+    description:
+      'Les valeurs foncières géolocalisées : un point par ligne de mutation, avec sa date, sa nature et son prix publié.',
+  }),
+  indicator({
+    id: 'cadastral-parcels',
+    label: msg('Parcelles cadastrales'),
+    theme: 'urbanisme',
+    icon: '▦',
+    color: '#a3a3a3',
+    members: [member('fr-cadastre-parcels')],
+    levels: SITE,
+    description:
+      'Le plan cadastral informatisé, lu par son service WFS ; une parcelle est publiée à son centroïde, signalé comme estimé.',
+  }),
+  indicator({
+    id: 'natural-hazards',
+    label: msg('Risques naturels et technologiques'),
+    theme: 'environnement',
+    icon: '⚠',
+    color: '#fb923c',
+    members: [member('fr-georisques-risks', 2)],
+    levels: ZONE,
+    description:
+      'Les risques recensés par commune (Géorisques) : la source ne publie aucune coordonnée, chaque point est le centre publié de la commune.',
+  }),
+  indicator({
+    id: 'transit-vehicles',
+    label: msg('Véhicules de transport en temps réel'),
+    theme: 'mobilite',
+    icon: '🚌',
+    color: '#34d399',
+    members: [member('fr-gtfsrt-vehicles')],
+    levels: SITE,
+    description:
+      'Les positions de véhicules publiées en GTFS-Realtime : une lecture instantanée, avec l’heure du flux sur chaque point.',
+  }),
 ]);
 
 export const INDICATOR_BY_ID = new Map(

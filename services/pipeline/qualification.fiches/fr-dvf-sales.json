@@ -1,0 +1,54 @@
+{
+  "source": "fr-dvf-sales",
+  "mesure": "Les ventes immobilières enregistrées par la DVF : date, nature, prix, type de bien, surface et position publiée, pour le département 2A et le millésime 2024.",
+  "forme": "point",
+  "granularite": { "echelle": "adresse", "maille": null },
+  "couverture": "Corse-du-Sud (2A), millésime 2024 : 7 503 lignes lues, 7 390 points publiés ; 113 lignes sans coordonnée publiée sont comptées et ne sont pas placées. Les autres départements et les autres millésimes ne sont pas lus.",
+  "periode": "Ventes de l'année 2024 : c'est le millésime du fichier lu. Le CSV ne porte pas de date de mise à jour ; la fiche donne la date de lecture.",
+  "cadence": "Semestrielle : la DVF publie deux millésimes par an ; la couche relit toutes les 168 h.",
+  "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T17:40:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position publiée de chaque ligne de mutation, avec sa date, sa nature et son prix.",
+      "trahit": "Une mutation peut couvrir plusieurs lots : le point ne dit pas combien de biens elle vend."
+    },
+    {
+      "mode": "points + couleur selon la nature de la mutation",
+      "ajoute": "La distinction entre vente, échange, adjudication et les autres natures publiées.",
+      "trahit": "La couleur efface le prix ; une même parcelle vendue deux fois donne deux points."
+    },
+    {
+      "mode": "maille 1 km (nombre de ventes par carré)",
+      "ajoute": "Les secteurs les plus actifs, d'un coup d'œil.",
+      "trahit": "Le compte quitte le point exact et mélange les types de biens."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le prix au mètre carré comparable partout.",
+      "faudrait": "La surface de chaque lot, renseignée pour toutes les ventes ; elle manque souvent."
+    },
+    {
+      "quoi": "La France entière en une seule lecture.",
+      "faudrait": "Lire un fichier par département et par millésime ; la couche n'en lit qu'un."
+    },
+    {
+      "quoi": "Les ventes non publiées.",
+      "faudrait": "Les mutations non enregistrées ou non transmises à la DVF, que la source ne contient pas."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/2A.csv.gz",
+    "luLe": "2026-12-12T17:40:00Z",
+    "http": 200,
+    "octets": 209967,
+    "echantillon": "id_mutation,date_mutation,numero_disposition,nature_mutation,valeur_fonciere,adresse_numero,adresse_nom_voie,code_postal,code_commune,nom_commune,code_departement,lot1_numero,lot1_surface_carrez,nombre_lots,code_type_local,type_local,surface_reelle_bati,nombre_pieces_principales,longitude,latitude",
+    "contentType": "text/csv",
+    "tronque": false,
+    "cadence": "semestrielle"
+  },
+  "statut": "qualifie"
+}

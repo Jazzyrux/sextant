@@ -1,0 +1,54 @@
+{
+  "source": "fr-gtfsrt-vehicles",
+  "mesure": "Les positions des véhicules du réseau Atoumod (Normandie) publiées en GTFS-Realtime : véhicule, course, ligne, position et horodatage.",
+  "forme": "point",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Réseau Atoumod, agrégat des réseaux urbains et interurbains de Normandie : 187 véhicules positionnés à la lecture du 2026-12-12T17:40Z. Les autres réseaux français ne sont pas lus.",
+  "periode": "Instant de la lecture : le flux ne contient que les véhicules en service à cet instant. L'horodatage du flux est conservé sur chaque point.",
+  "cadence": "Temps réel : le flux est réémis en continu ; la couche relit toutes les heures.",
+  "licence": "Licence Ouverte 2.0, licence du jeu transport.data.gouv.fr : réutilisation libre avec mention de la source.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T17:40:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque véhicule en service, avec sa course et sa ligne.",
+      "trahit": "Un instant seulement : le point ne dit rien du trajet parcouru ni de la prochaine arrivée."
+    },
+    {
+      "mode": "points + couleur selon la ligne",
+      "ajoute": "Les lignes en service, lisibles d'un coup d'œil.",
+      "trahit": "La couleur efface l'identifiant du véhicule ; deux véhicules de la même ligne se confondent."
+    },
+    {
+      "mode": "maille 1 km (nombre de véhicules par carré)",
+      "ajoute": "Les secteurs où l'offre est dense à cet instant.",
+      "trahit": "Le compte quitte le point exact et change à chaque lecture."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L'historique des positions.",
+      "faudrait": "Conserver chaque lecture ; le flux ne garde pas le passé."
+    },
+    {
+      "quoi": "La vitesse de chaque véhicule.",
+      "faudrait": "Un flux qui publie le champ vitesse ; celui-ci ne le renseigne pas."
+    },
+    {
+      "quoi": "Tous les réseaux français.",
+      "faudrait": "Un flux par réseau ; la couche lit celui d'Atoumod."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-vehicle-position",
+    "luLe": "2026-12-12T17:40:00Z",
+    "http": 200,
+    "octets": 37895,
+    "echantillon": "protobuf GTFS-Realtime : FeedMessage, champ 2 (entity) répété ; chaque entité porte le champ 4 (vehicle) et sa position (champ 2 : latitude, longitude).",
+    "contentType": "application/x-protobuf",
+    "tronque": false,
+    "cadence": "temps réel"
+  },
+  "statut": "qualifie"
+}

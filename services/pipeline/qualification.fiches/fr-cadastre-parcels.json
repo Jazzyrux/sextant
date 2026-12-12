@@ -1,0 +1,54 @@
+{
+  "source": "fr-cadastre-parcels",
+  "mesure": "Les parcelles cadastrales du Plan cadastral informatisé, lues par le WFS de l'IGN : identifiant, section, numéro, contenance et géométrie.",
+  "forme": "surface",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Une fenêtre de 0,04° autour du centre publié de Montpellier (34172) : le WFS annonce 17 408 parcelles dans cette fenêtre, la couche en publie 5 000 (plafond de la couche). La commune entière et les autres communes ne sont pas lues.",
+  "periode": "État courant du PCI. La réponse WFS ne date pas chaque parcelle ; la fiche donne la date de lecture.",
+  "cadence": "Trimestrielle : le PCI est republié chaque trimestre ; la couche relit toutes les 168 h.",
+  "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T17:40:00Z" },
+  "rendus": [
+    {
+      "mode": "points (centroïde de chaque parcelle)",
+      "ajoute": "Une position par parcelle, avec sa section, son numéro et sa contenance.",
+      "trahit": "La forme et la surface disparaissent : le point ne dit pas où passe la limite."
+    },
+    {
+      "mode": "points + couleur selon la section cadastrale",
+      "ajoute": "Le découpage de la commune en sections, lisible d'un coup d'œil.",
+      "trahit": "La couleur efface le numéro de parcelle et la contenance."
+    },
+    {
+      "mode": "maille 250 m (nombre de parcelles par carré)",
+      "ajoute": "La finesse du parcellaire, comparable entre quartiers.",
+      "trahit": "Le compte quitte la parcelle exacte et dépend du plafond de 5 000."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les 12 408 parcelles de la fenêtre au-delà du plafond.",
+      "faudrait": "Relever le plafond ou paginer le WFS ; la couche s'arrête à 5 000."
+    },
+    {
+      "quoi": "Les propriétaires et les limites de propriété.",
+      "faudrait": "Le fichier des propriétaires, qui n'est pas public ; le cadastre ne le publie pas."
+    },
+    {
+      "quoi": "La France entière en une seule lecture.",
+      "faudrait": "Une requête par commune ou par fenêtre ; la couche n'en fait qu'une."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle&SRSNAME=EPSG:4326&COUNT=5000&BBOX=43.5908,-0.5992,43.6308,-0.5592&outputFormat=application/json",
+    "luLe": "2026-12-12T17:40:00Z",
+    "http": 200,
+    "octets": 1862560,
+    "echantillon": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"id\":\"parcelle.34172000EP0129\",\"geometry\":{\"type\":\"MultiPolygon\"},\"properties\":{\"code_insee\":\"34172\",\"section\":\"EP\",\"numero\":\"0129\",\"contenance\":30,\"commune\":\"Montpellier\"}}]}",
+    "contentType": "application/json",
+    "tronque": true,
+    "cadence": "trimestrielle"
+  },
+  "statut": "qualifie"
+}
