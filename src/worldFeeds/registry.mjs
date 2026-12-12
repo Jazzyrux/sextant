@@ -28,6 +28,7 @@ import { FINANCIAL_CENTERS_ENTRY } from './layers/financialCenters.mjs';
 import { NUCLEAR_PLANTS_ENTRY } from './layers/nuclearPlants.mjs';
 import { GPS_JAM_ENTRY } from './layers/gpsJamming.mjs';
 import { SPACEPORTS_WIKIDATA_ENTRY } from './layers/spaceportsWikidata.mjs';
+import { STARTUP_HUBS_ENTRY } from './layers/startupHubs.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 import { WORLD_PORTS_ENTRY } from './layers/worldPorts.mjs';
 
@@ -426,9 +427,10 @@ export const LOCAL_ENTRIES = Object.freeze([
   CENTRAL_BANKS_ENTRY,
   FINANCIAL_CENTERS_ENTRY,
   NUCLEAR_PLANTS_ENTRY,
-  // Une classe Wikidata de plus, point publié par P625 : les incubateurs
-  // d'entreprises. CC0, sans clé.
+  // Deux classes Wikidata de plus, point publié par P625 : incubateurs
+  // d'entreprises et hubs d'innovation. CC0, sans clé.
   ACCELERATORS_ENTRY,
+  STARTUP_HUBS_ENTRY,
   // Ports mondiaux : World Port Index (NGA), point publié par la source,
   // lu page par page sur le service cartographique officiel.
   WORLD_PORTS_ENTRY,

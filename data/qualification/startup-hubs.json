@@ -1,0 +1,53 @@
+{
+  "source": "startup-hubs",
+  "mesure": "Hubs d’innovation : le point publié (P625) de chaque objet de la classe « hub d’innovation » (Q28689074) de Wikidata, avec son nom et le pays.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque hub. Lecture du 2026-12-12 : la classe compte 16 objets, dont 5 portent une coordonnée ; la couche pose donc 5 points, pas un de plus. C’est une couverture très partielle du sujet, et la couche ne prétend pas autre chose : elle montre les cinq lieux que Wikidata publie, pas le réseau mondial des hubs.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque hub, avec son nom.",
+      "trahit": "Cinq points ne font pas une carte : l’absence de point ne veut pas dire absence de hub."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays représentés.",
+      "trahit": "Quatre pays seulement sont dessinés ; la couleur donne une fausse impression de répartition."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque hub, un par un.",
+      "trahit": "Rien à petite échelle, où cinq étiquettes ne couvrent aucun continent."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le réseau complet des hubs d’innovation.",
+      "faudrait": "Une liste nationale ou mondiale tenue à jour ; Wikidata ne référence que seize objets pour cette classe."
+    },
+    {
+      "quoi": "Les startups hébergées et les résultats.",
+      "faudrait": "Un registre d’occupation et de résultats, daté, rattaché à chaque hub."
+    },
+    {
+      "quoi": "L’activité réelle et la date d’ouverture.",
+      "faudrait": "Un champ d’activité daté, que la requête ne lit pas."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": null,
+  "statut": "qualifie",
+  "connue": false,
+  "deposeLe": "2026-12-12T17:31:47.101Z"
+}

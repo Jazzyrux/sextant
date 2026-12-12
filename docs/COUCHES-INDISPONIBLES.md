@@ -89,6 +89,7 @@ jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
 | Couche | Source lue | Licence | Objets réellement dessinés | Fiche |
 |---|---|---|---|---|
 | `accelerators` | Wikidata, classe Q1132207 « incubateur d'entreprises », point `P625` | CC0 1.0 | **51 points** ; 47 objets géolocalisés sur 169 dans la classe | `accelerators.json` |
+| `startup-hubs` | Wikidata, classe Q28689074 « hub d'innovation », point `P625` | CC0 1.0 | **5 points** ; 5 objets géolocalisés sur 16 dans la classe | `startup-hubs.json` |
 
 ### Refusées, avec leur motif
 

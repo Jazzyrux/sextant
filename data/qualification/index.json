@@ -1,12 +1,12 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T17:30:19.591Z",
+  "generatedAt": "2026-12-12T17:31:47.224Z",
   "compte": {
     "sources": 199,
-    "fiches": 164,
-    "qualifiees": 150,
+    "fiches": 165,
+    "qualifiees": 151,
     "aRevoir": 14,
-    "refusees": 35
+    "refusees": 34
   },
   "rangs": {
     "0": 11,
@@ -1405,12 +1405,12 @@
     },
     {
       "source": "startup-hubs",
-      "statut": "refuse",
+      "statut": "qualifie",
       "ordre": 5,
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "Jeu de donnees embarque dans la source (hubs de startups), aucun flux public.",
-      "fiche": false,
-      "sha256": null
+      "fiche": true,
+      "sha256": "aa4bf5605d45b0c9e512373a15ddfe5c6088277137173bea6d32f0ae576158c5"
     },
     {
       "source": "statistical-observations",
