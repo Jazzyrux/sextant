@@ -75,6 +75,12 @@ export async function route(req, res) {
   if (req.method === 'POST' && pathname === '/api/pipeline/qualification/ckan')
     return qualification.ckan(req, res);
 
+  if (req.method === 'POST' && pathname === '/api/pipeline/qualification/read')
+    return qualification.readOpen(req, res);
+
+  if (req.method === 'POST' && pathname === '/api/pipeline/qualification/snapshot')
+    return qualification.snapshot(req, res);
+
   if (req.method === 'POST' && pathname === '/api/pipeline/qualification/queue')
     return qualification.enqueue(req, res);
 

@@ -1,0 +1,54 @@
+{
+  "source": "military",
+  "mesure": "Military Activity : lat/lon par aéronef, la lecture du 2026-12-12T16:42:09.601Z en compte 3.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "la source annonce no-store ; le Pipeline l’a lue une fois.",
+  "licence": "ODbL (adsb.lol)",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.601Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "La position de chaque objet lue dans le flux (lat/lon par aéronef).",
+      "trahit": "Un point est une position publiée : il ne dit rien de l’emprise, de la précision du calcul, ni de l’objet entre deux lectures."
+    },
+    {
+      "mode": "Taille selon une valeur",
+      "ajoute": "Une valeur numérique de l’objet, comparable d’un point à l’autre.",
+      "trahit": "La taille est une valeur, pas une surface : un grand point ne dit rien de l’emprise au sol."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "Où les objets se concentrent, d’un coup d’œil.",
+      "trahit": "La densité efface les noms et les valeurs : deux objets proches se lisent comme un seul."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+    "luLe": "2026-12-12T16:42:09.601Z",
+    "http": 200,
+    "octets": 197502,
+    "echantillon": "{\"ac\":[\n{\"hex\":\"40768a\",\"type\":\"adsb_icao\",\"flight\":\"EZY84XL \",\"r\":\"G-UZHV\",\"t\":\"A20N\",\"alt_baro\":39025,\"alt_geom\":39200,\"gs\":422.2,\"ias\":239,\"tas\":434,\"mach\":0.776,\"wd\":281,\"ws\":42,\"oat\":-67,\"tat\":-42,\"track\":203.89,\"track_rate\":0.00,\"roll\":0.18,\"mag_heading\":208.83,\"true_heading\":209.39,\"baro_rate\":0,\"geom_rate\":0,\"squawk\":\"5257\",\"emergency\":\"none\",\"category\":\"A3\",\"nav_qnh\":1013.6,\"nav_altitude_mcp\":39008,\"nav_heading\":0.00,\"lat\":49.299774,\"lon\":-2.672917,\"nic\":8,\"rc\":186,\"seen_pos\":0.000,\"version\":2,\"nic_baro\":1,\"nac_p\":9,\"nac_v\":1,\"sil\":3,\"sil_type\":\"perhour\",\"gva\":2,\"sda\":2,\"alert\":0,\"spi\":0,\"mlat\":[],\"tisb\":[],\"messages\":44043,\"seen\":0.0,\"rssi\":-17.5,\"dst\":199.337,\"dir\":279.7},\n{\"hex\":\"4ca707\",\"type\":\"adsb_icao\",\"flight\":\"RYR197H \",\"r\":\"EI-EBK\",\"t\":\"B738\",\"alt_baro\":37000,\"alt_geom\":37225,\"gs\":430.9,\"ias\":253,\"tas\":442,\"mach\":0.780,\"wd\":275,\"ws\":44,\"oat\":-62,\"tat\":-36,\"track\":196.58,\"track_rate\":0.00,\"roll\":-0.18,\"mag_heading\":201.62,\"true_heading\":202.23,\"baro_rate\":-64,\"geom_rate\":-32,\"squawk\":\"5222\",\"emergency\":\"none\",\"category\":\"A3\",\"nav_qnh\":1013.6,\"nav_altitude_mcp\":36992,\"nav_altitude_fms\":37008,\"nav_heading\":201.09,\"lat\":48.886139,\"lon\":-2.608971,\"nic\":8,\"rc\":186,\"seen_pos\":0.000,\"version\":2,\"nic_baro\":1,\"nac_p\":8,\"nac_v\":1,\"sil\":3,\"sil_type\":\"perhour\",\"gva\":1,\"sda\":2,\"alert\":0,\"spi\":0,\"mlat\":[],\"tisb\":[],\"messages\":55213,\"seen\":0.0,\"rssi\":-12.8,\"dst\":195.814,\"dir\":272.5},\n{\"hex\":\"408281\",\"type\":\"adsb_icao\",\"flight\":\"AUR78B  \",\"r\":\"G-ISLP\",\"t\":\"AT76\",\"alt_baro\":\"ground\",\"gs\":0.0,\"true_heading\":177.19,\"squawk\":\"2000\",\"emergency\":\"none\",\"category\":\"A2\",\"lat\":49.433533,\"lon\":-2.596261,\"nic\":8,\"rc\":186,\"seen_pos\":45.289,\"version\":2,\"nac_p\":11,\"nac_v\":2,\"sil\":3,\"sil_type\":\"perhour\",\"sda\":2,\"mlat\":[],\"tisb\":[],\"messages\":92,\"seen\":45.3,\"rssi\":-14.6,\"dst\":197.374",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "la source annonce no-store ; le Pipeline l’a lue une fois."
+  },
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:42:09.601Z",
+  "machine": true
+}

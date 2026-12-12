@@ -1,0 +1,1812 @@
+{
+  "version": "qualification-snapshot/1",
+  "generatedAt": "2026-12-12T16:42:16.484Z",
+  "compte": {
+    "sources": 199,
+    "fiches": 163,
+    "qualifiees": 149,
+    "aRevoir": 14,
+    "refusees": 36
+  },
+  "rangs": {
+    "0": 11,
+    "1": 79,
+    "2": 49,
+    "3": 14,
+    "4": 10,
+    "5": 36
+  },
+  "sources": [
+    {
+      "source": "accelerators",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (accelerateurs), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "accessible-parks",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7499480b899eb8e80182dfd82c30399485135b2130539ffda8fd8684be8db83b"
+    },
+    {
+      "source": "administrative-areas",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "eb4e64941358d2e436db037e7daa9ac69926dc5aea856438309e6ad26cce1f75"
+    },
+    {
+      "source": "advertising",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "60312cbeb5ec64d33b08dccdefd1217011add2f6aed75ebe4d00f117d3b29d83"
+    },
+    {
+      "source": "ai-labs",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (laboratoires d'IA), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "air-quality-observations",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "70a9b5a6c689030dda0f148927417d74c7dc6dd216e015f6cf958749f63dc4df"
+    },
+    {
+      "source": "aircraft-emergencies",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "17f16b7f20e5d2f72299734873dfd446a6aa864a6678cc744ce7e41ee7ec0e64"
+    },
+    {
+      "source": "ais",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "d30ecc98746620eb11f557647a31ba34873abe211e939c0d4563826926dfadd5"
+    },
+    {
+      "source": "ar-community-actors",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "99bd4742984406060ca52e5890c63e22a4aec0d2b6a110cccd2a59911e3c2ec2"
+    },
+    {
+      "source": "ar-local-governments",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "82e772c8c78c0bbcc77a44e8d0517bbb65749defea4dd18858926f1406e6535e"
+    },
+    {
+      "source": "ar-provinces",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "11c4fe0362950e675cebc13dd4589ec05178a2666930c56ba7e29e06f03f1111"
+    },
+    {
+      "source": "asthma-prevalence",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dd926e83899bd9c181231f775d27c30195a3a06926c09db48ae40ba4803849ac"
+    },
+    {
+      "source": "au-kingston-bins",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "daf5b00adb294cb15910e9ca2da5b11f6593b4cfe93c6a2dc614ef482b5e5244"
+    },
+    {
+      "source": "au-kingston-planning",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "30b11bbc6243c78f77b3b018b11294bd6fd0bf0f4f0f7b9817afec904009bf77"
+    },
+    {
+      "source": "au-wimmera-water",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "895fe7abd4cdb11e02bc6d97fee0f6d3876aa18a56737960ce399e2c37cac94b"
+    },
+    {
+      "source": "basel-climate",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "689524d33ac17b67770579d33e657cac130f10bd498cfcebc6578d4614575410"
+    },
+    {
+      "source": "basel-climate-de",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c6e9d9e92d6aef7f2bcc8ccfe04e617fabf59ead1c11b6fac3664f7d7a67bd32"
+    },
+    {
+      "source": "basel-climate-fr",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "be2af45cf1a243f4c868a7559c41cb53778579bc8e392c4b7f94e31a67550cec"
+    },
+    {
+      "source": "basel-ev-charging",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "fcfc15fb21970a002d285a1fcab358adb558bfa3eb98dc8dddffe5efb70fc0bc"
+    },
+    {
+      "source": "basel-graffiti",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2e9a6f9bde2855fa209136789ccac6e1c9bd8a4334d904659652e48d056e557a"
+    },
+    {
+      "source": "basel-parking",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7cc91a7962bbf888de1417d0386cdbb20890c0b8d24537ad4f9c5795dd42d830"
+    },
+    {
+      "source": "basel-waste",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dd2d6fa4e67630b97c433859ab347e0b4da42c555d58a4fea8b3b54251f17894"
+    },
+    {
+      "source": "bases",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3e735d3409fdccce427c772e73106363c3ad02070ab779454be056069887b82c"
+    },
+    {
+      "source": "bathing-temperature",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "e8511ca39d61f4e5fe4c7d5dd11aecde74753542fbc8dcd2b9131fc2c9626f87"
+    },
+    {
+      "source": "bike-parking",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b9c9b16a6c3dad53985a6ec886428d5ce487e856f3089a5ec06dcea7e013e40b"
+    },
+    {
+      "source": "bike-repair",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cc88dd469a6e429d7b1713a6ee6b876a8db0df924ddcb5d4c6d972782d63e920"
+    },
+    {
+      "source": "bike-share",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "604e3203ac90bbe7a484ccac5558be2c88a4f452846cca4a0c4f58853b6309cf"
+    },
+    {
+      "source": "br-belo-horizonte-urban-projects",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ccc799bcf51671dd2a359c6c013992bb76cc0236fd442bbed4a5991cbe917789"
+    },
+    {
+      "source": "bus-stops",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "56dff8bee3fd274326896f848536483e71f1f7c3f5a802d1a51f318ebdc57c5e"
+    },
+    {
+      "source": "ca-artm-equipment",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "50dc8db330e633a3e86cb7d2821fb4348a8d75e913510135804492609bab3102"
+    },
+    {
+      "source": "ca-artm-sectors",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a542be90a02c9225d4552088ecf7df2f2b9948121a56a742649d49e329b7edf5"
+    },
+    {
+      "source": "ca-bc-air-zones",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "386ae47fbfaa8958fa5cc3d0bb747d2167599c6d9e3a037877788bc04e61d949"
+    },
+    {
+      "source": "cables",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (traces de cables), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "canada-alerts",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cbc7ece5ae06aa016d549ab1893f82f21ac4778e80ff108e54f4aad9d67bf1f9"
+    },
+    {
+      "source": "canada-roads",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3c4e2fe985030d21197c037234ff714d3910c63eb7ec98271af9ed16dc00e35e"
+    },
+    {
+      "source": "carbon-storage-licences",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7b3430f200718f760be5921b2cf0e60cf40bbb02c146582fb3a9cddecbf28442"
+    },
+    {
+      "source": "care-homes",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2c19965d59d31c8fb257fb8cdc5dde1d07b4a66146c619ec2e9593e857c66c66"
+    },
+    {
+      "source": "central-banks",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "01b167aa46a539988f24eed9afae16c6e465149f75e26f845a7993e364a62ee3"
+    },
+    {
+      "source": "ch-zug-parking-rules",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "342420ef96daca0dd0a207525b22c52a0a8299941daa53aa7e514506475d5e3f"
+    },
+    {
+      "source": "ch-zug-richtplan",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8af0c062c0bd0627e0e3d83a6cd9277ca83ea503d2c884326677ab2e9c162937"
+    },
+    {
+      "source": "cii-choropleth",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Indice calcule par la source elle-meme ; aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "ckan-ar",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2f8f1d2d3c22aaeef67efa555b7f6824f217c2753140e9b920be10979769793b"
+    },
+    {
+      "source": "ckan-au",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dc6a41e04bcefe0ae4e906178c8a80f16f5446d3d0f0135b8805a5f57020c8c7"
+    },
+    {
+      "source": "ckan-belo-horizonte",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f74edf8ba01c6e1d50d77da6041c8b26785398c71a48b2e22b14d7b76e83d71f"
+    },
+    {
+      "source": "ckan-boston",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "668840bd14aa558dad9e04cad28dfb7ad249a3dfe016cdb9b7d508012ee349ef"
+    },
+    {
+      "source": "ckan-ca",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "58d2b5140f4cf8da5ce84b13adcbbcf6fc14da8f56fc6ca2b077daf4e7b8ac26"
+    },
+    {
+      "source": "ckan-cl",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "9365b55a0c47969c5a2d12978e06de7dfec3ad4a747b949f838fc105ae420afd"
+    },
+    {
+      "source": "ckan-hk",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cf10c0dabbf1bf5abd4f1d37991402c7c837b06d1964ab04332eaff8a17f52b2"
+    },
+    {
+      "source": "ckan-ie",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2b4abd2ec02bb43cc29605da4648f35fb30fc06314ae42137b64ff4498329956"
+    },
+    {
+      "source": "ckan-il",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "80dfe9529ce763e38451863312e0c8e2f53dbfdf6e9c8dd30e4918a4b6da9bbe"
+    },
+    {
+      "source": "ckan-pk",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "fa2d2cc9de7fcf56276125a3edda8f11a32221658730d3a56dd8450d5c865fcf"
+    },
+    {
+      "source": "ckan-rs",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "1c132e59acdb169905538e775ec32ccf63992490664f53ca834ec435d57c4089"
+    },
+    {
+      "source": "ckan-santa-monica",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "09a410d8df2c56705093647b1a9334400dcf5b0cc5ee5b9aab587347e0e4efdf"
+    },
+    {
+      "source": "ckan-sao-paulo",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3f57945faf3781c100a36671f6bcb772eb3d679c136c8d18addf340bf5022c5e"
+    },
+    {
+      "source": "ckan-stavanger",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "e3e2b8f6755bfe81cb9d282f34802e1630fa0a0809cd43965d5e3f27e40ef0c3"
+    },
+    {
+      "source": "ckan-swiss",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "50c9d57ac5915930d5a58cd561a2e742d6115fe125d639343fbf301860a99fd0"
+    },
+    {
+      "source": "ckan-tce-rs",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "bb733dfbdff731b4e30324e8ade8d690a45e510b5c9131b53a43e16d8dcfdf19"
+    },
+    {
+      "source": "ckan-ua",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "af894fcfd8c2fad1c971726b7986779c9380a5d5653696c645c5262156ba75fc"
+    },
+    {
+      "source": "ckan-uk",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "fb64d2ff2ace6bf2b3655849770bf8851c5fcb4c4d8ba3154398eec0a00ab293"
+    },
+    {
+      "source": "ckan-wprdc",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c584d3b133b77e0e8f1582e91fa490ce3f9ef42a4bea5859d84855022344cd40"
+    },
+    {
+      "source": "climate",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "La couche lit un cache seme par la source (Open-Meteo) ; aucun jeu d'anomalies public sans cle.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "cloud-regions",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (regions cloud), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "commodity-hubs",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (hubs de matieres premieres), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "commodity-ports",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (ports de matieres premieres), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "community-actors",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "02d6cd6c42e84ce73768cc7e308b2e36d992bfb879e17093165e12f04aaa2d8e"
+    },
+    {
+      "source": "conflicts",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (zones de conflit curees), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "cultural-venues",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7c010f75b149563c084fa0d2ddd7fc60432278ce0c93c32a5fc15b46b8b4875c"
+    },
+    {
+      "source": "cyber-threats",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle abuse.ch requise : urlhaus-api.abuse.ch repond 401 sans Auth-Key. Mesure du 2026-12-11 : HTTP 401, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "9d729bb85eb40608284143b4238e008aea6b14e067ca17528330a814f23809d8"
+    },
+    {
+      "source": "datacenters",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (table des centres de donnees), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "day-night",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Aucune source : le terminateur nuit/jour se calcule a l'horloge, il n'y a rien a lire.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "dentists",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "964648740e607efe0ffb379ee1f3271ed2fc1a8a27ab03760607a8968decad6a"
+    },
+    {
+      "source": "disease-outbreaks",
+      "statut": "a-revoir",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "92b3b949eab7373a17a6a75ba08db7202d10f3291827dfa579633bd5a79a64c9"
+    },
+    {
+      "source": "displacement",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "La source repond 200 mais pagine 69 pages sans total : aucun chiffre borne sans cle.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "economic",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (centres economiques), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "ev-charging",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "23faac1845fedb57494286f80ef28057772c0e8ddef3917165769cf3b32f3794"
+    },
+    {
+      "source": "financial-centers",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (centres financiers), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "fire-stations",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "4ccc80255caa381a93a3740421565f043787f1394e6a97cb6cd1cdd1bfe523b4"
+    },
+    {
+      "source": "fires",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle MAP_KEY FIRMS requise : la source repond 400 \"Invalid MAP_KEY\". Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "a7b931eaf9dfaf66a5ab7f1ee836d8fce0389c416b03b19d986f84b092a60b52"
+    },
+    {
+      "source": "flights",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c09202bf6c6f24055cc4c8280294557163a3b05b0cc84bb4a5c56dbc21c33d9f"
+    },
+    {
+      "source": "food-banks",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c39598867746823b3583b7aec38db986f378bbaa7e7e94bf0534e0265abe6b12"
+    },
+    {
+      "source": "fr-paris-public-parking",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "212aab0a17c8f6b41e7abb7f5c9e584b42a2ce830c5fa733ca1e648caefb3f38"
+    },
+    {
+      "source": "fr-paris-schools",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f2d091396e5d683a21b7e4cdf6bd48c932e3848cdf39d3ab0f93f9bfbbb47f46"
+    },
+    {
+      "source": "fuel-shortages",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (penuries de carburant), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "gb-carbon-storage-licences",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "0c68e6dfc75c22265f574e98df2fae6d88e35fb5c5c307178c78832816b322d3"
+    },
+    {
+      "source": "gb-onshore-petroleum-licences",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "20cc840e6f230037e5bb49d96b17c7e62fe6b56566bb0c6b259e5bc74838645a"
+    },
+    {
+      "source": "gb-petrol-stations",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "39070a9c71e1a7f26aac45485b1f4a6d18d4c7f30ccfc1465621265a29761ab5"
+    },
+    {
+      "source": "geosites",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f3bb1a281ca3f03f44f099821f4aa1863ea4cd78ac0a91cd1cdbe3f44e1cead0"
+    },
+    {
+      "source": "gp-practices",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "053cfcf61103940b6f368ddf149aacb8016791ca4b49eff5fa9145dd506395f0"
+    },
+    {
+      "source": "gps-jamming",
+      "statut": "a-revoir",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "51920e68da7e1398f86fa25cbb2abfbcaaa07658ac9365098c17d74dff6ae07a"
+    },
+    {
+      "source": "graffiti",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "24c7415329ea83fac5f601038d671e22d9dd4294c8cd66d3f9256fd2c2573490"
+    },
+    {
+      "source": "green-space-access",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "fbbf6b3e079c32d23ffeda21b55250b396e69b63d0ad4462e1a7fb318a8272c9"
+    },
+    {
+      "source": "gulf-investments",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (investissements du Golfe), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "happiness",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (World Happiness Report 2025), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "hk-domestic-properties",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b8a890a2c3f20b954bf380c652f593c70d9954d6bbf7009116ab76a4bc8420df"
+    },
+    {
+      "source": "hk-gpa-properties",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8c4c12c209eb80aefb73422f4d045b6418546e94ce63206df4010a81e899b8dd"
+    },
+    {
+      "source": "hk-roadworks",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2e4537c46f4954ddeaca5ee0b2fda8aed140cb3b7779d631c14aa85b1c675d4c"
+    },
+    {
+      "source": "hk-surplus-accommodation",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b1bdafd468e72217f0040bb884b504d90ed7c2924454890fe565d01452ef2e4c"
+    },
+    {
+      "source": "hormuz-bypass",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "La source ne publie qu'une page HTML (200, 69 793 o), aucun JSON a lire.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "hospitals",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "40ada4536bf4ed9a6e5994b13aa0f4a21274e75f6b7e744ef70abeb8212297b9"
+    },
+    {
+      "source": "hotspots",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (liste curee), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "ie-dlr-arts-venues",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "121a93c9e1e789205ee210436e41318bb138ca091fd9cbf52ae1de4a2fe09822"
+    },
+    {
+      "source": "ie-dlr-bike-maintenance",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f5563749cb42acfffc6809d454b81b53d29efabd2c638de7b2c344568e80328a"
+    },
+    {
+      "source": "ie-dlr-bike-parking",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "1dc98aa75009b0360f76fe76aafbd90b113210eb170db04d70786df0a5e3cfb6"
+    },
+    {
+      "source": "ie-dlr-libraries",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dd9a48f6c1b5210588502bbb056ff3d8f4fd3a6e8829d1fdc92f51316c34bab2"
+    },
+    {
+      "source": "ie-dlr-speed-signs",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "501ab163d01ee17ad6764f303b2ba1c617f4a23e15bf045dfbf8d2e39d3a3101"
+    },
+    {
+      "source": "ie-dlr-unfinished-housing",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a4fb515d50177ac7f99c095fbcd393d62ece5fdb29be93a4638df58a498bbb6c"
+    },
+    {
+      "source": "ie-wicklow-geosites",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "d534cbf4fd3ff2660d77438ae50c3c4bdbef5e0192652bed93dcebdb161f9021"
+    },
+    {
+      "source": "iran-attacks",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Aucun flux public : la source produit cet evenement elle-meme (relais Telegram + GDELT), et sa graine a ete retiree du depot amont.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "irradiators",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (extrait AIEA DIIF), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "kindness",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Liste derivee de titres d'actualite curees par la source ; aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "live-tankers",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "961cf7825e9f41fb507fd59c4ad4dbbfc92beea45afec8aa3b6123dbe9d6867d"
+    },
+    {
+      "source": "mental-health-services",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "01272dfa4b5b0a1fb08c6d47dad8932e8075a4be289ba2f3259782c1fab1a8d6"
+    },
+    {
+      "source": "microclimate-stations",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a7d53df3a5a52516252884668c2fd48642b93f3b2fe149433b189e7f801a6bc4"
+    },
+    {
+      "source": "military",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "23f87c15d76b23e807f4a2b95fad879fb6babb7b0b1c5484de042056861148b8"
+    },
+    {
+      "source": "minerals",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (mineraux critiques), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "mining-sites",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (sites miniers), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "natural",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dd40dfbb80688b4c3513fa6821cf72fd5cb2e06392878d03350b7972fd31583f"
+    },
+    {
+      "source": "no-rogaland-bike-share",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "708b4dafb94959451690dbc21127c8b28212f4698dd04e4daf6f3d5d2844b1cc"
+    },
+    {
+      "source": "no-stavanger-bathing",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3802a08806a408c9faa899d088b5c5c3a15dabafe4e0b823d59b29089f46eb25"
+    },
+    {
+      "source": "no-stavanger-outdoor-access",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "dd16a15419e451b409b66975c8bbdbba22edf9df568a9dd819735b7084a9f79f"
+    },
+    {
+      "source": "no-stavanger-postal-areas",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "13edfa80e57d474fb40177316a9809342d78109abb397e77162975ae2cc6ee03"
+    },
+    {
+      "source": "no-stavanger-resident-parking",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "975632d152d48cc16c092346b2f4f679d4d48e4181b847308dd808b295275d43"
+    },
+    {
+      "source": "no-stavanger-underground-bins",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "83b13f9c33c9fa31a53cfb1bbd2756df2b3199db5f8e55cb970562f6ddf7faaf"
+    },
+    {
+      "source": "no2-activity",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Identifiants Copernicus requis : le POST de jeton repond 401 invalid_client sans identifiants CDSE. Mesure du 2026-12-11 : HTTP 405, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "5cbd8aa85767bfc2950321e10fdfe6c9d7d31977a74b1a0b3b6f5b0ab138543f"
+    },
+    {
+      "source": "nuclear",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ddb160ec0e497186ddf411f502a69718a3923255521b894b64b482e90a651e17"
+    },
+    {
+      "source": "outages",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Jeton Cloudflare Radar requis : l'API repond 400 sans en-tete d'authentification (code 9106). Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "c333b1697f0517dd7ef117158f40e778dbb1f96aab2c3c322864729d6399803a"
+    },
+    {
+      "source": "park-entrances",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "df2b7763dff320f944a6824878a8faebc2b63a3e974a717e17a7e22a7665b297"
+    },
+    {
+      "source": "parking-rules",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b2a3d369f9be71a2653208fb4420fd4838a4cab716a8b26bf3f677f92c51b2ca"
+    },
+    {
+      "source": "petrol-stations",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "e18b0d9952ec8210a2a298548bf688661903751751a0db4f50ee1f7a289961c6"
+    },
+    {
+      "source": "petroleum-licences",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ae7144b9b3569154560cd02fb97889e94bf8a36cadd0bab9fdaf2f8d562b055d"
+    },
+    {
+      "source": "pipelines",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (table des oleoducs), import GEM hors ligne, aucune API sans cle.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "places-of-worship",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "1289b5ca6d247119b9f0dd6d538cc26c4966291633ca605ff2d4d23488bdcec9"
+    },
+    {
+      "source": "planning-applications",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ca288eaf2f9bf50cb0d15e71a7dd1a44eecbd74610708bcc9599f066569c52c5"
+    },
+    {
+      "source": "population",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3fd77bf3c77cff8e488f5a2f9b146ed126077fe0c76d323c5f1ce497f65df56a"
+    },
+    {
+      "source": "positive-events",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "La source sert une charge semee dans son propre stockage ; aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "processing-plants",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (usines de transformation), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "protests",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Jeton ACLED requis : api.acleddata.com repond 403 sans jeton. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "b67dba4e2f52bf788f6411ea64467837e2f7712a5426b11202ac274c9f3ede5a"
+    },
+    {
+      "source": "public-parking",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a7629c9a74bfe299ec31301954b496986db0bb3076b238c7c93229e6b845b062"
+    },
+    {
+      "source": "public-properties",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b9dbc598a0ef6135da02a92098129b5f0559a084fd2cbe7baf9f51b496382e07"
+    },
+    {
+      "source": "radiation-watch",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "88719fa4675f57171f8ba3e00c88ef478d844484a29ed8860822f3708e9a435a"
+    },
+    {
+      "source": "renewable-installations",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "488143d01872c11d0a564d8cefd50916a559ab2e5ed058eba501b95369523503"
+    },
+    {
+      "source": "reservoir-levels",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Les niveaux passent par un POST SlideRule par reservoir ; aucun flux de niveaux a lire.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "resident-parking",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "6d3750d7de411d8cede78fc59d039d6b95d17f0f9bac29467ffb1938367c2ae2"
+    },
+    {
+      "source": "resilience-score",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle de l'editeur requise : l'indice est lu avec WORLDMONITOR_API_KEY (constat de code amont, aucune adresse publique a mesurer). Mesure du dépôt : HTTP inconnu, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "c58b953cb6e810839808e25a346e26927f848d86c216b0958acda6119d8804a8"
+    },
+    {
+      "source": "roadworks",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a685b8a71cd9d84bf4dd6c596ebe9daecd48ce0d2c4e2a2350baa6a15e2dca5e"
+    },
+    {
+      "source": "sanctions",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "La source repond 200 avec 129 168 826 octets : au-dela du plafond de 8 Mo, la lecture est refusee plutot que tronquee.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "sanctions-eu",
+      "statut": "a-revoir",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "efe560709c9a4d2b32b34d333f0b36cb63f522686d9b05c411ea5f469c25e798"
+    },
+    {
+      "source": "sanctions-uk",
+      "statut": "a-revoir",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b5d38bcc059c13f9405ed8768dfd326bacbd36c88ddda50a3aa49c1abf12e9d4"
+    },
+    {
+      "source": "satellites",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b4ca78a1d8f192a3ee3d8b04068e538ddb4f2dd7213f93e7f71017168880eb4b"
+    },
+    {
+      "source": "schools",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a06c7bf3461e25a9d839f69873fd20c9badea3b9a83772c45fa5c3b62401da47"
+    },
+    {
+      "source": "spaceports",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "732bf69d51bd1fd9cb356acc60c845f2e09833184fd8ad6c71eb344fac28a2b5"
+    },
+    {
+      "source": "species-recovery",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees cure embarque dans la source, aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "speed-limits",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b026cb99970a7c01c6d7fdc173b153d6ce8ffddf672a58adfcda9c4e4daacf6d"
+    },
+    {
+      "source": "sports-clubs",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "960efcd92134f1bfe358de09c138d66f78a228403e17cacda24f5705cd47cb57"
+    },
+    {
+      "source": "startup-hubs",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (hubs de startups), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "statistical-observations",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "4066b7df7709447d3e5d3893e7d47476d2352a7ff5ebbd526bda64a873582930"
+    },
+    {
+      "source": "stock-exchanges",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (places boursieres), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "storage-facilities",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Registre seme cote source ; le stockage europeen (GIE AGSI) demande une cle.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "street-performers",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ce0631ab0545a744cb3635f8490f4a8d36b666ba4843f9925809757c69246fb3"
+    },
+    {
+      "source": "tech-events",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (agenda tech), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "tech-h-qs",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c1af07bbb96b9dd7e981d0a86a61ce150eaff9dc97b3368ad03cd54c4d3e3802"
+    },
+    {
+      "source": "trade-routes",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (registre de detroits), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "trafford-bus-stops",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7aec20beeb2098f780a1b80714810a7d2668751dc033a8e6c24a40e6b6802cc2"
+    },
+    {
+      "source": "trafford-care-homes",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f3246f19085bf58447d7adf22c052026c9134029a938be8b0edcb2efde92d668"
+    },
+    {
+      "source": "trafford-dentists",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "3ddf14caf9a27fd7b2b806e741c3bd358c116f0e73399e8c1e6fdae750f0bdbe"
+    },
+    {
+      "source": "trafford-ev-charging",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "369bfb037ef03fd0ad3d798272ecaddd0697087b19fd54a5b044d70c08e02340"
+    },
+    {
+      "source": "trafford-fire-stations",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f3370380077aaeefdc8dcd0d492ecf9f4cfd96bdc115a3863c4072336f26136c"
+    },
+    {
+      "source": "trafford-food-banks",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "029666795a484bbb095824cd77844a786f82bbb4d7c61e79c327d747d99146db"
+    },
+    {
+      "source": "trafford-gp",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8443c0c14d088d35aebcdcaa64ad668b0153d97ddc6318b0c5c3628c0b69fc32"
+    },
+    {
+      "source": "trafford-green-access",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8567253af87954ff57fdec47d80d711cc83a90b0bba6363b7cea27d0c77ef2c1"
+    },
+    {
+      "source": "trafford-hospitals",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "d512dacf188ae6e3d29e0c7314b00270098c39c0cf1d1ce81fa2d62223c47f8a"
+    },
+    {
+      "source": "trafford-mental-health",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "b85ce745ac1d322966f5273ac66e50dcc7251e9a18a2ace51412925a7e11eeb4"
+    },
+    {
+      "source": "trafford-schools",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "1997c95ecd105ea49cdf0a6fd2bc0811a0a1694d72010d9e3af264c33922a749"
+    },
+    {
+      "source": "trafford-sports-clubs",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2c4759d2c1e87d3f421e7e0e41908c607b34e04b25e28a0d562b5c6e302770ad"
+    },
+    {
+      "source": "trafford-worship",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "80f06be03477aa5cd0d2b791a4cf5f93c93c6187f20acc8084e9d107a2ce0c7a"
+    },
+    {
+      "source": "transit-equipment",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "2178687ba06a488ca51577fd3886009389ed7da182dde7f29a3514e8d875d493"
+    },
+    {
+      "source": "tree-canopy",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "c05b1b10ed593b7d6f4b1a773b5649d696148c5415ee0500c6a96344569c4195"
+    },
+    {
+      "source": "ua-chernivtsi-advertising",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "ae7d0862ec54745e6aef6ac71cc3386eebbb5672061317e6687b3ea3a7b2a9a1"
+    },
+    {
+      "source": "ua-lutsk-shouters",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "1cbb10e27f6146f8f10c0676a60637c829516c1932f3ac99794fcd6c31a649e3"
+    },
+    {
+      "source": "ucdp-events",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Jeton UCDP requis : l'API repond 401 sans en-tete x-ucdp-access-token. Mesure du 2026-12-11 : HTTP 401, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "26f599e940955d9f4807df10e1fab03f33379eafe1685f75d4dd07cf1d6d19ff"
+    },
+    {
+      "source": "unfinished-housing",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "33bed94679dc3967baddc427e7c7fc277b677613902ddb14cf2f946c2344129e"
+    },
+    {
+      "source": "urban-projects",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "029dc55a05048ba4906be0990fb4a85ad4f2133c239e9c9fff73a20e43eca18e"
+    },
+    {
+      "source": "us-allegheny-air-quality",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "bee03fb7afbd3f2954014fcb8ae52d090808c536ccc5cedbbdf30ffaa0514c42"
+    },
+    {
+      "source": "us-boston-accessible-parks",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8b23d84b4a84072a616f63795a18e54def329e3080985c9b717434e6e958c3e8"
+    },
+    {
+      "source": "us-boston-park-entrances",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "99da82e8affe77555a29f2e5cc910a642a1c9044d7bac28dd364bcc7521fc4e5"
+    },
+    {
+      "source": "us-boston-population-city",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "53c669879707f40253c5bd8cf410b8dc8a034bb0f55bf7b01d9515b0492b72dc"
+    },
+    {
+      "source": "us-boston-population-neighborhoods",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a2ce67cba0af9fc5fc8d0f517dc8eaf09496811fa4b2379d3da11fc3f750d419"
+    },
+    {
+      "source": "us-boston-population-tracts",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "e170c1165dbeebf6ded35982468f34f1ad6135ed5542a83536b5b0c0ea44f97b"
+    },
+    {
+      "source": "us-santa-monica-asthma",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cd3fd7eccde633a9f3b83fd0ca48ac6e5f2318a3ba6d8bb5e41a24e97ef0f1c5"
+    },
+    {
+      "source": "us-santa-monica-canopy",
+      "statut": "qualifie",
+      "ordre": 1,
+      "raison": "géométrie GeoJSON déclarée et convertie en points : la fiche se dérive sans lecture, donc elle passe avant les flux.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "14d095db86c746c336ed015d27db68581363d10261d05880c5ea72438490c371"
+    },
+    {
+      "source": "waste-collection-points",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a2da079f8a3cae301c7c629e2548c44a30dd570d06b925451bffe5b97e6a406f"
+    },
+    {
+      "source": "waste-dumps",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "428825152aa694acf56330fefa4c91353c54f2b6d4c5e3cccd2e08049cf07906"
+    },
+    {
+      "source": "water-quality",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "9568c60439f0004a66c3df1e17c98381bc7fdd8b12661135a507c1747fb7c7c0"
+    },
+    {
+      "source": "waterways",
+      "statut": "refuse",
+      "ordre": 5,
+      "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
+      "motif": "Jeu de donnees embarque dans la source (detroits strategiques), aucun flux public.",
+      "fiche": false,
+      "sha256": null
+    },
+    {
+      "source": "weather",
+      "statut": "qualifie",
+      "ordre": 3,
+      "raison": "flux vivant sans géométrie déclarée : la fiche se dérive, mais sa forme reste à arbitrer.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cf2172e9524ffaaafe7663f9443fd9b47e6092d71eaa6a105f53a99b55abcdfd"
+    },
+    {
+      "source": "webcams",
+      "statut": "a-revoir",
+      "ordre": 4,
+      "raison": "flux sous clé : la forme n’est pas déclarée, la fiche attend un arbitrage avant les flux ouverts.",
+      "motif": "Cle Windy requise : api.windy.com repond 403 sans en-tete x-windy-api-key. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée.",
+      "fiche": true,
+      "sha256": "31c753144be49f95a9c742e1c7a17a08dbdc11fe137f9a1c55df9f5e90473129"
+    },
+    {
+      "source": "wind-field",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "7c31e6b67e463ef1f33bfdb1e1688dfdbf8222eaab20300baaecfa9981633d29"
+    },
+    {
+      "source": "world-ports",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "5d0893e8c82d857705a219d62c717aaacdffa11e50e57e27598204d5b68ba23d"
+    },
+    {
+      "source": "zoning-plan",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "104c1ff0f7de08a895374d73a90b7713850c60c081a20a3db911046b121598b6"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "source": "outages",
+  "mesure": "Internet Disruptions : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "Cloudflare Radar terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.614Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Jeton Cloudflare Radar requis : l'API repond 400 sans en-tete d'authentification (code 9106). Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Jeton Cloudflare Radar requis : l'API repond 400 sans en-tete d'authentification (code 9106). Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Jeton Cloudflare Radar requis : l'API repond 400 sans en-tete d'authentification (code 9106). Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://api.cloudflare.com/client/v4/radar/traffic_anomalies/get?dateRange=1d&limit=5",
+    "luLe": "2026-12-11",
+    "http": 400,
+    "octets": 141,
+    "echantillon": "code 9106 : Missing X-Auth-Key, X-Auth-Email or Authorization headers",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "source": "basel-waste",
+  "mesure": "Dépôts sauvages de déchets à Bâle-Ville : catégorie de déchet, quartier et commune, secteur de responsabilité et date de traitement du signalement.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Bâle-Ville (Suisse) : les signalements du canton, un point par dépôt. La source ne publie ni rue ni numéro ; le point est celui du signalement, pas l’adresse du dépôt.",
+  "periode": "Non publiée : chaque signalement porte sa date de traitement, mais le jeu ne déclare pas la période qu’il couvre.",
+  "cadence": "Non déclarée : le portail cantonal met le jeu à jour au fil des signalements ; la couche relit toutes les six heures.",
+  "licence": "OGD Basel-Stadt (données ouvertes du canton), attribution au canton.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque signalement, avec sa catégorie de déchet.",
+      "trahit": "Rien du volume : un sac et une décharge sauvage font le même point."
+    },
+    {
+      "mode": "points + couleur par catégorie de déchet",
+      "ajoute": "Les types de dépôts se lisent d’un coup d’œil.",
+      "trahit": "La couleur remplace la date ; un dépôt traité et un dépôt en attente se ressemblent."
+    },
+    {
+      "mode": "points + couleur par état de traitement",
+      "ajoute": "Ce qui est traité et ce qui reste à traiter.",
+      "trahit": "Rien de l’ancienneté ; l’état est celui du signalement, pas du terrain aujourd’hui."
+    },
+    {
+      "mode": "maille 250 m (compte de signalements par carré)",
+      "ajoute": "Les coins de la ville qui reviennent le plus souvent.",
+      "trahit": "Le compte quitte le point exact et efface les catégories."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les zones de récurrence, sans lire les points un par un.",
+      "trahit": "Les dates et les catégories disparaissent ; la tache peut suggérer un problème que la source ne mesure pas."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le volume ou le poids des déchets déposés.",
+      "faudrait": "Un champ de quantité par signalement, absent du jeu."
+    },
+    {
+      "quoi": "L’adresse exacte du dépôt.",
+      "faudrait": "Un géocodage à la rue, ou un champ d’adresse que la source ne publie pas."
+    },
+    {
+      "quoi": "La durée réelle entre le signalement et le nettoyage.",
+      "faudrait": "Deux dates par signalement (réception et traitement), dont seule la seconde figure ici."
+    },
+    {
+      "quoi": "L’évolution d’un même lieu dans le temps.",
+      "faudrait": "Un identifiant de lieu stable et des exports datés conservés."
+    }
+  ],
+  "statut": "qualifie"
+}

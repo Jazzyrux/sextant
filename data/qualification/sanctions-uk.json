@@ -1,0 +1,43 @@
+{
+  "source": "sanctions-uk",
+  "mesure": "UK Sanctions List : la lecture du 2026-12-12T16:42:09.628Z en compte 2.",
+  "forme": "serie",
+  "granularite": {
+    "echelle": "monde",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "la source déclare une dernière modification au Fri, 11 Dec 2026 12:04:59 GMT ; elle n’annonce pas de cadence.",
+  "licence": "Open Government Licence v3",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.628Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "rendus",
+      "motif": "le CSV ne porte ni latitude ni longitude : une ligne par enregistrement, aucune coordonnée et aucun champ de lieu."
+    }
+  ],
+  "lecture": {
+    "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
+    "luLe": "2026-12-12T16:42:09.628Z",
+    "http": 200,
+    "octets": 2014540,
+    "echantillon": "Report Date: 11-Dec-2026\nLast Updated,Unique ID,OFSI Group ID,UN Reference Number,Name 6,Name 1,Name 2,Name 3,Name 4,Name 5,Name type,Alias strength,Title,Name non-latin script,Non-latin script type,Non-latin script language,Regime Name,Designation Type,Designation source,Sanctions Imposed,Other Information,UK Statement of Reasons,Address Line 1,Address Line 2,Address Line 3,Address Line 4,Address Line 5,Address Line 6,Address Postal Code,Address Country,Phone number,Website,Email address,Date Designated,D.O.B,Nationality(/ies),National Identifier number,National Identifier additional information,Passport number,Passport additional information,Position,Gender,Town of birth,Country of birth,Type of entity,Subsidiaries,Parent company,Business registration number (s),IMO number,Current owner/operator (s),Previous owner/operator (s),Current believed flag of ship,Previous flags,Type of ship,Tonnage of ship,Length of ship,Year Built,Hull identification number (HIN)\n04/08/2026,AFG0001,12703,TAe.010,HAJI KHAIRULLAH HAJI SATTAR MONEY EXCHANGE,,,,,,Primary Name,,,حاجی خيرالله و حاجی ستار صرافی,,,The Afghanistan (Sanctions) (EU Exit) Regulations 2020,Entity,UN,Asset freeze,Afghan Money Service Provider License Number: 044. Haji Khairullah Haji Sattar Money Exchange was used by Taliban leadership to transfer money to Taliban commanders to fund fighters and operations in Afghanistan as of 2011. Active in Kunar Province. Associated with Abdul Sattar Abdul Manan (TAi.162) and Khairullah Barakzai Khudai Nazar (TAi.163). INTERPOL-UN Security Council Special Notice web link:  https://www.interpol.int/en/How-we-work/Notices/View-UN-Notices-Individuals., ,\"Ansari Market, 2nd Floor\",,,,,Nimroz Province,,Afghanistan,'0202-104748,,helmand_exchange_msp@yahoo.com,29/06/2012,,,,,,,,,,,,,,,,,,,,,",
+    "contentType": "application/octet-stream",
+    "tronque": true,
+    "cadence": "la source déclare une dernière modification au Fri, 11 Dec 2026 12:04:59 GMT ; elle n’annonce pas de cadence."
+  },
+  "statut": "a-revoir",
+  "deposeLe": "2026-12-12T16:42:09.628Z",
+  "machine": true
+}

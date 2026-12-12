@@ -1,0 +1,49 @@
+{
+  "source": "webcams",
+  "mesure": "Live Webcams : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "Windy API terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.624Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Cle Windy requise : api.windy.com repond 403 sans en-tete x-windy-api-key. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Cle Windy requise : api.windy.com repond 403 sans en-tete x-windy-api-key. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Cle Windy requise : api.windy.com repond 403 sans en-tete x-windy-api-key. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://api.windy.com/webcams/api/v3/webcams?limit=1",
+    "luLe": "2026-12-11",
+    "http": 403,
+    "octets": 96,
+    "echantillon": "{\"message\":\"Missing Header 'x-windy-api-key' with API key\"}",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "source": "gps-jamming",
+  "mesure": "Navigation Interference : la lecture du 2026-12-12T16:42:09.619Z en compte 51.",
+  "forme": "serie",
+  "granularite": {
+    "echelle": "monde",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source n’annonce pas de cadence.",
+  "licence": "Non declaree par la source; a verifier avant rediffusion.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.619Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "rendus",
+      "motif": "le CSV ne porte ni latitude ni longitude : une ligne par enregistrement, aucune coordonnée et aucun champ de lieu."
+    }
+  ],
+  "lecture": {
+    "url": "https://gpsjam.org/data/manifest.csv",
+    "luLe": "2026-12-12T16:42:09.619Z",
+    "http": 200,
+    "octets": 60969,
+    "echantillon": "date,suspect,num_bad_aircraft_hexes,source\r\n2022-02-14,true,89,adsbexchange\r\n2022-02-15,false,190,adsbexchange\r\n2022-02-16,false,206,adsbexchange\r\n2022-02-17,false,195,adsbexchange\r\n2022-02-18,false,204,adsbexchange\r\n2022-02-19,false,208,adsbexchange\r\n2022-02-20,false,224,adsbexchange\r\n2022-02-21,false,198,adsbexchange\r\n2022-02-22,false,187,adsbexchange\r\n2022-02-23,false,179,adsbexchange\r\n2022-02-24,false,143,adsbexchange\r\n2022-02-25,false,150,adsbexchange\r\n2022-02-26,false,181,adsbexchange\r\n2022-02-27,false,180,adsbexchange\r\n2022-02-28,false,129,adsbexchange\r\n2022-03-01,false,168,adsbexchange\r\n2022-03-02,false,168,adsbexchange\r\n2022-03-03,false,163,adsbexchange\r\n2022-03-04,false,141,adsbexchange\r\n2022-03-05,false,282,adsbexchange\r\n2022-03-06,false,218,adsbexchange\r\n2022-03-07,false,177,adsbexchange\r\n2022-03-08,false,184,adsbexchange\r\n2022-03-09,false,167,adsbexchange\r\n2022-03-10,false,166,adsbexchange\r\n2022-03-11,false,97,adsbexchange\r\n2022-03-12,false,150,adsbexchange\r\n2022-03-13,false,168,adsbexchange\r\n2022-03-14,false,136,adsbexchange\r\n2022-03-15,false,133,adsbexchange\r\n2022-03-16,false,154,adsbexchange\r\n2022-03-17,false,122,adsbexchange\r\n2022-03-18,false,103,adsbexchange\r\n2022-03-19,false,109,adsbexchange\r\n2022-03-20,false,137,adsbexchange\r\n2022-03-21,false,110,adsbexchange\r\n2022-03-22,false,123,adsbexchange\r\n2022-03-23,false,113,adsbexchange\r\n2022-03-24,false,127,adsbexchange\r\n2022-03-25,false,130,adsbexchange\r\n2022-03-26,false,123,adsbexchange\r\n2022-03-27,false,108,adsbexchange\r\n2022-03-28,false,117,adsbexchange\r\n2022-03-29,false,145,adsbexchange\r\n2022-03-30,false,121,adsbexchange\r\n2022-03-31,false,134,adsbexchange\r\n2022-04-01,false,110,adsbexchange\r\n2022-04-02,false,119,adsbexchange\r\n2022-04-03,false,106,adsbexchange\r\n2022-04-04,false,112,adsbexchange\r\n2022-04-0",
+    "contentType": "text/csv",
+    "tronque": false,
+    "cadence": null
+  },
+  "statut": "a-revoir",
+  "deposeLe": "2026-12-12T16:42:09.619Z",
+  "machine": true
+}

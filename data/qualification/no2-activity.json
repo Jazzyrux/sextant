@@ -1,0 +1,49 @@
+{
+  "source": "no2-activity",
+  "mesure": "Industrial Activity : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "Copernicus terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.621Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Identifiants Copernicus requis : le POST de jeton repond 401 invalid_client sans identifiants CDSE. Mesure du 2026-12-11 : HTTP 405, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Identifiants Copernicus requis : le POST de jeton repond 401 invalid_client sans identifiants CDSE. Mesure du 2026-12-11 : HTTP 405, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Identifiants Copernicus requis : le POST de jeton repond 401 invalid_client sans identifiants CDSE. Mesure du 2026-12-11 : HTTP 405, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token",
+    "luLe": "2026-12-11",
+    "http": 405,
+    "octets": 39,
+    "echantillon": "GET refuse (405) ; en POST sans identifiants, la source repond 401 {\"error\":\"invalid_client\"}",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}

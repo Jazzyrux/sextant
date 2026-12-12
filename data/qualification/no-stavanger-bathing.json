@@ -1,0 +1,39 @@
+{
+  "source": "no-stavanger-bathing",
+  "mesure": "Températures de baignade : les champs name, street, locality, postcode, category, notes, une entrée par objet.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Stavanger, Norvège — l’étendue exacte est celle du jeu publié.",
+  "periode": "à arbitrer : la source ne déclare pas de période dans son catalogue.",
+  "cadence": "Relue toutes les 1 h par le Pipeline ; la source ne déclare pas sa propre cadence.",
+  "licence": "NLOD — données ouvertes norvégiennes",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:23:21.687Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "La position publiée de chaque objet, une entrée par point.",
+      "trahit": "Un point n’est pas une emprise : la surface réelle de l’objet (bâtiment, parcelle, zone) n’est pas dessinée."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "Où les objets se concentrent, d’un coup d’œil.",
+      "trahit": "La densité efface les noms et les valeurs : deux objets proches se lisent comme un seul."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’emprise réelle de chaque objet",
+      "faudrait": "Une géométrie publiée : le Pipeline convertit chaque objet en un point, et un polygone devient son centroïde."
+    }
+  ],
+  "aArbitrer": [],
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:23:21.687Z",
+  "machine": true
+}

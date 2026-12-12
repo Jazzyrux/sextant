@@ -1,0 +1,49 @@
+{
+  "source": "canada-alerts",
+  "mesure": "Canada Alerts : anneaux de polygones GeoJSON, la lecture du 2026-12-12T16:42:09.612Z en compte 3.",
+  "forme": "surface",
+  "granularite": {
+    "echelle": "ville",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source n’annonce pas de cadence.",
+  "licence": "Open Government Licence - British Columbia ; conditions provinciales a verifier pour la Saskatchewan et l'Alberta",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.612Z"
+  },
+  "rendus": [
+    {
+      "mode": "Aires pleines",
+      "ajoute": "Les zones publiées, dessinées comme telles (anneaux de polygones GeoJSON).",
+      "trahit": "Une zone est celle de la source, pas la zone réelle : sa précision est celle du tracé publié."
+    },
+    {
+      "mode": "Points",
+      "ajoute": "Le centre de chaque zone, pour lire les noms quand la carte est petite.",
+      "trahit": "Le centre n’est pas la zone : une alerte large se lit comme un point unique."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services/Evacuation_Orders_and_Alerts/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson",
+    "luLe": "2026-12-12T16:42:09.612Z",
+    "http": 200,
+    "octets": 45000,
+    "echantillon": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"id\":1,\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-122.424025004072,52.8690623933085],[-122.423785602935,52.870829549169],[-122.420866245767,52.8697583593154],[-122.420227173881,52.8693400373964],[-122.42022551893,52.8690632950774],[-122.424025004072,52.8690623933085]]]},\"properties\":{\"EMRG_OAA_SYSID\":1,\"EVENT_NAME\":\"2898 Durrell Road Landslide\",\"EVENT_NUMBER\":null,\"EVENT_TYPE\":\"Landslide\",\"ORDER_ALERT_NAME\":\"Splatsin Kukpi7 & Tkwamipla\",\"ORDER_ALERT_STATUS\":\"Alert\",\"ISSUING_AGENCY\":\"Cariboo Regional District\",\"PREOC_CODE\":\"NEA\",\"MULTI_SOURCED_POPULATION\":0,\"MULTI_SOURCED_HOMES\":1,\"DATE_MODIFIED\":1697016000000,\"FEATURE_AREA_SQM\":null,\"FEATURE_LENGTH_M\":null,\"OBJECTID\":1,\"Shape__Area\":30848.163452148438,\"Shape__Length\":776.96090533714118,\"EVENT_START_DATE\":1620907200000}},{\"type\":\"Feature\",\"id\":2,\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-122.20019024376,49.0572249724224],[-122.200740191051,49.0569745659907],[-122.200960647948,49.0573910545016],[-122.200872632703,49.0574094180324],[-122.200400307401,49.0574828542351],[-122.200329805285,49.057490726157],[-122.20019024376,49.0572249724224]]]},\"properties\":{\"EMRG_OAA_SYSID\":2,\"EVENT_NAME\":\"Atmospheric River Event - Kilgard Road\",\"EVENT_NUMBER\":null,\"EVENT_TYPE\":\"Landslide\",\"ORDER_ALERT_NAME\":\"Sumas First Nation - 37005, 36901, 36909, 36919 Kilgard Road\",\"ORDER_ALERT_STATUS\":\"Order\",\"ISSUING_AGENCY\":\"Sumas First Nation\",\"PREOC_CODE\":\"SWE\",\"MULTI_SOURCED_POPULATION\":0,\"MULTI_SOURCED_HOMES\":0,\"DATE_MODIFIED\":1765745093000,\"FEATURE_AREA_SQM\":null,\"FEATURE_LENGTH_M\":null,\"OBJECTID\":2,\"Shape__Area\":1910.4446411132813,\"Shape__Length\":176.65060948673099,\"EVENT_START_DATE\":1765368000000}},{\"type\":\"Feature\",\"id\":3,\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-123.24325",
+    "contentType": "application/json; charset=utf-8",
+    "tronque": false,
+    "cadence": null
+  },
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:42:09.612Z",
+  "machine": true
+}

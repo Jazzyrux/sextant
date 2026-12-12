@@ -12,9 +12,12 @@
  * disque, jamais sur une variable en mémoire.
  */
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import measurements from '../../../src/worldFeeds/measurements.json' with { type: 'json' };
 
 import { ATLAS_SOURCE_LAYERS, COUNTRY_LABELS } from '../atlas.mjs';
 import {
@@ -31,6 +34,7 @@ import {
   deriveFiche,
   queueRank,
 } from '../domain/qualificationDerivation.mjs';
+import { cadenceFrom, ficheFromReading } from '../domain/qualificationReading.mjs';
 import { qualificationStore } from '../repositories/qualification.mjs';
 
 const now = () => new Date().toISOString();
@@ -39,6 +43,16 @@ const VERSIONED_FICHES = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
   'qualification.fiches',
+);
+
+/** L'instantané publié : les fiches du Pipeline, copiées dans le dépôt. */
+export const SNAPSHOT_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'data',
+  'qualification',
 );
 
 function isKnown(source) {
@@ -94,6 +108,7 @@ export async function readCatalogue() {
       access: entry.access || null,
       reason: entry.reason || null,
       ttlHours: entry.ttlHours || null,
+      sourceUrl: entry.sourceUrl || entry.probe?.url || null,
     });
   }
   for (const indicator of ATLAS_GLOBAL_LAYERS) {
@@ -253,6 +268,191 @@ export function createQualificationService({
   }
 
   /**
+   * Lit un flux une seule fois, sous un plafond d'octets, et garde la preuve.
+   * La fonction ne relit jamais : l'appelant vérifie qu'aucune lecture existe.
+   */
+  async function readOnce(
+    url,
+    { fetchImpl = globalThis.fetch, capBytes = 2_000_000, timeoutMs = 20_000 } = {},
+  ) {
+    const response = await fetchImpl(url, {
+      headers: {
+        Accept: '*/*',
+        'User-Agent': 'Sextant pipeline qualification',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const chunks = [];
+    let received = 0;
+    let truncated = false;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.length;
+        if (received <= capBytes) chunks.push(Buffer.from(value));
+        else {
+          truncated = true;
+          break;
+        }
+      }
+      try {
+        await reader.cancel();
+      } catch {
+        // Le flux est déjà fini ou coupé : la preuve reste ce qui a été reçu.
+      }
+    }
+    const body = Buffer.concat(chunks).subarray(0, capBytes);
+    const text = body.toString('utf8');
+    return {
+      url,
+      http: response.status,
+      octets: received,
+      tronque: truncated,
+      contentType: response.headers.get('content-type'),
+      echantillon: text.slice(0, 1800),
+      cadence: cadenceFrom({
+        cacheControl: response.headers.get('cache-control'),
+        expires: response.headers.get('expires'),
+        lastModified: response.headers.get('last-modified'),
+      }),
+    };
+  }
+
+  /** La preuve enregistrée pour un flux sous clé : la mesure du dépôt, datée. */
+  function recordedLecture(entry) {
+    const measured = measurements.layers?.[entry.id];
+    const probe = measured?.probe;
+    if (!probe?.url) return null;
+    return {
+      url: probe.url,
+      http: Number(probe.http) || 0,
+      octets: Number(probe.bytes) || 0,
+      tronque: false,
+      contentType: null,
+      echantillon: String(probe.body || '').slice(0, 1800),
+      cadence: null,
+      luLe: measurements.measuredAt || null,
+    };
+  }
+
+  /**
+   * Tranche les fiches ouvertes : une lecture par flux, datée, avec sa preuve.
+   * Un flux sous clé n'est pas relu : sa fiche garde la mesure du dépôt et dit
+   * la clé manquante. Un flux mort est refusé avec son code et sa date.
+   */
+  async function readOpen({ fetchImpl, capBytes, timeoutMs, only = null, readings = null } = {}) {
+    const rows = await entriesOf();
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const targets = store
+      .listEntries()
+      .filter((entry) => entry.statut === 'a-revoir')
+      .filter((entry) => !only || only.includes(entry.source));
+    const result = { ok: true, lues: 0, refusees: 0, conservees: 0, ignorees: 0, details: [] };
+    for (const entry of targets) {
+      const row = byId.get(entry.source);
+      if (!row) {
+        result.ignorees += 1;
+        continue;
+      }
+      if (row.access === 'key') {
+        const lecture = recordedLecture(row);
+        const motif = `${row.reason || 'le flux exige une clé'} Mesure du ${
+          lecture?.luLe || 'dépôt'
+        } : HTTP ${lecture?.http ?? 'inconnu'}, aucune tentative répétée.`;
+        const existingFiche = store.readFiche(row.id);
+        const draft = deriveFiche(row, { readAt: now() });
+        const fiche = existingFiche?.forme ? existingFiche : draft.ok ? draft.fiche : {};
+        store.writeFiche({
+          source: row.id,
+          ...fiche,
+          statut: 'a-revoir',
+          lecture: lecture
+            ? {
+                url: lecture.url,
+                luLe: lecture.luLe,
+                http: lecture.http,
+                octets: lecture.octets,
+                echantillon: lecture.echantillon,
+                contentType: null,
+                tronque: false,
+                cadence: null,
+              }
+            : fiche.lecture || null,
+          aArbitrer: [
+            { champ: 'forme', motif },
+            { champ: 'granularite.echelle', motif },
+            { champ: 'rendus', motif },
+          ],
+        });
+        store.upsertEntry({ source: row.id, statut: 'a-revoir', changeLe: now(), motif });
+        result.conservees += 1;
+        result.details.push({ source: row.id, issue: 'sous-cle', motif });
+        continue;
+      }
+      if (row.access !== 'live' || !row.sourceUrl) {
+        result.ignorees += 1;
+        continue;
+      }
+      const previous = store.readFiche(row.id);
+      if (previous?.lecture?.luLe) {
+        result.ignorees += 1;
+        continue;
+      }
+      const readAt = now();
+      let lecture = readings?.[row.id] || null;
+      try {
+        if (!lecture) lecture = await readOnce(row.sourceUrl, { fetchImpl, capBytes, timeoutMs });
+      } catch (error) {
+        const motif = `la lecture a échoué le ${readAt} : ${String(error?.message || error).slice(0, 160)}.`;
+        store.upsertEntry({ source: row.id, statut: 'refuse', changeLe: readAt, motif });
+        result.refusees += 1;
+        result.details.push({ source: row.id, issue: 'echec', motif });
+        continue;
+      }
+      result.lues += 1;
+      if (lecture.http >= 400) {
+        const motif = `le flux répond ${lecture.http} le ${readAt} : le flux est mort ou a changé d’adresse (${lecture.octets} octets reçus).`;
+        store.upsertEntry({ source: row.id, statut: 'refuse', changeLe: readAt, motif });
+        result.refusees += 1;
+        result.details.push({ source: row.id, issue: 'mort', motif, http: lecture.http });
+        continue;
+      }
+      const verdict = ficheFromReading(row, {
+        readAt,
+        lecture,
+        cadence: lecture.cadence,
+      });
+      const checked = normaliseFiche(verdict.fiche);
+      if (!checked.ok) {
+        const motif = `la fiche lue ne passe pas le schéma : ${checked.message}`;
+        store.upsertEntry({ source: row.id, statut: 'refuse', changeLe: readAt, motif });
+        result.refusees += 1;
+        result.details.push({ source: row.id, issue: 'schema', motif });
+        continue;
+      }
+      const stored = { ...checked.fiche, deposeLe: readAt, machine: true };
+      store.writeFiche(stored);
+      store.upsertEntry({
+        source: row.id,
+        statut: stored.statut,
+        changeLe: readAt,
+        motif: null,
+        fiche: `fiches/${row.id}.json`,
+      });
+      result.details.push({
+        source: row.id,
+        issue: stored.statut,
+        forme: stored.forme,
+        http: lecture.http,
+        octets: lecture.octets,
+      });
+    }
+    return result;
+  }
+
+  /**
    * Le compte honnête : chaque chiffre est relu sur le disque — la file et les
    * fiches — jamais tenu en mémoire.
    */
@@ -268,6 +468,18 @@ export function createQualificationService({
     const aArbitrer = [...fiches.values()].filter(
       (fiche) => Array.isArray(fiche.aArbitrer) && fiche.aArbitrer.length,
     );
+    const arbitrages = entries
+      .filter((entry) => entry.statut === 'a-revoir')
+      .map((entry) => {
+        const fiche = fiches.get(entry.source);
+        return {
+          source: entry.source,
+          motif:
+            entry.motif ||
+            fiche?.aArbitrer?.[0]?.motif ||
+            'le motif manque : la fiche n’a pas été relue.',
+        };
+      });
     return {
       ok: true,
       schema: 'qualification-status/1',
@@ -280,8 +492,76 @@ export function createQualificationService({
       enFile: count('a-qualifier') + count('a-revoir'),
       total: entries.length,
       aArbitrer: aArbitrer.length,
+      arbitrages,
       refus: refusees,
     };
+  }
+
+  /**
+   * Publie l'instantané : une copie conforme des fiches, plus un index qui porte
+   * le compte, les rangs et l'empreinte de chaque fiche. Un seul écrivain : le
+   * Pipeline. Le fichier écrit est exactement celui que le magasin relit.
+   */
+  function exportSnapshot({ dir = SNAPSHOT_DIR } = {}) {
+    const fiches = new Map();
+    for (const fiche of versionedOf()) fiches.set(fiche.source, fiche);
+    for (const fiche of store.listFiches()) fiches.set(fiche.source, fiche);
+    const entries = store.listEntries().map(withLabel);
+    fs.mkdirSync(dir, { recursive: true });
+
+    const written = new Set();
+    const rows = entries
+      .map((entry) => {
+        const fiche = fiches.get(entry.source) || null;
+        let sha256 = null;
+        if (fiche) {
+          const text = `${JSON.stringify(fiche, null, 2)}\n`;
+          const file = path.join(dir, `${entry.source}.json`);
+          fs.writeFileSync(file, text, 'utf8');
+          written.add(`${entry.source}.json`);
+          sha256 = createHash('sha256').update(text).digest('hex');
+        }
+        return {
+          source: entry.source,
+          statut: entry.statut,
+          ordre: entry.ordre ?? null,
+          raison: entry.raison || null,
+          motif: entry.motif || null,
+          fiche: Boolean(fiche),
+          sha256,
+        };
+      })
+      .sort((left, right) => (left.source < right.source ? -1 : left.source > right.source ? 1 : 0));
+
+    // Un fichier resté d'une source disparue ne survit pas à l'instantané.
+    for (const name of fs.readdirSync(dir)) {
+      if (name.endsWith('.json') && name !== 'index.json' && !written.has(name))
+        fs.rmSync(path.join(dir, name));
+    }
+
+    const index = {
+      version: 'qualification-snapshot/1',
+      generatedAt: now(),
+      compte: {
+        sources: rows.length,
+        fiches: rows.filter((row) => row.fiche).length,
+        qualifiees: rows.filter((row) => row.statut === 'qualifie').length,
+        aRevoir: rows.filter((row) => row.statut === 'a-revoir').length,
+        refusees: rows.filter((row) => row.statut === 'refuse').length,
+      },
+      rangs: rows.reduce((counts, row) => {
+        const key = String(row.ordre ?? 'sans-rang');
+        counts[key] = (counts[key] || 0) + 1;
+        return counts;
+      }, {}),
+      sources: rows,
+    };
+    fs.writeFileSync(
+      path.join(dir, 'index.json'),
+      `${JSON.stringify(index, null, 2)}\n`,
+      'utf8',
+    );
+    return { ok: true, dir, compte: index.compte };
   }
 
   /** La file, les sources branchées et les champs, en une lecture. */
@@ -506,6 +786,8 @@ export function createQualificationService({
     overview,
     queue,
     fillQueue,
+    readOpen,
+    exportSnapshot,
     status,
     enqueue,
     submitFiche,

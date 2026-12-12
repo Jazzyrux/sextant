@@ -1,0 +1,54 @@
+{
+  "source": "aircraft-emergencies",
+  "mesure": "Aircraft Emergencies : lat/lon par aéronef, la lecture du 2026-12-12T16:42:09.603Z en compte 0.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "la source annonce no-store ; le Pipeline l’a lue une fois.",
+  "licence": "ODbL (adsb.lol)",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.603Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "La position de chaque objet lue dans le flux (lat/lon par aéronef).",
+      "trahit": "Un point est une position publiée : il ne dit rien de l’emprise, de la précision du calcul, ni de l’objet entre deux lectures."
+    },
+    {
+      "mode": "Taille selon une valeur",
+      "ajoute": "Une valeur numérique de l’objet, comparable d’un point à l’autre.",
+      "trahit": "La taille est une valeur, pas une surface : un grand point ne dit rien de l’emprise au sol."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "Où les objets se concentrent, d’un coup d’œil.",
+      "trahit": "La densité efface les noms et les valeurs : deux objets proches se lisent comme un seul."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://api.adsb.lol/v2/sqk/7700",
+    "luLe": "2026-12-12T16:42:09.603Z",
+    "http": 200,
+    "octets": 101,
+    "echantillon": "{\"ac\":[\n]\n,\"msg\": \"No error\"\n,\"now\": 1797093346548\n,\"total\": 0\n,\"ctime\": 1797093346548\n,\"ptime\": 0\n}",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "la source annonce no-store ; le Pipeline l’a lue une fois."
+  },
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:42:09.603Z",
+  "machine": true
+}

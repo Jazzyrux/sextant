@@ -20,6 +20,7 @@ export const FICHE_FIELDS = Object.freeze([
   'rendus',
   'impossible',
   'aArbitrer',
+  'lecture',
   'statut',
 ]);
 
@@ -52,7 +53,14 @@ export const SHAPE_NOTES = Object.freeze({
 });
 
 /** Les échelles de granularité. « maille » exige le nom de la maille. */
-export const SCALES = Object.freeze(['pays', 'ville', 'adresse', 'maille']);
+export const SCALES = Object.freeze([
+  'monde',
+  'pays',
+  'ville',
+  'adresse',
+  'objet',
+  'maille',
+]);
 
 /** Les quatre états de la file, et leur libellé lisible. */
 export const STATUSES = Object.freeze([
@@ -247,6 +255,57 @@ function readImpossible(input, errors) {
   });
 }
 
+/**
+ * La preuve d'une lecture : l'URL, la date, le code, la taille et un
+ * échantillon tronqué. Elle voyage avec la fiche, pour qu'une forme posée se
+ * relise sans relire la source.
+ */
+function readLecture(input, errors) {
+  const value = input.lecture;
+  if (value === undefined || value === null) return null;
+  if (!isPlainObject(value)) {
+    errors.push({
+      champ: 'lecture',
+      message: '« lecture » est un objet { url, luLe, http, octets, echantillon }.',
+    });
+    return null;
+  }
+  const url = readText(value, 'url', errors, { label: 'lecture.url', champ: 'lecture.url' });
+  const luLe = readText(value, 'luLe', errors, { label: 'lecture.luLe', champ: 'lecture.luLe' });
+  if (luLe && (!ISO_DATE.test(luLe) || Number.isNaN(Date.parse(luLe))))
+    errors.push({
+      champ: 'lecture.luLe',
+      message: 'la date de lecture doit être en ISO 8601.',
+    });
+  const http = Number(value.http);
+  if (!Number.isInteger(http) || http < 0)
+    errors.push({
+      champ: 'lecture.http',
+      message: 'le code HTTP de la lecture doit être un entier.',
+    });
+  const octets = Number(value.octets);
+  if (!Number.isFinite(octets) || octets < 0)
+    errors.push({
+      champ: 'lecture.octets',
+      message: 'la taille lue doit être un nombre d’octets.',
+    });
+  const echantillon = readText(value, 'echantillon', errors, {
+    label: 'lecture.echantillon',
+    champ: 'lecture.echantillon',
+    max: 2000,
+  });
+  return {
+    url,
+    luLe,
+    http,
+    octets,
+    echantillon,
+    contentType: String(value.contentType || '').trim() || null,
+    tronque: Boolean(value.tronque),
+    cadence: String(value.cadence || '').trim() || null,
+  };
+}
+
 function readArbitration(input, errors) {
   const list = input.aArbitrer;
   if (list === undefined || list === null) return [];
@@ -336,6 +395,7 @@ export function normaliseFiche(input) {
     rendus: readRenderings(input, errors, { ouvert: ouverts.has('rendus') }),
     impossible: readImpossible(input, errors),
     aArbitrer,
+    lecture: readLecture(input, errors),
     statut,
   };
 
@@ -479,6 +539,11 @@ export function describeSchema() {
         nom: 'aArbitrer',
         type: 'liste',
         note: `chaque champ que la machine n’a pas établi { champ, motif } ; vide quand tout est établi. Une fiche qui porte « ${ARBITRATE} » reste « a-revoir »`,
+      },
+      {
+        nom: 'lecture',
+        type: 'objet',
+        note: 'la preuve d’une lecture unique { url, luLe, http, octets, echantillon, contentType, tronque, cadence }',
       },
       { nom: 'statut', type: 'texte', valeurs: [...STATUSES] },
     ],

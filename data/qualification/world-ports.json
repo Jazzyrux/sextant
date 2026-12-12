@@ -1,0 +1,63 @@
+{
+  "source": "world-ports",
+  "mesure": "Ports maritimes du monde : le point publié par la NGA, avec son numéro au World Port Index (Pub. 150), sa région maritime, son nom principal et son nom secondaire.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, 3 807 ports publiés. Le point est celui de la source ; il marque le port, pas une adresse de quai ni l’étendue des bassins.",
+  "periode": "Non publiée : la couche lit le service WPI_Ports2017 tenu à jour, sans millésime de campagne dans la réponse.",
+  "cadence": "Non déclarée : le service cartographique de la NGA est mis à jour sans calendrier public ; la couche relit toutes les douze heures.",
+  "licence": "Domaine public des États-Unis (publication du gouvernement, NGA). Aucun crédit obligatoire ; la source est citée quand même.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position exacte de chaque port, avec son numéro WPI et son nom.",
+      "trahit": "Rien de la taille du port : un quai de pêche et un port de conteneurs font le même point."
+    },
+    {
+      "mode": "points + couleur par région maritime",
+      "ajoute": "Les grandes régions de la NGA se lisent d’un coup d’œil.",
+      "trahit": "La couleur prend la place du nom ; le découpage est celui de la NGA, pas une réalité économique."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom principal et le nom secondaire du port, lisibles un par un.",
+      "trahit": "Rien à l’échelle de la carte : à faible zoom, les étiquettes se recouvrent et il faut filtrer."
+    },
+    {
+      "mode": "maille 10 km (compte de ports par carré)",
+      "ajoute": "La concentration des ports le long des côtes et dans les estuaires.",
+      "trahit": "Le compte quitte le point exact ; une maille de bord prend des ports de deux pays."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les façades maritimes denses, sans lire les noms.",
+      "trahit": "Chaque port perd son identité ; la tache déborde la côte sur la mer et sur la terre."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le trafic réel d’un port (tonnes, conteneurs, escales).",
+      "faudrait": "Les statistiques portuaires annuelles, par port et par année, rapprochées du numéro WPI."
+    },
+    {
+      "quoi": "La capacité d’accueil (longueur de quai, tirant d’eau, postes à quai).",
+      "faudrait": "Le détail des installations portuaires, que le World Port Index ne publie pas dans cette couche."
+    },
+    {
+      "quoi": "L’emprise au sol du port.",
+      "faudrait": "Un jeu de polygones de zones portuaires, rattaché aux numéros WPI."
+    },
+    {
+      "quoi": "L’évolution dans le temps (ports ouverts, fermés, déplacés).",
+      "faudrait": "Des versions datées du World Port Index conservées, ou un historique publié par la NGA."
+    }
+  ],
+  "statut": "qualifie"
+}

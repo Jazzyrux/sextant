@@ -1,0 +1,49 @@
+{
+  "source": "cyber-threats",
+  "mesure": "Cyber Threats : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "abuse.ch terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.615Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Cle abuse.ch requise : urlhaus-api.abuse.ch repond 401 sans Auth-Key. Mesure du 2026-12-11 : HTTP 401, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Cle abuse.ch requise : urlhaus-api.abuse.ch repond 401 sans Auth-Key. Mesure du 2026-12-11 : HTTP 401, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Cle abuse.ch requise : urlhaus-api.abuse.ch repond 401 sans Auth-Key. Mesure du 2026-12-11 : HTTP 401, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://urlhaus-api.abuse.ch/v1/urls/",
+    "luLe": "2026-12-11",
+    "http": 401,
+    "octets": 25,
+    "echantillon": "{\"error\": \"Unauthorized\"}",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}

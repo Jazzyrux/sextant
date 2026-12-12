@@ -1,0 +1,44 @@
+{
+  "source": "dentists",
+  "mesure": "Dentistes : un point par entrée des jeux membres, avec son pays, sa source et son niveau administratif.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "pays",
+    "maille": null
+  },
+  "couverture": "Monde : les pays couverts par les jeux membres de l’indicateur.",
+  "periode": "à arbitrer : chaque jeu membre publie sa propre période.",
+  "cadence": "à arbitrer : chaque jeu membre publie sa propre cadence.",
+  "licence": "à arbitrer : la licence est celle de chaque jeu membre.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:23:21.687Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "Un point par entrée, tous jeux membres confondus.",
+      "trahit": "Deux jeux membres peuvent décrire le même objet : le point ne dit pas qu’il est compté deux fois."
+    },
+    {
+      "mode": "Maille 1 km (compte par carré)",
+      "ajoute": "Où les entrées se concentrent, pays par pays.",
+      "trahit": "La maille ignore la frontière : un carré de bord coupe deux pays et compte leurs entrées ensemble."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "La densité d’entrées, d’un coup d’œil.",
+      "trahit": "La chaleur efface le pays et la source : une tache peut venir d’un seul jeu membre."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La comparaison directe entre pays",
+      "faudrait": "Un millésime et une définition communs : chaque jeu membre publie les siens."
+    }
+  ],
+  "aArbitrer": [],
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:23:21.687Z",
+  "machine": true
+}

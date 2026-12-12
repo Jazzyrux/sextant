@@ -1,0 +1,58 @@
+{
+  "source": "fr-paris-schools",
+  "mesure": "Écoles élémentaires de Paris : nom, adresse, arrondissement, type d’établissement et année scolaire du millésime.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Paris (France) : les écoles élémentaires publiques et privées sous contrat du millésime 2025-2026, un point par établissement. Les écoles maternelles et les collèges ne sont pas dans ce filtre.",
+  "periode": "Année scolaire 2025-2026 : la couche ne lit que ce millésime (filtre sur le champ d’année scolaire).",
+  "cadence": "Annuelle : le portail publie un jeu par année scolaire ; la couche relit toutes les six heures mais ne change de millésime qu’avec le portail.",
+  "licence": "Open Database License (ODbL) 1.0 : attribution et partage à l’identique si une base dérivée est diffusée.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position exacte de chaque école, avec son nom, son adresse et son type.",
+      "trahit": "Rien de la taille : une école de dix classes et une école de deux classes font le même point."
+    },
+    {
+      "mode": "points + couleur selon le type d’établissement",
+      "ajoute": "La distinction entre les types publiés.",
+      "trahit": "La couleur efface le nom ; le type ne dit rien du statut public ou privé."
+    },
+    {
+      "mode": "maille 500 m (compte d’écoles par carré)",
+      "ajoute": "La densité d’écoles par quartier, comparable.",
+      "trahit": "Le compte quitte le point exact ; une maille de bord coupe un arrondissement."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les quartiers les plus dotés, d’un coup d’œil.",
+      "trahit": "Les noms et les adresses disparaissent, et la tache ne dit rien des effectifs."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les effectifs par école.",
+      "faudrait": "Un jeu d’effectifs par établissement et par année, rapproché des identifiants d’école."
+    },
+    {
+      "quoi": "La carte scolaire et la zone de recrutement.",
+      "faudrait": "Un jeu de polygones de secteurs scolaires, rattaché aux écoles."
+    },
+    {
+      "quoi": "Les écoles maternelles et les collèges.",
+      "faudrait": "Les autres jeux du portail parisien, avec leurs propres filtres."
+    },
+    {
+      "quoi": "L’évolution d’une école d’une année à l’autre.",
+      "faudrait": "Plusieurs millésimes conservés, avec un identifiant d’établissement stable."
+    }
+  ],
+  "statut": "qualifie"
+}

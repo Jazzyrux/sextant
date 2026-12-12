@@ -1,0 +1,63 @@
+{
+  "source": "bases",
+  "mesure": "Bases militaires : le point publié (P625) de chaque objet de la classe « base militaire » (Q245016) de Wikidata, avec son nom et le pays.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque base. La couche dessine au plus 2 000 objets ; Wikidata en contient davantage, donc une partie des bases reste hors carte.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque base, avec son nom.",
+      "trahit": "Rien de l’armée qui l’occupe ni de son état : une base fermée reste un point."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays qui hébergent des bases.",
+      "trahit": "La couleur dit le pays de l’objet ; une base étrangère sur un sol national se lit comme nationale."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque base, une par une.",
+      "trahit": "Rien à petite échelle, où les bases voisines se recouvrent."
+    },
+    {
+      "mode": "maille 50 km (compte de bases par carré)",
+      "ajoute": "Les régions à forte présence militaire.",
+      "trahit": "Le compte quitte le point exact, et le plafond de 2 000 objets biaise la comparaison entre régions."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les concentrations lisibles sans les noms.",
+      "trahit": "La tache déborde les frontières et ne distingue pas une base d’un terrain d’entraînement."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les effectifs et le matériel stationnés.",
+      "faudrait": "Des sources de défense publiées, par base et par année, que Wikidata ne fournit pas."
+    },
+    {
+      "quoi": "L’emprise réelle et le périmètre de la base.",
+      "faudrait": "Un jeu de polygones de terrains militaires, rattaché aux identifiants."
+    },
+    {
+      "quoi": "L’armée ou l’opérateur de chaque base.",
+      "faudrait": "Un champ d’occupant, homogène pour toutes les bases, absent de la requête."
+    },
+    {
+      "quoi": "L’état d’activité, et la couverture complète.",
+      "faudrait": "Un champ d’activité daté et une lecture sans plafond, ou une source nationale exhaustive."
+    }
+  ],
+  "statut": "qualifie"
+}

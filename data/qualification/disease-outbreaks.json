@@ -1,0 +1,43 @@
+{
+  "source": "disease-outbreaks",
+  "mesure": "Disease Outbreaks : la lecture du 2026-12-12T16:42:09.626Z en compte 3211.",
+  "forme": "texte",
+  "granularite": {
+    "echelle": "monde",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source n’annonce pas de cadence.",
+  "licence": "Conditions de l'OMS (who.int) ; rediffusion a verifier.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.626Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "rendus",
+      "motif": "le flux ne publie que des titres d’articles : aucune coordonnée et aucun champ de lieu."
+    }
+  ],
+  "lecture": {
+    "url": "https://www.who.int/api/emergencies/diseaseoutbreaknews?sf_provider=dynamicProvider372&sf_culture=en&$select=Title&$top=1&$count=true",
+    "luLe": "2026-12-12T16:42:09.626Z",
+    "http": 200,
+    "octets": 197,
+    "echantillon": "{\"@odata.context\":\"http://www.who.int/api/emergencies/$metadata#diseaseoutbreaknews(Title)\",\"@odata.count\":3211,\"value\":[{\"Title\":\"Avian influenza \\u2013 situation in Indonesia \\u2013 update 32\"}]}",
+    "contentType": "application/json; odata.metadata=minimal",
+    "tronque": false,
+    "cadence": null
+  },
+  "statut": "a-revoir",
+  "deposeLe": "2026-12-12T16:42:09.626Z",
+  "machine": true
+}

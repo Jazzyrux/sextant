@@ -1,0 +1,63 @@
+{
+  "source": "basel-parking",
+  "mesure": "Parkings publics en ouvrage de Bâle-Ville : nom, adresse, type d’ouvrage, hauteur de passage, état déclaré et nombre total de places.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Bâle-Ville (Suisse) : les parkings en ouvrage du canton, une entrée par parking. La source publie une adresse et un point par ouvrage ; les places en voirie ne sont pas dans ce jeu.",
+  "periode": "Non publiée : le jeu décrit l’état courant du registre, sans millésime de campagne.",
+  "cadence": "Non déclarée : le portail cantonal met le jeu à jour sans calendrier publié dans la couche ; la couche relit toutes les six heures.",
+  "licence": "OGD Basel-Stadt (données ouvertes du canton), attribution au canton.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position exacte de chaque ouvrage, avec son adresse et son type.",
+      "trahit": "Rien de l’occupation : un parking vide et un parking plein font le même point."
+    },
+    {
+      "mode": "points + taille selon le nombre total de places",
+      "ajoute": "La capacité de chaque ouvrage, comparable.",
+      "trahit": "La capacité n’est pas une surface : un grand point ne dit rien de l’emprise ni du nombre d’étages."
+    },
+    {
+      "mode": "points + couleur selon le type d’ouvrage",
+      "ajoute": "La distinction entre les types d’ouvrage publiés.",
+      "trahit": "La couleur efface la capacité ; deux ouvrages de même type et de tailles très différentes se ressemblent."
+    },
+    {
+      "mode": "maille 500 m (compte de places par carré)",
+      "ajoute": "Où l’offre de stationnement se concentre dans la ville.",
+      "trahit": "Les places sont réparties dans la maille du point, pas dans le bâti ; une maille de bord coupe le canton."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les quartiers bien desservis, d’un coup d’œil.",
+      "trahit": "Les noms et les adresses disparaissent, et la tache ignore la frontière avec la France et l’Allemagne."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les places libres à un instant donné.",
+      "faudrait": "Un flux d’occupation en temps réel par ouvrage, que ce jeu ne publie pas."
+    },
+    {
+      "quoi": "Les tarifs et les horaires.",
+      "faudrait": "Un jeu de tarifs par ouvrage, ou les pages des exploitants rapprochées des noms."
+    },
+    {
+      "quoi": "Les places réservées aux abonnés, aux livraisons ou aux personnes handicapées.",
+      "faudrait": "Un détail des places par usage, absent des champs de la couche."
+    },
+    {
+      "quoi": "Le stationnement en voirie.",
+      "faudrait": "Un autre jeu du portail cantonal, avec ses propres emplacements."
+    }
+  ],
+  "statut": "qualifie"
+}

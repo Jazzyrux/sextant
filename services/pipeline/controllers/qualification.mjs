@@ -24,6 +24,18 @@ export function status(req, res) {
   return sendJson(res, 200, qualificationService.status());
 }
 
+/** Tranche les fiches ouvertes : une lecture par flux, datée, avec sa preuve. */
+export async function readOpen(req, res) {
+  const body = await readBody(req).catch(() => ({}));
+  const only = Array.isArray(body.sources) && body.sources.length ? body.sources : null;
+  return sendJson(res, 200, await qualificationService.readOpen({ only }));
+}
+
+/** Publie l'instantané des fiches dans le dépôt, avec l'empreinte de chacune. */
+export function snapshot(req, res) {
+  return sendJson(res, 200, qualificationService.exportSnapshot());
+}
+
 /** Un jeu CKAN : une entrée de file par ressource, avec son format et son URL. */
 export async function ckan(req, res) {
   const body = await readBody(req);

@@ -1,0 +1,63 @@
+{
+  "source": "nuclear",
+  "mesure": "Centrales nucléaires : chaque ligne de la Global Power Plant Database dont le combustible déclaré est « Nuclear », avec son nom, son pays, sa capacité en mégawatts et son point.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, une ligne par centrale déclarée au WRI. Une centrale à plusieurs réacteurs reste une seule ligne ; la couche nomme ses objets « réacteurs », le fichier publie des centrales.",
+  "periode": "Non publiée dans la couche : le fichier n’expose ni année de relevé ni date de campagne par ligne.",
+  "cadence": "Non déclarée : le fichier est un export du dépôt du WRI, remplacé sans calendrier ; la couche relit toutes les six heures.",
+  "licence": "CC BY 4.0 (World Resources Institute) : attribution obligatoire, dans la forme que la couche affiche.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position publiée de chaque centrale, son nom et son pays.",
+      "trahit": "Rien du nombre de réacteurs ni de l’état de marche : une centrale arrêtée reste un point."
+    },
+    {
+      "mode": "points + taille selon la capacité (MW)",
+      "ajoute": "La puissance installée, comparable d’une centrale à l’autre.",
+      "trahit": "La capacité n’est pas une surface : un gros point ne dit rien de l’emprise au sol ni du refroidissement."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays qui portent le parc nucléaire.",
+      "trahit": "Un pays très grand paraît homogène ; la couleur efface la capacité."
+    },
+    {
+      "mode": "maille 50 km (compte de centrales par carré)",
+      "ajoute": "Les grappes de centrales et les zones sans aucune centrale.",
+      "trahit": "Le compte quitte le point exact et mélange des centrales de puissances très différentes."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "La concentration du parc d’un coup d’œil.",
+      "trahit": "Les noms et les capacités disparaissent ; la tache suggère une pollution ou un risque que la source ne mesure pas."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le nombre de réacteurs et leur état (en service, arrêté, démantelé).",
+      "faudrait": "Le registre de l’AIEA (PRIS), par réacteur et par état, rapproché des identifiants de centrales."
+    },
+    {
+      "quoi": "La production d’électricité dans le temps.",
+      "faudrait": "Une série annuelle de production par centrale, par exemple les statistiques de l’AIEA ou du WRI."
+    },
+    {
+      "quoi": "L’emprise du site et son périmètre de protection.",
+      "faudrait": "Un jeu de polygones de sites nucléaires, rattaché aux centrales."
+    },
+    {
+      "quoi": "Le risque, l’âge des réacteurs ou les incidents.",
+      "faudrait": "Les registres de sûreté et les rapports d’événements, que la base de centrales ne contient pas."
+    }
+  ],
+  "statut": "qualifie"
+}

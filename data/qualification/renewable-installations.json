@@ -1,0 +1,54 @@
+{
+  "source": "renewable-installations",
+  "mesure": "Clean Energy : colonnes latitude/longitude, la lecture du 2026-12-12T16:42:09.622Z en compte 5.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source n’annonce pas de cadence.",
+  "licence": "CC BY 4.0 (WRI Global Power Plant Database)",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.622Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "La position de chaque objet lue dans le flux (colonnes latitude/longitude).",
+      "trahit": "Un point est une position publiée : il ne dit rien de l’emprise, de la précision du calcul, ni de l’objet entre deux lectures."
+    },
+    {
+      "mode": "Taille selon une valeur",
+      "ajoute": "Une valeur numérique de l’objet, comparable d’un point à l’autre.",
+      "trahit": "La taille est une valeur, pas une surface : un grand point ne dit rien de l’emprise au sol."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "Où les objets se concentrent, d’un coup d’œil.",
+      "trahit": "La densité efface les noms et les valeurs : deux objets proches se lisent comme un seul."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv",
+    "luLe": "2026-12-12T16:42:09.622Z",
+    "http": 200,
+    "octets": 11973385,
+    "echantillon": "country,country_long,name,gppd_idnr,capacity_mw,latitude,longitude,primary_fuel,other_fuel1,other_fuel2,other_fuel3,commissioning_year,owner,source,url,geolocation_source,wepp_id,year_of_capacity_data,generation_gwh_2013,generation_gwh_2014,generation_gwh_2015,generation_gwh_2016,generation_gwh_2017,generation_gwh_2018,generation_gwh_2019,generation_data_source,estimated_generation_gwh_2013,estimated_generation_gwh_2014,estimated_generation_gwh_2015,estimated_generation_gwh_2016,estimated_generation_gwh_2017,estimated_generation_note_2013,estimated_generation_note_2014,estimated_generation_note_2015,estimated_generation_note_2016,estimated_generation_note_2017\r\nAFG,Afghanistan,Kajaki Hydroelectric Power Plant Afghanistan,GEODB0040538,33.0,32.3220,65.1190,Hydro,,,,,,GEODB,http://globalenergyobservatory.org,GEODB,1009793,2017,,,,,,,,,123.77,162.90,97.39,137.76,119.50,HYDRO-V1,HYDRO-V1,HYDRO-V1,HYDRO-V1,HYDRO-V1\r\nAFG,Afghanistan,Kandahar DOG,WKS0070144,10.0,31.6700,65.7950,Solar,,,,,,Wiki-Solar,https://www.wiki-solar.org,Wiki-Solar,,,,,,,,,,,18.43,17.48,18.25,17.70,18.29,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE\r\nAFG,Afghanistan,Kandahar JOL,WKS0071196,10.0,31.6230,65.7920,Solar,,,,,,Wiki-Solar,https://www.wiki-solar.org,Wiki-Solar,,,,,,,,,,,18.64,17.58,19.10,17.62,18.72,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE,SOLAR-V1-NO-AGE\r\nAFG,Afghanistan,Mahipar Hydroelectric Power Plant Afghanistan,GEODB0040541,66.0,34.5560,69.4787,Hydro,,,,,,GEODB,http://globalenergyobservatory.org,GEODB,1009795,2017,,,,,,,,,225.06,203.55,146.90,230.18,174.91,HYDRO-V1,HYDRO-V1,HYDRO-V1,HYDRO-V1,HYDRO-V1\r\nAFG,Afghanistan,Naghlu Dam Hydroelectric Power Plant Afghanistan,GEODB0040534,100.0,34.6410,69.7170,Hydro,,,,,,GEODB,http://globalenergy",
+    "contentType": "text/plain; charset=utf-8",
+    "tronque": true,
+    "cadence": null
+  },
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:42:09.622Z",
+  "machine": true
+}

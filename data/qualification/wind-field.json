@@ -1,0 +1,70 @@
+{
+  "source": "wind-field",
+  "mesure": "Un champ lu en une fois au même endroit : le vent à 10 mètres (composante est-ouest et composante nord-sud, en mètres par seconde), la température à 2 mètres en degrés Celsius et la pression au niveau de la mer en hectopascals, sur le modèle GFS de la NOAA. Les trois arrivent dans la même lecture ; si la pression manque, la couche la retire au lieu de l'inventer.",
+  "forme": "champ-vecteurs",
+  "granularite": {
+    "echelle": "maille",
+    "maille": "grille GFS resamplée à 1°"
+  },
+  "couverture": "Le monde entier, de 90° sud à 90° nord et de 180° ouest à 180° est. La grille du proxy fait 360 × 181 nœuds à 1° ; le modèle GFS publie à 0,25°, donc chaque nœud porte une moyenne sur environ quatre nœuds du modèle.",
+  "periode": "Une échéance de prévision à la fois : le champ est celui du cycle GFS courant, avec son heure de validité publiée par le proxy.",
+  "cadence": "Le GFS sort un nouveau cycle toutes les six heures ; le proxy garde son relevé une heure et la couche relit à chaque ouverture.",
+  "licence": "Domaine public des États-Unis (NOAA/NCEP GFS). Le modèle IFS d'ECMWF, servi par le même proxy, est sous CC BY 4.0 avec attribution.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T00:00:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "flèches",
+      "ajoute": "Une flèche par nœud, orientée et dimensionnée par la vitesse : le sens et la force se lisent d'un coup d'œil.",
+      "trahit": "Une flèche moyenne sur une maille n'est pas un vent local : un détroit ou une vallée peut avoir un vent très différent de la flèche posée dessus."
+    },
+    {
+      "mode": "particules",
+      "ajoute": "Des particules qui suivent le champ et se renouvellent : les flux, les convergences et les tourbillons se voient en mouvement.",
+      "trahit": "La vitesse est accélérée pour rester lisible ; la densité des particules n'est pas une mesure, et une particule ne dit pas d'où elle vient."
+    },
+    {
+      "mode": "isolignes",
+      "ajoute": "Des lignes à intervalle réglable (5 m/s par défaut pour le vent, 5 °C pour la température) : les valeurs se lisent le long d'une ligne, et deux lignes voisines montrent un gradient serré.",
+      "trahit": "Une isoligne lisse un champ : elle relie des nœuds voisins et efface les écarts plus petits que la maille, donc un vent local fort peut disparaître entre deux lignes."
+    },
+    {
+      "mode": "aires pleines",
+      "ajoute": "Une couleur par bande d'intervalle, du bleu au rouge : la forme d'ensemble se lit sans lire de chiffre, et l'échelle est affichée à côté.",
+      "trahit": "Une aire pleine fait croire à des frontières nettes : la limite entre deux couleurs est une coupure de calcul, pas une limite réelle dans l'air."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le vent à un point précis, à l'échelle d'une rue.",
+      "faudrait": "Un modèle régional à quelques kilomètres, ou des mesures au sol, que le GFS ne fournit pas."
+    },
+    {
+      "quoi": "Les rafales.",
+      "faudrait": "Un champ de rafales publié par le modèle, absent de ce relevé."
+    },
+    {
+      "quoi": "Le vent en altitude.",
+      "faudrait": "Les niveaux de pression du GFS, que la couche ne demande pas."
+    },
+    {
+      "quoi": "Des flèches ou des particules pour la température et la pression.",
+      "faudrait": "Une direction, qu'un scalaire n'a pas : ces deux variables ne s'affichent qu'en isolignes et en aires."
+    },
+    {
+      "quoi": "Un intervalle unique pour toutes les variables.",
+      "faudrait": "Une même unité : les isobares se lisent tous les 4 hPa, la température tous les 5 °C et le vent tous les 5 m/s."
+    },
+    {
+      "quoi": "La couverture nuageuse.",
+      "faudrait": "Un champ de nébulosité : le proxy de vent ne sert que le vent, la température à 2 m et la pression au niveau de la mer, donc la couche ne prétend pas la montrer."
+    },
+    {
+      "quoi": "L'historique du vent.",
+      "faudrait": "Des cycles conservés, alors que le proxy ne garde que le relevé courant."
+    }
+  ],
+  "statut": "qualifie"
+}

@@ -1,0 +1,49 @@
+{
+  "source": "protests",
+  "mesure": "Protests : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "ACLED terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.607Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Jeton ACLED requis : api.acleddata.com repond 403 sans jeton. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Jeton ACLED requis : api.acleddata.com repond 403 sans jeton. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Jeton ACLED requis : api.acleddata.com repond 403 sans jeton. Mesure du 2026-12-11 : HTTP 403, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://acleddata.com/api/acled/read?event_type=Protests&limit=2&_format=json",
+    "luLe": "2026-12-11",
+    "http": 403,
+    "octets": 53,
+    "echantillon": "{\"message\":\"Access denied: authentication required.\"}",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "source": "sanctions-eu",
+  "mesure": "EU consolidated sanctions list : le nombre d’objets n’est pas lisible dans l’échantillon.",
+  "forme": "texte",
+  "granularite": {
+    "echelle": "monde",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "la source annonce une expiration au 0 ; le Pipeline l’a lue une fois.",
+  "licence": "Décision 2011/833/EU",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.629Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "rendus",
+      "motif": "le flux publie un document XML : aucune coordonnée et aucun champ de lieu."
+    }
+  ],
+  "lecture": {
+    "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
+    "luLe": "2026-12-12T16:42:09.629Z",
+    "http": 200,
+    "octets": 2012011,
+    "echantillon": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<export xmlns=\"http://eu.europa.ec/fpi/fsd/export\" generationDate=\"2026-12-10T15:54:36.135+01:00\" globalFileId=\"240538\">\n    <sanctionEntity designationDetails=\"\" unitedNationId=\"\" euReferenceNumber=\"EU.27.28\" logicalId=\"13\">\n        <remark>UNSC RESOLUTION 1483</remark>\n        <regulation regulationType=\"regulation\" organisationType=\"commission\" publicationDate=\"2003-07-08\" entryIntoForceDate=\"2003-07-07\" numberTitle=\"1210/2003 (OJ L169)\" programme=\"IRQ\" logicalId=\"348\">\n            <publicationUrl>http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=OJ:L:2003:169:0006:0023:EN:PDF</publicationUrl>\n        </regulation>\n        <subjectType code=\"person\" classificationCode=\"P\"/>\n        <nameAlias firstName=\"Saddam\" middleName=\"\" lastName=\"Hussein Al-Tikriti\" wholeName=\"Saddam Hussein Al-Tikriti\" function=\"\" gender=\"M\" title=\"\" nameLanguage=\"\" strong=\"true\" regulationLanguage=\"en\" logicalId=\"17\">\n            <regulationSummary regulationType=\"regulation\" publicationDate=\"2003-07-08\" numberTitle=\"1210/2003 (OJ L169)\" publicationUrl=\"http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=OJ:L:2003:169:0006:0023:EN:PDF\"/>\n        </nameAlias>\n        <nameAlias firstName=\"\" middleName=\"\" lastName=\"\" wholeName=\"Abu Ali\" function=\"\" title=\"\" nameLanguage=\"\" strong=\"true\" regulationLanguage=\"en\" logicalId=\"19\">\n            <regulationSummary regulationType=\"regulation\" publicationDate=\"2003-07-08\" numberTitle=\"1210/2003 (OJ L169)\" publicationUrl=\"http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=OJ:L:2003:169:0006:0023:EN:PDF\"/>\n        </nameAlias>\n        <nameAlias firstName=\"\" middleName=\"\" lastName=\"\" wholeName=\"Abou Ali\" function=\"\" title=\"\" nameLanguage=\"FR\" strong=\"true\" regulationLanguage=\"en\" logicalId=\"38",
+    "contentType": "application/xml",
+    "tronque": true,
+    "cadence": "la source annonce une expiration au 0 ; le Pipeline l’a lue une fois."
+  },
+  "statut": "a-revoir",
+  "deposeLe": "2026-12-12T16:42:09.629Z",
+  "machine": true
+}

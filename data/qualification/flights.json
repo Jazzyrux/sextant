@@ -1,0 +1,54 @@
+{
+  "source": "flights",
+  "mesure": "Aviation : lat/lon par aéronef, la lecture du 2026-12-12T16:42:09.605Z en compte 4.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "à arbitrer : la source ne déclare pas d’étendue.",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source n’annonce pas de cadence.",
+  "licence": "ODbL (adsb.lol)",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.605Z"
+  },
+  "rendus": [
+    {
+      "mode": "Points",
+      "ajoute": "La position de chaque objet lue dans le flux (lat/lon par aéronef).",
+      "trahit": "Un point est une position publiée : il ne dit rien de l’emprise, de la précision du calcul, ni de l’objet entre deux lectures."
+    },
+    {
+      "mode": "Taille selon une valeur",
+      "ajoute": "Une valeur numérique de l’objet, comparable d’un point à l’autre.",
+      "trahit": "La taille est une valeur, pas une surface : un grand point ne dit rien de l’emprise au sol."
+    },
+    {
+      "mode": "Chaleur de densité",
+      "ajoute": "Où les objets se concentrent, d’un coup d’œil.",
+      "trahit": "La densité efface les noms et les valeurs : deux objets proches se lisent comme un seul."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "L’objet entre deux lectures",
+      "faudrait": "Un historique : le flux ne publie que l’état courant, lu une fois ici."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://api.adsb.lol/v2/lat/48.85/lon/2.35/dist/200",
+    "luLe": "2026-12-12T16:42:09.605Z",
+    "http": 200,
+    "octets": 197934,
+    "echantillon": "{\"ac\":[\n{\"hex\":\"40768a\",\"type\":\"adsb_icao\",\"flight\":\"EZY84XL \",\"r\":\"G-UZHV\",\"t\":\"A20N\",\"alt_baro\":39025,\"alt_geom\":39200,\"gs\":422.2,\"ias\":239,\"tas\":434,\"mach\":0.776,\"wd\":281,\"ws\":42,\"oat\":-67,\"tat\":-42,\"track\":203.89,\"track_rate\":-0.03,\"roll\":0.18,\"mag_heading\":208.83,\"true_heading\":209.39,\"baro_rate\":0,\"geom_rate\":-32,\"squawk\":\"5257\",\"emergency\":\"none\",\"category\":\"A3\",\"nav_qnh\":1013.6,\"nav_altitude_mcp\":39008,\"nav_heading\":0.00,\"lat\":49.296204,\"lon\":-2.675312,\"nic\":8,\"rc\":186,\"seen_pos\":0.375,\"version\":2,\"nic_baro\":1,\"nac_p\":9,\"nac_v\":1,\"sil\":3,\"sil_type\":\"perhour\",\"gva\":2,\"sda\":2,\"alert\":0,\"spi\":0,\"mlat\":[],\"tisb\":[],\"messages\":44095,\"seen\":0.2,\"rssi\":-14.3,\"dst\":199.426,\"dir\":279.6},\n{\"hex\":\"4ca707\",\"type\":\"adsb_icao\",\"flight\":\"RYR197H \",\"r\":\"EI-EBK\",\"t\":\"B738\",\"alt_baro\":37000,\"alt_geom\":37225,\"gs\":430.9,\"ias\":253,\"tas\":442,\"mach\":0.780,\"wd\":274,\"ws\":43,\"oat\":-62,\"tat\":-36,\"track\":196.58,\"track_rate\":-0.03,\"roll\":-0.53,\"mag_heading\":201.45,\"true_heading\":202.06,\"baro_rate\":0,\"geom_rate\":-32,\"squawk\":\"5222\",\"emergency\":\"none\",\"category\":\"A3\",\"nav_qnh\":1013.6,\"nav_altitude_mcp\":36992,\"nav_altitude_fms\":37008,\"nav_heading\":201.09,\"lat\":48.882224,\"lon\":-2.610771,\"nic\":8,\"rc\":186,\"seen_pos\":0.078,\"version\":2,\"nic_baro\":1,\"nac_p\":8,\"nac_v\":1,\"sil\":3,\"sil_type\":\"perhour\",\"gva\":1,\"sda\":2,\"alert\":0,\"spi\":0,\"mlat\":[],\"tisb\":[],\"messages\":55256,\"seen\":0.1,\"rssi\":-9.6,\"dst\":195.905,\"dir\":272.4},\n{\"hex\":\"408281\",\"type\":\"adsb_icao\",\"flight\":\"AUR78B  \",\"r\":\"G-ISLP\",\"t\":\"AT76\",\"alt_baro\":\"ground\",\"gs\":0.0,\"true_heading\":177.19,\"category\":\"A2\",\"lat\":49.433533,\"lon\":-2.596261,\"nic\":8,\"rc\":186,\"seen_pos\":47.793,\"version\":2,\"nac_p\":11,\"nac_v\":2,\"sil\":3,\"sil_type\":\"perhour\",\"sda\":2,\"mlat\":[],\"tisb\":[],\"messages\":92,\"seen\":47.8,\"rssi\":-14.6,\"dst\":197.374,\"dir\":282.1},\n{\"hex\":\"4952c4\",\"ty",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": null
+  },
+  "statut": "qualifie",
+  "deposeLe": "2026-12-12T16:42:09.605Z",
+  "machine": true
+}

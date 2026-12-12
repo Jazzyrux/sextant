@@ -1,0 +1,49 @@
+{
+  "source": "fires",
+  "mesure": "Fires : les objets que la source publie.",
+  "forme": "a-arbitrer",
+  "granularite": {
+    "echelle": "a-arbitrer",
+    "maille": null
+  },
+  "couverture": "Monde",
+  "periode": "à arbitrer : la source ne déclare pas de période.",
+  "cadence": "à arbitrer : la source ne déclare pas de cadence.",
+  "licence": "NASA FIRMS terms",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T16:42:09.618Z"
+  },
+  "rendus": [],
+  "impossible": [
+    {
+      "quoi": "La forme de la donnée",
+      "faudrait": "Une déclaration de géométrie ou de colonnes dans le catalogue, ou une lecture du flux qui la montre."
+    }
+  ],
+  "aArbitrer": [
+    {
+      "champ": "forme",
+      "motif": "Cle MAP_KEY FIRMS requise : la source repond 400 \"Invalid MAP_KEY\". Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    },
+    {
+      "champ": "granularite.echelle",
+      "motif": "Cle MAP_KEY FIRMS requise : la source repond 400 \"Invalid MAP_KEY\". Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    },
+    {
+      "champ": "rendus",
+      "motif": "Cle MAP_KEY FIRMS requise : la source repond 400 \"Invalid MAP_KEY\". Mesure du 2026-12-11 : HTTP 400, aucune tentative répétée."
+    }
+  ],
+  "statut": "a-revoir",
+  "lecture": {
+    "url": "https://firms.modaps.eosdis.nasa.gov/api/area/csv/no-key/VIIRS_SNPP_NRT/world/1",
+    "luLe": "2026-12-11",
+    "http": 400,
+    "octets": 16,
+    "echantillon": "Invalid MAP_KEY.",
+    "contentType": null,
+    "tronque": false,
+    "cadence": null
+  }
+}
