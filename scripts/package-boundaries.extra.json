@@ -132,6 +132,7 @@
         "src/app/layers/aircraftLayer.js",
         "src/app/layers/australia.js",
         "src/layers/australia/au-sources.json",
+        "src/layers/australia/geography.js",
         "src/layers/australia/index.js",
         "src/layers/australia/policy.js",
         "src/layers/australia/records.js"
@@ -143,6 +144,7 @@
         "src/app/layers/aircraftLayer.js",
         "src/app/layers/australia.js",
         "src/layers/australia/au-sources.json",
+        "src/layers/australia/geography.js",
         "src/layers/australia/index.js",
         "src/layers/australia/policy.js",
         "src/layers/australia/records.js",

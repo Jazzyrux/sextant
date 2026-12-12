@@ -548,6 +548,13 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   pharmacies: 'CKAN pharmacies layer; no voice query yet',
   'register-coverage':
     'world register directory; the chat answers access questions from it',
+  // The Australia geography layers are drawn on the globe and read in the
+  // panel; voice carries no toggle or query for them yet.
+  'au-states': 'Australian states and territories; read in the panel, no voice query yet',
+  'au-cities': 'Australian cities above the population threshold; read in the panel, no voice query yet',
+  'au-mines': 'USGS MRDS sites in Australia; read in the panel, no voice query yet',
+  'au-ports':
+    'selection of the world ports layer for Australia; read in the panel, no voice query yet',
   // The four Australia layers carry a dated measurement (2026-12-09), not a
   // live feed: the panel reads their fiches, and the prompt budget stays full.
   'au-asic-companies':

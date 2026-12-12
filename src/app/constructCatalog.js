@@ -107,6 +107,13 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   // The register directory is shared knowledge, but the coverage it draws
   // depends on this machine's book, so the layer stays local.
   Object.freeze({ id: 'register-coverage', disposition: 'local-only' }),
+  // The Australia geography layers read bundled packs cut by this repository
+  // (Natural Earth, MRDS) and a selection of the live port layer: a share link
+  // opened elsewhere would promise a snapshot this build read.
+  Object.freeze({ id: 'au-states', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-cities', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-mines', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-ports', disposition: 'local-only' }),
   // The four Australia register layers carry the measurement of 2026-12-09
   // (documents, volumes, dates). A share link opened elsewhere would promise a
   // snapshot this machine read, not the recipient's: the fiches stay local.

@@ -152,6 +152,31 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 - prochaine entrée : aucun autre maillon prévu pour AU.
 ```
 
+## Entrée de journal — 2026-12-12 — maillon 6 — DONE
+
+```
+- entrée : demande produit — le pays n'a que quatre points dérivés, ce n'est pas une carte
+- sortie : scripts/build-australia-geography.mjs, src/data/local_data/australia/{states,cities,mines}.json,
+  src/layers/australia/geography.js, quatre couches de géographie (au-states, au-cities, au-mines, au-ports)
+- découpe États : Natural Earth admin-1 du dépôt, iso2 = AU, neuf unités retenues (6 États,
+  NT, ACT, baie de Jervis) ; Ashmore et Cartier, Lord Howe, Macquarie écartées et nommées.
+  9 aires, 30 anneaux, 2 890 sommets, 7 701 159 km² calculés sur la sphère.
+- villes : Natural Earth populated places, révision épinglée, sha256 vérifié ; 224 lieux
+  australiens dans le pack, seuil pop_max >= 100 000, 14 points réels.
+- mines : USGS MRDS (137 239 557 octets), country = Australia, 1 195 sites, tous avec les
+  coordonnées publiées ; minerai commod1, type de gisement, État.
+- ports : sélection de la couche world-ports (même service NGA, même lecteur), filtre
+  géométrique (dans la forme du pays ou à 30 km d'une côte), 66 ports sur 3 807 au 2026-12-12.
+- licences : domaine public Natural Earth (États, villes), domaine public américain USGS
+  (mines), domaine public NGA (ports). Aucune n'est CC BY 3.0 AU : chaque fiche porte la sienne.
+- cadences : édition figée (Natural Earth), aucune cadence publiée (extrait MRDS), non publiée
+  (service NGA interrogé à la demande). Rien de mensuel, rien de temps réel.
+- contrôles : npm test 0 échec, npm run build OK, npm run check:boundaries OK ; catalogue à
+  170 couches (162 + 8 AU).
+- prochaine entrée : rien de prévu ; le contenu de MRDS et les populations ne sont pas vérifiés
+  site par site, et la fiche le dit.
+```
+
 Pointeurs (corrigés le 2026-12-09) : méthode et sondes du maillon 1 →
 `chain/AU/RUNLOG-probes.md` ; état retenu → `chain/AU/RUNLOG-etat.md` ; échecs et causes
 datées → `chain/AU/RUNLOG-details.md` ; licences, corrections et plafond →

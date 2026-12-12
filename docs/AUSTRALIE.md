@@ -4,9 +4,43 @@
 signé après trois passes de contrôle le 2026-12-09. Le plafond `documented` est tenu : aucun état
 supérieur n'est nommé par le contrat.
 
+## Géographie réelle — quatre couches
+
+Le pays n'est plus un point : il est dessiné. Quatre couches lisent des paquets
+fabriqués par `scripts/build-australia-geography.mjs` (aucune coordonnée saisie à la
+main) à partir de sources déjà validées.
+
+| Couche | Objets dessinés | Source | Licence | Cadence |
+|---|---|---|---|---|
+| États et territoires | **9 aires** (6 États, NT, ACT, baie de Jervis), 30 anneaux, 2 890 sommets, 7 701 159 km² | Natural Earth admin-1, découpé par le script | domaine public | édition figée |
+| Grandes villes | **14 points**, seuil **100 000 habitants** (`pop_max`) | Natural Earth populated places | domaine public | édition figée |
+| Mines et gisements | **1 195 points**, coordonnées publiées, `commod1` | USGS MRDS | domaine public américain | aucune cadence publiée (extrait daté) |
+| Ports | **66 points**, sélection de la couche « Ports mondiaux » parmi 3 807 | World Port Index (NGA) | domaine public | non publiée (service interrogé à la demande) |
+
+**La règle de découpe est écrite dans le script et dans la fiche.** Les États sont les neuf
+unités du continent et de Tasmanie ; les trois îles éloignées du pack Natural Earth (Ashmore
+et Cartier, Lord Howe — pourtant codée `AU-NSW` —, Macquarie) sont écartées, et la fiche le
+dit. La superficie est calculée sur la sphère (R = 6371 km), anneaux extérieurs moins les
+trous : ce n'est pas un chiffre d'institut, et la fiche le précise.
+
+**Les villes** sont les points réels de Natural Earth dont `pop_max` atteint 100 000. La
+population est une estimation d'agglomération, d'année variable ; ce n'est pas un
+recensement et ce n'est pas la population du conseil municipal. Le seuil est écrit dans la
+fiche, jamais deviné.
+
+**Les mines sont le seul jeu de cette étape qui publie ses coordonnées.** MRDS donne
+latitude et longitude par site ; aucun point n'est dérivé. MRDS mélange gisements, mines et
+usines : la fiche le dit, et le minerai affiché est `commod1`, le premier publié.
+
+**Les ports ne sont pas un second jeu de données.** La couche `au-ports` est une sélection
+de la couche existante `world-ports` (même service NGA, même lecteur) ; la fiche nomme la
+couche d'origine. La sélection est géométrique — le point tombe dans la forme du pays ou à
+moins de 30 km de sa côte —, parce que le World Port Index ne publie pas de pays. Au
+2026-12-12, 66 des 3 807 ports publiés passent ce filtre.
+
 ## Ce qui est sur la carte
 
-Quatre couches AU, une par donnée localisable des sources citables.
+Quatre couches de registre AU, une par donnée localisable des sources citables.
 
 | Couche | Donnée | Sources | Licence | Cadence |
 |---|---|---|---|---|
@@ -79,7 +113,8 @@ ingérées : permission écrite requise, consultation ponctuelle avec provenance
 - [Dossier pays](../chain/AU/dossier/AU-dossier.md) — les 30 affirmations et les 8 limites.
 - [Table de preuve](../chain/AU/dossier/AU-sources.md) — une ligne par source, code HTTP, octets, heure.
 - [Dossier machine](../chain/AU/step3-dossier.json) — claims, `unverified`, `constraints`.
-- [Journal de la chaîne](../chain/AU/RUNLOG.md) — quatre maillons, trois passes de contrôle.
+- [Journal de la chaîne](../chain/AU/RUNLOG.md) — six maillons, trois passes de contrôle.
+- [Paquets de géographie](../src/data/local_data/australia/README.md) — sources, empreintes, règle de découpe.
 - [Registre machine](../data/sources/layers.json) — l'entrée `AU` : état, sources citables,
   sources interdites, limites, cadence, attribution.
 - [Couches AU](../src/layers/australia/) — le code des couches et de leurs fiches.

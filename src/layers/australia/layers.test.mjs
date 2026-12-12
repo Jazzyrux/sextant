@@ -19,9 +19,11 @@ function host() {
   };
 }
 
-test('les quatre couches AU se montent sans réseau et exposent leur fiche', () => {
+test('les quatre couches AU du registre se montent sans réseau et exposent leur fiche', () => {
   const overlayHost = host();
-  const layers = createAustraliaLayers({ overlayHost });
+  const layers = createAustraliaLayers({ overlayHost }).filter((layer) =>
+    layer.id.startsWith('au-asic') || layer.id.startsWith('au-abn'),
+  );
   assert.equal(layers.length, 4);
   assert.deepEqual(
     layers.map((layer) => layer.id),
@@ -39,7 +41,7 @@ test('les quatre couches AU se montent sans réseau et exposent leur fiche', () 
     assert.match(info, /points non testés/);
     assert.match(info, /point dérivé/i);
   }
-  const [asic] = layers;
+  const asic = layers[0];
   assert.equal(asic.enable(), true);
   assert.equal(asic.getStats().count, 1);
   assert.match(asic.getStats().countLabel, /point dérivé/);
