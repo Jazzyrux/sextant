@@ -34,6 +34,7 @@ import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
+import { fusionnerIndex } from '../services/pipeline/indexLock.mjs';
 import {
   LOCAL_ENTRIES,
   WORLD_LAYERS,
@@ -303,11 +304,13 @@ async function main() {
     }
     const atlasIds = ATLAS_SOURCE_LAYERS.map((source) => source.id);
     const order = [...new Set([...allIds, ...atlasIds, ...[...rowsById.keys()].sort()])];
-    const index = {
-      writtenAt: new Date().toISOString(),
-      layers: order.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
-    };
-    await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
+    const index = await fusionnerIndex({
+      indexPath,
+      rows: [...rowsById.values()],
+      order,
+      replace: true,
+      ecrire: ecrireReleve,
+    });
     console.log(`${index.layers.length} relevés réindexés · ${outDir}`);
     process.exit(0);
   }
@@ -316,10 +319,9 @@ async function main() {
   // autres : même fichier, même index, même ligne de manifeste.
   if (atlasSelected.length) {
     await mkdir(outDir, { recursive: true });
-    const rowsById = new Map();
-    const previousIndex = await readSnapshot(indexPath);
-    for (const row of previousIndex?.layers || [])
-      if (row?.id) rowsById.set(row.id, row);
+    // Les lignes du lot ; la fusion dans l'index se fait sous verrou, en
+    // relisant l'index : deux lectures simultanées ne s'effacent plus.
+    const rows = [];
     let failed = 0;
     for (const id of atlasSelected) {
       let payload;
@@ -349,17 +351,12 @@ async function main() {
         label: fileName(id),
       });
       const bytes = bytesOf(texteReleve(snapshot));
-      rowsById.set(id, manifestRow(snapshot, bytes));
+      rows.push(manifestRow(snapshot, bytes));
       console.log(
         `${fileName(id)} · ${snapshot.count} ${snapshot.unit || 'points'} · ${bytes} octets`,
       );
     }
-    const indexIds = [...new Set([...allIds, ...rowsById.keys()])];
-    const index = {
-      writtenAt: new Date().toISOString(),
-      layers: indexIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
-    };
-    await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
+    const index = await fusionnerIndex({ indexPath, rows, order: allIds, ecrire: ecrireReleve });
     console.log(`${failed} refus · ${index.layers.length} relevés · ${outDir}`);
     process.exit(0);
   }
@@ -444,14 +441,15 @@ async function main() {
   }
 
   // The route and the files are the same payload; the index names only the
-  // ones the directory holds, in the registry's order.
-  const indexIds = [...new Set([...allIds, ...rowsById.keys()])];
-  const index = {
-    writtenAt: new Date().toISOString(),
-    layers: indexIds.filter((id) => rowsById.has(id)).map((id) => rowsById.get(id)),
-  };
+  // ones the directory holds, in the registry's order. La fusion relit l'index
+  // sous verrou : une ligne écrite entre-temps n'est pas perdue.
+  const index = await fusionnerIndex({
+    indexPath,
+    rows: [...rowsById.values()],
+    order: allIds,
+    ecrire: ecrireReleve,
+  });
   const indexText = texteReleve(index);
-  await ecrireReleve({ path: indexPath, payload: index, label: 'index.json' });
 
   console.log(
     `${index.layers.length}/${allIds.length} relevés · ${total} octets + index ${bytesOf(indexText)} octets · ${outDir}`,
