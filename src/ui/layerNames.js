@@ -144,6 +144,7 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'bathing-temperature': msg('Températures de baignade'),
   'resident-parking': msg('Stationnement résidentiel'),
   'parking-rules': msg('Règlement de stationnement'),
+  'mineral-sites': msg('Sites miniers et gisements'),
   'community-actors': msg('Acteurs communautaires'),
   'zoning-plan': msg('Plan directeur communal'),
   'asthma-prevalence': msg("Prévalence de l'asthme"),

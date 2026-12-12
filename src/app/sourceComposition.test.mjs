@@ -37,10 +37,11 @@ test('every acquisition source can be omitted without losing catalog membership'
 
 test('all acquisition sources may be absent, and enable fails before initializing or fetching', async (t) => {
   const actual = catalog({}, t);
-  // 175 : 162 avec le champ de vent (`wind-field`), plus les huit couches
+  // 176 : 162 avec le champ de vent (`wind-field`), plus les huit couches
   // Australie (pays n°6 : géographie et registre), plus les cinq indicateurs
-  // français (adresses, ventes, cadastre, risques, véhicules GTFS-RT).
-  assert.equal(actual.layers.length, 175);
+  // français (adresses, ventes, cadastre, risques, véhicules GTFS-RT), plus la
+  // couche mondiale des sites miniers.
+  assert.equal(actual.layers.length, 176);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

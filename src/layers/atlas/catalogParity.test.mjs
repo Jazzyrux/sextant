@@ -81,19 +81,20 @@ test('the company book is one source and coverage stays separate', () => {
 });
 
 test('the published distribution is the six announced domains', () => {
-  // 54 : 49 indicateurs, plus les cinq sources françaises (adresses, ventes,
+  // 55 : 50 indicateurs, plus les cinq sources françaises (adresses, ventes,
   // cadastre, risques, véhicules GTFS-RT).
-  assert.equal(catalog.atlas.indicatorCount, 54);
-  // 88 : 83 avant (le jeu Vélib’ Paris figé est parti, le flux GBFS le
-  // remplace), plus les cinq sources françaises.
-  assert.equal(catalog.atlas.sourceCount, 88);
+  assert.equal(catalog.atlas.indicatorCount, 55);
+  // 91 : 83 avant (le jeu Vélib’ Paris figé est parti, le flux GBFS le
+  // remplace), plus les cinq sources françaises, plus les trois sources
+  // australiennes (États, villes, mines).
+  assert.equal(catalog.atlas.sourceCount, 91);
   assert.equal(catalog.atlas.domainCount, 6);
   assert.deepEqual(
     catalog.atlas.domains.map(({ label, count }) => [label, count]),
     [
       ['Santé & secours', 7],
       ['Éducation & culture', 5],
-      ['Mobilité & énergie', 17],
+      ['Mobilité & énergie', 18],
       ['Environnement & urbanisme', 18],
       ['Observations transversales', 1],
       ['Société & administrations', 6],
