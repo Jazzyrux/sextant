@@ -30,6 +30,7 @@ import { createApplicationPharmacies } from './layers/pharmacies.js';
 import { createApplicationAtlas } from './layers/atlas.js';
 import { atlasMetadata } from '../layers/atlas/registry.js';
 import { createApplicationRegisterCoverage } from './layers/registerCoverage.js';
+import { createApplicationAustralia } from './layers/australia.js';
 import { createApplicationTransit } from './layers/transit.js';
 import { createApplicationRail } from './layers/rail.js';
 import { createApplicationInstallations } from './layers/militaryInstallations.js';
@@ -106,6 +107,13 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   // The register directory is shared knowledge, but the coverage it draws
   // depends on this machine's book, so the layer stays local.
   Object.freeze({ id: 'register-coverage', disposition: 'local-only' }),
+  // The four Australia register layers carry the measurement of 2026-12-09
+  // (documents, volumes, dates). A share link opened elsewhere would promise a
+  // snapshot this machine read, not the recipient's: the fiches stay local.
+  Object.freeze({ id: 'au-asic-companies', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-abn-bulk', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-abn-lookup', disposition: 'local-only' }),
+  Object.freeze({ id: 'au-asic-gazette', disposition: 'local-only' }),
 ]);
 
 /** Serialization metadata for every layer the application catalog constructs. */
@@ -237,6 +245,7 @@ export function createApplicationCatalog({
         createApplicationPharmacies(),
         ...createApplicationAtlas(),
         createApplicationRegisterCoverage(),
+        ...createApplicationAustralia(),
         vessels,
         installations,
         createApplicationAwareness({

@@ -129,13 +129,23 @@
         "src/layers/aircraft/state.js",
         "src/layers/aircraft/records.js",
         "src/layers/aircraft/lifecycle.js",
-        "src/app/layers/aircraftLayer.js"
+        "src/app/layers/aircraftLayer.js",
+        "src/app/layers/australia.js",
+        "src/layers/australia/au-sources.json",
+        "src/layers/australia/index.js",
+        "src/layers/australia/policy.js",
+        "src/layers/australia/records.js"
       ]
     },
     {
       "entry": "application-layer-construction",
       "modules": [
         "src/app/layers/aircraftLayer.js",
+        "src/app/layers/australia.js",
+        "src/layers/australia/au-sources.json",
+        "src/layers/australia/index.js",
+        "src/layers/australia/policy.js",
+        "src/layers/australia/records.js",
         "src/layers/aircraft/clockFollow.js",
         "src/layers/aircraft/ingestion.js",
         "src/layers/aircraft/layer.js",

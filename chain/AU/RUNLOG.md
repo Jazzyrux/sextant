@@ -123,6 +123,35 @@ S28 200 104612 01:03:21Z · S29 200 175 01:03:22Z · S30 000 0 01:03:23Z.
 - prochaine entrée : pays #6 — l'Australie peut servir telle quelle.
 ```
 
+## Entrée de journal — 2026-12-12T15:40:00Z — maillon 5 — DONE
+
+```
+- entrée : chain/AU/dossier/AU-dossier.md, AU-sources.md, step3-dossier.json, RUNLOG.md
+  (maillons 1 à 4). Aucun de ces fichiers n'est réécrit : le maillon 5 les rend visibles.
+- sortie : src/layers/australia/ (au-sources.json, policy.js, records.js, index.js,
+  policy.test.mjs, layers.test.mjs), src/app/layers/australia.js, docs/AUSTRALIE.md,
+  data/sources/layers.json (entrée AU), constructCatalog.js, voice/layerManifest.js,
+  scripts/package-boundaries.extra.json.
+- cellule : implémentation, registre et documentation en périmètres disjoints, puis
+  vérificateur indépendant.
+- résultat : 4 couches AU sur le globe, une par donnée localisable des sources citables
+  (ASIC Company Dataset, ABN Bulk Extract, fiche ABN Lookup, ASIC Gazette). Aucune source
+  ne publie de coordonnée : 4 points dérivés de la forme du pays (Natural Earth), sur trois
+  ancres — centre du pays, centre de la masse continentale, centre de la boîte englobante.
+  La fiche de chaque couche écrit la règle de dérivation, la cadence, la licence, les
+  limites et l'attribution.
+- cadence : hebdomadaire (mardi) pour les deux jeux CC BY 3.0 AU et pour la gazette ;
+  fiche ABN Lookup : non publiée (consultation à la demande). Rien de mensuel, rien de
+  temps réel.
+- limites visibles dans la fiche : les 8 points non testés, AU-S03 (403) et AU-S13 (202)
+  interdites de citation, Privacy Act 1988 non traité (aucune personne physique).
+- registre : data/sources/layers.json, entrée AU = pays n°6, etat documented, plafond
+  documented, 28 sources citables, 2 interdites, 8 limites, attribution.
+- contrôles : node --test src/layers/australia/*.test.mjs (11/11) ; catalog à 148 couches ;
+  npm run build OK ; npm run check:boundaries OK.
+- prochaine entrée : aucun autre maillon prévu pour AU.
+```
+
 Pointeurs (corrigés le 2026-12-09) : méthode et sondes du maillon 1 →
 `chain/AU/RUNLOG-probes.md` ; état retenu → `chain/AU/RUNLOG-etat.md` ; échecs et causes
 datées → `chain/AU/RUNLOG-details.md` ; licences, corrections et plafond →

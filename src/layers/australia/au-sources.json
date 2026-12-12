@@ -1,0 +1,616 @@
+{
+ "chain": "AU",
+ "country": "Australia",
+ "iso2": "AU",
+ "state": "documented",
+ "checked_on": "2026-12-09",
+ "attribution": "ASIC Company Dataset et ABN Bulk Extract — CC BY 3.0 AU (ASIC, ABR/ATO)",
+ "sources": [
+  {
+   "id": "AU-S01",
+   "name": "ASIC — Search ASIC registers (hub)",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/online-services/search-asic-registers",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:43Z",
+   "contains": "Hub des 18 registres ASIC : ASIC Connect, portail bêta, published notices, brokers. Pas de donnée par entreprise.",
+   "licence": {
+    "name": "copyright ASIC, permission requise hors 10 classes",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "corrige",
+   "citations": 1,
+   "claim_ids": [
+    "AF-26"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S02",
+   "name": "ASIC — Company and organisation registers (page d'accès)",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/online-services/search-asic-registers/company-and-organisation-registers",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:44Z",
+   "contains": "ASIC tient les registres des sociétés ; recherche par nom, business name, ACN/ARBN/ARSN ; information partiellement gratuite ; lien portail bêta.",
+   "licence": {
+    "name": "copyright ASIC, permission requise",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-01",
+    "AF-04"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S03",
+   "name": "ASIC Connect — recherche société/organisation",
+   "operator": "ASIC",
+   "url": "https://connectonline.asic.gov.au/RegistrySearch/faces/landing/SearchRegisters.jspx",
+   "http": 403,
+   "checked_at": "2026-12-09T01:02:45Z",
+   "contains": "Page Cloudflare « Attention Required! » ; aucun contenu servi. Même 403 avec UA navigateur, sans cookie ni JS.",
+   "licence": {
+    "name": "non atteinte",
+    "url": null,
+    "reuse": "unknown"
+   },
+   "verdict": "confirme",
+   "citations": 0,
+   "claim_ids": [],
+   "citation": "forbidden"
+  },
+  {
+   "id": "AU-S04",
+   "name": "ASIC — companies register search (public beta)",
+   "operator": "ASIC",
+   "url": "https://service.asic.gov.au/companysearch/",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:46Z",
+   "contains": "Coquille OutSystems (4 827 o) : recherche de sociétés, information gratuite seulement ; contenu rendu en JavaScript, aucune donnée dans le HTML.",
+   "licence": {
+    "name": "copyright ASIC, permission requise",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "corrige",
+   "citations": 1,
+   "claim_ids": [
+    "AF-29"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S05",
+   "name": "ASIC — Australian Company Number (ACN)",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/for-business-and-companies/companies/register-a-company/australian-company-number-acn",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:47Z",
+   "contains": "ACN = 9 chiffres délivré par ASIC ; ABN = 11 chiffres délivré par l'ATO, pas par ASIC ; exemple 123 456 789 / 36 123 456 789 ; affichage obligatoire (s 153).",
+   "licence": {
+    "name": "copyright ASIC, permission requise",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-05",
+    "AF-07"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S06",
+   "name": "ASIC — Datastream Messages Specification v2.80, annexe B (ACN check digit)",
+   "operator": "ASIC",
+   "url": "https://download.asic.gov.au/media/ftefncyp/messspec.pdf",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:49Z",
+   "contains": "PDF 191 p., 3 754 758 o. Annexe B p.144 : ACN 9 chiffres, clé = modulus 10 modifié, poids 8 7 6 5 4 3 2 1, complément à 10 ; exemple 004 085 616.",
+   "licence": {
+    "name": "copyright ASIC, tous droits réservés",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-06"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S07",
+   "name": "ASIC — Copyright and linking to our websites",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/copyright",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:49Z",
+   "contains": "10 classes sous CC BY 4.0 ; « permission requise » pour tout le reste. Registre hors des 10 classes.",
+   "licence": {
+    "name": "CC BY 4.0 pour 10 classes ; permission requise sinon",
+    "url": "https://www.asic.gov.au/copyright",
+    "reuse": "forbidden"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-21"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S08",
+   "name": "ASIC — robots.txt",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/robots.txt",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:50Z",
+   "contains": "User-agent: * / Sitemap. Aucune interdiction de chemin.",
+   "licence": {
+    "name": "sans objet",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-22"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S09",
+   "name": "ASIC — Application Programming Interfaces (APIs)",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/online-services/information-for-intermediaries/application-programming-interfaces-apis",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:51Z",
+   "contains": "API business names (gratuite) et API companies register (EDGE) pour DSP/brokers, sur demande approuvée ; nouveaux dossiers fermés jusqu'en 2027 ; ABN renvoyé à l'ATO.",
+   "licence": {
+    "name": "digital services access terms (PDF), non lues",
+    "url": null,
+    "reuse": "unknown"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-18"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S10",
+   "name": "ASIC — Information brokers",
+   "operator": "ASIC",
+   "url": "https://www.asic.gov.au/online-services/online-services-information-and-support/information-brokers",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:52Z",
+   "contains": "Brokers approuvés avec accès direct aux registres ; achat possible via un broker ou directement chez ASIC ; ni tarif ni licence publiés.",
+   "licence": {
+    "name": "contrat broker, non publié",
+    "url": null,
+    "reuse": "unknown"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-27"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S11",
+   "name": "ASIC — ASIC Gazette (publication légale)",
+   "operator": "ASIC (Commonwealth of Australia Gazette)",
+   "url": "https://www.asic.gov.au/about-asic/corporate-publications/asic-gazette",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:53Z",
+   "contains": "Gazettes publiées le mardi ; beaucoup de notices passent désormais par publishednotices.asic.gov.au ; PDF gratuits.",
+   "licence": {
+    "name": "aucune licence ; tous droits réservés (gazette PDF)",
+    "url": "https://download.asic.gov.au/media/n5ugq4ue/a44_26.pdf",
+    "reuse": "forbidden"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-23"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S12",
+   "name": "ASIC Gazette n° A44/26 (exemplaire PDF)",
+   "operator": "ASIC",
+   "url": "https://download.asic.gov.au/media/n5ugq4ue/a44_26.pdf",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:54Z",
+   "contains": "PDF 6 685 446 o : Commonwealth of Australia Gazette No. A44/26 du 4 nov. 2026, édité par ASIC ; notices Corporations Act : radiations, changements de type. Pas toutes les sociétés.",
+   "licence": {
+    "name": "Copyright Act 1968, all rights reserved",
+    "url": "https://download.asic.gov.au/media/n5ugq4ue/a44_26.pdf",
+    "reuse": "forbidden"
+   },
+   "verdict": "corrige",
+   "citations": 1,
+   "claim_ids": [
+    "AF-24"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S13",
+   "name": "ASIC Published notices — recherche",
+   "operator": "ASIC",
+   "url": "https://publishednotices.asic.gov.au/",
+   "http": 202,
+   "checked_at": "2026-12-09T01:02:54Z",
+   "contains": "202 sans corps, même avec UA navigateur : challenge anti-bot. Aucun contenu lu.",
+   "licence": {
+    "name": "non atteinte",
+    "url": null,
+    "reuse": "unknown"
+   },
+   "verdict": "confirme",
+   "citations": 0,
+   "claim_ids": [],
+   "citation": "forbidden"
+  },
+  {
+   "id": "AU-S14",
+   "name": "ABN Lookup — accueil (Australian Business Register)",
+   "operator": "Australian Business Register, administré par l'ATO",
+   "url": "https://abr.business.gov.au/",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:54Z",
+   "contains": "Recherche publique par ABN, ACN ou nom, sans compte ; accès aux web services et au bulk extract.",
+   "licence": {
+    "name": "aucune licence de page ; jeux sous CC BY 3.0 AU",
+    "url": "https://data.gov.au/data/dataset/abn-bulk-extract",
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-16"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S15",
+   "name": "ABN Lookup — fiche BHP GROUP LIMITED (ABN 49 004 028 077)",
+   "operator": "Australian Business Register (ATO)",
+   "url": "https://abr.business.gov.au/ABN/View?abn=49004028077",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:55Z",
+   "contains": "Fiche gratuite : nom, statut ABN (Active depuis 01 Nov 1999), type (Australian Public Company), GST (depuis 01 Jul 2000), État et code postal. Sans compte ni CAPTCHA.",
+   "licence": {
+    "name": "conditions ABR non publiées sur la page ; extrait sous CC BY 3.0 AU",
+    "url": "https://data.gov.au/data/dataset/abn-bulk-extract",
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 3,
+   "claim_ids": [
+    "AF-16",
+    "AF-17",
+    "AF-30"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S16",
+   "name": "ABN Lookup — Format of the ABN",
+   "operator": "Australian Business Register (ATO)",
+   "url": "https://abr.business.gov.au/Help/AbnFormat",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:58Z",
+   "contains": "ABN = 11 chiffres = 9 + 2 de contrôle ; modulus 89, poids 10 1 3 5 7 9 11 13 15 17 19 après soustraction de 1 au 1er chiffre ; exemple 51 824 753 556.",
+   "licence": {
+    "name": "page d'aide, aucune licence de réutilisation",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-07",
+    "AF-08"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S17",
+   "name": "ABN Lookup — API JSON AbnDetails sans GUID",
+   "operator": "Australian Business Register (ATO)",
+   "url": "https://abr.business.gov.au/json/AbnDetails.aspx?abn=49004028077",
+   "http": 200,
+   "checked_at": "2026-12-09T01:02:59Z",
+   "contains": "Endpoint JSON réel, refus fonctionnel : « The GUID entered is not recognised as a Registered Party ». Clé (GUID) obligatoire. Aucune donnée sans clé.",
+   "licence": {
+    "name": "conditions des web services, non lues",
+    "url": null,
+    "reuse": "unknown"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-19"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S18",
+   "name": "ABN Lookup — Bulk extract (notice)",
+   "operator": "Australian Business Register (ATO)",
+   "url": "https://abr.business.gov.au/Tools/BulkExtract",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:00Z",
+   "contains": "Extrait XML « published weekly » : ABN, statut, type, nom légal, business/trading names, État et code postal, ACN/ARBN/ARSN/ARFN, GST, DGR. Renvoi data.gov.au.",
+   "licence": {
+    "name": "CC BY 3.0 AU (métadonnée data.gov.au)",
+    "url": "https://data.gov.au/data/dataset/abn-bulk-extract",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-15"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S19",
+   "name": "data.gov.au — API CKAN, recherche « ABN lookup »",
+   "operator": "Australian Government (data.gov.au)",
+   "url": "https://data.gov.au/data/api/3/action/package_search?q=ABN%20lookup",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:01Z",
+   "contains": "API CKAN publique sans clé : 871 paquets pour « ABN » ; titres, organisations, licences, ressources, URL.",
+   "licence": {
+    "name": "CC BY 3.0 AU par jeu de données",
+    "url": null,
+    "reuse": "allowed"
+   },
+   "verdict": "corrige",
+   "citations": 0,
+   "claim_ids": [],
+   "citation": "usable-not-cited"
+  },
+  {
+   "id": "AU-S20",
+   "name": "data.gov.au — ABN Bulk Extract (métadonnées, licence)",
+   "operator": "Australian Business Register",
+   "url": "https://data.gov.au/data/api/3/action/package_show?id=abn-bulk-extract",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:02Z",
+   "contains": "Licence Creative Commons Attribution 3.0 Australia (cc-by) ; XSD, readme PDF, 2 ZIP XML de 502 737 384 o, liste CSV ; métadonnée modifiée 2026-12-08T21:36Z.",
+   "licence": {
+    "name": "Creative Commons Attribution 3.0 Australia",
+    "url": "https://creativecommons.org/licenses/by/3.0/au/",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-14",
+    "AF-15"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S21",
+   "name": "ABN Bulk Extract — partie 1/2 (XML dans ZIP)",
+   "operator": "Australian Business Register",
+   "url": "https://data.gov.au/data/dataset/5bd7fcab-e315-42cb-8daf-50b7efc2027e/resource/0ae4d427-6fa8-4d40-8e76-c6909b5a071b/download/public_split_1_10.zip",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:02Z",
+   "contains": "ZIP 502 737 384 o, application/zip, last-modified 2026-12-08T21:34:41Z ; accepte Range. XML non ouvert (archive trop lourde pour ce maillon).",
+   "licence": {
+    "name": "CC BY 3.0 AU",
+    "url": "https://data.gov.au/data/dataset/abn-bulk-extract",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-14"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S22",
+   "name": "data.gov.au — ASIC Company Dataset (métadonnées, licence)",
+   "operator": "ASIC",
+   "url": "https://data.gov.au/data/api/3/action/package_show?id=asic-companies",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:03Z",
+   "contains": "CC BY 3.0 Australia ; aide PDF, CSV courant 401 762 684 o, ZIP 79 509 098 o ; métadonnée modifiée 2026-12-07T14:27Z (fichier mensuel company_202612).",
+   "licence": {
+    "name": "Creative Commons Attribution 3.0 Australia",
+    "url": "https://creativecommons.org/licenses/by/3.0/au/",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-11",
+    "AF-13"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S23",
+   "name": "ASIC Company Dataset — CSV du mois (company_202612.csv)",
+   "operator": "ASIC",
+   "url": "https://data.gov.au/data/dataset/7b8656f9-606d-4337-af29-66b89b2eeefb/resource/5c3914e6-413e-4a2c-b890-bf8efe3eabf2/download/company_202612.csv",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:03Z",
+   "contains": "CSV tabulé 401 762 684 o, 15 colonnes : Company Name, ACN, Type, Class, Sub Class, Status, Date of Registration, Date of Deregistration, Previous State, State Registration number, Modified since last report, Current Name Indicator, ABN, Current Name, Current Name Start Date.",
+   "licence": {
+    "name": "CC BY 3.0 AU",
+    "url": "https://data.gov.au/data/dataset/asic-companies",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 3,
+   "claim_ids": [
+    "AF-11",
+    "AF-12",
+    "AF-30"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S24",
+   "name": "ASIC Company Dataset — ZIP du mois (téléchargé en entier)",
+   "operator": "ASIC",
+   "url": "https://data.gov.au/data/dataset/7b8656f9-606d-4337-af29-66b89b2eeefb/resource/d6d03876-71a4-4e82-8c77-2e4df5da4236/download/company_202612.zip",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:17Z",
+   "contains": "ZIP 79 509 098 o → COMPANY_202612.csv (401 761 372 o). Comptage : 4 468 610 lignes (REGD 4 144 292, DRGD 237 138, SOFF 45 059, EXAD 41 571, NOAC 490, CNCL 59). 0 ACN invalide ; 2 759 312 ABN renseignés, 0 invalide.",
+   "licence": {
+    "name": "CC BY 3.0 AU",
+    "url": "https://data.gov.au/data/dataset/asic-companies",
+    "reuse": "allowed"
+   },
+   "verdict": "confirme",
+   "citations": 3,
+   "claim_ids": [
+    "AF-09",
+    "AF-10",
+    "AF-11"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S25",
+   "name": "data.gov.au — robots.txt",
+   "operator": "data.gov.au",
+   "url": "https://data.gov.au/robots.txt",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:18Z",
+   "contains": "User-agent: * / Disallow: / / Allow: /data/api/ : pages web fermées aux robots, API CKAN autorisée.",
+   "licence": {
+    "name": "sans objet",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-22"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S26",
+   "name": "api.asic.gov.au (hôte d'API publique supposé)",
+   "operator": "ASIC (hôte revendiqué)",
+   "url": "https://api.asic.gov.au/",
+   "http": 0,
+   "checked_at": "2026-12-09T01:03:18Z",
+   "contains": "Le nom ne résout pas : « Could not resolve host: api.asic.gov.au ». Aucune API publique non authentifiée sur ce nom.",
+   "licence": {
+    "name": "sans objet",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-20"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S27",
+   "name": "Corporations Act 2001 (Cth) — Division 2 « Registers kept by ASIC », s 1274",
+   "operator": "Office of Parliamentary Counsel (legislation.gov.au)",
+   "url": "https://www.legislation.gov.au/C2004A00818/latest/text",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:18Z",
+   "contains": "Sommaire : Division 2 Registers kept by ASIC, s 1274 Registers, s 1274AA/AB/AC, s 1274A Obtaining information from certain registers ; s 153 (affichage ACN).",
+   "licence": {
+    "name": "legislation.gov.au, licence non examinée",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 2,
+   "claim_ids": [
+    "AF-02",
+    "AF-03"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S28",
+   "name": "A New Tax System (Australian Business Number) Act 1999 — registre et accès",
+   "operator": "Office of Parliamentary Counsel (legislation.gov.au)",
+   "url": "https://www.legislation.gov.au/C2004A00467/latest/text",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:21Z",
+   "contains": "Part 3 Div. 10 : s 24 The Australian Business Register, s 25 Entries, s 26 Access to certain information, s 27 Evidentiary value ; Div. 11 : s 28 The Registrar.",
+   "licence": {
+    "name": "legislation.gov.au, licence non examinée",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-28"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S29",
+   "name": "ABN Lookup — robots.txt",
+   "operator": "Australian Business Register (ATO)",
+   "url": "https://abr.business.gov.au/robots.txt",
+   "http": 200,
+   "checked_at": "2026-12-09T01:03:22Z",
+   "contains": "User-Agent: * / Disallow: /AbnRefresh.aspx / Disallow: /Tools/DownloadLookupTool / Disallow: /Downloads/*.xlsm$ / Allow: /.",
+   "licence": {
+    "name": "sans objet",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-22"
+   ],
+   "citation": "cited"
+  },
+  {
+   "id": "AU-S30",
+   "name": "www.gazette.gov.au (portail Gazette supposé)",
+   "operator": "inconnu",
+   "url": "https://www.gazette.gov.au/",
+   "http": 0,
+   "checked_at": "2026-12-09T01:03:23Z",
+   "contains": "Le nom ne résout pas : « Could not resolve host: www.gazette.gov.au ». La gazette atteinte est publiée par ASIC (AU-S11, AU-S12).",
+   "licence": {
+    "name": "sans objet",
+    "url": null,
+    "reuse": "not_stated"
+   },
+   "verdict": "confirme",
+   "citations": 1,
+   "claim_ids": [
+    "AF-25"
+   ],
+   "citation": "cited"
+  }
+ ]
+}

@@ -548,6 +548,15 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   pharmacies: 'CKAN pharmacies layer; no voice query yet',
   'register-coverage':
     'world register directory; the chat answers access questions from it',
+  // The four Australia layers carry a dated measurement (2026-12-09), not a
+  // live feed: the panel reads their fiches, and the prompt budget stays full.
+  'au-asic-companies':
+    'dated ASIC register snapshot; read in the panel, no voice query yet',
+  'au-abn-bulk':
+    'dated ABN bulk extract snapshot; read in the panel, no voice query yet',
+  'au-abn-lookup': 'dated ABN Lookup fiche; read in the panel, no voice query yet',
+  'au-asic-gazette':
+    'dated ASIC Gazette snapshot; read in the panel, no voice query yet',
   news: 'browsed in the News panel; voice tools are a later step',
   'wildlife-sightings':
     'community observation layer; no room in the prompt budget',
