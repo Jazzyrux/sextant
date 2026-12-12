@@ -181,7 +181,7 @@ export function windProxy({
       return sendJson(res, { error: 'method_not_allowed' }, 405);
     if (!['gfs', 'ifs'].includes(model) || !Object.hasOwn(models, model))
       return sendJson(res, { error: 'unknown_model' }, 400);
-    if (!['none', 'temperature', 'pressure'].includes(overlay))
+    if (!['none', 'temperature', 'pressure', 'clouds'].includes(overlay))
       return sendJson(res, { error: 'unknown_overlay' }, 400);
     if (url.pathname.startsWith('/grid/')) {
       const id = url.pathname.slice(6).replace(/\.bin$/, '');

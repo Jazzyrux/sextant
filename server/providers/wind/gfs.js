@@ -66,6 +66,10 @@ export function windMessageRanges(
     ...(overlay === 'pressure'
       ? { scalar: range('PRMSL', 'mean sea level') }
       : {}),
+    // Couverture nuageuse totale, en pourcentage, sur toute l'atmosphère.
+    ...(overlay === 'clouds'
+      ? { scalar: range('TCDC', 'entire atmosphere') }
+      : {}),
   };
 }
 

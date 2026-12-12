@@ -104,6 +104,8 @@ export function weatherScalarMetadata(overlay = 'none') {
     return { kind: overlay, units: '°C', level: '2 m above ground' };
   if (overlay === 'pressure')
     return { kind: overlay, units: 'hPa', level: 'mean sea level' };
+  if (overlay === 'clouds')
+    return { kind: overlay, units: '%', level: 'entire atmosphere' };
   throw new Error('Unknown weather overlay');
 }
 
@@ -128,7 +130,8 @@ export function resampleWeatherFields({
     )
   )
     throw new Error('Mismatched weather grid geometry');
-  if (metadata && scalar.units !== (overlay === 'temperature' ? 'K' : 'Pa'))
+  const sourceUnits = { temperature: 'K', pressure: 'Pa', clouds: '%' }[overlay];
+  if (metadata && scalar.units !== sourceUnits)
     throw new Error('Unexpected weather scalar units');
   const grid = resampleWindGrid({
     u: u.values,

@@ -99,7 +99,7 @@ export function createWindLayer({
     inspectionMarker?.show(sampledPosition);
   };
   const requestedScalar = () =>
-    ['temperature', 'pressure'].includes(overlay) ? overlay : 'none';
+    ['temperature', 'pressure', 'clouds'].includes(overlay) ? overlay : 'none';
   let generation = 0;
   let rowControlsListener = null;
   const notify = () => rowControlsListener?.();
@@ -209,7 +209,9 @@ export function createWindLayer({
       const modelChanged =
         ['gfs', 'ifs'].includes(params.model) && params.model !== model;
       const overlayChanged =
-        ['none', 'speed', 'temperature', 'pressure'].includes(params.overlay) &&
+        ['none', 'speed', 'temperature', 'pressure', 'clouds'].includes(
+          params.overlay,
+        ) &&
         params.overlay !== overlay;
       if (typeof params.paused === 'boolean') paused = params.paused;
       const unitsChanged =
@@ -289,8 +291,9 @@ export function createWindLayer({
         speed: t('Wind speed'),
         pressure: t('Sea-level pressure'),
         temperature: t('Air temperature · 2 m'),
+        clouds: t('Total cloud cover'),
       }[overlay];
-      const kind = ['temperature', 'pressure'].includes(overlay)
+      const kind = ['temperature', 'pressure', 'clouds'].includes(overlay)
         ? overlay
         : 'speed';
       const spec = WIND_FIELDS[kind];
@@ -357,13 +360,15 @@ export function createWindLayer({
               'Pause visual flow; forecast time does not advance with animation',
             ),
           },
-          ...['none', 'speed', 'pressure', 'temperature'].map((value) => ({
+          ...['none', 'speed', 'pressure', 'temperature', 'clouds'].map(
+            (value) => ({
             id: `overlay-${value}`,
             label: {
               none: t('None'),
               speed: t('Speed'),
               pressure: t('Pressure'),
               temperature: t('Temperature'),
+              clouds: t('Clouds'),
             }[value],
             active: overlay === value,
             params: { overlay: value },
@@ -372,6 +377,7 @@ export function createWindLayer({
               speed: t('How hard the surface wind is blowing'),
               pressure: t('Sea-level air pressure: broad highs and lows'),
               temperature: t('Air temperature two meters above the surface'),
+              clouds: t('Total cloud cover from the same GFS cycle'),
             }[value],
           })),
           ...(speedLegendVisible ||

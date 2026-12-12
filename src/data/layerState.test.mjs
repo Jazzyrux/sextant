@@ -2509,7 +2509,9 @@ test('wind appearance shares round trip while old links retain weather defaults'
     options: {
       wind: {
         model: 'unknown',
-        overlay: 'clouds',
+        // `clouds` est un champ légitime depuis la couverture nuageuse GFS :
+        // cette fixture prouve qu'une valeur inconnue retombe sur le défaut.
+        overlay: 'lightning',
         units: '<script>',
         paused: 'yes',
       },

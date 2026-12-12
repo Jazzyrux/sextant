@@ -9,6 +9,7 @@ import { normalizeLongitude, sampleWind } from './model.js';
 export const SCALAR_UNAVAILABLE = Object.freeze({
   temperature: msg('Temperature field unavailable'),
   pressure: msg('Mean sea level pressure field unavailable'),
+  clouds: msg('Cloud cover field unavailable'),
 });
 
 /** Fixed physical scales shared by imagery and the field legend. */
@@ -46,6 +47,15 @@ export const WIND_FIELDS = Object.freeze({
     min: 960,
     max: 1050,
     stops: ['#705ca0', '#6985b4', '#a5c3cd', '#d8c99a', '#dbad61'],
+  }),
+  // Couverture nuageuse totale GFS (TCDC), en pourcentage : du ciel dégagé
+  // au ciel couvert.
+  clouds: Object.freeze({
+    label: 'Total cloud cover', // i18n-ignore: internal field name; the shown label comes from index.js
+    units: '%',
+    min: 0,
+    max: 100,
+    stops: ['#0b1b2b', '#37546d', '#69869c', '#a9bcc9', '#e8eef3'],
   }),
 });
 

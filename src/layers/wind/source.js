@@ -19,7 +19,7 @@ export function createWindSource({
     } = {}) {
       if (!['gfs', 'ifs'].includes(model))
         throw new Error(msg('Unknown wind model'));
-      if (!['none', 'temperature', 'pressure'].includes(overlay))
+      if (!['none', 'temperature', 'pressure', 'clouds'].includes(overlay))
         throw new Error(msg('Unknown weather overlay'));
       const query = `model=${model}${overlay === 'none' ? '' : `&overlay=${overlay}`}${withPressure ? '&pressure=1' : ''}`;
       const controller = new AbortController();
@@ -57,11 +57,16 @@ export function createWindSource({
             : optionalUnavailable ||
               (scalarError === undefined &&
                 scalar?.kind === overlay &&
-                scalar.units === (overlay === 'temperature' ? '°C' : 'hPa') &&
+                scalar.units ===
+                  { temperature: '°C', pressure: 'hPa', clouds: '%' }[
+                    overlay
+                  ] &&
                 scalar.level ===
-                  (overlay === 'temperature'
-                    ? '2 m above ground'
-                    : 'mean sea level'));
+                  {
+                    temperature: '2 m above ground',
+                    pressure: 'mean sea level',
+                    clouds: 'entire atmosphere',
+                  }[overlay]);
         if (
           manifest?.model !== model ||
           (manifest.overlay ?? 'none') !== overlay ||
