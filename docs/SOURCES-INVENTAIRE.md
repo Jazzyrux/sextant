@@ -36,6 +36,11 @@ registre sert réellement, pas ce que la source annonce.
 | CKAN (19 portails) | 49 indicateurs ATLAS | 91 051 points sur 15 pays, à partir de **84 jeux sources** | 2026-11-28 | Figé (census) | `docs/ATLAS-CKAN.md` |
 | CKAN, couche statistique | `statistical-observations` | 415 450 jeux inventoriés, 225 928 placés, 23 235 points, 19 sources | 2026-11-28 | Figé (census) | idem |
 | CKAN thématique | `defibrillators`, `libraries`, `pharmacies` | 429 / 13 / 57 points | 2026-11-28 | Figé (cache 24 h) | `docs/CKAN-SILO.md` |
+| BAN (département 976) | `addresses` | 53 091 adresses lues, **12 000 points publiés** (plafond de la couche) | 2026-12-12 | Direct | <https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-976.csv.gz> |
+| DVF (2A, millésime 2024) | `property-sales` | 7 503 lignes lues, **7 390 points**, 113 lignes sans coordonnée comptées | 2026-12-12 | Direct (fichier) | <https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/2A.csv.gz> |
+| Cadastre (WFS IGN) | `cadastral-parcels` | 17 408 parcelles annoncées dans la fenêtre, **5 000 publiées** (plafond) | 2026-12-12 | Direct | <https://data.geopf.fr/wfs/ows> |
+| Géorisques (Gaspar) | `natural-hazards` | 10 communes, 111 risques, **10 points** au centre publié de la commune | 2026-12-12 | Direct | <https://www.georisques.gouv.fr/api/v1/gaspar/risques> |
+| GTFS-RT Atoumod (Normandie) | `transit-vehicles` | **187 véhicules** positionnés à la lecture | 2026-12-12 | Direct | <https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-vehicle-position> |
 | Carnet d'entreprises | `business-intel` et vues marché | 59 454 896 lignes, dont 384 555 localisées | 2026-11-29 | Figé (relevé) | `docs/dataset-coverage.json` |
 | SIRENE (Insee) | carnet d'entreprises | 30 279 536 lignes importées, **0 localisée** | 2026-11-29 | Figé | idem |
 | `live-wis2` | `live-wis2` | 0 point : client MQTT non branché | 2026-12-02 | — | `docs/LIVE-SOURCES.md` |
@@ -128,14 +133,51 @@ sans moisson.
 
 | Élément | Réalité mesurée | Date |
 | --- | --- | --- |
-| Portails CKAN français | 0 sur 19 | 2026-11-28 |
-| Points français du census | 6 015 points sur 5 jeux sources (table pays) — mais l'inventaire par indicateur ne montre que 2 013 points : Paris écoles 362, parkings 125, Vélib' 1 524 (ODbL), 2 stations microclimat Basel. **L'écart de 4 002 points n'est pas expliqué.** | 2026-11-28 |
+| Portails CKAN français | 0 sur 19 : data.gouv.fr n'est pas un CKAN | 2026-11-28 |
+| Portail data.gouv.fr dans le census | **oui**, dialecte `datagouv` (API `/api/1/datasets/`), source `ckan-fr` | 2026-12-12 |
+| Jeux data.gouv.fr lus | **2 000 lus sur 77 738 annoncés** (2 pages de 1 000, lecture bornée et dite telle) | 2026-12-12 |
+| Ressources data.gouv.fr qualifiées | **1 224** ressources classées sur ces 2 000 jeux, dont **888 géo** (395 WFS, 346 WMS, 144 ArcGIS, 1 GeoJSON, 2 raster) | 2026-12-12 |
+| Points français du census | **2 013** points sur 4 jeux sources au 2026-11-28 : Paris écoles 362, parkings 125, Vélib' 1 524 (ODbL), 2 stations microclimat Basel. Le chiffre 6 015 de la table pays est retiré (voir §3.5). | 2026-11-28 |
+| Points français de l'atlas | **1 870** points au 2026-12-12 sur les mêmes 4 couches (Vélib' 1 381 aujourd'hui, contre 1 524 en novembre) | 2026-12-12 |
 | SIRENE | 30 279 536 lignes, 0 coordonnée | 2026-11-29 |
-| Jeux data.gouv.fr moissonnés | 0 | 2026-12-12 |
-| Manque | 77 736 jeux data.gouv.fr, dont 2 692 avec GeoJSON et 4 632 rattachés à la France ; 38 703 en Licence Ouverte | 2026-12-12 |
+| Manque | 75 738 jeux data.gouv.fr non lus (la lecture s'arrête à 2 000), et les 4 632 jeux rattachés à la France ne sont pas distingués dans cette lecture | 2026-12-12 |
 
-Conclusion France : le pays n'est pas « intégré », il est **absent du census**.
-La couche France se limite à trois jeux Paris (ODbL) et deux stations Basel.
+Conclusion France au 2026-11-28 : le pays était **absent du census**. Depuis le
+2026-12-12, data.gouv.fr est un portail de la famille CKAN (dialecte propre,
+lecture bornée) et cinq sources nationales ont une couche : BAN, DVF, cadastre
+WFS, Géorisques et GTFS-RT. Aucune ne couvre la France entière : chacune dit sa
+fenêtre et son plafond dans sa fiche (`services/pipeline/qualification.fiches/`).
+
+### 3.5 L'écart de 4 002 points : ce qu'il est, et pourquoi il est retiré
+
+Le chiffre 6 015 venait de la colonne « Points » du tableau pays de
+`docs/ATLAS-CKAN.md`, généré le 2026-11-28T04:25:02Z. Cette colonne additionnait
+le champ `count` du snapshot de **chaque couche source française**, alors que
+l'inventaire par indicateur comptait les points **publiés** par les indicateurs.
+
+Les deux totaux se décomposent exactement :
+
+- 2 013 = 362 (écoles élémentaires de Paris, millésime 2025-2026) + 125
+  (stationnements en ouvrage) + 1 524 (Vélib' ODbL) + 2 (stations Basel en
+  France) ;
+- 6 015 − 2 013 = **4 002 points** qu'aucune couche française du dépôt ne peut
+  produire : l'historique complet ne définit que quatre identifiants de source
+  française (`fr-paris-schools`, `fr-paris-public-parking`,
+  `fr-paris-bike-share`, `basel-climate-fr`), et aucune n'a de plafond qui
+  gonflerait son `count` au-delà de ses points.
+
+La seule couche dont le snapshot peut dépasser les points publiés est le fichier
+scolaire de Paris lu **sans** le filtre d'année : il rend 2 237 lignes
+aujourd'hui, soit 1 875 de plus que les 362 publiées. Cela explique au plus 1 875 des
+4 002 points. Les 2 127 restants ne s'attribuent à aucune couche du dépôt : le
+snapshot du 2026-11-28 n'est pas versionné (`.gev/` est ignoré) et ne peut plus
+être relu.
+
+Décision : le chiffre 6 015 est **retiré**, pas réconcilié. La table pays et la
+répartition par thème lisent désormais la même fonction
+(`pointsByCountryFrom`, `services/pipeline/atlas/runtime.mjs`) et donc le même
+snapshot que la couche ; un test vérifie cette égalité. Le chiffre France publié
+est celui que la couche pose sur la carte, et il est daté.
 
 Conclusion CKAN : le chiffre vrai est **415 450 jeux inventoriés sur 19 portails,
 84 jeux réellement utilisés**. Aucun total mondial de CKAN n'est mesurable : le
@@ -159,6 +201,10 @@ déjà branchée (sauf mention contraire).
 | Géorisques (BRGM) | Licence Ouverte 2.0 | API continue | Commune (`code_insee`) et points de risque | Oui (API testée 200) | <https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=75056> |
 | transport.data.gouv.fr (GTFS / GTFS-RT) | Licence Ouverte 2.0 par jeu | Temps réel | Arrêts et véhicules | Oui (déjà partiellement lu par `transit`/`rail`) | <https://transport.data.gouv.fr/> |
 | Vigicrues | Licence Ouverte 2.0 | Continue | Stations et tronçons | **Non confirmé** : les deux endpoints testés renvoient 404 | <https://www.vigicrues.gouv.fr/> |
+
+Depuis le 2026-12-12, BAN, DVF, cadastre, Géorisques et GTFS-RT ont chacun une
+couche et une fiche de qualification. Vigicrues reste ouvert : son endpoint est
+en 404, aucune couche n'est promise.
 
 Deux réserves, dites franchement :
 
@@ -194,8 +240,9 @@ ne faut pas le présenter comme « licence fermée ».
 
 - Le nombre de points réellement dessinés par `cctv`, `radio`, `traffic`,
   `street-level` : le dépôt ne stocke pas ce compte.
-- L'écart de 4 002 points français entre la table pays du census (6 015) et
-  l'inventaire par indicateur (2 013).
+- Les 2 127 points de l'écart de 4 002 qui ne s'attribuent à aucune couche
+  française : le snapshot du 2026-11-28 n'est pas versionné. Le chiffre 6 015
+  est retiré, et le chiffre publié est celui de la couche (§3.5).
 - L'API courante de Vigicrues (404 sur `services/v1.1/`).
 - Le total mondial de CKAN : aucune autorité ne le publie, et un census limité
   à 19 portails ne peut pas le produire.

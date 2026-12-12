@@ -14,6 +14,7 @@ import {
   filterAtlasPoints,
   loadAtlasSnapshot,
   loadSourceSnapshot,
+  pointsByCountryFrom,
   pointsFromGeojson,
 } from './atlas.mjs';
 
@@ -422,6 +423,20 @@ test('une couche mondiale agrège ses sources sans perdre leur pays ni leur nive
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('le compte par pays lit le même snapshot que la couche', () => {
+  // La table pays et la répartition par thème partagent cette fonction : un
+  // snapshot absent ne compte pas, un `count` publié prime sur la longueur.
+  const totals = pointsByCountryFrom((id) => {
+    if (id === 'fr-paris-schools') return { count: 362, points: new Array(362) };
+    if (id === 'fr-paris-public-parking') return { points: new Array(125) };
+    if (id === 'fr-dvf-sales') return { count: 7390, points: new Array(7390) };
+    return null;
+  });
+  assert.equal(totals.FR, 362 + 125 + 7390);
+  assert.equal(totals.CH, undefined);
+  assert.equal(pointsByCountryFrom(() => null).FR, undefined);
 });
 
 test('le filtre applique pays, thème et bbox sans inventer de point', () => {

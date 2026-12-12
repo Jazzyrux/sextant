@@ -42,6 +42,7 @@ export {
   filterAtlasPoints,
   atlasCatalog,
   atlasBreakdown,
+  pointsByCountryFrom,
   countryAnalysis,
   discoverPortalPoints,
   ATLAS_CACHE_DIR,
