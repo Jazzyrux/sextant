@@ -12,7 +12,7 @@ import {
   resetServerPresence,
   serverAbsenceReason,
   serverIsAbsent,
-} from '../../serverPresence.js';
+} from '../../../mechanics/serverPresence.js';
 import { readableFeedError } from '../../liveSourcesPanel/queryState.js';
 import { translateFeedError } from '../../statusText.js';
 import { t } from '../../../i18n/index.js';

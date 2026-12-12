@@ -1,3 +1,4 @@
+import { serverIsAbsent } from '../../mechanics/serverPresence.js';
 import { CCTV_AMBIENT_CARD_MAX } from '../../data/cctvLod.js';
 import { isolate, msg, t } from '../../i18n/index.js';
 import { ACTIVE_FRAME_REFRESH_MS, IDLE_FRAME_REFRESH_MS } from './policy.js';
@@ -240,7 +241,8 @@ export function createPresentation({
       calBadge: parts.calibration.deriveCalBadge(camera),
       poseSource: camera.poseSource || null,
       basePose: camera.basePose ? { ...camera.basePose } : null,
-      frameUrl: parts.frames.frameUrlFor(camera, refreshMs),
+      // Published site: no frame route, so no URL for the panel's image.
+      frameUrl: serverIsAbsent() ? '' : parts.frames.frameUrlFor(camera, refreshMs),
       mediaUrl: parts.frames.mediaUrlFor(camera),
     };
   }

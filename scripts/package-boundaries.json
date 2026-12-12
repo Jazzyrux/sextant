@@ -298,7 +298,7 @@
       "src/ui/revit3d/geometrie.js",
       "src/ui/revit3d/pont.js",
       "src/ui/scenePresentation.js",
-      "src/ui/serverPresence.js",
+      "src/mechanics/serverPresence.js",
       "src/ui/statusText.js",
       "src/ui/stores/awarenessDirection.js",
       "src/ui/stores/bhoteKoshiPanel.js",

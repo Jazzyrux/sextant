@@ -1,4 +1,4 @@
-import { serverIsAbsent } from '../ui/serverPresence.js';
+import { serverIsAbsent } from '../mechanics/serverPresence.js';
 import { ensureGeoidReady, geoidHeight } from '../data/geoid.js';
 
 /** Default live-entry ceiling for the in-memory cache (see CACHE_MAX_ENTRIES). */

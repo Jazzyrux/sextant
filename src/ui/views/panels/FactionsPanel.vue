@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
-import { presenceReady, serverIsAbsent } from '../../serverPresence.js';
+import { presenceReady, serverIsAbsent } from '../../../mechanics/serverPresence.js';
 import { PHRASE_SANS_SERVEUR } from '../../../front/lib/releve.ts';
 import FactionTheater from '../FactionTheater.vue';
 import StewardView from '../StewardView.vue';

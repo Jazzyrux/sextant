@@ -1,4 +1,4 @@
-import { serverIsAbsent } from '../../ui/serverPresence.js';
+import { serverIsAbsent } from '../../mechanics/serverPresence.js';
 import {
   createFrameSlot,
   CCTV_OVERLAY_SOURCE_ID,

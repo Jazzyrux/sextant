@@ -10,7 +10,7 @@
       "entry": "application-components",
       "modules": [
         "src/worldFeeds/measurements.json",
-        "src/ui/serverPresence.js",
+        "src/mechanics/serverPresence.js",
         "src/ui/lire-api.ts"
       ]
     },
@@ -18,7 +18,7 @@
       "entry": "application-layer-construction",
       "modules": [
         "src/worldFeeds/measurements.json",
-        "src/ui/serverPresence.js"
+        "src/mechanics/serverPresence.js"
       ]
     },
     {
@@ -154,26 +154,26 @@
     {
       "entry": "cctv-layer",
       "modules": [
-        "src/ui/serverPresence.js",
+        "src/mechanics/serverPresence.js",
         "src/ui/lire-api.ts"
       ]
     },
     {
       "entry": "cctv-controls",
       "modules": [
-        "src/ui/serverPresence.js"
+        "src/mechanics/serverPresence.js"
       ]
     },
     {
       "entry": "application-operations",
       "modules": [
-        "src/ui/serverPresence.js"
+        "src/mechanics/serverPresence.js"
       ]
     },
     {
       "entry": "transit-standalone",
       "modules": [
-        "src/ui/serverPresence.js"
+        "src/mechanics/serverPresence.js"
       ]
     }
   ],

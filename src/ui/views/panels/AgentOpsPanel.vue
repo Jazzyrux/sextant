@@ -13,7 +13,7 @@
 -->
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { probeServerPresence } from '../../serverPresence.js';
+import { probeServerPresence } from '../../../mechanics/serverPresence.js';
 import { t } from '../../../i18n/index.js';
 
 // The 24/7 operations screen: what the platform's agents are collecting right

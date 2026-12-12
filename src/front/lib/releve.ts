@@ -9,7 +9,7 @@
  * propre copie de cette lecture.
  */
 
-import { probeServerPresence } from '../../ui/serverPresence.js';
+import { probeServerPresence } from '../../mechanics/serverPresence.js';
 
 /** Où le build dépose les relevés, dans le paquet publié. */
 export const RELEVE_DIR = 'data';

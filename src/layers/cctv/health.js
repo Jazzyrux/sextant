@@ -1,4 +1,4 @@
-import { serverIsAbsent } from '../../ui/serverPresence.js';
+import { serverIsAbsent } from '../../mechanics/serverPresence.js';
 import { HEALTH_SYNC_INTERVAL_MS } from './policy.js';
 
 export function createHealth({ state: layerState, services, parts, source }) {

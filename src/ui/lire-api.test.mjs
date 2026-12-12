@@ -6,7 +6,7 @@ import {
   noteServerPresent,
   resetServerPresence,
   serverIsAbsent,
-} from './serverPresence.js';
+} from '../mechanics/serverPresence.js';
 import { lireApi } from './lire-api.ts';
 import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET } from '../front/lib/releve.ts';
 
