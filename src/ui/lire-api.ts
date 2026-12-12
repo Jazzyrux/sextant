@@ -8,8 +8,8 @@
  * serveur » : la même règle que `/health`, appliquée au corps de la réponse.
  */
 
-import { noteServerAbsent, serverIsAbsent } from '../../ui/serverPresence.js';
-import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET, phraseErreur } from './releve.ts';
+import { noteServerAbsent, serverIsAbsent } from './serverPresence.js';
+import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET, phraseErreur } from '../front/lib/releve.ts';
 
 /** Ce qu'une lecture rend : la donnée, ou un refus que le panneau peut dire. */
 export type Lecture<T> =

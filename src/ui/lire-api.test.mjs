@@ -6,9 +6,9 @@ import {
   noteServerPresent,
   resetServerPresence,
   serverIsAbsent,
-} from '../../ui/serverPresence.js';
+} from './serverPresence.js';
 import { lireApi } from './lire-api.ts';
-import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET } from './releve.ts';
+import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET } from '../front/lib/releve.ts';
 
 const reponse = (body, contentType = 'application/json', ok = true) => ({
   ok,
