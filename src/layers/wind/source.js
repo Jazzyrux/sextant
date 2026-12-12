@@ -11,12 +11,17 @@ export function createWindSource({
   timeoutMs = 45_000,
 } = {}) {
   return {
-    async getSnapshot({ signal, model = 'gfs', overlay = 'none' } = {}) {
+    async getSnapshot({
+      signal,
+      model = 'gfs',
+      overlay = 'none',
+      withPressure = false,
+    } = {}) {
       if (!['gfs', 'ifs'].includes(model))
         throw new Error(msg('Unknown wind model'));
       if (!['none', 'temperature', 'pressure'].includes(overlay))
         throw new Error(msg('Unknown weather overlay'));
-      const query = `model=${model}${overlay === 'none' ? '' : `&overlay=${overlay}`}`;
+      const query = `model=${model}${overlay === 'none' ? '' : `&overlay=${overlay}`}${withPressure ? '&pressure=1' : ''}`;
       const controller = new AbortController();
       const abort = () => controller.abort(signal.reason);
       signal?.addEventListener('abort', abort, { once: true });
@@ -77,7 +82,26 @@ export function createWindSource({
         )
           throw new Error(msg('Malformed wind manifest'));
         const count = grid.nx * grid.ny;
-        const expectedBytes = count * (scalar ? 12 : 8);
+        // La pression, quand elle est demandée et servie, suit le scalaire.
+        const pressure =
+          withPressure && manifest?.pressure
+            ? {
+                kind: 'pressure',
+                units: 'hPa',
+                level: 'mean sea level',
+                ...manifest.pressure,
+              }
+            : null;
+        if (
+          manifest?.pressure !== undefined &&
+          (!withPressure ||
+            manifest.pressure?.kind !== 'pressure' ||
+            manifest.pressure?.units !== 'hPa' ||
+            manifest.pressure?.level !== 'mean sea level')
+        )
+          throw new Error(msg('Malformed wind manifest'));
+        const expectedBytes =
+          count * (scalar ? 12 : 8) + (pressure ? count * 4 : 0);
         const gridResponse = await fetchImpl(manifest.gridUrl, {
           signal: active,
           redirect: 'error',
@@ -95,7 +119,23 @@ export function createWindSource({
           u: values.slice(0, count),
           v: values.slice(count, count * 2),
           ...(scalar
-            ? { scalar: { ...scalar, values: values.slice(count * 2) } }
+            ? {
+                scalar: {
+                  ...scalar,
+                  values: values.slice(count * 2, count * 3),
+                },
+              }
+            : {}),
+          ...(pressure
+            ? {
+                pressure: {
+                  ...pressure,
+                  values: values.slice(
+                    count * (scalar ? 3 : 2),
+                    count * (scalar ? 4 : 3),
+                  ),
+                },
+              }
             : {}),
         };
       } finally {

@@ -7,12 +7,18 @@ import assert from 'node:assert/strict';
 import { createFieldSurface } from './fieldSurface.js';
 
 const VARIABLES = [
-  { id: 'vent', label: 'Vent', unit: 'm/s', renders: ['fleches', 'particules', 'isolignes', 'aires'] },
-  { id: 'temperature', label: 'Température', unit: '°C', renders: ['isolignes', 'aires'] },
+  { id: 'vent', label: 'Vent', unit: 'm/s', interval: 5, defaultRender: 'fleches', renders: ['fleches', 'particules', 'isolignes', 'aires'] },
+  { id: 'temperature', label: 'Température', unit: '°C', interval: 5, defaultRender: 'isolignes', renders: ['isolignes', 'aires'] },
+  { id: 'pressure', label: 'Pression', unit: 'hPa', interval: 4, defaultRender: 'isolignes', renders: ['isolignes', 'aires'] },
 ];
 
 /** Une couche simulée : le champ est lu une fois, puis les rendus tournent. */
-function fakeLayer({ nodes = 12, withTemperature = true, empty = false } = {}) {
+function fakeLayer({
+  nodes = 12,
+  withTemperature = true,
+  withPressure = true,
+  empty = false,
+} = {}) {
   const counters = { reads: 0, setParams: 0, getRenderStats: 0 };
   const state = { render: 'fleches', variable: 'vent', interval: 5 };
   counters.reads = 1; // la couche a lu le champ à l'ouverture
@@ -36,11 +42,21 @@ function fakeLayer({ nodes = 12, withTemperature = true, empty = false } = {}) {
     },
     getRenderStats() {
       counters.getRenderStats += 1;
-      const variables = withTemperature ? VARIABLES : VARIABLES.slice(0, 1);
+      const variables = withPressure
+        ? VARIABLES
+        : withTemperature
+          ? VARIABLES.slice(0, 2)
+          : VARIABLES.slice(0, 1);
+      const unit =
+        state.variable === 'temperature'
+          ? '°C'
+          : state.variable === 'pressure'
+            ? 'hPa'
+            : 'm/s';
       return {
         mode: state.render,
         variable: state.variable,
-        unit: state.variable === 'temperature' ? '°C' : 'm/s',
+        unit,
         interval: state.interval,
         nodes: empty ? 0 : nodes,
         drawn: drawn(),
@@ -60,8 +76,13 @@ function fakeLayer({ nodes = 12, withTemperature = true, empty = false } = {}) {
     },
     setParams(params = {}) {
       counters.setParams += 1;
+      if (params.variable && params.variable !== state.variable) {
+        state.variable = params.variable;
+        // Comme la vraie couche : chaque variable reprend son intervalle.
+        state.interval =
+          VARIABLES.find((entry) => entry.id === params.variable)?.interval ?? 5;
+      }
       if (params.render) state.render = params.render;
-      if (params.variable) state.variable = params.variable;
       if (params.interval) state.interval = params.interval;
     },
   };
@@ -153,6 +174,42 @@ test('l’image chiffrée porte les primitives, les millisecondes et l’échell
   assert.equal(state.measure.primitives, 37);
   assert.equal(state.measure.ms, 7);
   assert.deepEqual(state.measure.scale, { min: 0, max: 49, flat: false });
+});
+
+test('trois variables, une seule lecture, et la pression en isolignes', () => {
+  const { layer, counters } = fakeLayer();
+  const surface = createFieldSurface({ layer });
+  surface.open();
+  const state = surface.setVariable('pressure');
+  assert.deepEqual(
+    state.variables.map((entry) => entry.id),
+    ['vent', 'temperature', 'pressure'],
+  );
+  assert.equal(state.render, 'isolignes', 'rendu par défaut de la pression');
+  assert.equal(state.interval, 4, 'isobares tous les 4 hPa');
+  assert.equal(state.unit, 'hPa');
+  assert.equal(counters.reads, 1);
+});
+
+test('sans pression, la surface le dit et garde les deux autres variables', () => {
+  const { layer } = fakeLayer({ withPressure: false });
+  const surface = createFieldSurface({ layer });
+  surface.open();
+  const before = surface.setRender('isolignes');
+  const after = surface.setVariable('pressure');
+  assert.match(after.message, /n’est pas dans le champ lu/);
+  assert.equal(after.variables.length, 2, 'vent et température restent');
+  assert.equal(after.measure.primitives, before.measure.primitives);
+});
+
+test('l’intervalle par défaut est propre à chaque variable', () => {
+  const { layer } = fakeLayer();
+  const surface = createFieldSurface({ layer });
+  surface.open();
+  assert.equal(surface.snapshot().interval, 5, 'vent : 5 m/s');
+  assert.equal(surface.setVariable('temperature').interval, 5, 'température : 5 °C');
+  assert.equal(surface.setVariable('pressure').interval, 4, 'pression : 4 hPa');
+  assert.equal(surface.setVariable('vent').interval, 5, 'retour au vent : 5 m/s');
 });
 
 test('l’intervalle réglé change la note et le dessin', () => {

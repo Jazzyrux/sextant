@@ -159,7 +159,11 @@ import {
   nearestGfsStep,
 } from './catalog.js';
 import { decodeWindGribMessage } from './decode.js';
-import { resampleWeatherSnapshot, weatherScalarMetadata } from './grid.js';
+import {
+  resampleWeatherFields,
+  resampleWeatherSnapshot,
+  weatherScalarMetadata,
+} from './grid.js';
 
 /** Fetch and decode the GFS 10 m wind field valid closest to now. */
 export async function fetchGfsWind({
@@ -169,6 +173,7 @@ export async function fetchGfsWind({
   decodeImpl = decodeWindGribMessage,
   signal,
   overlay = 'none',
+  withPressure = false,
 } = {}) {
   weatherScalarMetadata(overlay);
   const nowMs = now();
@@ -187,6 +192,7 @@ export async function fetchGfsWind({
   const inventory = parseGfsIdx(index.toString());
   const ranges = windMessageRanges(inventory);
   let scalarRange;
+  let pressureRange;
   if (overlay !== 'none') {
     try {
       scalarRange = windMessageRanges(inventory, { overlay }).scalar;
@@ -194,10 +200,20 @@ export async function fetchGfsWind({
       /* A missing optional field does not discard valid wind. */
     }
   }
+  // Pression au niveau de la mer, chargée dans la même lecture quand on la
+  // demande et que l'inventaire la porte. Son absence ne retire rien au vent.
+  if (withPressure) {
+    try {
+      pressureRange = windMessageRanges(inventory, { overlay: 'pressure' })
+        .scalar;
+    } catch {
+      /* Pas de PRMSL dans cet objet : la couche dira le manque. */
+    }
+  }
   // All selected messages come from this one issue/valid-time object.
   const load = async (range) =>
     decodeImpl(await fetchRange({ url: base, ...range, fetchImpl, signal }));
-  const [u, v, scalar] = await Promise.all([
+  const [u, v, scalar, pressureField] = await Promise.all([
     load(ranges.u),
     load(ranges.v),
     loadOptionalScalar({
@@ -207,9 +223,33 @@ export async function fetchGfsWind({
       decodeImpl,
       signal,
     }),
+    loadOptionalScalar({
+      range: pressureRange,
+      url: base,
+      fetchImpl,
+      decodeImpl,
+      signal,
+    }),
   ]);
   signal?.throwIfAborted();
   const fields = resampleWeatherSnapshot({ u, v, scalar, overlay, targetDx });
+  // La pression se resample sur la même géométrie : une seule réponse porte
+  // le vent, l'overlay demandé et la pression.
+  let pressure;
+  if (pressureField) {
+    try {
+      const extra = resampleWeatherFields({
+        u,
+        v,
+        scalar: pressureField,
+        overlay: 'pressure',
+        targetDx,
+      });
+      pressure = { ...extra.scalar, values: extra.grid.scalar };
+    } catch {
+      pressure = undefined;
+    }
+  }
   const runIso = new Date(runMs).toISOString();
   const validIso = new Date(runMs + forecastHour * 3600_000).toISOString();
   return {
@@ -217,5 +257,6 @@ export async function fetchGfsWind({
     level: '10 m above ground',
     units: 'm/s',
     ...fields,
+    ...(pressure ? { pressure } : {}),
   };
 }

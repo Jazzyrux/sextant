@@ -243,3 +243,29 @@ test('wind source retains usable wind when the requested scalar is unavailable',
     assert.deepEqual([...result.v], [3, 4]);
   }
 });
+
+test('wind source keeps pressure apart from the requested scalar', async () => {
+  const withPressure = {
+    ...manifest,
+    overlay: 'temperature',
+    gridUrl: '/api/wind/grid/gfs-test.bin?model=gfs&overlay=temperature&pressure=1',
+    scalar: { kind: 'temperature', units: '°C', level: '2 m above ground' },
+    pressure: { kind: 'pressure', units: 'hPa', level: 'mean sea level' },
+  };
+  const source = createWindSource({
+    fetchImpl: async (url) =>
+      response(
+        url.includes('manifest')
+          ? withPressure
+          : // u, v, température, pression : quatre régions de deux valeurs.
+            Float32Array.from([1, 2, 3, 4, -20, -10, 1000, 1020]).buffer,
+      ),
+  });
+  const field = await source.getSnapshot({
+    overlay: 'temperature',
+    withPressure: true,
+  });
+  assert.deepEqual([...field.scalar.values], [-20, -10], 'la température garde ses valeurs');
+  assert.deepEqual([...field.pressure.values], [1000, 1020], 'la pression a les siennes');
+  assert.equal(field.pressure.units, 'hPa');
+});

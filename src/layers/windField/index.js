@@ -52,6 +52,7 @@ export const VARIABLES = Object.freeze({
     label: 'Vent',
     unit: 'm/s',
     interval: 5,
+    defaultRender: 'fleches',
     renders: Object.freeze(['fleches', 'particules', 'isolignes', 'aires']),
   }),
   temperature: Object.freeze({
@@ -59,6 +60,17 @@ export const VARIABLES = Object.freeze({
     label: 'Température',
     unit: '°C',
     interval: 5,
+    defaultRender: 'isolignes',
+    renders: Object.freeze(['isolignes', 'aires']),
+  }),
+  // 4 hPa : l'écart des isobares des cartes météo. À 5, les lignes ne tombent
+  // pas sur les valeurs rondes (1000, 1004, 1008) et une dépression se lit mal.
+  pressure: Object.freeze({
+    id: 'pressure',
+    label: 'Pression',
+    unit: 'hPa',
+    interval: 4,
+    defaultRender: 'isolignes',
     renders: Object.freeze(['isolignes', 'aires']),
   }),
 });
@@ -81,6 +93,7 @@ function wrapLon(lon) {
 export function valuesOf(field, variable = 'vent') {
   if (!field) return null;
   if (variable === 'temperature') return field.scalar || null;
+  if (variable === 'pressure') return field.pressure || null;
   const count = field.nx * field.ny;
   const out = new Float32Array(count);
   for (let index = 0; index < count; index += 1)
@@ -273,6 +286,7 @@ export function createWindFieldLayer({
   function activeVariables() {
     const list = [VARIABLES.vent];
     if (field?.scalar) list.push(VARIABLES.temperature);
+    if (field?.pressure) list.push(VARIABLES.pressure);
     return list;
   }
 
@@ -551,6 +565,7 @@ export function createWindFieldLayer({
           snapshot = await source.getSnapshot({
             model: 'gfs',
             overlay: 'temperature',
+            withPressure: true,
           });
         } catch {
           snapshot = await source.getSnapshot({ model: 'gfs' });
@@ -575,6 +590,7 @@ export function createWindFieldLayer({
           u: snapshot.u,
           v: snapshot.v,
           scalar: snapshot.scalar?.values || null,
+          pressure: snapshot.pressure?.values || null,
         };
         error = null;
         statusMessage = LOADED;
@@ -644,8 +660,11 @@ export function createWindFieldLayer({
       const nextVariable = String(params?.variable || '').trim();
       if (nextVariable && VARIABLES[nextVariable] && nextVariable !== variable) {
         variable = nextVariable;
+        // Chaque variable reprend l'intervalle qui se lit pour elle (4 hPa).
+        interval = null;
         const allowed = currentVariable().renders;
-        if (!allowed.includes(renderMode)) renderMode = allowed[0];
+        if (!allowed.includes(renderMode))
+          renderMode = currentVariable().defaultRender || allowed[0];
       }
       const nextInterval = Number(params?.interval);
       if (Number.isFinite(nextInterval) && nextInterval > 0)
@@ -708,6 +727,8 @@ export function createWindFieldLayer({
           id: entry.id,
           label: entry.label,
           unit: entry.unit,
+          interval: entry.interval,
+          defaultRender: entry.defaultRender,
           renders: [...entry.renders],
         })),
       };

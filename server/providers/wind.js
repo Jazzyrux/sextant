@@ -39,7 +39,7 @@ export function windProxy({
     });
     res.end(JSON.stringify(value));
   };
-  function refresh(model, overlay, key) {
+  function refresh(model, overlay, key, withPressure = false) {
     const controller = new AbortController();
     const operation = { controller, waiters: 0, promise: null };
     loadings.set(key, operation);
@@ -53,6 +53,7 @@ export function windProxy({
           decodeImpl,
           targetDx,
           overlay,
+          withPressure,
           signal: controller.signal,
         });
         controller.signal.throwIfAborted();
@@ -82,10 +83,22 @@ export function windProxy({
           (scalar && value.scalarError !== undefined)
         )
           throw new Error('Invalid wind grid');
+        // La pression est optionnelle : son absence ne retire rien au vent.
+        const expectedPressure = withPressure ? weatherScalarMetadata('pressure') : null;
+        const pressure = value.pressure ? expectedPressure : null;
+        if (
+          value.pressure &&
+          (!pressure ||
+            ['kind', 'units', 'level'].some(
+              (field) => value.pressure?.[field] !== pressure[field],
+            ))
+        )
+          throw new Error('Invalid wind grid');
         for (const values of [
           grid.u,
           grid.v,
           ...(scalar ? [grid.scalar] : []),
+          ...(pressure ? [value.pressure.values] : []),
         ]) {
           if (
             !(values instanceof Float32Array) ||
@@ -94,11 +107,12 @@ export function windProxy({
           )
             throw new Error('Invalid wind grid');
         }
+        if (pressure) grid.pressure = value.pressure.values;
         const suffix =
           overlay === 'none'
             ? ''
             : `-${overlay}${missingScalar ? '-wind-only' : ''}`;
-        const query = `model=${model}${overlay === 'none' ? '' : `&overlay=${overlay}`}`;
+        const query = `model=${model}${overlay === 'none' ? '' : `&overlay=${overlay}`}${withPressure ? '&pressure=1' : ''}`;
         const id = `${model}-${cycle.date}-${cycle.hour}-f${cycle.forecastHour || 0}-${targetDx}${suffix}`;
         const manifest = {
           schemaVersion: 1,
@@ -106,6 +120,7 @@ export function windProxy({
           cycle,
           ...(expectedScalar ? { overlay } : {}),
           ...(scalar ? { scalar } : {}),
+          ...(pressure ? { pressure } : {}),
           ...(missingScalar
             ? { scalarError: weatherScalarError(overlay) }
             : {}),
@@ -160,7 +175,8 @@ export function windProxy({
     const url = new URL(req.url, 'http://localhost');
     const model = url.searchParams.get('model') || 'gfs';
     const overlay = url.searchParams.get('overlay') || 'none';
-    const key = `${model}:${overlay}`;
+    const withPressure = url.searchParams.get('pressure') === '1';
+    const key = `${model}:${overlay}${withPressure ? ':pressure' : ''}`;
     if (req.method !== 'GET')
       return sendJson(res, { error: 'method_not_allowed' }, 405);
     if (!['gfs', 'ifs'].includes(model) || !Object.hasOwn(models, model))
@@ -176,6 +192,7 @@ export function windProxy({
         state.grid.u,
         state.grid.v,
         ...(state.grid.scalar ? [state.grid.scalar] : []),
+        ...(state.grid.pressure ? [state.grid.pressure] : []),
       ];
       const bytes = Buffer.concat(
         components.map((values) =>
@@ -194,7 +211,7 @@ export function windProxy({
     if (!state || now() - state.fetchedAt >= ttlMs) {
       let operation = loadings.get(key);
       if (!operation && now() - (attempts.get(key) ?? -Infinity) >= 60_000)
-        operation = refresh(model, overlay, key);
+        operation = refresh(model, overlay, key, withPressure);
       if (operation) {
         let disconnected = false;
         operation.waiters += 1;

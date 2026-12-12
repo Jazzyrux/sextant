@@ -1,6 +1,6 @@
 {
   "source": "wind-field",
-  "mesure": "Un champ lu en une fois au même endroit : le vent à 10 mètres (composante est-ouest et composante nord-sud, en mètres par seconde) et, quand le proxy le sert, la température à 2 mètres en degrés Celsius, sur le modèle GFS de la NOAA.",
+  "mesure": "Un champ lu en une fois au même endroit : le vent à 10 mètres (composante est-ouest et composante nord-sud, en mètres par seconde), la température à 2 mètres en degrés Celsius et la pression au niveau de la mer en hectopascals, sur le modèle GFS de la NOAA. Les trois arrivent dans la même lecture ; si la pression manque, la couche la retire au lieu de l'inventer.",
   "forme": "champ-vecteurs",
   "granularite": { "echelle": "maille", "maille": "grille GFS resamplée à 1°" },
   "couverture": "Le monde entier, de 90° sud à 90° nord et de 180° ouest à 180° est. La grille du proxy fait 360 × 181 nœuds à 1° ; le modèle GFS publie à 0,25°, donc chaque nœud porte une moyenne sur environ quatre nœuds du modèle.",
@@ -44,8 +44,12 @@
       "faudrait": "Les niveaux de pression du GFS, que la couche ne demande pas."
     },
     {
-      "quoi": "Des flèches ou des particules pour la température.",
-      "faudrait": "Une direction, qu'un scalaire n'a pas : la température ne s'affiche qu'en isolignes et en aires."
+      "quoi": "Des flèches ou des particules pour la température et la pression.",
+      "faudrait": "Une direction, qu'un scalaire n'a pas : ces deux variables ne s'affichent qu'en isolignes et en aires."
+    },
+    {
+      "quoi": "Un intervalle unique pour toutes les variables.",
+      "faudrait": "Une même unité : les isobares se lisent tous les 4 hPa, la température tous les 5 °C et le vent tous les 5 m/s."
     },
     {
       "quoi": "La couverture nuageuse.",

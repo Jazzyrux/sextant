@@ -96,7 +96,8 @@ export function createFieldSurface({
       message = missingVariableMessage(wanted);
       return snapshot();
     }
-    let wantedRender = next.render || render || entry.renders[0];
+    let wantedRender =
+      next.render || render || entry.defaultRender || entry.renders[0];
     if (!entry.renders.includes(wantedRender)) {
       // Une variable demandée seule prend son premier rendu possible ; un
       // rendu demandé seul, et impossible, est refusé et dit.
@@ -105,13 +106,18 @@ export function createFieldSurface({
         measure = null;
         return snapshot();
       }
-      wantedRender = entry.renders[0];
+      wantedRender = entry.defaultRender || entry.renders[0];
     }
+    // Changer de variable repart de son intervalle par défaut : on n'envoie
+    // pas celui de la variable précédente.
+    const changingVariable = entry.id !== variable;
     variable = entry.id;
     render = wantedRender;
     interval = Number(next.interval) > 0 ? Number(next.interval) : interval;
+    const payload = { render, variable };
+    if (!changingVariable && interval) payload.interval = interval;
     const start = clock();
-    layer.setParams({ render, variable, interval });
+    layer.setParams(payload);
     const elapsed = Math.round(clock() - start);
     const stats = layer.getRenderStats();
     // L'intervalle affiché est celui que la couche applique vraiment.

@@ -18,18 +18,20 @@ import {
 } from './index.js';
 
 /** Un champ 4 × 3 : 90° de maille, un vent d'ouest qui croît vers l'est. */
-function field({ flat = false, withTemperature = true } = {}) {
+function field({ flat = false, withTemperature = true, withPressure = true } = {}) {
   const nx = 4;
   const ny = 3;
   const u = new Float32Array(nx * ny);
   const v = new Float32Array(nx * ny);
   const scalar = new Float32Array(nx * ny);
+  const pressure = new Float32Array(nx * ny);
   for (let row = 0; row < ny; row += 1) {
     for (let column = 0; column < nx; column += 1) {
       const index = row * nx + column;
       u[index] = flat ? 10 : 10 + column * 10;
       v[index] = 0;
       scalar[index] = flat ? 10 : -20 + column * 10;
+      pressure[index] = flat ? 1012 : 1000 + column * 4;
     }
   }
   return {
@@ -42,16 +44,18 @@ function field({ flat = false, withTemperature = true } = {}) {
     u,
     v,
     scalar: withTemperature ? scalar : null,
+    pressure: withPressure ? pressure : null,
   };
 }
 
 function sourceFor(grid) {
-  const counter = { reads: 0, overlays: [] };
+  const counter = { reads: 0, overlays: [], withPressure: [] };
   return {
     counter,
-    async getSnapshot({ overlay } = {}) {
+    async getSnapshot({ overlay, withPressure } = {}) {
       counter.reads += 1;
       counter.overlays.push(overlay || 'none');
+      counter.withPressure.push(Boolean(withPressure));
       if (!grid) return { cycle: { runIso: '2026-12-12T00:00:00Z' } };
       // Même forme que la vraie source : géométrie sous `grid`, u et v à plat.
       return {
@@ -68,6 +72,16 @@ function sourceFor(grid) {
         v: grid.v,
         ...(grid.scalar
           ? { scalar: { kind: 'temperature', values: grid.scalar } }
+          : {}),
+        ...(grid.pressure
+          ? {
+              pressure: {
+                kind: 'pressure',
+                units: 'hPa',
+                level: 'mean sea level',
+                values: grid.pressure,
+              },
+            }
           : {}),
       };
     },
@@ -143,6 +157,7 @@ test('les flèches posent une primitive par nœud du champ', async () => {
   assert.equal(layer.getRenderStats().drawn, 12);
   assert.equal(source.counter.reads, 1);
   assert.deepEqual(source.counter.overlays, ['temperature'], 'vent et température d’une seule lecture');
+  assert.deepEqual(source.counter.withPressure, [true], 'la pression est demandée dans la même lecture');
 });
 
 test('le champ n’est lu qu’une fois, même après plusieurs rendus', async () => {
@@ -251,13 +266,15 @@ test('la température arrive avec le vent et ne propose pas de flèches', async 
   const stats = layer.getRenderStats();
   assert.deepEqual(
     stats.variables.map((entry) => entry.id),
-    ['vent', 'temperature'],
+    ['vent', 'temperature', 'pressure'],
   );
   assert.deepEqual(
     stats.variables[1].renders,
     ['isolignes', 'aires'],
     'un scalaire n’a pas de direction',
   );
+  assert.equal(stats.variables[2].interval, 4, 'isobares tous les 4 hPa');
+  assert.equal(stats.variables[2].defaultRender, 'isolignes');
   layer.setParams({ render: 'fleches', variable: 'temperature' });
   assert.equal(layer.getRenderStats().variable, 'temperature');
   assert.equal(layer.getRenderStats().mode, 'isolignes', 'repli sur un rendu possible');
@@ -270,8 +287,33 @@ test('sans température servie, la variable n’est pas offerte', async () => {
   await layer.update();
   assert.deepEqual(
     layer.getRenderStats().variables.map((entry) => entry.id),
-    ['vent'],
+    ['vent', 'pressure'],
   );
+});
+
+test('la pression s’ouvre en isolignes, tous les 4 hPa', async () => {
+  const { layer, lines } = await readyLayer();
+  layer.enable();
+  await layer.update();
+  layer.setParams({ variable: 'pressure' });
+  const stats = layer.getRenderStats();
+  assert.equal(stats.variable, 'pressure');
+  assert.equal(stats.mode, 'isolignes', 'une dépression se lit par ses lignes');
+  assert.equal(stats.interval, 4);
+  assert.equal(stats.unit, 'hPa');
+  assert.ok(lines.length > 0);
+  assert.match(stats.note, /toutes les 4 hPa/);
+});
+
+test('sans pression lue, la variable n’est pas offerte et le vent reste', async () => {
+  const { layer } = await readyLayer(field({ withPressure: false }));
+  layer.enable();
+  await layer.update();
+  assert.deepEqual(
+    layer.getRenderStats().variables.map((entry) => entry.id),
+    ['vent', 'temperature'],
+  );
+  assert.equal(layer.getRenderStats().mode, 'fleches');
 });
 
 test('un champ vide ne dessine rien et le dit', async () => {
