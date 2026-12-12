@@ -21,7 +21,12 @@ import { msg } from '../i18n/marker.js';
 import catalogue from './catalogue.json' with { type: 'json' };
 import measurements from './measurements.json' with { type: 'json' };
 // Une couche ATLAS par fichier : le registre les range, il ne les définit pas.
+import { BASES_ENTRY } from './layers/bases.mjs';
+import { CENTRAL_BANKS_ENTRY } from './layers/centralBanks.mjs';
+import { FINANCIAL_CENTERS_ENTRY } from './layers/financialCenters.mjs';
+import { NUCLEAR_PLANTS_ENTRY } from './layers/nuclearPlants.mjs';
 import { GPS_JAM_ENTRY } from './layers/gpsJamming.mjs';
+import { SPACEPORTS_WIKIDATA_ENTRY } from './layers/spaceportsWikidata.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
 
 export const CATALOGUE_ORIGIN = catalogue.origin;
@@ -401,6 +406,13 @@ export const LOCAL_ENTRIES = Object.freeze([
   // Cellules H3 du fichier du jour de gpsjam.org, posées au centre de leur
   // cellule par h3-js. Point dérivé, annoncé dans la fiche.
   GPS_JAM_ENTRY,
+  // Quatre classes Wikidata, point publié par P625 : bases, cosmodromes,
+  // banques centrales, centres financiers. CC0, sans clé.
+  BASES_ENTRY,
+  SPACEPORTS_WIKIDATA_ENTRY,
+  CENTRAL_BANKS_ENTRY,
+  FINANCIAL_CENTERS_ENTRY,
+  NUCLEAR_PLANTS_ENTRY,
 ]);
 
 const BY_ID = new Map(

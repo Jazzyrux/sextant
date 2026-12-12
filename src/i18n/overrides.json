@@ -2,66 +2,131 @@
   "ar": {
     "AI Data Centers": "مراكز بيانات الذكاء الاصطناعي",
     "Tech HQs": "مقرات شركات التقنية",
-    "GPS Jamming": "تشويش GPS"
+    "GPS Jamming": "تشويش GPS",
+    "Military bases": "القواعد العسكرية",
+    "Central banks": "البنوك المركزية",
+    "Financial centres": "المراكز المالية",
+    "Spaceports": "موانئ فضائية",
+    "Nuclear power plants": "محطات نووية"
   },
   "de": {
     "AI Data Centers": "KI-Rechenzentren",
     "Tech HQs": "Tech-Zentralen",
-    "GPS Jamming": "GPS-Störung"
+    "GPS Jamming": "GPS-Störung",
+    "Military bases": "Militärstützpunkte",
+    "Central banks": "Zentralbanken",
+    "Financial centres": "Finanzzentren",
+    "Spaceports": "Weltraumbahnhöfe",
+    "Nuclear power plants": "Kernkraftwerke"
   },
   "es": {
     "AI Data Centers": "Centros de datos de IA",
     "Tech HQs": "Sedes tecnológicas",
-    "GPS Jamming": "Interferencia GPS"
+    "GPS Jamming": "Interferencia GPS",
+    "Military bases": "Bases militares",
+    "Central banks": "Bancos centrales",
+    "Financial centres": "Centros financieros",
+    "Spaceports": "Cosmódromos",
+    "Nuclear power plants": "Centrales nucleares"
   },
   "fr": {
     "AI Data Centers": "Centres de données d’IA",
     "Tech HQs": "Sièges tech",
-    "GPS Jamming": "Brouillage GPS"
+    "GPS Jamming": "Brouillage GPS",
+    "Military bases": "Bases militaires",
+    "Central banks": "Banques centrales",
+    "Financial centres": "Centres financiers",
+    "Spaceports": "Cosmodromes",
+    "Nuclear power plants": "Centrales nucléaires"
   },
   "he": {
     "AI Data Centers": "מרכזי נתונים של בינה מלאכותית",
     "Tech HQs": "מטות חברות טכנולוגיה",
-    "GPS Jamming": "שיבוש GPS"
+    "GPS Jamming": "שיבוש GPS",
+    "Military bases": "בסיסים צבאיים",
+    "Central banks": "בנקים מרכזיים",
+    "Financial centres": "מרכזים פיננסיים",
+    "Spaceports": "נמלי חלל",
+    "Nuclear power plants": "תחנות כוח גרעיניות"
   },
   "it": {
     "AI Data Centers": "Data center per l’IA",
     "Tech HQs": "Sedi tech",
-    "GPS Jamming": "Disturbo GPS"
+    "GPS Jamming": "Disturbo GPS",
+    "Military bases": "Basi militari",
+    "Central banks": "Banche centrali",
+    "Financial centres": "Centri finanziari",
+    "Spaceports": "Cosmodromi",
+    "Nuclear power plants": "Centrali nucleari"
   },
   "ja": {
     "AI Data Centers": "AIデータセンター",
     "Tech HQs": "テック企業本社",
-    "GPS Jamming": "GPS妨害"
+    "GPS Jamming": "GPS妨害",
+    "Military bases": "軍事基地",
+    "Central banks": "中央銀行",
+    "Financial centres": "金融センター",
+    "Spaceports": "宇宙港",
+    "Nuclear power plants": "原子力発電所"
   },
   "pt": {
     "AI Data Centers": "Data centers de IA",
     "Tech HQs": "Sedes tecnológicas",
-    "GPS Jamming": "Interférence GPS"
+    "GPS Jamming": "Interférence GPS",
+    "Military bases": "Bases militares",
+    "Central banks": "Bancos centrais",
+    "Financial centres": "Centros financeiros",
+    "Spaceports": "Cosmódromos",
+    "Nuclear power plants": "Centrais nucleares"
   },
   "ru": {
     "AI Data Centers": "Дата-центры ИИ",
     "Tech HQs": "Штаб-квартиры технокомпаний",
-    "GPS Jamming": "Подавление GPS"
+    "GPS Jamming": "Подавление GPS",
+    "Military bases": "Военные базы",
+    "Central banks": "Центральные банки",
+    "Financial centres": "Финансовые центры",
+    "Spaceports": "Космодромы",
+    "Nuclear power plants": "АЭС"
   },
   "sv": {
     "AI Data Centers": "AI-datacenter",
     "Tech HQs": "Teknikhuvudkontor",
-    "GPS Jamming": "GPS-störning"
+    "GPS Jamming": "GPS-störning",
+    "Military bases": "Militärbaser",
+    "Central banks": "Centralbanker",
+    "Financial centres": "Finanscentrum",
+    "Spaceports": "Rymdhamnar",
+    "Nuclear power plants": "Kärnkraftverk"
   },
   "uk": {
     "AI Data Centers": "Дата-центри ШІ",
     "Tech HQs": "Штаб-квартири технокомпаній",
-    "GPS Jamming": "Придушення GPS"
+    "GPS Jamming": "Придушення GPS",
+    "Military bases": "Військові бази",
+    "Central banks": "Центральні банки",
+    "Financial centres": "Фінансові центри",
+    "Spaceports": "Космодроми",
+    "Nuclear power plants": "АЕС"
   },
   "zh-CN": {
     "AI Data Centers": "人工智能数据中心",
     "Tech HQs": "科技公司总部",
-    "GPS Jamming": "GPS 干扰"
+    "GPS Jamming": "GPS 干扰",
+    "Military bases": "军事基地",
+    "Central banks": "中央银行",
+    "Financial centres": "金融中心",
+    "Spaceports": "航天发射场",
+    "Nuclear power plants": "核电站"
   },
   "zh-Hant": {
     "AI Data Centers": "人工智慧資料中心",
     "Tech HQs": "科技公司總部",
-    "GPS Jamming": "GPS 干擾"
+    "GPS Jamming": "GPS 干擾",
+    "Military bases": "軍事基地",
+    "Central banks": "中央銀行",
+    "Financial centres": "金融中心",
+    "Spaceports": "航太發射場",
+    "Nuclear power plants": "核電廠"
   }
 }

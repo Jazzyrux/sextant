@@ -207,6 +207,31 @@ export function readODataCount(document) {
   return { count: Number(total), points: [] };
 }
 
+/**
+ * Objets Wikidata géolocalisés, plus le compte publié par la seconde requête :
+ * combien d'objets de la classe existent, et combien portent un `P625`. Un
+ * point 0,0 n'est pas une coordonnée : il ne devient pas un point.
+ */
+export function readWikidataCounted(document, tally) {
+  const points = readWikidataPlaces(document).points.filter(
+    (point) => point.lat !== 0 || point.lon !== 0,
+  );
+  const row = tally?.results?.bindings?.[0];
+  const total = Number(row?.n?.value);
+  const located = Number(row?.g?.value);
+  if (!Number.isFinite(total) || !Number.isFinite(located))
+    throw new Error('Wikidata: comptage sans n et g');
+  return {
+    count: points.length,
+    points,
+    meta: {
+      Objets: String(total),
+      'Avec coordonnées': String(located),
+      'Sans coordonnée': String(total - located),
+    },
+  };
+}
+
 /** RFC 4180 rows: a quoted field keeps its commas, and "" inside it is a quote. */
 export function parseCsv(text) {
   const source = String(text || '');
@@ -822,6 +847,8 @@ export function readEntry(entry, payload) {
       return readHappinessScores(payload, entry.pairDocument);
     case 'wikidata':
       return readWikidataPlaces(payload);
+    case 'wikidata-counted':
+      return readWikidataCounted(payload, entry.pairDocument);
     default:
       throw new Error(`lecteur inconnu: ${entry.reader}`);
   }

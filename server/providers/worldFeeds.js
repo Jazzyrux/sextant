@@ -301,6 +301,16 @@ export function createWorldFeedsHandler({
             'Wikidata',
           ),
         );
+      case 'wikidata-counted': {
+        // Deux requetes : les objets geolocalises, et le compte de la classe
+        // avec et sans P625. Le plafond de points ne fausse pas le compte.
+        const headers = { 'User-Agent': entry.userAgent };
+        const [places, tally] = await Promise.all([
+          fetchDocument(entry.sourceUrl, 'application/json', bounds, headers),
+          fetchDocument(entry.pairUrl, 'application/json', bounds, headers),
+        ]);
+        return readEntry({ ...entry, pairDocument: parseJson(tally, 'Wikidata') }, parseJson(places, 'Wikidata'));
+      }
       case 'sanctions-xml':
         // A published XML export read by the one XML reader: records, no
         // coordinates. The document is ~27 MB, so its entry carries its own
