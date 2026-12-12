@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { probeServerPresence } from '../../serverPresence.js';
 import { t } from '../../../i18n/index.js';
 
 // The 24/7 operations screen: what the platform's agents are collecting right
@@ -11,6 +12,10 @@ import { t } from '../../../i18n/index.js';
 // Polls every 6 s while the panel is open; stops when the view unmounts.
 
 const POLL_MS = 6000;
+// Phrase unique d'un site publié : le livre local n'est pas dans le paquet.
+const SANS_SERVEUR = t(
+  'Ce site est publié sans serveur : le registre local n’est pas ici, seul le relevé cuit reste lisible.',
+);
 // The registers route rebuilds the whole country plan, so it is the expensive
 // one: fetched at most once a minute, never twice at once. At 6 s it took over
 // ten seconds to answer here and the overlapping polls starved every other
@@ -33,6 +38,9 @@ const vessels = ref(null);
 const flights = ref(null);
 const feedErrors = ref({});
 const error = ref(null);
+// Un relevé cuit remplace la sonde quand la page est servie sans serveur.
+const sansServeur = ref(false);
+const releve = ref(null);
 const busy = ref('');
 const updatedAt = ref(null);
 // The archive the panel asks the model to classify, and what the last command
@@ -174,8 +182,11 @@ async function load() {
   if (!mergeReport.value) void loadMergeReport();
   void loadCompleteness();
   const failures = results.filter((result) => result.status === 'rejected');
+  // One sentence, never a list of codes and URLs.
   error.value = failures.length
-    ? failures.map((failure) => failure.reason?.message || String(failure.reason)).join(' · ')
+    ? t('{count} section(s) n’ont pas répondu. Les autres chiffres sont à jour.', {
+        count: failures.length,
+      })
     : null;
   updatedAt.value = Date.now();
   const sources = platform.value?.bulkSources || [];
@@ -888,12 +899,38 @@ const countryTotals = computed(() =>
 const microAgents = computed(() => micro.value?.agents || []);
 const findings = computed(() => micro.value?.findings || []);
 
+/** Le relevé cuit du build : le seul contenu qu'un site statique peut montrer. */
+async function loadReleve() {
+  try {
+    const response = await fetch('/data/agent-ops.json', {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const payload = await response.json();
+    releve.value = payload;
+    if (payload?.bulk) bulk.value = payload.bulk;
+  } catch {
+    releve.value = null;
+  }
+}
+
 onMounted(() => {
-  void load();
-  void loadBulk();
-  void loadMergeReport();
-  void loadDossiers();
-  timer = setInterval(() => void load(), POLL_MS);
+  void (async () => {
+    // One probe decides: with a server the panel polls as before; without one
+    // it reads nothing, asks nothing every 6 s, and shows one sentence.
+    const presence = await probeServerPresence();
+    if (presence.absent) {
+      sansServeur.value = true;
+      await loadReleve();
+      return;
+    }
+    void load();
+    void loadBulk();
+    void loadMergeReport();
+    void loadDossiers();
+    timer = setInterval(() => void load(), POLL_MS);
+  })();
 });
 
 onBeforeUnmount(() => {
@@ -930,7 +967,11 @@ onBeforeUnmount(() => {
       </button>
     </header>
 
-    <p v-if="error" class="ao-error">{{ error }}</p>
+    <p v-if="sansServeur" class="ao-note">
+      {{ SANS_SERVEUR }}
+      {{ releve?.bulk ? t('Relevé cuit : répertoires en masse.') : t('Relevé cuit absent.') }}
+    </p>
+    <p v-else-if="error" class="ao-error">{{ error }}</p>
 
     <section class="ao-kpis">
       <article v-for="kpi in kpis" :key="kpi.label" class="ao-kpi">

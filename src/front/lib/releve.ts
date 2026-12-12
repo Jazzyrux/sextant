@@ -9,8 +9,44 @@
  * propre copie de cette lecture.
  */
 
+import { probeServerPresence } from '../../ui/serverPresence.js';
+
 /** Où le build dépose les relevés, dans le paquet publié. */
 export const RELEVE_DIR = 'data';
+
+/** What a panel says when the page is published without its server. */
+export const PHRASE_SANS_SERVEUR =
+  'Ce site est publié sans serveur : le registre local n’est pas ici, seules les valeurs cuites restent lisibles.';
+
+/** The one sentence a failed request is allowed to show. */
+export const PHRASE_SERVEUR_MUET =
+  'Le serveur n’a pas répondu à cette demande. Réessayez quand il répond.';
+
+/**
+ * Ask the host once what it is. A static host answers `/health` with its own
+ * JSON code, the application answers with the page; the probe memoises.
+ */
+export async function serveurAbsent(): Promise<boolean> {
+  try {
+    const answer = await probeServerPresence();
+    return answer.absent === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Map a failure to a sentence a person can read: a parser message, an HTTP code
+ * or a network error never reaches the screen.
+ */
+export function phraseErreur(failure: unknown): string {
+  const text = String((failure as Error)?.message ?? failure ?? '').trim();
+  const technique =
+    /Unexpected token|not valid JSON|HTTP \d|Failed to fetch|NetworkError|Load failed|aborted/i.test(
+      text,
+    );
+  return !text || technique ? PHRASE_SERVEUR_MUET : text;
+}
 
 /** Ce que la page dit quand un relevé n'est pas dans le build. */
 export class ReleveAbsent extends Error {

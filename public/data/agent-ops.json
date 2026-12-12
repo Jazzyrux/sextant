@@ -1,0 +1,106 @@
+{
+  "source": "services/starnet/agents/bulkDirectories.js",
+  "bulk": {
+    "auditDate": "2026-11-12",
+    "total": 25,
+    "countries": [
+      "AU",
+      "BR",
+      "CA",
+      "CL",
+      "CO",
+      "DE",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GB",
+      "IE",
+      "JP",
+      "MX",
+      "NC",
+      "NL",
+      "NO",
+      "SG",
+      "TW",
+      "UA",
+      "US"
+    ],
+    "countriesCount": 21,
+    "direct": 11,
+    "pages": 11,
+    "apis": 3,
+    "world": [
+      "gleif"
+    ],
+    "blocked": 11,
+    "byCountry": {
+      "GB": [
+        "companieshouse"
+      ],
+      "NO": [
+        "brreg-enheter",
+        "brreg-underenheter"
+      ],
+      "FI": [
+        "prh-ytj"
+      ],
+      "FR": [
+        "sirene"
+      ],
+      "BR": [
+        "cnpj"
+      ],
+      "EE": [
+        "estonia-ariregister"
+      ],
+      "UA": [
+        "ukraine-edr"
+      ],
+      "TW": [
+        "taiwan-tax"
+      ],
+      "CA": [
+        "canada-federal"
+      ],
+      "AU": [
+        "australia-abn",
+        "australia-asic"
+      ],
+      "NC": [
+        "newcaledonia-ridet"
+      ],
+      "JP": [
+        "japan-nta"
+      ],
+      "SG": [
+        "singapore-acra"
+      ],
+      "NL": [
+        "netherlands-kvk"
+      ],
+      "DE": [
+        "germany-offeneregister"
+      ],
+      "ES": [
+        "spain-borme"
+      ],
+      "MX": [
+        "mexico-denue"
+      ],
+      "CO": [
+        "colombia-rues"
+      ],
+      "CL": [
+        "chile-res"
+      ],
+      "US": [
+        "ny-active",
+        "sec-edgar"
+      ],
+      "IE": [
+        "ireland-cro"
+      ]
+    }
+  }
+}

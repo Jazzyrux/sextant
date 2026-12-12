@@ -847,6 +847,20 @@
   background: #ff8d8d;
 }
 
+.pi-note {
+  margin: 2px 0;
+  color: #c9d6df;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.ao-note {
+  margin: 2px 0 6px;
+  color: #c9d6df;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .pi-error {
   margin: 2px 0;
   color: #ff9a9a;

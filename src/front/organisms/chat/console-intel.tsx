@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  PHRASE_SANS_SERVEUR,
+  PHRASE_SERVEUR_MUET,
+  phraseErreur,
+  serveurAbsent,
+} from '../../lib/releve.ts';
 import { t } from '../../../i18n/index.js';
 import { MAP_SCENARIOS } from '../../../ui/mapScenarios.js';
 
@@ -46,6 +52,9 @@ export function ConsoleIntel() {
   const [active, setActive] = useState('study');
   const [activeScenario, setActiveScenario] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set once by the presence probe: a published site has no API, so the console
+  // shows one sentence and sends nothing.
+  const [sansServeur, setSansServeur] = useState(false);
   const [busy, setBusy] = useState(false);
   const [legend, setLegend] = useState<any[]>([]);
   const [recent, setRecent] = useState<any[]>([]);
@@ -108,6 +117,10 @@ export function ConsoleIntel() {
   };
 
   async function call(path: string, options: any = {}) {
+    if (sansServeur) {
+      setError(PHRASE_SANS_SERVEUR);
+      return null;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -117,10 +130,11 @@ export function ConsoleIntel() {
         headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(payload.error || PHRASE_SERVEUR_MUET);
       return payload;
     } catch (failure: any) {
-      setError(failure.message);
+      setError(phraseErreur(failure));
       return null;
     } finally {
       setBusy(false);
@@ -422,6 +436,11 @@ export function ConsoleIntel() {
     void loadScout();
     void loadInventory();
     void loadWorld();
+    // A published site answers /api with its own page: the probe switches the
+    // console to one sentence instead of a parser error.
+    void serveurAbsent().then((absent) => {
+      if (absent) setSansServeur(true);
+    });
   }, []);
 
   const studyMetrics = study?.graph?.metrics ?? {};
@@ -446,7 +465,11 @@ export function ConsoleIntel() {
         ))}
       </div>
 
-      {error ? <p className="pi-error">{error}</p> : null}
+      {sansServeur ? (
+        <p className="pi-note">{t(PHRASE_SANS_SERVEUR)}</p>
+      ) : error ? (
+        <p className="pi-error">{error}</p>
+      ) : null}
 
       {active === 'study' ? (
         <>

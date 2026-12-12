@@ -16,6 +16,7 @@ try {
 import standalone from './server/standalone/vite.config.js';
 import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogueSnapshot.js';
 import { offreSnapshotPlugin } from './server/standalone/offreSnapshot.js';
+import { agentOpsSnapshotPlugin } from './server/standalone/agentOpsSnapshot.js';
 
 // The standalone configuration keeps the plugin order its tests pin. A
 // snapshot is a build step: it writes a file and mounts no middleware, so the
@@ -29,6 +30,7 @@ export default function rootConfig(env, options) {
       ...(config.plugins || []),
       worldCatalogueSnapshotPlugin(),
       offreSnapshotPlugin(),
+      agentOpsSnapshotPlugin(),
     ],
   };
 }

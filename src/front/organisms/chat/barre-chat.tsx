@@ -5,6 +5,11 @@ import { MessageChat } from '../../molecules/chat/message-chat.tsx';
 import { BandeauAgents } from '../../molecules/chat/bandeau-agents.tsx';
 import { ConsolePlateforme } from './console-plateforme.tsx';
 import { ConsoleIntel } from './console-intel.tsx';
+import {
+  PHRASE_SANS_SERVEUR,
+  phraseErreur,
+  serveurAbsent,
+} from '../../lib/releve.ts';
 
 type Any = Record<string, any>;
 
@@ -67,6 +72,9 @@ export function BarreChat() {
   const [error, setError] = React.useState<string | null>(null);
   const [registers, setRegisters] = React.useState<Any | null>(null);
   const [collapsed, setCollapsed] = React.useState(false);
+  // A published site has no server: the bar must say so, not claim the agents
+  // are offline, and must not poll a host that answers with its own page.
+  const [sansServeur, setSansServeur] = React.useState(false);
 
   const barEl = React.useRef<HTMLFormElement>(null);
   const thread = React.useRef<HTMLDivElement>(null);
@@ -98,7 +106,9 @@ export function BarreChat() {
         count: book.total,
         pending: book.pending,
       })
-    : t('Agents offline');
+    : sansServeur
+      ? t('Agents hors ligne : ce site est publié sans serveur')
+      : t('Agents offline');
 
   const loadStatus = React.useCallback(async () => {
     try {
@@ -106,10 +116,11 @@ export function BarreChat() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setStatus(await response.json());
       setError(null);
-    } catch {
+    } catch (failure) {
       setStatus(null);
+      if (sansServeur) setError(phraseErreur(failure));
     }
-  }, []);
+  }, [sansServeur]);
 
   const loadRegisters = React.useCallback(async () => {
     try {
@@ -132,7 +143,7 @@ export function BarreChat() {
       });
       await loadRegisters();
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(sansServeur ? PHRASE_SANS_SERVEUR : phraseErreur(failure));
     }
   };
 
@@ -146,7 +157,7 @@ export function BarreChat() {
       });
       await loadStatus();
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(sansServeur ? PHRASE_SANS_SERVEUR : phraseErreur(failure));
     }
   };
 
@@ -158,7 +169,7 @@ export function BarreChat() {
         body: JSON.stringify({ action: which }),
       });
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(sansServeur ? PHRASE_SANS_SERVEUR : phraseErreur(failure));
     }
     await loadStatus();
   };
@@ -249,7 +260,7 @@ export function BarreChat() {
       setDossierEntry(company.id, { dossier: payload.dossier });
       if (payload.company) Object.assign(company, payload.company);
     } catch (failure) {
-      setDossierEntry(company.id, { error: (failure as Error).message });
+      setDossierEntry(company.id, { error: phraseErreur(failure) });
     }
   };
 
@@ -266,20 +277,26 @@ export function BarreChat() {
   }, []);
 
   React.useEffect(() => {
-    void loadStatus();
-    void loadRegisters();
-    publishBarBottom();
+    let poll: ReturnType<typeof setInterval> | null = null;
     let observer: ResizeObserver | null = null;
+    publishBarBottom();
     if (typeof ResizeObserver === 'function' && barEl.current) {
       observer = new ResizeObserver(publishBarBottom);
       observer.observe(barEl.current);
     }
-    const poll = setInterval(() => {
+    void loadStatus();
+    void loadRegisters();
+    poll = setInterval(() => {
       void loadStatus();
       void loadRegisters();
     }, 20_000);
+    // The probe only decides what the bar says: a published site reports "no
+    // server", never "agents offline".
+    void serveurAbsent().then((absent) => {
+      if (absent) setSansServeur(true);
+    });
     return () => {
-      clearInterval(poll);
+      if (poll) clearInterval(poll);
       observer?.disconnect();
       document.documentElement.style.removeProperty('--bc-bar-bottom');
     };
