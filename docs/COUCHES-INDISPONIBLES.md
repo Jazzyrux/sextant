@@ -5,10 +5,10 @@ et non sur le libellé du catalogue.
 
 Le catalogue worldmonitor porte **63 couches et 1 305 flux**. Six couches y
 doublonnent une couche de l'application : le catalogue servi en compte donc
-**57**, dont **22 lisibles** ici et **35 non lues** (26 sans flux public, 9 qui
+**57**, dont **23 lisibles** ici et **34 non lues** (25 sans flux public, 9 qui
 demandent une clé). Ce document décrit ces 36 lignes, moins les deux dont la
 famille est déjà servie sous un autre identifiant (`commodity-ports`,
-`mining-sites`) : **33 couches réellement indisponibles**.
+`mining-sites`) : **32 couches réellement indisponibles**.
 
 La colonne « motif » reprend la mesure enregistrée dans
 `src/worldFeeds/measurements.json` (relevé du 2026-12-11). La colonne
@@ -25,7 +25,6 @@ elle dit « aucune vérifiée ».
 | `irradiators` | sans flux | Extrait du registre AIEA DIIF embarqué. | Aucune : le DIIF n'a pas de flux public. |
 | `pipelines` | sans flux | Table des oléoducs importée de Global Energy Monitor hors ligne, aucune API sans clé. | Aucune vérifiée. |
 | `climate` | sans flux | La couche lit un cache semé par la source (Open-Meteo) ; aucun jeu d'anomalies public sans clé. | Aucune vérifiée. |
-| `waterways` | sans flux | Détroits stratégiques embarqués. | Wikidata, classe « canal » Q12284, point `P625` — ouverte le 2026-12-12. |
 | `economic` | sans flux | Centres économiques embarqués. | Aucune : GaWC ne publie qu'un PDF. |
 | `cii-choropleth` | sans flux | Indice calculé par la source elle-même ; aucun flux public. | Aucune : l'indice n'existe que chez elle. |
 | `day-night` | sans flux | Aucune source : le terminateur nuit/jour se calcule à l'horloge. | Aucune, et il n'en faut pas : ce n'est pas une donnée à lire. |
@@ -92,3 +91,4 @@ jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
 | `accelerators` | Wikidata, classe Q1132207 « incubateur d'entreprises », point `P625` | CC0 1.0 | **51 points** ; 47 objets géolocalisés sur 169 dans la classe | `accelerators.json` |
 | `startup-hubs` | Wikidata, classe Q28689074 « hub d'innovation », point `P625` | CC0 1.0 | **5 points** ; 5 objets géolocalisés sur 16 dans la classe | `startup-hubs.json` |
 | `trade-routes` | Wikidata, classe Q37901 « détroit », point `P625` | CC0 1.0 | **2 000 points** (plafond de la requête) ; 4 854 coordonnées pour 4 791 détroits | `trade-routes.json` |
+| `waterways` | Wikidata, classe Q12284 « canal », point `P625` | CC0 1.0 | **2 000 points** (plafond) ; 51 394 coordonnées pour 66 148 canaux | `waterways.json` |

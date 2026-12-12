@@ -11,6 +11,7 @@
     "Nuclear power plants": "محطات نووية",
     "Business incubators": "حاضنات الأعمال",
     "Trade routes": "طرق التجارة",
+    "Navigable canals": "قنوات صالحة للملاحة",
     "Innovation hubs": "مراكز الابتكار"
   },
   "de": {
@@ -25,6 +26,7 @@
     "Nuclear power plants": "Kernkraftwerke",
     "Business incubators": "Gründerzentren",
     "Trade routes": "Handelsrouten",
+    "Navigable canals": "Schiffbare Kanäle",
     "Innovation hubs": "Innovationszentren"
   },
   "es": {
@@ -39,6 +41,7 @@
     "Nuclear power plants": "Centrales nucleares",
     "Business incubators": "Incubadoras de empresas",
     "Trade routes": "Rutas comerciales",
+    "Navigable canals": "Canales navegables",
     "Innovation hubs": "Centros de innovación"
   },
   "fr": {
@@ -53,6 +56,7 @@
     "Nuclear power plants": "Centrales nucléaires",
     "Business incubators": "Incubateurs d’entreprises",
     "Trade routes": "Routes commerciales",
+    "Navigable canals": "Canaux navigables",
     "Innovation hubs": "Hubs d’innovation"
   },
   "he": {
@@ -67,6 +71,7 @@
     "Nuclear power plants": "תחנות כוח גרעיניות",
     "Business incubators": "חממות עסקיות",
     "Trade routes": "דרכי סחר",
+    "Navigable canals": "תעלות שיט",
     "Innovation hubs": "מרכזי חדשנות"
   },
   "it": {
@@ -81,6 +86,7 @@
     "Nuclear power plants": "Centrali nucleari",
     "Business incubators": "Incubatori d’imprese",
     "Trade routes": "Rotte commerciali",
+    "Navigable canals": "Canali navigabili",
     "Innovation hubs": "Hub dell’innovazione"
   },
   "ja": {
@@ -95,6 +101,7 @@
     "Nuclear power plants": "原子力発電所",
     "Business incubators": "ビジネスインキュベーター",
     "Trade routes": "交易路",
+    "Navigable canals": "運河",
     "Innovation hubs": "イノベーションハブ"
   },
   "pt": {
@@ -109,6 +116,7 @@
     "Nuclear power plants": "Centrais nucleares",
     "Business incubators": "Incubadoras de empresas",
     "Trade routes": "Rotas comerciais",
+    "Navigable canals": "Canais navegáveis",
     "Innovation hubs": "Polos de inovação"
   },
   "ru": {
@@ -123,6 +131,7 @@
     "Nuclear power plants": "АЭС",
     "Business incubators": "Бизнес-инкубаторы",
     "Trade routes": "Торговые пути",
+    "Navigable canals": "Судоходные каналы",
     "Innovation hubs": "Инновационные центры"
   },
   "sv": {
@@ -137,6 +146,7 @@
     "Nuclear power plants": "Kärnkraftverk",
     "Business incubators": "Företagsinkubatorer",
     "Trade routes": "Handelsvägar",
+    "Navigable canals": "Kanaler för sjöfart",
     "Innovation hubs": "Innovationshubbar"
   },
   "uk": {
@@ -151,6 +161,7 @@
     "Nuclear power plants": "АЕС",
     "Business incubators": "Бізнес-інкубатори",
     "Trade routes": "Торговельні шляхи",
+    "Navigable canals": "Судноплавні канали",
     "Innovation hubs": "Інноваційні хаби"
   },
   "zh-CN": {
@@ -165,6 +176,7 @@
     "Nuclear power plants": "核电站",
     "Business incubators": "企业孵化器",
     "Trade routes": "贸易路线",
+    "Navigable canals": "通航运河",
     "Innovation hubs": "创新中心"
   },
   "zh-Hant": {
@@ -179,6 +191,7 @@
     "Nuclear power plants": "核電廠",
     "Business incubators": "企業育成中心",
     "Trade routes": "貿易路線",
+    "Navigable canals": "通航運河",
     "Innovation hubs": "創新中心"
   }
 }

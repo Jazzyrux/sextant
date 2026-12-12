@@ -1,12 +1,12 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T18:12:44.498Z",
+  "generatedAt": "2026-12-12T18:15:03.222Z",
   "compte": {
     "sources": 199,
-    "fiches": 166,
-    "qualifiees": 152,
+    "fiches": 167,
+    "qualifiees": 153,
     "aRevoir": 14,
-    "refusees": 33
+    "refusees": 32
   },
   "rangs": {
     "0": 11,
@@ -1756,12 +1756,12 @@
     },
     {
       "source": "waterways",
-      "statut": "refuse",
+      "statut": "qualifie",
       "ordre": 5,
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "Jeu de donnees embarque dans la source (detroits strategiques), aucun flux public.",
-      "fiche": false,
-      "sha256": null
+      "fiche": true,
+      "sha256": "95678d2bfe2a7d8e377c5df1a70e0868002bd26c8e10ebdc5b28f91d083631e8"
     },
     {
       "source": "weather",

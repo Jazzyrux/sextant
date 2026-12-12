@@ -1,0 +1,48 @@
+{
+  "source": "waterways",
+  "mesure": "Canaux navigables : le point publié (P625) de chaque objet de la classe « canal » (Q12284) de Wikidata, avec son nom et le pays. La couche porte l’identifiant du catalogue `waterways`, dont le libellé amont est « Chokepoints » ; ce qu’elle dessine réellement est un canal construit, pas un détroit et pas un fleuve.",
+  "forme": "point",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Le monde entier, à la position publiée de chaque canal. Lecture du 2026-12-12 : la classe compte 66 148 objets et 51 394 coordonnées ; la requête plafonne à 2 000 lignes, donc la couche dessine 2 000 points et laisse le reste hors carte. Un objet sans coordonnée ne produit pas de point. Un canal long peut publier plusieurs points : le même nom apparaît alors plusieurs fois.",
+  "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
+  "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
+  "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position de chaque canal, avec son nom.",
+      "trahit": "Un point par canal long : le tracé et la longueur disparaissent."
+    },
+    {
+      "mode": "points + couleur par pays",
+      "ajoute": "Les pays où des canaux sont publiés.",
+      "trahit": "La couleur dit le pays de l’objet ; un canal transfrontalier se lit d’un seul côté."
+    },
+    {
+      "mode": "points + étiquette au survol",
+      "ajoute": "Le nom de chaque canal, un par un.",
+      "trahit": "Rien à petite échelle, où les canaux voisins se recouvrent."
+    },
+    {
+      "mode": "chaleur de densité",
+      "ajoute": "Les régions à forte densité de canaux.",
+      "trahit": "La tache dit le maillage historique, pas le trafic ; le plafond de 2 000 points biaise la comparaison."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Le tracé et la longueur de chaque canal.",
+      "faudrait": "Une géométrie de ligne par canal, que la requête de points ne demande pas."
+    },
+    {
+      "quoi": "Le trafic, le tonnage et le gabarit admissible.",
+      "faudrait": "Un registre de navigation par canal, sous licence ouverte."
+    },
+    {
+      "quoi": "Les fleuves navigables.",
+      "faudrait": "Une seconde classe Wikidata, lue à part : la classe « canal » ne contient que les voies construites."
+    }
+  ],
+  "statut": "qualifie"
+}
