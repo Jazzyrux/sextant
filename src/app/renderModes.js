@@ -16,6 +16,8 @@ export const RENDER_KINDS = Object.freeze([
   'chaleur',
   'fleches',
   'particules',
+  'isolignes',
+  'aires',
 ]);
 
 const LABELS = Object.freeze({
@@ -25,6 +27,8 @@ const LABELS = Object.freeze({
   chaleur: 'Chaleur de densité',
   fleches: 'Flèches',
   particules: 'Particules',
+  isolignes: 'Isolignes',
+  aires: 'Aires pleines',
 });
 
 /** La taille de maille annoncée par la fiche, en kilomètres. */
@@ -45,6 +49,8 @@ export function kindOfMode(mode) {
     return 'fleches';
   if (text.includes('particule') || text.includes('particle'))
     return 'particules';
+  if (text.includes('isoligne') || text.includes('contour')) return 'isolignes';
+  if (text.includes('aire') || text.includes('bande')) return 'aires';
   if (text.includes('chaleur')) return 'chaleur';
   if (text.startsWith('maille') || text.includes('maille ')) return 'maille';
   if (text.includes('taille')) return 'taille';

@@ -1,6 +1,6 @@
 {
   "source": "wind-field",
-  "mesure": "Champ de vent à 10 mètres : une composante est-ouest et une composante nord-sud par nœud de la grille, en mètres par seconde, lues sur le modèle GFS de la NOAA.",
+  "mesure": "Un champ lu en une fois au même endroit : le vent à 10 mètres (composante est-ouest et composante nord-sud, en mètres par seconde) et, quand le proxy le sert, la température à 2 mètres en degrés Celsius, sur le modèle GFS de la NOAA.",
   "forme": "champ-vecteurs",
   "granularite": { "echelle": "maille", "maille": "grille GFS resamplée à 1°" },
   "couverture": "Le monde entier, de 90° sud à 90° nord et de 180° ouest à 180° est. La grille du proxy fait 360 × 181 nœuds à 1° ; le modèle GFS publie à 0,25°, donc chaque nœud porte une moyenne sur environ quatre nœuds du modèle.",
@@ -11,18 +11,28 @@
   "rendus": [
     {
       "mode": "flèches",
-      "ajoute": "Une flèche par nœud, orientée et dimensionnée par la vitesse : le sens et la force se lisent d’un coup d’œil.",
-      "trahit": "Une flèche moyenne sur une maille n’est pas un vent local : un détroit ou une vallée peut avoir un vent très différent de la flèche posée dessus."
+      "ajoute": "Une flèche par nœud, orientée et dimensionnée par la vitesse : le sens et la force se lisent d'un coup d'œil.",
+      "trahit": "Une flèche moyenne sur une maille n'est pas un vent local : un détroit ou une vallée peut avoir un vent très différent de la flèche posée dessus."
     },
     {
       "mode": "particules",
       "ajoute": "Des particules qui suivent le champ et se renouvellent : les flux, les convergences et les tourbillons se voient en mouvement.",
-      "trahit": "La vitesse est accélérée pour rester lisible ; la densité des particules n’est pas une mesure, et une particule ne dit pas d’où elle vient."
+      "trahit": "La vitesse est accélérée pour rester lisible ; la densité des particules n'est pas une mesure, et une particule ne dit pas d'où elle vient."
+    },
+    {
+      "mode": "isolignes",
+      "ajoute": "Des lignes à intervalle réglable (5 m/s par défaut pour le vent, 5 °C pour la température) : les valeurs se lisent le long d'une ligne, et deux lignes voisines montrent un gradient serré.",
+      "trahit": "Une isoligne lisse un champ : elle relie des nœuds voisins et efface les écarts plus petits que la maille, donc un vent local fort peut disparaître entre deux lignes."
+    },
+    {
+      "mode": "aires pleines",
+      "ajoute": "Une couleur par bande d'intervalle, du bleu au rouge : la forme d'ensemble se lit sans lire de chiffre, et l'échelle est affichée à côté.",
+      "trahit": "Une aire pleine fait croire à des frontières nettes : la limite entre deux couleurs est une coupure de calcul, pas une limite réelle dans l'air."
     }
   ],
   "impossible": [
     {
-      "quoi": "Le vent à un point précis, à l’échelle d’une rue.",
+      "quoi": "Le vent à un point précis, à l'échelle d'une rue.",
       "faudrait": "Un modèle régional à quelques kilomètres, ou des mesures au sol, que le GFS ne fournit pas."
     },
     {
@@ -34,7 +44,11 @@
       "faudrait": "Les niveaux de pression du GFS, que la couche ne demande pas."
     },
     {
-      "quoi": "L’historique du vent.",
+      "quoi": "Des flèches ou des particules pour la température.",
+      "faudrait": "Une direction, qu'un scalaire n'a pas : la température ne s'affiche qu'en isolignes et en aires."
+    },
+    {
+      "quoi": "L'historique du vent.",
       "faudrait": "Des cycles conservés, alors que le proxy ne garde que le relevé courant."
     }
   ],
