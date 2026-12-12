@@ -8,7 +8,6 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import overrides from '../i18n/overrides.json' with { type: 'json' };
 import { readWorldPorts } from './readers.mjs';
 import { worldEntry } from './registry.mjs';
 import {
@@ -30,7 +29,11 @@ const port = (x, y, main, region, alternate) => ({
 
 const page = (...features) => ({ features });
 
-test('the layer is live, and its label is translated for the page', () => {
+test('the layer is live, and its label is translated for the page', async () => {
+  // Dynamic import: the boundary check bundles static graph only.
+  const { default: overrides } = await import('../i18n/overrides.json', {
+    with: { type: 'json' },
+  });
   const entry = worldEntry(WORLD_PORTS_ENTRY.id);
   assert.equal(entry.access, 'live');
   assert.equal(entry.reader, 'arcgis-ports');
