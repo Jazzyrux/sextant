@@ -7,6 +7,7 @@ import {
   noteServerAbsent,
   noteServerPresent,
   onServerPresenceChange,
+  presenceReady,
   probeServerPresence,
   resetServerPresence,
   serverAbsenceReason,
@@ -167,4 +168,42 @@ test('probe: no fetch implementation is a no-op, not a claim', async () => {
   const result = await probeServerPresence({ fetchImpl: null });
   assert.deepEqual(result, { checked: false, absent: false });
   resetServerPresence();
+});
+
+test('presenceReady shares one probe between callers', async () => {
+  resetServerPresence();
+  const previous = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return textResponse(JSON.stringify({ code: NO_SERVER_CODE }));
+  };
+  try {
+    const [first, second] = await Promise.all([presenceReady(), presenceReady()]);
+    assert.equal(calls, 1, 'one probe for every caller');
+    assert.equal(first.absent, true);
+    assert.equal(second.absent, true);
+    assert.equal(serverIsAbsent(), true);
+  } finally {
+    globalThis.fetch = previous;
+    resetServerPresence();
+  }
+});
+
+test('presenceReady waits for the probe before answering', async () => {
+  resetServerPresence();
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    return textResponse(JSON.stringify({ code: NO_SERVER_CODE }));
+  };
+  try {
+    const started = Date.now();
+    const answer = await presenceReady();
+    assert.ok(Date.now() - started >= 25, 'the caller waited for the probe');
+    assert.equal(answer.absent, true);
+  } finally {
+    globalThis.fetch = previous;
+    resetServerPresence();
+  }
 });

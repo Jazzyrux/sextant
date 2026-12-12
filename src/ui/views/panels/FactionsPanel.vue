@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
-import { serverIsAbsent } from '../../serverPresence.js';
+import { presenceReady, serverIsAbsent } from '../../serverPresence.js';
 import { PHRASE_SANS_SERVEUR } from '../../../front/lib/releve.ts';
 import FactionTheater from '../FactionTheater.vue';
 import StewardView from '../StewardView.vue';
@@ -99,7 +99,8 @@ async function getJson(path) {
 }
 
 async function load() {
-  // Published site: no server, no request, one calm sentence.
+  // Wait for the one shared probe, then decide. Nothing leaves before.
+  await presenceReady();
   if (serverIsAbsent()) {
     payload.value = null;
     error.value = PHRASE_SANS_SERVEUR;

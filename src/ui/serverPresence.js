@@ -17,6 +17,10 @@ export const CLIENT_ONLY_SITE = 'sextant-client-only';
 
 let presence = Object.freeze({ absent: false, reason: '' });
 const listeners = new Set();
+/** True once the host has answered, or once a probe gave up. */
+let answered = false;
+/** The one wait every panel shares while the first probe runs. */
+let waiting = null;
 
 function publish(next) {
   if (next.absent === presence.absent && next.reason === presence.reason)
@@ -58,19 +62,45 @@ export function onServerPresenceChange(listener) {
  * @param {string} [reason]
  */
 export function noteServerAbsent(reason = '') {
+  answered = true;
   publish({ absent: true, reason: String(reason ?? '') });
   return true;
 }
 
 /** Record that the application server answered. */
 export function noteServerPresent() {
+  answered = true;
   publish({ absent: false, reason: '' });
   return true;
+}
+
+/**
+ * Wait for the one probe the page runs, then read the answer.
+ *
+ * Every panel shares this wait: the first caller starts the probe, the others
+ * join it. A panel never leaves before the host answered — it waits, then
+ * reads `serverIsAbsent()`. A probe that cannot answer resolves the wait too,
+ * so a broken probe never silences a panel for ever.
+ * @returns {Promise<{absent: boolean, reason: string}>}
+ */
+export function presenceReady() {
+  if (answered) return Promise.resolve(presence);
+  if (!waiting) {
+    waiting = probeServerPresence()
+      .then(() => presence)
+      .catch(() => presence)
+      .finally(() => {
+        waiting = null;
+      });
+  }
+  return waiting;
 }
 
 /** Forget the answer, so a retry starts from "unknown". */
 export function resetServerPresence() {
   presence = Object.freeze({ absent: false, reason: '' });
+  answered = false;
+  waiting = null;
   return presence;
 }
 

@@ -8,7 +8,7 @@
  * serveur » : la même règle que `/health`, appliquée au corps de la réponse.
  */
 
-import { noteServerAbsent, serverIsAbsent } from './serverPresence.js';
+import { noteServerAbsent, presenceReady, serverIsAbsent } from './serverPresence.js';
 import { PHRASE_SANS_SERVEUR, PHRASE_SERVEUR_MUET, phraseErreur } from '../front/lib/releve.ts';
 
 /** Ce qu'une lecture rend : la donnée, ou un refus que le panneau peut dire. */
@@ -39,6 +39,9 @@ export async function lireApi<T>(
 ): Promise<Lecture<T>> {
   if (!chemin.startsWith('/api/'))
     return { ok: false, motif: 'echec', phrase: PHRASE_SERVEUR_MUET };
+  // Wait for the one shared probe: a panel never leaves before the host
+  // answered. If it says "no server", nothing goes out.
+  await presenceReady();
   if (serverIsAbsent())
     return { ok: false, motif: 'sans-serveur', phrase: PHRASE_SANS_SERVEUR };
   if (typeof fetchImpl !== 'function')
