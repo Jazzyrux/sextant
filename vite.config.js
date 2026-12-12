@@ -13,6 +13,20 @@ try {
   // No `.env` is a valid configuration: keys may come from the environment.
 }
 
-export { default } from './server/standalone/vite.config.js';
+import standalone from './server/standalone/vite.config.js';
+import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogueSnapshot.js';
+
+// The standalone configuration keeps the plugin order its tests pin. The
+// catalogue snapshot is a build step: it writes a file and mounts no
+// middleware, so it goes after every plugin, and only for a build.
+export default function rootConfig(env, options) {
+  const config = standalone(env, options);
+  if (env?.command !== 'build') return config;
+  return {
+    ...config,
+    plugins: [...(config.plugins || []), worldCatalogueSnapshotPlugin()],
+  };
+}
+
 // Preserve existing test and tooling imports while provider modules are split.
 export * from './server/providers/local.js';
