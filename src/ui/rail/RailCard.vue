@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount } from 'vue';
 import RailCardBlocks from './RailCardBlocks.vue';
 import UiBadge from '../kit/UiBadge.vue';
+import { glyphClass } from './iconGlyph.js';
 
 // One keyed card: a disclosure header and its blocks. The owner decides
 // which card is open.
@@ -40,9 +41,12 @@ const nextBodyId = () => ++bodies;
       @click="select"
       ><span class="rail-card-labels"
         ><span class="rail-card-heading"
-          ><span class="data-icon" aria-hidden="true" :hidden="!card.icon">{{
-            card.icon || ''
-          }}</span
+          ><span
+            class="data-icon"
+            :class="glyphClass(card.icon)"
+            aria-hidden="true"
+            :hidden="!card.icon"
+            >{{ card.icon || '' }}</span
           ><span class="rail-card-title rail-card-nowrap" :title="card.title">{{
             card.title
           }}</span></span

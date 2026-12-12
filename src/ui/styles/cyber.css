@@ -2374,6 +2374,14 @@
   color: var(--cockpit-accent);
 }
 
+/* In the cockpit the loading banner is the only chip, and the rule above kept
+   its protected slot with `top`. It now sits in the chip stack, so the slot
+   belongs to the stack; the rule above still paints the banner's own skin. */
+:root[data-ui-theme='cyber'] body.cockpit-mode #status-chips {
+  top: 60px;
+  z-index: calc(var(--z-dock) + 1);
+}
+
 /* Rail ink: the icon column must read on the cyber material from the first
    paint. The Apple rule animates its colour from the system secondary, which
    left the glyphs at the system primary (1.07:1 on this matter) until some

@@ -36,27 +36,32 @@ export function CoquilleScene({ pinia }: { pinia?: unknown }) {
       <BarreTitre fps={status.fps} />
       <IndicateurStyle style={display.style} />
       <ActionsGlobe />
-      <StatutChargement loading={status.loading} />
-      <PuceSync
-        id="traffic-sync-chip"
-        labelId="traffic-sync-label"
-        progressId="traffic-sync-progress"
-        visible={Boolean(status.traffic?.visible)}
-        label={status.traffic ? status.traffic.label : 'syncing road network'}
-        immediate={Boolean(status.traffic?.immediate)}
-        stopped={Boolean(status.traffic?.stopped)}
-        progress={status.traffic ? status.traffic.progress : '0%'}
-      />
-      <PuceSync
-        id="cctv-sync-chip"
-        labelId="cctv-sync-label"
-        progressId="cctv-sync-progress"
-        visible={Boolean(status.cctv?.visible)}
-        label={status.cctv ? status.cctv.label : 'loading frames'}
-        immediate={Boolean(status.cctv?.immediate)}
-        stopped={Boolean(status.cctv?.stopped)}
-        progress={status.cctv ? status.cctv.progress : '0/0'}
-      />
+      {/* The three status chips are one stack: each sits under the one above
+          it, whatever its height, so a translated label that wraps never
+          paints over its neighbour. See #status-chips in status.css. */}
+      <div id="status-chips">
+        <StatutChargement loading={status.loading} />
+        <PuceSync
+          id="traffic-sync-chip"
+          labelId="traffic-sync-label"
+          progressId="traffic-sync-progress"
+          visible={Boolean(status.traffic?.visible)}
+          label={status.traffic ? status.traffic.label : 'syncing road network'}
+          immediate={Boolean(status.traffic?.immediate)}
+          stopped={Boolean(status.traffic?.stopped)}
+          progress={status.traffic ? status.traffic.progress : '0%'}
+        />
+        <PuceSync
+          id="cctv-sync-chip"
+          labelId="cctv-sync-label"
+          progressId="cctv-sync-progress"
+          visible={Boolean(status.cctv?.visible)}
+          label={status.cctv ? status.cctv.label : 'loading frames'}
+          immediate={Boolean(status.cctv?.immediate)}
+          stopped={Boolean(status.cctv?.stopped)}
+          progress={status.cctv ? status.cctv.progress : '0/0'}
+        />
+      </div>
       <Toast toast={status.toast} />
       <CadreEnregistrement safeFrame={recording.safeFrame} />
       <PastilleOrbite orbit={location.view?.orbit} />

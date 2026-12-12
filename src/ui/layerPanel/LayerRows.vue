@@ -6,6 +6,7 @@ import RowSlider from './RowSlider.vue';
 import RowSwitch from './RowSwitch.vue';
 import RowText from './RowText.vue';
 import { vClassToggle } from '../rail/classToggle.js';
+import { glyphClass } from '../rail/iconGlyph.js';
 
 // The data layer rows under their group headings. LayerPanel presents every
 // value; clicks reach it with the layer id, and it re-reads the live
@@ -35,7 +36,11 @@ defineProps({
       :data-layer-name="item.englishName"
       ><div class="data-toggle-top"
         ><div class="data-toggle-left"
-          ><span class="data-icon" aria-hidden="true">{{ item.icon }}</span
+          ><span
+            class="data-icon"
+            :class="glyphClass(item.icon)"
+            aria-hidden="true"
+            >{{ item.icon }}</span
           ><RowText class="data-name" :text="item.name" /></div
         ><div class="data-toggle-right"
           ><RowText

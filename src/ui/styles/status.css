@@ -232,6 +232,44 @@ html:not([lang='en']) #global-loading-detail {
   top: 146px;
 }
 
+/* ── One stack for the three status chips ──────────────────────────
+   The chips are notifications under the globe actions, and they show at the
+   same time. Each is placed here, in flow, so it sits under the real height
+   of the one above it: the loading label is a sentence, and a translation
+   that wraps (French at 1440, any language on a phone) used to paint over
+   the traffic line and the camera one below it. Only the place comes from
+   the stack; each chip keeps its own skin. */
+#status-chips {
+  position: fixed;
+  top: calc(var(--bc-bar-bottom, 56px) + 56px);
+  left: 50%;
+  z-index: var(--z-floating);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#status-chips > :is(#global-loading-status, #traffic-sync-chip, #cctv-sync-chip) {
+  /* The theme places each chip with `!important`; a component's important
+     declaration outranks the theme's, which is what keeps them in the column
+     instead of stacked on one top. */
+  position: static !important;
+  inset: auto !important;
+  margin: 0;
+  max-width: 100%;
+  transform: none !important;
+}
+
+/* A chip that is not showing takes no room, so the next one closes up. */
+#status-chips > #traffic-sync-chip:not(.visible),
+#status-chips > #cctv-sync-chip:not(.visible) {
+  display: none;
+}
+
 #traffic-sync-chip.visible,
 #cctv-sync-chip.visible {
   opacity: 1;

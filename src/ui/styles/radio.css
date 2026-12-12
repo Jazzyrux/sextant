@@ -658,6 +658,31 @@ html:not([lang='en']) .radio-transport button {
   line-height: 1;
 }
 
+/* A layer icon is an emoji or a Material Symbols name (see
+   src/ui/rail/iconGlyph.js). The name draws a glyph only when its span asks
+   the icon font for it; the font stylesheet hooks onto this class, and the
+   system stack otherwise paints the literal word across the layer name. The
+   one-em box clips that word if the font ever fails to arrive, so a missing
+   glyph costs a blank, never a name written over the row. */
+.data-icon.material-symbols-outlined {
+  display: inline-block;
+  inline-size: 1em;
+  overflow: hidden;
+  font-weight: 400;
+  font-style: normal;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 20;
+  white-space: nowrap;
+  /* The icon-font sheet is unlayered and sets 24px, which a layered rule
+     cannot outrank; an important declaration here can, since important
+     declarations are ordered the other way round. The row sets its icons at
+     the emoji size, so both kinds of icon read the same. */
+  font-size: 16px !important;
+}
+
 .data-name {
   font-family: var(--font-sans);
   font-size: 13px;
