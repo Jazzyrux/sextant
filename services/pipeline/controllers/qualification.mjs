@@ -11,12 +11,26 @@ import {
   qualificationService,
 } from '../services/qualification.mjs';
 
-export function overview(req, res) {
-  return sendJson(res, 200, qualificationService.overview());
+export async function overview(req, res) {
+  return sendJson(res, 200, await qualificationService.overview());
 }
 
-export function queue(req, res) {
-  return sendJson(res, 200, qualificationService.queue());
+export async function queue(req, res) {
+  return sendJson(res, 200, await qualificationService.queue());
+}
+
+/** Le compte honnête : fiches faites, en file, refusées avec motif. */
+export function status(req, res) {
+  return sendJson(res, 200, qualificationService.status());
+}
+
+/** Un jeu CKAN : une entrée de file par ressource, avec son format et son URL. */
+export async function ckan(req, res) {
+  const body = await readBody(req);
+  const result = qualificationService.ckanPackage(body.package || body.jeu, {
+    portal: body.portal || body.portail,
+  });
+  return sendJson(res, result.ok ? 200 : result.status || 400, result);
 }
 
 export function schema(req, res) {

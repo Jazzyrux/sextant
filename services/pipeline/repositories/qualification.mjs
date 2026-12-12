@@ -79,6 +79,9 @@ export function createQualificationStore({ dir = QUALIFICATION_DIR } = {}) {
       changeLe: patch.changeLe || previous?.changeLe || null,
       motif: patch.motif ?? previous?.motif ?? null,
       fiche: patch.fiche ?? previous?.fiche ?? null,
+      // L'ordre et sa raison disent pourquoi une source passe avant une autre.
+      ordre: patch.ordre ?? previous?.ordre ?? null,
+      raison: patch.raison ?? previous?.raison ?? null,
     };
     if (index >= 0) queue.sources[index] = entry;
     else queue.sources.push(entry);
@@ -102,6 +105,20 @@ export function createQualificationStore({ dir = QUALIFICATION_DIR } = {}) {
     }
   }
 
+  /** Les fiches écrites, relues sur le disque : le compte ne vient pas d'ailleurs. */
+  function listFiches() {
+    let names = [];
+    try {
+      names = fs.readdirSync(path.join(dir, 'fiches')).filter((name) => name.endsWith('.json'));
+    } catch {
+      return [];
+    }
+    return names
+      .sort()
+      .map((name) => readFiche(name.replace(/\.json$/, '')))
+      .filter(Boolean);
+  }
+
   return {
     dir,
     queueFile,
@@ -111,6 +128,7 @@ export function createQualificationStore({ dir = QUALIFICATION_DIR } = {}) {
     upsertEntry,
     writeFiche,
     readFiche,
+    listFiches,
   };
 }
 

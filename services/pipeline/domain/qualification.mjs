@@ -19,8 +19,16 @@ export const FICHE_FIELDS = Object.freeze([
   'fraicheur',
   'rendus',
   'impossible',
+  'aArbitrer',
   'statut',
 ]);
+
+/**
+ * Le texte exact d'un champ que la machine n'a pas pu établir. Une fiche qui
+ * le porte reste une fiche : elle dit ce qu'elle ne sait pas, au lieu de le
+ * remplir par une valeur plausible.
+ */
+export const ARBITRATE = 'a-arbitrer';
 
 /** Les formes qu'une source peut prendre. Une autre valeur est refusée. */
 export const SHAPES = Object.freeze([
@@ -106,7 +114,7 @@ function readGranularity(input, errors) {
     return { echelle: '', maille: null };
   }
   const echelle = String(value.echelle || '').trim();
-  if (!SCALES.includes(echelle)) {
+  if (!SCALES.includes(echelle) && echelle !== ARBITRATE) {
     errors.push({
       champ: 'granularite.echelle',
       message: `échelle « ${echelle || 'absente'} » inconnue : ${SCALES.join(', ')}.`,
@@ -116,6 +124,12 @@ function readGranularity(input, errors) {
     value.maille === null || value.maille === undefined
       ? null
       : String(value.maille).trim();
+  if (echelle === ARBITRATE && maille) {
+    errors.push({
+      champ: 'granularite.maille',
+      message: `« maille » ne vaut pas pour une échelle « ${ARBITRATE} ».`,
+    });
+  }
   if (echelle === 'maille' && !maille) {
     errors.push({
       champ: 'granularite.maille',
@@ -123,7 +137,7 @@ function readGranularity(input, errors) {
         'une maille doit être nommée (par exemple « IRIS », « commune », « carré 1 km »).',
     });
   }
-  if (echelle !== 'maille' && maille) {
+  if (echelle !== 'maille' && echelle !== ARBITRATE && maille) {
     errors.push({
       champ: 'granularite.maille',
       message: `« maille » ne vaut que pour l'échelle « maille », pas pour « ${echelle} ».`,
@@ -159,13 +173,21 @@ function readFreshness(input, errors) {
   return { type, valeur: raw };
 }
 
-function readRenderings(input, errors) {
+function readRenderings(input, errors, { ouvert = false } = {}) {
   const list = input.rendus;
-  if (!Array.isArray(list) || !list.length) {
+  if (!Array.isArray(list)) {
     errors.push({
       champ: 'rendus',
       message:
-        '« rendus » manque : au moins un rendu, du plus fidèle au plus approximatif, avec ce qu\'il ajoute et ce qu\'il trahit.',
+        '« rendus » manque : une liste, vide seulement quand « aArbitrer » nomme le champ.',
+    });
+    return [];
+  }
+  if (!list.length && !ouvert) {
+    errors.push({
+      champ: 'rendus',
+      message:
+        '« rendus » est vide : au moins un rendu, du plus fidèle au plus approximatif, avec ce qu\'il ajoute et ce qu\'il trahit — ou « aArbitrer » nomme le champ.',
     });
     return [];
   }
@@ -225,6 +247,36 @@ function readImpossible(input, errors) {
   });
 }
 
+function readArbitration(input, errors) {
+  const list = input.aArbitrer;
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) {
+    errors.push({
+      champ: 'aArbitrer',
+      message: '« aArbitrer » est une liste de { champ, motif } ; vide quand tout est établi.',
+    });
+    return [];
+  }
+  return list.map((item, index) => {
+    const champ = `aArbitrer[${index}]`;
+    if (!isPlainObject(item)) {
+      errors.push({ champ, message: 'un élément aArbitrer est un objet { champ, motif }.' });
+      return { champ: '', motif: '' };
+    }
+    return {
+      champ: readText(item, 'champ', errors, {
+        label: `${champ}.champ`,
+        champ: `${champ}.champ`,
+        max: 60,
+      }),
+      motif: readText(item, 'motif', errors, {
+        label: `${champ}.motif`,
+        champ: `${champ}.motif`,
+      }),
+    };
+  });
+}
+
 /**
  * Vérifie une fiche et rend la fiche normalisée.
  *
@@ -254,10 +306,10 @@ export function normaliseFiche(input) {
   }
 
   const forme = readText(input, 'forme', errors, { label: 'forme', max: 40 });
-  if (forme && !SHAPES.includes(forme)) {
+  if (forme && !SHAPES.includes(forme) && forme !== ARBITRATE) {
     errors.push({
       champ: 'forme',
-      message: `forme « ${forme} » inconnue : ${SHAPES.join(', ')}.`,
+      message: `forme « ${forme} » inconnue : ${SHAPES.join(', ')} ou ${ARBITRATE}.`,
     });
   }
 
@@ -269,6 +321,8 @@ export function normaliseFiche(input) {
     });
   }
 
+  const aArbitrer = readArbitration(input, errors);
+  const ouverts = new Set(aArbitrer.map((item) => item.champ));
   const fiche = {
     source,
     mesure: readText(input, 'mesure', errors, { label: 'mesure' }),
@@ -279,10 +333,30 @@ export function normaliseFiche(input) {
     cadence: readText(input, 'cadence', errors, { label: 'cadence' }),
     licence: readText(input, 'licence', errors, { label: 'licence' }),
     fraicheur: readFreshness(input, errors),
-    rendus: readRenderings(input, errors),
+    rendus: readRenderings(input, errors, { ouvert: ouverts.has('rendus') }),
     impossible: readImpossible(input, errors),
+    aArbitrer,
     statut,
   };
+
+  // Une fiche qui laisse un champ structuré ouvert n'est pas qualifiée : elle
+  // attend un arbitrage, et le dit.
+  const ouvert =
+    fiche.forme === ARBITRATE ||
+    fiche.granularite.echelle === ARBITRATE ||
+    fiche.rendus.length === 0;
+  if (ouvert && fiche.statut === 'qualifie') {
+    errors.push({
+      champ: 'statut',
+      message: `une fiche avec un champ « ${ARBITRATE} » reste « a-revoir » : elle n’est pas qualifiée.`,
+    });
+  }
+  if (ouvert && !aArbitrer.length) {
+    errors.push({
+      champ: 'aArbitrer',
+      message: `« aArbitrer » manque : il nomme le champ laissé « ${ARBITRATE} ».`,
+    });
+  }
 
   if (errors.length) {
     const champs = [...new Set(errors.map((error) => error.champ))];
@@ -400,6 +474,11 @@ export function describeSchema() {
         nom: 'impossible',
         type: 'liste',
         note: 'chaque limite { quoi, faudrait } ; liste vide si tout est représentable',
+      },
+      {
+        nom: 'aArbitrer',
+        type: 'liste',
+        note: `chaque champ que la machine n’a pas établi { champ, motif } ; vide quand tout est établi. Une fiche qui porte « ${ARBITRATE} » reste « a-revoir »`,
       },
       { nom: 'statut', type: 'texte', valeurs: [...STATUSES] },
     ],
