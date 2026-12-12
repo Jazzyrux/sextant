@@ -91,14 +91,67 @@ function reasonOf(payload) {
   return typeof text === 'string' && text.trim() ? text.trim() : '';
 }
 
-async function readJson(response) {
-  if (!response || typeof response.json !== 'function') return null;
+/**
+ * Is this reply a page rather than an answer? A host that only serves the
+ * built client answers `/health` with its own HTML page, in 200.
+ * @param {{contentType?: string, body?: string}} reply
+ */
+export function serverReplyIsHtml({ contentType = '', body = '' } = {}) {
+  const type = String(contentType || '').toLowerCase();
+  if (type.includes('text/html')) return true;
+  const head = String(body || '')
+    .trimStart()
+    .slice(0, 256)
+    .toLowerCase();
+  return head.startsWith('<!doctype') || head.startsWith('<html');
+}
+
+/**
+ * What a `/health` reply says: `'absent'`, `'present'` or `'unknown'`.
+ *
+ * The verdict rests on the reply itself, never on the status code: a static
+ * host answers 200 text/html with its own page. An HTML page or the
+ * `NO_SERVER` JSON means no server; any other JSON object means the server.
+ * @param {{contentType?: string, body?: string}} reply
+ * @returns {'absent'|'present'|'unknown'}
+ */
+export function classifyHealthReply({ contentType = '', body = '' } = {}) {
+  if (serverReplyIsHtml({ contentType, body })) return 'absent';
+  const text = String(body || '').trim();
+  if (!text) return 'unknown';
+  let payload;
   try {
-    return await response.json();
+    payload = JSON.parse(text);
   } catch {
-    // HTML (the Node application's own page) or an empty body: not our answer.
-    return null;
+    return 'unknown';
   }
+  if (serverReplyIsClientOnly(payload)) return 'absent';
+  if (payload && typeof payload === 'object' && !Array.isArray(payload))
+    return 'present';
+  return 'unknown';
+}
+
+/** The reply as text, so the verdict can look at the body, not the code. */
+async function readReply(response) {
+  if (!response) return null;
+  const header = response.headers;
+  const contentType =
+    typeof header?.get === 'function' ? header.get('content-type') || '' : '';
+  if (typeof response.text === 'function') {
+    try {
+      return { contentType, body: await response.text() };
+    } catch {
+      return null;
+    }
+  }
+  if (typeof response.json === 'function') {
+    try {
+      return { contentType, body: JSON.stringify((await response.json()) ?? null) };
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 /**
@@ -133,13 +186,23 @@ export async function probeServerPresence({
       cache: 'no-store',
       ...(controller ? { signal: controller.signal } : {}),
     });
-    const payload = await readJson(response);
-    if (serverReplyIsClientOnly(payload)) {
+    const reply = await readReply(response);
+    const verdict = reply ? classifyHealthReply(reply) : 'unknown';
+    if (verdict === 'absent') {
+      let payload = null;
+      try {
+        payload = JSON.parse(reply.body);
+      } catch {
+        payload = null; // a page body carries no reason
+      }
       noteServerAbsent(reasonOf(payload));
       return { checked: true, absent: true, reason: presence.reason };
     }
-    noteServerPresent();
-    return { checked: true, absent: false };
+    if (verdict === 'present') {
+      noteServerPresent();
+      return { checked: true, absent: false };
+    }
+    return { checked: false, absent: presence.absent };
   } catch {
     return { checked: false, absent: presence.absent };
   } finally {

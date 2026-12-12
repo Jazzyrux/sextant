@@ -28,6 +28,14 @@ const htmlResponse = (status = 200) => ({
   },
 });
 
+/** A reply whose body and type are readable, like a real Response. */
+const textResponse = (body, contentType = 'application/json') => ({
+  status: 200,
+  ok: true,
+  headers: { get: (name) => (String(name).toLowerCase() === 'content-type' ? contentType : null) },
+  text: async () => body,
+});
+
 test('only an explicit client-only answer is trusted', () => {
   assert.equal(serverReplyIsClientOnly({ code: NO_SERVER_CODE }), true);
   assert.equal(serverReplyIsClientOnly({ site: CLIENT_ONLY_SITE }), true);
@@ -95,20 +103,49 @@ test('probe: the health site name alone is enough', async () => {
   resetServerPresence();
 });
 
-test('probe: the Node application answers present, even with a page body', async () => {
+test('presence: a health reply is judged on its body, not its status', async () => {
+  // 1. The static host sends its own page, in 200 text/html.
+  resetServerPresence();
+  const page = await probeServerPresence({
+    fetchImpl: async () =>
+      textResponse('<!doctype html><html><body>app</body></html>', 'text/html; charset=utf-8'),
+  });
+  assert.deepEqual(page, { checked: true, absent: true, reason: '' });
+  assert.equal(serverIsAbsent(), true);
+
+  // 1b. Same verdict on the body alone, without a usable content type.
+  resetServerPresence();
+  const bare = await probeServerPresence({
+    fetchImpl: async () => textResponse('<html><body>app</body></html>', ''),
+  });
+  assert.equal(bare.absent, true);
+
+  // 2. The host publishes the NO_SERVER code, in 200.
+  resetServerPresence();
+  const code = await probeServerPresence({
+    fetchImpl: async () =>
+      textResponse(JSON.stringify({ code: NO_SERVER_CODE, error: 'client only' })),
+  });
+  assert.deepEqual(code, { checked: true, absent: true, reason: 'client only' });
+
+  // 3. A health JSON object means the server is there.
   resetServerPresence();
   noteServerAbsent('stale');
-  const html = await probeServerPresence({
-    fetchImpl: async () => htmlResponse(),
+  const health = await probeServerPresence({
+    fetchImpl: async () => textResponse(JSON.stringify({ ok: true, uptimeS: 12 })),
   });
-  assert.deepEqual(html, { checked: true, absent: false });
+  assert.deepEqual(health, { checked: true, absent: false });
   assert.equal(serverIsAbsent(), false);
+  resetServerPresence();
+});
 
-  noteServerAbsent('stale again');
-  const json = await probeServerPresence({
+test('probe: json-only stubs still work', async () => {
+  resetServerPresence();
+  noteServerAbsent('stale');
+  const result = await probeServerPresence({
     fetchImpl: async () => jsonResponse({ ok: true }),
   });
-  assert.equal(json.absent, false);
+  assert.equal(result.absent, false);
   resetServerPresence();
 });
 

@@ -204,15 +204,19 @@ export function PanneauCctv({ pinia }: { pinia?: unknown }) {
         />
         <canvas id="cctv-video" className="cctv-frame" hidden={!live}></canvas>
       </div>
-      <span
-        id="cctv-source-badge"
-        className="ui-badge gev-status-badge ui-badge--neutral"
-        role="status"
-        aria-live="polite"
-        {...(sourceBadge ? { 'data-frame-state': sourceBadge.state } : {})}
-      >
-        {sourceBadge?.label ?? t('SOURCE · UNKNOWN')}
-      </span>
+      {/* A published site gets the frame's HTML error; the calm line below
+          carries the message, so the red badge stays out of the way. */}
+      {sansServeur && frame?.error ? null : (
+        <span
+          id="cctv-source-badge"
+          className="ui-badge gev-status-badge ui-badge--neutral"
+          role="status"
+          aria-live="polite"
+          {...(sourceBadge ? { 'data-frame-state': sourceBadge.state } : {})}
+        >
+          {sourceBadge?.label ?? t('SOURCE · UNKNOWN')}
+        </span>
+      )}
       {frame?.error ? (
         <div
           id="cctv-frame-error"
