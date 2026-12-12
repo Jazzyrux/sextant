@@ -5,10 +5,10 @@ et non sur le libellé du catalogue.
 
 Le catalogue worldmonitor porte **63 couches et 1 305 flux**. Six couches y
 doublonnent une couche de l'application : le catalogue servi en compte donc
-**57**, dont **23 lisibles** ici et **34 non lues** (25 sans flux public, 9 qui
+**57**, dont **24 lisibles** ici et **33 non lues** (24 sans flux public, 9 qui
 demandent une clé). Ce document décrit ces 36 lignes, moins les deux dont la
 famille est déjà servie sous un autre identifiant (`commodity-ports`,
-`mining-sites`) : **32 couches réellement indisponibles**.
+`mining-sites`) : **31 couches réellement indisponibles**.
 
 La colonne « motif » reprend la mesure enregistrée dans
 `src/worldFeeds/measurements.json` (relevé du 2026-12-11). La colonne
@@ -28,7 +28,6 @@ elle dit « aucune vérifiée ».
 | `economic` | sans flux | Centres économiques embarqués. | Aucune : GaWC ne publie qu'un PDF. |
 | `cii-choropleth` | sans flux | Indice calculé par la source elle-même ; aucun flux public. | Aucune : l'indice n'existe que chez elle. |
 | `day-night` | sans flux | Aucune source : le terminateur nuit/jour se calcule à l'horloge. | Aucune, et il n'en faut pas : ce n'est pas une donnée à lire. |
-| `sanctions` | sans flux | La source répond 200 avec 129 168 826 octets : au-delà du plafond de 8 Mo, la lecture est refusée plutôt que tronquée. | Aucune vérifiée : OFAC SDN par programme est annoncé, pas rouvert. |
 | `reservoir-levels` | sans flux | Les niveaux passent par un POST SlideRule, réservoir par réservoir ; aucun flux de niveaux. | Aucune. |
 | `cloud-regions` | sans flux | Régions cloud embarquées. | Aucune : AWS, GCP et Azure publient des pages, pas un flux unique. |
 | `tech-events` | sans flux | Agenda tech embarqué. | Aucune : les agendas publics sont propriétaires. |
@@ -42,7 +41,7 @@ elle dit « aucune vérifiée ».
 | `storage-facilities` | sans flux | Registre semé côté source ; le stockage européen (GIE AGSI) demande une clé. | Aucune : AGSI+ est gratuit mais reste une clé. |
 | `fuel-shortages` | sans flux | Pénuries de carburant embarquées. | Aucune. |
 | `hormuz-bypass` | sans flux | La source ne publie qu'une page HTML (200, 69 793 o), aucun JSON à lire. | Aucune. |
-| `ais` | à clé | Clé AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. | Aucune : la clé est la condition. |
+| `ais` | à clé | Clé AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. | Aucune. |
 | `protests` | à clé | Jeton ACLED requis : `api.acleddata.com` répond 403 sans jeton. | Aucune. |
 | `ucdp-events` | à clé | Jeton UCDP requis : l'API répond 401 sans en-tête `x-ucdp-access-token`. | Aucune. |
 | `outages` | à clé | Jeton Cloudflare Radar requis : l'API répond 400 sans en-tête d'authentification (code 9106). | Aucune. |
@@ -92,6 +91,7 @@ jour : les deux fiches portent « lu le 2026-12-12 » et le disent.
 | `startup-hubs` | Wikidata, classe Q28689074 « hub d'innovation », point `P625` | CC0 1.0 | **5 points** ; 5 objets géolocalisés sur 16 dans la classe | `startup-hubs.json` |
 | `trade-routes` | Wikidata, classe Q37901 « détroit », point `P625` | CC0 1.0 | **2 000 points** (plafond de la requête) ; 4 854 coordonnées pour 4 791 détroits | `trade-routes.json` |
 | `waterways` | Wikidata, classe Q12284 « canal », point `P625` | CC0 1.0 | **2 000 points** (plafond) ; 51 394 coordonnées pour 66 148 canaux | `waterways.json` |
+| `sanctions` | OFAC SDN, export XML du Trésor américain (29,7 Mo) | domaine public américain | **19 635 fiches**, aucun point : la source ne publie pas de coordonnée | `sanctions.json` |
 
 ## Refus du 2026-12-12 — les quinze autres couches du lot
 

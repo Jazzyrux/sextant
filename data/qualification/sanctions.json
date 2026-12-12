@@ -1,0 +1,53 @@
+{
+  "source": "sanctions",
+  "mesure": "Liste SDN de l’OFAC : un enregistrement par `sdnEntry` de l’export XML du Trésor américain (uid, nom, type, programme). Aucune coordonnée n’est publiée : la couche porte des fiches, pas des points.",
+  "forme": "serie",
+  "granularite": {
+    "echelle": "monde",
+    "maille": null
+  },
+  "couverture": "Le monde entier, tel que l’OFAC le désigne : 19 635 enregistrements lus le 2026-12-12, dont 10 146 entités, 7 583 personnes, 1 564 navires et 342 aéronefs. Aucun n’a de coordonnée : la couche ne dessine aucun point et n’en invente pas. Elle est lue par la route du catalogue (`/api/world/read`) ; le panneau Sanctions dédié ne lit encore que les listes britannique et européenne.",
+  "periode": "L’export porte sa date de publication, 2026-12-10 ; il ne porte pas de période couverte.",
+  "cadence": "Non déclarée : l’export est publié par l’OFAC quand la liste change. La couche relit toutes les six heures.",
+  "licence": "U.S. Public Domain (OFAC) : aucune condition de réutilisation, le crédit est demandé.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T18:49:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "fiches (liste)",
+      "ajoute": "Le nom, le type et le programme de chaque entrée, un par un.",
+      "trahit": "Rien du lieu : une entité sans adresse publiée n’a ni pays ni ville dans la fiche."
+    },
+    {
+      "mode": "fiches + type",
+      "ajoute": "La lecture par nature : entité, personne, navire, aéronef.",
+      "trahit": "Le type vient de la source ; un navire désigné n’est pas distingué d’un navire lié."
+    },
+    {
+      "mode": "fiches + programme",
+      "ajoute": "Les régimes de sanctions, un par entrée.",
+      "trahit": "Une entrée peut relever de plusieurs programmes : la liste les joint, elle ne les hiérarchise pas."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Un point sur la carte pour chaque entrée.",
+      "faudrait": "Une géométrie publiée par l’OFAC : l’export ne porte que les adresses postales, sans coordonnées."
+    },
+    {
+      "quoi": "L’historique des désignations et des retraits.",
+      "faudrait": "Un export daté par version ; l’OFAC ne publie que l’état courant."
+    },
+    {
+      "quoi": "La date de désignation de chaque entrée.",
+      "faudrait": "Un champ daté par entrée, que l’export SDN ne porte pas — la fiche garde la date de publication de l’export."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": null,
+  "statut": "qualifie",
+  "connue": false,
+  "deposeLe": "2026-12-12T18:52:04.494Z"
+}

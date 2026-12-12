@@ -1,17 +1,17 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T18:15:03.222Z",
+  "generatedAt": "2026-12-12T18:52:04.678Z",
   "compte": {
-    "sources": 199,
-    "fiches": 167,
-    "qualifiees": 153,
+    "sources": 209,
+    "fiches": 178,
+    "qualifiees": 164,
     "aRevoir": 14,
-    "refusees": 32
+    "refusees": 31
   },
   "rangs": {
-    "0": 11,
+    "0": 16,
     "1": 79,
-    "2": 49,
+    "2": 54,
     "3": 14,
     "4": 10,
     "5": 36
@@ -34,6 +34,15 @@
       "motif": null,
       "fiche": true,
       "sha256": "7499480b899eb8e80182dfd82c30399485135b2130539ffda8fd8684be8db83b"
+    },
+    {
+      "source": "addresses",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "e496e5c8d65bef11737fd551b8ad2953b87ed155a2f237bfd030ce3ed8549afa"
     },
     {
       "source": "administrative-areas",
@@ -313,6 +322,15 @@
       "motif": "Jeu de donnees embarque dans la source (traces de cables), aucun flux public.",
       "fiche": false,
       "sha256": null
+    },
+    {
+      "source": "cadastral-parcels",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "01bb71ae15a60f09573725833edef3b905c3705ef0f78d5922bdb167b65cc1cc"
     },
     {
       "source": "canada-alerts",
@@ -738,6 +756,51 @@
       "sha256": "c39598867746823b3583b7aec38db986f378bbaa7e7e94bf0534e0265abe6b12"
     },
     {
+      "source": "fr-ban-adresses",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "35df3fa68cc2e7e53b367eee2d6bcf9eab0fe064f5d56cc0267f537bbeedc0e0"
+    },
+    {
+      "source": "fr-cadastre-parcels",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "82912d15d4b4a4da8445ea933cfb86d319cc984dfcae091e316d15c2d866ea4c"
+    },
+    {
+      "source": "fr-dvf-sales",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "a7fe3fe9d8f80e72ebb0fd650a30038967ead7e7e66d707d93279cb6e343a92e"
+    },
+    {
+      "source": "fr-georisques-risks",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "87d1a34653b3e33b9732ddca0ff85787e317cbfca06a3a07b0904cc3dfaddc90"
+    },
+    {
+      "source": "fr-gtfsrt-vehicles",
+      "statut": "qualifie",
+      "ordre": 0,
+      "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "cb0d6b65b4bc5fa91fc7ec956df8443923313b4f0f0d4c10d182b525817ca778"
+    },
+    {
       "source": "fr-paris-public-parking",
       "statut": "qualifie",
       "ordre": 0,
@@ -1071,6 +1134,15 @@
       "sha256": "dd40dfbb80688b4c3513fa6821cf72fd5cb2e06392878d03350b7972fd31583f"
     },
     {
+      "source": "natural-hazards",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "f2a7c0c28127866e0f0fc1d5171ec07823129d986550ae569d3e6fd1b16f852b"
+    },
+    {
       "source": "no-rogaland-bike-share",
       "statut": "qualifie",
       "ordre": 1,
@@ -1242,6 +1314,15 @@
       "sha256": null
     },
     {
+      "source": "property-sales",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "8dada8b47bfb603ee19563b5af4b94d60e002a50e11fc8431027bbf7915c1f39"
+    },
+    {
       "source": "protests",
       "statut": "a-revoir",
       "ordre": 4,
@@ -1324,12 +1405,12 @@
     },
     {
       "source": "sanctions",
-      "statut": "refuse",
+      "statut": "qualifie",
       "ordre": 5,
       "raison": "aucun flux public : la source est refusée avec le motif de sa couche, elle ne bloque pas les autres.",
       "motif": "La source repond 200 avec 129 168 826 octets : au-dela du plafond de 8 Mo, la lecture est refusee plutot que tronquee.",
-      "fiche": false,
-      "sha256": null
+      "fiche": true,
+      "sha256": "71a4d859dfd467623359fac370f20d556710e13acf432caee94cc7125c21391c"
     },
     {
       "source": "sanctions-eu",
@@ -1600,6 +1681,15 @@
       "motif": null,
       "fiche": true,
       "sha256": "2178687ba06a488ca51577fd3886009389ed7da182dde7f29a3514e8d875d493"
+    },
+    {
+      "source": "transit-vehicles",
+      "statut": "qualifie",
+      "ordre": 2,
+      "raison": "indicateur agrégé : ses points viennent de ses jeux membres, la fiche se dérive sans lecture.",
+      "motif": null,
+      "fiche": true,
+      "sha256": "6a96f6655edae55b1a7040bbdf2a37aa00fbe223c7c847baee78f8834786800e"
     },
     {
       "source": "tree-canopy",

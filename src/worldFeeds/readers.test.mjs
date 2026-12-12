@@ -10,6 +10,7 @@ import {
   readCanadaAlerts,
   readCsvByHeader,
   readEntry,
+  readOfacSdn,
   readEonet,
   readFeedItems,
   readGeoJson,
@@ -569,6 +570,30 @@ test('a Wikidata row is a point when it names a place and a WKT point', () => {
     { lon: result.points[0].lon, lat: result.points[0].lat },
     { lon: 139.778888888, lat: 35.682583333 },
   );
+});
+
+test('the OFAC reader keeps one record per entry, and its date is mm/dd/yyyy', () => {
+  // L'OFAC écrit mm/jj/aaaa : 12/10/2026 est le 10 décembre 2026.
+  const xml = `<?xml version="1.0"?>
+<sdnList>
+  <publshInformation><Publish_Date>12/10/2026</Publish_Date><Record_Count>2</Record_Count></publshInformation>
+  <sdnEntry>
+    <uid>36</uid><lastName>AEROCARIBBEAN AIRLINES</lastName><sdnType>Entity</sdnType>
+    <programList><program>CUBA</program></programList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>2676</uid><firstName>Saddam</firstName><lastName>HUSSEIN</lastName><sdnType>Individual</sdnType>
+    <programList><program>IRAQ2</program></programList>
+  </sdnEntry>
+</sdnList>`;
+  const result = readOfacSdn(xml);
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.points, [], 'aucune coordonnée : aucun point');
+  assert.equal(result.meta['Report Date'], '2026-12-10');
+  assert.equal(result.records[0].subjectType, 'entity');
+  assert.equal(result.records[0].updatedAt, '2026-12-10');
+  assert.equal(result.records[1].givenName, 'Saddam');
+  assert.equal(result.records[1].regime, 'IRAQ2');
 });
 
 test('the emergency reader is the aircraft reader on the merged documents', () => {

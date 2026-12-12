@@ -607,6 +607,73 @@ export function readSanctionsXml(text) {
 }
 
 /**
+ * Liste SDN de l'OFAC : un enregistrement par `sdnEntry`, aucune coordonnée.
+ *
+ * `publshInformation/Publish_Date` (jj/mm/aaaa) est la seule date publiée : elle
+ * devient la date de mise à jour de chaque fiche. Un nom d'entité tient dans
+ * `lastName`, une personne se lit `firstName` puis `lastName` — rien n'est
+ * inventé quand un champ manque.
+ */
+export function readOfacSdn(text) {
+  const source = String(text || '');
+  if (!source.includes('<sdnEntry>'))
+    throw new Error('OFAC SDN: export sans sdnEntry');
+  const parser = new XMLParser({
+    ignoreAttributes: true,
+    removeNSPrefix: true,
+    parseAttributeValue: false,
+    parseTagValue: false,
+    trimValues: true,
+    isArray: (name) =>
+      name === 'sdnEntry' || name === 'program' || name === 'address',
+  });
+  let document;
+  try {
+    document = parser.parse(source);
+  } catch {
+    throw new Error('OFAC SDN: document illisible');
+  }
+  const root = document?.sdnList;
+  if (!root) throw new Error('OFAC SDN: racine sdnList absente');
+  const entries = Array.isArray(root.sdnEntry) ? root.sdnEntry : [];
+  if (!entries.length) throw new Error('OFAC SDN: export sans entrée');
+  // L'OFAC écrit mm/jj/aaaa (12/10/2026 = 10 décembre 2026), pas jj/mm/aaaa.
+  const published = String(root?.publshInformation?.Publish_Date || '').trim();
+  const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(published);
+  const reportDate = date ? `${date[3]}-${date[1]}-${date[2]}` : published;
+  const records = [];
+  const seen = new Set();
+  for (const entry of entries) {
+    const id = String(entry?.uid ?? '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const programmes = Array.isArray(entry?.programList?.program)
+      ? entry.programList.program
+      : [];
+    records.push({
+      id,
+      name: String(entry?.lastName || '').trim(),
+      givenName: String(entry?.firstName || '').trim(),
+      nonLatin: '',
+      subjectType: String(entry?.sdnType || '').toLowerCase(),
+      regime: programmes
+        .map((programme) => String(programme || '').trim())
+        .filter(Boolean)
+        .join(' · '),
+      designatedAt: '',
+      updatedAt: reportDate,
+    });
+    if (records.length >= MAX_RECORDS) break;
+  }
+  return {
+    count: records.length,
+    points: [],
+    records,
+    meta: reportDate ? { 'Report Date': reportDate } : {},
+  };
+}
+
+/**
  * A JSON page whose rows are records, not points: `items` is the array, and
  * `fields` maps each field the layer carries to its key in the source. A key
  * the row does not publish stays empty; nothing is computed or invented. The
@@ -908,6 +975,8 @@ export function readEntry(entry, payload) {
       return readCsvByHeader(payload, entry);
     case 'sanctions-xml':
       return readSanctionsXml(payload);
+    case 'ofac-sdn':
+      return readOfacSdn(payload);
     case 'json-records':
       return readJsonRecords(payload, entry);
     case 'json-records-by-country':

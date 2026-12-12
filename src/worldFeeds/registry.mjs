@@ -29,6 +29,7 @@ import { NUCLEAR_PLANTS_ENTRY } from './layers/nuclearPlants.mjs';
 import { GPS_JAM_ENTRY } from './layers/gpsJamming.mjs';
 import { SPACEPORTS_WIKIDATA_ENTRY } from './layers/spaceportsWikidata.mjs';
 import { STARTUP_HUBS_ENTRY } from './layers/startupHubs.mjs';
+import { OFAC_SANCTIONS_ENTRY } from './layers/ofacSanctions.mjs';
 import { TRADE_ROUTES_ENTRY } from './layers/tradeRoutes.mjs';
 import { WATERWAYS_ENTRY } from './layers/waterways.mjs';
 import { TECH_HQ_ENTRY } from './layers/techHqs.mjs';
@@ -439,6 +440,9 @@ export const LOCAL_ENTRIES = Object.freeze([
   // Canaux de Wikidata (Q12284) : la couche `waterways` du catalogue s'appelle
   // « Chokepoints » ; elle dessine ici des canaux construits, pas des détroits.
   WATERWAYS_ENTRY,
+  // Liste SDN de l'OFAC : l'export XML du Trésor américain, domaine public,
+  // lu sans clé par la route du catalogue.
+  OFAC_SANCTIONS_ENTRY,
   // Ports mondiaux : World Port Index (NGA), point publié par la source,
   // lu page par page sur le service cartographique officiel.
   WORLD_PORTS_ENTRY,

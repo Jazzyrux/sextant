@@ -356,6 +356,17 @@ export function createWorldFeedsHandler({
         ]);
         return readEntry({ ...entry, pairDocument: parseJson(tally, 'Wikidata') }, parseJson(places, 'Wikidata'));
       }
+      case 'ofac-sdn':
+        // Même route que l'export européen : un XML publié, des fiches, aucune
+        // coordonnée. L'export OFAC pèse 29,7 Mo : l'entrée porte ses bornes.
+        return readEntry(
+          entry,
+          await fetchDocument(
+            entry.sourceUrl,
+            'application/xml, text/xml',
+            bounds,
+          ),
+        );
       case 'sanctions-xml':
         // A published XML export read by the one XML reader: records, no
         // coordinates. The document is ~27 MB, so its entry carries its own

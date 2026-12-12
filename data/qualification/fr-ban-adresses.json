@@ -1,0 +1,60 @@
+{
+  "source": "fr-ban-adresses",
+  "mesure": "Les adresses de la Base Adresse Nationale : numéro, voie, commune, code postal et position publiée, pour le département 976.",
+  "forme": "point",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Mayotte (département 976) : 53 091 adresses lues dans le fichier du 2026-12-12. La couche publie les 12 000 premières lignes de ce fichier (plafond de la couche), donc 41 091 adresses du même fichier restent hors carte. Les autres départements ne sont pas lus : la BAN publie un fichier par département.",
+  "periode": "État courant de la base : le fichier « latest » est remplacé à chaque mise à jour. Le CSV ne porte aucune date de mise à jour ; la fiche donne donc la date de lecture, pas une date de publication.",
+  "cadence": "Quotidienne : la BAN met à jour ses fichiers chaque jour ; la couche relit toutes les 24 h.",
+  "licence": "Licence Ouverte 2.0 (Etalab) : réutilisation libre, y compris commerciale, avec mention de la source.",
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-12T17:40:00Z"
+  },
+  "rendus": [
+    {
+      "mode": "points",
+      "ajoute": "La position publiée de chaque adresse, avec sa voie, sa commune et son code postal.",
+      "trahit": "Rien du bâtiment : une adresse est un point d'entrée, pas une parcelle ni un logement."
+    },
+    {
+      "mode": "points + couleur selon le type d'adresse",
+      "ajoute": "La distinction entre numéro, voie et lieu-dit publiée par la source.",
+      "trahit": "La couleur efface le nom de la voie ; un lieu-dit n'a pas de numéro."
+    },
+    {
+      "mode": "maille 500 m (compte d'adresses par carré)",
+      "ajoute": "La densité d'adresses, comparable d'un quartier à l'autre.",
+      "trahit": "Le compte quitte le point exact ; une maille de bord coupe une commune."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La France entière en une seule lecture.",
+      "faudrait": "Lire les 96 fichiers départementaux, soit plusieurs gigaoctets ; la couche n'en lit qu'un."
+    },
+    {
+      "quoi": "Les 41 091 adresses du fichier au-delà du plafond.",
+      "faudrait": "Relever le plafond de la couche, ou paginer le fichier départemental."
+    },
+    {
+      "quoi": "La qualité ou l'exhaustivité de la base.",
+      "faudrait": "Un contrôle terrain : la BAN publie ce que les communes ont versé, pas une vérification."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-976.csv.gz",
+    "luLe": "2026-12-12T17:40:00Z",
+    "http": 200,
+    "octets": 2109267,
+    "echantillon": "id;id_fantoir;numero;rep;nom_voie;code_postal;code_insee;nom_commune;code_insee_ancienne_commune;nom_ancienne_commune;x;y;lon;lat;type_position;alias;nom_ld;libelle_acheminement;nom_afnor;source_position;source_nom_voie;certification_commune;cad_parcelles",
+    "contentType": "application/gzip",
+    "tronque": true,
+    "cadence": "quotidienne"
+  },
+  "statut": "qualifie"
+}
