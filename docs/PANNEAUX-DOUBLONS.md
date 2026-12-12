@@ -1,0 +1,84 @@
+# Panneaux du front : inventaire et doublons
+
+Relevé fait sur la tête `676096db`, en lisant les fichiers, pas en supposant.
+Un panneau est un composant monté qui occupe une surface du front.
+
+## 1. Ce qui existe
+
+### Front React (iles montées dans la page du globe)
+
+| Panneau | Fichier | Monté par | Ce qu'il montre | Logique qu'il porte |
+| --- | --- | --- | --- | --- |
+| Recherche de couches | `src/front/organisms/recherche/recherche-couches.tsx` | `coquille-scene.tsx` | champ de recherche, résultats, fiche de la couche (mesure, couverture, période, cadence, licence, fraîcheur, données, rendus) | `layerSearch`, `planLayerLaunch`, `renderChoices` |
+| Barre de titre | `molecules/coquille/barre-titre.tsx` | idem | titre, fps | aucun calcul |
+| Indicateur de style | `molecules/coquille/indicateur-style.tsx` | idem | style de rendu courant | lecture du magasin |
+| Actions globe | `molecules/coquille/actions-globe.tsx` | idem | boutons de la scène | délègue |
+| Puces de statut | `molecules/coquille/puce-sync.tsx` | idem | chargement, trafic, CCTV | lecture du magasin |
+| Toast, pastille d'orbite, cadre d'enregistrement | `molecules/coquille/*` | idem | un état chacun | lecture du magasin |
+| Console intel | `organisms/chat/console-intel.tsx` | vue cockpit | console d'agents | son propre état |
+| Console plateforme | `organisms/chat/console-plateforme.tsx` | vue plateforme | console plateforme | son propre état |
+| Dock de commandes | `organisms/dock/dock-commandes.tsx` | `CommandDockView.vue` | commandes | délègue |
+| Contrôle voix | `organisms/dock/controle-voix.tsx` | idem | micro, transcription | son propre état |
+
+### Panneaux Vue du globe
+
+`src/ui/views/panels/` en contient une cinquantaine. Les panneaux montés dans la
+colonne de gauche sont : data layers, sources live (`LiveSourcesPanel`),
+catalogue des flux (`WorldFeedsPanel`), utilitaires, StarNet, factions, offre,
+CCTV, street level, scène. Les autres sont des cartes ou des overlays
+(`CelestialRing`, `WorldTimeline`, `WindInspectionMarker`…).
+
+### Pages React séparées
+
+`src/front/pages/{cctv,chat,context,dock,geo-import,offre,statut,street-level,world-feeds}`
+montent des panneaux React (`organisms/rails/panneaux/*`, `organisms/statut/*`).
+Ce sont **des pages**, pas des panneaux du globe : elles ne sont pas montées
+deux fois avec les panneaux Vue, elles les remplacent sur leur route.
+
+## 2. Doublons constatés
+
+### A. Fiche de couche ↔ surface du champ (fusionné)
+
+- Fiche : `recherche-couches.tsx`, liste `<ol class="rc-rendus">` avec `mode`,
+  `ajoute`, `trahit`, plus la ligne « Données ».
+- Surface : `surface-champ.tsx`, boutons de rendu, intervalle, échelle,
+  provenance, ligne `trahit`.
+
+Pour une même couche, les deux montraient les mêmes rendus et la même phrase
+`trahit`. Fusion faite : la section de champ vit **dans** la fiche, la liste
+`rc-rendus` ne s'affiche que pour une couche sans champ (aucun doublon ne
+subsiste alors), et `surface-champ.tsx` + `surface-champ.css` sont supprimés.
+
+### B. Feuille de style des commandes de rendu (supprimée)
+
+`recherche-couches.css` gardait `.rc-variables`, `.rc-variable-bouton`,
+`.rc-rendus-choix`, `.rc-rendu-bouton`, `.rc-rendu-trahit`, `.rc-champ-reglages`,
+`.rc-intervalle*`, `.rc-echelle` : le style des boutons partis dans la surface.
+La fusion les a rendus morts ; ils sont supprimés, pas déplacés.
+
+### C. Sources live ↔ catalogue des flux (constaté, non fusionné)
+
+- `LiveSourcesPanel.vue` : sources live et couches live, avec comptes, fiche de
+  source, légende de chaleur, carte globe.
+- `WorldFeedsPanel.vue` : catalogue des couches et des flux repris, avec ses
+  deux comptes et sa liste.
+
+Les deux listent des couches et des flux avec un compteur. **Non fusionnés** :
+ils ne lisent pas la même source (`live/registry.mjs` contre
+`worldFeeds/catalogue.json`), et le second porte la qualification alors que le
+premier porte la lecture en direct. Une fusion demanderait de décider quelle
+liste fait autorité sur les 198 couches du catalogue repris : hors du champ de
+cette étape, et un mauvais choix retirerait des informations.
+
+## 3. État après fusion
+
+| Information | Autorité unique | Où |
+| --- | --- | --- |
+| Variables du champ | `fieldSurface.js` | section de champ, dans la fiche |
+| Rendus possibles et rendu courant | `fieldSurface.js` | idem |
+| Intervalle et échelle | `fieldSurface.js` | idem |
+| Mesure chiffrée (primitives, ms) | `fieldSurface.js` | idem |
+| `ajoute` et `trahit` d'un rendu de champ | `fieldSurface.js` (fiche de qualification) | idem |
+| Provenance du champ (source, résolution, cycle, validité) | `fieldSurface.js` | idem |
+| Licence, couverture, période, cadence, fraîcheur, points | fiche de couche | fiche |
+| `ajoute` et `trahit` d'une couche sans champ | fiche de couche | fiche |

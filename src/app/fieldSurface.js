@@ -35,10 +35,9 @@ export function createFieldSurface({
   rendus = [],
   clock = DEFAULT_CLOCK,
 } = {}) {
-  /** La ligne de la fiche pour ce rendu : ce qu'il trahit, mot pour mot. */
-  function trahitFor(kind) {
-    const choice = renderChoices(rendus).find((item) => item.kind === kind);
-    return choice?.trahit || null;
+  /** Les deux lignes de la fiche pour ce rendu, mot pour mot. */
+  function choiceFor(kind) {
+    return renderChoices(rendus).find((item) => item.kind === kind) || null;
   }
 
   let opened = false;
@@ -72,7 +71,8 @@ export function createFieldSurface({
       renders: (stats?.variables || []).find((entry) => entry.id === variable)
         ?.renders || [],
       note: stats?.note || null,
-      trahit: render ? trahitFor(render) : null,
+      ajoute: render ? choiceFor(render)?.ajoute || null : null,
+      trahit: render ? choiceFor(render)?.trahit || null : null,
       nodes: stats?.nodes || 0,
       measure,
       message,

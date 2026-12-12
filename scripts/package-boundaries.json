@@ -427,9 +427,7 @@
       "src/worldFeeds/layers/gpsJamming.mjs",
       "src/worldFeeds/layers/techHqs.mjs",
       "src/app/renderModes.js",
-      "src/app/fieldSurface.js",
-      "src/front/organisms/recherche/surface-champ.css",
-      "src/front/organisms/recherche/surface-champ.tsx"
+      "src/app/fieldSurface.js"
     ],
     "external": [
       "cesium",

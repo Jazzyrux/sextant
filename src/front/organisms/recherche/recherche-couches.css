@@ -150,44 +150,6 @@
   color: var(--rc-doux);
 }
 
-/* Les rendus que la fiche autorise : une seule commande, un bouton par rendu. */
-.rc-rendus-choix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--rc-bord);
-}
-
-.rc-rendu-bouton {
-  padding: 4px 10px;
-  border: 1px solid var(--rc-bord);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--rc-encre);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.rc-rendu-bouton[aria-pressed='true'] {
-  background: var(--rc-encre);
-  border-color: var(--rc-encre);
-  color: var(--rc-fond);
-}
-
-.rc-rendu-bouton:hover,
-.rc-rendu-bouton:focus-visible {
-  border-color: var(--rc-encre);
-  outline: none;
-}
-
-.rc-rendu-trahit {
-  flex: 1 0 100%;
-  margin: 2px 0 0;
-  font-size: 11px;
-  color: var(--rc-doux);
-}
-
 .rc-fiche {
   padding: 12px;
   border-top: 1px solid var(--rc-bord);
@@ -292,56 +254,125 @@
   }
 }
 
-/* Variables d'un champ et réglages d'échelle : deux lignes calmes, sans cadre. */
-.rc-variables {
+/* La section de champ, dans la fiche : variables, rendus, intervalle, échelle,
+ * mesure et provenance. Une seule autorité, un seul endroit. */
+.rc-champ-section {
+  margin: 10px 0 12px;
+  padding: 10px;
+  border: 1px solid var(--rc-bord);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.rc-champ-variables,
+.rc-champ-rendus {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-bottom: 8px;
 }
 
-.rc-variable-bouton {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
+.rc-champ-variable,
+.rc-champ-rendu {
   padding: 4px 10px;
+  border: 1px solid var(--rc-bord);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rc-encre);
   font-size: 11px;
   cursor: pointer;
 }
 
-.rc-variable-bouton[aria-pressed='true'] {
-  border-color: rgba(127, 216, 255, 0.75);
-  background: rgba(127, 216, 255, 0.16);
+.rc-champ-variable[aria-pressed='true'],
+.rc-champ-rendu[aria-pressed='true'] {
+  background: var(--rc-encre);
+  border-color: var(--rc-encre);
+  color: var(--rc-fond);
 }
 
-.rc-champ-reglages {
+.rc-champ-variable:hover,
+.rc-champ-variable:focus-visible,
+.rc-champ-rendu:hover,
+.rc-champ-rendu:focus-visible {
+  border-color: var(--rc-encre);
+  outline: none;
+}
+
+.rc-champ-intervalle {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 8px;
+  margin: 2px 0 8px;
   font-size: 11px;
-  opacity: 0.92;
 }
 
-.rc-intervalle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.rc-intervalle-saisie {
-  width: 56px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+.rc-champ-intervalle-saisie {
+  width: 64px;
+  padding: 3px 6px;
+  border: 1px solid var(--rc-bord);
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.28);
-  color: inherit;
-  padding: 2px 6px;
+  background: transparent;
+  color: var(--rc-encre);
   font-size: 11px;
 }
 
-.rc-echelle {
+.rc-champ-echelle {
+  margin: 0 0 8px;
+}
+
+.rc-champ-degrade {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #1f4e9c,
+    #2a8cbf,
+    #5fbf8f,
+    #e8d24a,
+    #e08b3a,
+    #c0392b
+  );
+}
+
+.rc-champ-echelle figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--rc-doux);
+}
+
+.rc-champ-mesure {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-champ-ajoute,
+.rc-champ-trahit {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--rc-bord);
+  font-size: 11px;
+  color: var(--rc-doux);
+}
+
+.rc-champ-trahit {
+  border-left-color: rgba(240, 190, 90, 0.7);
+}
+
+.rc-champ-provenance {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
   margin: 0;
-  letter-spacing: 0.02em;
+  font-size: 11px;
+}
+
+.rc-champ-provenance dt {
+  color: var(--rc-doux);
+}
+
+.rc-champ-provenance dd {
+  margin: 0;
 }

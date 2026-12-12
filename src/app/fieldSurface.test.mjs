@@ -212,6 +212,39 @@ test('l’intervalle par défaut est propre à chaque variable', () => {
   assert.equal(surface.setVariable('vent').interval, 5, 'retour au vent : 5 m/s');
 });
 
+test('une seule section porte tout ce que les deux panneaux montraient', () => {
+  const { layer } = fakeLayer();
+  const surface = createFieldSurface({
+    layer,
+    licence: 'Domaine public (NOAA)',
+    rendus: [
+      {
+        mode: 'isolignes',
+        ajoute: 'Des lignes à intervalle réglable.',
+        trahit: 'Une isoligne lisse un champ.',
+      },
+    ],
+  });
+  const state = surface.open();
+  const shown = surface.setRender('isolignes');
+  // Ce qui était dans la fiche et dans la surface, dans un seul état.
+  assert.equal(shown.variables.length, 3);
+  assert.deepEqual(shown.renders, [
+    'fleches',
+    'particules',
+    'isolignes',
+    'aires',
+  ]);
+  assert.equal(shown.interval, 5);
+  assert.ok(shown.scale.max > shown.scale.min);
+  assert.equal(shown.measure.primitives, 37);
+  assert.equal(shown.ajoute, 'Des lignes à intervalle réglable.');
+  assert.equal(shown.trahit, 'Une isoligne lisse un champ.');
+  assert.equal(shown.provenance.resolution, '90° × 90°');
+  assert.equal(shown.provenance.licence, 'Domaine public (NOAA)');
+  assert.equal(state.variables.length, 3, 'le premier état est déjà complet');
+});
+
 test('l’intervalle réglé change la note et le dessin', () => {
   const { layer } = fakeLayer();
   const surface = createFieldSurface({ layer });

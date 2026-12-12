@@ -3,8 +3,8 @@ import { t } from '../../../i18n/index.js';
 import { createLayerSearch } from '../../../app/layerSearch.js';
 import { planLayerLaunch } from '../../../app/layerLaunch.js';
 import { renderChoices } from '../../../app/renderModes.js';
+import { createFieldSurface } from '../../../app/fieldSurface.js';
 import { gestionnaire } from '../../../ui/bibliotheque/etat/contexte.js';
-import { SurfaceChamp } from './surface-champ.js';
 import './recherche-couches.css';
 
 type Any = Record<string, any>;
@@ -50,8 +50,9 @@ export function RechercheCouches({ index }: { index: Any | null }) {
   const [variableEtat, setVariableEtat] = React.useState<string | null>(null);
   const [intervalle, setIntervalle] = React.useState<number | null>(null);
 
-  /** La surface du champ : ouverte depuis la couche active, jamais dans la barre. */
-  const [surfaceOuverte, setSurfaceOuverte] = React.useState(false);
+  /** Le champ de la couche active : sa section vit dans la fiche, pas ailleurs. */
+  const champRef = React.useRef<Any>(null);
+  const [champ, setChamp] = React.useState<Any>(null);
 
   /** Ce que la couche publie : un nombre de points, ou un champ sans points. */
   function donneesLabel(row: Any) {
@@ -86,6 +87,29 @@ export function RechercheCouches({ index }: { index: Any | null }) {
   /** Les variables lues dans le champ : la barre n'en dessine aucune. */
   const variables = stats?.variables || [];
 
+  // Une seule section de champ, montée dans la fiche quand la couche en porte un.
+  React.useEffect(() => {
+    // Le champ est prêt quand des nœuds sont lus : avant, ses variables sont
+    // encore partielles et la section les figerait.
+    if (champ || !variables.length || !stats?.nodes) return;
+    const manager = gestionnaire() as Any;
+    const record = manager?.layers?.get?.(cible);
+    const module = record?.module || record;
+    if (!module) return;
+    const controleur = createFieldSurface({
+      layer: module,
+      licence: choix?.licence,
+      rendus: choix?.rendus,
+    });
+    champRef.current = controleur;
+    setChamp(controleur.open());
+  }, [variables.length, stats?.nodes, cible, choix, champ]);
+
+  const appliquerChamp = (methode: string, valeur?: any) => {
+    const next = champRef.current?.[methode]?.(valeur);
+    if (next) setChamp(next);
+  };
+
   function choisir(layer: Any) {
     setChoix(layer);
     setNote(null);
@@ -110,7 +134,8 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     const ciblePlan = plan.layerId || 'world-feeds';
     setCible(ciblePlan);
     setStats(null);
-    setSurfaceOuverte(false);
+    champRef.current = null;
+    setChamp(null);
     rafraichirStats([800, 2200, 6000, 10000], ciblePlan);
     try {
       if (plan.action === 'world-feed') {
@@ -212,17 +237,6 @@ export function RechercheCouches({ index }: { index: Any | null }) {
         </ul>
       ) : null}
 
-      {choix && variables.length ? (
-        <button
-          type="button"
-          className="rc-surface-bouton"
-          data-slot="open-field-surface"
-          onClick={() => setSurfaceOuverte(true)}
-        >
-          {t('Surface du champ')}
-        </button>
-      ) : null}
-
       {choix ? (
         <article className="rc-fiche" data-slot="layer-sheet">
           <header className="rc-fiche-tete">
@@ -242,6 +256,113 @@ export function RechercheCouches({ index }: { index: Any | null }) {
           <p className="rc-fiche-mesure">
             {choix.mesure || t('Fiche non écrite : la mesure de cette couche n’est pas qualifiée.')}
           </p>
+
+          {champ ? (
+            <section className="rc-champ-section" data-slot="field-panel">
+              <div
+                className="rc-champ-variables"
+                role="group"
+                aria-label={t('Variables du champ')}
+              >
+                {champ.variables.map((entry: Any) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className="rc-champ-variable"
+                    aria-pressed={champ.variable === entry.id}
+                    data-variable={entry.id}
+                    onClick={() => appliquerChamp('setVariable', entry.id)}
+                  >
+                    {t(entry.label)}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                className="rc-champ-rendus"
+                role="group"
+                aria-label={t('Rendus possibles')}
+              >
+                {champ.renders.map((kind: string) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className="rc-champ-rendu"
+                    aria-pressed={champ.render === kind}
+                    data-render-kind={kind}
+                    onClick={() => appliquerChamp('setRender', kind)}
+                  >
+                    {t(
+                      {
+                        fleches: 'Flèches',
+                        particules: 'Particules',
+                        isolignes: 'Isolignes',
+                        aires: 'Aires pleines',
+                      }[kind as string] || kind,
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {champ.render === 'isolignes' || champ.render === 'aires' ? (
+                <label className="rc-champ-intervalle">
+                  {t('Intervalle')}
+                  <input
+                    type="number"
+                    className="rc-champ-intervalle-saisie"
+                    min="0.1"
+                    step="0.5"
+                    value={champ.interval ?? ''}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      if (Number.isFinite(value) && value > 0)
+                        appliquerChamp('setInterval', value);
+                    }}
+                  />
+                  <span>{champ.unit || ''}</span>
+                </label>
+              ) : null}
+
+              {champ.scale ? (
+                <figure className="rc-champ-echelle">
+                  <div className="rc-champ-degrade" aria-hidden="true" />
+                  <figcaption>
+                    {Number(champ.scale.min).toFixed(1)} –{' '}
+                    {Number(champ.scale.max).toFixed(1)} {champ.unit || ''}
+                  </figcaption>
+                </figure>
+              ) : null}
+
+              <p className="rc-champ-mesure" role="status">
+                {champ.measure ? (
+                  <>
+                    <strong>{POINTS.format(champ.measure.primitives)}</strong>{' '}
+                    {t('primitives')} · {POINTS.format(champ.measure.ms)} ms
+                  </>
+                ) : (
+                  champ.message || t('Rien à dessiner pour ce réglage.')
+                )}
+              </p>
+
+              {champ.ajoute ? (
+                <p className="rc-champ-ajoute">{champ.ajoute}</p>
+              ) : null}
+              {champ.trahit ? (
+                <p className="rc-champ-trahit">{champ.trahit}</p>
+              ) : null}
+
+              <dl className="rc-champ-provenance">
+                <dt>{t('Source')}</dt>
+                <dd>{champ.provenance?.source || t('non publiée')}</dd>
+                <dt>{t('Résolution')}</dt>
+                <dd>{champ.provenance?.resolution || t('non publiée')}</dd>
+                <dt>{t('Cycle')}</dt>
+                <dd>{champ.provenance?.cycle || t('non publié')}</dd>
+                <dt>{t('Validité')}</dt>
+                <dd>{champ.provenance?.validTime || t('non publiée')}</dd>
+              </dl>
+            </section>
+          ) : null}
           <dl className="rc-fiche-champs">
             <dt>{t('Couverture')}</dt>
             <dd>{choix.couverture || t('non publiée')}</dd>
@@ -260,7 +381,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                 : t('aucune donnée publiée')}
             </dd>
           </dl>
-          {choix.rendus?.length ? (
+          {!champ && choix.rendus?.length ? (
             <ol className="rc-rendus">
               {choix.rendus.map((rendu: Any, position: number) => (
                 <li key={`${rendu.mode}-${position}`}>
@@ -270,20 +391,12 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                 </li>
               ))}
             </ol>
-          ) : (
+          ) : !champ ? (
             <p className="rc-fiche-vide">{t('Aucun rendu qualifié pour cette couche.')}</p>
-          )}
+          ) : null}
         </article>
       ) : null}
 
-      {choix && surfaceOuverte ? (
-        <SurfaceChamp
-          layerId={cible}
-          licence={choix.licence}
-          rendus={choix.rendus}
-          onFermer={() => setSurfaceOuverte(false)}
-        />
-      ) : null}
     </section>
   );
 }
