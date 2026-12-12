@@ -86,12 +86,23 @@ autorité, et l'état live devient une colonne, pas un panneau.**
 - Le panneau du globe devient `SourcesLinkPanel.vue` : il garde la place et le
   titre `Sources`, affiche les comptes et mène à `/sources/`.
 
-Limite déclarée : la carte globe du panneau live, sa légende de chaleur et ses
-boutons « voler vers » / « basculer la couche » n'ont pas d'équivalent dans la
-table ; la couche s'ouvre depuis la recherche de couches et le globe. La feuille
-`src/ui/styles/live-sources.css` et la bibliothèque Vue qu'elle habillait
-restent en place, sans panneau monté, tant que la refonte Tailwind du globe
-n'est pas faite : les supprimer demanderait de toucher le style partagé.
+Les actions du panneau live sont revenues, par l'interface que le globe lit
+déjà : son lien de partage `#v=2&lat=…&lon=…&alt=…&l=<jeton>`.
+
+- « Voler vers » ouvre le globe sur le point publié de la source, couche
+  allumée (12 712 sources du registre portent `lat`/`lon`).
+- « Basculer la couche » l'allume sans déplacer la caméra (13 846 sources ont
+  un jeton dans `LAYER_STATE_REGISTRY`).
+- `src/front/mechanics/sources/globe.mjs` construit le lien, sans rien appeler
+  dans la page du globe : son build et son style ne bougent pas.
+- La légende de chaleur vit sous la table (`molecules/sources/legende-chaleur`),
+  et le rendu d'une couche se lit dans la colonne « Rendu » de sa fiche.
+
+Limite déclarée : la mini-carte du panneau (`CarteGlobeLive`), qui montrait la
+légende sur un globe réduit, n'a pas d'équivalent. Elle exigeait d'être montée
+dans la page du globe, donc le build Tailwind du globe, qui appartient à un autre
+chat. La feuille `src/ui/styles/live-sources.css` et la bibliothèque Vue qu'elle
+habillait restent en place, sans panneau monté, pour la même raison.
 
 ### D. Pays servis ↔ plafonds par pays, sur `/statut/` (fusionné)
 
@@ -122,3 +133,5 @@ porte désormais `autorite` : la colonne de la section Sources ne se perd pas.
 | Couches et flux du catalogue, leurs licences et relevés | `worldFeeds/catalogue.json` | liste unique de `/sources/` |
 | Sources du registre live (famille, protocole, cadence, rendu, pistes) | `live/registry.mjs` | mêmes lignes, détail de la fiche |
 | État live, sa raison et la fraîcheur | `mechanics/sources/lignes.mjs` | colonne « État » et « Fraîcheur » de `/sources/` |
+| Voir une source sur le globe, couche allumée | `mechanics/sources/globe.mjs` + lien du globe | colonne « Globe » et fiche |
+| Légende de chaleur | `molecules/sources/legende-chaleur` | sous la table de `/sources/` |

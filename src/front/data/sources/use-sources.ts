@@ -4,7 +4,19 @@ import {
   LIVE_SOURCES,
   LIVE_SOURCE_AUDIT_DATE,
 } from '../../../live/registry.mjs';
+import { LAYER_STATE_REGISTRY } from '../../../data/layerState.js';
 import { lignesDe } from '@/mechanics/sources/lignes.mjs';
+
+/** Le jeton d'une couche du globe, par son identifiant : le lien le porte. */
+const JETONS = new Map<string, string>(
+  (LAYER_STATE_REGISTRY as Array<{ id: string; token: string }>).map((e) => [
+    e.id,
+    e.token,
+  ]),
+);
+
+/** La couche du globe que porte une entrée : son groupe, sinon son identifiant. */
+const coucheDe = (entry: Any): string => String(entry?.group || entry?.id || '');
 
 type Any = Record<string, any>;
 
@@ -50,7 +62,15 @@ export function useSources() {
   // Une seule liste : le catalogue fait autorité, les sources du registre live
   // y entrent comme les autres — jamais dans un second onglet.
   const lignes = React.useMemo(
-    () => lignesDe(catalogue || {}, LIVE_SOURCES, LIVE_SOURCE_AUDIT_DATE),
+    () =>
+      lignesDe(catalogue || {}, LIVE_SOURCES, LIVE_SOURCE_AUDIT_DATE).map((ligne) => ({
+        ...ligne,
+        // Les deux actions du panneau live : le jeton de la couche, et son
+        // point publié quand il y en a un.
+        jeton: JETONS.get(coucheDe(ligne.entry)) || null,
+        lat: Number.isFinite(ligne.entry?.lat) ? ligne.entry.lat : null,
+        lon: Number.isFinite(ligne.entry?.lon) ? ligne.entry.lon : null,
+      })),
     [catalogue],
   );
   return { catalogue, lignes, chargement, erreur, charger };

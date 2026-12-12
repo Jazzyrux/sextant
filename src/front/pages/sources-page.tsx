@@ -15,6 +15,7 @@ import {
   filtrer,
 } from '@/mechanics/sources/lignes.mjs';
 import { DetailSource } from '@/organisms/sources/detail-source';
+import { LegendeChaleur } from '@/molecules/sources/legende-chaleur';
 import { FiltresSources } from '@/organisms/sources/filtres-sources';
 import { TableSources } from '@/organisms/sources/table-sources';
 
@@ -38,7 +39,10 @@ export function App() {
   const selection = vues.find((l) => l.id === choisie) || null;
 
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8">
+    <main
+      id="main"
+      className="box-border mx-auto w-full max-w-6xl min-w-0 px-4 py-8"
+    >
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Sources</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -120,6 +124,8 @@ export function App() {
           </aside>
         </div>
       )}
+
+      <LegendeChaleur />
     </main>
   );
 }

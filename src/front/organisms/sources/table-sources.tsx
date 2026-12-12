@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ActionsGlobe } from '@/molecules/sources/actions-globe';
 import { EtatSource } from '@/molecules/sources/etat-source';
 import { TableScroll } from '@/molecules/statut/table-scroll';
 
@@ -29,6 +30,9 @@ export type LigneSource = {
   etatLabel: string;
   raison: string;
   fraicheur: string | null;
+  jeton: string | null;
+  lat: number | null;
+  lon: number | null;
 };
 
 export function TableSources({
@@ -44,12 +48,13 @@ export function TableSources({
     <TableScroll minWidth="44rem" className="table-fixed">
       <TableHeader>
         <TableRow>
-          <TableHead className="w-[10rem]">Nom</TableHead>
-          <TableHead className="w-[11rem]">État</TableHead>
-          <TableHead className="w-[5.5rem]">Famille</TableHead>
-          <TableHead className="w-[4rem]">Type</TableHead>
-          <TableHead className="w-[6.5rem]">Fraîcheur</TableHead>
-          <TableHead className="w-[7rem]">Source</TableHead>
+          <TableHead className="w-[9rem]">Nom</TableHead>
+          <TableHead className="w-[10rem]">État</TableHead>
+          <TableHead className="w-[5rem]">Famille</TableHead>
+          <TableHead className="w-[3.5rem]">Type</TableHead>
+          <TableHead className="w-[5.5rem]">Fraîcheur</TableHead>
+          <TableHead className="w-[5rem]">Source</TableHead>
+          <TableHead className="w-[6rem]">Globe</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -82,19 +87,31 @@ export function TableSources({
                   </span>
                 ) : null}
               </TableCell>
-              <TableCell className="text-muted-foreground">{ligne.famille}</TableCell>
-              <TableCell className="text-muted-foreground">{ligne.kind}</TableCell>
+              <TableCell className="whitespace-normal break-words text-muted-foreground">
+                {ligne.famille}
+              </TableCell>
+              <TableCell className="whitespace-normal text-muted-foreground">
+                {ligne.kind}
+              </TableCell>
               <TableCell className="whitespace-nowrap font-mono text-xs">
                 {ligne.fraicheur || '—'}
               </TableCell>
               <TableCell className="truncate text-muted-foreground">
                 {ligne.fournisseur || '—'}
               </TableCell>
+              <TableCell>
+                <ActionsGlobe
+                  token={ligne.jeton}
+                  lat={ligne.lat}
+                  lon={ligne.lon}
+                  compact
+                />
+              </TableCell>
             </TableRow>
           ))
         ) : (
           <TableRow>
-            <TableCell colSpan={6}>Aucune entrée pour ces filtres.</TableCell>
+            <TableCell colSpan={7}>Aucune entrée pour ces filtres.</TableCell>
           </TableRow>
         )}
       </TableBody>

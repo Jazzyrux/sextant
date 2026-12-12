@@ -103,7 +103,12 @@ export function lignesDuRegistre(sources = [], auditDate = null) {
       source: String(source.url || ''),
       etat: etat.id,
       etatLabel: etat.label,
-      raison: source.logic || etat.raison,
+      // La phrase du registre dit quoi faire quand la source est muette : elle
+      // ne contredit pas un état mesuré vivant.
+      raison:
+        etat.id === 'muet' || etat.id === 'fermee'
+          ? source.logic || etat.raison
+          : '',
       fraicheur: source.probe?.at || auditDate || null,
       entry: source,
     });

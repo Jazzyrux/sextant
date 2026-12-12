@@ -9,6 +9,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { ActionsGlobe } from '@/molecules/sources/actions-globe';
 import { EtatSource } from '@/molecules/sources/etat-source';
 
 type Any = Record<string, any>;
@@ -46,6 +47,19 @@ export function DetailSource({ ligneSource }: { ligneSource: Any }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-1.5 text-sm text-muted-foreground">
+        <div className="pb-2">
+          <p className="mb-2 text-xs text-muted-foreground">
+            Sur le globe : « Voler vers » ouvre la vue sur le point publié, la
+            couche allumée. « Basculer la couche » l’allume sans bouger la
+            caméra. Un point non publié ne se promet pas : l’action manque.
+          </p>
+          <ActionsGlobe
+            token={ligneSource.jeton}
+            lat={ligneSource.lat}
+            lon={ligneSource.lon}
+          />
+        </div>
+        <Separator className="my-2" />
         {ligne('Famille', ligneSource.famille)}
         {ligne('Type', ligneSource.kind)}
         {ligne('Fournisseur', ligneSource.fournisseur || '—')}
@@ -62,6 +76,12 @@ export function DetailSource({ ligneSource }: { ligneSource: Any }) {
         {entry.tracks ? ligne('Pistes', entry.tracks) : null}
         {entry.region ? ligne('Région', entry.region) : null}
         {entry.auth ? ligne('Authentification', entry.auth) : null}
+        {ligne(
+          'Point publié',
+          ligneSource.lat != null && ligneSource.lon != null
+            ? `${Number(ligneSource.lat).toFixed(4)}, ${Number(ligneSource.lon).toFixed(4)}`
+            : '—',
+        )}
         {ligne('Relevé', releve(entry))}
         {entry.sourceUrl ? (
           <p className="break-all">
