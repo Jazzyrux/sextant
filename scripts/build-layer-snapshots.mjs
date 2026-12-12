@@ -68,11 +68,19 @@ const dataDir = resolve(outDir, '..');
 const cataloguePath = resolve(dataDir, 'catalogue.json');
 const indexPath = resolve(outDir, 'index.json');
 
-/** Les entrées qu'un lecteur sait lire ici, sans clé, et qui sont des couches. */
+/**
+ * Les entrées qu'un lecteur sait lire ici, sans clé, et qui sont des couches.
+ * Une entrée déclarée deux fois est une couche, pas deux : l'index ne la porte
+ * qu'une fois.
+ */
 export function readableLayerIds() {
-  return [...WORLD_LAYERS, ...LOCAL_ENTRIES]
-    .filter((entry) => isReadable(entry))
-    .map((entry) => entry.id);
+  return [
+    ...new Set(
+      [...WORLD_LAYERS, ...LOCAL_ENTRIES]
+        .filter((entry) => isReadable(entry))
+        .map((entry) => entry.id),
+    ),
+  ];
 }
 
 function fileName(id) {

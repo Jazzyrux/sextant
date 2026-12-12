@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-12T12:21:51.838Z",
+  "writtenAt": "2026-12-12T21:36:52.747Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -220,6 +220,16 @@
       "records": 0,
       "readAt": 1797078111827,
       "bytes": 292640
+    },
+    {
+      "id": "world-ports",
+      "label": "World ports",
+      "unit": "ports",
+      "count": 3807,
+      "points": 3807,
+      "records": 0,
+      "readAt": 1797111412732,
+      "bytes": 708716
     }
   ]
 }
