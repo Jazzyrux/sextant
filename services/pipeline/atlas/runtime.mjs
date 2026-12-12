@@ -557,6 +557,14 @@ export async function loadSourceSnapshot(
       // Une source peut dire elle-même qu'elle a coupé sa lecture (le WFS
       // annonce 17 408 parcelles, la couche en demande 5 000).
       truncated: built.points.length > stored.length || geojson?.truncated === true,
+      // La lecture et le dessin sont deux nombres distincts : un compte tronqué
+      // ne se lit jamais comme complet.
+      lu: built.points.length,
+      publie: Number.isFinite(Number(geojson?.published))
+        ? Number(geojson.published)
+        : built.points.length,
+      plafondDessin: cap,
+      pagesLues: Number(geojson?.pages) || 1,
       points: stored.map((point) => ({ ...point, fetchedAt: generatedAt })),
       cached: false,
     };

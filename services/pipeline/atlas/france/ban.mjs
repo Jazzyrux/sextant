@@ -73,7 +73,7 @@ export const LAYER = Object.freeze({
   maxPoints: 12000,
   ttlHours: 24,
   note:
-    'Fichier du département 976 seulement, tronqué aux 12 000 premières adresses (53 091 lignes publiées le 2026-12-12) : la couche est partielle et le dit.',
+    'Fichier du département 976 seulement : le fichier est lu en entier (53 091 lignes publiées le 2026-12-12), la carte en dessine 12 000 ; le relevé écrit les deux nombres.',
   /** Le lecteur : le CSV compressé de la BAN, converti en points publiés. */
   async read({ fetchImpl = globalThis.fetch, maxBytes } = {}) {
     const text = await fetchTextMaybeGzip(LAYER.resourceUrl, {
@@ -86,6 +86,14 @@ export const LAYER = Object.freeze({
       const feature = featureOf(rows[index], index);
       if (feature) features.push(feature);
     }
-    return { type: 'FeatureCollection', features };
+    // Le fichier est lu en entier : `lu` vaut toutes ses lignes, `published`
+    // les adresses posables, et le plafond ne coupe que le dessin.
+    return {
+      type: 'FeatureCollection',
+      features,
+      published: rows.length,
+      pages: 1,
+      truncated: rows.length > LAYER.maxPoints,
+    };
   },
 });

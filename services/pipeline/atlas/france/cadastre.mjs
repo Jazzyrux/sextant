@@ -10,6 +10,7 @@
  * dans sa fiche et ne prétend pas couvrir la commune entière.
  */
 import { communeCentres, fetchJson } from './http.mjs';
+import { readPaged } from '../paging.mjs';
 
 const WFS_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
 const TYPENAME = 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle';
@@ -19,9 +20,12 @@ const SPAN_DEGREES = 0.02;
 // 5 000 parcelles est alors coupée par l'atlas, qui le signale (`truncated`),
 // au lieu d'être coupée en silence par le serveur.
 const COUNT = 5000;
+// La lecture va jusqu'à la dernière page (10 pages au plus, 50 000 parcelles) ;
+// le plafond de 5 000 ne coupe que le dessin.
+const MAX_PAGES = 10;
 
 /** L'URL de la lecture : WFS 2.0, EPSG:4326, ordre lat,lon. */
-export function wfsUrl({ lat, lon, count = COUNT }) {
+export function wfsUrl({ lat, lon, count = COUNT, startIndex = 0 }) {
   const url = new URL(WFS_ENDPOINT);
   url.searchParams.set('SERVICE', 'WFS');
   url.searchParams.set('VERSION', '2.0.0');
@@ -29,6 +33,7 @@ export function wfsUrl({ lat, lon, count = COUNT }) {
   url.searchParams.set('TYPENAME', TYPENAME);
   url.searchParams.set('SRSNAME', 'EPSG:4326');
   url.searchParams.set('COUNT', String(count));
+  if (startIndex > 0) url.searchParams.set('STARTINDEX', String(startIndex));
   url.searchParams.set('outputFormat', 'application/json');
   // WFS 2.0 avec EPSG:4326 attend lat,lon : l'ordre inverse rend 0 parcelle.
   url.searchParams.set(
@@ -85,33 +90,50 @@ export const LAYER = Object.freeze({
   maxPoints: 5000,
   ttlHours: 168,
   note:
-    'Parcelles publiées à leur centroïde par l’atlas, signalé comme estimé ; la fenêtre lue est un carré de 0,04° autour du centre de Montpellier, pas la limite communale.',
+    'Parcelles publiées à leur centroïde par l’atlas, signalé comme estimé ; la fenêtre lue est un carré de 0,04° autour du centre de Montpellier, pas la limite communale. La fenêtre est lue page par page ; le dessin garde 5 000 parcelles, le relevé dit combien ont été lues.',
   read: async ({ fetchImpl = globalThis.fetch, maxBytes } = {}) => {
     const centres = await communeCentres([COMMUNE], { fetchImpl });
     const centre = centres.get(COMMUNE);
     if (!centre)
       throw new Error('centre de Montpellier introuvable : aucune parcelle posée');
-    const body = await fetchJson(wfsUrl({ lat: centre.lat, lon: centre.lon }), {
-      fetchImpl,
-      maxBytes,
+    // La fenêtre est lue page par page : le WFS avance par `STARTINDEX`, et
+    // `numberMatched` dit le total publié. Le dessin, lui, reste plafonné.
+    const paged = await readPaged({
+      pageSize: COUNT,
+      maxPages: MAX_PAGES,
+      fetchPage: async (page, size) => {
+        const body = await fetchJson(
+          wfsUrl({
+            lat: centre.lat,
+            lon: centre.lon,
+            count: size,
+            startIndex: page * size,
+          }),
+          { fetchImpl, maxBytes },
+        );
+        if (body?.type !== 'FeatureCollection')
+          throw new Error('réponse WFS sans FeatureCollection');
+        const matched = Number(body?.numberMatched);
+        return {
+          features: Array.isArray(body?.features) ? body.features : [],
+          ...(Number.isFinite(matched) ? { published: matched } : {}),
+        };
+      },
     });
-    const features = Array.isArray(body?.features) ? body.features : [];
-    if (body?.type !== 'FeatureCollection')
-      throw new Error('réponse WFS sans FeatureCollection');
-    // Le GeoJSON du WFS porte `numberMatched` : la fenêtre contient 17 408
-    // parcelles, la couche n'en demande que 5 000. Un plafond atteint est un
-    // snapshot tronqué, et le snapshot doit le dire au lieu de passer pour
-    // complet.
-    const matched = Number(body?.numberMatched);
+    const features = paged.features.map((feature) => ({
+      type: 'Feature',
+      id: feature?.id || undefined,
+      geometry: feature?.geometry || null,
+      properties: parcelProperties(feature?.properties, 'PCI'),
+    }));
+    if (!features.length)
+      throw new Error('aucune parcelle posée : la fenêtre WFS est vide');
     return {
       type: 'FeatureCollection',
-      truncated: Number.isFinite(matched) && matched > features.length,
-      features: features.map((feature) => ({
-        type: 'Feature',
-        id: feature?.id || undefined,
-        geometry: feature?.geometry || null,
-        properties: parcelProperties(feature?.properties, 'PCI'),
-      })),
+      features,
+      published: paged.published,
+      pages: paged.pages,
+      truncated: paged.published > features.length,
     };
   },
 });
