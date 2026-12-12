@@ -41,15 +41,15 @@ elle dit « aucune vérifiée ».
 | `storage-facilities` | sans flux | Registre semé côté source ; le stockage européen (GIE AGSI) demande une clé. | Aucune : AGSI+ est gratuit mais reste une clé. |
 | `fuel-shortages` | sans flux | Pénuries de carburant embarquées. | Aucune. |
 | `hormuz-bypass` | sans flux | La source ne publie qu'une page HTML (200, 69 793 o), aucun JSON à lire. | Aucune. |
-| `ais` | à clé | Clé AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. | Aucune. |
-| `protests` | à clé | Jeton ACLED requis : `api.acleddata.com` répond 403 sans jeton. | Aucune. |
-| `ucdp-events` | à clé | Jeton UCDP requis : l'API répond 401 sans en-tête `x-ucdp-access-token`. | Aucune. |
-| `outages` | à clé | Jeton Cloudflare Radar requis : l'API répond 400 sans en-tête d'authentification (code 9106). | Aucune. |
-| `cyber-threats` | à clé | Clé abuse.ch requise : `urlhaus-api.abuse.ch` répond 401 sans `Auth-Key`. | Aucune. |
-| `resilience-score` | à clé | Clé de l'éditeur requise : l'indice est lu avec `WORLDMONITOR_API_KEY`. | Aucune. |
-| `no2-activity` | à clé | Identifiants Copernicus requis : le POST de jeton répond 401 `invalid_client` sans identifiants CDSE. | Aucune. |
-| `webcams` | à clé | Clé Windy requise : `api.windy.com` répond 403 sans en-tête `x-windy-api-key`. | Aucune. |
-| `live-tankers` | à clé | Clé AISStream requise (WebSocket), même condition que `ais`. | Aucune. |
+| `ais` | à clé | Clé AISStream requise (WebSocket) : la source refuse la connexion sans abonnement. | Aucune alternative ouverte au 2026-12-12 (13 décembre à Melbourne) : l'AIS mondial est vendu, pas publié. |
+| `protests` | à clé | Jeton ACLED requis : `api.acleddata.com` répond 403 sans jeton. | Aucune : ACLED exige un jeton, GDELT 2.1 est écarté (source morte au relevé). |
+| `ucdp-events` | à clé | Jeton UCDP requis : l'API répond 401 sans en-tête `x-ucdp-access-token`. | Aucune : l'API UCDP ne répond pas sans jeton (échec de connexion le 2026-12-12). |
+| `outages` | à clé | Jeton Cloudflare Radar requis : l'API répond 400 sans en-tête d'authentification (code 9106). | Aucune : IODA est écarté pour licence, Radar et les autres exigent un jeton. |
+| `cyber-threats` | à clé | Clé abuse.ch requise : `urlhaus-api.abuse.ch` répond 401 sans `Auth-Key`. | Partielle : CISA KEV, ouverte — 1 826 vulnérabilités exploitées au 2026-12-12 — mais ce sont des vulnérabilités, pas des URL malveillantes. |
+| `resilience-score` | à clé | Clé de l'éditeur requise : l'indice est lu avec `WORLDMONITOR_API_KEY`. | Aucune alternative ouverte au 2026-12-12 : l'indice est propriétaire. |
+| `no2-activity` | à clé | Identifiants Copernicus requis : le POST de jeton répond 401 `invalid_client` sans identifiants CDSE. | Aucune : Copernicus et Sentinel-5P exigent des identifiants. |
+| `webcams` | à clé | Clé Windy requise : `api.windy.com` répond 403 sans en-tête `x-windy-api-key`. | Aucune mondiale : des réseaux nationaux publics existent, aucun catalogue ouvert ne les réunit. |
+| `live-tankers` | à clé | Clé AISStream requise (WebSocket), même condition que `ais`. | Aucune alternative ouverte au 2026-12-12, même raison que `ais`. |
 
 ## Doublons retirés du tableau
 
