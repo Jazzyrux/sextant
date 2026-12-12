@@ -17,6 +17,7 @@ import standalone from './server/standalone/vite.config.js';
 import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogueSnapshot.js';
 import { offreSnapshotPlugin } from './server/standalone/offreSnapshot.js';
 import { agentOpsSnapshotPlugin } from './server/standalone/agentOpsSnapshot.js';
+import { layerSearchIndexPlugin } from './server/standalone/layerSearchIndex.js';
 
 // The standalone configuration keeps the plugin order its tests pin. A
 // snapshot is a build step: it writes a file and mounts no middleware, so the
@@ -31,6 +32,8 @@ export default function rootConfig(env, options) {
       worldCatalogueSnapshotPlugin(),
       offreSnapshotPlugin(),
       agentOpsSnapshotPlugin(),
+      // L'index de recherche se pose après les relevés : il lit leurs comptes.
+      layerSearchIndexPlugin(),
     ],
   };
 }
