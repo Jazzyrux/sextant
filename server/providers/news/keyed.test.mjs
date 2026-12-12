@@ -246,14 +246,21 @@ function keyed({ env, answers, clock = { now: NOW }, logs = [] } = {}) {
    * Let the background reads finish (the rest of the day, the titles):
    * until nothing is asked for a while, or a bounded number of turns.
    */
+  // Background work reads in two steps: the events first, then the page
+  // titles, and the title step is queued from the events step's own promise.
+  // Counting fetches alone left a quiet turn before that promise ran under
+  // load, and the read then saw the address words instead of the page title.
+  // A turn is quiet only when no fetch started and no timer is waiting, and
+  // eight quiet turns are needed before the read is considered done.
   async function settle() {
     let quiet = 0;
-    for (let turn = 0; turn < 200 && quiet < 5; turn++) {
+    for (let turn = 0; turn < 400 && quiet < 8; turn++) {
       const before = fake.calls.length;
       for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
-      await new Promise((r) => setTimeout(r, 1));
+      await new Promise((r) => setTimeout(r, 2));
       for (const run of timers.splice(0)) run();
-      quiet = fake.calls.length === before ? quiet + 1 : 0;
+      const active = fake.calls.length !== before || timers.length > 0;
+      quiet = active ? 0 : quiet + 1;
     }
   }
   return { ...fake, ask, clock, logs, settle, timers };
