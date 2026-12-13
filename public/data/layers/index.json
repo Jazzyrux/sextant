@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-13T03:27:17.764Z",
+  "writtenAt": "2026-12-13T03:49:39.545Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -198,8 +198,8 @@
       "count": 304613,
       "points": 2000,
       "records": 0,
-      "readAt": 1797035116076,
-      "bytes": 351467
+      "readAt": 1797133779527,
+      "bytes": 451651
     },
     {
       "id": "sanctions-eu",

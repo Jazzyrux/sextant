@@ -376,6 +376,10 @@ export const LOCAL_ENTRIES = Object.freeze([
     sourceUrl: 'https://mrdata.usgs.gov/mrds/mrds.csv',
     // The published CSV is ~137 MB: the default 8 MB bound would refuse it.
     maxBytes: 160_000_000,
+    // 304 613 gisements = 69 Mo de points : au-delà de ce qu'une page lit, la
+    // coupe est déclarée par `limite` (pointsStockes, publieParSource), jamais
+    // silencieuse.
+    maxPoints: 2000,
     timeoutMs: 240_000,
     cacheMs: 6 * 60 * 60 * 1000,
     fields: Object.freeze({

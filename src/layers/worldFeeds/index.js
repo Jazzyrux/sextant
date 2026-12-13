@@ -18,7 +18,19 @@ const EMPTY = msg('No point for this layer right now.');
 const LOADED = msg('Catalogue layer loaded');
 const UNAVAILABLE = msg('Catalogue layer unavailable');
 const READ_INTERVAL_MS = 5 * 60 * 1000;
-const MAX_POINTS = 2000;
+
+/**
+ * Les points qu'une liste rend dessinables : tous ceux qui portent une position.
+ *
+ * Aucun plafond. Une couche de 43 247 canaux se dessine à 43 247 points ; un
+ * relevé qui en porte moins est un défaut de lecture, déclaré par son `limite`,
+ * jamais une coupe silencieuse au rendu.
+ */
+export function drawableOf(points = []) {
+  return (Array.isArray(points) ? points : []).filter(
+    (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lon),
+  );
+}
 
 function safeColor(value) {
   try {
@@ -79,9 +91,7 @@ export function createWorldFeedsLayer({
 
   /** Les points valides, une fois pour toutes : rien n'est dessiné sans position. */
   function drawable() {
-    return points
-      .slice(0, MAX_POINTS)
-      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon));
+    return drawableOf(points);
   }
 
   function addPoint(lon, lat, pixelSize, alpha, id) {

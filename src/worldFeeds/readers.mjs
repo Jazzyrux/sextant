@@ -453,8 +453,11 @@ export function readFeedItems(text) {
  */
 export function readCsvByHeader(
   text,
-  { fields = {}, uniqueBy = '', point = null } = {},
+  { fields = {}, uniqueBy = '', point = null, maxPoints = MAX_POINTS } = {},
 ) {
+  // `maxPoints: 0` dit « toutes les lignes localisées » ; absent, le plafond
+  // du lecteur reste celui du relevé par défaut.
+  const cap = Number(maxPoints) > 0 ? Number(maxPoints) : Infinity;
   const keys = Object.keys(fields);
   if (!keys.length) throw new Error('CSV: aucune colonne demandee');
   const rows = parseCsv(String(text || '')).filter((row) =>
@@ -504,7 +507,7 @@ export function readCsvByHeader(
       const pair = coordinatePair(cells('lon'), cells('lat'));
       if (!pair) continue;
       located += 1;
-      if (points.length >= MAX_POINTS) continue;
+      if (points.length >= cap) continue;
       const meta = (point.meta || [])
         .map((key) => cells(key))
         .filter(Boolean)
@@ -516,7 +519,23 @@ export function readCsvByHeader(
         ...(point.link && cells(point.link) ? { link: cells(point.link) } : {}),
       });
     }
-    return { count: located, points, meta: report };
+    // Une coupe se dit : `truncated` porte le total localisé, et le relevé
+    // écrit son `limite` au lieu de laisser croire que 2 000 est le total.
+    const cut = Number.isFinite(cap) && located > points.length;
+    return {
+      count: located,
+      points,
+      ...(cut
+        ? {
+            limite: {
+              pointsStockes: points.length,
+              publieParSource: located,
+              champ: 'points lus',
+            },
+          }
+        : {}),
+      meta: report,
+    };
   }
   const records = [];
   const byId = new Map();

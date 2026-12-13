@@ -578,6 +578,17 @@ async function main() {
     }
     const snapshot = {
       ...payload,
+      // Une lecture coupée écrit sa coupe : `pointsStockes`, le total publié et
+      // le champ compté. Un plafond muet est ce que ce fichier refuse.
+      ...(payload.truncated && !payload.limite
+        ? {
+            limite: {
+              pointsStockes: Array.isArray(payload.points) ? payload.points.length : 0,
+              publieParSource: Number(payload.publie ?? payload.count) || 0,
+              champ: 'points lus',
+            },
+          }
+        : {}),
       // The file names itself: a reader holding it knows its entry.
       snapshot: {
         entry: id,
