@@ -11,7 +11,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,10 +30,23 @@ const POLYGON_LAYERS = Object.freeze([
   { id: 'lakes', minObjects: 1000, minSpanDegrees: 100 },
 ]);
 
+/**
+ * Le relevé d'une couche : un seul fichier, ou l'index et tous ses morceaux.
+ *
+ * Un relevé au-delà de 25 Mo ne passe pas la limite du déploiement : il est
+ * publié découpé par paquets d'objets, et l'index porte le compte exact.
+ */
 function readLayer(id) {
-  const path = resolve(root, 'public/data/layers', `${id}.json`);
-  const text = readFileSync(path, 'utf8');
-  return JSON.parse(text);
+  const single = resolve(root, 'public/data/layers', `${id}.json`);
+  if (existsSync(single)) return JSON.parse(readFileSync(single, 'utf8'));
+  const dir = resolve(root, 'public/data/layers');
+  const index = JSON.parse(readFileSync(resolve(dir, `${id}.parts.json`), 'utf8'));
+  const features = [];
+  for (const part of index.parts) {
+    const body = JSON.parse(readFileSync(resolve(dir, part.file), 'utf8'));
+    features.push(...body.features);
+  }
+  return { ...(index.header || {}), ok: true, id, count: index.count, features };
 }
 
 function span(bounds) {

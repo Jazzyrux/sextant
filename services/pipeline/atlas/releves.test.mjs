@@ -42,13 +42,37 @@ function publishedRows() {
   );
 }
 
+/**
+ * Les couches qui ont un relevé sur le disque.
+ *
+ * Un relevé au-delà de 25 Mo est publié découpé : `france-rail.parts.json` et
+ * ses `france-rail.part-01.json`… appartiennent à la couche `france-rail`, et
+ * ne sont pas des couches à eux seuls.
+ */
 function publishedFiles() {
-  return new Set(
-    fs
-      .readdirSync(LAYERS_DIR)
-      .filter((name) => name.endsWith('.json') && name !== 'index.json')
-      .map((name) => name.slice(0, -'.json'.length)),
-  );
+  const ids = new Set();
+  for (const name of fs.readdirSync(LAYERS_DIR)) {
+    if (!name.endsWith('.json') || name === 'index.json') continue;
+    const base = name.slice(0, -'.json'.length);
+    const part = /^(.+)\.parts?(-\d+)?$/.exec(base);
+    ids.add(part ? part[1] : base);
+  }
+  return ids;
+}
+
+/** Le relevé d'une couche : un fichier, ou l'index et ses morceaux réunis. */
+function readLayerPayload(id) {
+  const single = path.join(LAYERS_DIR, `${id}.json`);
+  if (fs.existsSync(single)) return readJson(single, null);
+  const index = readJson(path.join(LAYERS_DIR, `${id}.parts.json`), null);
+  if (!index || !Array.isArray(index.parts)) return null;
+  const features = [];
+  for (const part of index.parts) {
+    const body = readJson(path.join(LAYERS_DIR, part.file), null);
+    if (!body || !Array.isArray(body.features)) return null;
+    features.push(...body.features);
+  }
+  return { ...(index.header || {}), ok: true, id, count: index.count, features };
 }
 
 function fiches() {
@@ -72,7 +96,7 @@ test('chaque source déclarée a une ligne d’index avec des données', () => {
     }
     if (!(Number(row.count) > 0)) missing.push(`${source.id} : compte nul`);
     if (!files.has(source.id)) continue;
-    const payload = readJson(path.join(LAYERS_DIR, `${source.id}.json`), null);
+    const payload = readLayerPayload(source.id);
     if (!payload || payload.ok !== true) {
       missing.push(`${source.id} : relevé illisible`);
       continue;
