@@ -263,7 +263,7 @@ async function ecrireCouche() {
   index.updatedAt = new Date().toISOString();
 
   await ecrireJson(LAYER, {
-    ok: index.ok,
+    ok: points.length > 0,
     id: 'fr-cadastre-parcels',
     label: 'Parcelles cadastrales (Plan cadastral informatisé)',
     unit: 'points',
@@ -278,6 +278,7 @@ async function ecrireCouche() {
       '(france-cadastre/index.json) · la maille de 0,02° compte les centres réels des parcelles',
     readAt: Date.parse(index.updatedAt),
     grid: { pas: PAS_MAILLE, cellules: points.length },
+    coverage: { departments: index.departments.length, total: DEPARTEMENTS.length },
     index: {
       file: 'data/layers/france-cadastre/index.json',
       departments: index.departments.length,
