@@ -1,3 +1,4 @@
+import { msg } from '../../i18n/index.js';
 import { CAMERA_SEEDS } from './policy.js';
 import {
   lookupModelSpec,
@@ -131,6 +132,26 @@ export function createCatalog({ state: layerState, services, parts, source }) {
       return data.sources;
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
+      // Un catalogue illisible n'est plus muet : la raison est gardée, la
+      // scène passe en état d'erreur nommé, et la couche la publie. Un site
+      // publié sans serveur répond une page à `/api/cctv/sources` ; la scène
+      // disait « ACQUIRING FRAME » sur un rectangle noir, sans fin.
+      const reason = String(error?.message || '').trim();
+      layerState._lastError = reason
+        ? msg('Camera catalogue ({route}): {reason}', {
+            route: '/api/cctv/sources',
+            reason,
+          })
+        : msg('Camera catalogue ({route}): unreadable reply', {
+            route: '/api/cctv/sources',
+          });
+      if (typeof this._setCctvFrame === 'function')
+        this._setCctvFrame({
+          loading: false,
+          error: true,
+          hasFrame: false,
+          wrapLoading: false,
+        });
       return [];
     }
   }
