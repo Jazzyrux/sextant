@@ -8,7 +8,7 @@ Le plan d'exécution (05) en découle, chantier par chantier.
 ## 1. Ce qui est cassé
 
 - **La page est lente et lourde.** Peindre le globe coûte 142 requêtes, 7,64 Mo transférés et 1 216 ms. L'écran de chargement est encore là après 9 s.
-- **La feuille de style est un mille-feuille.** 94 feuilles, 44 011 lignes, une seule `<link>` bloquante. 2 203 `!important` et 2 312 couleurs écrites en dur.
+- **La feuille de style est un mille-feuille.** 94 feuilles, 44 101 lignes, une seule `<link>` bloquante. 2 203 `!important` et 2 285 couleurs écrites en dur.
 - **Trois autorités se battent.** `app-grid.css` tient la grille, mais `legacy.css` la réécrit avec 819 `!important`. Personne ne gagne.
 - **Du code mort partout.** 33 composants sans point d'entrée, 5 787 lignes. Le plus gros fichier Vue du dépôt, 2 120 lignes, n'est monté par personne.
 - **Les tests protègent l'invisible.** Au moins 14 fichiers de test passent au vert sur des composants que l'utilisateur ne peut pas ouvrir.
@@ -38,7 +38,7 @@ Total : **243 fichiers supprimés, 29 337 lignes**. Les feuilles passent de 94 �
 La réponse : **Vue reste le seul moteur de rendu, React sort du dépôt, et shadcn ne lègue que l'anatomie de ses 18 primitives.**
 Le premier chiffre : sortir React coûte **0** fichier de test perdu. Sortir Vue coûte **163** fichiers de test et 15 500 lignes de `.vue` vivantes.
 Le second chiffre : la page actuelle transfère **7,64 Mo**, une page React du même dépôt **0,53 Mo**. La peinture, elle, ne se compare pas : la page React ne porte pas le globe.
-La limite honnête : ces 1 216 ms mesurent le paquet monolithique d'aujourd'hui, pas Vue. Le choix ne promet pas une page plus rapide. Il promet un seul moteur, un seul arbre npm et 18 primitives au lieu de 29.
+La limite honnête : ces 1 216 ms mesurent le paquet monolithique d'aujourd'hui, pas Vue. Le choix ne promet pas une page plus rapide. Il promet un seul moteur, un seul arbre npm et 18 primitives au lieu de 32.
 Ce que shadcn apporte et qu'on garde : Radix dessous, 12 primitives déjà écrites, un contrat d'accessibilité clavier. Ce contrat se recopie en 18 fichiers, avec un test clavier par fichier.
 
 ## 5. Les dix chantiers
@@ -49,7 +49,7 @@ Ce que shadcn apporte et qu'on garde : Radix dessous, 12 primitives déjà écri
 | 2 | La grille unique | Les panneaux cessent de se chevaucher. Huit zones fixes, un seul point de bascule. | 3 |
 | 3 | Les jetons | Les couleurs, les espaces et les rayons redeviennent les mêmes partout. | 4 |
 | 4 | Les 18 primitives | Un seul bouton, un seul champ, une seule boîte de dialogue, au clavier. | 8 |
-| 5 | Le contrat de panneau et les familles | Le rail ouvre huit familles au lieu de soixante-et-un panneaux en vrac. | 5 |
+| 5 | Le contrat de panneau et les familles | Le rail ouvre huit entrées au lieu de soixante-et-un panneaux en vrac. | 5 |
 | 6 | La mort du thème apple | L'interface cesse de changer d'apparence selon la feuille qui passe en dernier. | 4 |
 | 7 | Le rail et le dock | Huit icônes au plus à gauche, la recherche dans le dock, un panneau ouvert. | 3 |
 | 8 | Le 390 px | À 390 px, une feuille à quatre onglets, et 30 fonctions atteignables. | 6 |
