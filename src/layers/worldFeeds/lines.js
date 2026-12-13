@@ -163,6 +163,36 @@ async function readJsonAt(url, fetchImpl) {
   return body && typeof body === 'object' ? body : null;
 }
 
+/**
+ * Un morceau : son texte quand la réponse en porte un, sinon son JSON.
+ *
+ * La vérification d'empreinte lit les octets reçus ; une réponse déjà lue en
+ * JSON (un test, un cache) n'a pas de texte et se vérifie par son compte.
+ */
+async function readPartAt(url, fetchImpl) {
+  const response = await fetchImpl(url, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response?.ok) return null;
+  if (typeof response.text === 'function') {
+    const text = await response.text().catch(() => null);
+    if (text !== null) return { text };
+  }
+  const body = await response.json().catch(() => null);
+  return body && typeof body === 'object' ? { body } : null;
+}
+
+/** L'empreinte SHA-256 d'un texte, en hexadécimal minuscule. */
+async function sha256Of(text) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return null;
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)]
+    .map((octet) => octet.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 /** L'adresse d'un morceau : `snapshotUrl` construit `data/layers/<id>.json`. */
 function partUrl(file, base) {
   return snapshotUrl(String(file || '').replace(/\.json$/i, ''), base);
@@ -181,9 +211,28 @@ function partUrl(file, base) {
 export async function readSplitSnapshot(index, { fetchImpl = (...args) => fetch(...args), base = '/' } = {}) {
   const features = [];
   for (const part of index.parts || []) {
-    const body = await readJsonAt(partUrl(part.file, base), fetchImpl);
-    if (!body) throw new Error(`Morceau manquant : ${part.file}`);
-    if (!Array.isArray(body.features))
+    const url = partUrl(part.file, base);
+    const recu = await readPartAt(url, fetchImpl);
+    if (!recu) throw new Error(`Morceau manquant : ${part.file}`);
+    // L'empreinte de l'index est celle des octets servis : un morceau réécrit
+    // ou tronqué en route s'arrête ici, nommé, au lieu de dessiner autre chose.
+    const attendu = String(part.sha256 || '').toLowerCase();
+    if (attendu && recu.text !== undefined) {
+      const trouve = await sha256Of(recu.text);
+      if (trouve && trouve !== attendu)
+        throw new Error(
+          `Morceau corrompu : ${part.file} (sha256 ${trouve.slice(0, 12)}… au lieu de ${attendu.slice(0, 12)}…)`,
+        );
+    }
+    let body = recu.body || null;
+    if (!body && recu.text !== undefined) {
+      try {
+        body = JSON.parse(recu.text);
+      } catch {
+        body = null;
+      }
+    }
+    if (!body || !Array.isArray(body.features))
       throw new Error(`Morceau illisible : ${part.file}`);
     const announced = Number(part.objects);
     if (Number.isFinite(announced) && body.features.length !== announced)
@@ -260,6 +309,15 @@ export function createGeometryLinesLayer({
   const DRAW_SLICE = 2000;
   let drawGeneration = 0;
 
+  // Un zonage est un anneau fermé : 116 206 anneaux et 11,5 millions de
+  // sommets en polylignes séparées font tomber l'onglet. Les anneaux partent
+  // donc par paquets dans des primitives Cesium, une par 1 500 anneaux, et
+  // chaque primitive porte sa couleur par instance. Aucun anneau n'est omis.
+  const POLYGON_BATCH = 1500;
+  const polygonPrimitives = [];
+  let polygonBuffer = [];
+  let drawnPolygons = 0;
+
   /** Une matière par couleur : 104 400 matières coûteraient tout le budget. */
   const materials = new Map();
   function materialFor(kind) {
@@ -287,11 +345,58 @@ export function createGeometryLinesLayer({
    * Le dessin passe par `drawFeatures` : le test des comptes compte les mêmes
    * objets que la carte.
    */
+  /** Vide les primitives d'anneaux : un rendu ne laisse jamais les deux. */
+  function clearPolygons() {
+    polygonBuffer = [];
+    drawnPolygons = 0;
+    while (polygonPrimitives.length) {
+      const primitive = polygonPrimitives.pop();
+      try {
+        viewer?.scene?.primitives?.remove(primitive);
+      } catch {
+        // La scène peut déjà être démolie avec la page.
+      }
+    }
+  }
+
+  /** Pose les anneaux en attente dans une primitive, et la montre. */
+  function flushPolygons() {
+    if (!polygonBuffer.length || !viewer) return;
+    const instances = polygonBuffer.map(({ flat, feature, css }) => {
+      const positions = Cesium.Cartesian3.fromDegreesArray(flat);
+      return new Cesium.GeometryInstance({
+        geometry: Cesium.PolygonGeometry.fromPositions({
+          positions,
+          vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
+        }),
+        attributes: {
+          color: Cesium.ColorGeometryInstanceAttribute.fromColor(
+            Cesium.Color.fromCssColorString(css).withAlpha(0.35),
+          ),
+        },
+        id: feature,
+      });
+    });
+    const primitive = new Cesium.Primitive({
+      geometryInstances: instances,
+      appearance: new Cesium.PerInstanceColorAppearance({
+        flat: true,
+        translucent: true,
+      }),
+      asynchronous: true,
+    });
+    viewer.scene.primitives.add(primitive);
+    polygonPrimitives.push(primitive);
+    drawnPolygons += polygonBuffer.length;
+    polygonBuffer = [];
+  }
+
   function render() {
     if (!collection) return 0;
     drawGeneration += 1;
     const generation = drawGeneration;
     collection.removeAll();
+    clearPolygons();
     let cursor = 0;
     const step = () => {
       if (!collection || generation !== drawGeneration) return;
@@ -301,15 +406,27 @@ export function createGeometryLinesLayer({
       );
       cursor = end;
       if (cursor < features.length) nextSlice(step);
-      else applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
+      else {
+        flushPolygons();
+        applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
+      }
     };
     step();
-    return collection.length;
+    return collection.length + drawnPolygons;
   }
 
   /** Ajoute un trait déjà mis à plat (`[lon, lat, lon, lat…]`). */
   function addFlatPart(flat, feature, isRing) {
     if (flat.length < 4) return 0;
+    if (isRing === true) {
+      polygonBuffer.push({
+        flat,
+        feature,
+        css: FAMILY_COLORS[feature?.kind] || entryColour,
+      });
+      if (polygonBuffer.length >= POLYGON_BATCH) flushPolygons();
+      return 1;
+    }
     const polyline = collection.add({
       positions: Cesium.Cartesian3.fromDegreesArray(flat),
       width: widthPx,
@@ -488,6 +605,7 @@ export function createGeometryLinesLayer({
         viewer.camera.changed.removeEventListener(cameraListener);
       cameraListener = null;
       clearPicking();
+      clearPolygons();
       features = [];
       selected = null;
       if (collection && viewer) {
@@ -508,7 +626,7 @@ export function createGeometryLinesLayer({
         family,
         color: shade.toCssColorString(),
         features: features.length,
-        drawn: collection ? collection.length : 0,
+        drawn: (collection ? collection.length : 0) + drawnPolygons,
         visible: Boolean(enabled && collection?.show),
         widthPx,
         singleVertexFeatures: features.filter((feature) => !isPlaced(feature)).length,

@@ -76,6 +76,9 @@ export async function buildLayerSearchIndexFile(path) {
   const { WORLD_LAYERS, LOCAL_ENTRIES } = await import('../../src/worldFeeds/registry.mjs');
   const { ATLAS_GLOBAL_LAYERS } = await import('../../src/layers/atlas/indicators.js');
   const { ATLAS_SOURCE_LAYERS } = await import('../../services/pipeline/atlas.mjs');
+  // Les couches linéaires se dessinent par `src/app/layers/geometry.js` ; leur
+  // manifeste ne charge pas Cesium, donc l'index les voit sans navigateur.
+  const { GEOMETRY_LINE_LAYERS } = await import('../../src/app/layers/geometryManifest.js');
   const { COUNTRY_LABELS } = await import('../../services/pipeline/atlas/sources.mjs');
   const { buildSearchIndex, searchIndexText } = await import('./layerSearchIndex.mjs');
 
@@ -123,6 +126,25 @@ export async function buildLayerSearchIndexFile(path) {
       raison: entry.reason || null,
       lecteur: 'flux',
     });
+  }
+  // Une couche linéaire lit son relevé découpé (`<entry>.parts.json`) : elle
+  // entre dans l'index comme les autres, sinon personne ne peut l'allumer.
+  for (const line of GEOMETRY_LINE_LAYERS) {
+    // Le compte publié est celui du relevé de l'entrée : la couche linéaire
+    // s'appelle `lignes-france-risques`, son relevé `france-georisques`.
+    const releve = snapshots.get(line.entry || line.id);
+    const compte = Number(releve?.count);
+    push({
+      id: line.id,
+      label: line.label,
+      theme: 'tracés',
+      licence: line.source || null,
+      source: line.source || null,
+      unit: releve?.unit || null,
+      fields: null,
+      lecteur: 'lignes',
+    });
+    if (Number.isFinite(compte) && compte > 0) rows[rows.length - 1].points = compte;
   }
   for (const indicator of ATLAS_GLOBAL_LAYERS) {
     push({
