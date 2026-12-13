@@ -1186,6 +1186,71 @@
       "records": 0,
       "readAt": 1797126788290,
       "bytes": 782350
+    },
+    {
+      "id": "rivers",
+      "label": "Rivières",
+      "unit": "tracés",
+      "count": 1454,
+      "points": 0,
+      "records": 0,
+      "features": 1454,
+      "vertices": 256386,
+      "geometry": "line",
+      "readAt": 1797140738445,
+      "bytes": 6378453
+    },
+    {
+      "id": "lakes",
+      "label": "Lacs",
+      "unit": "tracés",
+      "count": 1355,
+      "points": 0,
+      "records": 0,
+      "features": 1355,
+      "vertices": 162852,
+      "geometry": "polygon",
+      "readAt": 1797140738445,
+      "bytes": 4253753
+    },
+    {
+      "id": "canals",
+      "label": "Canaux",
+      "unit": "tracés",
+      "count": 1217,
+      "points": 0,
+      "records": 0,
+      "features": 1217,
+      "vertices": 444075,
+      "geometry": "line",
+      "readAt": 1797141930731,
+      "bytes": 11198312
+    },
+    {
+      "id": "france-rail",
+      "label": "Voies ferrées (France)",
+      "unit": "tracés",
+      "count": 104400,
+      "points": 0,
+      "records": 0,
+      "features": 104400,
+      "vertices": 1179755,
+      "geometry": "line",
+      "readAt": 1797140708486,
+      "bytes": 70950344
+    },
+    {
+      "id": "trajets",
+      "label": "Trajets",
+      "unit": "tracés",
+      "count": 36907,
+      "points": 0,
+      "records": 0,
+      "features": 36907,
+      "vertices": 1217931,
+      "geometry": "line",
+      "readAt": 1797165880455,
+      "bytes": 69166384
     }
   ]
 }
