@@ -7,33 +7,24 @@
   "sourceUrl": "https://dados.rs.gov.br",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Dados RS — jeux CKAN localisés — https://dados.rs.gov.br",
-  "readAt": 1797119338010,
+  "readAt": 1797125221145,
   "points": [
     {
-      "lon": -54.3809,
-      "lat": -7.4106,
-      "title": "Observations · Dados RS — Brazil",
-      "meta": "position : country-centre · BRA"
+      "lon": -54.406,
+      "lat": -14.237,
+      "title": "Dados RS — couverture nationale",
+      "meta": "couverture · position : country-coverage-centroid"
     }
   ],
-  "positionEstimated": true,
-  "positionBasis": "country-centre",
-  "position": {
-    "estimated": true,
-    "basis": "country-centre",
-    "country": "Brazil",
-    "code": "BRA"
-  },
   "meta": {
     "Pays": "BR",
     "Zone": "Dados RS",
     "Points sans coordonnée": "0",
-    "Positions dérivées": "1",
-    "Position": "centre du pays — Brazil (BRA)"
+    "Positions dérivées": "1"
   },
   "snapshot": {
     "entry": "ckan-rs",
     "path": "data/layers/ckan-rs.json",
-    "writtenAt": "2026-12-12T23:49:06.769Z"
+    "writtenAt": "2026-12-13T01:28:04.589Z"
   }
 }

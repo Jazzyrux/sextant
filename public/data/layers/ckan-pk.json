@@ -3,37 +3,6429 @@
   "id": "ckan-pk",
   "label": "Observations · Open Data Pakistan",
   "unit": "points",
-  "count": 1,
+  "count": 1068,
   "sourceUrl": "https://opendata.com.pk",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Open Data Pakistan — jeux CKAN localisés — https://opendata.com.pk",
-  "readAt": 1797119338010,
+  "readAt": 1797125221145,
   "points": [
     {
-      "lon": 67.234,
-      "lat": 29.3726,
-      "title": "Observations · Open Data Pakistan",
-      "meta": "position : country-centre · PAK"
+      "lon": 73.1995007,
+      "lat": 34.1495034,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 75.11025,
+      "lat": 35.038972,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3611393,
+      "lat": 33.7740986,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.5,
+      "lat": 26.167,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.833333,
+      "lat": 24.566667,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7918,
+      "lat": 33.9735,
+      "title": "Azad Kashmir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.2579542,
+      "lat": 30.005631,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.683611,
+      "lat": 29.395556,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5,
+      "lat": 34.683,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.604167,
+      "lat": 32.986111,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.9789,
+      "lat": 31.72,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.31,
+      "lat": 29.54,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.017,
+      "lat": 34.683,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.066667,
+      "lat": 31.633333,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.04,
+      "lat": 32.58,
+      "title": "Azad Kashmir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.833,
+      "lat": 29.167,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.615117,
+      "lat": 34.394322,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.7,
+      "lat": 29.3,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.855556,
+      "lat": 32.930278,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.633333,
+      "lat": 30.05,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.7348432,
+      "lat": 34.1580682,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.785833,
+      "lat": 35.846111,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.583,
+      "lat": 26.333,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69,
+      "lat": 28.833,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0374,
+      "lat": 24.9313,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.916667,
+      "lat": 31.816667,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9421083,
+      "lat": 35.4349389,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.083458,
+      "lat": 31.408951,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 76.34757,
+      "lat": 35.16818,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.65,
+      "lat": 27.817,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.7746114,
+      "lat": 36.350956,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.264893,
+      "lat": 35.921059,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.75,
+      "lat": 25.25,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 63.333,
+      "lat": 25.333,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.1830761,
+      "lat": 32.1623717,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0671841,
+      "lat": 32.5832839,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.6786127,
+      "lat": 32.0772486,
+      "title": "Punjab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.055748,
+      "lat": 33.5338593,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.9118765,
+      "lat": 34.0233248,
+      "title": "Khyber Pakhtunkhwa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.939861,
+      "lat": 30.105447,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7432,
+      "lat": 34.1691,
+      "title": "Azad Kashmir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.0912205,
+      "lat": 33.4606554,
+      "title": "Azad Kashmir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.6499,
+      "lat": 36.316942,
+      "title": "Gilgit-Baltistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.062885,
+      "lat": 33.714794,
+      "title": "Islamabad Capital Territory",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.43,
+      "lat": 28.28,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.167,
+      "lat": 28.417,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.9989682,
+      "lat": 27.5926213,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.263171,
+      "lat": 25.432512,
+      "title": "Sindh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.5,
+      "lat": 28.5,
+      "title": "Balochistan, Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0718,
+      "lat": 33.718,
+      "title": "Islamabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9911,
+      "lat": 24.9918,
+      "title": "Karachi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0182,
+      "lat": 30.2095,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0437,
+      "lat": 33.6058,
+      "title": "Rawalpindi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1456,
+      "lat": 32.9746,
+      "title": "North waziristan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4333,
+      "lat": 33.5833,
+      "title": "Kohat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3667,
+      "lat": 33.7645,
+      "title": "Attock",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.5361,
+      "lat": 32.4972,
+      "title": "Sialkot",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3407,
+      "lat": 31.5451,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4258,
+      "lat": 35.2227,
+      "title": "Swat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.0713,
+      "lat": 33.5351,
+      "title": "Hangu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6042,
+      "lat": 32.9861,
+      "title": "Bannu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.5224,
+      "lat": 25.8377,
+      "title": "Lasbela",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9046,
+      "lat": 34.503,
+      "title": "Malakand",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5448,
+      "lat": 34.0043,
+      "title": "Peshawar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.9095,
+      "lat": 31.8238,
+      "title": "D.G Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.9148,
+      "lat": 32.6018,
+      "title": "Lakki Marwat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.9095,
+      "lat": 31.8238,
+      "title": "Tank",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0786,
+      "lat": 32.5737,
+      "title": "Gujrat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.7359,
+      "lat": 34.1509,
+      "title": "Charsadda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.3761,
+      "lat": 32.226,
+      "title": "Tank",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1456,
+      "lat": 32.9746,
+      "title": "Kuram Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.757,
+      "lat": 34.8015,
+      "title": "Shangla",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5249,
+      "lat": 34.8718,
+      "title": "Bajaur Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.8597,
+      "lat": 32.3202,
+      "title": "South Waziristan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.9372,
+      "lat": 34.0011,
+      "title": "Haripur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6718,
+      "lat": 32.0791,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0944,
+      "lat": 34.0322,
+      "title": "Nowshehra",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6711,
+      "lat": 32.0836,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1456,
+      "lat": 32.9746,
+      "title": "Mohmand agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4258,
+      "lat": 35.2227,
+      "title": "Kuram Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6688,
+      "lat": 32.935,
+      "title": "Swat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5131,
+      "lat": 33.6854,
+      "title": "Dara Adam Khel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.2874,
+      "lat": 34.0211,
+      "title": "Khyber Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6688,
+      "lat": 32.935,
+      "title": "Bannu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.0444,
+      "lat": 34.1982,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.065,
+      "lat": 31.6216,
+      "title": "Bhakkar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1456,
+      "lat": 32.9746,
+      "title": "Orakzai Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.1833,
+      "lat": 35.3833,
+      "title": "Swat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6151,
+      "lat": 34.3943,
+      "title": "Buner",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6333,
+      "lat": 30.05,
+      "title": "D.G Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67,
+      "lat": 30.5833,
+      "title": "Pishin",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4702,
+      "lat": 34.1335,
+      "title": "Swabi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.8556,
+      "lat": 32.9303,
+      "title": "Chakwal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.8749,
+      "lat": 35.1977,
+      "title": "Upper Dir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.4711,
+      "lat": 34.3597,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9308,
+      "lat": 30.2999,
+      "title": "Khanewal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0333,
+      "lat": 33.6,
+      "title": "Rawalpindi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.5,
+      "lat": 34.2,
+      "title": "Totalai",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4559,
+      "lat": 30.1886,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9046,
+      "lat": 34.8453,
+      "title": "Lower Dir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7242,
+      "lat": 33.706,
+      "title": "Sudhanoti",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7949,
+      "lat": 33.8243,
+      "title": "Poonch",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.2,
+      "lat": 34.3333,
+      "title": "Mansehra",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.0951,
+      "lat": 33.1193,
+      "title": "Karak",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.6667,
+      "lat": 28,
+      "title": "Shikarpur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.8667,
+      "lat": 27.6833,
+      "title": "Sukkur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.4447,
+      "lat": 30.9222,
+      "title": "Chaman",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6378,
+      "lat": 33.5689,
+      "title": "Fateh Jang",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.51364,
+      "lat": 33.8679,
+      "title": "Tirah Valley",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.45,
+      "lat": 31.35,
+      "title": "Zhob",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1455,
+      "lat": 32.9746379,
+      "title": "North waziristan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.362147,
+      "lat": 33.768734,
+      "title": "Attock",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.449009,
+      "lat": 30.193636,
+      "title": "MULTAN",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.174575,
+      "lat": 24.879503,
+      "title": "Karachi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.658161,
+      "lat": 30.712665,
+      "title": "Taunsa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.998734,
+      "lat": 30.182971,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.712889,
+      "lat": 28.274681,
+      "title": "Jacobabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.050801,
+      "lat": 34.200114,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.00178,
+      "lat": 30.165686,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.42502,
+      "lat": 33.999533,
+      "title": "Peshawar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.448659,
+      "lat": 31.341261,
+      "title": "Zhob",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.010157,
+      "lat": 30.199805,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.742781,
+      "lat": 34.149433,
+      "title": "Shabqadar-Charsadda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.28899,
+      "lat": 31.51293,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.28436,
+      "lat": 34.047839,
+      "title": "Khyber Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.049453,
+      "lat": 34.207854,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.452402,
+      "lat": 30.90983,
+      "title": "Chaman",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.037771,
+      "lat": 34.195682,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.008822,
+      "lat": 30.194225,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.036565,
+      "lat": 34.195776,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.730383,
+      "lat": 28.002718,
+      "title": "Shikarpur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.560424,
+      "lat": 34.400331,
+      "title": "Mohmand agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.98195,
+      "lat": 30.14283,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.02239,
+      "lat": 25.776775,
+      "title": "Khuzdar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.398789,
+      "lat": 34.325826,
+      "title": "Mohmand agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.60908,
+      "lat": 32.949814,
+      "title": "Bannu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.331873,
+      "lat": 31.555382,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.333333,
+      "lat": 34.5,
+      "title": "Ghallanai, Mohmand agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.456944,
+      "lat": 33.986111,
+      "title": "Hayatabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.434141,
+      "lat": 34.553808,
+      "title": "Mosal Kor, Mohmand agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.859373,
+      "lat": 26.419314,
+      "title": "Sehwan town",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.653889,
+      "lat": 34.3,
+      "title": "Tangi, CharsaddaDistrict",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.435675,
+      "lat": 31.463017,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.848056,
+      "lat": 29.800833,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.340408,
+      "lat": 33.38752,
+      "title": "Kohat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.10878,
+      "lat": 33.88423,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5805,
+      "lat": 34.015,
+      "title": "Peshawar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.33312,
+      "lat": 31.500875,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.004469,
+      "lat": 30.203658,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.496895,
+      "lat": 28.571051,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.002524,
+      "lat": 30.221057,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.43862,
+      "lat": 33.970623,
+      "title": "Peshawar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.981476,
+      "lat": 30.139626,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6866,
+      "lat": 34.7327,
+      "title": "34.733, 71.687",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6652,
+      "lat": 34.5791,
+      "title": "34.579, 71.665",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4725,
+      "lat": 34.918611,
+      "title": "34.919, 71.472",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.7177,
+      "lat": 34.6808,
+      "title": "34.681, 71.718",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.432495,
+      "lat": 34.78595,
+      "title": "34.786, 71.432",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.204,
+      "lat": 34.726,
+      "title": "34.726, 71.204",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5755,
+      "lat": 34.7205,
+      "title": "34.721, 71.576",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.454175,
+      "lat": 34.825766,
+      "title": "34.826, 71.454",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5694,
+      "lat": 34.7466,
+      "title": "34.747, 71.569",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.513599,
+      "lat": 34.815715,
+      "title": "34.816, 71.514",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4097,
+      "lat": 34.7472,
+      "title": "34.747, 71.410",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6775,
+      "lat": 34.6725,
+      "title": "34.672, 71.677",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6483,
+      "lat": 34.7877,
+      "title": "34.788, 71.648",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.545764,
+      "lat": 34.83244,
+      "title": "34.832, 71.546",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5586,
+      "lat": 34.7072,
+      "title": "34.707, 71.559",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.327064,
+      "lat": 34.764399,
+      "title": "34.764, 71.327",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.27029,
+      "lat": 34.747162,
+      "title": "34.747, 71.270",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.457801,
+      "lat": 34.753997,
+      "title": "34.754, 71.458",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6116,
+      "lat": 34.7722,
+      "title": "34.772, 71.612",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3833,
+      "lat": 34.8833,
+      "title": "34.883, 71.383",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.410774,
+      "lat": 34.802273,
+      "title": "34.802, 71.411",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.347065,
+      "lat": 34.69728,
+      "title": "34.697, 71.347",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5261,
+      "lat": 34.7391,
+      "title": "34.739, 71.526",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5919,
+      "lat": 34.7686,
+      "title": "34.769, 71.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.691044,
+      "lat": 34.79468,
+      "title": "34.795, 71.691",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6952,
+      "lat": 34.7969,
+      "title": "34.797, 71.695",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.326207,
+      "lat": 34.769674,
+      "title": "34.770, 71.326",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.343325,
+      "lat": 34.812925,
+      "title": "34.813, 71.343",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5025,
+      "lat": 34.9141,
+      "title": "34.914, 71.502",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5872,
+      "lat": 34.8511,
+      "title": "34.851, 71.587",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3972,
+      "lat": 34.6986,
+      "title": "34.699, 71.397",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.399092,
+      "lat": 34.839751,
+      "title": "34.840, 71.399",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.651004,
+      "lat": 34.709127,
+      "title": "34.709, 71.651",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.742,
+      "lat": 34.785,
+      "title": "34.785, 71.742",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.398611,
+      "lat": 34.859167,
+      "title": "34.859, 71.399",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3083,
+      "lat": 34.6722,
+      "title": "34.672, 71.308",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5263,
+      "lat": 34.8652,
+      "title": "34.865, 71.526",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.663363,
+      "lat": 34.798661,
+      "title": "34.799, 71.663",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5855,
+      "lat": 34.7877,
+      "title": "34.788, 71.585",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3138,
+      "lat": 34.7375,
+      "title": "34.737, 71.314",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5513,
+      "lat": 34.8108,
+      "title": "34.811, 71.551",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.603,
+      "lat": 34.756,
+      "title": "34.756, 71.603",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3388,
+      "lat": 34.6916,
+      "title": "34.692, 71.339",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.613,
+      "lat": 33.163,
+      "title": "33.163, 70.613",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.705,
+      "lat": 33.156,
+      "title": "33.156, 70.705",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.43,
+      "lat": 33.944,
+      "title": "33.944, 70.430",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.764,
+      "lat": 33.142,
+      "title": "33.142, 70.764",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.671,
+      "lat": 33.131,
+      "title": "33.131, 70.671",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.665,
+      "lat": 33.144,
+      "title": "33.144, 70.665",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.621,
+      "lat": 33.145,
+      "title": "33.145, 70.621",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.638,
+      "lat": 33.123,
+      "title": "33.123, 70.638",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.604,
+      "lat": 33.127,
+      "title": "33.127, 70.604",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.745,
+      "lat": 33.131,
+      "title": "33.131, 70.745",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.594,
+      "lat": 33.14,
+      "title": "33.140, 70.594",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.732,
+      "lat": 33.103,
+      "title": "33.103, 70.732",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.584,
+      "lat": 33.091,
+      "title": "33.091, 70.584",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.468,
+      "lat": 33.054,
+      "title": "33.054, 70.468",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.757,
+      "lat": 33.161,
+      "title": "33.161, 70.757",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.4036,
+      "lat": 32.9569,
+      "title": "32.957, 70.404",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.430403,
+      "lat": 32.956544,
+      "title": "32.957, 70.430",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.399,
+      "lat": 32.918,
+      "title": "32.918, 70.399",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.656,
+      "lat": 33.122,
+      "title": "33.122, 70.656",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.694722,
+      "lat": 33.168333,
+      "title": "33.168, 70.695",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.681,
+      "lat": 33.134,
+      "title": "33.134, 70.681",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.645278,
+      "lat": 33.126944,
+      "title": "33.127, 70.645",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.648,
+      "lat": 33.117,
+      "title": "33.117, 70.648",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.634,
+      "lat": 33.091,
+      "title": "33.091, 70.634",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.686,
+      "lat": 33.107,
+      "title": "33.107, 70.686",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.687,
+      "lat": 33.172,
+      "title": "33.172, 70.687",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.577,
+      "lat": 33.119,
+      "title": "33.119, 70.577",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.742,
+      "lat": 33.158,
+      "title": "33.158, 70.742",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.786,
+      "lat": 33.15,
+      "title": "33.150, 70.786",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.633,
+      "lat": 33.106,
+      "title": "33.106, 70.633",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.644,
+      "lat": 33.205,
+      "title": "33.205, 70.644",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.626,
+      "lat": 33.09,
+      "title": "33.090, 70.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6411,
+      "lat": 33.0994,
+      "title": "33.099, 70.641",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.389167,
+      "lat": 32.911389,
+      "title": "32.911, 70.389",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.65,
+      "lat": 33.135,
+      "title": "33.135, 70.650",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.555,
+      "lat": 33.145,
+      "title": "33.145, 70.555",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.574,
+      "lat": 33.111,
+      "title": "33.111, 70.574",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.516,
+      "lat": 33.07,
+      "title": "33.070, 70.516",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.632,
+      "lat": 33.156,
+      "title": "33.156, 70.632",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.541,
+      "lat": 33.167,
+      "title": "33.167, 70.541",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.524,
+      "lat": 33.108,
+      "title": "33.108, 70.524",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.53,
+      "lat": 33.173,
+      "title": "33.173, 70.530",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.631,
+      "lat": 33.077,
+      "title": "33.077, 70.631",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.625833,
+      "lat": 33.074444,
+      "title": "33.074, 70.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.559,
+      "lat": 33.168,
+      "title": "33.168, 70.559",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.613,
+      "lat": 33.142,
+      "title": "33.142, 70.613",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.691,
+      "lat": 33.123,
+      "title": "33.123, 70.691",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.7458,
+      "lat": 33.1458,
+      "title": "33.146, 70.746",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.662,
+      "lat": 33.173,
+      "title": "33.173, 70.662",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.633,
+      "lat": 33.062,
+      "title": "33.062, 70.633",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.469,
+      "lat": 33.069,
+      "title": "33.069, 70.469",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.546,
+      "lat": 33.078,
+      "title": "33.078, 70.546",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.552,
+      "lat": 33.084,
+      "title": "33.084, 70.552",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.568,
+      "lat": 33.087,
+      "title": "33.087, 70.568",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.644,
+      "lat": 33.097,
+      "title": "33.097, 70.644",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.68,
+      "lat": 33.14,
+      "title": "33.140, 70.680",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.572,
+      "lat": 33.156,
+      "title": "33.156, 70.572",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.677,
+      "lat": 33.164,
+      "title": "33.164, 70.677",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.554,
+      "lat": 33.089,
+      "title": "33.089, 70.554",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.467,
+      "lat": 33.079,
+      "title": "33.079, 70.467",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.59,
+      "lat": 33.068,
+      "title": "33.068, 70.590",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.731,
+      "lat": 33.168,
+      "title": "33.168, 70.731",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.627,
+      "lat": 33.124,
+      "title": "33.124, 70.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.589,
+      "lat": 33.109,
+      "title": "33.109, 70.589",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.555,
+      "lat": 33.076,
+      "title": "33.076, 70.555",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.444,
+      "lat": 33.064,
+      "title": "33.064, 70.444",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.506,
+      "lat": 33.058,
+      "title": "33.058, 70.506",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.582,
+      "lat": 33.16,
+      "title": "33.160, 70.582",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.783,
+      "lat": 33.162,
+      "title": "33.162, 70.783",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.733,
+      "lat": 33.145,
+      "title": "33.145, 70.733",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.416,
+      "lat": 32.933,
+      "title": "32.933, 70.416",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.479,
+      "lat": 33.096,
+      "title": "33.096, 70.479",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.835,
+      "lat": 33.176,
+      "title": "33.176, 70.835",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.522778,
+      "lat": 33.106111,
+      "title": "33.106, 70.523",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.488,
+      "lat": 33.076,
+      "title": "33.076, 70.488",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.507,
+      "lat": 33.088,
+      "title": "33.088, 70.507",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.399739,
+      "lat": 32.932041,
+      "title": "32.932, 70.400",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.9,
+      "lat": 33.0333,
+      "title": "South Waziristan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5,
+      "lat": 34.6833,
+      "title": "Bajaur Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.50235,
+      "lat": 25.67848,
+      "title": "Khyber",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.9667,
+      "lat": 33.8167,
+      "title": "Kurram Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.8597,
+      "lat": 32.6674,
+      "title": "Orakzai",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.1481,
+      "lat": 34.0983,
+      "title": "Khyber Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.06,
+      "lat": 33.53,
+      "title": "Hangu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.539194,
+      "lat": 34.028111,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.565389,
+      "lat": 34.000861,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.532402,
+      "lat": 34.106758,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.646917,
+      "lat": 34.057444,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.574869,
+      "lat": 34.033278,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.6283,
+      "lat": 33.991694,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.576427,
+      "lat": 33.982211,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.592152,
+      "lat": 34.062098,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.663472,
+      "lat": 33.977,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.748303,
+      "lat": 34.079368,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.691611,
+      "lat": 34.027083,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.717139,
+      "lat": 33.995694,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.823191,
+      "lat": 33.938524,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.745804,
+      "lat": 33.92538,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.835222,
+      "lat": 33.941917,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.846056,
+      "lat": 33.966778,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.744323,
+      "lat": 34.05442,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.594133,
+      "lat": 34.058288,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.54734,
+      "lat": 34.060422,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.578301,
+      "lat": 33.965965,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.531542,
+      "lat": 33.991896,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.564833,
+      "lat": 33.953194,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.562277,
+      "lat": 34.084047,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.78746,
+      "lat": 34.045163,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.715639,
+      "lat": 34.0325,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.780556,
+      "lat": 33.951236,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.66859,
+      "lat": 33.980649,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.705,
+      "lat": 33.947333,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.750892,
+      "lat": 33.898861,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.867875,
+      "lat": 33.932386,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.849222,
+      "lat": 33.99,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.861333,
+      "lat": 33.977056,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.942472,
+      "lat": 33.939417,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.736306,
+      "lat": 34.058139,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.757722,
+      "lat": 34.048944,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.59325,
+      "lat": 34.004889,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.710139,
+      "lat": 33.98075,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.772192,
+      "lat": 33.922867,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.77645,
+      "lat": 33.98103,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.579639,
+      "lat": 34.033417,
+      "title": "Bagh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.87031,
+      "lat": 34.303932,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.824027,
+      "lat": 34.240366,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.804987,
+      "lat": 34.314771,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.820512,
+      "lat": 34.257649,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.826371,
+      "lat": 34.160103,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.671703,
+      "lat": 34.187053,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.503853,
+      "lat": 34.257356,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.836059,
+      "lat": 34.147612,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.597298,
+      "lat": 34.323266,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.873532,
+      "lat": 34.176214,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.756067,
+      "lat": 34.113527,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.77335,
+      "lat": 34.138426,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.665844,
+      "lat": 34.127881,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.730289,
+      "lat": 34.117921,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.681955,
+      "lat": 34.151608,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.848731,
+      "lat": 34.144724,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.93329,
+      "lat": 34.141648,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.786239,
+      "lat": 34.233336,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.779502,
+      "lat": 34.213417,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.883199,
+      "lat": 34.073981,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.798249,
+      "lat": 34.118507,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.742592,
+      "lat": 34.172992,
+      "title": "Hattian",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.134028,
+      "lat": 33.869778,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.126972,
+      "lat": 33.870278,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.10598,
+      "lat": 33.86926,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.106081,
+      "lat": 33.911124,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.135518,
+      "lat": 33.903163,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.093121,
+      "lat": 33.926676,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.162409,
+      "lat": 33.942435,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.040357,
+      "lat": 33.928157,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.075556,
+      "lat": 33.854167,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.006139,
+      "lat": 33.911778,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.25175,
+      "lat": 33.7047,
+      "title": "Islamabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.008699,
+      "lat": 33.894091,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.028509,
+      "lat": 33.877614,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.10063,
+      "lat": 33.88885,
+      "title": "Haveli",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.52501,
+      "lat": 34.20921,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.5585,
+      "lat": 34.26912,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.49064,
+      "lat": 34.32315,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.620833,
+      "lat": 34.229167,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.68714,
+      "lat": 34.24535,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.62101,
+      "lat": 34.24025,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.617511,
+      "lat": 34.415246,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.442559,
+      "lat": 34.358353,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.215383,
+      "lat": 34.917904,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.43229,
+      "lat": 34.40659,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.475969,
+      "lat": 34.357307,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.652369,
+      "lat": 34.453034,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.597005,
+      "lat": 34.459772,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.53752,
+      "lat": 34.24262,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.59014,
+      "lat": 34.201,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.46978,
+      "lat": 34.47794,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.468436,
+      "lat": 34.358981,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.567126,
+      "lat": 34.36867,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.648854,
+      "lat": 34.483206,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.645632,
+      "lat": 34.066365,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.600814,
+      "lat": 34.090093,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.50138,
+      "lat": 34.20305,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.46799,
+      "lat": 34.36059,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.436186,
+      "lat": 34.394448,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.52858,
+      "lat": 34.36528,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.459787,
+      "lat": 34.344124,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.561854,
+      "lat": 34.232457,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.49448,
+      "lat": 34.470317,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.722673,
+      "lat": 34.347872,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.578258,
+      "lat": 34.489651,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.499459,
+      "lat": 34.130224,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.490671,
+      "lat": 34.258821,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.572985,
+      "lat": 34.525388,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.440287,
+      "lat": 34.458893,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.622783,
+      "lat": 34.512206,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.478075,
+      "lat": 34.249154,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.697188,
+      "lat": 34.232457,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.646511,
+      "lat": 34.255599,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.637723,
+      "lat": 34.216932,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.69543,
+      "lat": 34.243296,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.53871,
+      "lat": 34.30221,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.568298,
+      "lat": 34.290165,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.63556,
+      "lat": 34.28399,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.539884,
+      "lat": 34.321508,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.53743,
+      "lat": 34.006004,
+      "title": "Peshawar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.069077,
+      "lat": 33.594013,
+      "title": "Rawalpindi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.056068,
+      "lat": 33.671638,
+      "title": "Islamabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.34288,
+      "lat": 31.50547,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.35952,
+      "lat": 31.090612,
+      "title": "31.091, 72.360",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.848197,
+      "lat": 27.706604,
+      "title": "Sukkur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.769319,
+      "lat": 26.72357,
+      "title": "Dadu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.328651,
+      "lat": 33.703938,
+      "title": "Sadda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.798103,
+      "lat": 34.011395,
+      "title": "Pabbi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.336069,
+      "lat": 33.695975,
+      "title": "Kurram district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.994354,
+      "lat": 30.200819,
+      "title": "Quetta",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.068253,
+      "lat": 33.006516,
+      "title": "Miran Shah",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.524259,
+      "lat": 35.481293,
+      "title": "Swat district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.92459,
+      "lat": 34.416681,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.90905,
+      "lat": 31.834328,
+      "title": "Dera Ismail Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.663892,
+      "lat": 28.312161,
+      "title": "28.312, 65.664",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.648872,
+      "lat": 34.005901,
+      "title": "Chamkani",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.364052,
+      "lat": 34.774479,
+      "title": "Mingora",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.547846,
+      "lat": 33.363258,
+      "title": "Thal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.743538,
+      "lat": 34.14658,
+      "title": "Charsadda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.676924,
+      "lat": 29.395681,
+      "title": "Bahawalpur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.357344,
+      "lat": 33.766336,
+      "title": "Attock",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.561043,
+      "lat": 34.217285,
+      "title": "Shabqadar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.437157,
+      "lat": 33.976307,
+      "title": "Hayatabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.357338,
+      "lat": 25.389288,
+      "title": "Hyderabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.215714,
+      "lat": 27.560076,
+      "title": "Larkana",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.107536,
+      "lat": 33.897995,
+      "title": "Parachinar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.759819,
+      "lat": 27.528896,
+      "title": "Khairpur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.083021,
+      "lat": 31.408822,
+      "title": "Faisalabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.530343,
+      "lat": 32.493537,
+      "title": "Sialkot",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.32133,
+      "lat": 31.276847,
+      "title": "Jhang",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.405846,
+      "lat": 28.893738,
+      "title": "Dalbandin",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.076622,
+      "lat": 32.572323,
+      "title": "Gujrat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.835918,
+      "lat": 26.172116,
+      "title": "26.172, 68.836",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.399292,
+      "lat": 26.241957,
+      "title": "Nawabshah",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.163803,
+      "lat": 34.110325,
+      "title": "Landi Kotal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.468877,
+      "lat": 34.35946,
+      "title": "Muzaffarabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.467629,
+      "lat": 30.197843,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.289803,
+      "lat": 35.918091,
+      "title": "Gilgit",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.429936,
+      "lat": 34.856902,
+      "title": "Bajaur district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.187658,
+      "lat": 32.156489,
+      "title": "Gujranwala",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.376782,
+      "lat": 34.767228,
+      "title": "Swat district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.615832,
+      "lat": 34.396497,
+      "title": "Buner district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.286728,
+      "lat": 25.416302,
+      "title": "Jamshoro",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.879189,
+      "lat": 29.548279,
+      "title": "Sibi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.45153,
+      "lat": 30.92211,
+      "title": "Chaman",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.693446,
+      "lat": 26.247011,
+      "title": "26.247, 68.693",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.094176,
+      "lat": 30.445122,
+      "title": "Loralai",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.524224,
+      "lat": 29.897578,
+      "title": "Barkhan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.58089,
+      "lat": 28.432072,
+      "title": "Kashmore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.687177,
+      "lat": 29.10636,
+      "title": "Bolan District",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.339928,
+      "lat": 29.855375,
+      "title": "Mach",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.390121,
+      "lat": 28.959845,
+      "title": "Loti",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.143311,
+      "lat": 24.891115,
+      "title": "Korangi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.450466,
+      "lat": 30.807929,
+      "title": "Okara",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 63.047451,
+      "lat": 25.999413,
+      "title": "Turbat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.458679,
+      "lat": 33.915234,
+      "title": "Bara",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.671445,
+      "lat": 32.082884,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.678205,
+      "lat": 29.395967,
+      "title": "Bahawalpur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.184225,
+      "lat": 32.154378,
+      "title": "Gujranwala",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.931244,
+      "lat": 30.292088,
+      "title": "Khanewal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.639676,
+      "lat": 30.034319,
+      "title": "Dera Ghazi Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.907124,
+      "lat": 33.443839,
+      "title": "Hangu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.779717,
+      "lat": 26.727763,
+      "title": "Dadu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.440408,
+      "lat": 28.280021,
+      "title": "Jacobabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.101242,
+      "lat": 34.120224,
+      "title": "Torkham",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.932101,
+      "lat": 30.29997,
+      "title": "Khanewal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.715498,
+      "lat": 29.673863,
+      "title": "Kohlu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.487732,
+      "lat": 30.174961,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.284279,
+      "lat": 34.79216,
+      "title": "Kabal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.364052,
+      "lat": 34.774479,
+      "title": "Mansehra",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.602524,
+      "lat": 32.987347,
+      "title": "Bannu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.383537,
+      "lat": 32.209442,
+      "title": "Tank",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 62.326557,
+      "lat": 25.1458,
+      "title": "Gwadar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.832993,
+      "lat": 32.687926,
+      "title": "Razmak",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.188997,
+      "lat": 28.340071,
+      "title": "Jaffarabad district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.579956,
+      "lat": 32.306099,
+      "title": "Wana",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.44062,
+      "lat": 33.590603,
+      "title": "Kohat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.190369,
+      "lat": 28.633307,
+      "title": "Sui",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.636063,
+      "lat": 32.475559,
+      "title": "Shakai",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.983078,
+      "lat": 34.007206,
+      "title": "Nowshera",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.593323,
+      "lat": 29.047852,
+      "title": "Kalat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.831711,
+      "lat": 32.56699,
+      "title": "Ladha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.856396,
+      "lat": 32.329315,
+      "title": "South Waziristan district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.85099,
+      "lat": 29.803965,
+      "title": "Mastung",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.581497,
+      "lat": 29.037681,
+      "title": "Kalat district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.019589,
+      "lat": 29.555805,
+      "title": "Nushki district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.114571,
+      "lat": 26.972136,
+      "title": "Panjgur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.273735,
+      "lat": 32.975433,
+      "title": "Mir Ali",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.332789,
+      "lat": 33.739559,
+      "title": "Kurram district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 62.037643,
+      "lat": 26.115631,
+      "title": "Mand",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.620956,
+      "lat": 27.809921,
+      "title": "Khuzdar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.816657,
+      "lat": 29.64412,
+      "title": "Sibi district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.935956,
+      "lat": 30.100544,
+      "title": "Harnai",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.133223,
+      "lat": 28.458421,
+      "title": "Nasirabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.874672,
+      "lat": 25.044537,
+      "title": "Hub",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.158661,
+      "lat": 29.034412,
+      "title": "Dera Bugti",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.056122,
+      "lat": 33.528893,
+      "title": "Hangu",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.289474,
+      "lat": 32.515774,
+      "title": "Angoor Ada",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.38468,
+      "lat": 32.214179,
+      "title": "Tank district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.922164,
+      "lat": 29.610454,
+      "title": "Mastung district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.983437,
+      "lat": 30.084515,
+      "title": "Sariab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.915103,
+      "lat": 27.379999,
+      "title": "Nasirabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.012672,
+      "lat": 32.94756,
+      "title": "North Waziristan district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.749405,
+      "lat": 32.901089,
+      "title": "Datta Khel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.128281,
+      "lat": 32.333344,
+      "title": "Jandola",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.36792,
+      "lat": 27.342552,
+      "title": "Wadh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.020508,
+      "lat": 29.552311,
+      "title": "Nushki",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.099785,
+      "lat": 29.143866,
+      "title": "Pir Koh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.401826,
+      "lat": 33.172958,
+      "title": "Spin Wam",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.218002,
+      "lat": 28.54439,
+      "title": "Dera Murad Jamali",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.519661,
+      "lat": 34.733517,
+      "title": "Khar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.139225,
+      "lat": 29.033858,
+      "title": "Dera Bugti district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.920086,
+      "lat": 32.926684,
+      "title": "North Waziristan district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.527614,
+      "lat": 29.897242,
+      "title": "Barkhan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.842781,
+      "lat": 34.830162,
+      "title": "Timergara",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.603941,
+      "lat": 29.422853,
+      "title": "Bolan District",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.070055,
+      "lat": 33.908578,
+      "title": "Khyber district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.659656,
+      "lat": 27.81872,
+      "title": "Khuzdar district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.027089,
+      "lat": 32.874079,
+      "title": "North Waziristan district",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0249780756396,
+      "lat": 24.8662339447356,
+      "title": "Pakistan Medical Association",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4259669858681,
+      "lat": 31.5745531893599,
+      "title": "Fazal children & Gynaecologist clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.069987889853,
+      "lat": 24.9210952612059,
+      "title": "Fatima Dental Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.3726373399527,
+      "lat": 25.8270929959363,
+      "title": "Dr. Ameen Bhayo",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0984581765103,
+      "lat": 33.7334959991971,
+      "title": "Federal Government Dispensary (FGD)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.3779314338161,
+      "lat": 25.826624782825,
+      "title": "Dr. Khushi Ram",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3076899501866,
+      "lat": 31.508367334969,
+      "title": "Sheikh Zayed Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0170435775195,
+      "lat": 33.7156182379183,
+      "title": "PAF Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0493659772943,
+      "lat": 24.8382499551625,
+      "title": "Emergency Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0345051982437,
+      "lat": 24.9182834679674,
+      "title": "Chiniot Mother and Child Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0129953906818,
+      "lat": 24.940999599034,
+      "title": "Sajid Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2731381527438,
+      "lat": 31.4696089955995,
+      "title": "Servaid",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3302637565374,
+      "lat": 31.4820487457374,
+      "title": "Aziz Son's Pharma Plus",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3556252511646,
+      "lat": 34.752744729009,
+      "title": "Swat Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9832371233569,
+      "lat": 31.7119377791538,
+      "title": "Punjab Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0332062547089,
+      "lat": 24.924988487592,
+      "title": "Hanif Hospital Diagnostic Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3422145902632,
+      "lat": 31.4825002788613,
+      "title": "Ghulab Devi Chest Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.451900772394,
+      "lat": 33.9940906261471,
+      "title": "City Medical laboratory",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3652934411992,
+      "lat": 34.7682610567066,
+      "title": "34.768, 72.365",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.062750954653,
+      "lat": 24.9290993920034,
+      "title": "Lakhanis Eye Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0802167244528,
+      "lat": 31.4464594363197,
+      "title": "Madina Chemis",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6545405738695,
+      "lat": 29.4017031257773,
+      "title": "+ pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0237555541238,
+      "lat": 33.5980528258163,
+      "title": "Farid Family Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.6125463903108,
+      "lat": 36.3063981241784,
+      "title": "Aga Khan Health Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1274876618043,
+      "lat": 24.914236182201,
+      "title": "Darul Sehat Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0308413845476,
+      "lat": 24.913908533606,
+      "title": "Liaquat National Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0677175675594,
+      "lat": 24.8325667733537,
+      "title": "Long Life Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0156936720134,
+      "lat": 33.6764622610623,
+      "title": "Latif Health Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2905022709961,
+      "lat": 31.5371208670725,
+      "title": "Lahore Psychiatric Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9952873629423,
+      "lat": 24.9006951338052,
+      "title": "Pfizer Pakistan Limited",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.44225504586,
+      "lat": 33.9892018811212,
+      "title": "Agha Khan laboratory collection Point",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0558385458059,
+      "lat": 33.5329525955243,
+      "title": "The Dental Hub",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3776839755844,
+      "lat": 25.389859231155,
+      "title": "Al Muslim Marwar Charitable Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.7070534382396,
+      "lat": 36.7504731983299,
+      "title": "Dispencary",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.5358670846369,
+      "lat": 25.1172896305981,
+      "title": "Bismillah Clinic & Maternity Home",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0500663691234,
+      "lat": 24.814696974883,
+      "title": "Dr. Mughals Health Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0842996577577,
+      "lat": 32.5695346331038,
+      "title": "Zoha Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0922154397837,
+      "lat": 24.9225211905738,
+      "title": "Akhtar Eye Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3300800252198,
+      "lat": 31.5407309527693,
+      "title": "Advanced Medical Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.7237743292424,
+      "lat": 36.2777903533711,
+      "title": "36.278, 74.724",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0307769277122,
+      "lat": 24.9125292914387,
+      "title": "Doctors Plaza",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1035324339915,
+      "lat": 24.9365079885804,
+      "title": "Fahad Poly Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9233462808063,
+      "lat": 30.2969887882519,
+      "title": "Clinix +",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0083617907885,
+      "lat": 24.8584560415048,
+      "title": "Lady Dufferin Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3050322163284,
+      "lat": 31.4868872831633,
+      "title": "Kalim Medical Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9064187409713,
+      "lat": 33.7539982181785,
+      "title": "33.754, 73.906",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.1848710231015,
+      "lat": 30.0763813714956,
+      "title": "30.076, 71.185",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.1103233332046,
+      "lat": 25.1541992574036,
+      "title": "Dr. B. Santosh Malhi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0056990277883,
+      "lat": 30.2035111218518,
+      "title": "Heart & General Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6825057879795,
+      "lat": 29.3914771200866,
+      "title": "Asif Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.312619347443,
+      "lat": 31.5610029208706,
+      "title": "Family Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3626679427491,
+      "lat": 31.5516601163173,
+      "title": "Rehmat Homeopathic Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0410890784295,
+      "lat": 32.5900510175017,
+      "title": "Tehsil Headquarter Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3854298390071,
+      "lat": 31.5181039213334,
+      "title": "PAF Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3662646523199,
+      "lat": 34.7671459283085,
+      "title": "Muhammad Khan Phycatory Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0218062796598,
+      "lat": 24.9132749455451,
+      "title": "Malik Medical Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3704975623225,
+      "lat": 32.7005151974161,
+      "title": "Rana Medical Store Tanda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.543796186932,
+      "lat": 32.579783018476,
+      "title": "DHQ Emergency Care",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0704405964434,
+      "lat": 24.813548235053,
+      "title": "Dar Al Shifa Medical & Dental Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3119654751764,
+      "lat": 31.530511149687,
+      "title": "Medic Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3946902494522,
+      "lat": 31.485592279123,
+      "title": "31.486, 74.395",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0823990577011,
+      "lat": 24.8735291341627,
+      "title": "Kchs Medical centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0121864532065,
+      "lat": 24.8574310185657,
+      "title": "Kausar Medicos",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.5417641516766,
+      "lat": 32.4887394567576,
+      "title": "Dr Sadia Saboor Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0754501282061,
+      "lat": 32.5928593741599,
+      "title": "Dr. Bilal Dar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0739382808187,
+      "lat": 24.8721905442259,
+      "title": "Samad Clinic Shaheed-e-Millat Rd karachi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.1061541501161,
+      "lat": 26.3002700379062,
+      "title": "Civil Hospital Qazi Ahmed",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.964469095692,
+      "lat": 33.6454663184027,
+      "title": "Anwar Capital Hospital Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0225441385961,
+      "lat": 24.8166740982035,
+      "title": "North Carolina Dental Rahman And Rahman",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0906967227477,
+      "lat": 24.9249655211773,
+      "title": "Afroz Medical Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0352596533484,
+      "lat": 24.8686720727308,
+      "title": "Shaukat Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.2123544454172,
+      "lat": 30.9631372740247,
+      "title": "Saif Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0996962674281,
+      "lat": 31.4075418407899,
+      "title": "Care Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.488594984288,
+      "lat": 30.1761389273913,
+      "title": "Govt Mother child Care",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0956891519159,
+      "lat": 24.9189585464489,
+      "title": "Agha Khan Laboratory",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0659026340653,
+      "lat": 24.883236383866,
+      "title": "Town Mart Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3327129695827,
+      "lat": 25.3771853744615,
+      "title": "CPSP REGIONAL CENTRE",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0314158801911,
+      "lat": 24.8167003335605,
+      "title": "Parklane Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0159499277314,
+      "lat": 24.9426331481435,
+      "title": "Ali Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2981104406877,
+      "lat": 31.5710908766161,
+      "title": "Muhammadi Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.0136480545629,
+      "lat": 25.5255210883896,
+      "title": "Al Shahbaz",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.075000690558,
+      "lat": 32.5775815954266,
+      "title": "Ali Children",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1419192874123,
+      "lat": 24.8801424557666,
+      "title": "Al-Khidmat Hospital, Shahfaisal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1338569862068,
+      "lat": 24.9487287195884,
+      "title": "Khan Medical Complex",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1974887908818,
+      "lat": 24.8911722859717,
+      "title": "Shahid Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1294864733161,
+      "lat": 33.5957010314238,
+      "title": "Al-Shifa Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1805946459404,
+      "lat": 24.8831172770219,
+      "title": "Aga Khan University Hospital Medical Centre Malir",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3408685404325,
+      "lat": 31.4828984192621,
+      "title": "AAA Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3897908594093,
+      "lat": 31.56590868116,
+      "title": "wheelchair maker",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0283848163655,
+      "lat": 24.8662314301647,
+      "title": "NMI Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0292792492531,
+      "lat": 24.8638411628367,
+      "title": "St. John Ambulance Association of Pakistan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1108070877558,
+      "lat": 24.9179857427666,
+      "title": "Fatma Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6720037906673,
+      "lat": 30.1606841228629,
+      "title": "Ramay Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.2115046880734,
+      "lat": 30.9655717978015,
+      "title": "Madina Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0342362229709,
+      "lat": 24.9284021852975,
+      "title": "Lab Test Clinical Laboratory",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0750805665832,
+      "lat": 24.8488909488793,
+      "title": "Al-Shifa Welfate Medical Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1519128419901,
+      "lat": 32.3735583608323,
+      "title": "Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0599125907814,
+      "lat": 24.9053445754955,
+      "title": "Bantva Medical",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3174213397711,
+      "lat": 31.5585997454117,
+      "title": "Kazi Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4487909186786,
+      "lat": 30.2032829664475,
+      "title": "Haleema Medical Complex",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.337829681437,
+      "lat": 31.4248961522156,
+      "title": "Mufaza Tul Hayat Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3629404593593,
+      "lat": 25.3922637477184,
+      "title": "25.392, 68.363",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0728174527264,
+      "lat": 24.8448562359677,
+      "title": "Al- Mustafa Care Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0593054685965,
+      "lat": 33.6398375351456,
+      "title": "Chemist",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.2744626366332,
+      "lat": 36.1619027468273,
+      "title": "Dispensary",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2015219985628,
+      "lat": 32.1889381424373,
+      "title": "City Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3795083596911,
+      "lat": 31.5752140186061,
+      "title": "Shalamar Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.8543568718919,
+      "lat": 32.932534323886,
+      "title": "shaheen Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.021656243593,
+      "lat": 24.8157673439182,
+      "title": "Laser City Hair Transplant, Aesthetic & Cosmetic Surgery Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1084078517914,
+      "lat": 24.816390035505,
+      "title": "Karachi Medical",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3324737291281,
+      "lat": 31.5410030293463,
+      "title": "Services Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0599704259133,
+      "lat": 24.8725440929018,
+      "title": "Azhar Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0343454182313,
+      "lat": 33.7198917512513,
+      "title": "PNS Hafeez - Naval Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.0153020555162,
+      "lat": 25.5259864516538,
+      "title": "Dr. Rafia Manthar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1720004291595,
+      "lat": 24.8312742838844,
+      "title": "Abbasi Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0957622421116,
+      "lat": 24.9198718386187,
+      "title": "Hafeez Clinic & Dental Surgery",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.8520978511866,
+      "lat": 24.9813734664212,
+      "title": "MIR BHUTTO HOUSE Rajokhanani",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3559858266582,
+      "lat": 25.3725534509488,
+      "title": "St. Elizabeth Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2156972217528,
+      "lat": 31.4357393174369,
+      "title": "Dukes & Dukes Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.4837217946829,
+      "lat": 31.5700907479294,
+      "title": "Gillani Dental Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0648464304464,
+      "lat": 24.8981275892251,
+      "title": "Karim Bux Nursing Hostal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3270584329448,
+      "lat": 31.5427406816933,
+      "title": "Chohan Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0560076297309,
+      "lat": 24.864496962941,
+      "title": "Moosani Dental Surgery",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0756863267256,
+      "lat": 24.9347093997975,
+      "title": "Aga Khan Dispensary Salimabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1018527844145,
+      "lat": 24.922907344853,
+      "title": "Dr Azhra Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4600680394772,
+      "lat": 34.5060866924655,
+      "title": "Dr Dil Raj",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.1475264488713,
+      "lat": 32.3070131742523,
+      "title": "Fatima Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6726531960752,
+      "lat": 29.4072836292722,
+      "title": "Sadia Tariq Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0641948212937,
+      "lat": 24.8899421578619,
+      "title": "Kara Medical Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0880997576874,
+      "lat": 24.8748403990952,
+      "title": "Pak Medico Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.5813686197215,
+      "lat": 32.4299104826011,
+      "title": "32.430, 73.581",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.8848938424717,
+      "lat": 25.0271752866655,
+      "title": "Zahid Medical Centre & Maternity Home",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1376356948575,
+      "lat": 31.4387683696058,
+      "title": "United Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4440614298129,
+      "lat": 30.2029480255966,
+      "title": "Nishtar Medical College",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0349164982325,
+      "lat": 24.821564268153,
+      "title": "Doctors Plaza, The Plaza",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.8710533366374,
+      "lat": 32.1011777721919,
+      "title": "Safdar Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9322261982354,
+      "lat": 24.9642733781188,
+      "title": "Waqar Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0606277347601,
+      "lat": 24.9161594937032,
+      "title": "Kosar Medical Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0726782293146,
+      "lat": 24.9602613801648,
+      "title": "Al Hammed Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1065098326988,
+      "lat": 33.5617869291744,
+      "title": "Hearts Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0309409615573,
+      "lat": 24.9170289485194,
+      "title": "Karachi Psychiatric Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0215581753258,
+      "lat": 24.8147033451294,
+      "title": "Altamash Institute of Dental Medicine",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9336371624276,
+      "lat": 34.5817722606372,
+      "title": "SAJID MEDICAL STORE",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1276442357556,
+      "lat": 25.0162401719662,
+      "title": "Faiz E Aam General Hospital And Maternity",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0672683813684,
+      "lat": 24.8818666970684,
+      "title": "Homeopathic Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3567469872853,
+      "lat": 25.3711978457486,
+      "title": "DOCTORS PLAZA",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.6099490655245,
+      "lat": 33.0249328202524,
+      "title": "Primary Health Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0140082598613,
+      "lat": 25.0900219584701,
+      "title": "Shifa ul Mulk Memorial Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3030328809644,
+      "lat": 31.4748635268799,
+      "title": "Al-Nasar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0684839249666,
+      "lat": 24.9669404997086,
+      "title": "Jameel Medicos",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5427746843922,
+      "lat": 32.5817047374166,
+      "title": "Umar Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3512744217653,
+      "lat": 31.5380943413071,
+      "title": "Surgimed Hospital Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0942555950161,
+      "lat": 24.9324403347894,
+      "title": "Sailani Medical & Super Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1123235207399,
+      "lat": 31.4026051512778,
+      "title": "Dr.Shagufta Zaheer Maternity Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0506468997372,
+      "lat": 24.9567060282957,
+      "title": "Corner Chemist",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0787036232919,
+      "lat": 31.4210776924058,
+      "title": "Shezad medical store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0406176801951,
+      "lat": 31.4180629732914,
+      "title": "Government Veterinary Hospital Chak No 220 RB Faisalabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2002593486688,
+      "lat": 32.1744269725681,
+      "title": "Bashir Butt Memorial Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3630702741014,
+      "lat": 31.5019343919214,
+      "title": "Cavalry Hospital Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1188282338167,
+      "lat": 24.8379986657053,
+      "title": "East Side Hospital - Korangi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3650178302418,
+      "lat": 25.4119754694116,
+      "title": "Sindh Institute of Ophthalmology Eye Hospital Hyderabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.0151839545005,
+      "lat": 25.4341009277616,
+      "title": "PPHI",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6824778762419,
+      "lat": 29.3913605278134,
+      "title": "29.391, 71.682",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9902967324048,
+      "lat": 34.0567248167063,
+      "title": "MI Room",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.1771055984374,
+      "lat": 32.1234559488178,
+      "title": "Sharjah Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0805040560936,
+      "lat": 31.4352487246442,
+      "title": "Umar Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4007706601214,
+      "lat": 30.1687546383335,
+      "title": "30.169, 71.401",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1374851768145,
+      "lat": 24.9348950589528,
+      "title": "Al Shifa Medical and Welfare Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3549283448158,
+      "lat": 35.9016566394112,
+      "title": "35.902, 74.355",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.7244455869675,
+      "lat": 33.7853983362091,
+      "title": "Amna Skin Care and Hair Transplant",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5995779201898,
+      "lat": 34.0331083854198,
+      "title": "MMC",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0579084567946,
+      "lat": 33.7098415978892,
+      "title": "Shaukat Khanum Laboratory Collection Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0651326724398,
+      "lat": 25.0239301490328,
+      "title": "Al-Mujeeb Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4239777926069,
+      "lat": 32.3824523982897,
+      "title": "Irfan Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.1335479454368,
+      "lat": 24.9287325999206,
+      "title": "The Smart School, Iqbal Campus",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0377443847252,
+      "lat": 25.0025973672659,
+      "title": "Fatima Kidney Care Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9743139971835,
+      "lat": 30.1912221621521,
+      "title": "BMC Medical College",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.742018690516,
+      "lat": 33.1470447442738,
+      "title": "heart Specialist",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.5682926831327,
+      "lat": 32.4300010909743,
+      "title": "32.430, 73.568",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4023635814505,
+      "lat": 33.8793992848242,
+      "title": "Hameed Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0466396794681,
+      "lat": 24.799666127017,
+      "title": "City Mart & Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1284220554321,
+      "lat": 31.4344594846414,
+      "title": "Rehman Free Dialysis Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0084992540005,
+      "lat": 24.9430160334805,
+      "title": "Banaras National Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.6144968591793,
+      "lat": 36.309495153582,
+      "title": "Aliabad, Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9447123876289,
+      "lat": 32.0328960229124,
+      "title": "choohar chak gujranwala",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.9323253805999,
+      "lat": 30.1062471821503,
+      "title": "Labour Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4518334657115,
+      "lat": 33.9940725212363,
+      "title": "Vaccine Care",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1299723722431,
+      "lat": 31.4036939605001,
+      "title": "Jinnah Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4525878614471,
+      "lat": 34.5980637467404,
+      "title": "The Medicos",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.349467042453,
+      "lat": 29.8281876864718,
+      "title": "Hakeem Ubaid",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9953645602705,
+      "lat": 24.9058467353146,
+      "title": "FAAS Pharmaceuticals",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0022742659706,
+      "lat": 24.9526436551037,
+      "title": "Tawakel Medical Cenyer",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0337552693668,
+      "lat": 24.9384971818416,
+      "title": "Agha Khan Diagnostic Center",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2357727180437,
+      "lat": 31.4653895455419,
+      "title": "Farooq Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0523178321349,
+      "lat": 24.9493221583331,
+      "title": "Farooq e Azam Computer Institute",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0617781509707,
+      "lat": 24.807219898157,
+      "title": "Pharmic Plus",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6800273430301,
+      "lat": 29.3908300371616,
+      "title": "Citi Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9179781747379,
+      "lat": 30.2843995887804,
+      "title": "civil hospital road",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6805040463136,
+      "lat": 32.0563501805535,
+      "title": "PAF Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0333151985122,
+      "lat": 33.7149443329031,
+      "title": "Surgical Centre Islamabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0755120460206,
+      "lat": 33.7297172696084,
+      "title": "Shaheen Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.2579760791932,
+      "lat": 36.2716499387442,
+      "title": "Tehsil Headquarters Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1189724654323,
+      "lat": 31.4232415645291,
+      "title": "Mujahid Pharmacy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3571590207073,
+      "lat": 31.5484342570619,
+      "title": "Mian Meer Welfair Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.5020633511143,
+      "lat": 31.5900052278603,
+      "title": "Ghurki Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.7449070454496,
+      "lat": 34.1532673260018,
+      "title": "District Hospital Charsadda",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9367356621428,
+      "lat": 24.9454021936759,
+      "title": "Zara Clinic & Maternity Home",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0174121298021,
+      "lat": 33.6490365900595,
+      "title": "NESCOM Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2984537634416,
+      "lat": 31.4832307617229,
+      "title": "Fazal Din",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3657708499539,
+      "lat": 32.2869602252809,
+      "title": "Rasheed Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4167532975426,
+      "lat": 32.9286550952782,
+      "title": "Citi Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.9877921603675,
+      "lat": 33.6184460800565,
+      "title": "shahid medicose",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9319965725195,
+      "lat": 30.2963851235853,
+      "title": "Dr Ejaz Ahmad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.3294826329996,
+      "lat": 33.7003409620991,
+      "title": "علی میڈیکل سٹور",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4075547944429,
+      "lat": 31.4836256331814,
+      "title": "Clinix Pharmacy (Defence Branch)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3949244398269,
+      "lat": 31.5001039519063,
+      "title": "Fauji Foundation Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.1098395297535,
+      "lat": 25.1544628682584,
+      "title": "Dr. Madad Ali",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3161528225448,
+      "lat": 31.4661119817765,
+      "title": "31.466, 74.316",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0828052237909,
+      "lat": 33.721100589327,
+      "title": "Poly Clinic Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.4909515214462,
+      "lat": 32.5823440251717,
+      "title": "DHQ Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0517253992186,
+      "lat": 24.9318046512527,
+      "title": "Munawar Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0439334982094,
+      "lat": 24.8501522576689,
+      "title": "Kidney Care Centre",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3340960464874,
+      "lat": 31.5393938715751,
+      "title": "Services Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0649360329913,
+      "lat": 24.8611250909323,
+      "title": "Iqbal Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3713842349592,
+      "lat": 34.7690668928778,
+      "title": "Showkat & Hussain Clinic",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0466774818514,
+      "lat": 24.7975163364911,
+      "title": "Dr. Zia & Associates Dental Practice",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.1898873302248,
+      "lat": 32.1770907413967,
+      "title": "Medcare International Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5433730684598,
+      "lat": 32.580488020352,
+      "title": "District Headquarter Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0890374202575,
+      "lat": 33.5859643612404,
+      "title": "Khatak chemist",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1357296500759,
+      "lat": 31.4038406438056,
+      "title": "Ali Sher Trust Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.0075109437973,
+      "lat": 30.1903253823315,
+      "title": "Saleem Medical Complex",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3725824769179,
+      "lat": 31.5406654901055,
+      "title": "Combined Military Hospital",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1815082524483,
+      "lat": 33.6455318648855,
+      "title": "Mehria Medical Store",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.207492,
+      "lat": 31.364444,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.676944,
+      "lat": 33.8125,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.696572,
+      "lat": 33.849562,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.201251,
+      "lat": 34.117442,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67,
+      "lat": 30.183333,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.643553,
+      "lat": 28.478488,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.01,
+      "lat": 24.86,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.069722,
+      "lat": 33.008611,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.58834,
+      "lat": 33.62915,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.046918,
+      "lat": 35.308785,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.340096,
+      "lat": 33.710172,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.848035,
+      "lat": 33.825702,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.368333,
+      "lat": 25.379167,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.745991,
+      "lat": 33.740965,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.00238,
+      "lat": 33.707767,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.208107,
+      "lat": 34.571175,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.271401,
+      "lat": 34.501375,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.682074,
+      "lat": 32.303972,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.505277,
+      "lat": 32.94825,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.531649,
+      "lat": 28.882421,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.472778,
+      "lat": 32.622222,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.957639,
+      "lat": 32.950871,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.073574,
+      "lat": 33.987711,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.760426,
+      "lat": 33.857816,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.583333,
+      "lat": 34.016667,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.057703,
+      "lat": 33.961134,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.425273,
+      "lat": 34.870563,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70,
+      "lat": 30,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.908333,
+      "lat": 33.887778,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.00494,
+      "lat": 33.477731,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.627414,
+      "lat": 32.482268,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.88704,
+      "lat": 32.47306,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9106,
+      "lat": 34.5891,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.4861,
+      "lat": 29.7265,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.06883,
+      "lat": 28.942498,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.2616,
+      "lat": 27.0557,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3619,
+      "lat": 34.7828,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.47611,
+      "lat": 33.63782,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.490673,
+      "lat": 34.757318,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.499333,
+      "lat": 35.241602,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.49691,
+      "lat": 34.824264,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.309722,
+      "lat": 35.093056,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.525406,
+      "lat": 33.739016,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.808836,
+      "lat": 33.737177,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.346046,
+      "lat": 32.29787,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.297346,
+      "lat": 34.753553,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.215833,
+      "lat": 35.0125,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.853352,
+      "lat": 34.851941,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.884702,
+      "lat": 34.536347,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.981135,
+      "lat": 35.330838,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.839981,
+      "lat": 32.611562,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.82693,
+      "lat": 34.962705,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.392946,
+      "lat": 33.907268,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.981775,
+      "lat": 35.136833,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.444722,
+      "lat": 34.848889,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.025833,
+      "lat": 32.515556,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.839367,
+      "lat": 32.621,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.233333,
+      "lat": 34.646667,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.566667,
+      "lat": 32.533333,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.956161,
+      "lat": 33.623548,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.405778,
+      "lat": 34.755513,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.513443,
+      "lat": 33.514198,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.466667,
+      "lat": 34.8,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.468056,
+      "lat": 33.914722,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.938726,
+      "lat": 34.613448,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.083361,
+      "lat": 33.136086,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.093878,
+      "lat": 33.786121,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.1225,
+      "lat": 33.588611,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.2,
+      "lat": 32.970219,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.999248,
+      "lat": 33.014548,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.523333,
+      "lat": 32.383333,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.748611,
+      "lat": 33.596389,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.486094,
+      "lat": 34.547528,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.8074,
+      "lat": 33.73419,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.009213,
+      "lat": 32.601785,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.572778,
+      "lat": 33.561667,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.911416,
+      "lat": 32.607953,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.917164,
+      "lat": 33.937522,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.0827,
+      "lat": 32.96538,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.775148,
+      "lat": 33.67097,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.602701,
+      "lat": 32.985414,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.502623,
+      "lat": 33.667101,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.403123,
+      "lat": 29.803824,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.25,
+      "lat": 26.15,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.89724,
+      "lat": 34.57173,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.8575,
+      "lat": 27.705278,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.226389,
+      "lat": 27.56,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.294101,
+      "lat": 33.911129,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.883515,
+      "lat": 34.115467,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.825201,
+      "lat": 33.816906,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.769602,
+      "lat": 26.134558,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.609189,
+      "lat": 27.95321,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.762027,
+      "lat": 30.174576,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.05934,
+      "lat": 33.531085,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.355544,
+      "lat": 34.821865,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.636761,
+      "lat": 32.903565,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.542999,
+      "lat": 28.368809,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.910401,
+      "lat": 33.947179,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.978333,
+      "lat": 31.713056,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1,
+      "lat": 30.666667,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.343611,
+      "lat": 31.549722,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.469722,
+      "lat": 30.197778,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.959788,
+      "lat": 30.071859,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.51587,
+      "lat": 31.90376,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.060962,
+      "lat": 30.373391,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.74,
+      "lat": 34.17,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.459167,
+      "lat": 31.928611,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.564496,
+      "lat": 29.234627,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.873291,
+      "lat": 29.456028,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.197833,
+      "lat": 28.301041,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.334073,
+      "lat": 29.327075,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.430014,
+      "lat": 34.919183,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.015519,
+      "lat": 29.840645,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.408333,
+      "lat": 31.090278,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.066658,
+      "lat": 32.824869,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.802318,
+      "lat": 31.451723,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.319759,
+      "lat": 30.860168,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.175833,
+      "lat": 29.800278,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.374807,
+      "lat": 30.624925,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.404471,
+      "lat": 30.474997,
+      "title": "Asia",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3608754,
+      "lat": 33.7659684,
+      "title": "Attock",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3463876,
+      "lat": 33.7673799,
+      "title": "Attock",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6525365,
+      "lat": 30.0399499,
+      "title": "dera ghazi khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.645473,
+      "lat": 30.0489423,
+      "title": "dera ghazi khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1216833,
+      "lat": 31.4222252,
+      "title": "faisalabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.1349605,
+      "lat": 31.4503662,
+      "title": "faisalabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.1005044,
+      "lat": 32.5730725,
+      "title": "Gujrat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.6894718,
+      "lat": 32.0711858,
+      "title": "Hafizabad",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3123725,
+      "lat": 31.2654657,
+      "title": "Jhang",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3316761,
+      "lat": 31.2780683,
+      "title": "Jhang",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7220419,
+      "lat": 32.9458994,
+      "title": "jhelum",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7209385,
+      "lat": 32.9214209,
+      "title": "jhelum",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.7257496,
+      "lat": 32.9424591,
+      "title": "jhelum",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4504924,
+      "lat": 31.1173001,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4371745,
+      "lat": 31.133475,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4477082,
+      "lat": 31.1210684,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4408385,
+      "lat": 31.1178653,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.43864,
+      "lat": 31.1196896,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.446993,
+      "lat": 31.120236,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4451894,
+      "lat": 31.115826,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4505886,
+      "lat": 31.1212651,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4432678,
+      "lat": 31.1284455,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.4571422,
+      "lat": 31.1294751,
+      "title": "Kasur",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9320259,
+      "lat": 30.286416,
+      "title": "khanewal",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3417016,
+      "lat": 32.2944225,
+      "title": "khushab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3448024,
+      "lat": 32.2966671,
+      "title": "khushab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3488721,
+      "lat": 32.2955365,
+      "title": "khushab",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3239342,
+      "lat": 31.4804642,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.2728461,
+      "lat": 31.469693,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3587473,
+      "lat": 31.5203696,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6458278,
+      "lat": 29.5418461,
+      "title": "Lodhran",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6254315,
+      "lat": 29.537193,
+      "title": "Lodhran",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6279378,
+      "lat": 29.5361537,
+      "title": "Lodhran",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.6276388,
+      "lat": 29.546687,
+      "title": "Lodhran",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.4828374,
+      "lat": 32.5741646,
+      "title": "mandi bahauddin",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5375279,
+      "lat": 30.2490725,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.475203,
+      "lat": 30.2233052,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4369865,
+      "lat": 30.1269159,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3913439,
+      "lat": 30.1741852,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.3957971,
+      "lat": 30.1623123,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4091563,
+      "lat": 30.1489555,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4247415,
+      "lat": 30.1491433,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4392128,
+      "lat": 30.1543866,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4421812,
+      "lat": 30.1589954,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4432943,
+      "lat": 30.169249,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4633303,
+      "lat": 30.1770414,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4692667,
+      "lat": 30.1751224,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4766871,
+      "lat": 30.1789868,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5249154,
+      "lat": 30.157458,
+      "title": "Multan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.712479,
+      "lat": 31.449151,
+      "title": "nankana sahib",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.3817375,
+      "lat": 30.3545449,
+      "title": "Pkpattan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.3826585,
+      "lat": 30.3572898,
+      "title": "Pkpattan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.2988744,
+      "lat": 28.4211565,
+      "title": "Rahim Yar Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.0169135,
+      "lat": 33.5651107,
+      "title": "Rawalpindi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6606439,
+      "lat": 32.084423,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6414996,
+      "lat": 32.0190336,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.6860696,
+      "lat": 32.0739787,
+      "title": "Sargodha",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9668408,
+      "lat": 31.7222401,
+      "title": "Sheikhupura",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9697795,
+      "lat": 31.717068,
+      "title": "Sheikhupura",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.9850243,
+      "lat": 31.7166617,
+      "title": "Sheikhupura",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.5228916,
+      "lat": 32.4944991,
+      "title": "sialkot",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4826474,
+      "lat": 30.9709356,
+      "title": "toba tek singh",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3433225,
+      "lat": 30.0364422,
+      "title": "Vehari",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.3440685,
+      "lat": 30.0441544,
+      "title": "Vehari",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0712721,
+      "lat": 31.4826352,
+      "title": "Lahore",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.0245261,
+      "lat": 32.1579617,
+      "title": "Gujranwala",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.8853547,
+      "lat": 35.2346717,
+      "title": "Swat",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.5246412,
+      "lat": 28.775506,
+      "title": "KALAT",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.9688463,
+      "lat": 34.1893018,
+      "title": "Mardan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.8236039,
+      "lat": 31.8554842,
+      "title": "D.I. Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.205692,
+      "lat": 34.4319489,
+      "title": "Buner",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.434141,
+      "lat": 34.553808,
+      "title": "Ghallanai Mohmand Agency",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.9095,
+      "lat": 31.8238,
+      "title": "D.I Khan",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1456,
+      "lat": 32.9746,
+      "title": "KURRAM AGENCY",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.653889,
+      "lat": 34.3,
+      "title": "Tangi, Charsadda District",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.160797,
+      "lat": 24.9065,
+      "title": "Jinnah International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.099197,
+      "lat": 33.616699,
+      "title": "Benazir Bhutto International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.40360260009766,
+      "lat": 31.5216007232666,
+      "title": "Alama Iqbal International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.51460266113281,
+      "lat": 33.993900299072266,
+      "title": "Peshawar International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.93779754638672,
+      "lat": 30.251399993896484,
+      "title": "Quetta International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.79170227050781,
+      "lat": 27.722000122070312,
+      "title": "Sukkur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.41909790039062,
+      "lat": 30.20319938659668,
+      "title": "Multan International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.3638916016,
+      "lat": 32.5355567932,
+      "title": "Sialkot Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.99479675292969,
+      "lat": 31.364999771118164,
+      "title": "Faisalabad International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.6473007202,
+      "lat": 27.790599823,
+      "title": "Khuzdar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.33360290527344,
+      "lat": 35.918800354003906,
+      "title": "Gilgit Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.4009017944,
+      "lat": 33.8690986633,
+      "title": "Minhas Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.28250122070312,
+      "lat": 30.758100509643555,
+      "title": "Rafiqui Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 62.329498291015625,
+      "lat": 25.233299255371094,
+      "title": "Gwadar International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.48590087890625,
+      "lat": 29.961000442504883,
+      "title": "Dera Ghazi Khan Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 75.53600311279297,
+      "lat": 35.33549880981445,
+      "title": "Skardu Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 63.03020095825195,
+      "lat": 25.986400604248047,
+      "title": "Turbat International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.390099,
+      "lat": 26.2194,
+      "title": "Shaheed Benazirabad Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.44969940185547,
+      "lat": 28.28420066833496,
+      "title": "Shahbaz Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.58599853519999,
+      "lat": 25.274700164799995,
+      "title": "Ormara Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.5707015991211,
+      "lat": 32.5630989074707,
+      "title": "Mianwali Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.79019927979999,
+      "lat": 32.0778007507,
+      "title": "Chandhar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.93879699707031,
+      "lat": 24.893600463867188,
+      "title": "Masroor Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.6135025024414,
+      "lat": 30.355499267578125,
+      "title": "Loralai Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.7699966431,
+      "lat": 32.909999847399995,
+      "title": "Murid Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.13099670410156,
+      "lat": 32.23899841308594,
+      "title": "Rahwali Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.1864013671875,
+      "lat": 29.263999938964844,
+      "title": "Rajanpur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.66500091552734,
+      "lat": 32.04859924316406,
+      "title": "Mushaf Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.15380096435547,
+      "lat": 30.091400146484375,
+      "title": "Velhari Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.851613,
+      "lat": 33.560713,
+      "title": "New Islamabad International Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.71800231933594,
+      "lat": 29.348100662231445,
+      "title": "Bahawalpur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.80059814453125,
+      "lat": 35.886600494384766,
+      "title": "Chitral Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.89659881591797,
+      "lat": 31.909400939941406,
+      "title": "Dera Ismael Khan Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.4636001586914,
+      "lat": 31.358400344848633,
+      "title": "Zhob Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.14309692382812,
+      "lat": 27.3351993560791,
+      "title": "Moenjodaro Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.13249969482422,
+      "lat": 26.954500198364258,
+      "title": "Panjgur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 63.34510040283203,
+      "lat": 25.29050064086914,
+      "title": "Pasni Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.27960205078125,
+      "lat": 28.383899688720703,
+      "title": "Shaikh Zaid Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.35279846191406,
+      "lat": 34.8135986328125,
+      "title": "Saidu Sharif Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.50859832763672,
+      "lat": 34.3390007019043,
+      "title": "Muzaffarabad Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.79810333251953,
+      "lat": 33.849700927734375,
+      "title": "Rawalakot Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.71720123291016,
+      "lat": 26.473100662231445,
+      "title": "Sehwan Sharif Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.1769027709961,
+      "lat": 28.645099639892578,
+      "title": "Sui Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.3998031616,
+      "lat": 28.878299713100002,
+      "title": "Dalbandin Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.527901,
+      "lat": 32.9729,
+      "title": "Bannu Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.366096,
+      "lat": 25.3181,
+      "title": "Hyderabad Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 61.8054008484,
+      "lat": 25.067800521900004,
+      "title": "Jiwani Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.0716018677,
+      "lat": 33.902099609400004,
+      "title": "Parachinar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.63839721679688,
+      "lat": 33.05009841918945,
+      "title": "Mangla Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.34619903564453,
+      "lat": 31.494800567626953,
+      "title": "Walton Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.16000366210938,
+      "lat": 27.846500396728516,
+      "title": "Bandari Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 63.13029861450195,
+      "lat": 26.25189971923828,
+      "title": "Robray Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.25,
+      "lat": 34.200001,
+      "title": "Abbottabad Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.8384017944336,
+      "lat": 24.84149932861328,
+      "title": "Talhar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.24909973144531,
+      "lat": 29.946300506591797,
+      "title": "Bahawalnagar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.26000213623047,
+      "lat": 33.529998779296875,
+      "title": "Basal Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.55670166015625,
+      "lat": 30.34000015258789,
+      "title": "Belab Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.94840240479999,
+      "lat": 32.056098938,
+      "title": "Bhagatanwala Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.4520034790039,
+      "lat": 33.96099853515625,
+      "title": "Bhurban Heliport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.36689758300781,
+      "lat": 33.766700744628906,
+      "title": "Campbellpore Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.6644287109375,
+      "lat": 24.827932357788086,
+      "title": "Cape Monz Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 62.196819,
+      "lat": 29.04692,
+      "title": "Reko Diq Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.081703186,
+      "lat": 35.426700592,
+      "title": "Chilas Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.77179718017578,
+      "lat": 25.525999069213867,
+      "title": "Chore Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.15380096435547,
+      "lat": 27.20050048828125,
+      "title": "Thar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.6666030883789,
+      "lat": 26.740800857543945,
+      "title": "Dadu West Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.67459869380001,
+      "lat": 26.5545005798,
+      "title": "Dadu Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.69999694824219,
+      "lat": 28.5,
+      "title": "Daharki Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.74610137939453,
+      "lat": 29.92329978942871,
+      "title": "Dhingar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.58760070800781,
+      "lat": 24.729000091552734,
+      "title": "Gharo Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.07710266113281,
+      "lat": 32.60309982299805,
+      "title": "Gujrat Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.60530090329999,
+      "lat": 32.8785018921,
+      "title": "Gurha Salim Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.50370025634766,
+      "lat": 26.19809913635254,
+      "title": "Jam Nida Northwest Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 61.64739990234375,
+      "lat": 29.04050064086914,
+      "title": "Juzzak Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.31670379639999,
+      "lat": 27.1667003632,
+      "title": "Kadanwari Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.69000244140625,
+      "lat": 32.91999816894531,
+      "title": "Mari Indus East",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.51667022705078,
+      "lat": 29.133333206176758,
+      "title": "Kalat Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.2760009765625,
+      "lat": 28.27400016784668,
+      "title": "Kandhkot Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.11849975585938,
+      "lat": 24.87420082092285,
+      "title": "Faisal Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.13899993896484,
+      "lat": 24.784299850463867,
+      "title": "Korangi Creek Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.5990982055664,
+      "lat": 28.470600128173828,
+      "title": "Kashmor Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.67489624023438,
+      "lat": 28.036100387573242,
+      "title": "Khairpur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.11840057373047,
+      "lat": 29.49220085144043,
+      "title": "Bela Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.21289825439453,
+      "lat": 30.252899169921875,
+      "title": "Ouzkani Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.42250061035156,
+      "lat": 28.597200393676758,
+      "title": "Kharan Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 65.46649932861328,
+      "lat": 28.61989974975586,
+      "title": "Kharan East Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.02259826660156,
+      "lat": 32.62910079956055,
+      "title": "Khewra Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.55719757080078,
+      "lat": 24.787200927734375,
+      "title": "Khorewah Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4400024414,
+      "lat": 33.5699996948,
+      "title": "Kohat Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.97109985351562,
+      "lat": 30.49489974975586,
+      "title": "Kot Addu Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.4585037231,
+      "lat": 32.4244995117,
+      "title": "Chashma Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.6001968383789,
+      "lat": 28.356199264526367,
+      "title": "Mad Jamu Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.01020050048828,
+      "lat": 31.708499908447266,
+      "title": "Shekhupura Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.5083999633789,
+      "lat": 32.60139846801758,
+      "title": "Mandi Bahauddin Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.20020294189453,
+      "lat": 34.33332061767578,
+      "title": "Mansehra Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.18450164794922,
+      "lat": 31.18779945373535,
+      "title": "Mir Baz Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.06439971923828,
+      "lat": 33.01470184326172,
+      "title": "Miram Shah Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.0728,
+      "lat": 25.682501,
+      "title": "Mirpur Khas Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 62.7307014465332,
+      "lat": 28.819400787353516,
+      "title": "Nok Kundi Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.96749877929688,
+      "lat": 33.968101501464844,
+      "title": "Chirat Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.02330017089844,
+      "lat": 29.538999557495117,
+      "title": "Nushki Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.3576965332,
+      "lat": 30.740999221800003,
+      "title": "Okara Cantonment Airstrip",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.16709899902344,
+      "lat": 27.813100814819336,
+      "title": "Pano Aqil Southeast Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 66.9854965209961,
+      "lat": 30.55620002746582,
+      "title": "Pishin Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.033203125,
+      "lat": 33.56019973754883,
+      "title": "Qasim Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 71.97260284423828,
+      "lat": 34.08110046386719,
+      "title": "Risalpur Air Base",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.39167022705078,
+      "lat": 31.88944435119629,
+      "title": "Sahiwal Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.878098,
+      "lat": 26.9662,
+      "title": "Sawan Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.433333,
+      "lat": 29.166667,
+      "title": "Shikarpur Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.847900390625,
+      "lat": 29.571199417114258,
+      "title": "Sibi Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.07279968261719,
+      "lat": 25.68280029296875,
+      "title": "Sindhri Tharparkar Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 61.595401763916016,
+      "lat": 28.96419906616211,
+      "title": "Taftan Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 72.61139678960001,
+      "lat": 33.9860992432,
+      "title": "Tarbela Dam Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 70.58879852294922,
+      "lat": 33.38759994506836,
+      "title": "Thal Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 69.57039642333984,
+      "lat": 32.3046989440918,
+      "title": "Wana Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 67.4096,
+      "lat": 24.8658,
+      "title": "Wateji Airstrip",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 68.3265,
+      "lat": 25.5448,
+      "title": "Petaro Airport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 64.404296875,
+      "lat": 28.874799728393555,
+      "title": "Dalbandin Heliport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 74.34329986572266,
+      "lat": 35.91780090332031,
+      "title": "Gilgit Heliport",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 73.60140228271484,
+      "lat": 32.88130187988281,
+      "title": "Gurha Salim Heliport",
+      "meta": "observation · position : source"
     }
   ],
-  "positionEstimated": true,
-  "positionBasis": "country-centre",
-  "position": {
-    "estimated": true,
-    "basis": "country-centre",
-    "country": "Pakistan",
-    "code": "PAK"
-  },
   "meta": {
     "Pays": "PK",
     "Zone": "Open Data Pakistan",
-    "Points sans coordonnée": "0",
-    "Positions dérivées": "1",
-    "Position": "centre du pays — Pakistan (PAK)"
+    "Points sans coordonnée": "0"
   },
   "snapshot": {
     "entry": "ckan-pk",
     "path": "data/layers/ckan-pk.json",
-    "writtenAt": "2026-12-12T23:49:06.706Z"
+    "writtenAt": "2026-12-13T01:27:58.984Z"
   }
 }

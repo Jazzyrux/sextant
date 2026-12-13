@@ -3,28 +3,5541 @@
   "id": "ckan-ua",
   "label": "Observations · data.gov.ua",
   "unit": "points",
-  "count": 1,
+  "count": 920,
   "sourceUrl": "https://data.gov.ua",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "data.gov.ua — jeux CKAN localisés — https://data.gov.ua",
-  "readAt": 1797119338010,
+  "readAt": 1797125221145,
   "points": [
     {
-      "lon": 31.146499999999996,
-      "lat": 48.790499999999994,
-      "title": "data.gov.ua — couverture nationale",
-      "meta": "couverture · position : country-coverage-centroid"
+      "lon": 29.232540428638455,
+      "lat": 48.69112151347659,
+      "title": "Громадська вбиральня по вулиці Процишина 12Б",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.234203398227688,
+      "lat": 48.68506047168499,
+      "title": "48.685, 29.234",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.233448088169098,
+      "lat": 48.69200254265908,
+      "title": "Земельна ділянка для розміщення засобів здійснення сезонної торгівлі",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.229725182056427,
+      "lat": 48.687874174846414,
+      "title": "Літнє кафе \"Івушка\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93613236875,
+      "lat": 48.277575275,
+      "title": "48.278, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.96547224714286,
+      "lat": 48.33421244714285,
+      "title": "48.334, 25.965",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.981241729166673,
+      "lat": 48.36977342916666,
+      "title": "48.370, 25.981",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932952489999998,
+      "lat": 48.29189923,
+      "title": "48.292, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.967355480000002,
+      "lat": 48.28416826,
+      "title": "48.284, 25.967",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93541417,
+      "lat": 48.29449656,
+      "title": "48.294, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9479322,
+      "lat": 48.284643100000004,
+      "title": "48.285, 25.948",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94915237142857,
+      "lat": 48.278721299999994,
+      "title": "48.279, 25.949",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935497366666667,
+      "lat": 48.27525526666667,
+      "title": "48.275, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9359426,
+      "lat": 48.285399266666666,
+      "title": "48.285, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9320528,
+      "lat": 48.2973746,
+      "title": "48.297, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.963050780000003,
+      "lat": 48.27900547,
+      "title": "48.279, 25.963",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.970994237499994,
+      "lat": 48.298542121875,
+      "title": "48.299, 25.971",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92891995,
+      "lat": 48.294399750000004,
+      "title": "48.294, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.901375546153847,
+      "lat": 48.28839443846154,
+      "title": "48.288, 25.901",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.960247375,
+      "lat": 48.344938325,
+      "title": "48.345, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.952913772727275,
+      "lat": 48.27053672727273,
+      "title": "48.271, 25.953",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.922910057142865,
+      "lat": 48.29466207142857,
+      "title": "48.295, 25.923",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9334934,
+      "lat": 48.28214625,
+      "title": "48.282, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.942404200000002,
+      "lat": 48.26090645,
+      "title": "48.261, 25.942",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93509864545455,
+      "lat": 48.29858854545455,
+      "title": "48.299, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935524230000006,
+      "lat": 48.28802279,
+      "title": "48.288, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9607703875,
+      "lat": 48.3488297625,
+      "title": "48.349, 25.961",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.962697202857147,
+      "lat": 48.34923317714285,
+      "title": "48.349, 25.963",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.96953984285714,
+      "lat": 48.28578042857142,
+      "title": "48.286, 25.970",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.98634525813954,
+      "lat": 48.285788655813946,
+      "title": "48.286, 25.986",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.927348188888885,
+      "lat": 48.28480172222222,
+      "title": "48.285, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9454588,
+      "lat": 48.29166081428571,
+      "title": "48.292, 25.945",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95093945,
+      "lat": 48.281745150000006,
+      "title": "48.282, 25.951",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.930316619999996,
+      "lat": 48.292241,
+      "title": "48.292, 25.930",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.908714933333332,
+      "lat": 48.28272283333334,
+      "title": "48.283, 25.909",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.923072290000004,
+      "lat": 48.298522815,
+      "title": "48.299, 25.923",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94923231111111,
+      "lat": 48.26915737777777,
+      "title": "48.269, 25.949",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.929216675,
+      "lat": 48.289926650000005,
+      "title": "48.290, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.936111400000005,
+      "lat": 48.288557159999996,
+      "title": "48.289, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92635858,
+      "lat": 48.33334224,
+      "title": "48.333, 25.926",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.947012333333333,
+      "lat": 48.28691876666667,
+      "title": "48.287, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9437168,
+      "lat": 48.28220248333333,
+      "title": "48.282, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9428367,
+      "lat": 48.282459450000005,
+      "title": "48.282, 25.943",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943691680952384,
+      "lat": 48.27074293809523,
+      "title": "48.271, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9455997,
+      "lat": 48.270573424999995,
+      "title": "48.271, 25.946",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.941748637499998,
+      "lat": 48.2818494875,
+      "title": "48.282, 25.942",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.968388745454547,
+      "lat": 48.29814561818182,
+      "title": "48.298, 25.968",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.925742300000003,
+      "lat": 48.29921156,
+      "title": "48.299, 25.926",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932304950000002,
+      "lat": 48.2910679,
+      "title": "48.291, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94103339090909,
+      "lat": 48.27595105454545,
+      "title": "48.276, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.944289450000003,
+      "lat": 48.2857021,
+      "title": "48.286, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.920744287499996,
+      "lat": 48.295972850000005,
+      "title": "48.296, 25.921",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92732887777778,
+      "lat": 48.29596357222221,
+      "title": "48.296, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.911216492307688,
+      "lat": 48.2828778,
+      "title": "48.283, 25.911",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93727613333333,
+      "lat": 48.291070166666664,
+      "title": "48.291, 25.937",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94686135,
+      "lat": 48.2875887,
+      "title": "48.288, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94986366666667,
+      "lat": 48.283118300000005,
+      "title": "48.283, 25.950",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93605723,
+      "lat": 48.27164201,
+      "title": "48.272, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.926811299999997,
+      "lat": 48.29281975,
+      "title": "48.293, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.938331183333332,
+      "lat": 48.29551273333333,
+      "title": "48.296, 25.938",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.949033149999998,
+      "lat": 48.27588455,
+      "title": "48.276, 25.949",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.923668624999998,
+      "lat": 48.290711650000006,
+      "title": "48.291, 25.924",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.933281100000002,
+      "lat": 48.283678124999994,
+      "title": "48.284, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94944063157895,
+      "lat": 48.273556299999996,
+      "title": "48.274, 25.949",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95157565,
+      "lat": 48.27720096666667,
+      "title": "48.277, 25.952",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.934834911111114,
+      "lat": 48.295070244444446,
+      "title": "48.295, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94669940909091,
+      "lat": 48.260589081818175,
+      "title": "48.261, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95057136666667,
+      "lat": 48.28692873333333,
+      "title": "48.287, 25.951",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93042716666667,
+      "lat": 48.29557346666667,
+      "title": "48.296, 25.930",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.952731466666666,
+      "lat": 48.34491521666667,
+      "title": "48.345, 25.953",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9504669,
+      "lat": 48.2890583,
+      "title": "48.289, 25.950",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9492221,
+      "lat": 48.28689425,
+      "title": "48.287, 25.949",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.937496411111105,
+      "lat": 48.28855826111111,
+      "title": "48.289, 25.937",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92522178571428,
+      "lat": 48.28082381428572,
+      "title": "48.281, 25.925",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.910232866666664,
+      "lat": 48.29568363333333,
+      "title": "48.296, 25.910",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9067496,
+      "lat": 48.293732966666674,
+      "title": "48.294, 25.907",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94772573333333,
+      "lat": 48.28726796666667,
+      "title": "48.287, 25.948",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.951155566666667,
+      "lat": 48.263986233333334,
+      "title": "48.264, 25.951",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943747272727272,
+      "lat": 48.271742136363635,
+      "title": "48.272, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93520375,
+      "lat": 48.2831374,
+      "title": "48.283, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92062363846154,
+      "lat": 48.2970028076923,
+      "title": "48.297, 25.921",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.928094088888887,
+      "lat": 48.28008934444444,
+      "title": "48.280, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935834149999998,
+      "lat": 48.2898912,
+      "title": "48.290, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.924587533333337,
+      "lat": 48.29598439999999,
+      "title": "48.296, 25.925",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.955366685714285,
+      "lat": 48.282322900000004,
+      "title": "48.282, 25.955",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.952258099999998,
+      "lat": 48.2845825,
+      "title": "48.285, 25.952",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.91405971666667,
+      "lat": 48.27805590833333,
+      "title": "48.278, 25.914",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940677100000002,
+      "lat": 48.336956650000005,
+      "title": "48.337, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932095874074072,
+      "lat": 48.34602315925926,
+      "title": "48.346, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943850700000002,
+      "lat": 48.28789093333334,
+      "title": "48.288, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959818108333334,
+      "lat": 48.35707563333333,
+      "title": "48.357, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93270455,
+      "lat": 48.27632735,
+      "title": "48.276, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92510578947369,
+      "lat": 48.29252901578947,
+      "title": "48.293, 25.925",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94349995,
+      "lat": 48.2885626,
+      "title": "48.289, 25.943",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9498546,
+      "lat": 48.276516799999996,
+      "title": "48.277, 25.950",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.992637211111113,
+      "lat": 48.32086863888889,
+      "title": "48.321, 25.993",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9117168,
+      "lat": 48.28700798,
+      "title": "48.287, 25.912",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.904963081818178,
+      "lat": 48.283404118181814,
+      "title": "48.283, 25.905",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.966375118181816,
+      "lat": 48.280008409090904,
+      "title": "48.280, 25.966",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.91479565,
+      "lat": 48.301122899999996,
+      "title": "48.301, 25.915",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9472508,
+      "lat": 48.2679732625,
+      "title": "48.268, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.87904506363636,
+      "lat": 48.335744636363636,
+      "title": "48.336, 25.879",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.973916644999996,
+      "lat": 48.315016619999994,
+      "title": "48.315, 25.974",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.929133375,
+      "lat": 48.286080549999994,
+      "title": "48.286, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943964060000003,
+      "lat": 48.289139920000004,
+      "title": "48.289, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.944739425,
+      "lat": 48.2668899625,
+      "title": "48.267, 25.945",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.958732750000003,
+      "lat": 48.348024974999994,
+      "title": "48.348, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.922651309523808,
+      "lat": 48.290695747619054,
+      "title": "48.291, 25.923",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9377837,
+      "lat": 48.295363709090914,
+      "title": "48.295, 25.938",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.930642025,
+      "lat": 48.2733939375,
+      "title": "48.273, 25.931",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95490464,
+      "lat": 48.33696071333334,
+      "title": "48.337, 25.955",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93342493333333,
+      "lat": 48.29044046666667,
+      "title": "48.290, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940759508333333,
+      "lat": 48.3496457,
+      "title": "48.350, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.936432369230772,
+      "lat": 48.29854113076923,
+      "title": "48.299, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.944367416666665,
+      "lat": 48.26627291666667,
+      "title": "48.266, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95993711,
+      "lat": 48.352206460000005,
+      "title": "48.352, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.941726366666668,
+      "lat": 48.2838462,
+      "title": "48.284, 25.942",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9155529,
+      "lat": 48.3000592,
+      "title": "48.300, 25.916",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.922383566666667,
+      "lat": 48.29671595,
+      "title": "48.297, 25.922",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.987273419999998,
+      "lat": 48.286717800000005,
+      "title": "48.287, 25.987",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.886406500000003,
+      "lat": 48.279610600000005,
+      "title": "48.280, 25.886",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9642898,
+      "lat": 48.275980600000004,
+      "title": "48.276, 25.964",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943584714285713,
+      "lat": 48.28494058571429,
+      "title": "48.285, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.947455171428572,
+      "lat": 48.28590687142857,
+      "title": "48.286, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.794906,
+      "lat": 46.578152,
+      "title": "Old town",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 22.2866061374249,
+      "lat": 48.6211055,
+      "title": "Готель \"Ужгород\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.617385018546987,
+      "lat": 46.46909234820673,
+      "title": "Надія",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.023446692058606,
+      "lat": 49.849079456922,
+      "title": "Loft7 hotel&restaurant",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.61663,
+      "lat": 49.57371,
+      "title": "Жасмин",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.588862,
+      "lat": 49.541329,
+      "title": "Готельно-рестораний комплекс Garden Hall",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.422819,
+      "lat": 50.445718,
+      "title": "Готель «ADAGIO»",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.4217,
+      "lat": 50.45782,
+      "title": "Готель Ibis Kyiv Beresteiska",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.14355765611984,
+      "lat": 49.28604411116417,
+      "title": "Готельно - ресторанний комплеск \"de Lange\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.436621,
+      "lat": 49.269191,
+      "title": "\"МІФ\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.832693338918034,
+      "lat": 45.34178842069698,
+      "title": "Old Town",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.528891,
+      "lat": 51.284522,
+      "title": "Оскар",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.06131841527884,
+      "lat": 48.80955287342848,
+      "title": "Готельно-туристичний комплекс «ЗАТИШОК»",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.029117795098113,
+      "lat": 48.80470834351966,
+      "title": "Готельно-ресторанний комплекс \"Гостинний Двір\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.5625652,
+      "lat": 49.5690353,
+      "title": "Готельно- ресторанний комплекс \"Колосок\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.47397476736956,
+      "lat": 51.84401402617111,
+      "title": "Комплекс \"Гол\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.515666255648235,
+      "lat": 51.766595821010405,
+      "title": "ВКП \"Любешівсервіс\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.52243,
+      "lat": 48.36241,
+      "title": "\"Поділля\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.82933498294062,
+      "lat": 45.34291673175239,
+      "title": "VIP - hotel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 22.28647594028084,
+      "lat": 48.62139832397734,
+      "title": "Готель \"Ужгород\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.60683829054128,
+      "lat": 48.525249191967625,
+      "title": "Chalet Carpat Dream",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.605221,
+      "lat": 49.5278017,
+      "title": "Ватра",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.5858571,
+      "lat": 49.5524815,
+      "title": "Тернопіль",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.5653733,
+      "lat": 49.5533949,
+      "title": "Галичина",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.6254508,
+      "lat": 47.9357513,
+      "title": "МКП Бригантина",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.177334833877335,
+      "lat": 48.22999284228917,
+      "title": "BRB Park Hotel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.19438,
+      "lat": 48.25179,
+      "title": "Готель Ресторан Стожари",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 22.492782580238075,
+      "lat": 48.25990317326247,
+      "title": "\"Іванчо Бірток\" Косино",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.85751,
+      "lat": 50.29615,
+      "title": "Готель \"Славутчанка\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.2401501,
+      "lat": 50.7674304,
+      "title": "Україна",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.03868,
+      "lat": 48.14806,
+      "title": "IVORY Resort & Spa",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6452067,
+      "lat": 46.311975,
+      "title": "Ніка",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6543405,
+      "lat": 46.3017061,
+      "title": "Фонтан",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6464827,
+      "lat": 46.2857285,
+      "title": "Акваріус",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6669151,
+      "lat": 46.3033164,
+      "title": "Optima Collection Miramar Чорноморськ",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6621508,
+      "lat": 46.297419,
+      "title": "Еліт теніс клаб",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.414021,
+      "lat": 45.956682,
+      "title": "ГОТЕЛЬ",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93444,
+      "lat": 48.28939,
+      "title": "Київ",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.5307712,
+      "lat": 47.7511164,
+      "title": "Поділля",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.660602802767606,
+      "lat": 46.292847929408644,
+      "title": "Кемпінг АББО",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.57298795672223,
+      "lat": 48.67700537850892,
+      "title": "Клеопатра",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.574135942176905,
+      "lat": 48.676923909179386,
+      "title": "Династія",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.573119883559563,
+      "lat": 48.67578103084996,
+      "title": "RATUSHA craft rooms",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.359945186507574,
+      "lat": 50.21155155666743,
+      "title": "Готель \"Валентина\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.9053571,
+      "lat": 47.1984695,
+      "title": "Оріон",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.6235993,
+      "lat": 47.9363405,
+      "title": "МКП Бригантина",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.52998517720717,
+      "lat": 47.75115767666075,
+      "title": "Спутнік",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.61643,
+      "lat": 45.83613,
+      "title": "готель \"Татарбунари\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.425463,
+      "lat": 45.986719,
+      "title": "SOBORNIY (ХОСТЕЛ)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.638188643288647,
+      "lat": 51.13892989149728,
+      "title": "Козацькі Забави",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.797827,
+      "lat": 51.182453,
+      "title": "Shelter Hotel & Restaurant",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.5997288938996,
+      "lat": 49.965337970914305,
+      "title": "Villa “OTTE”",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.60966403517106,
+      "lat": 49.96675707349257,
+      "title": "Готель “Миргород”",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.611019459345485,
+      "lat": 49.973441670430276,
+      "title": "Готель “RioRo”",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.61891600754434,
+      "lat": 49.963224279686685,
+      "title": "Perfect Hotel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 22.4674511,
+      "lat": 48.2703395,
+      "title": "Садиба Томаш",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.6118880191726,
+      "lat": 49.97449082955799,
+      "title": "Вілла “Діамант”",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.567951564080666,
+      "lat": 50.01660488057319,
+      "title": "Комплекс відпочинку “Купава”",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.60476742007194,
+      "lat": 49.96827366253762,
+      "title": "Gogol Hotel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.201316703183107,
+      "lat": 48.05374944337315,
+      "title": "Rakhiv Hotel & Apartments",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.133192680115357,
+      "lat": 50.14644429104612,
+      "title": "Готельно-розважальний комплекс \"Royal Rest\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.201941451870432,
+      "lat": 48.05384046763596,
+      "title": "Європа",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.199174310327805,
+      "lat": 48.05289769790353,
+      "title": "Вілла \"Токай\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.19211384836365,
+      "lat": 47.964804669151825,
+      "title": "Тис",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.62706,
+      "lat": 47.93532,
+      "title": "Міський готель",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.271923,
+      "lat": 50.3600765,
+      "title": "Україна",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.27025180481293,
+      "lat": 50.35897084967825,
+      "title": "Готель-парк \"Ріо-Делюкс\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.55493578039846,
+      "lat": 49.54212622253889,
+      "title": "Готельний комплекс \"Глобус\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.860005,
+      "lat": 48.672295,
+      "title": "Добряна",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.142936,
+      "lat": 49.530457,
+      "title": "Фортуна",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.7389424,
+      "lat": 48.3622393,
+      "title": "Готельно-ресторанний комплекс Шале",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.671093715345553,
+      "lat": 49.717629609868915,
+      "title": "Комплекс \"НомерОк\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.539873,
+      "lat": 49.351447,
+      "title": "Зефір",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.0448,
+      "lat": 48.6011,
+      "title": "мотель-ресторан Chalet",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.2321221,
+      "lat": 49.031512,
+      "title": "Готель \"Софія\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.7742332,
+      "lat": 49.6486297,
+      "title": "Едельвейс",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.562812779856877,
+      "lat": 49.16991531674328,
+      "title": "Готельно Ресторанний Комплекс \"Європа\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.531823382024953,
+      "lat": 49.41633040796191,
+      "title": "Домік Хоббіта",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.6107621743896,
+      "lat": 49.94546781650664,
+      "title": "готель-ресторан \"У Свата\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.626040913633787,
+      "lat": 50.590611461984075,
+      "title": "Леон",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.61681,
+      "lat": 50.590813,
+      "title": "Хостел 24/7",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.609475748313553,
+      "lat": 50.588608571001295,
+      "title": "Городок",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.318342,
+      "lat": 50.846293,
+      "title": "Людмир",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.498623387795245,
+      "lat": 49.285517217687314,
+      "title": "Курортний готель \"Лісова пісня\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.4134037696069,
+      "lat": 49.039056459933256,
+      "title": "Готельно-ресторанний комплекс \"Магнат\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.9206986,
+      "lat": 49.5532925,
+      "title": "Хостел \"Марічка\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.9355165,
+      "lat": 49.5224745,
+      "title": "Готель \"Rado hotel @ spa\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.93722,
+      "lat": 49.5484,
+      "title": "Готель \"Rado apart\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.972840815924677,
+      "lat": 49.558964852458594,
+      "title": "Готель \"Гранд\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.9708907,
+      "lat": 49.5570471,
+      "title": "міні-готель \"Велес\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.954309770480346,
+      "lat": 49.556530811308015,
+      "title": "готель \"De Luxe\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.117136950505458,
+      "lat": 50.11893270184201,
+      "title": "Готель \"ВОЛИНЬ\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.61421036324792,
+      "lat": 49.00887554289247,
+      "title": "Готель \"Славутич\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.530706548535093,
+      "lat": 50.41291675491455,
+      "title": "ДП ТУРИСТИЧНИЙ ОПЕРАТОР \"УКРПРРФТУР\" ГОТЕЛЬ \"ДРУЖБА\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.536847486778417,
+      "lat": 50.44502784092469,
+      "title": "Національний",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.832693338918034,
+      "lat": 45.34178842069698,
+      "title": "Старе місто",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.527233,
+      "lat": 50.44855732,
+      "title": "Готель \"Україна\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.06079102,
+      "lat": 49.02190253,
+      "title": "\"Арарат\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.21162,
+      "lat": 48.75197,
+      "title": "Соціальний готель для проживання внутрішньо переміщених осіб Центру інтегрованих соціальних послуг управління праці та соціального захисту населення Уманської м",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.5725862,
+      "lat": 49.8939719,
+      "title": "Loft",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.2219264,
+      "lat": 48.7489536,
+      "title": "Готель \"Умань\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.24685588,
+      "lat": 50.62010355,
+      "title": "УКРАЇНА",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.184977334993665,
+      "lat": 49.12245113081255,
+      "title": "Арарат",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.20935,
+      "lat": 49.10008,
+      "title": "Імперія",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.8330538,
+      "lat": 45.3339717,
+      "title": "Бессарабія",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.22100555,
+      "lat": 48.75533721,
+      "title": "ЛОМО (Lomo Hotel Uman)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.02488054,
+      "lat": 49.84222306,
+      "title": "РІУС",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.47855215,
+      "lat": 49.24571874,
+      "title": "Optima",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.466180259061705,
+      "lat": 49.236775524866616,
+      "title": "Кардинал",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.47249752,
+      "lat": 49.25837776,
+      "title": "\"Holiday House\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.11404515704131,
+      "lat": 47.65352156367998,
+      "title": "Готель \"Покров\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.377609,
+      "lat": 49.937,
+      "title": "Arta City Hotel",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.20127228,
+      "lat": 46.4797327,
+      "title": "Спутник",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.23605687,
+      "lat": 48.59182742,
+      "title": "Козацька Застава",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.67484,
+      "lat": 51.20371,
+      "title": "Готель \"РестТайм\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.97165367,
+      "lat": 48.94662507,
+      "title": "готель \"Лілея\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.07771721,
+      "lat": 48.74592739,
+      "title": "Гостинний двір",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.47081,
+      "lat": 49.23282,
+      "title": "Готель Франція",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 23.36046525956238,
+      "lat": 49.23802436647714,
+      "title": "Apartel Skhidnytsya Wellness Resort",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.06909,
+      "lat": 48.4574,
+      "title": "Готель і СПА \"Цунамі\"",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.6105787101943,
+      "lat": 49.243470955502026,
+      "title": "49.243, 28.611",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.919014,
+      "lat": 48.314062,
+      "title": "48.314, 25.919",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935191,
+      "lat": 48.251998,
+      "title": "48.252, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.968934,
+      "lat": 48.279696,
+      "title": "48.280, 25.969",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943803,
+      "lat": 48.258905,
+      "title": "48.259, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.962775,
+      "lat": 48.295768,
+      "title": "48.296, 25.963",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9533,
+      "lat": 48.261806,
+      "title": "48.262, 25.953",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.927649,
+      "lat": 48.258792,
+      "title": "48.259, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.976049,
+      "lat": 48.289872,
+      "title": "48.290, 25.976",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.960085,
+      "lat": 48.318915,
+      "title": "48.319, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.962233,
+      "lat": 48.269306,
+      "title": "48.269, 25.962",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.973306,
+      "lat": 48.283122,
+      "title": "48.283, 25.973",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.997249,
+      "lat": 48.270893,
+      "title": "48.271, 25.997",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.933397,
+      "lat": 48.257996,
+      "title": "48.258, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943087,
+      "lat": 48.276489,
+      "title": "48.276, 25.943",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.937377,
+      "lat": 48.284687,
+      "title": "48.285, 25.937",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.896143,
+      "lat": 48.332641,
+      "title": "48.333, 25.896",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.928259,
+      "lat": 48.268565,
+      "title": "48.269, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.971886,
+      "lat": 48.281897,
+      "title": "48.282, 25.972",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.947532,
+      "lat": 48.270595,
+      "title": "48.271, 25.948",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959611,
+      "lat": 48.323169,
+      "title": "48.323, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.946425,
+      "lat": 48.271752,
+      "title": "48.272, 25.946",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959328,
+      "lat": 48.267762,
+      "title": "48.268, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.953244,
+      "lat": 48.251228,
+      "title": "48.251, 25.953",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935521,
+      "lat": 48.258465,
+      "title": "48.258, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94626,
+      "lat": 48.262372,
+      "title": "48.262, 25.946",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.963902,
+      "lat": 48.293974,
+      "title": "48.294, 25.964",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940974,
+      "lat": 48.260707,
+      "title": "48.261, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.929644,
+      "lat": 48.300528,
+      "title": "48.301, 25.930",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.922325,
+      "lat": 48.315872,
+      "title": "48.316, 25.922",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.949935,
+      "lat": 48.263535,
+      "title": "48.264, 25.950",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932818,
+      "lat": 48.281101,
+      "title": "48.281, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935709,
+      "lat": 48.28199,
+      "title": "48.282, 25.936",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.944408,
+      "lat": 48.261967,
+      "title": "48.262, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.916662,
+      "lat": 48.271962,
+      "title": "48.272, 25.917",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959018,
+      "lat": 48.315181,
+      "title": "48.315, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.904079,
+      "lat": 48.327687,
+      "title": "48.328, 25.904",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932017,
+      "lat": 48.281431,
+      "title": "48.281, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.933421,
+      "lat": 48.293012,
+      "title": "48.293, 25.933",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.963194,
+      "lat": 48.293013,
+      "title": "48.293, 25.963",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959744,
+      "lat": 48.267423,
+      "title": "48.267, 25.960",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.947525,
+      "lat": 48.262774,
+      "title": "48.263, 25.948",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.925367,
+      "lat": 48.269168,
+      "title": "48.269, 25.925",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.926935,
+      "lat": 48.267325,
+      "title": "48.267, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.887599,
+      "lat": 48.336576,
+      "title": "48.337, 25.888",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.919932,
+      "lat": 48.315644,
+      "title": "48.316, 25.920",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.930336,
+      "lat": 48.252487,
+      "title": "48.252, 25.930",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.958908,
+      "lat": 48.302132,
+      "title": "48.302, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940034,
+      "lat": 48.267035,
+      "title": "48.267, 25.940",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.94054,
+      "lat": 48.262221,
+      "title": "48.262, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.928854,
+      "lat": 48.272687,
+      "title": "48.273, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.981384,
+      "lat": 48.27935,
+      "title": "48.279, 25.981",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.927624,
+      "lat": 48.260763,
+      "title": "48.261, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.95062,
+      "lat": 48.321255,
+      "title": "48.321, 25.951",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.934374,
+      "lat": 48.29931,
+      "title": "48.299, 25.934",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.922732,
+      "lat": 48.305255,
+      "title": "48.305, 25.923",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.941497,
+      "lat": 48.279455,
+      "title": "48.279, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.956742,
+      "lat": 48.25207,
+      "title": "48.252, 25.957",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.939167,
+      "lat": 48.251729,
+      "title": "48.252, 25.939",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.929399,
+      "lat": 48.257534,
+      "title": "48.258, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943582,
+      "lat": 48.27644,
+      "title": "48.276, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.994179,
+      "lat": 48.272329,
+      "title": "48.272, 25.994",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.959215,
+      "lat": 48.253134,
+      "title": "48.253, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.976646,
+      "lat": 48.289773,
+      "title": "48.290, 25.977",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.931198,
+      "lat": 48.252238,
+      "title": "48.252, 25.931",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.985729,
+      "lat": 48.276822,
+      "title": "48.277, 25.986",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.926629,
+      "lat": 48.265187,
+      "title": "48.265, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.948354,
+      "lat": 48.269875,
+      "title": "48.270, 25.948",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.984113,
+      "lat": 48.290452,
+      "title": "48.290, 25.984",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.963459,
+      "lat": 48.253766,
+      "title": "48.254, 25.963",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.9467,
+      "lat": 48.251565,
+      "title": "48.252, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932401,
+      "lat": 48.282473,
+      "title": "48.282, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93934,
+      "lat": 48.260377,
+      "title": "48.260, 25.939",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.930859,
+      "lat": 48.257922,
+      "title": "48.258, 25.931",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.928029,
+      "lat": 48.270349,
+      "title": "48.270, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93797,
+      "lat": 48.296574,
+      "title": "48.297, 25.938",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.930171,
+      "lat": 48.300461,
+      "title": "48.300, 25.930",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.928153,
+      "lat": 48.27076,
+      "title": "48.271, 25.928",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.919944,
+      "lat": 48.314681,
+      "title": "48.315, 25.920",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.946822,
+      "lat": 48.320874,
+      "title": "48.321, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.932304,
+      "lat": 48.258054,
+      "title": "48.258, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.961308,
+      "lat": 48.298128,
+      "title": "48.298, 25.961",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.918625,
+      "lat": 48.314623,
+      "title": "48.315, 25.919",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935397,
+      "lat": 48.267587,
+      "title": "48.268, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.897108,
+      "lat": 48.332183,
+      "title": "48.332, 25.897",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.935302,
+      "lat": 48.318345,
+      "title": "48.318, 25.935",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.886572,
+      "lat": 48.337242,
+      "title": "48.337, 25.887",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.927123,
+      "lat": 48.264113,
+      "title": "48.264, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.92698,
+      "lat": 48.262926,
+      "title": "48.263, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.955086,
+      "lat": 48.25914,
+      "title": "48.259, 25.955",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.991661,
+      "lat": 48.273884,
+      "title": "48.274, 25.992",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.952209,
+      "lat": 48.288968,
+      "title": "48.289, 25.952",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.946356,
+      "lat": 48.253659,
+      "title": "48.254, 25.946",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.906523,
+      "lat": 48.323994,
+      "title": "48.324, 25.907",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.924392,
+      "lat": 48.288804,
+      "title": "48.289, 25.924",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.957456,
+      "lat": 48.252532,
+      "title": "48.253, 25.957",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940139,
+      "lat": 48.319272,
+      "title": "48.319, 25.940",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.96375,
+      "lat": 48.292954,
+      "title": "48.293, 25.964",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.997706,
+      "lat": 48.270533,
+      "title": "48.271, 25.998",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.940515,
+      "lat": 48.319534,
+      "title": "48.320, 25.941",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.947298,
+      "lat": 48.262864,
+      "title": "48.263, 25.947",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.939169,
+      "lat": 48.265589,
+      "title": "48.266, 25.939",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.992307,
+      "lat": 48.273335,
+      "title": "48.273, 25.992",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.910041,
+      "lat": 48.317067,
+      "title": "48.317, 25.910",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.93982,
+      "lat": 48.262914,
+      "title": "48.263, 25.940",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.957666,
+      "lat": 48.322814,
+      "title": "48.323, 25.958",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.979684,
+      "lat": 48.290814,
+      "title": "48.291, 25.980",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.929292,
+      "lat": 48.273809,
+      "title": "48.274, 25.929",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.960825,
+      "lat": 48.299254,
+      "title": "48.299, 25.961",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.927445,
+      "lat": 48.261948,
+      "title": "48.262, 25.927",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.958695,
+      "lat": 48.30572,
+      "title": "48.306, 25.959",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.954749,
+      "lat": 48.259636,
+      "title": "48.260, 25.955",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.943645,
+      "lat": 48.320137,
+      "title": "48.320, 25.944",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.956692,
+      "lat": 48.322634,
+      "title": "48.323, 25.957",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.934016,
+      "lat": 48.258092,
+      "title": "48.258, 25.934",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.915534,
+      "lat": 48.315049,
+      "title": "48.315, 25.916",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.931607,
+      "lat": 48.280084,
+      "title": "48.280, 25.932",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.950536,
+      "lat": 48.265699,
+      "title": "48.266, 25.951",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3503541,
+      "lat": 50.757959,
+      "title": "Зустрічайко/Zustrichayko",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.343792701234,
+      "lat": 50.7525053533679,
+      "title": "Гнат Неопалимий/Hnat (from the Latin word ignis - \"fire\")",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3311459,
+      "lat": 50.7468538,
+      "title": "Книжко*/Knyzhko*",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3263773811775,
+      "lat": 50.7466371080617,
+      "title": "Зірко/Zirko",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3236101302913,
+      "lat": 50.7466738938103,
+      "title": "Музи́ка/Muzyka",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3219345477671,
+      "lat": 50.7466720262718,
+      "title": "Кавус/Kavus",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3243250361058,
+      "lat": 50.7458547195916,
+      "title": "Трилінко/Trylinko",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3197124554734,
+      "lat": 50.7451759088317,
+      "title": "Ключник/Kliuchnyk",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3197501077824,
+      "lat": 50.7427610361249,
+      "title": "Провідник/Providnyk",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3176768132081,
+      "lat": 50.7408365403775,
+      "title": "Братко* і Братко**/Bratko* and Bratko**",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3177342392253,
+      "lat": 50.7382277042502,
+      "title": "Вогняр/Vogniar",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3141608921404,
+      "lat": 50.7374331742326,
+      "title": "Микитович/Mykytovych",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3222458730346,
+      "lat": 50.7388205797023,
+      "title": "Вартко і Вартко/Vartko and Vartko",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3219051961822,
+      "lat": 50.7385731295945,
+      "title": "Стефан (від гр. “корона”)/Stephan (from Greek, meaning “the crown”)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.323424958949,
+      "lat": 50.7391960234181,
+      "title": "Вертун/Vertun",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3379843400835,
+      "lat": 50.7403996247964,
+      "title": "Франьо (від імені Франциска Ассізького, який знав мову тварин)/Franyo (from Francis of Assisi who knew animal language)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3292887584377,
+      "lat": 50.752932917772,
+      "title": "Семен Ґуст/Semen Gust",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3224878798451,
+      "lat": 50.7387468101266,
+      "title": "Кликун Андрій/Klykun Andriy",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3312587499002,
+      "lat": 50.7387171358662,
+      "title": "Хвацькó і Прудкó/Khvatskó and Prudkó (as “skillful and quick”)",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.3795983,
+      "lat": 50.7568987,
+      "title": "Радик Задоволений/Radyk Zadovolenyi",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.47700269,
+      "lat": 50.42495585,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.420939,
+      "lat": 50.447412,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.549086,
+      "lat": 50.438414,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.43765,
+      "lat": 50.449110000000005,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.507165,
+      "lat": 50.439003,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.497989,
+      "lat": 50.447134,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.337132999999998,
+      "lat": 50.471379,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.546291999999998,
+      "lat": 50.428497,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.5273174,
+      "lat": 50.436575850000004,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.418551,
+      "lat": 50.44259,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.49965775,
+      "lat": 50.50134708,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.442214,
+      "lat": 50.466182999999994,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.4683966,
+      "lat": 50.4683267,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.432063999999997,
+      "lat": 50.505196,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59442,
+      "lat": 50.42873,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.512036000000002,
+      "lat": 50.508007,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.421329999999998,
+      "lat": 50.444430000000004,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.508888000000002,
+      "lat": 50.397743,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.503676,
+      "lat": 50.469333,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.522510840000002,
+      "lat": 50.41230786,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.486924,
+      "lat": 50.392939,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.45071527,
+      "lat": 50.453435660000004,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.362077999999997,
+      "lat": 50.460239,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.456716,
+      "lat": 50.430298,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.514454169999997,
+      "lat": 50.39934504,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61821,
+      "lat": 50.46989,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.54593,
+      "lat": 50.427332,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.60393,
+      "lat": 50.5211,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.60710619,
+      "lat": 50.49414147,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.50851,
+      "lat": 50.46679,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.65079,
+      "lat": 50.41905,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.388264,
+      "lat": 50.429043,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.339306,
+      "lat": 50.475243,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.699067000000003,
+      "lat": 50.383379999999995,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.450390279999997,
+      "lat": 50.48034931,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.366170999999998,
+      "lat": 50.457363,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59957,
+      "lat": 50.52054,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.457495,
+      "lat": 50.437701,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.452816,
+      "lat": 50.453223,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.370966,
+      "lat": 50.463234,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59651,
+      "lat": 50.51835,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.435026999999998,
+      "lat": 50.446445,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.652612,
+      "lat": 50.422028,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63478,
+      "lat": 50.4621,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.664186,
+      "lat": 50.414851999999996,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.331838,
+      "lat": 50.467145,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.692197,
+      "lat": 50.398097,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.680760000000003,
+      "lat": 50.47473,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.371195,
+      "lat": 50.452441,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.491191,
+      "lat": 50.421222,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.44873014,
+      "lat": 50.37525005,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.60216,
+      "lat": 50.51217,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.42725,
+      "lat": 50.44177,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.490635,
+      "lat": 50.502765,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.4162376,
+      "lat": 50.48291494,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.550915999999997,
+      "lat": 50.414331,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.444329,
+      "lat": 50.471377,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.353189,
+      "lat": 50.459442,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.435862,
+      "lat": 50.477989,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.51164598,
+      "lat": 50.5062787,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6705,
+      "lat": 50.47601,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.522418000000002,
+      "lat": 50.425394,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.422894,
+      "lat": 50.447761,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.495097,
+      "lat": 50.428456000000004,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.619760000000003,
+      "lat": 50.51363,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63553,
+      "lat": 50.464330000000004,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.65618,
+      "lat": 50.41785,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.546462,
+      "lat": 50.418225,
+      "title": "50.418, 30.546",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.458234,
+      "lat": 50.38841,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.452167000000003,
+      "lat": 50.430642999999996,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.52340391,
+      "lat": 50.4158882,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.506152,
+      "lat": 50.440635,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62082,
+      "lat": 50.52713,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.385293,
+      "lat": 50.438911,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.50702684,
+      "lat": 50.44716605,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.341060000000002,
+      "lat": 50.463334999999994,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.45121,
+      "lat": 50.50156,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.424856000000002,
+      "lat": 50.458382,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.412039,
+      "lat": 50.469682999999996,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.67234,
+      "lat": 50.47228,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62510118,
+      "lat": 50.52574699,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.662550000000003,
+      "lat": 50.42802,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.464219000000003,
+      "lat": 50.417788,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.487351,
+      "lat": 50.515667,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.375297,
+      "lat": 50.457029,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.620939999999997,
+      "lat": 50.451730000000005,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631191,
+      "lat": 50.401450000000004,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.362881,
+      "lat": 50.460601,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.67948,
+      "lat": 50.4748,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.42309776,
+      "lat": 50.49305771,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.351734,
+      "lat": 50.45609,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.529161,
+      "lat": 50.434992,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.584970000000002,
+      "lat": 50.50575,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6322,
+      "lat": 50.484579999999994,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.363041,
+      "lat": 50.459675000000004,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.65474865,
+      "lat": 50.42451528,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.655939999999998,
+      "lat": 50.4324,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.508281179999997,
+      "lat": 50.44018183,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.422253,
+      "lat": 50.439087,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6092106,
+      "lat": 50.4483533,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.667818,
+      "lat": 50.423689,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.648539999999997,
+      "lat": 50.424530000000004,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.411493,
+      "lat": 50.459050000000005,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.482788000000003,
+      "lat": 50.436446,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.655302,
+      "lat": 50.411818,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.474472,
+      "lat": 50.425917999999996,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.464824,
+      "lat": 50.451979,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6287,
+      "lat": 50.462050000000005,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.3806,
+      "lat": 50.437464,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.546950000000002,
+      "lat": 50.435347,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.60338,
+      "lat": 50.49988,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.511427,
+      "lat": 50.46674,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.38163156,
+      "lat": 50.532273350000004,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62887,
+      "lat": 50.482,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.46685579,
+      "lat": 50.49893374,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.446485,
+      "lat": 50.42704,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61732742,
+      "lat": 50.51510931999999,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.420634,
+      "lat": 50.458981,
+      "title": "50.459, 30.421",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59878,
+      "lat": 50.51742,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.451525,
+      "lat": 50.44806,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.594429,
+      "lat": 50.42477,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.606639,
+      "lat": 50.439453,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627195999999998,
+      "lat": 50.436757,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.647216,
+      "lat": 50.436724000000005,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.614407,
+      "lat": 50.445763,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.606758,
+      "lat": 50.459189,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.58397,
+      "lat": 50.491237,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.397493,
+      "lat": 50.478996,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.617451,
+      "lat": 50.528075,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.598927,
+      "lat": 50.52827,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.599695999999998,
+      "lat": 50.448456,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.399444,
+      "lat": 50.473682999999994,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.481639,
+      "lat": 50.387249,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.509346,
+      "lat": 50.401773,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.452279,
+      "lat": 50.369709,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.53281,
+      "lat": 50.441185,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.424291,
+      "lat": 50.490145999999996,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.408519000000002,
+      "lat": 50.487826,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59739,
+      "lat": 50.439130000000006,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.464784,
+      "lat": 50.462422000000004,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.370475,
+      "lat": 50.458781,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.444691000000002,
+      "lat": 50.513286,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.491526999999998,
+      "lat": 50.522887,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.382434,
+      "lat": 50.42994100000001,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.385192,
+      "lat": 50.454454,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.368799,
+      "lat": 50.423616,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.371152,
+      "lat": 50.431818,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.445009,
+      "lat": 50.501256,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.594729,
+      "lat": 50.443148,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631294,
+      "lat": 50.439651,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.624850000000002,
+      "lat": 50.446398,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.526175,
+      "lat": 50.447699,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.382207,
+      "lat": 50.437579,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.394317,
+      "lat": 50.414502999999996,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.616445,
+      "lat": 50.41545,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631704,
+      "lat": 50.411182999999994,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.647652,
+      "lat": 50.429413000000004,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.460722999999998,
+      "lat": 50.430437,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.454797,
+      "lat": 50.43506,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.652962,
+      "lat": 50.40442,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.465248,
+      "lat": 50.484251,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.610923,
+      "lat": 50.519110000000005,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.503265,
+      "lat": 50.521711,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.494845,
+      "lat": 50.521245,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.481241,
+      "lat": 50.42254,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.487342,
+      "lat": 50.510354,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.510179,
+      "lat": 50.493367,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.538185,
+      "lat": 50.438500999999995,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.597707,
+      "lat": 50.510639,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.630953,
+      "lat": 50.483753,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.483474,
+      "lat": 50.434791,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.477162,
+      "lat": 50.481739000000005,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.348821,
+      "lat": 50.454429,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.427704000000002,
+      "lat": 50.43235,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.444419000000003,
+      "lat": 50.438473,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.418411,
+      "lat": 50.427023,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.465232,
+      "lat": 50.361461000000006,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.607414,
+      "lat": 50.488222,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.600033,
+      "lat": 50.491417999999996,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.594146000000002,
+      "lat": 50.455901,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.640508,
+      "lat": 50.41372,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.626006,
+      "lat": 50.475944000000005,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.500965,
+      "lat": 50.505430000000004,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.488677000000003,
+      "lat": 50.46777,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.506236,
+      "lat": 50.448238,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.490076,
+      "lat": 50.456124,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.561387,
+      "lat": 50.328848,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.514225,
+      "lat": 50.427654,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.604439,
+      "lat": 50.52897,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.503265,
+      "lat": 50.510721,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.585963,
+      "lat": 50.508978,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.598667000000003,
+      "lat": 50.470364000000004,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.494923,
+      "lat": 50.392996,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.668969,
+      "lat": 50.415389000000005,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.64752,
+      "lat": 50.408454,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61757,
+      "lat": 50.510598,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.636572,
+      "lat": 50.394138000000005,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.692607,
+      "lat": 50.388403,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.448718,
+      "lat": 50.478754,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.442169,
+      "lat": 50.470239,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.679112999999997,
+      "lat": 50.452753,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.643677,
+      "lat": 50.398903,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.453768,
+      "lat": 50.382056999999996,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61124,
+      "lat": 50.511429,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.606904,
+      "lat": 50.521959,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.603681,
+      "lat": 50.531798,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.445188,
+      "lat": 50.50616900000001,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.406896,
+      "lat": 50.512736000000004,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.385799,
+      "lat": 50.424731,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.659698000000002,
+      "lat": 50.408505999999996,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.555567,
+      "lat": 50.364757,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.462246999999998,
+      "lat": 50.515997,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.638357000000003,
+      "lat": 50.47584,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6889,
+      "lat": 50.424551,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.623643,
+      "lat": 50.525217999999995,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.453491,
+      "lat": 50.429176,
+      "title": "Солом'янський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.493038,
+      "lat": 50.464745,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.605179,
+      "lat": 50.428942,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.411080000000002,
+      "lat": 50.51187,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.594188000000003,
+      "lat": 50.497898,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.344122000000002,
+      "lat": 50.477028999999995,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.552612,
+      "lat": 50.405974,
+      "title": "Печерський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.623825999999998,
+      "lat": 50.464276999999996,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.512555,
+      "lat": 50.524761000000005,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.517574,
+      "lat": 50.519417,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.495798,
+      "lat": 50.382911,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.530979,
+      "lat": 50.398259,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.452583,
+      "lat": 50.500296,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.397312000000003,
+      "lat": 50.45553,
+      "title": "Святошинський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.623708999999998,
+      "lat": 50.411364999999996,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.578177999999998,
+      "lat": 50.492888,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.429339000000002,
+      "lat": 50.505584,
+      "title": "Подільський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.513803,
+      "lat": 50.441273,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.472936999999998,
+      "lat": 50.469553999999995,
+      "title": "Шевченківський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.643094,
+      "lat": 50.420831,
+      "title": "Дарницький",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.502644,
+      "lat": 50.498562,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.593715999999997,
+      "lat": 50.48706,
+      "title": "Дніпровський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.635282,
+      "lat": 50.487322,
+      "title": "Деснянський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.520024,
+      "lat": 50.404673,
+      "title": "Голосіївський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.491332,
+      "lat": 50.506256,
+      "title": "Оболонський",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59215588675006,
+      "lat": 50.45716097091671,
+      "title": "50.457, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.596713797968796,
+      "lat": 50.4526468825938,
+      "title": "50.453, 30.597",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.593012673600047,
+      "lat": 50.448183531833386,
+      "title": "50.448, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.591433031357187,
+      "lat": 50.443034706714336,
+      "title": "50.443, 30.591",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.591970082818236,
+      "lat": 50.43921672663642,
+      "title": "50.439, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59240473611116,
+      "lat": 50.436142266777836,
+      "title": "50.436, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.614055356928617,
+      "lat": 50.41500481650006,
+      "title": "50.415, 30.614",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62041357761544,
+      "lat": 50.4168318034616,
+      "title": "50.417, 30.620",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62346021610005,
+      "lat": 50.41580515540006,
+      "title": "50.416, 30.623",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.625022185888945,
+      "lat": 50.41322784788893,
+      "title": "50.413, 30.625",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627717380095298,
+      "lat": 50.40962820571434,
+      "title": "50.410, 30.628",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631557872375055,
+      "lat": 50.40939556437505,
+      "title": "50.409, 30.632",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.636123550888946,
+      "lat": 50.41056594155561,
+      "title": "50.411, 30.636",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.641610456454604,
+      "lat": 50.41194101172732,
+      "title": "50.412, 30.642",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.64571843456527,
+      "lat": 50.41299235882615,
+      "title": "50.413, 30.646",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.647928208285773,
+      "lat": 50.414754792142915,
+      "title": "50.415, 30.648",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.645190037714332,
+      "lat": 50.4134041476191,
+      "title": "50.413, 30.645",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.640338114000055,
+      "lat": 50.41193386290914,
+      "title": "50.412, 30.640",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.630883271000055,
+      "lat": 50.40963990430774,
+      "title": "50.410, 30.631",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.626137824153908,
+      "lat": 50.413544814923135,
+      "title": "50.414, 30.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62319667892313,
+      "lat": 50.41690200276928,
+      "title": "50.417, 30.623",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61765618435005,
+      "lat": 50.41616800895006,
+      "title": "50.416, 30.618",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.61187651907697,
+      "lat": 50.414413238692376,
+      "title": "50.414, 30.612",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.597446826342146,
+      "lat": 50.413566144526385,
+      "title": "50.414, 30.597",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.606973496823592,
+      "lat": 50.413133991647115,
+      "title": "50.413, 30.607",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59276206587505,
+      "lat": 50.43093984631257,
+      "title": "50.431, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592584593000055,
+      "lat": 50.43546772725005,
+      "title": "50.435, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.591529054300054,
+      "lat": 50.44293005430005,
+      "title": "50.443, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59176696639136,
+      "lat": 50.44725167978267,
+      "title": "50.447, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.597567314052675,
+      "lat": 50.45021881836846,
+      "title": "50.450, 30.598",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59599309300005,
+      "lat": 50.45419321168428,
+      "title": "50.454, 30.596",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59187112550005,
+      "lat": 50.45770107950006,
+      "title": "50.458, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.589781214078993,
+      "lat": 50.46000384781585,
+      "title": "50.460, 30.590",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592509772875033,
+      "lat": 50.42301704587505,
+      "title": "50.423, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592488648000035,
+      "lat": 50.42587662788894,
+      "title": "50.426, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.59260113436369,
+      "lat": 50.426899543727316,
+      "title": "50.427, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592694942909134,
+      "lat": 50.42027362463641,
+      "title": "50.420, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592923035500053,
+      "lat": 50.418865033700044,
+      "title": "50.419, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592602790666707,
+      "lat": 50.42356332950005,
+      "title": "50.424, 30.593",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.592226756555604,
+      "lat": 50.43060010581486,
+      "title": "50.431, 30.592",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.64881115577784,
+      "lat": 50.41489396422227,
+      "title": "50.415, 30.649",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.657816095222277,
+      "lat": 50.41747014422228,
+      "title": "50.417, 30.658",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.66084608525005,
+      "lat": 50.41556225712505,
+      "title": "50.416, 30.661",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.66349973250005,
+      "lat": 50.41392054875006,
+      "title": "50.414, 30.663",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.66359660437506,
+      "lat": 50.41393658462505,
+      "title": "50.414, 30.664",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6536955193572,
+      "lat": 50.417915337785765,
+      "title": "50.418, 30.654",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.668263518500044,
+      "lat": 50.41107696180005,
+      "title": "50.411, 30.668",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.673393221684258,
+      "lat": 50.40796957963163,
+      "title": "50.408, 30.673",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.673650113625058,
+      "lat": 50.407907100750066,
+      "title": "50.408, 30.674",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6552849018966,
+      "lat": 50.41860642862073,
+      "title": "50.419, 30.655",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.681191251578998,
+      "lat": 50.40432844763163,
+      "title": "50.404, 30.681",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.68341647565005,
+      "lat": 50.403249594566724,
+      "title": "50.403, 30.683",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.652865915272773,
+      "lat": 50.4008743734546,
+      "title": "50.401, 30.653",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.65074160627279,
+      "lat": 50.40457169354551,
+      "title": "50.405, 30.651",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.64860300200006,
+      "lat": 50.40850937675006,
+      "title": "50.409, 30.649",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.651037002069007,
+      "lat": 50.40188950948282,
+      "title": "50.402, 30.651",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6466619768572,
+      "lat": 50.41270549271433,
+      "title": "50.413, 30.647",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631448988846202,
+      "lat": 50.435227572769286,
+      "title": "50.435, 30.631",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63532016861911,
+      "lat": 50.42939825976197,
+      "title": "50.429, 30.635",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.640070431928624,
+      "lat": 50.42580936492863,
+      "title": "50.426, 30.640",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.647246890750058,
+      "lat": 50.423378239062544,
+      "title": "50.423, 30.647",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.652160600111163,
+      "lat": 50.420966178333394,
+      "title": "50.421, 30.652",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.651938596150053,
+      "lat": 50.41903952280005,
+      "title": "50.419, 30.652",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.65231341225006,
+      "lat": 50.417133545000056,
+      "title": "50.417, 30.652",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.629416278600054,
+      "lat": 50.44913310260006,
+      "title": "50.449, 30.629",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.633115927666722,
+      "lat": 50.452743654619084,
+      "title": "50.453, 30.633",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.632445724833385,
+      "lat": 50.45696464866672,
+      "title": "50.457, 30.632",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.625025428125046,
+      "lat": 50.46839980318755,
+      "title": "50.468, 30.625",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62953232083338,
+      "lat": 50.4607605953334,
+      "title": "50.461, 30.630",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63137272263641,
+      "lat": 50.45278479054551,
+      "title": "50.453, 30.631",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627245152000047,
+      "lat": 50.44610057950006,
+      "title": "50.446, 30.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.625989261826124,
+      "lat": 50.442600984782665,
+      "title": "50.443, 30.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62885989085719,
+      "lat": 50.4393788768572,
+      "title": "50.439, 30.629",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627582691500052,
+      "lat": 50.44604447875005,
+      "title": "50.446, 30.628",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.628730644538514,
+      "lat": 50.439901042769286,
+      "title": "50.440, 30.629",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.635800157500057,
+      "lat": 50.480155822166715,
+      "title": "50.480, 30.636",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.631439609964335,
+      "lat": 50.47199495721434,
+      "title": "50.472, 30.631",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.638996667500038,
+      "lat": 50.47563916500006,
+      "title": "50.476, 30.639",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.637434280500045,
+      "lat": 50.477949472250046,
+      "title": "50.478, 30.637",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63864029483339,
+      "lat": 50.47460038566671,
+      "title": "50.475, 30.639",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.637650622000052,
+      "lat": 50.4774185751667,
+      "title": "50.477, 30.638",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63423228674199,
+      "lat": 50.48250957419361,
+      "title": "50.483, 30.634",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627247723777813,
+      "lat": 50.470974334666714,
+      "title": "50.471, 30.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.638933116555606,
+      "lat": 50.47436907744449,
+      "title": "50.474, 30.639",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62428656260005,
+      "lat": 50.4674604897334,
+      "title": "50.467, 30.624",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.627368496285765,
+      "lat": 50.46388676614292,
+      "title": "50.464, 30.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.635033350321468,
+      "lat": 50.398539910357194,
+      "title": "50.399, 30.635",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.635024107666727,
+      "lat": 50.402368395833385,
+      "title": "50.402, 30.635",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63847284407698,
+      "lat": 50.405475474384666,
+      "title": "50.405, 30.638",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63849175688894,
+      "lat": 50.40995922755562,
+      "title": "50.410, 30.638",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.637275001500047,
+      "lat": 50.41282451650006,
+      "title": "50.413, 30.637",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.633745701565267,
+      "lat": 50.41600164469569,
+      "title": "50.416, 30.634",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63911819663641,
+      "lat": 50.40830061172733,
+      "title": "50.408, 30.639",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63748692590914,
+      "lat": 50.404375965727326,
+      "title": "50.404, 30.637",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.633948258000053,
+      "lat": 50.40198673487505,
+      "title": "50.402, 30.634",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.63344882730439,
+      "lat": 50.39809728969573,
+      "title": "50.398, 30.633",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.6271674325218,
+      "lat": 50.415527356087,
+      "title": "50.416, 30.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.629212746666717,
+      "lat": 50.4159996509334,
+      "title": "50.416, 30.629",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.364798878272776,
+      "lat": 50.492065088181874,
+      "title": "50.492, 30.365",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.361126189260926,
+      "lat": 50.48119443491308,
+      "title": "50.481, 30.361",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.356611940666724,
+      "lat": 50.471557855111165,
+      "title": "50.472, 30.357",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.360499268920048,
+      "lat": 50.48054600396005,
+      "title": "50.481, 30.360",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.352014304384664,
+      "lat": 50.464878229000064,
+      "title": "50.465, 30.352",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.355675826083385,
+      "lat": 50.467937632916716,
+      "title": "50.468, 30.356",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.353642790705944,
+      "lat": 50.46492254694122,
+      "title": "50.465, 30.354",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.34501425341182,
+      "lat": 50.46445195000004,
+      "title": "50.464, 30.345",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.34511826991672,
+      "lat": 50.459767404333384,
+      "title": "50.460, 30.345",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.341307776433375,
+      "lat": 50.46014191663339,
+      "title": "50.460, 30.341",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.338750705769275,
+      "lat": 50.463801770692356,
+      "title": "50.464, 30.339",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.337686912375048,
+      "lat": 50.46243873562505,
+      "title": "50.462, 30.338",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.338238959111166,
+      "lat": 50.46041972122228,
+      "title": "50.460, 30.338",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.34044336075006,
+      "lat": 50.459989141166716,
+      "title": "50.460, 30.340",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.337795729437552,
+      "lat": 50.46321636943756,
+      "title": "50.463, 30.338",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.340113315363695,
+      "lat": 50.463930449090974,
+      "title": "50.464, 30.340",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.352869958611173,
+      "lat": 50.46009381033338,
+      "title": "50.460, 30.353",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.350777043857196,
+      "lat": 50.45998900371434,
+      "title": "50.460, 30.351",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.364946521166715,
+      "lat": 50.49118457788894,
+      "title": "50.491, 30.365",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.364109739517286,
+      "lat": 50.49586119844834,
+      "title": "50.496, 30.364",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.361563299588283,
+      "lat": 50.496378518235346,
+      "title": "50.496, 30.362",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.36295067050005,
+      "lat": 50.495851327916725,
+      "title": "50.496, 30.363",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.2723528,
+      "lat": 50.1322472,
+      "title": "50.132, 26.272",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4202611,
+      "lat": 49.9984917,
+      "title": "49.998, 26.420",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4457556,
+      "lat": 50.0105444,
+      "title": "50.011, 26.446",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4182583,
+      "lat": 49.9992861,
+      "title": "49.999, 26.418",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4147083,
+      "lat": 50.0005333,
+      "title": "50.001, 26.415",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.5310056,
+      "lat": 50.0580333,
+      "title": "50.058, 26.531",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4137528,
+      "lat": 49.9991556,
+      "title": "49.999, 26.414",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.3493167,
+      "lat": 49.9771667,
+      "title": "49.977, 26.349",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4152889,
+      "lat": 49.9988944,
+      "title": "49.999, 26.415",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4305833,
+      "lat": 50.0017056,
+      "title": "50.002, 26.431",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4591472,
+      "lat": 50.0919667,
+      "title": "50.092, 26.459",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4163194,
+      "lat": 49.9999139,
+      "title": "50.000, 26.416",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4235639,
+      "lat": 49.9989389,
+      "title": "49.999, 26.424",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.423375,
+      "lat": 49.9989944,
+      "title": "49.999, 26.423",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.2683472,
+      "lat": 50.1584389,
+      "title": "50.158, 26.268",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4173806,
+      "lat": 49.9986528,
+      "title": "49.999, 26.417",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4384194,
+      "lat": 50.0076361,
+      "title": "50.008, 26.438",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4387417,
+      "lat": 50.0078639,
+      "title": "50.008, 26.439",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.4213806,
+      "lat": 49.9994333,
+      "title": "49.999, 26.421",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.821614,
+      "lat": 51.911397,
+      "title": "51.911, 30.822",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.860703,
+      "lat": 51.882947,
+      "title": "51.883, 25.861",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.243544,
+      "lat": 51.274722,
+      "title": "51.275, 30.244",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.6921,
+      "lat": 51.200556,
+      "title": "51.201, 24.692",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.364917,
+      "lat": 50.734794,
+      "title": "50.735, 25.365",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.883014,
+      "lat": 51.312822,
+      "title": "51.313, 25.883",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.879917,
+      "lat": 51.388872,
+      "title": "51.389, 25.880",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.346331,
+      "lat": 46.758861,
+      "title": "46.759, 33.346",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.972727,
+      "lat": 47.11735,
+      "title": "47.117, 32.973",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.13765,
+      "lat": 50.246394,
+      "title": "50.246, 24.138",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.719,
+      "lat": 50.169,
+      "title": "50.169, 25.719",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.097,
+      "lat": 49.895,
+      "title": "49.895, 26.097",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.825783,
+      "lat": 49.673178,
+      "title": "49.673, 26.826",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.650556,
+      "lat": 50.574561,
+      "title": "50.575, 27.651",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.201139,
+      "lat": 50.800106,
+      "title": "50.800, 27.201",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.488553,
+      "lat": 50.082869,
+      "title": "50.083, 27.489",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.626456,
+      "lat": 50.940514,
+      "title": "50.941, 28.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.551319,
+      "lat": 50.220117,
+      "title": "50.220, 28.551",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.574325,
+      "lat": 49.881761,
+      "title": "49.882, 28.574",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.222356,
+      "lat": 50.764089,
+      "title": "50.764, 29.222",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.366742,
+      "lat": 50.743942,
+      "title": "50.744, 30.367",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.318292,
+      "lat": 50.733508,
+      "title": "50.734, 30.318",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.575969,
+      "lat": 50.393947,
+      "title": "50.394, 30.576",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.397,
+      "lat": 50.028,
+      "title": "50.028, 31.397",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.367956,
+      "lat": 52.286669,
+      "title": "52.287, 33.368",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.569,
+      "lat": 50.551,
+      "title": "50.551, 30.569",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.080416,
+      "lat": 51.332522,
+      "title": "51.333, 33.080",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.391064,
+      "lat": 51.2165,
+      "title": "51.217, 33.391",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.427942,
+      "lat": 52.286597,
+      "title": "52.287, 32.428",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.665217,
+      "lat": 50.158506,
+      "title": "50.159, 30.665",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.9,
+      "lat": 49.551,
+      "title": "49.551, 31.900",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.860031,
+      "lat": 49.427931,
+      "title": "49.428, 32.860",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.244892,
+      "lat": 49.131444,
+      "title": "49.131, 33.245",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.151656,
+      "lat": 49.050889,
+      "title": "49.051, 33.152",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.032419,
+      "lat": 49.473572,
+      "title": "49.474, 31.032",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.037989,
+      "lat": 49.76005,
+      "title": "49.760, 30.038",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.867422,
+      "lat": 49.545608,
+      "title": "49.546, 30.867",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.108,
+      "lat": 49.408,
+      "title": "49.408, 31.108",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.236,
+      "lat": 49.4,
+      "title": "49.400, 31.236",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.504739,
+      "lat": 49.6443,
+      "title": "49.644, 31.505",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.499136,
+      "lat": 50.738686,
+      "title": "50.739, 33.499",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.075,
+      "lat": 49.037,
+      "title": "49.037, 32.075",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.910625,
+      "lat": 49.659911,
+      "title": "49.660, 31.911",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.585653,
+      "lat": 49.005178,
+      "title": "49.005, 33.586",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.482694,
+      "lat": 48.583744,
+      "title": "48.584, 34.483",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.917958,
+      "lat": 50.964675,
+      "title": "50.965, 34.918",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.7408,
+      "lat": 49.781622,
+      "title": "49.782, 33.741",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.327444,
+      "lat": 49.7613,
+      "title": "49.761, 33.327",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.480478,
+      "lat": 50.438556,
+      "title": "50.439, 35.480",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.589617,
+      "lat": 49.581489,
+      "title": "49.581, 34.590",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.332994,
+      "lat": 50.504836,
+      "title": "50.505, 35.333",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.313889,
+      "lat": 48.738889,
+      "title": "48.739, 34.314",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.378052,
+      "lat": 49.029874,
+      "title": "49.030, 35.378",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.034678,
+      "lat": 48.980169,
+      "title": "48.980, 36.035",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.103749,
+      "lat": 49.034622,
+      "title": "49.035, 36.104",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.463015,
+      "lat": 49.13893,
+      "title": "49.139, 36.463",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.500952,
+      "lat": 49.113823,
+      "title": "49.114, 36.501",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.950228,
+      "lat": 48.492083,
+      "title": "48.492, 34.950",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.102308,
+      "lat": 48.411528,
+      "title": "48.412, 35.102",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.494442,
+      "lat": 48.94815,
+      "title": "48.948, 34.494",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.778231,
+      "lat": 48.682778,
+      "title": "48.683, 36.778",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 37.488542,
+      "lat": 48.114528,
+      "title": "48.115, 37.489",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.859575,
+      "lat": 48.524864,
+      "title": "48.525, 35.860",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.512,
+      "lat": 47.509,
+      "title": "47.509, 34.512",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.554,
+      "lat": 47.51,
+      "title": "47.510, 34.554",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.398683,
+      "lat": 47.548928,
+      "title": "47.549, 34.399",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.627253,
+      "lat": 46.791117,
+      "title": "46.791, 33.627",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.409616,
+      "lat": 46.702933,
+      "title": "46.703, 33.410",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.952,
+      "lat": 47.411,
+      "title": "47.411, 34.952",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.709063,
+      "lat": 46.670725,
+      "title": "46.671, 32.709",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.262072,
+      "lat": 48.334825,
+      "title": "48.335, 33.262",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.283538,
+      "lat": 47.907642,
+      "title": "47.908, 33.284",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.212303,
+      "lat": 47.603144,
+      "title": "47.603, 33.212",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.534764,
+      "lat": 48.329028,
+      "title": "48.329, 33.535",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.759347,
+      "lat": 49.508172,
+      "title": "49.508, 26.759",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.108108,
+      "lat": 49.396789,
+      "title": "49.397, 27.108",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.913056,
+      "lat": 49.556389,
+      "title": "49.556, 27.913",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.3825,
+      "lat": 49.421111,
+      "title": "49.421, 28.383",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.471389,
+      "lat": 49.273056,
+      "title": "49.273, 28.471",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.443611,
+      "lat": 49.190556,
+      "title": "49.191, 28.444",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.408889,
+      "lat": 49.036667,
+      "title": "49.037, 28.409",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.089167,
+      "lat": 48.738889,
+      "title": "48.739, 29.089",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.231111,
+      "lat": 48.705,
+      "title": "48.705, 29.231",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.778889,
+      "lat": 48.3725,
+      "title": "48.373, 29.779",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.837531,
+      "lat": 48.038983,
+      "title": "48.039, 30.838",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.119731,
+      "lat": 47.868789,
+      "title": "47.869, 31.120",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.377017,
+      "lat": 47.537856,
+      "title": "47.538, 31.377",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.989678,
+      "lat": 46.943619,
+      "title": "46.944, 31.990",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.626278,
+      "lat": 47.934528,
+      "title": "47.935, 29.626",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.815531,
+      "lat": 48.090375,
+      "title": "48.090, 30.816",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.493153,
+      "lat": 48.374978,
+      "title": "48.375, 31.493",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.238956,
+      "lat": 48.533914,
+      "title": "48.534, 32.239",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.359977,
+      "lat": 48.430011,
+      "title": "48.430, 32.360",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.376436,
+      "lat": 47.703761,
+      "title": "47.704, 32.376",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.302856,
+      "lat": 47.493014,
+      "title": "47.493, 32.303",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.994994,
+      "lat": 46.978089,
+      "title": "46.978, 31.995",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.188211,
+      "lat": 48.573236,
+      "title": "48.573, 32.188",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.205753,
+      "lat": 47.807522,
+      "title": "47.808, 31.206",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.337928,
+      "lat": 47.558494,
+      "title": "47.558, 31.338",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.561405,
+      "lat": 47.796453,
+      "title": "47.796, 32.561",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.831503,
+      "lat": 50.312636,
+      "title": "50.313, 36.832",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 28.301667,
+      "lat": 49.100278,
+      "title": "49.100, 28.302",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 36.980706,
+      "lat": 49.884053,
+      "title": "49.884, 36.981",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.866944,
+      "lat": 48.328333,
+      "title": "48.328, 29.867",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.249608,
+      "lat": 47.710933,
+      "title": "47.711, 31.250",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 31.778547,
+      "lat": 47.280344,
+      "title": "47.280, 31.779",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.282778,
+      "lat": 48.681667,
+      "title": "48.682, 29.283",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 29.391389,
+      "lat": 48.523889,
+      "title": "48.524, 29.391",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.412419,
+      "lat": 49.434092,
+      "title": "49.434, 27.412",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.788652,
+      "lat": 47.017603,
+      "title": "47.018, 32.789",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.524447,
+      "lat": 48.320997,
+      "title": "48.321, 33.524",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 26.978928,
+      "lat": 49.431794,
+      "title": "49.432, 26.979",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 27.629853,
+      "lat": 49.412119,
+      "title": "49.412, 27.630",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 32.809561,
+      "lat": 46.742717,
+      "title": "46.743, 32.810",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.377875,
+      "lat": 48.163468,
+      "title": "48.163, 33.378",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 34.864,
+      "lat": 47.528,
+      "title": "47.528, 34.864",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.881511,
+      "lat": 47.336044,
+      "title": "47.336, 33.882",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.400711,
+      "lat": 47.42715,
+      "title": "47.427, 33.401",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 35.271,
+      "lat": 47.645,
+      "title": "47.645, 35.271",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 33.899708,
+      "lat": 47.141456,
+      "title": "47.141, 33.900",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.138264,
+      "lat": 49.666697,
+      "title": "49.667, 25.138",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.139106,
+      "lat": 49.666015,
+      "title": "49.666, 25.139",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.136902,
+      "lat": 49.668049,
+      "title": "49.668, 25.137",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.137915,
+      "lat": 49.664764,
+      "title": "49.665, 25.138",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.133833,
+      "lat": 49.668236,
+      "title": "49.668, 25.134",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.129617,
+      "lat": 49.670364,
+      "title": "49.670, 25.130",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.142255,
+      "lat": 49.664086,
+      "title": "49.664, 25.142",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.141488,
+      "lat": 49.664006,
+      "title": "49.664, 25.141",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.140563,
+      "lat": 49.660827,
+      "title": "49.661, 25.141",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.140303,
+      "lat": 49.66083,
+      "title": "49.661, 25.140",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.140694,
+      "lat": 49.692549,
+      "title": "49.693, 25.141",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.256126,
+      "lat": 49.761074,
+      "title": "49.761, 25.256",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.154347,
+      "lat": 49.794883,
+      "title": "49.795, 25.154",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.158692,
+      "lat": 49.794339,
+      "title": "49.794, 25.159",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.00068,
+      "lat": 49.648256,
+      "title": "49.648, 25.001",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.972249,
+      "lat": 49.632867,
+      "title": "49.633, 24.972",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 24.957635,
+      "lat": 49.608662,
+      "title": "49.609, 24.958",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.220804,
+      "lat": 49.657228,
+      "title": "49.657, 25.221",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.220962,
+      "lat": 49.595212,
+      "title": "49.595, 25.221",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.02971,
+      "lat": 49.700663,
+      "title": "49.701, 25.030",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.138837,
+      "lat": 49.666645,
+      "title": "49.667, 25.139",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.067443,
+      "lat": 49.653681,
+      "title": "49.654, 25.067",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 25.006342,
+      "lat": 49.619569,
+      "title": "49.620, 25.006",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.499542,
+      "lat": 49.55697,
+      "title": "49.557, 30.500",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.494776,
+      "lat": 49.560721,
+      "title": "49.561, 30.495",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.55148,
+      "lat": 49.42421,
+      "title": "49.424, 30.551",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.62518,
+      "lat": 49.4864,
+      "title": "49.486, 30.625",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.48277,
+      "lat": 49.51958,
+      "title": "49.520, 30.483",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.66772,
+      "lat": 49.47551,
+      "title": "49.476, 30.668",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.43627,
+      "lat": 49.38097,
+      "title": "49.381, 30.436",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.28922,
+      "lat": 49.57618,
+      "title": "49.576, 30.289",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.54375,
+      "lat": 49.58013,
+      "title": "49.580, 30.544",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.50429,
+      "lat": 49.56932,
+      "title": "49.569, 30.504",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.50863,
+      "lat": 49.55606,
+      "title": "49.556, 30.509",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.49726,
+      "lat": 49.55997,
+      "title": "49.560, 30.497",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.66987,
+      "lat": 49.4742,
+      "title": "49.474, 30.670",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.5004,
+      "lat": 49.56217,
+      "title": "49.562, 30.500",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.49592,
+      "lat": 49.59847,
+      "title": "49.598, 30.496",
+      "meta": "observation · position : source"
+    },
+    {
+      "lon": 30.40917,
+      "lat": 49.53155,
+      "title": "49.532, 30.409",
+      "meta": "observation · position : source"
     }
   ],
   "meta": {
     "Pays": "UA",
     "Zone": "data.gov.ua",
-    "Points sans coordonnée": "0",
-    "Positions dérivées": "1"
+    "Points sans coordonnée": "0"
   },
   "snapshot": {
     "entry": "ckan-ua",
     "path": "data/layers/ckan-ua.json",
-    "writtenAt": "2026-12-12T23:49:07.004Z"
+    "writtenAt": "2026-12-13T01:27:59.089Z"
   }
 }
