@@ -37,12 +37,16 @@ const fresh = () => ({
 
 // ── Show policy ──────────────────────────────────────────────────────────────
 
-test('a fresh session receives the launcher, and keeps receiving it', () => {
-  assert.equal(shouldShowFirstRun(fresh()), true);
-  // Not one-shot: a previous session's completion does not suppress a new one.
+test('aucune modale au démarrage : la carte s’ouvre utilisable', () => {
+  assert.equal(shouldShowFirstRun(fresh()), false);
+  // Ni une session neuve ni une session qui revient ne rouvrent la carte.
   const returning = fresh();
   returning.sessionStorageRef = memoryStorage(FIRST_RUN_SESSION_KEY);
-  assert.equal(shouldShowFirstRun(returning), true);
+  assert.equal(shouldShowFirstRun(returning), false);
+  assert.equal(
+    shouldShowFirstRun({ ...fresh(), location: { search: '?welcome=0' } }),
+    false,
+  );
 });
 
 test('dismissal is session-scoped; only the checkbox suppresses durably', () => {
@@ -51,7 +55,7 @@ test('dismissal is session-scoped; only the checkbox suppresses durably', () => 
 
   rememberFirstRunSessionDismissed(session);
   assert.equal(session.read(), 'dismissed');
-  // Gone for THIS session...
+  // La politique ne dépend plus de ces clés : rien ne s'ouvre tout seul.
   assert.equal(
     shouldShowFirstRun({
       storage,
@@ -59,15 +63,6 @@ test('dismissal is session-scoped; only the checkbox suppresses durably', () => 
       location: { search: '' },
     }),
     false,
-  );
-  // ...and back in the next one, because sessionStorage did not survive it.
-  assert.equal(
-    shouldShowFirstRun({
-      storage,
-      sessionStorageRef: memoryStorage(FIRST_RUN_SESSION_KEY),
-      location: { search: '' },
-    }),
-    true,
   );
   // Session dismissal must never have written the durable key.
   assert.equal(storage.read(), null);
@@ -95,7 +90,7 @@ test('the checkbox writes and clears durable suppression, and a storage reset un
       sessionStorageRef: memoryStorage(FIRST_RUN_SESSION_KEY),
       location: { search: '' },
     }),
-    true,
+    false,
   );
 
   // A cleared/hard-reset profile shows it again — an accepted, documented cost.
@@ -106,14 +101,14 @@ test('the checkbox writes and clears durable suppression, and a storage reset un
       sessionStorageRef: memoryStorage(FIRST_RUN_SESSION_KEY),
       location: { search: '' },
     }),
-    true,
+    false,
   );
 });
 
 test('welcome params work in both directions and outrank both suppressions', () => {
   const suppressed = memoryStorage(FIRST_RUN_STORAGE_KEY, 'suppressed');
   const dismissed = memoryStorage(FIRST_RUN_SESSION_KEY, 'dismissed');
-  // ?welcome=1 replays past the checkbox AND past a session dismissal.
+  // ?welcome=1 est la seule chose qui ouvre la carte au chargement.
   assert.equal(
     shouldShowFirstRun({
       storage: suppressed,
@@ -154,9 +149,10 @@ test('privacy-restricted storage fails open and every write stays best-effort', 
       throw new Error('blocked');
     },
   };
+  // Aucune modale, même quand le stockage refuse : la carte reste le premier écran.
   assert.equal(
     shouldShowFirstRun({ storage: blocked, sessionStorageRef: blocked }),
-    true,
+    false,
   );
   assert.doesNotThrow(() => setFirstRunSuppressed(true, blocked));
   assert.doesNotThrow(() => rememberFirstRunSessionDismissed(blocked));
@@ -189,8 +185,8 @@ test('a THROWING storage getter still fails open — Safari private mode', () =>
     );
     assert.equal(
       shouldShowFirstRun({ location: { search: '' } }),
-      true,
-      'a visitor whose storage throws must still SEE the launcher',
+      false,
+      'a visitor whose storage throws must not get a modal',
     );
     assert.doesNotThrow(() => setFirstRunSuppressed(true));
     assert.doesNotThrow(() => setFirstRunSuppressed(false));

@@ -1,4 +1,5 @@
 import { initFirstRunExperience } from '../firstRunExperience.js';
+import { installFirstRunOpener } from '../ui/firstRunTrigger.js';
 import { t } from '../i18n/index.js';
 import { armStartupWatchdog } from './startupWatchdog.js';
 
@@ -32,6 +33,15 @@ export function startApplicationChrome({
     clearTimeout(revealTimer);
     loadingScreen.removeEventListener('transitionend', revealFirstRun);
   };
+  // La carte ne s'ouvre plus au démarrage : la barre d'actions la demande.
+  // Chaque ouverture repart d'un launcher neuf, celui d'avant démonté.
+  const openFirstRun = () => {
+    if (disposed || signal.aborted) return false;
+    firstRun?.destroy?.();
+    firstRun = initializeWelcome?.({ styleManager, dataManager, force: true });
+    return Boolean(firstRun);
+  };
+  const detachOpener = installFirstRunOpener(openFirstRun);
   void Promise.all([styleManager.initialRestorePromise, minimumDelay])
     .catch(() => {
       /* Restoration reports its own outcome through the controls. */
@@ -54,6 +64,7 @@ export function startApplicationChrome({
   );
   return async () => {
     disposed = true;
+    detachOpener();
     stopStartupWatchdog();
     clearTimeout(delayTimer);
     clearTimeout(revealTimer);

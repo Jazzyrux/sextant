@@ -203,18 +203,12 @@ export function shouldShowFirstRun({
 } = {}) {
   if (hasShareState) return false;
   const params = new URLSearchParams(location?.search || '');
-  if (params.get('welcome') === '0') return false;
+  // Plus de modale au démarrage : la carte s'ouvre utilisable. Le choix de
+  // vue reste à portée, sur la barre d'actions (`#choose-first-view`), et
+  // `?welcome=1` le rejoue pour une démonstration.
+  if (params.get('welcome') !== '1') return false;
   // An embedded globe never shows the welcome launcher.
   if (params.get('embed') === '1' || globalThis.GEV_EMBED_INLINE === true)
-    return false;
-  // The demo/support escape hatch outranks both suppressions on purpose.
-  if (params.get('welcome') === '1') return true;
-  if (readStored('local', storage, FIRST_RUN_STORAGE_KEY) === 'suppressed')
-    return false;
-  if (
-    readStored('session', sessionStorageRef, FIRST_RUN_SESSION_KEY) ===
-    'dismissed'
-  )
     return false;
   return true;
 }
@@ -327,6 +321,7 @@ export function initFirstRunExperience({
   sessionStorageRef,
   location = globalThis.location,
   store = useFirstRunStore(applicationPinia()),
+  force = false,
 } = {}) {
   // The welcome view renders the card; it is read here for its geometry, the
   // keyboard and focus.
@@ -364,6 +359,7 @@ export function initFirstRunExperience({
   };
 
   if (
+    !force &&
     !shouldShowFirstRun({
       hasShareState: styleManager?.hasShareState,
       storage,
@@ -660,6 +656,9 @@ export function initFirstRunExperience({
     surfaceObserver?.disconnect();
     store.connect(null);
     present({ visible: false, removed: true });
+    // La carte peut être rouverte depuis la barre d'actions : le marqueur
+    // d'initialisation tombe avec elle, sinon le second appel ne ferait rien.
+    initializedLaunchers.delete(root);
   };
   return { dismiss, isTopmost, destroy };
 }

@@ -41,6 +41,11 @@ function fixture() {
     armStartupWatchdog() {
       return () => {};
     },
+    // Le launcher peut être rouvert depuis la barre d'actions ; ce registre a
+    // ses propres tests.
+    installFirstRunOpener() {
+      return () => {};
+    },
   };
   vm.createContext(context);
   vm.runInContext(source, context);

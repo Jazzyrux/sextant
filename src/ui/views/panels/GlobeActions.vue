@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { t } from '../../../i18n/index.js';
 import { useGlobeActionsStore } from '../../stores/globeActions.js';
+import { openFirstRun } from '../../firstRunTrigger.js';
 import UiButton from '../../kit/UiButton.vue';
 import GlobeCompass from './GlobeCompass.vue';
 
@@ -31,6 +32,10 @@ const tilted = computed(() => Boolean(camera.value?.tilted));
   <GlobeCompass @click="act('northUp')" />
   <UiButton id="reset-globe-view" :label="resetBusy ? t('Resetting to full globe view') : t('Reset to full globe view')" :title="t('Reset camera and return to full globe view')" @click="act('reset')">
     <span class="material-symbols-outlined" aria-hidden="true">public</span>
+  </UiButton>
+  <!-- Le choix de vue n'est plus une modale de démarrage : il s'ouvre ici. -->
+  <UiButton id="choose-first-view" :label="t('Choose a first view')" :title="t('Choose a starting view: live contacts, space missions, environmental or manual')" @click="openFirstRun()">
+    <span class="material-symbols-outlined" aria-hidden="true">explore</span>
   </UiButton>
 </nav>
 </template>

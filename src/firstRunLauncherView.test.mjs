@@ -53,6 +53,9 @@ async function launch(t, { styleManager = {}, refuse = false } = {}) {
     sessionStorageRef,
     location: { search: '' },
     store,
+    // Le démarrage ne montre plus la carte ; ce test-ci vérifie la carte
+    // elle-même, telle que la barre d'actions la demande.
+    force: true,
   });
   t.after(() => {
     launcher?.destroy();
