@@ -502,6 +502,10 @@ export async function readResource(
   }
   if (kind === 'tabular' || kind === 'json' || kind === 'api' || /csv|tsv|json/i.test(resource.format || '')) {
     const text = body.toString('utf8').replace(/^\uFEFF/, '');
+    // Une page HTML n'est pas une table : la lire comme un CSV fabriquait des
+    // millions de colonnes sur une seule ligne, et bloquait le processus.
+    if (/^\s*<(!doctype|html|head|body|div|table)/i.test(text))
+      return { points: [], reason: 'page HTML sans fichier lisible', resourceId: resource.id };
     let records = null;
     if (text.trim().startsWith('[') || text.trim().startsWith('{')) {
       try {
@@ -517,6 +521,8 @@ export async function readResource(
       const rows = parseCsv(text, sniffDelimiter(text));
       if (rows.length >= 2) {
         const [header, ...bodyRows] = rows;
+        // Une table de plusieurs millions de colonnes n'est pas une table.
+        if (header.length > 512) return { points: [], reason: 'table de forme illisible', resourceId: resource.id };
         records = bodyRows.slice(0, 20_000).map((line) => {
           const record = {};
           header.forEach((column, index) => {
