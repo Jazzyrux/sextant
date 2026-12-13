@@ -144,6 +144,53 @@ function template(tier) {
   return rows.length > 0 ? rows : null;
 }
 
+/**
+ * Motif : une surface de peinture ne prend jamais les événements du globe.
+ * `#world-overlay-root`, `#world-overlay-canvas` et
+ * `#world-overlay-detection-surface` dessinent le vent, les particules, les
+ * isolignes et le mélange de détection au-dessus de la toile Cesium. Si l'une
+ * d'elles reçoit `pointer-events: auto`, elle avale chaque toucher : à 390 px,
+ * mesuré dans le navigateur, `elementFromPoint(195, 420)` renvoyait le canevas
+ * de dessin et le globe ne tournait plus au doigt. Cesium lie sa caméra à la
+ * toile WebGL : elle seule prend les événements, avec son `.cesium-viewer`.
+ */
+const PAINT_SURFACES = [
+  '#world-overlay-root',
+  '#world-overlay-canvas',
+  '#world-overlay-detection-surface',
+];
+
+/** La dernière déclaration `pointer-events` qui nomme cette surface. */
+function pointerEventsOf(selector) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const named = (part) => part === selector || part.endsWith(` ${selector}`);
+  let value = null;
+  for (const rule of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = rule[1].split(',').map((part) => part.trim());
+    if (!selectors.some(named)) continue;
+    const declaration = /(?:^|;|\s)pointer-events\s*:\s*([^;]+);/.exec(
+      `;${rule[2]}`,
+    );
+    if (declaration) value = declaration[1].replace(/\s+/g, ' ').trim();
+  }
+  return value;
+}
+
+test('les surfaces de peinture ne prennent jamais les événements du globe', () => {
+  for (const surface of PAINT_SURFACES) {
+    assert.equal(
+      pointerEventsOf(surface),
+      'none !important',
+      `${surface} est une surface de peinture : elle doit rester pointer-events: none !important dans app-grid.css`,
+    );
+  }
+  assert.equal(
+    pointerEventsOf('#cesiumContainer'),
+    'auto !important',
+    '#cesiumContainer porte le gestionnaire de caméra : il doit rester pointer-events: auto !important',
+  );
+});
+
 for (const tier of TIERS) {
   test(`grille ${tier.name} : zones lisibles et complètes`, () => {
     const rows = template(tier);

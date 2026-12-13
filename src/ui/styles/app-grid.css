@@ -103,13 +103,22 @@
 
 /* The shell lets a click fall through an empty cell to the globe, so the globe
    plane takes its own events back. Without this the map would be dead to the
-   mouse and to touch: `pointer-events` is inherited. */
+   mouse and to touch: `pointer-events` is inherited. Cesium binds its camera
+   handler to the WebGL canvas, so that canvas is the one target. */
 #app-shell #cesiumContainer,
-#app-shell #cesiumContainer > .cesium-viewer,
-#app-shell #world-overlay-root,
-#app-shell #world-overlay-detection-surface,
-#app-shell #world-overlay-canvas {
+#app-shell #cesiumContainer > .cesium-viewer {
   pointer-events: auto !important;
+}
+
+/* Paint surfaces never take the globe's events: the wind, the particles, the
+   isolines and the detection blend are drawn, not touched. All of them cover
+   the globe, and each one that keeps `auto` swallows every finger: measured at
+   390px, a 105px drag moved the camera 0m with the detection surface at `auto`
+   and 143m with it at `none`. */
+#app-shell #world-overlay-root,
+#app-shell #world-overlay-canvas,
+#app-shell #world-overlay-detection-surface {
+  pointer-events: none !important;
 }
 
 /* Transient layers: they belong above the grid, keep their own geometry, and
