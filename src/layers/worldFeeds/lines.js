@@ -93,6 +93,43 @@ function ringForLoop(part) {
 }
 
 /**
+ * Dessine tous les objets, tronçon par tronçon, avec l'ajout fourni.
+ *
+ * C'est le seul chemin de dessin de la couche, et il est testable sans toile :
+ * ce que cette fonction ajoute est exactement ce que la carte dessine. Un
+ * tronçon de moins de deux sommets ne fait pas un trait ; il est compté à part
+ * dans la fiche, jamais dessiné au hasard.
+ *
+ * @param {Array} features les objets du relevé
+ * @param {(feature: object, flat: number[], isRing: boolean) => boolean|undefined} add
+ * @returns {{ objects: number, polylines: number, skipped: number }}
+ */
+export function drawFeatures(features, add) {
+  let objects = 0;
+  let polylines = 0;
+  let skipped = 0;
+  for (const feature of features) {
+    const isRing = feature?.geometry === 'polygon';
+    let added = 0;
+    for (const part of partsOf(feature)) {
+      const points = isRing ? ringForLoop(part) : validPart(part);
+      if (points.length < 2) {
+        skipped += 1;
+        continue;
+      }
+      const flat = [];
+      for (const [lon, lat] of points) flat.push(Number(lon), Number(lat));
+      if (add(feature, flat, isRing) !== false) added += 1;
+    }
+    if (added) {
+      objects += 1;
+      polylines += added;
+    }
+  }
+  return { objects, polylines, skipped };
+}
+
+/**
  * La fiche d'un objet : sa source, sa longueur et ses tronçons. Un tracé
  * dérivé le dit, et dit sur quoi il repose.
  */
@@ -113,6 +150,61 @@ export function describeFeature(feature) {
     lines.push('Tracé dérivé des deux extrémités.');
   if (feature?.unplaced === true) lines.push('Sans coordonnée : posé hors carte.');
   return lines.join('\n');
+}
+
+/** Le JSON d'une adresse, ou `null` : une page HTML n'est pas un relevé. */
+async function readJsonAt(url, fetchImpl) {
+  const response = await fetchImpl(url, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response?.ok) return null;
+  const body = await response.json().catch(() => null);
+  return body && typeof body === 'object' ? body : null;
+}
+
+/** L'adresse d'un morceau : `snapshotUrl` construit `data/layers/<id>.json`. */
+function partUrl(file, base) {
+  return snapshotUrl(String(file || '').replace(/\.json$/i, ''), base);
+}
+
+/**
+ * Tous les morceaux d'un relevé découpé, ou une erreur nommée.
+ *
+ * Un morceau manquant, illisible, ou d'un autre compte arrête la lecture : la
+ * carte ne dessine jamais un relevé partiel en silence, et le compte dessiné
+ * est celui de l'index.
+ *
+ * @param {{id?: string, count?: number, parts?: Array, header?: object}} index
+ * @param {{fetchImpl?: Function, base?: string}} [options]
+ */
+export async function readSplitSnapshot(index, { fetchImpl = (...args) => fetch(...args), base = '/' } = {}) {
+  const features = [];
+  for (const part of index.parts || []) {
+    const body = await readJsonAt(partUrl(part.file, base), fetchImpl);
+    if (!body) throw new Error(`Morceau manquant : ${part.file}`);
+    if (!Array.isArray(body.features))
+      throw new Error(`Morceau illisible : ${part.file}`);
+    const announced = Number(part.objects);
+    if (Number.isFinite(announced) && body.features.length !== announced)
+      throw new Error(
+        `Morceau incomplet : ${part.file} (${body.features.length} objets sur ${announced})`,
+      );
+    features.push(...body.features);
+  }
+  const announcedTotal = Number(index.count);
+  if (features.length !== announcedTotal)
+    throw new Error(
+      `Relevé incomplet : ${features.length} objets sur ${announcedTotal}`,
+    );
+  return {
+    ...(index.header || {}),
+    ok: true,
+    id: index.id || null,
+    count: announcedTotal,
+    parts: index.parts,
+    features,
+  };
 }
 
 /**
@@ -162,15 +254,22 @@ export function createGeometryLinesLayer({
   const entryId = String(entry || id);
   const entryColour = familyColor(family);
 
-  /**
-   * Ajoute un tracé. Tous les tronçons sont ajoutés ; un anneau de contour est
-   * refermé par `loop`, une ligne reste ouverte.
-   */
-  function addPart(part, feature, isRing) {
-    const points = isRing ? ringForLoop(part) : validPart(part);
-    if (points.length < 2) return 0;
-    const flat = [];
-    for (const [lon, lat] of points) flat.push(Number(lon), Number(lat));
+  /** Dessine tous les objets du relevé, dans l'ordre de la source. */
+  function render() {
+    if (!collection) return;
+    collection.removeAll();
+    // Le dessin passe par `drawFeatures` : le test des comptes compte les
+    // mêmes objets que la carte.
+    const { polylines } = drawFeatures(features, (feature, flat, isRing) =>
+      addFlatPart(flat, feature, isRing) !== false,
+    );
+    applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
+    return polylines;
+  }
+
+  /** Ajoute un trait déjà mis à plat (`[lon, lat, lon, lat…]`). */
+  function addFlatPart(flat, feature, isRing) {
+    if (flat.length < 4) return 0;
     const kind = feature?.kind || family;
     const lineColour = Cesium.Color.fromCssColorString(
       FAMILY_COLORS[kind] || entryColour,
@@ -183,19 +282,6 @@ export function createGeometryLinesLayer({
       id: feature,
     });
     return polyline ? 1 : 0;
-  }
-
-  /** Dessine tous les objets du relevé, dans l'ordre de la source. */
-  function render() {
-    if (!collection) return;
-    collection.removeAll();
-    let drawn = 0;
-    for (const feature of features) {
-      const isRing = feature?.geometry === 'polygon';
-      for (const part of partsOf(feature)) drawn += addPart(part, feature, isRing);
-    }
-    applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
-    return drawn;
   }
 
   /** L'épaisseur suit le zoom sans relire les données. */
@@ -244,13 +330,13 @@ export function createGeometryLinesLayer({
    */
   async function readSnapshot() {
     const base = import.meta?.env?.BASE_URL || '/';
-    const response = await fetchImpl(snapshotUrl(entryId, base), {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-    if (!response?.ok) return null;
-    const body = await response.json().catch(() => null);
-    return body && typeof body === 'object' ? body : null;
+    // Une couche découpée s'annonce par son index : un relevé de 70 Mo ne
+    // passe pas la limite de 25 Mo par fichier du déploiement.
+        const index = await readJsonAt(snapshotUrl(`${entryId}.parts`, base), fetchImpl);
+    if (index && Array.isArray(index.parts))
+      return await readSplitSnapshot(index, { fetchImpl, base });
+    const single = await readJsonAt(snapshotUrl(entryId, base), fetchImpl);
+    return single && typeof single === 'object' ? single : null;
   }
 
   async function load() {
