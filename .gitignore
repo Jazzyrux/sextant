@@ -61,3 +61,6 @@ public/data/layers/*.json
 # Clé de déploiement locale : jamais versionnée.
 .ssh-github/
 sextant-git-key.sh
+
+# Catalogue de données tiré du recensement : cache régénérable (189 434 entrées, 103 Mo)
+public/data/catalogue/
