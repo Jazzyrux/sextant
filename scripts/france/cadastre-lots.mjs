@@ -288,6 +288,18 @@ async function ecrireCouche() {
     },
     points,
   });
+
+  // La ligne de catalogue suit le relevé : un compte qui vieillit fait échouer
+  // le garde des relevés, et il dit alors la vérité sur ce qui est publié.
+  const catalogue = path.join(RACINE, 'public', 'data', 'layers', 'index.json');
+  const lignes = JSON.parse(await readFile(catalogue, 'utf8'));
+  const ligne = (lignes.layers || []).find((l) => l.id === 'fr-cadastre-parcels');
+  if (ligne) {
+    ligne.count = index.count;
+    ligne.bytes = (await stat(LAYER)).size;
+    ligne.updatedAt = index.updatedAt;
+    await writeFile(catalogue, `${JSON.stringify(lignes, null, 1)}\n`);
+  }
 }
 
 async function principal() {
