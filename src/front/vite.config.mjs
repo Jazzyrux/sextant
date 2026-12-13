@@ -32,6 +32,18 @@ export default defineConfig({
         sources: `${repo}/sources/index.html`,
         rendus: `${repo}/rendus/index.html`,
       },
+      output: {
+        // Une page ne charge pas 4 Mo d'un bloc : chaque paquet de dépendances
+        // part dans son propre fichier, et le code de la page reste seul dans
+        // le sien. Un paquet reste sous 600 ko, sauf une dépendance qui pèse
+        // plus à elle seule — elle est alors nommée par ce test-là.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          const found = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id);
+          if (!found) return undefined;
+          return `vendor-${found[1].replace('@', '').replace('/', '-')}`;
+        },
+      },
     },
   },
 });

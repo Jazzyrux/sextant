@@ -7,7 +7,10 @@
  * relevé mesuré, l'état est « jamais lu », pas « live ».
  */
 
-import { msg } from '../../../i18n/index.js';
+// Le marqueur, pas le moteur : la page `/sources/` n'affiche pas de traduction,
+// et importer `i18n/index.js` traînait les douze catalogues de langue (3,8 Mo)
+// dans son paquet. `msg` ne fait que marquer le texte pour `npm run i18n`.
+import { msg } from '../../../i18n/marker.js';
 
 /** Les quatre états lisibles, dans l'ordre où le filtre les propose. */
 export const ETATS = Object.freeze([

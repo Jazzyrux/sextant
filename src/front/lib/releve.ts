@@ -72,6 +72,12 @@ export type OptionsReleve = {
   signal?: AbortSignal;
 };
 
+/** L'adresse d'un relevé par son chemin, sans le dossier `data/`. */
+export function releveCheminUrl(chemin: string, base = '/'): string {
+  const prefix = base.endsWith('/') ? base : `${base}/`;
+  return `${prefix}${RELEVE_DIR}/${chemin}.json`;
+}
+
 /**
  * Read one baked snapshot. A missing file, a page sent instead of JSON or a
  * network failure all raise `ReleveAbsent`, so the caller shows one sentence
@@ -79,18 +85,29 @@ export type OptionsReleve = {
  */
 export async function lireReleve<T>(
   nom: string,
+  options: OptionsReleve = {},
+): Promise<T> {
+  return lireReleveChemin<T>(nom, options);
+}
+
+/**
+ * Read one baked snapshot by its path under `data/` — a paquet of a registry
+ * lives in a folder, not in the flat `data/<nom>.json` namespace.
+ */
+export async function lireReleveChemin<T>(
+  chemin: string,
   { fetchImpl = fetch, base = '/', signal }: OptionsReleve = {},
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetchImpl(releveUrl(nom, base), {
+    response = await fetchImpl(releveCheminUrl(chemin, base), {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
       ...(signal ? { signal } : {}),
     });
   } catch (failure) {
     if ((failure as Error)?.name === 'AbortError') throw failure;
-    throw new ReleveAbsent(nom);
+    throw new ReleveAbsent(chemin);
   }
   const text = await response.text();
   let body: unknown = null;
@@ -100,6 +117,6 @@ export async function lireReleve<T>(
     body = null;
   }
   if (!response.ok || !body || typeof body !== 'object' || Array.isArray(body))
-    throw new ReleveAbsent(nom);
+    throw new ReleveAbsent(chemin);
   return body as T;
 }
