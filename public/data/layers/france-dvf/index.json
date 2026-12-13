@@ -88,6 +88,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/01.csv.gz"
   },
   {
+   "code": "01",
+   "annee": "2026",
+   "lignes": 16085,
+   "ventes": 16085,
+   "sansCoordonnee": 0,
+   "bytes": 1162145,
+   "parts": [
+    {
+     "file": "01-2026.part-01.json",
+     "objects": 16085,
+     "bytes": 1162145,
+     "sha256": "0951005301d4058d41fd2cd1d14b035ace01ba9f9b87a8c107af81bb50ffcbe1"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/01.csv.gz"
+  },
+  {
    "code": "02",
    "annee": "2021",
    "lignes": 35965,
@@ -171,6 +188,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/02.csv.gz"
+  },
+  {
+   "code": "02",
+   "annee": "2026",
+   "lignes": 11175,
+   "ventes": 11175,
+   "sansCoordonnee": 0,
+   "bytes": 782833,
+   "parts": [
+    {
+     "file": "02-2026.part-01.json",
+     "objects": 11175,
+     "bytes": 782833,
+     "sha256": "c6593fc1629b9698ba7a850b345c7041228ff3c4eb4475b69f2ebfdb9b641156"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/02.csv.gz"
   },
   {
    "code": "03",
@@ -258,6 +292,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/03.csv.gz"
   },
   {
+   "code": "03",
+   "annee": "2026",
+   "lignes": 13282,
+   "ventes": 13282,
+   "sansCoordonnee": 0,
+   "bytes": 935910,
+   "parts": [
+    {
+     "file": "03-2026.part-01.json",
+     "objects": 13282,
+     "bytes": 935910,
+     "sha256": "fa3e69eef1aa88b4306c36dd05ab0badbedc824caac2f2c9cca4c437f3502a32"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/03.csv.gz"
+  },
+  {
    "code": "04",
    "annee": "2021",
    "lignes": 15967,
@@ -341,6 +392,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/04.csv.gz"
+  },
+  {
+   "code": "04",
+   "annee": "2026",
+   "lignes": 4275,
+   "ventes": 4275,
+   "sansCoordonnee": 0,
+   "bytes": 303977,
+   "parts": [
+    {
+     "file": "04-2026.part-01.json",
+     "objects": 4275,
+     "bytes": 303977,
+     "sha256": "8a6dcf40fb1a7b8f7982f651a92d81b201c0eafa166f8028745bfa806955c29e"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/04.csv.gz"
   },
   {
    "code": "05",
@@ -428,6 +496,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/05.csv.gz"
   },
   {
+   "code": "05",
+   "annee": "2026",
+   "lignes": 7190,
+   "ventes": 7190,
+   "sansCoordonnee": 0,
+   "bytes": 520614,
+   "parts": [
+    {
+     "file": "05-2026.part-01.json",
+     "objects": 7190,
+     "bytes": 520614,
+     "sha256": "db0e33e4225eeaea6b23d1e312620f5367e8acf398f59b8dfcb7227959b44bb4"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/05.csv.gz"
+  },
+  {
    "code": "06",
    "annee": "2021",
    "lignes": 96816,
@@ -511,6 +596,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/06.csv.gz"
+  },
+  {
+   "code": "06",
+   "annee": "2026",
+   "lignes": 41541,
+   "ventes": 41541,
+   "sansCoordonnee": 0,
+   "bytes": 3113785,
+   "parts": [
+    {
+     "file": "06-2026.part-01.json",
+     "objects": 41541,
+     "bytes": 3113785,
+     "sha256": "4b7e93526b185c613e089e4c3b1f9b14f577c07c210ac49b691526faf48bbdf8"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/06.csv.gz"
   },
   {
    "code": "07",
@@ -598,6 +700,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/07.csv.gz"
   },
   {
+   "code": "07",
+   "annee": "2026",
+   "lignes": 12537,
+   "ventes": 12537,
+   "sansCoordonnee": 0,
+   "bytes": 874002,
+   "parts": [
+    {
+     "file": "07-2026.part-01.json",
+     "objects": 12537,
+     "bytes": 874002,
+     "sha256": "b9fe8b88db6c20b13dc3dcb529069749b41f9764256e59a9ff3b3e9c5cab54bc"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/07.csv.gz"
+  },
+  {
    "code": "08",
    "annee": "2021",
    "lignes": 18267,
@@ -681,6 +800,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/08.csv.gz"
+  },
+  {
+   "code": "08",
+   "annee": "2026",
+   "lignes": 7610,
+   "ventes": 7610,
+   "sansCoordonnee": 0,
+   "bytes": 532975,
+   "parts": [
+    {
+     "file": "08-2026.part-01.json",
+     "objects": 7610,
+     "bytes": 532975,
+     "sha256": "e193630ec237ffeccef830c7cb7910a543929279921667911657c323f57c8329"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/08.csv.gz"
   },
   {
    "code": "09",
@@ -768,6 +904,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/09.csv.gz"
   },
   {
+   "code": "09",
+   "annee": "2026",
+   "lignes": 10996,
+   "ventes": 10996,
+   "sansCoordonnee": 0,
+   "bytes": 748819,
+   "parts": [
+    {
+     "file": "09-2026.part-01.json",
+     "objects": 10996,
+     "bytes": 748819,
+     "sha256": "9efd38f54e419df1f880d7ae2555c140970486f0d622b5c5f19747a1cef9db26"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/09.csv.gz"
+  },
+  {
    "code": "10",
    "annee": "2021",
    "lignes": 24171,
@@ -851,6 +1004,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/10.csv.gz"
+  },
+  {
+   "code": "10",
+   "annee": "2026",
+   "lignes": 5698,
+   "ventes": 5698,
+   "sansCoordonnee": 0,
+   "bytes": 404257,
+   "parts": [
+    {
+     "file": "10-2026.part-01.json",
+     "objects": 5698,
+     "bytes": 404257,
+     "sha256": "3f5e49a6d44550d75111e67c4696f6db76eb9603cd97e71e5056b7aab21a0b7e"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/10.csv.gz"
   },
   {
    "code": "11",
@@ -938,6 +1108,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/11.csv.gz"
   },
   {
+   "code": "11",
+   "annee": "2026",
+   "lignes": 14893,
+   "ventes": 14893,
+   "sansCoordonnee": 0,
+   "bytes": 1046180,
+   "parts": [
+    {
+     "file": "11-2026.part-01.json",
+     "objects": 14893,
+     "bytes": 1046180,
+     "sha256": "a69ffce330ae6e9461b1461abe4c2f8f66ddb38bebf0f9893c5762b780f114c5"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/11.csv.gz"
+  },
+  {
    "code": "12",
    "annee": "2021",
    "lignes": 30091,
@@ -1021,6 +1208,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/12.csv.gz"
+  },
+  {
+   "code": "12",
+   "annee": "2026",
+   "lignes": 13682,
+   "ventes": 13682,
+   "sansCoordonnee": 0,
+   "bytes": 950777,
+   "parts": [
+    {
+     "file": "12-2026.part-01.json",
+     "objects": 13682,
+     "bytes": 950777,
+     "sha256": "db055152c8384fec79bc428588b4f0678b76c27178ef888b2802738ba2391192"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/12.csv.gz"
   },
   {
    "code": "13",
@@ -1108,6 +1312,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/13.csv.gz"
   },
   {
+   "code": "13",
+   "annee": "2026",
+   "lignes": 43478,
+   "ventes": 43478,
+   "sansCoordonnee": 0,
+   "bytes": 3263106,
+   "parts": [
+    {
+     "file": "13-2026.part-01.json",
+     "objects": 43478,
+     "bytes": 3263106,
+     "sha256": "ba0df886399a54e1e800dd5559e92b6e3d314a99bcab8ba7584f6f7dd141e360"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/13.csv.gz"
+  },
+  {
    "code": "14",
    "annee": "2021",
    "lignes": 61916,
@@ -1191,6 +1412,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/14.csv.gz"
+  },
+  {
+   "code": "14",
+   "annee": "2026",
+   "lignes": 17083,
+   "ventes": 17083,
+   "sansCoordonnee": 0,
+   "bytes": 1261549,
+   "parts": [
+    {
+     "file": "14-2026.part-01.json",
+     "objects": 17083,
+     "bytes": 1261549,
+     "sha256": "4f17db34870d6daab3b71c36e8891f9382d803252791a992d58db455c2b560ea"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/14.csv.gz"
   },
   {
    "code": "15",
@@ -1278,6 +1516,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/15.csv.gz"
   },
   {
+   "code": "15",
+   "annee": "2026",
+   "lignes": 6327,
+   "ventes": 6327,
+   "sansCoordonnee": 0,
+   "bytes": 439467,
+   "parts": [
+    {
+     "file": "15-2026.part-01.json",
+     "objects": 6327,
+     "bytes": 439467,
+     "sha256": "8cf6def093fed1b6345294a2e1d926b364e774148b108ffcddabfb3ce51990a2"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/15.csv.gz"
+  },
+  {
    "code": "16",
    "annee": "2021",
    "lignes": 38820,
@@ -1361,6 +1616,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/16.csv.gz"
+  },
+  {
+   "code": "16",
+   "annee": "2026",
+   "lignes": 14108,
+   "ventes": 14108,
+   "sansCoordonnee": 0,
+   "bytes": 979735,
+   "parts": [
+    {
+     "file": "16-2026.part-01.json",
+     "objects": 14108,
+     "bytes": 979735,
+     "sha256": "ab95d94b8770f2f4223ed70df112ef1c18dbf1bbc287fea298ae0b52c87ad180"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/16.csv.gz"
   },
   {
    "code": "17",
@@ -1448,6 +1720,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/17.csv.gz"
   },
   {
+   "code": "17",
+   "annee": "2026",
+   "lignes": 23635,
+   "ventes": 23635,
+   "sansCoordonnee": 0,
+   "bytes": 1701514,
+   "parts": [
+    {
+     "file": "17-2026.part-01.json",
+     "objects": 23635,
+     "bytes": 1701514,
+     "sha256": "c9eaff1f6ad6cf1dcc214fc8769aebd1d806f8f249bae991355c402ccfae7558"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/17.csv.gz"
+  },
+  {
    "code": "18",
    "annee": "2021",
    "lignes": 26383,
@@ -1531,6 +1820,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/18.csv.gz"
+  },
+  {
+   "code": "18",
+   "annee": "2026",
+   "lignes": 10158,
+   "ventes": 10158,
+   "sansCoordonnee": 0,
+   "bytes": 711505,
+   "parts": [
+    {
+     "file": "18-2026.part-01.json",
+     "objects": 10158,
+     "bytes": 711505,
+     "sha256": "c452c089b3b73554fc059509104a2c8dd539d0615f42141a7d6e9873b7d5f6ec"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/18.csv.gz"
   },
   {
    "code": "19",
@@ -1618,6 +1924,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/19.csv.gz"
   },
   {
+   "code": "19",
+   "annee": "2026",
+   "lignes": 5352,
+   "ventes": 5352,
+   "sansCoordonnee": 0,
+   "bytes": 370328,
+   "parts": [
+    {
+     "file": "19-2026.part-01.json",
+     "objects": 5352,
+     "bytes": 370328,
+     "sha256": "949fa4d3c7d89edeb64fedc88490a717eae0e85dd2b70dd60b6c9d999dd57d1c"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/19.csv.gz"
+  },
+  {
    "code": "21",
    "annee": "2021",
    "lignes": 45329,
@@ -1701,6 +2024,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/21.csv.gz"
+  },
+  {
+   "code": "21",
+   "annee": "2026",
+   "lignes": 16071,
+   "ventes": 16071,
+   "sansCoordonnee": 0,
+   "bytes": 1148483,
+   "parts": [
+    {
+     "file": "21-2026.part-01.json",
+     "objects": 16071,
+     "bytes": 1148483,
+     "sha256": "a2e0583ebe33257e7b0b6601414a048cf3da57e67197cf0fbf88246435711257"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/21.csv.gz"
   },
   {
    "code": "22",
@@ -1788,6 +2128,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/22.csv.gz"
   },
   {
+   "code": "22",
+   "annee": "2026",
+   "lignes": 21838,
+   "ventes": 21838,
+   "sansCoordonnee": 0,
+   "bytes": 1555577,
+   "parts": [
+    {
+     "file": "22-2026.part-01.json",
+     "objects": 21838,
+     "bytes": 1555577,
+     "sha256": "6c90ec439176a0a5ef9cfe6f2ad52bacffb5f645a244085f4cdcf593719cb30a"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/22.csv.gz"
+  },
+  {
    "code": "23",
    "annee": "2021",
    "lignes": 23008,
@@ -1871,6 +2228,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/23.csv.gz"
+  },
+  {
+   "code": "23",
+   "annee": "2026",
+   "lignes": 10440,
+   "ventes": 10440,
+   "sansCoordonnee": 0,
+   "bytes": 712037,
+   "parts": [
+    {
+     "file": "23-2026.part-01.json",
+     "objects": 10440,
+     "bytes": 712037,
+     "sha256": "dda4384af23151a579252c84788eb470c14563ad048349396a8ffcf3ad5ffcca"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/23.csv.gz"
   },
   {
    "code": "24",
@@ -1958,6 +2332,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/24.csv.gz"
   },
   {
+   "code": "24",
+   "annee": "2026",
+   "lignes": 22297,
+   "ventes": 22297,
+   "sansCoordonnee": 0,
+   "bytes": 1543846,
+   "parts": [
+    {
+     "file": "24-2026.part-01.json",
+     "objects": 22297,
+     "bytes": 1543846,
+     "sha256": "4f3642c46bc4e3c50f440617b5e7f10e76e157e384eb129e635f33edccafcafc"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/24.csv.gz"
+  },
+  {
    "code": "25",
    "annee": "2021",
    "lignes": 48901,
@@ -2041,6 +2432,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/25.csv.gz"
+  },
+  {
+   "code": "25",
+   "annee": "2026",
+   "lignes": 14404,
+   "ventes": 14404,
+   "sansCoordonnee": 0,
+   "bytes": 1037096,
+   "parts": [
+    {
+     "file": "25-2026.part-01.json",
+     "objects": 14404,
+     "bytes": 1037096,
+     "sha256": "f4779cf908044aa9d3aa2624249fbcb78642d44ff1336d6b3828c313ce6593cd"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/25.csv.gz"
   },
   {
    "code": "26",
@@ -2128,6 +2536,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/26.csv.gz"
   },
   {
+   "code": "26",
+   "annee": "2026",
+   "lignes": 13147,
+   "ventes": 13147,
+   "sansCoordonnee": 0,
+   "bytes": 945145,
+   "parts": [
+    {
+     "file": "26-2026.part-01.json",
+     "objects": 13147,
+     "bytes": 945145,
+     "sha256": "992440d962799401c0a612ad4a0ddd98c93317a14f7b4feb53d94ec8520a6ca2"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/26.csv.gz"
+  },
+  {
    "code": "27",
    "annee": "2021",
    "lignes": 40769,
@@ -2211,6 +2636,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/27.csv.gz"
+  },
+  {
+   "code": "27",
+   "annee": "2026",
+   "lignes": 13501,
+   "ventes": 13501,
+   "sansCoordonnee": 0,
+   "bytes": 957604,
+   "parts": [
+    {
+     "file": "27-2026.part-01.json",
+     "objects": 13501,
+     "bytes": 957604,
+     "sha256": "41107a348d4afe7039d4f65ee62468059d8b3d31520534a96bf6ea7f507e8441"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/27.csv.gz"
   },
   {
    "code": "28",
@@ -2298,6 +2740,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/28.csv.gz"
   },
   {
+   "code": "28",
+   "annee": "2026",
+   "lignes": 11168,
+   "ventes": 11168,
+   "sansCoordonnee": 0,
+   "bytes": 793437,
+   "parts": [
+    {
+     "file": "28-2026.part-01.json",
+     "objects": 11168,
+     "bytes": 793437,
+     "sha256": "af58d00af6a60dca9db571f29c03dbf4095d446e79aa61af00ee56444db2a092"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/28.csv.gz"
+  },
+  {
    "code": "29",
    "annee": "2021",
    "lignes": 78962,
@@ -2381,6 +2840,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/29.csv.gz"
+  },
+  {
+   "code": "29",
+   "annee": "2026",
+   "lignes": 22181,
+   "ventes": 22181,
+   "sansCoordonnee": 0,
+   "bytes": 1599391,
+   "parts": [
+    {
+     "file": "29-2026.part-01.json",
+     "objects": 22181,
+     "bytes": 1599391,
+     "sha256": "9a38c46655b5ccbd801b20deef7e0a7f9cd819c1aa69c356afef3ac1383b7122"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/29.csv.gz"
   },
   {
    "code": "2A",
@@ -2468,6 +2944,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/2A.csv.gz"
   },
   {
+   "code": "2A",
+   "annee": "2026",
+   "lignes": 5412,
+   "ventes": 5412,
+   "sansCoordonnee": 0,
+   "bytes": 388244,
+   "parts": [
+    {
+     "file": "2A-2026.part-01.json",
+     "objects": 5412,
+     "bytes": 388244,
+     "sha256": "35b498f89d1376d8bb6b95a954181bb632c74e6ad229bc7aae6b72902c067b35"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/2A.csv.gz"
+  },
+  {
    "code": "2B",
    "annee": "2021",
    "lignes": 11491,
@@ -2551,6 +3044,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/2B.csv.gz"
+  },
+  {
+   "code": "2B",
+   "annee": "2026",
+   "lignes": 5607,
+   "ventes": 5607,
+   "sansCoordonnee": 0,
+   "bytes": 406777,
+   "parts": [
+    {
+     "file": "2B-2026.part-01.json",
+     "objects": 5607,
+     "bytes": 406777,
+     "sha256": "6546dbdd5719df4d2f5a3d47cc98f9822a9c0264f8fe954008c042b3da3594bc"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/2B.csv.gz"
   },
   {
    "code": "30",
@@ -2638,6 +3148,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/30.csv.gz"
   },
   {
+   "code": "30",
+   "annee": "2026",
+   "lignes": 19901,
+   "ventes": 19901,
+   "sansCoordonnee": 0,
+   "bytes": 1418195,
+   "parts": [
+    {
+     "file": "30-2026.part-01.json",
+     "objects": 19901,
+     "bytes": 1418195,
+     "sha256": "6b220b933bf9ecb69fab13b824f27fadc75c57a96383801353e47f5f86c768b9"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/30.csv.gz"
+  },
+  {
    "code": "31",
    "annee": "2021",
    "lignes": 93168,
@@ -2721,6 +3248,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/31.csv.gz"
+  },
+  {
+   "code": "31",
+   "annee": "2026",
+   "lignes": 31941,
+   "ventes": 31941,
+   "sansCoordonnee": 0,
+   "bytes": 2345749,
+   "parts": [
+    {
+     "file": "31-2026.part-01.json",
+     "objects": 31941,
+     "bytes": 2345749,
+     "sha256": "3339bfc7bb3654b0bc08804738e0e0af3c618f240407d0c5eea67ad332aabb55"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/31.csv.gz"
   },
   {
    "code": "32",
@@ -2808,6 +3352,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/32.csv.gz"
   },
   {
+   "code": "32",
+   "annee": "2026",
+   "lignes": 8628,
+   "ventes": 8628,
+   "sansCoordonnee": 0,
+   "bytes": 598701,
+   "parts": [
+    {
+     "file": "32-2026.part-01.json",
+     "objects": 8628,
+     "bytes": 598701,
+     "sha256": "36a6aaf1c33cea1119e3cb5e7c75b758643e4d30b3cd3d5c3bbb4626240fe4cf"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/32.csv.gz"
+  },
+  {
    "code": "33",
    "annee": "2021",
    "lignes": 114236,
@@ -2891,6 +3452,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/33.csv.gz"
+  },
+  {
+   "code": "33",
+   "annee": "2026",
+   "lignes": 49967,
+   "ventes": 49967,
+   "sansCoordonnee": 0,
+   "bytes": 3675391,
+   "parts": [
+    {
+     "file": "33-2026.part-01.json",
+     "objects": 49967,
+     "bytes": 3675391,
+     "sha256": "80b6c7d1a04b11c138f6eeb0bf2ccd4c5ae7d17287ba80e7443af1b9792c8801"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/33.csv.gz"
   },
   {
    "code": "34",
@@ -2978,6 +3556,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/34.csv.gz"
   },
   {
+   "code": "34",
+   "annee": "2026",
+   "lignes": 31710,
+   "ventes": 31710,
+   "sansCoordonnee": 0,
+   "bytes": 2321344,
+   "parts": [
+    {
+     "file": "34-2026.part-01.json",
+     "objects": 31710,
+     "bytes": 2321344,
+     "sha256": "044040cb029682c08aae6b5cc3e4526e4515a1d393ad1e39c090f764ba6dc45d"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/34.csv.gz"
+  },
+  {
    "code": "35",
    "annee": "2021",
    "lignes": 75172,
@@ -3061,6 +3656,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/35.csv.gz"
+  },
+  {
+   "code": "35",
+   "annee": "2026",
+   "lignes": 28072,
+   "ventes": 28072,
+   "sansCoordonnee": 0,
+   "bytes": 2080357,
+   "parts": [
+    {
+     "file": "35-2026.part-01.json",
+     "objects": 28072,
+     "bytes": 2080357,
+     "sha256": "a7149fe115cd0feebd323e43cdacc37f1f7a8784db6070b2fdafbac592e5cac4"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/35.csv.gz"
   },
   {
    "code": "36",
@@ -3148,6 +3760,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/36.csv.gz"
   },
   {
+   "code": "36",
+   "annee": "2026",
+   "lignes": 7965,
+   "ventes": 7965,
+   "sansCoordonnee": 0,
+   "bytes": 551280,
+   "parts": [
+    {
+     "file": "36-2026.part-01.json",
+     "objects": 7965,
+     "bytes": 551280,
+     "sha256": "776f2c18b63effd02cfa9d1ca5d2805669a0b07a61e33fab1fdc16b14212e469"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/36.csv.gz"
+  },
+  {
    "code": "37",
    "annee": "2021",
    "lignes": 48494,
@@ -3231,6 +3860,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/37.csv.gz"
+  },
+  {
+   "code": "37",
+   "annee": "2026",
+   "lignes": 17227,
+   "ventes": 17227,
+   "sansCoordonnee": 0,
+   "bytes": 1224571,
+   "parts": [
+    {
+     "file": "37-2026.part-01.json",
+     "objects": 17227,
+     "bytes": 1224571,
+     "sha256": "3310f126d8a3fc5f6a78cae0b4a1c4d7a0b9ed1d9c9bf95a8e4162d4dfee7b94"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/37.csv.gz"
   },
   {
    "code": "38",
@@ -3318,6 +3964,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/38.csv.gz"
   },
   {
+   "code": "38",
+   "annee": "2026",
+   "lignes": 24942,
+   "ventes": 24942,
+   "sansCoordonnee": 0,
+   "bytes": 1827095,
+   "parts": [
+    {
+     "file": "38-2026.part-01.json",
+     "objects": 24942,
+     "bytes": 1827095,
+     "sha256": "f1ee3327226fd37ba454605accc825e8699bafb3b8c7dec7d0cbd5956ffdf277"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/38.csv.gz"
+  },
+  {
    "code": "39",
    "annee": "2021",
    "lignes": 40897,
@@ -3401,6 +4064,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/39.csv.gz"
+  },
+  {
+   "code": "39",
+   "annee": "2026",
+   "lignes": 9158,
+   "ventes": 9158,
+   "sansCoordonnee": 0,
+   "bytes": 643534,
+   "parts": [
+    {
+     "file": "39-2026.part-01.json",
+     "objects": 9158,
+     "bytes": 643534,
+     "sha256": "2c64b4104b8356fe565c63f0a89050fede4d2e8eaef093e67b5a921006c159bf"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/39.csv.gz"
   },
   {
    "code": "40",
@@ -3488,6 +4168,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/40.csv.gz"
   },
   {
+   "code": "40",
+   "annee": "2026",
+   "lignes": 15118,
+   "ventes": 15118,
+   "sansCoordonnee": 0,
+   "bytes": 1100627,
+   "parts": [
+    {
+     "file": "40-2026.part-01.json",
+     "objects": 15118,
+     "bytes": 1100627,
+     "sha256": "35d474addf778a4acb5de6315e80ba29c8658b39b708c75a4bf222dff60632cb"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/40.csv.gz"
+  },
+  {
    "code": "41",
    "annee": "2021",
    "lignes": 32287,
@@ -3571,6 +4268,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/41.csv.gz"
+  },
+  {
+   "code": "41",
+   "annee": "2026",
+   "lignes": 11700,
+   "ventes": 11700,
+   "sansCoordonnee": 0,
+   "bytes": 816607,
+   "parts": [
+    {
+     "file": "41-2026.part-01.json",
+     "objects": 11700,
+     "bytes": 816607,
+     "sha256": "b0b292f5348adcc0c985f619a4837d0f175c5fac49361d8250d3637e6aa270f1"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/41.csv.gz"
   },
   {
    "code": "42",
@@ -3658,6 +4372,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/42.csv.gz"
   },
   {
+   "code": "42",
+   "annee": "2026",
+   "lignes": 22723,
+   "ventes": 22723,
+   "sansCoordonnee": 0,
+   "bytes": 1642814,
+   "parts": [
+    {
+     "file": "42-2026.part-01.json",
+     "objects": 22723,
+     "bytes": 1642814,
+     "sha256": "28d561be420b96f8ebce3d7b0bd6fa1f94fb8c8e9a07b9cc88b5882f68603dc3"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/42.csv.gz"
+  },
+  {
    "code": "43",
    "annee": "2021",
    "lignes": 25276,
@@ -3741,6 +4472,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/43.csv.gz"
+  },
+  {
+   "code": "43",
+   "annee": "2026",
+   "lignes": 10071,
+   "ventes": 10071,
+   "sansCoordonnee": 0,
+   "bytes": 692615,
+   "parts": [
+    {
+     "file": "43-2026.part-01.json",
+     "objects": 10071,
+     "bytes": 692615,
+     "sha256": "3c1c252940d427beb1e88157efd84733713d51d46e5a08c1bf766bf809f982b2"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/43.csv.gz"
   },
   {
    "code": "44",
@@ -3828,6 +4576,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/44.csv.gz"
   },
   {
+   "code": "44",
+   "annee": "2026",
+   "lignes": 38468,
+   "ventes": 38468,
+   "sansCoordonnee": 0,
+   "bytes": 2824620,
+   "parts": [
+    {
+     "file": "44-2026.part-01.json",
+     "objects": 38468,
+     "bytes": 2824620,
+     "sha256": "8a1decd8efa1559224678da00586b73a921e1efed176c70fc6fead13baf243e6"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/44.csv.gz"
+  },
+  {
    "code": "45",
    "annee": "2021",
    "lignes": 48355,
@@ -3911,6 +4676,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/45.csv.gz"
+  },
+  {
+   "code": "45",
+   "annee": "2026",
+   "lignes": 16826,
+   "ventes": 16826,
+   "sansCoordonnee": 0,
+   "bytes": 1199748,
+   "parts": [
+    {
+     "file": "45-2026.part-01.json",
+     "objects": 16826,
+     "bytes": 1199748,
+     "sha256": "a5b6e992611066e8e4efc4717c8134e4375eeeb028472eb53f9d30ef95561eed"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/45.csv.gz"
   },
   {
    "code": "46",
@@ -3998,6 +4780,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/46.csv.gz"
   },
   {
+   "code": "46",
+   "annee": "2026",
+   "lignes": 10676,
+   "ventes": 10676,
+   "sansCoordonnee": 0,
+   "bytes": 734141,
+   "parts": [
+    {
+     "file": "46-2026.part-01.json",
+     "objects": 10676,
+     "bytes": 734141,
+     "sha256": "5d9333ee4ec7555cc44e3d6e61b0920a35bc769aef34da1b0b745830ed838fb2"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/46.csv.gz"
+  },
+  {
    "code": "47",
    "annee": "2021",
    "lignes": 34001,
@@ -4081,6 +4880,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/47.csv.gz"
+  },
+  {
+   "code": "47",
+   "annee": "2026",
+   "lignes": 11866,
+   "ventes": 11866,
+   "sansCoordonnee": 0,
+   "bytes": 834337,
+   "parts": [
+    {
+     "file": "47-2026.part-01.json",
+     "objects": 11866,
+     "bytes": 834337,
+     "sha256": "da5c26eae3792d6857a0406706614faba39feab90aade53908494f7bef7e2a97"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/47.csv.gz"
   },
   {
    "code": "48",
@@ -4168,6 +4984,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/48.csv.gz"
   },
   {
+   "code": "48",
+   "annee": "2026",
+   "lignes": 3794,
+   "ventes": 3794,
+   "sansCoordonnee": 0,
+   "bytes": 260329,
+   "parts": [
+    {
+     "file": "48-2026.part-01.json",
+     "objects": 3794,
+     "bytes": 260329,
+     "sha256": "be73d7247322080c1808566c18e622c5f98178f3fe3b035d7b4221e6e2fde876"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/48.csv.gz"
+  },
+  {
    "code": "49",
    "annee": "2021",
    "lignes": 57707,
@@ -4251,6 +5084,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/49.csv.gz"
+  },
+  {
+   "code": "49",
+   "annee": "2026",
+   "lignes": 22095,
+   "ventes": 22095,
+   "sansCoordonnee": 0,
+   "bytes": 1598000,
+   "parts": [
+    {
+     "file": "49-2026.part-01.json",
+     "objects": 22095,
+     "bytes": 1598000,
+     "sha256": "54607c033ba072b9b8e6f3624920e40ea094797a0ccd3ee6d585045c927f1289"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/49.csv.gz"
   },
   {
    "code": "50",
@@ -4338,6 +5188,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/50.csv.gz"
   },
   {
+   "code": "50",
+   "annee": "2026",
+   "lignes": 21602,
+   "ventes": 21602,
+   "sansCoordonnee": 0,
+   "bytes": 1535201,
+   "parts": [
+    {
+     "file": "50-2026.part-01.json",
+     "objects": 21602,
+     "bytes": 1535201,
+     "sha256": "ede8a8e9a336c48d39141d9dc3461ce5c8a54fd26cfe38dc39d7554961e7d7a0"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/50.csv.gz"
+  },
+  {
    "code": "51",
    "annee": "2021",
    "lignes": 45467,
@@ -4421,6 +5288,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/51.csv.gz"
+  },
+  {
+   "code": "51",
+   "annee": "2026",
+   "lignes": 10971,
+   "ventes": 10971,
+   "sansCoordonnee": 0,
+   "bytes": 777798,
+   "parts": [
+    {
+     "file": "51-2026.part-01.json",
+     "objects": 10971,
+     "bytes": 777798,
+     "sha256": "5bb4df379d1e94a5ece33cbd1b09903565fbbf5f7d9dbd9abe52a5bf78cab426"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/51.csv.gz"
   },
   {
    "code": "52",
@@ -4508,6 +5392,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/52.csv.gz"
   },
   {
+   "code": "52",
+   "annee": "2026",
+   "lignes": 3548,
+   "ventes": 3548,
+   "sansCoordonnee": 0,
+   "bytes": 245716,
+   "parts": [
+    {
+     "file": "52-2026.part-01.json",
+     "objects": 3548,
+     "bytes": 245716,
+     "sha256": "8403dc54164fe718ea12e421b3ebb9b7fb60b2a932f79ca7d8dd4e18d3b07e0f"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/52.csv.gz"
+  },
+  {
    "code": "53",
    "annee": "2021",
    "lignes": 28650,
@@ -4591,6 +5492,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/53.csv.gz"
+  },
+  {
+   "code": "53",
+   "annee": "2026",
+   "lignes": 9358,
+   "ventes": 9358,
+   "sansCoordonnee": 0,
+   "bytes": 666018,
+   "parts": [
+    {
+     "file": "53-2026.part-01.json",
+     "objects": 9358,
+     "bytes": 666018,
+     "sha256": "dd9ccdd1e0e381c2329f3b1d497d10b18f790ed5997229c1097e21985168ef5d"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/53.csv.gz"
   },
   {
    "code": "54",
@@ -4678,6 +5596,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/54.csv.gz"
   },
   {
+   "code": "54",
+   "annee": "2026",
+   "lignes": 14916,
+   "ventes": 14916,
+   "sansCoordonnee": 0,
+   "bytes": 1067792,
+   "parts": [
+    {
+     "file": "54-2026.part-01.json",
+     "objects": 14916,
+     "bytes": 1067792,
+     "sha256": "066252169d29d52b2a4f66b9967a67a1efaf753713a42bf7701cf6415aa26d16"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/54.csv.gz"
+  },
+  {
    "code": "55",
    "annee": "2021",
    "lignes": 17416,
@@ -4761,6 +5696,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/55.csv.gz"
+  },
+  {
+   "code": "55",
+   "annee": "2026",
+   "lignes": 6805,
+   "ventes": 6805,
+   "sansCoordonnee": 0,
+   "bytes": 470641,
+   "parts": [
+    {
+     "file": "55-2026.part-01.json",
+     "objects": 6805,
+     "bytes": 470641,
+     "sha256": "6252a6b6a20361d1c156f49b91ff5482f56ec0aaa0555ac8b7177f98e389b08f"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/55.csv.gz"
   },
   {
    "code": "56",
@@ -4848,6 +5800,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/56.csv.gz"
   },
   {
+   "code": "56",
+   "annee": "2026",
+   "lignes": 21804,
+   "ventes": 21804,
+   "sansCoordonnee": 0,
+   "bytes": 1584632,
+   "parts": [
+    {
+     "file": "56-2026.part-01.json",
+     "objects": 21804,
+     "bytes": 1584632,
+     "sha256": "c1bafb314bceba85ee20530a2a7197cb71278d8c95fa29d3fe9d649027e32a40"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/56.csv.gz"
+  },
+  {
    "code": "58",
    "annee": "2021",
    "lignes": 22772,
@@ -4931,6 +5900,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/58.csv.gz"
+  },
+  {
+   "code": "58",
+   "annee": "2026",
+   "lignes": 9188,
+   "ventes": 9188,
+   "sansCoordonnee": 0,
+   "bytes": 637201,
+   "parts": [
+    {
+     "file": "58-2026.part-01.json",
+     "objects": 9188,
+     "bytes": 637201,
+     "sha256": "6d697820fd8fb059bb3f7277218c06bfad8e5581bfe4fc9cd2967e4e70f56dbd"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/58.csv.gz"
   },
   {
    "code": "59",
@@ -5018,6 +6004,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/59.csv.gz"
   },
   {
+   "code": "59",
+   "annee": "2026",
+   "lignes": 45970,
+   "ventes": 45970,
+   "sansCoordonnee": 0,
+   "bytes": 3346514,
+   "parts": [
+    {
+     "file": "59-2026.part-01.json",
+     "objects": 45970,
+     "bytes": 3346514,
+     "sha256": "9b0b093098872f0d227e263d5def297ffb823af0cba1dbb2de94650fccd63864"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/59.csv.gz"
+  },
+  {
    "code": "60",
    "annee": "2021",
    "lignes": 42857,
@@ -5101,6 +6104,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/60.csv.gz"
+  },
+  {
+   "code": "60",
+   "annee": "2026",
+   "lignes": 17124,
+   "ventes": 17124,
+   "sansCoordonnee": 0,
+   "bytes": 1212467,
+   "parts": [
+    {
+     "file": "60-2026.part-01.json",
+     "objects": 17124,
+     "bytes": 1212467,
+     "sha256": "46ed1f9a6f1b42d886d229c82fa22c0b3507cc8754c455fd8cb332744ed01087"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/60.csv.gz"
   },
   {
    "code": "61",
@@ -5188,6 +6208,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/61.csv.gz"
   },
   {
+   "code": "61",
+   "annee": "2026",
+   "lignes": 9869,
+   "ventes": 9869,
+   "sansCoordonnee": 0,
+   "bytes": 695466,
+   "parts": [
+    {
+     "file": "61-2026.part-01.json",
+     "objects": 9869,
+     "bytes": 695466,
+     "sha256": "17e39ef92f31cfb6b3d49fa8878d801c06228d60dbd3f124414591f7f8c7ed0d"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/61.csv.gz"
+  },
+  {
    "code": "62",
    "annee": "2021",
    "lignes": 69219,
@@ -5271,6 +6308,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/62.csv.gz"
+  },
+  {
+   "code": "62",
+   "annee": "2026",
+   "lignes": 23421,
+   "ventes": 23421,
+   "sansCoordonnee": 0,
+   "bytes": 1683168,
+   "parts": [
+    {
+     "file": "62-2026.part-01.json",
+     "objects": 23421,
+     "bytes": 1683168,
+     "sha256": "d351c944b78cf761889469af465b9b49bbfc10116504591af6483c6503c73842"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/62.csv.gz"
   },
   {
    "code": "63",
@@ -5358,6 +6412,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/63.csv.gz"
   },
   {
+   "code": "63",
+   "annee": "2026",
+   "lignes": 21889,
+   "ventes": 21889,
+   "sansCoordonnee": 0,
+   "bytes": 1547531,
+   "parts": [
+    {
+     "file": "63-2026.part-01.json",
+     "objects": 21889,
+     "bytes": 1547531,
+     "sha256": "482e03bebbd9df211b204fa5b7287af2743cfcf49d0cf33158593f36d20631b3"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/63.csv.gz"
+  },
+  {
    "code": "64",
    "annee": "2021",
    "lignes": 53526,
@@ -5441,6 +6512,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/64.csv.gz"
+  },
+  {
+   "code": "64",
+   "annee": "2026",
+   "lignes": 17854,
+   "ventes": 17854,
+   "sansCoordonnee": 0,
+   "bytes": 1318207,
+   "parts": [
+    {
+     "file": "64-2026.part-01.json",
+     "objects": 17854,
+     "bytes": 1318207,
+     "sha256": "97b27805c55979398d92e3948bbfa3090a6df34462dacb6ebcfb568f82817d04"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/64.csv.gz"
   },
   {
    "code": "65",
@@ -5528,6 +6616,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/65.csv.gz"
   },
   {
+   "code": "65",
+   "annee": "2026",
+   "lignes": 8665,
+   "ventes": 8665,
+   "sansCoordonnee": 0,
+   "bytes": 614343,
+   "parts": [
+    {
+     "file": "65-2026.part-01.json",
+     "objects": 8665,
+     "bytes": 614343,
+     "sha256": "4fe1cc9cbbc1cc9bd42a8ccdbe68f69b5982613b9a8355f736185ce42c11efcf"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/65.csv.gz"
+  },
+  {
    "code": "66",
    "annee": "2021",
    "lignes": 42143,
@@ -5611,6 +6716,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/66.csv.gz"
+  },
+  {
+   "code": "66",
+   "annee": "2026",
+   "lignes": 15452,
+   "ventes": 15452,
+   "sansCoordonnee": 0,
+   "bytes": 1108748,
+   "parts": [
+    {
+     "file": "66-2026.part-01.json",
+     "objects": 15452,
+     "bytes": 1108748,
+     "sha256": "f2aaefb4b1c0d16a33083d47f58797017dde015d37f90731ebcd55b08c6b147a"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/66.csv.gz"
   },
   {
    "code": "69",
@@ -5698,6 +6820,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/69.csv.gz"
   },
   {
+   "code": "69",
+   "annee": "2026",
+   "lignes": 39984,
+   "ventes": 39984,
+   "sansCoordonnee": 0,
+   "bytes": 3008946,
+   "parts": [
+    {
+     "file": "69-2026.part-01.json",
+     "objects": 39984,
+     "bytes": 3008946,
+     "sha256": "325b4ad2be4bce09136a0ced0b4d52b68a3ec597a827e61e214afbbbf658555c"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/69.csv.gz"
+  },
+  {
    "code": "70",
    "annee": "2021",
    "lignes": 20553,
@@ -5781,6 +6920,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/70.csv.gz"
+  },
+  {
+   "code": "70",
+   "annee": "2026",
+   "lignes": 9812,
+   "ventes": 9812,
+   "sansCoordonnee": 0,
+   "bytes": 678233,
+   "parts": [
+    {
+     "file": "70-2026.part-01.json",
+     "objects": 9812,
+     "bytes": 678233,
+     "sha256": "14ed90dfe8166cdecab3d08d4c59eaa80c5af8ac8f1f377f351a0b848ab05044"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/70.csv.gz"
   },
   {
    "code": "71",
@@ -5868,6 +7024,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/71.csv.gz"
   },
   {
+   "code": "71",
+   "annee": "2026",
+   "lignes": 18203,
+   "ventes": 18203,
+   "sansCoordonnee": 0,
+   "bytes": 1275520,
+   "parts": [
+    {
+     "file": "71-2026.part-01.json",
+     "objects": 18203,
+     "bytes": 1275520,
+     "sha256": "4be1e88677376cf56c38cd86c1dc89a9662fc15175d41832e7431c2a1a39567c"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/71.csv.gz"
+  },
+  {
    "code": "72",
    "annee": "2021",
    "lignes": 42939,
@@ -5951,6 +7124,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/72.csv.gz"
+  },
+  {
+   "code": "72",
+   "annee": "2026",
+   "lignes": 16714,
+   "ventes": 16714,
+   "sansCoordonnee": 0,
+   "bytes": 1190518,
+   "parts": [
+    {
+     "file": "72-2026.part-01.json",
+     "objects": 16714,
+     "bytes": 1190518,
+     "sha256": "af12cb65eb02a0f2fb6dc1cb8a3e76e2472a8642958845b9155c1e65ff784ced"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/72.csv.gz"
   },
   {
    "code": "73",
@@ -6038,6 +7228,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/73.csv.gz"
   },
   {
+   "code": "73",
+   "annee": "2026",
+   "lignes": 20099,
+   "ventes": 20099,
+   "sansCoordonnee": 0,
+   "bytes": 1481227,
+   "parts": [
+    {
+     "file": "73-2026.part-01.json",
+     "objects": 20099,
+     "bytes": 1481227,
+     "sha256": "97fd00f263daa925a06b1158aa71d63a191554ca7c1ede0fbf82e284b9dfa095"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/73.csv.gz"
+  },
+  {
    "code": "74",
    "annee": "2021",
    "lignes": 77371,
@@ -6121,6 +7328,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/74.csv.gz"
+  },
+  {
+   "code": "74",
+   "annee": "2026",
+   "lignes": 27863,
+   "ventes": 27863,
+   "sansCoordonnee": 0,
+   "bytes": 2095849,
+   "parts": [
+    {
+     "file": "74-2026.part-01.json",
+     "objects": 27863,
+     "bytes": 2095849,
+     "sha256": "292eb2aa40f0fbcda04af3be233ef2c094268a67c8f1604589385c4dd6d1d09f"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/74.csv.gz"
   },
   {
    "code": "75",
@@ -6208,6 +7432,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/75.csv.gz"
   },
   {
+   "code": "75",
+   "annee": "2026",
+   "lignes": 39964,
+   "ventes": 39964,
+   "sansCoordonnee": 0,
+   "bytes": 3020550,
+   "parts": [
+    {
+     "file": "75-2026.part-01.json",
+     "objects": 39964,
+     "bytes": 3020550,
+     "sha256": "e5e8d022b55f70c556eb1b515f06197d1e92985f98c95a224c4b39baf9bab0a8"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/75.csv.gz"
+  },
+  {
    "code": "76",
    "annee": "2021",
    "lignes": 68920,
@@ -6291,6 +7532,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/76.csv.gz"
+  },
+  {
+   "code": "76",
+   "annee": "2026",
+   "lignes": 24986,
+   "ventes": 24986,
+   "sansCoordonnee": 0,
+   "bytes": 1815922,
+   "parts": [
+    {
+     "file": "76-2026.part-01.json",
+     "objects": 24986,
+     "bytes": 1815922,
+     "sha256": "449b505f08798f6b3a0a858923d7ab75f0e30b395630c8b278b5f12a15a4c452"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/76.csv.gz"
   },
   {
    "code": "77",
@@ -6378,6 +7636,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/77.csv.gz"
   },
   {
+   "code": "77",
+   "annee": "2026",
+   "lignes": 28443,
+   "ventes": 28443,
+   "sansCoordonnee": 0,
+   "bytes": 2106890,
+   "parts": [
+    {
+     "file": "77-2026.part-01.json",
+     "objects": 28443,
+     "bytes": 2106890,
+     "sha256": "6d73bf6ffe9009859c60bec4ded9685902a82cf762f52f4e8319a4dcc9e7b040"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/77.csv.gz"
+  },
+  {
    "code": "78",
    "annee": "2021",
    "lignes": 67190,
@@ -6461,6 +7736,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/78.csv.gz"
+  },
+  {
+   "code": "78",
+   "annee": "2026",
+   "lignes": 24884,
+   "ventes": 24884,
+   "sansCoordonnee": 0,
+   "bytes": 1858905,
+   "parts": [
+    {
+     "file": "78-2026.part-01.json",
+     "objects": 24884,
+     "bytes": 1858905,
+     "sha256": "53f74ebafca8010d11f5a850aac4885c4075d5bce30e04c668fd2f4aa91299ad"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/78.csv.gz"
   },
   {
    "code": "79",
@@ -6548,6 +7840,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/79.csv.gz"
   },
   {
+   "code": "79",
+   "annee": "2026",
+   "lignes": 15436,
+   "ventes": 15436,
+   "sansCoordonnee": 0,
+   "bytes": 1087194,
+   "parts": [
+    {
+     "file": "79-2026.part-01.json",
+     "objects": 15436,
+     "bytes": 1087194,
+     "sha256": "0ffef71e274fb65c24124e3b2d82a96f4c28d57e2effda4dc63b714533bfe152"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/79.csv.gz"
+  },
+  {
    "code": "80",
    "annee": "2021",
    "lignes": 34562,
@@ -6631,6 +7940,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/80.csv.gz"
+  },
+  {
+   "code": "80",
+   "annee": "2026",
+   "lignes": 15216,
+   "ventes": 15216,
+   "sansCoordonnee": 0,
+   "bytes": 1084948,
+   "parts": [
+    {
+     "file": "80-2026.part-01.json",
+     "objects": 15216,
+     "bytes": 1084948,
+     "sha256": "3d31ee2cec3dc198a8a26d6a30c5a4474fd1915c99487eefd5027731c31daef8"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/80.csv.gz"
   },
   {
    "code": "81",
@@ -6718,6 +8044,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/81.csv.gz"
   },
   {
+   "code": "81",
+   "annee": "2026",
+   "lignes": 8357,
+   "ventes": 8357,
+   "sansCoordonnee": 0,
+   "bytes": 585966,
+   "parts": [
+    {
+     "file": "81-2026.part-01.json",
+     "objects": 8357,
+     "bytes": 585966,
+     "sha256": "58ea9a0795c29da62ee1c784302fdff0c4580bcdc973ee501bbc562d2cf55afa"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/81.csv.gz"
+  },
+  {
    "code": "82",
    "annee": "2021",
    "lignes": 23470,
@@ -6801,6 +8144,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/82.csv.gz"
+  },
+  {
+   "code": "82",
+   "annee": "2026",
+   "lignes": 8135,
+   "ventes": 8135,
+   "sansCoordonnee": 0,
+   "bytes": 566052,
+   "parts": [
+    {
+     "file": "82-2026.part-01.json",
+     "objects": 8135,
+     "bytes": 566052,
+     "sha256": "f413a11ca972261214fa317022261231f3b3799f5e29be97e3f0259e88a2fb4f"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/82.csv.gz"
   },
   {
    "code": "83",
@@ -6888,6 +8248,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/83.csv.gz"
   },
   {
+   "code": "83",
+   "annee": "2026",
+   "lignes": 39849,
+   "ventes": 39849,
+   "sansCoordonnee": 0,
+   "bytes": 2932012,
+   "parts": [
+    {
+     "file": "83-2026.part-01.json",
+     "objects": 39849,
+     "bytes": 2932012,
+     "sha256": "f1ab3b82d3468a43a7d28aea4d410f882e605401669aec93bcd2fea394f00320"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/83.csv.gz"
+  },
+  {
    "code": "84",
    "annee": "2021",
    "lignes": 39353,
@@ -6971,6 +8348,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/84.csv.gz"
+  },
+  {
+   "code": "84",
+   "annee": "2026",
+   "lignes": 13657,
+   "ventes": 13657,
+   "sansCoordonnee": 0,
+   "bytes": 974079,
+   "parts": [
+    {
+     "file": "84-2026.part-01.json",
+     "objects": 13657,
+     "bytes": 974079,
+     "sha256": "8d340cc370dbbc41c35d8e065572860d5b5afed44b0fe9edfd3a29a66e5b0815"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/84.csv.gz"
   },
   {
    "code": "85",
@@ -7058,6 +8452,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/85.csv.gz"
   },
   {
+   "code": "85",
+   "annee": "2026",
+   "lignes": 23946,
+   "ventes": 23946,
+   "sansCoordonnee": 0,
+   "bytes": 1718875,
+   "parts": [
+    {
+     "file": "85-2026.part-01.json",
+     "objects": 23946,
+     "bytes": 1718875,
+     "sha256": "64aeeabcc98d6e776407d17b8dca2ba8223195655dc151a9e583ce4716487ad4"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/85.csv.gz"
+  },
+  {
    "code": "86",
    "annee": "2021",
    "lignes": 40307,
@@ -7141,6 +8552,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/86.csv.gz"
+  },
+  {
+   "code": "86",
+   "annee": "2026",
+   "lignes": 12643,
+   "ventes": 12643,
+   "sansCoordonnee": 0,
+   "bytes": 884256,
+   "parts": [
+    {
+     "file": "86-2026.part-01.json",
+     "objects": 12643,
+     "bytes": 884256,
+     "sha256": "bdbad2b27d99cf01fa28fea9d37b41838735f963ac15e554ffe0f14ba3f3f67a"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/86.csv.gz"
   },
   {
    "code": "87",
@@ -7228,6 +8656,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/87.csv.gz"
   },
   {
+   "code": "87",
+   "annee": "2026",
+   "lignes": 14298,
+   "ventes": 14298,
+   "sansCoordonnee": 0,
+   "bytes": 995030,
+   "parts": [
+    {
+     "file": "87-2026.part-01.json",
+     "objects": 14298,
+     "bytes": 995030,
+     "sha256": "fb7815568b9c9623e6ebeb679e2d186e8746599ed6cf16eb6ea66fd3b0b340e8"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/87.csv.gz"
+  },
+  {
    "code": "88",
    "annee": "2021",
    "lignes": 32970,
@@ -7311,6 +8756,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/88.csv.gz"
+  },
+  {
+   "code": "88",
+   "annee": "2026",
+   "lignes": 13690,
+   "ventes": 13690,
+   "sansCoordonnee": 0,
+   "bytes": 954838,
+   "parts": [
+    {
+     "file": "88-2026.part-01.json",
+     "objects": 13690,
+     "bytes": 954838,
+     "sha256": "8702215b33f541a1074a5e63518ac080a24c7111a67f70c2270fa351f6d482d7"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/88.csv.gz"
   },
   {
    "code": "89",
@@ -7398,6 +8860,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/89.csv.gz"
   },
   {
+   "code": "89",
+   "annee": "2026",
+   "lignes": 11615,
+   "ventes": 11615,
+   "sansCoordonnee": 0,
+   "bytes": 806882,
+   "parts": [
+    {
+     "file": "89-2026.part-01.json",
+     "objects": 11615,
+     "bytes": 806882,
+     "sha256": "b4325a03e70c18b516e761b0fb581de7906b95c1c364b25f46db36e901a12551"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/89.csv.gz"
+  },
+  {
    "code": "90",
    "annee": "2021",
    "lignes": 7338,
@@ -7481,6 +8960,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/90.csv.gz"
+  },
+  {
+   "code": "90",
+   "annee": "2026",
+   "lignes": 3522,
+   "ventes": 3522,
+   "sansCoordonnee": 0,
+   "bytes": 255646,
+   "parts": [
+    {
+     "file": "90-2026.part-01.json",
+     "objects": 3522,
+     "bytes": 255646,
+     "sha256": "b6206ee818a6ba5c2cb6bedc6126ecc6ddbaafb87a39a2b463d23fc8d586715d"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/90.csv.gz"
   },
   {
    "code": "91",
@@ -7568,6 +9064,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/91.csv.gz"
   },
   {
+   "code": "91",
+   "annee": "2026",
+   "lignes": 18727,
+   "ventes": 18727,
+   "sansCoordonnee": 0,
+   "bytes": 1387096,
+   "parts": [
+    {
+     "file": "91-2026.part-01.json",
+     "objects": 18727,
+     "bytes": 1387096,
+     "sha256": "b36ab8d9ddeb196ef5f93b9fb31ee9901088abe63a6084d28e6c496a678dd892"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/91.csv.gz"
+  },
+  {
    "code": "92",
    "annee": "2021",
    "lignes": 79310,
@@ -7651,6 +9164,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/92.csv.gz"
+  },
+  {
+   "code": "92",
+   "annee": "2026",
+   "lignes": 29201,
+   "ventes": 29201,
+   "sansCoordonnee": 0,
+   "bytes": 2244838,
+   "parts": [
+    {
+     "file": "92-2026.part-01.json",
+     "objects": 29201,
+     "bytes": 2244838,
+     "sha256": "39ed7776eb14f4468344e7c3353d81d7f6ba6042422d3d3c1205f383143af3c1"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/92.csv.gz"
   },
   {
    "code": "93",
@@ -7738,6 +9268,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/93.csv.gz"
   },
   {
+   "code": "93",
+   "annee": "2026",
+   "lignes": 18962,
+   "ventes": 18962,
+   "sansCoordonnee": 0,
+   "bytes": 1479610,
+   "parts": [
+    {
+     "file": "93-2026.part-01.json",
+     "objects": 18962,
+     "bytes": 1479610,
+     "sha256": "10eb36b974697959ecdc13a124c3f87898d1bbc0c0d6ded8fed93567b10e3f59"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/93.csv.gz"
+  },
+  {
    "code": "94",
    "annee": "2021",
    "lignes": 52829,
@@ -7821,6 +9368,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/94.csv.gz"
+  },
+  {
+   "code": "94",
+   "annee": "2026",
+   "lignes": 20307,
+   "ventes": 20307,
+   "sansCoordonnee": 0,
+   "bytes": 1566540,
+   "parts": [
+    {
+     "file": "94-2026.part-01.json",
+     "objects": 20307,
+     "bytes": 1566540,
+     "sha256": "307f31cfbc8789586fd15795d8cf8887cfcc954f8c939aab697a58994f3df55a"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/94.csv.gz"
   },
   {
    "code": "95",
@@ -7908,6 +9472,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/95.csv.gz"
   },
   {
+   "code": "95",
+   "annee": "2026",
+   "lignes": 18322,
+   "ventes": 18322,
+   "sansCoordonnee": 0,
+   "bytes": 1382558,
+   "parts": [
+    {
+     "file": "95-2026.part-01.json",
+     "objects": 18322,
+     "bytes": 1382558,
+     "sha256": "a6650128e196a1319c1864bf3dc883cbfd469df35485b92b6ee643f16ec527a3"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/95.csv.gz"
+  },
+  {
    "code": "971",
    "annee": "2021",
    "lignes": 7582,
@@ -7991,6 +9572,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/971.csv.gz"
+  },
+  {
+   "code": "971",
+   "annee": "2026",
+   "lignes": 2278,
+   "ventes": 2278,
+   "sansCoordonnee": 0,
+   "bytes": 174597,
+   "parts": [
+    {
+     "file": "971-2026.part-01.json",
+     "objects": 2278,
+     "bytes": 174597,
+     "sha256": "35caa52c1432a9b9332d2577cd663dec3b2469fb454bc84f7d4b88136f41289e"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/971.csv.gz"
   },
   {
    "code": "972",
@@ -8078,6 +9676,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/972.csv.gz"
   },
   {
+   "code": "972",
+   "annee": "2026",
+   "lignes": 2012,
+   "ventes": 2012,
+   "sansCoordonnee": 0,
+   "bytes": 156871,
+   "parts": [
+    {
+     "file": "972-2026.part-01.json",
+     "objects": 2012,
+     "bytes": 156871,
+     "sha256": "ac10e7841cfb6b73443fcd93ba8c576e6e66b63897386f59bca40d41064e9895"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/972.csv.gz"
+  },
+  {
    "code": "973",
    "annee": "2021",
    "lignes": 4824,
@@ -8163,6 +9778,23 @@
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/973.csv.gz"
   },
   {
+   "code": "973",
+   "annee": "2026",
+   "lignes": 1342,
+   "ventes": 1342,
+   "sansCoordonnee": 0,
+   "bytes": 100357,
+   "parts": [
+    {
+     "file": "973-2026.part-01.json",
+     "objects": 1342,
+     "bytes": 100357,
+     "sha256": "50756a074010b31db2b0287fe8ac416e7e402632eb0c1f973a8a8dc1cfa7c443"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/973.csv.gz"
+  },
+  {
    "code": "974",
    "annee": "2021",
    "lignes": 23863,
@@ -8246,6 +9878,23 @@
     }
    ],
    "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/974.csv.gz"
+  },
+  {
+   "code": "974",
+   "annee": "2026",
+   "lignes": 4576,
+   "ventes": 4576,
+   "sansCoordonnee": 0,
+   "bytes": 345865,
+   "parts": [
+    {
+     "file": "974-2026.part-01.json",
+     "objects": 4576,
+     "bytes": 345865,
+     "sha256": "7d8c8e47fbabcbf9b4a1aa11908df605f6afcb4fa408c6e1614ecf75603ea84c"
+    }
+   ],
+   "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/2026/departements/974.csv.gz"
   }
  ],
  "millesimes": [
@@ -8253,10 +9902,11 @@
   "2022",
   "2023",
   "2024",
-  "2025"
+  "2025",
+  "2026"
  ],
- "ventes": 19954941,
+ "ventes": 21588439,
  "sansCoordonnee": 0,
- "octets": 1471470261,
- "updatedAt": "2026-12-13T19:56:01.900Z"
+ "octets": 1589779544,
+ "updatedAt": "2026-12-13T21:29:43.691Z"
 }
