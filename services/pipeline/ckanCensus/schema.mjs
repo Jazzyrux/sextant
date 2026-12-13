@@ -16,6 +16,16 @@ export const CKAN_CENSUS_DEFAULT_FILE =
 export const CKAN_CENSUS_DEFAULT_SURVEY = '.gev/pipeline/ckan/survey.json';
 export const CKAN_CENSUS_ROWS = 1000;
 export const CKAN_CENSUS_MAX_BYTES = 10 * 1024 * 1024;
+/**
+ * Le budget d'un portail pour une passe : pages demandées, jeux acceptés,
+ * temps écoulé. Un portail qui l'atteint s'arrête et garde son curseur ; les
+ * autres continuent. Le budget s'écrit dans la base, pas seulement en option.
+ */
+export const CKAN_CENSUS_PORTAL_BUDGET = Object.freeze({
+  pages: 400,
+  datasets: 250_000,
+  ms: 20 * 60 * 1000,
+});
 export const CKAN_CENSUS_MAX_POINTS_PER_DATASET = 120;
 
 export const USER_AGENT = 'Sextant CKAN census';
@@ -126,6 +136,10 @@ function ensureSchema(db) {
       pages INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'pending',
       error TEXT,
+      error_at TEXT,
+      budget_pages INTEGER,
+      budget_datasets INTEGER,
+      budget_ms INTEGER,
       updated_at TEXT
     );
     CREATE TABLE IF NOT EXISTS census_datasets (
@@ -194,6 +208,17 @@ function ensureSchema(db) {
   const columns = new Set(
     db.prepare(`PRAGMA table_info(census_datasets)`).all().map((row) => row.name),
   );
+  const portalColumns = new Set(
+    db.prepare(`PRAGMA table_info(census_portals)`).all().map((row) => row.name),
+  );
+  for (const [name, type] of [
+    ['error_at', 'TEXT'],
+    ['budget_pages', 'INTEGER'],
+    ['budget_datasets', 'INTEGER'],
+    ['budget_ms', 'INTEGER'],
+  ]) {
+    if (!portalColumns.has(name)) db.exec(`ALTER TABLE census_portals ADD COLUMN ${name} ${type}`);
+  }
   for (const [name, type] of [
     ['online_status', 'TEXT'],
     ['online_reason', 'TEXT'],
