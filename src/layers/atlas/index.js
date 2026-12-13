@@ -1,13 +1,27 @@
 import * as Cesium from 'cesium';
 import { msg } from '../../i18n/marker.js';
+import {
+  CHOROPLETH_BUCKETS,
+  NO_VALUE_COLOR,
+  buildChoropleth,
+  choroplethLegend,
+  countryShapeMetadata,
+  loadCountryShapes,
+} from './choropleth.js';
 import { atlasCategoryCounts, atlasLabel } from './policy.js';
 export * from './policy.js';
+export {
+  buildChoropleth,
+  choroplethLegend,
+  countryCodeOf,
+  quantileThresholds,
+} from './choropleth.js';
 
 const LABEL_LIMIT = 12;
-// Une réponse porte au plus 50 000 points ; la couche, elle, garde tout. Une
-// couche dense demande une agrégation par maille au dézoom et les points
-// exacts de la fenêtre en zoomant.
-const FETCH_LIMIT = 50_000;
+// La route pagine : la couche boucle jusqu'à la dernière page, sans plafond.
+// Le dessin avance par paquets d'une image pour que le navigateur ne gèle pas.
+const PAGE_SIZE = 5000;
+const DRAW_BATCH = 5000;
 const EMPTY = msg('Aucun lieu publié pour cette couche.');
 const LOADED = msg('Couche d’atlas chargée');
 const UNAVAILABLE = msg('Couche d’atlas indisponible');
@@ -40,6 +54,17 @@ export function createAtlasLayer({
   let inflight = null;
   const palette = new Map();
   let aggregated = false;
+  // Choroplèthe : le pays colorié est le défaut ; les points restent une
+  // option. `choropleth` porte le résultat calculé, jamais une intention.
+  let renderMode = 'auto';
+  let choropleth = null;
+  let choroplethShapes = new Map();
+  let choroplethSource = null;
+  let choroplethToken = 0;
+  // Dessin progressif des points : `drawn` compte les primitives réelles.
+  let queue = [];
+  let pumping = null;
+  let generation = 0;
   let loadHeight = null;
   let reloadTimer = null;
   let activeLevel = null;
@@ -124,13 +149,16 @@ export function createAtlasLayer({
     return Boolean(config.aggregate && height && height > 250_000);
   }
 
-  function render() {
-    if (!collection) return;
-    collection.removeAll();
-    const overlay = [];
-    const shown = visiblePoints();
-    for (const point of shown) {
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+  function nextFrame() {
+    return new Promise((resolve) => {
+      if (typeof globalThis.requestAnimationFrame === 'function')
+        globalThis.requestAnimationFrame(() => resolve());
+      else setTimeout(resolve, 0);
+    });
+  }
+
+  function addPointBatch(batch) {
+    for (const point of batch) {
       const cellCount = Number(point.count) || 0;
       collection.add({
         position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
@@ -146,7 +174,157 @@ export function createAtlasLayer({
         id: point,
       });
     }
-    const sorted = shown
+  }
+
+  /**
+   * Dessine la file par paquets : tout finit dessiné, rien ne fige l'écran.
+   *
+   * La promesse est posée avant le corps : une tâche qui trouve une file vide
+   * se termine aussitôt, mais son `finally` voit déjà `pumping` et le libère.
+   */
+  function pump() {
+    if (pumping) return pumping;
+    const mine = generation;
+    let release;
+    const task = new Promise((resolve) => {
+      release = resolve;
+    });
+    pumping = task;
+    (async () => {
+      try {
+        while (queue.length && mine === generation) {
+          const batch = queue.splice(0, DRAW_BATCH);
+          addPointBatch(batch);
+          if (queue.length && mine === generation) await nextFrame();
+        }
+      } finally {
+        if (pumping === task) pumping = null;
+        release();
+      }
+    })();
+    return task;
+  }
+
+  async function flushDraw() {
+    while (queue.length) await (pumping || pump());
+    if (pumping) await pumping;
+  }
+
+  /** Le mode réellement dessiné : le choix de la personne, sinon le défaut. */
+  function effectiveRenderMode() {
+    if (renderMode === 'points') return 'points';
+    return choropleth?.ok ? 'choropleth' : 'points';
+  }
+
+  function choroplethColor(css, alpha) {
+    let color;
+    try {
+      color = Cesium.Color.fromCssColorString(css);
+    } catch {
+      color = Cesium.Color.GRAY;
+    }
+    return color.withAlpha(alpha);
+  }
+
+  function ensureChoroplethSource() {
+    if (choroplethSource) return choroplethSource;
+    choroplethSource = new Cesium.CustomDataSource(
+      `atlas-choropleth:${overlaySourceId}`,
+    );
+    viewer.dataSources.add(choroplethSource);
+    return choroplethSource;
+  }
+
+  /**
+   * Un polygone par pays, rempli de sa couleur : une seule source de données
+   * groupée, pas une entité par objet. Un pays sans valeur garde sa forme,
+   * en gris et cerné, pour que l'absence se voie.
+   */
+  function drawChoropleth() {
+    const source = ensureChoroplethSource();
+    source.entities.removeAll();
+    const outline = choroplethColor(NO_VALUE_COLOR, 0.9);
+    for (const country of choropleth.countries) {
+      const shape = choroplethShapes.get(country.code);
+      if (!shape) continue;
+      const html = shape.polygons
+        .map((part) => {
+          const outer = part[0];
+          if (!outer || outer.length < 3) return null;
+          const holes = part.slice(1).filter((ring) => ring.length >= 3);
+          return new Cesium.PolygonHierarchy(
+            Cesium.Cartesian3.fromDegreesArray(outer.flat()),
+            holes.map(
+              (ring) =>
+                new Cesium.PolygonHierarchy(
+                  Cesium.Cartesian3.fromDegreesArray(ring.flat()),
+                ),
+            ),
+          );
+        })
+        .filter(Boolean);
+      for (const [part, hierarchy] of html.entries()) {
+        source.entities.add({
+          id: `${overlaySourceId}:choropleth:${country.code}:${part}`,
+          name: country.name,
+          polygon: {
+            hierarchy,
+            height: 0,
+            material: choroplethColor(
+              country.color,
+              country.hasValue ? 0.62 : 0.2,
+            ),
+            outline: !country.hasValue,
+            outlineColor: outline,
+          },
+          properties: {
+            countryCode: country.code,
+            indicator: config.id,
+            value: country.value,
+            bucket: country.bucket,
+            hasValue: country.hasValue,
+          },
+        });
+      }
+    }
+    source.show = Boolean(enabled);
+  }
+
+  function labelEntries() {
+    const overlay = [];
+    if (effectiveRenderMode() === 'choropleth') {
+      const top = choropleth.countries
+        .filter((country) => country.hasValue)
+        .sort((left, right) => right.value - left.value)
+        .slice(0, LABEL_LIMIT);
+      for (const country of top) {
+        const shape = choroplethShapes.get(country.code);
+        const ring = shape?.polygons?.[0]?.[0];
+        if (!ring?.length) continue;
+        // Le libellé se pose au centre de la forme, jamais à un point inventé.
+        const lat = ring.reduce((sum, [, y]) => sum + y, 0) / ring.length;
+        const lon = ring.reduce((sum, [x]) => sum + x, 0) / ring.length;
+        overlay.push({
+          id: `${overlaySourceId}:choropleth-label:${country.code}`,
+          position: Cesium.Cartesian3.fromDegrees(lon, lat),
+          variant: 'label',
+          title: `${country.name} · ${Math.round(country.value)}`,
+          accent: config.color,
+          priority: LABEL_LIMIT - overlay.length,
+          collisionGroup: 'ambient-label',
+          paintLane: 'ambient-label',
+          interactive: false,
+          edgeFade: 'keyhole',
+          horizonCull: true,
+          terrainOcclusion: false,
+          gapPx: 12,
+          verticalOnly: true,
+          placement: 'above',
+        });
+      }
+      return overlay;
+    }
+    const sorted = visiblePoints()
       .filter(
         (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
       )
@@ -173,12 +351,32 @@ export function createAtlasLayer({
         placement: 'above',
       });
     }
+    return overlay;
+  }
+
+  function render() {
+    if (!collection) return Promise.resolve();
+    generation += 1;
+    pumping = null;
+    queue = [];
+    collection.removeAll();
+    const mode = effectiveRenderMode();
+    if (mode === 'choropleth') {
+      drawChoropleth();
+      if (choroplethSource) choroplethSource.show = Boolean(enabled);
+    } else if (choroplethSource) {
+      choroplethSource.show = false;
+      for (const shown of visiblePoints())
+        if (Number.isFinite(shown.lat) && Number.isFinite(shown.lon))
+          queue.push(shown);
+    }
     if (enabled)
-      overlayHost.setEntries(overlaySourceId, overlay, {
+      overlayHost.setEntries(overlaySourceId, labelEntries(), {
         cohortLimit: LABEL_LIMIT,
         collisionCapacity: LABEL_LIMIT,
         moving: false,
       });
+    return pump();
   }
 
   async function fetchPayload(path) {
@@ -260,9 +458,57 @@ export function createAtlasLayer({
         )
       : merged;
     const shown = inside.length ? inside : merged;
-    // Une maille nationale tient dans une réponse par fenêtre ; hors fenêtre,
-    // la couche garde une page de cellules au lieu du pays entier.
-    return { points: shown.slice(0, FETCH_LIMIT), maille };
+    return { points: shown, maille };
+  }
+
+  /**
+   * Construit le choroplèthe pays à partir des points déjà stockés.
+   *
+   * Une valeur par code ISO, des quantiles, une couleur par classe. Un pays
+   * sans valeur garde sa forme avec son propre gris : il n'est jamais dessiné
+   * comme un zéro. La provenance accompagne le résultat (source, licence,
+   * date, géométrie), pour la fiche et pour la légende.
+   */
+  async function applyChoropleth() {
+    const token = (choroplethToken += 1);
+    try {
+      const [shapes, meta] = await Promise.all([
+        loadCountryShapes(),
+        countryShapeMetadata().catch(() => null),
+      ]);
+      if (token !== choroplethToken) return;
+      choroplethShapes = new Map(shapes.map((shape) => [shape.code, shape]));
+      choropleth = buildChoropleth({
+        points,
+        shapes,
+        buckets: Number(config.choroplethBuckets) || CHOROPLETH_BUCKETS,
+        unit: config.unit || 'objets',
+        valueField: config.choroplethValueField || null,
+        provenance: {
+          source: config.source || null,
+          licence:
+            config.licence || config.license || 'Licences par source',
+          date: config.generatedAt || null,
+          indicator: config.id,
+          indicatorLabel: config.label,
+          sources: config.members || [],
+          areas: config.countries || [],
+          geometry: 'Natural Earth admin-0 — polygones complets',
+          geometrySource: meta?.source || null,
+          geometryUrl: meta?.url || null,
+          geometryLicence: meta?.license || 'Domaine public',
+          geometryCommit: meta?.commit || null,
+          geometrySha256: meta?.sha256 || null,
+        },
+      });
+    } catch (choroplethError) {
+      // Un paquet absent ne fabrique pas de fausses valeurs : la couche reste
+      // en points et l'erreur se lit dans le relevé.
+      if (token === choroplethToken) {
+        choropleth = null;
+        error = choroplethError;
+      }
+    }
   }
 
   async function load() {
@@ -270,25 +516,27 @@ export function createAtlasLayer({
     inflight = (async () => {
       try {
         loadHeight = cameraHeight();
-        const params = new URLSearchParams({ limit: String(FETCH_LIMIT) });
+        const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
         const bbox = visibleBbox();
         if (bbox) params.set('bbox', bbox.map((value) => value.toFixed(5)).join(','));
         if (shouldAggregate())
           params.set('grid', String(gridForHeight()));
+        // La route pagine : on boucle jusqu'à la dernière page, sans plafond.
+        // Chaque page arrivée est stockée et dessinée sans attendre la fin.
         let payload = await fetchPayload(`${config.endpoint}?${params}`);
-        // Une page incomplète ne se lit jamais comme la couche entière : si la
-        // fenêtre contient plus que la page, la couche dense passe à la maille
-        // (comptée sur tous les points) au lieu d'afficher un sous-ensemble.
-        for (let attempt = 0; payload?.hasMore === true && attempt < 2; attempt += 1) {
-          if (!config.aggregate) break;
-          const next = payload?.grid
-            ? Number(payload.grid) * 4
-            : Math.max(Number(config.aggregate) || 0.005, gridForHeight());
-          if (!(next > 0)) break;
-          params.set('grid', String(next));
+        const collected = Array.isArray(payload?.points)
+          ? [...payload.points]
+          : [];
+        let offset = Number(payload?.offset) || 0;
+        let next = payload?.hasMore === true ? Number(payload.nextOffset) : NaN;
+        while (Number.isFinite(next) && next > offset) {
+          params.set('offset', String(next));
           payload = await fetchPayload(`${config.endpoint}?${params}`);
+          if (Array.isArray(payload?.points)) collected.push(...payload.points);
+          offset = next;
+          next = payload?.hasMore === true ? Number(payload.nextOffset) : NaN;
         }
-        points = Array.isArray(payload?.points) ? payload.points : [];
+        points = collected;
         aggregated = Boolean(payload?.grid);
         // Une route qui répond sans JSON — un site publié sans serveur rend sa
         // page — ne donne aucun point : le relevé publié prend alors sa place.
@@ -317,7 +565,9 @@ export function createAtlasLayer({
         lastUpdate = Date.now();
         inflight = null;
       }
-      render();
+      // Le défaut est le pays colorié ; les points restent une option.
+      await applyChoropleth();
+      await render();
       return true;
     })();
     return inflight;
@@ -355,6 +605,7 @@ export function createAtlasLayer({
     enable() {
       enabled = true;
       if (collection) collection.show = true;
+      if (choroplethSource) choroplethSource.show = true;
       overlayHost.setVisible(overlaySourceId, true);
       render();
       void load();
@@ -365,6 +616,7 @@ export function createAtlasLayer({
       enabled = false;
       if (collection) collection.show = false;
       if (collection) collection.removeAll();
+      if (choroplethSource) choroplethSource.show = false;
       overlayHost.clearSource(overlaySourceId);
       overlayHost.setVisible(overlaySourceId, false);
       return true;
@@ -386,8 +638,18 @@ export function createAtlasLayer({
       }
       cameraListener = null;
       points = [];
+      choropleth = null;
+      choroplethShapes = new Map();
       overlayHost.clearSource(overlaySourceId);
       overlayHost.setVisible(overlaySourceId, false);
+      if (choroplethSource && viewer) {
+        try {
+          viewer.dataSources.remove(choroplethSource, true);
+        } catch {
+          // The data source may already be torn down with the page.
+        }
+      }
+      choroplethSource = null;
       if (collection && viewer) {
         try {
           viewer.scene.primitives.remove(collection);
@@ -403,16 +665,44 @@ export function createAtlasLayer({
       return points.slice();
     },
 
+    /** `auto` (défaut) : pays colorié dès qu'une jointure existe. */
+    getParams() {
+      return { renderMode };
+    },
+
+    setParams(params = {}) {
+      const mode = params.renderMode || params.mode;
+      if (['auto', 'choropleth', 'points'].includes(mode)) renderMode = mode;
+      void render();
+      return this.getParams();
+    },
+
+    /** La légende chiffrée : bornes, unité, couverture, provenance. */
+    getChoroplethLegend() {
+      return choroplethLegend(choropleth);
+    },
+
     /** Ce que la scène contient réellement pour cette couche, après rendu. */
     getRenderStats() {
+      const mode = effectiveRenderMode();
+      const drawn =
+        mode === 'choropleth'
+          ? (choroplethSource?.entities?.values.length ?? 0)
+          : collection
+            ? collection.length
+            : 0;
       return {
         label: config.label,
         color: config.color,
         points: points.length,
         visiblePoints: visiblePoints().length,
-        drawn: collection ? collection.length : 0,
+        drawn,
+        mode,
+        countries: mode === 'choropleth' ? (choropleth?.covered ?? 0) : 0,
         aggregated,
-        visible: Boolean(enabled && collection?.show),
+        visible: Boolean(
+          enabled && (mode === 'choropleth' ? choroplethSource?.show : collection?.show),
+        ),
         activeLevel,
         levels: config.levelList || [],
         estimated: points.filter((point) => point.positionEstimated === true)
@@ -422,23 +712,55 @@ export function createAtlasLayer({
 
     getStats() {
       const categories = atlasCategoryCounts(points);
+      const mode = effectiveRenderMode();
+      const drawn =
+        mode === 'choropleth'
+          ? (choroplethSource?.entities?.values.length ?? 0)
+          : collection
+            ? collection.length
+            : 0;
       return {
         count: points.length,
         points: points.length,
+        stored: points.length,
+        drawn,
+        renderMode: mode,
         categories,
         categoryCount: Object.keys(categories).length,
         country: config.country,
         area: config.area,
         theme: config.theme,
+        // Une entrée par pays publié : couleur, valeur, classe, annexe lisible.
+        choropleth: choropleth
+          ? {
+              ok: choropleth.ok,
+              method: choropleth.method,
+              geometry: choropleth.geometry,
+              covered: choropleth.covered,
+              missing: choropleth.missing,
+              missingCodes: choropleth.missingCodes,
+              min: choropleth.min,
+              max: choropleth.max,
+              unit: choropleth.unit,
+              thresholds: choropleth.thresholds,
+              buckets: choropleth.buckets,
+              pointsUsed: choropleth.pointsUsed,
+              pointsWithoutCountry: choropleth.pointsWithoutCountry,
+              reading: choropleth.reading,
+              provenance: choropleth.provenance,
+              legend: choroplethLegend(choropleth),
+            }
+          : null,
         lastUpdate,
         error: error ? error.message : null,
         statusMessage,
       };
     },
 
-    getAnalystRecords(maxCount = 2000) {
+    getAnalystRecords(maxCount = Infinity) {
       if (!enabled) return [];
-      return points.slice(0, maxCount).map((point) => ({ ...point }));
+      const rows = Number.isFinite(maxCount) ? points.slice(0, maxCount) : points;
+      return rows.map((point) => ({ ...point }));
     },
   };
 }
