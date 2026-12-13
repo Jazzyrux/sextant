@@ -278,6 +278,7 @@ async function ecrireCouche() {
       '(france-cadastre/index.json) · la maille de 0,02° compte les centres réels des parcelles',
     readAt: Date.parse(index.updatedAt),
     grid: { pas: PAS_MAILLE, cellules: points.length },
+    maille: { pas: PAS_MAILLE, cellules: points.length },
     coverage: { departments: index.departments.length, total: DEPARTEMENTS.length },
     index: {
       file: 'data/layers/france-cadastre/index.json',
