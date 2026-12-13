@@ -320,11 +320,17 @@ export function createGeometryLinesLayer({
     return polyline ? 1 : 0;
   }
 
+  // Une couche de plus de 20 000 tracés garde l'épaisseur de son premier
+  // dessin : chaque changement d'épaisseur salit la collection entière, et la
+  // caméra en demande plusieurs par seconde. La géométrie ne change pas.
+  const WIDTH_RETUNE_LIMIT = 20000;
+
   /** L'épaisseur suit le zoom sans relire les données. */
   function applyWidth(next) {
     const width = Number(next);
     if (!collection || !Number.isFinite(width) || width === widthPx) return;
     widthPx = width;
+    if (collection.length > WIDTH_RETUNE_LIMIT) return;
     for (let index = 0; index < collection.length; index += 1) {
       const polyline = collection.get(index);
       if (polyline) polyline.width = width;
