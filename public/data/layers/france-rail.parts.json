@@ -1,0 +1,61 @@
+{
+ "ok": true,
+ "id": "france-rail",
+ "count": 104400,
+ "parts": [
+  {
+   "file": "france-rail.part-01.json",
+   "objects": 29933,
+   "bytes": 18873970,
+   "sha256": "6e5e7a4c4c6eb9cc1c9d0f33d928bbe5db5763994de911e967da7968477e5645"
+  },
+  {
+   "file": "france-rail.part-02.json",
+   "objects": 29431,
+   "bytes": 18874213,
+   "sha256": "5ce7ad127cea175de36101a25f5ff31611886e58ceb026eb88d948b0d7945a70"
+  },
+  {
+   "file": "france-rail.part-03.json",
+   "objects": 28818,
+   "bytes": 18874303,
+   "sha256": "f233d0369e8090d90f015d3ec8c642a191c044b750bff280317f7a11e603fa57"
+  },
+  {
+   "file": "france-rail.part-04.json",
+   "objects": 16218,
+   "bytes": 14327517,
+   "sha256": "733b4cbefe2649204382a9da2492de45e5b7980453c8f99c9677b5645bda1ffa"
+  }
+ ],
+ "totalBytes": 70950003,
+ "maxPartBytes": 18874303,
+ "splitAt": "2026-12-13T14:03:32.219Z",
+ "header": {
+  "ok": true,
+  "id": "france-rail",
+  "label": "Voies ferrées (France)",
+  "family": "rail",
+  "geometry": "line",
+  "provider": "IGN — BD TOPO",
+  "attribution": "BD TOPO® — IGN, Licence Ouverte 2.0 (Etalab)",
+  "license": "Licence Ouverte 2.0",
+  "sourceUrl": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:cours_d_eau",
+  "readAt": 1797140708486,
+  "count": 104400,
+  "vertices": 1179755,
+  "lengthKm": 43667.892,
+  "bounds": [
+   -61.63267517,
+   -21.0938583,
+   55.62088992,
+   51.07634738
+  ],
+  "meta": {
+   "Source WFS": "BDTOPO_V3:troncon_de_voie_ferree",
+   "Objets": "104400",
+   "Objets lus": "104400",
+   "Sommets": "1179755"
+  }
+ }
+}

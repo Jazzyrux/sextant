@@ -1,0 +1,61 @@
+{
+ "ok": true,
+ "id": "trajets",
+ "count": 36907,
+ "parts": [
+  {
+   "file": "trajets.part-01.json",
+   "objects": 10048,
+   "bytes": 18872623,
+   "sha256": "a3abd4dd4d76ecb2d710f567b863dd4cdf8535cb0dfbc7389aa1834e60085008"
+  },
+  {
+   "file": "trajets.part-02.json",
+   "objects": 10069,
+   "bytes": 18872969,
+   "sha256": "8a32f07ac2e13b0c78e544366237da73d14140993c047f7f27c83ab1d90fa34d"
+  },
+  {
+   "file": "trajets.part-03.json",
+   "objects": 10084,
+   "bytes": 18873577,
+   "sha256": "46c0909df9404ee97d39e9d43ed419fb551a88ab460d9af34c2b7a19b2889f1f"
+  },
+  {
+   "file": "trajets.part-04.json",
+   "objects": 6706,
+   "bytes": 12546763,
+   "sha256": "e29724e0bb301408391331ab7aeef0725c74ec4e09ef55602504639c729bdcd5"
+  }
+ ],
+ "totalBytes": 69165932,
+ "maxPartBytes": 18873577,
+ "splitAt": "2026-12-13T14:03:42.844Z",
+ "header": {
+  "ok": true,
+  "id": "trajets",
+  "label": "Trajets",
+  "family": "route",
+  "geometry": "line",
+  "provider": "OpenFlights",
+  "attribution": "OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison",
+  "license": "ODbL 1.0 (OpenFlights)",
+  "sourceUrl": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
+  "readAt": 1797165880455,
+  "count": 36907,
+  "vertices": 1217931,
+  "lengthKm": 64963080.425,
+  "bounds": [
+   -179.99912516464286,
+   -61.74049807090877,
+   179.9773460164948,
+   88.17864575447626
+  ],
+  "meta": {
+   "Lignes publiées": "67663",
+   "Couples départ/arrivée": "36907",
+   "Lignes sans aéroport localisé": "892",
+   "Tracé": "arc géodésique, 33 sommets, dérivé des deux extrémités"
+  }
+ }
+}

@@ -1237,7 +1237,8 @@
       "vertices": 1179755,
       "geometry": "line",
       "readAt": 1797140708486,
-      "bytes": 70950344
+      "bytes": 70950003,
+      "parts": 4
     },
     {
       "id": "trajets",
@@ -1250,7 +1251,8 @@
       "vertices": 1217931,
       "geometry": "line",
       "readAt": 1797165880455,
-      "bytes": 69166384
+      "bytes": 69165932,
+      "parts": 4
     },
     {
       "id": "statistical-observations",
