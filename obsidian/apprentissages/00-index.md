@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 48. Types : decision (7), best_practice (10), piege (13), fait_verifie (15), fait_non_verifie (3).
+Entrées : 50. Types : decision (7), best_practice (10), piege (14), fait_verifie (16), fait_non_verifie (3).
 
 ## decision
 
@@ -36,6 +36,7 @@ Entrées : 48. Types : decision (7), best_practice (10), piege (13), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | piege | Les assets de Release GitHub n’ont aucun en-tête CORS | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-13-les-assets-de-release-github-n-ont-aucun-en-tete-cors]] |
 | 2026-12-10 | piege | Regenerer l index du coffre sur le dossier du depot, pas sur le poste | doublons groupe 5, lot 11b | [[sextant]] [[coffre]] | [[apprentissages/2026-12-10-regenerer-l-index-du-coffre-sur-le-dossier-du-depot-pas-sur-]] |
 | 2026-12-10 | piege | Un test sensible au temps ne doit pas faire condamner un lot | doublons groupe 5, lot 11a | [[sextant]] [[tests]] | [[apprentissages/2026-12-10-un-test-sensible-au-temps-ne-doit-pas-faire-condamner-un-lot]] |
 | 2026-12-09 | piege | ECO-C01 — Une simulation ne crée ni demande ni autorité | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/ECO-C01]] | [[apprentissages/2026-12-09-eco-c01-une-simulation-ne-cree-ni-demande-ni-autorite]] |
@@ -54,6 +55,7 @@ Entrées : 48. Types : decision (7), best_practice (10), piege (13), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | fait_verifie | Géométrie cadastrale publiée en assets de Release GitHub | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-13-geometrie-cadastrale-publiee-en-assets-de-release-github]] |
 | 2026-12-09 | fait_verifie | La contribution d’une mission de 3 000 AUD est de 35 AUD dans l’exemple du dossier | étude de profondeur vol-01 | [[apprentissages/vol-01-16-economie-par-mission]] | [[apprentissages/2026-12-09-la-contribution-d-une-mission-de-3-000-aud-est-de-35-aud-dan]] |
 | 2026-12-09 | fait_verifie | Le coffre enrichi conserve les sources et passe ses contrôles structurels | conversion-atlas-obsidian-20261209 | [[execution/QUALITE]] [[execution/sources/README]] | [[apprentissages/2026-12-09-le-coffre-enrichi-conserve-les-sources-et-passe-ses-controle]] |
 | 2026-12-09 | fait_verifie | Le noyau de données du volume 01 compte sept objets | étude de profondeur vol-01 | [[apprentissages/vol-01-12-noyau-de-donnees]] | [[apprentissages/2026-12-09-le-noyau-de-donnees-du-volume-01-compte-sept-objets]] |
