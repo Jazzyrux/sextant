@@ -214,6 +214,25 @@ export function shouldShowFirstRun({
 }
 
 /**
+ * Remettre la carte dans le document, cachée, pour la rouvrir depuis la barre
+ * d'actions. Une carte fermée (dismiss) retire son nœud ; l'ouverture suivante
+ * n'aurait plus rien à initialiser sans ce retour en arrière.
+ * @returns {void}
+ */
+export function resetFirstRunView() {
+  const store = useFirstRunStore(applicationPinia());
+  store.connect(null);
+  store.publish({
+    removed: false,
+    shown: false,
+    visible: false,
+    closing: false,
+    state: null,
+    busy: null,
+  });
+}
+
+/**
  * Write (or clear) the durable "don't show this again" suppression. Storage is
  * best-effort — a blocked store still closes the launcher for this session —
  * but the outcome is RETURNED, because the checkbox that calls this is showing
@@ -367,7 +386,11 @@ export function initFirstRunExperience({
       location,
     })
   ) {
-    present({ removed: true });
+    // La carte ne s'ouvre pas au démarrage, mais son nœud reste dans le
+    // document, caché : c'est lui que le bouton de la barre d'actions rouvre.
+    // Le retirer ici la rendait impossible à rouvrir (plus de nœud à prendre).
+    present({ removed: false, shown: false, visible: false });
+    initializedLaunchers.delete(root);
     return null;
   }
   present({});

@@ -7,7 +7,8 @@ const source = readFileSync(
   new URL('../app/startupChrome.js', import.meta.url),
   'utf8',
 )
-  .replace(/^import .*;\n/gm, '')
+  // Un import peut tenir sur plusieurs lignes (prettier coupe à 80 colonnes).
+  .replace(/^import\s+[^;]*;\n/gm, '')
   .replace('export function', 'function');
 
 function fixture() {
@@ -45,6 +46,10 @@ function fixture() {
     // ses propres tests.
     installFirstRunOpener() {
       return () => {};
+    },
+    // La carte fermée est remise dans le document avant de la rouvrir.
+    resetFirstRunView() {
+      events.push('welcome:reset');
     },
   };
   vm.createContext(context);

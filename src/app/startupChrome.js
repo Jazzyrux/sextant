@@ -1,4 +1,7 @@
-import { initFirstRunExperience } from '../firstRunExperience.js';
+import {
+  initFirstRunExperience,
+  resetFirstRunView,
+} from '../firstRunExperience.js';
 import { installFirstRunOpener } from '../ui/firstRunTrigger.js';
 import { t } from '../i18n/index.js';
 import { armStartupWatchdog } from './startupWatchdog.js';
@@ -39,7 +42,15 @@ export function startApplicationChrome({
     if (disposed || signal.aborted) return false;
     firstRun?.destroy?.();
     firstRun = initializeWelcome?.({ styleManager, dataManager, force: true });
-    return Boolean(firstRun);
+    if (firstRun) return true;
+    // La carte a été retirée du document (dismiss précédent) : on la remet,
+    // puis on l'initialise dès que Vue l'a rendue.
+    resetFirstRunView();
+    requestAnimationFrame(() => {
+      if (disposed || signal.aborted || firstRun) return;
+      firstRun = initializeWelcome?.({ styleManager, dataManager, force: true });
+    });
+    return true;
   };
   const detachOpener = installFirstRunOpener(openFirstRun);
   void Promise.all([styleManager.initialRestorePromise, minimumDelay])
