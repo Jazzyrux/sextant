@@ -369,7 +369,6 @@ export const LOCAL_SOURCE_LAYERS = Object.freeze([
       notes: ['wov_name', 'bearbeitungszeit_meldung'],
     },
     ttlHours: 6,
-    maxPoints: 50_000,
   },
   {
     id: 'basel-graffiti',
@@ -394,7 +393,6 @@ export const LOCAL_SOURCE_LAYERS = Object.freeze([
       notes: ['erfassungszeit'],
     },
     ttlHours: 6,
-    maxPoints: 50_000,
   },
   {
     id: 'basel-climate',

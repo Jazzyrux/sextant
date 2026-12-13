@@ -3,6 +3,7 @@
 import {
   atlasBreakdown,
   atlasCatalog,
+  atlasSourceLayer,
   atlasStatus,
   countryAnalysis,
   discoverPortalPoints,
@@ -75,9 +76,29 @@ export async function atlasLayerPoints(layerId, query) {
     sqlLayer && Number(sqlLayer.points) === Number(snapshot.count)
       ? queryAtlasSql({ layerId, ...filters })
       : null;
-  const points = fromSql
-    ? fromSql.points
-    : filterAtlasPoints(snapshot, filters);
+  // Une couche volumineuse porte un magasin : elle est interrogée par fenêtre,
+  // page ou maille, et ne tient jamais tous ses points dans un snapshot JSON.
+  const externalLayer =
+    snapshot.external === true
+      ? (snapshot.sources || [])
+          .map((entry) => atlasSourceLayer?.(entry.id))
+          .find((entry) => typeof entry?.query === 'function') || null
+      : null;
+  const fromStore = externalLayer
+    ? externalLayer.query({
+        bbox: query.bbox,
+        limit,
+        offset: query.offset,
+        grid: query.grid,
+        category: query.category,
+      })
+    : null;
+  const points = fromStore
+    ? fromStore.points
+    : fromSql
+      ? fromSql.points
+      : filterAtlasPoints(snapshot, filters);
+  const matching = fromStore ? fromStore.matching : snapshot.count;
   return {
     ok: true,
     schema: 'layer-point/1',
@@ -86,13 +107,16 @@ export async function atlasLayerPoints(layerId, query) {
     theme: snapshot.theme,
     country: snapshot.country,
     countryLabel: snapshot.countryLabel,
-    total: snapshot.count,
+    total: matching,
     scanned: snapshot.features,
     georeferenced: snapshot.count,
-    matching: snapshot.count,
+    matching,
     plotted: points.length,
-    truncated: points.length >= limit,
-    storage: fromSql ? 'sqlite' : 'json',
+    offset: fromStore ? fromStore.offset : Number(query.offset) || 0,
+    hasMore: fromStore ? fromStore.hasMore : null,
+    grid: fromStore ? fromStore.grid : null,
+    truncated: false,
+    storage: fromStore ? 'store' : fromSql ? 'sqlite' : 'json',
     points,
     status: { ...atlasStatus(snapshot), points: undefined },
   };

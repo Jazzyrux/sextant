@@ -168,7 +168,6 @@ export const LAYER = Object.freeze({
     notes: ['trip_id', 'timestamp'],
   },
   ttlHours: 1,
-  maxPoints: 5000,
   note:
     "Lecture instantanée du flux GTFS-Realtime nommé (Normandie, Atoumod) : ce n'est pas l'ensemble des réseaux français. Un véhicule sans position est compté, jamais posé ; l'horodatage de l'en-tête du flux est conservé quand il est publié.",
   read: ({ fetchImpl = globalThis.fetch, maxBytes } = {}) =>

@@ -406,13 +406,9 @@ function businessGeojson(layer) {
           WHERE demo = 0 AND country = ?
             AND lat IS NOT NULL AND lon IS NOT NULL
             AND name IS NOT NULL AND TRIM(name) <> ''
-          ORDER BY id
-          LIMIT ?`,
+          ORDER BY id`,
       )
-      .all(
-        layer.businessCountry,
-        Math.max(1, Number(layer.maxPoints) || 15_000),
-      );
+      .all(layer.businessCountry);
     return businessRowsToGeojson(rows, layer);
   } finally {
     db.close();
@@ -504,6 +500,20 @@ export async function loadSourceSnapshot(
 ) {
   const layer = atlasSourceLayer(id);
   if (!layer) throw new Error(`Source d'atlas inconnue : ${id}`);
+  // Une couche volumineuse (la BAN : toute la France) n'a pas de tableau de
+  // points en JSON : elle porte un magasin et rend son index. Rien n'est
+  // recopié ici, et rien n'est coupé.
+  if (typeof layer.storeSnapshot === 'function') {
+    const snapshot = await layer.storeSnapshot({ fetchImpl, now });
+    const file = cacheFile || cacheFileFor(layer.id);
+    if (file) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const temporary = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(temporary, JSON.stringify(snapshot));
+      fs.renameSync(temporary, file);
+    }
+    return { ...snapshot, cached: false };
+  }
   if (layer.snapshotFile) {
     const snapshot = readJson(path.resolve(ROOT, layer.snapshotFile), null);
     if (!snapshot || !Array.isArray(snapshot.points))
@@ -549,25 +559,24 @@ export async function loadSourceSnapshot(
     }
     const built = pointsFromGeojson(layer, geojson);
     const generatedAt = now.toISOString();
-    const cap = Math.max(1, Number(layer.maxPoints) || 12_000);
-    const stored = built.points.slice(0, cap);
     const snapshot = {
       ...summarize(layer, built.points, built),
       generatedAt,
       errors: [],
-      stored: stored.length,
-      // Une source peut dire elle-même qu'elle a coupé sa lecture (le WFS
-      // annonce 17 408 parcelles, la couche en demande 5 000).
-      truncated: built.points.length > stored.length || geojson?.truncated === true,
-      // La lecture et le dessin sont deux nombres distincts : un compte tronqué
-      // ne se lit jamais comme complet.
+      // Ce qui est lu est posé : il n'y a plus de plafond de dessin. Si la
+      // source annonce plus de lignes que la lecture n'en a rendu, le relevé
+      // le dit (`truncated`) au lieu de le présenter comme complet.
+      stored: built.points.length,
+      truncated:
+        geojson?.truncated === true ||
+        (Number.isFinite(Number(geojson?.published)) &&
+          Number(geojson.published) > built.points.length),
       lu: built.points.length,
       publie: Number.isFinite(Number(geojson?.published))
         ? Number(geojson.published)
         : built.points.length,
-      plafondDessin: cap,
       pagesLues: Number(geojson?.pages) || 1,
-      points: stored.map((point) => ({ ...point, fetchedAt: generatedAt })),
+      points: built.points.map((point) => ({ ...point, fetchedAt: generatedAt })),
       cached: false,
     };
     if (file) {
@@ -634,13 +643,16 @@ export async function loadAtlasSnapshot(
 
   const points = [];
   const sources = [];
+  let externalTotal = 0;
   const skipped = {};
   const geometryTypes = {};
   const categories = {};
   const countries = new Set();
   for (const { source, snapshot } of parts) {
     const sourceLayer = atlasSourceLayer(source.layerId);
-    const rows = Array.isArray(snapshot.points) ? snapshot.points : [];
+    const external = snapshot.external === true;
+    if (external) externalTotal += Number(snapshot.stored) || 0;
+    const rows = !external && Array.isArray(snapshot.points) ? snapshot.points : [];
     countries.add(sourceLayer.country);
     for (const point of rows) {
       const pointLevel = Number.isFinite(Number(point.level))
@@ -674,7 +686,7 @@ export async function loadAtlasSnapshot(
       levelLabel:
         layer.levelList?.find((entry) => entry.value === source.level)?.label ||
         `Niveau ${source.level}`,
-      points: rows.length,
+      points: external ? Number(snapshot.stored) || 0 : rows.length,
       source: snapshot.source || sourceLayer.dataset || null,
       sourceUrl: snapshot.sourceUrl || sourceLayer.datasetUrl || null,
       licence: snapshot.licence || sourceLayer.licence || null,
@@ -697,12 +709,13 @@ export async function loadAtlasSnapshot(
     area: null,
     countries: [...countries].sort(),
     levels: layer.levelList,
-    count: points.length,
+    count: points.length + externalTotal,
     features: parts.reduce(
       (sum, part) => sum + (Number(part.snapshot.features) || 0),
       0,
     ),
-    stored: points.length,
+    stored: points.length + externalTotal,
+    external: externalTotal > 0,
     truncated: parts.some((part) => part.snapshot.truncated === true),
     categories,
     geometryTypes,
@@ -753,7 +766,14 @@ function readSourceCache(id) {
 
 export function filterAtlasPoints(
   snapshot,
-  { country = null, theme = null, category = null, bbox = null, limit = 5000 } = {},
+  {
+    country = null,
+    theme = null,
+    category = null,
+    bbox = null,
+    limit = 5000,
+    offset = 0,
+  } = {},
 ) {
   const countries = country
     ? String(country)
@@ -774,13 +794,15 @@ export function filterAtlasPoints(
         .filter(Boolean)
     : null;
   const box = Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
-  const cap = Math.max(1, Math.min(Number(limit) || 5000, 50_000));
+  // `limit` et `offset` paginent une réponse ; ils ne coupent pas la couche.
+  const cap = Math.max(1, Math.min(Number(limit) || 5000, 200_000));
+  const start = Math.max(0, Number(offset) || 0);
   return (snapshot?.points || [])
     .filter((point) => !countries || countries.includes(point.country))
     .filter((point) => !themes || themes.includes(point.theme))
     .filter((point) => !categories || categories.includes(point.category))
     .filter((point) => !box || insideBbox(point.lat, point.lon, box))
-    .slice(0, cap);
+    .slice(start, start + cap);
 }
 
 /** Le catalogue : une entrée par indicateur mondial, jamais par pays. */

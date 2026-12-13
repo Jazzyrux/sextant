@@ -74,7 +74,6 @@ export const LAYER = Object.freeze({
     category: ['risque_principal'],
     notes: ['code_insee', 'risques'],
   },
-  maxPoints: 200,
   ttlHours: 720,
   positionBasis: 'commune-centre',
   positionSource: 'geo.api.gouv.fr — centre publié de la commune',

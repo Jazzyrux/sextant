@@ -30,7 +30,6 @@ export const LAYER = Object.freeze({
     category: [],
     notes: ['shape_area'],
   },
-  maxPoints: 500,
   ttlHours: 720,
   positionBasis: 'polygon-centroid',
   positionEstimated: true,

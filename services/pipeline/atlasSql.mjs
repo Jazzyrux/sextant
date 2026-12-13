@@ -133,8 +133,12 @@ export async function ingestAtlasToSql({
           throw new Error(
             `couche vide ou illisible : ${layer.id} (${snapshot?.count ?? 0})`,
           );
+        // Une couche volumineuse (la BAN) vit dans son magasin : elle est
+        // inscrite ici avec son compte, mais ses points ne sont pas recopiés
+        // — son service les sert par fenêtre, page ou maille.
+        const external = snapshot.external === true;
         const rows = Array.isArray(snapshot.points) ? snapshot.points : [];
-        if (rows.length !== Number(snapshot.count))
+        if (!external && rows.length !== Number(snapshot.count))
           throw new Error(
             `couche incohérente : ${layer.id} (${rows.length} lignes pour ${snapshot.count} points)`,
           );
@@ -169,6 +173,11 @@ export async function ingestAtlasToSql({
             fetchedAt: snapshot.generatedAt || null,
           }),
         );
+        if (external) {
+          points += Number(snapshot.stored) || 0;
+          onProgress?.(layer.id, Number(snapshot.stored) || 0);
+          continue;
+        }
         rows.forEach((point, index) => {
           insertPoint.run(
             layer.id,

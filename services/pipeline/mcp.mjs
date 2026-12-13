@@ -32,6 +32,7 @@ import {
   ATLAS_LAYERS,
   atlasBreakdown,
   atlasCatalog,
+  atlasSourceLayer,
   atlasStatus,
   countryAnalysis,
   discoverPortalPoints,
@@ -1322,13 +1323,32 @@ export function createPipelineMcp({
           force: args.force === true,
         });
         const limit = number(args.limit, 5000);
-        const points = filterAtlasPoints(snapshot, {
-          country: args.country || null,
-          theme: args.theme || null,
-          category: args.category || null,
-          bbox: bboxOf(args.bbox),
-          limit,
-        });
+        // Une couche volumineuse (la BAN) vit dans son magasin : on l'interroge
+        // par fenêtre, page ou maille, comme l'API HTTP.
+        const externalLayer =
+          snapshot.external === true
+            ? (snapshot.sources || [])
+                .map((entry) => atlasSourceLayer(entry.id))
+                .find((entry) => typeof entry?.query === 'function') || null
+            : null;
+        const fromStore = externalLayer
+          ? externalLayer.query({
+              bbox: bboxOf(args.bbox),
+              limit,
+              offset: number(args.offset, 0),
+              grid: args.grid || null,
+              category: args.category || null,
+            })
+          : null;
+        const points = fromStore
+          ? fromStore.points
+          : filterAtlasPoints(snapshot, {
+              country: args.country || null,
+              theme: args.theme || null,
+              category: args.category || null,
+              bbox: bboxOf(args.bbox),
+              limit,
+            });
         return {
           ok: true,
           schema: 'layer-point/1',
@@ -1336,12 +1356,14 @@ export function createPipelineMcp({
           label: snapshot.label,
           theme: snapshot.theme,
           country: snapshot.country,
-          total: snapshot.count,
+          total: fromStore ? fromStore.matching : snapshot.count,
           scanned: snapshot.features,
           georeferenced: snapshot.count,
-          matching: snapshot.count,
+          matching: fromStore ? fromStore.matching : snapshot.count,
           plotted: points.length,
-          truncated: points.length >= limit,
+          hasMore: fromStore ? fromStore.hasMore : null,
+          grid: fromStore ? fromStore.grid : null,
+          truncated: false,
           points,
           status: { ...atlasStatus(snapshot), points: undefined },
         };

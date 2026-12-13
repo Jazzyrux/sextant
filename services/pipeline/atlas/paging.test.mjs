@@ -23,14 +23,16 @@ test('readPaged lit toutes les pages et s’arrête sur la page incomplète', as
   ]);
 });
 
-test('readPaged ne lit pas plus de pages que son plafond', async () => {
-  const result = await readPaged({
-    pageSize: 1,
-    maxPages: 2,
-    fetchPage: async (page) => ({ features: [`p${page}`] }),
-  });
-  assert.deepEqual(result.features, ['p0', 'p1']);
-  assert.equal(result.pages, 2);
+test('readPaged refuse une lecture qui atteint son plafond de pages', async () => {
+  await assert.rejects(
+    () =>
+      readPaged({
+        pageSize: 1,
+        maxPages: 2,
+        fetchPage: async (page) => ({ features: [`p${page}`] }),
+      }),
+    /lecture interrompue/,
+  );
 });
 
 test('readPaged rend le compte lu quand la source n’annonce pas son total', async () => {

@@ -16,13 +16,14 @@ const WFS_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
 const TYPENAME = 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle';
 const COMMUNE = '34172';
 const SPAN_DEGREES = 0.02;
-// Le plafond du WFS est celui de la couche : une fenêtre plus riche que
-// 5 000 parcelles est alors coupée par l'atlas, qui le signale (`truncated`),
-// au lieu d'être coupée en silence par le serveur.
+// La page du WFS ne coupe pas la couche : `readPaged` avance par `STARTINDEX`
+// jusqu'à la dernière parcelle, et refuse une lecture qui s'arrêterait à son
+// plafond de pages.
 const COUNT = 5000;
-// La lecture va jusqu'à la dernière page (10 pages au plus, 50 000 parcelles) ;
-// le plafond de 5 000 ne coupe que le dessin.
-const MAX_PAGES = 10;
+// La lecture va jusqu'à la dernière page. Aucun plafond de dessin : toutes les
+// parcelles lues sont posées. 100 pages couvrent 500 000 parcelles dans la
+// fenêtre ; au-delà, la lecture lève une erreur au lieu de rendre une page.
+const MAX_PAGES = 100;
 
 /** L'URL de la lecture : WFS 2.0, EPSG:4326, ordre lat,lon. */
 export function wfsUrl({ lat, lon, count = COUNT, startIndex = 0 }) {
@@ -87,10 +88,9 @@ export const LAYER = Object.freeze({
     category: ['section'],
     notes: ['code_insee', 'contenance'],
   },
-  maxPoints: 5000,
   ttlHours: 168,
   note:
-    'Parcelles publiées à leur centroïde par l’atlas, signalé comme estimé ; la fenêtre lue est un carré de 0,04° autour du centre de Montpellier, pas la limite communale. La fenêtre est lue page par page ; le dessin garde 5 000 parcelles, le relevé dit combien ont été lues.',
+    'Parcelles publiées à leur centroïde par l’atlas, signalé comme estimé ; la fenêtre lue est un carré de 0,04° autour du centre de Montpellier, pas la limite communale. La fenêtre est lue page par page jusqu’à la dernière parcelle : aucune n’est écartée par un plafond.',
   read: async ({ fetchImpl = globalThis.fetch, maxBytes } = {}) => {
     const centres = await communeCentres([COMMUNE], { fetchImpl });
     const centre = centres.get(COMMUNE);
@@ -128,12 +128,15 @@ export const LAYER = Object.freeze({
     }));
     if (!features.length)
       throw new Error('aucune parcelle posée : la fenêtre WFS est vide');
+    if (paged.published > features.length)
+      throw new Error(
+        `lecture incomplète : ${features.length} parcelles lues sur ${paged.published} publiées`,
+      );
     return {
       type: 'FeatureCollection',
       features,
       published: paged.published,
       pages: paged.pages,
-      truncated: paged.published > features.length,
     };
   },
 });

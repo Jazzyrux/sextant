@@ -68,7 +68,6 @@ export const LAYER = Object.freeze({
     category: [],
     notes: ['population'],
   },
-  maxPoints: 500,
   ttlHours: 720,
   positionBasis: 'published-point',
   note:

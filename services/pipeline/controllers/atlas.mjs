@@ -66,6 +66,9 @@ export async function layer(req, res, url, layerId, action) {
         theme: url.searchParams.get('theme') || null,
         category: url.searchParams.get('category') || null,
         bbox: bboxParam(url),
+        // Une couche dense peut demander une maille : elle est calculée sur
+        // les points réels du magasin, jamais stockée à part.
+        grid: Number(url.searchParams.get('grid')) || null,
       }),
     );
   } catch (error) {

@@ -126,10 +126,11 @@ test('un WFS en erreur lève une erreur nommée au lieu de rendre zéro parcelle
   await assert.rejects(() => LAYER.read({ fetchImpl }), /HTTP 503/);
 });
 
-test('la couche déclare sa licence, sa fenêtre et son plafond', () => {
+test('la couche déclare sa licence et sa fenêtre, sans plafond de dessin', () => {
   assert.equal(LAYER.id, 'fr-cadastre-parcels');
   assert.equal(LAYER.country, 'FR');
   assert.equal(LAYER.licence, 'Licence Ouverte 2.0');
-  assert.equal(LAYER.maxPoints, 5000);
+  assert.equal('maxPoints' in LAYER, false);
   assert.ok(LAYER.note.includes('centroïde'));
+  assert.ok(LAYER.note.includes('dernière parcelle'));
 });

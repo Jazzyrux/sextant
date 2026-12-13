@@ -1,12 +1,11 @@
 /**
  * La pagination de l'atlas — une seule implémentation.
  *
- * Une couche qui publie plus que son plafond de dessin lit la source page par
- * page, jusqu'à la dernière page. Le plafond ne coupe plus la lecture : il
- * coupe seulement le dessin. Le relevé garde alors trois nombres distincts :
- * `lu` (lignes lues), `publie` (total annoncé par la source, s'il est connu)
- * et `plafondDessin` (points que la carte dessine). Un compte tronqué ne se
- * lit jamais comme complet.
+ * Une couche lit la source page par page, jusqu'à la dernière page. Aucune
+ * page n'est « la première qui suffit » : si la boucle atteint son plafond de
+ * pages alors que la dernière page était pleine, la lecture échoue au lieu de
+ * rendre un total partiel. Le relevé garde `lu` (lignes lues) et `publie`
+ * (total annoncé par la source, s'il est connu).
  *
  * `fetchPage(page, size)` est la seule chose que chaque forme fournit : un
  * WFS avec `STARTINDEX`, un fichier par page, une API tabulaire. La boucle,
@@ -19,6 +18,7 @@ export async function readPaged({
   pageSize = 1000,
   maxPages = 40,
   onPage = null,
+  requireComplete = true,
 } = {}) {
   if (typeof fetchPage !== 'function')
     throw new TypeError('readPaged : fetchPage manquant');
@@ -40,6 +40,10 @@ export async function readPaged({
     if (typeof onPage === 'function')
       onPage({ page, rows: rows.length, features: features.length, published });
     if (rows.length < size) break;
+    if (page === cap - 1 && requireComplete)
+      throw new Error(
+        `lecture interrompue : ${cap} pages de ${size} lignes, la source peut en avoir d’autres`,
+      );
   }
   return {
     features,

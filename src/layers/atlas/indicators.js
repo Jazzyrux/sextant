@@ -52,6 +52,8 @@ const indicator = ({
   members,
   levels,
   description = '',
+  aggregate = 0,
+  categoryColors = null,
 }) => {
   const domain = THEME_DOMAINS[theme] || {
     order: 90,
@@ -68,6 +70,10 @@ const indicator = ({
     panelGroupOrder: domain.order,
     members: Object.freeze(members.map((entry) => Object.freeze(entry))),
     levels: Object.freeze(levels),
+    // Une couche dense peut demander une agrégation par maille : la couche
+    // garde tous ses points, l'écran regroupe pour rester lisible.
+    ...(aggregate ? { aggregate } : {}),
+    ...(categoryColors ? { categoryColors } : {}),
   });
 };
 
@@ -628,6 +634,24 @@ export const ATLAS_INDICATORS = Object.freeze([
     color: '#94a3b8',
     members: [member('fr-ban-adresses')],
     levels: SITE,
+    // La maille de base est de 500 m ; l'écran l'élargit au dézoom. Elle est
+    // calculée sur les points réels, jamais stockée comme une seconde couche.
+    aggregate: 0.005,
+    // Le type publié colore le point ; le nom de la voie reste le libellé.
+    // Les valeurs sont celles que la BAN publie réellement (mesurées sur le
+    // magasin) ; une valeur inconnue garde la couleur de l'indicateur.
+    categoryColors: Object.freeze({
+      'entrée': '#94a3b8',
+      'logement': '#c084fc',
+      'bâtiment': '#60a5fa',
+      'parcelle': '#34d399',
+      'lieu-dit': '#fbbf24',
+      'segment': '#64748b',
+      'délivrance postale': '#f472b6',
+      'cage d’escalier': '#22d3ee',
+      'service technique': '#a3e635',
+      'autre': '#cbd5e1',
+    }),
     description:
       'La Base Adresse Nationale : un point par adresse publiée, avec sa voie, sa commune et son code postal.',
   }),

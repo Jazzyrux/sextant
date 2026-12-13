@@ -205,6 +205,35 @@ async function publishAtlasSource(id) {
   const layer = atlasSourceLayer(id);
   if (!layer) return { ok: false, refus: true, message: `source d'atlas inconnue : ${id}` };
   const snapshot = await loadSourceSnapshot(id, { force: true });
+  // Une couche volumineuse (la BAN : toute la France) vit dans son magasin.
+  // Le relevé publie son compte et son index, jamais 27 millions de points
+  // recopiés ; le service les sert par fenêtre, page ou maille.
+  if (snapshot.external === true) {
+    const externalReadAt = Date.parse(snapshot.generatedAt);
+    return {
+      ok: true,
+      id,
+      label: layer.label || id,
+      unit: 'points',
+      count: Number(snapshot.stored) || 0,
+      sourceUrl: layer.datasetUrl || layer.resourceUrl || null,
+      license: layer.licence || null,
+      attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
+      readAt: Number.isFinite(externalReadAt) ? externalReadAt : Date.now(),
+      points: [],
+      external: true,
+      store: snapshot.store || 'store',
+      departments: snapshot.departments || [],
+      failed: snapshot.failed || [],
+      meta: {
+        Pays: layer.country || null,
+        Zone: layer.area || null,
+        'Points lus': String(snapshot.stored || 0),
+        'Points sans coordonnée': String(snapshot.withoutCoordinates ?? 0),
+        Magasin: snapshot.store || 'store',
+      },
+    };
+  }
   const points = snapshot.points.map((point) => ({
     lon: point.lon,
     lat: point.lat,
@@ -280,12 +309,13 @@ async function publishAtlasSource(id) {
     attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
     readAt: Number.isFinite(readAt) ? readAt : Date.now(),
     points,
+    // Plus aucun plafond de dessin : un `limite` ne dit plus « on a coupé »,
+    // seulement « la source annonce plus que ce qu'elle a rendu ».
     ...(snapshot.truncated
       ? {
           limite: {
-            pointsStockes: points.length,
-            pointsMax: Math.max(1, Number(layer.maxPoints) || 12000),
-            publieParSource: snapshot.count,
+            pointsLus: points.length,
+            publieParSource: snapshot.publie ?? snapshot.count,
             champ: 'points lus',
           },
         }
@@ -308,6 +338,7 @@ function manifestRow(payload, bytes) {
     count: payload.count ?? null,
     points: Array.isArray(payload.points) ? payload.points.length : 0,
     records: Array.isArray(payload.records) ? payload.records.length : 0,
+    ...(payload.external ? { external: true, store: payload.store || null } : {}),
     readAt: payload.readAt ?? null,
     bytes,
   };

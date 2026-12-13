@@ -36,6 +36,7 @@
     "offre:snapshot": "node scripts/export-offre-snapshot.mjs",
     "offre:snapshot:check": "node scripts/export-offre-snapshot.mjs --check",
     "build:panel": "node scripts/build-panel.mjs",
+    "ban:build": "node scripts/ban-build.mjs",
     "atlas:cockpit": "node scripts/export-atlas-cockpit.mjs",
     "business:snapshot": "node scripts/export-business-snapshot.mjs",
     "changelog": "node scripts/assemble-changelog.mjs --write",

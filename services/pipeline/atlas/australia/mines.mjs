@@ -65,7 +65,6 @@ export const LAYER = Object.freeze({
     category: ['commodity'],
     notes: ['deposit_type'],
   },
-  maxPoints: 2000,
   ttlHours: 720,
   positionBasis: 'published-point',
   note:

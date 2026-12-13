@@ -124,7 +124,6 @@ function ckanCensusLayer([id, country, label, portal]) {
     note:
       'Chaque point est une ligne ou une couverture localisée d’un jeu CKAN ; le jeu, sa licence et sa position sont conservés.',
     ttlHours: 24,
-    maxPoints: 6000,
   };
 }
 

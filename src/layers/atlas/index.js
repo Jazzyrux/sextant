@@ -4,8 +4,9 @@ import { atlasCategoryCounts, atlasLabel } from './policy.js';
 export * from './policy.js';
 
 const LABEL_LIMIT = 12;
-// Tout point publié est chargé et dessiné : le plafond de 5 000 cachait des
-// points annoncés par le catalogue (Bâle). 50 000 est le plafond serveur.
+// Une réponse porte au plus 50 000 points ; la couche, elle, garde tout. Une
+// couche dense demande une agrégation par maille au dézoom et les points
+// exacts de la fenêtre en zoomant.
 const FETCH_LIMIT = 50_000;
 const EMPTY = msg('Aucun lieu publié pour cette couche.');
 const LOADED = msg('Couche d’atlas chargée');
@@ -37,7 +38,10 @@ export function createAtlasLayer({
   let lastUpdate = null;
   let error = null;
   let inflight = null;
-  let color = null;
+  const palette = new Map();
+  let aggregated = false;
+  let loadHeight = null;
+  let reloadTimer = null;
   let activeLevel = null;
   let cameraListener = null;
 
@@ -75,10 +79,49 @@ export function createAtlasLayer({
     render();
   }
 
-  function pointColor(alpha) {
-    if (!color)
-      color = Cesium.Color.fromCssColorString(config.color).withAlpha(alpha);
-    return color;
+  // Le type publié colore le point ; la couleur ne remplace jamais le nom.
+  function pointColor(point, alpha) {
+    const css = config.categoryColors?.[point.category] || config.color;
+    const key = `${css}|${alpha}`;
+    let value = palette.get(key);
+    if (!value) {
+      value = Cesium.Color.fromCssColorString(css).withAlpha(alpha);
+      palette.set(key, value);
+    }
+    return value;
+  }
+
+  function cameraHeight() {
+    const height = Number(viewer?.camera?.positionCartographic?.height);
+    return Number.isFinite(height) ? height : null;
+  }
+
+  /** La fenêtre visible en degrés, ou null quand le globe entier est visible. */
+  function visibleBbox() {
+    const rectangle = viewer?.camera?.computeViewRectangle?.();
+    if (!rectangle) return null;
+    const west = Cesium.Math.toDegrees(rectangle.west);
+    const south = Cesium.Math.toDegrees(rectangle.south);
+    const east = Cesium.Math.toDegrees(rectangle.east);
+    const north = Cesium.Math.toDegrees(rectangle.north);
+    if (![west, south, east, north].every(Number.isFinite)) return null;
+    if (east - west > 300) return null;
+    return [west, south, east, north];
+  }
+
+  /** La maille de base de la couche, élargie quand l'écran couvre un pays. */
+  function gridForHeight() {
+    const base = Number(config.aggregate) || 0.005;
+    const height = cameraHeight() || 0;
+    if (height > 3_000_000) return base * 40;
+    if (height > 1_000_000) return base * 10;
+    if (height > 400_000) return base * 2;
+    return base;
+  }
+
+  function shouldAggregate() {
+    const height = cameraHeight();
+    return Boolean(config.aggregate && height && height > 250_000);
   }
 
   function render() {
@@ -88,10 +131,15 @@ export function createAtlasLayer({
     const shown = visiblePoints();
     for (const point of shown) {
       if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+      const cellCount = Number(point.count) || 0;
       collection.add({
         position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
-        pixelSize: point.positionEstimated === true ? 6 : 7,
-        color: pointColor(point.positionEstimated === true ? 0.78 : 0.92),
+        pixelSize: cellCount
+          ? Math.min(30, 8 + Math.log2(cellCount) * 3)
+          : point.positionEstimated === true
+            ? 6
+            : 7,
+        color: pointColor(point, point.positionEstimated === true ? 0.78 : 0.92),
         outlineColor: Cesium.Color.BLACK.withAlpha(0.8),
         outlineWidth: 1,
         disableDepthTestDistance: 2500,
@@ -133,7 +181,7 @@ export function createAtlasLayer({
       });
   }
 
-  async function fetchPoints(path) {
+  async function fetchPayload(path) {
     const response = await fetchImpl(path, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
@@ -143,14 +191,46 @@ export function createAtlasLayer({
       throw new Error(payload?.error || `HTTP ${response.status} sur ${path}`);
     if (payload?.ok === false)
       throw new Error(payload?.error || 'Couche d’atlas indisponible');
-    return Array.isArray(payload?.points) ? payload.points : [];
+    return payload;
+  }
+
+  function scheduleReload() {
+    if (!enabled || !config.aggregate) return;
+    const height = cameraHeight();
+    if (!height || !loadHeight) return;
+    if (Math.abs(height - loadHeight) / Math.max(loadHeight, 1) < 0.35) return;
+    if (reloadTimer) clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      reloadTimer = null;
+      if (enabled) void load();
+    }, 300);
   }
 
   async function load() {
     if (inflight) return inflight;
     inflight = (async () => {
       try {
-        points = await fetchPoints(`${config.endpoint}?limit=${FETCH_LIMIT}`);
+        loadHeight = cameraHeight();
+        const params = new URLSearchParams({ limit: String(FETCH_LIMIT) });
+        const bbox = visibleBbox();
+        if (bbox) params.set('bbox', bbox.map((value) => value.toFixed(5)).join(','));
+        if (shouldAggregate())
+          params.set('grid', String(gridForHeight()));
+        let payload = await fetchPayload(`${config.endpoint}?${params}`);
+        // Une page incomplète ne se lit jamais comme la couche entière : si la
+        // fenêtre contient plus que la page, la couche dense passe à la maille
+        // (comptée sur tous les points) au lieu d'afficher un sous-ensemble.
+        for (let attempt = 0; payload?.hasMore === true && attempt < 2; attempt += 1) {
+          if (!config.aggregate) break;
+          const next = payload?.grid
+            ? Number(payload.grid) * 4
+            : Math.max(Number(config.aggregate) || 0.005, gridForHeight());
+          if (!(next > 0)) break;
+          params.set('grid', String(next));
+          payload = await fetchPayload(`${config.endpoint}?${params}`);
+        }
+        points = Array.isArray(payload?.points) ? payload.points : [];
+        aggregated = Boolean(payload?.grid);
         error = null;
         statusMessage = points.length ? LOADED : EMPTY;
       } catch (loadError) {
@@ -189,7 +269,10 @@ export function createAtlasLayer({
       viewer.scene.primitives.add(collection);
       overlayHost.setVisible(overlaySourceId, false);
       activeLevel = targetLevel();
-      cameraListener = () => updateLevel();
+      cameraListener = () => {
+        updateLevel();
+        scheduleReload();
+      };
       viewer.camera.changed.addEventListener(cameraListener);
     },
 
@@ -218,6 +301,10 @@ export function createAtlasLayer({
 
     destroy() {
       enabled = false;
+      if (reloadTimer) {
+        clearTimeout(reloadTimer);
+        reloadTimer = null;
+      }
       if (cameraListener && viewer?.camera?.changed) {
         viewer.camera.changed.removeEventListener(cameraListener);
       }
@@ -248,6 +335,7 @@ export function createAtlasLayer({
         points: points.length,
         visiblePoints: visiblePoints().length,
         drawn: collection ? collection.length : 0,
+        aggregated,
         visible: Boolean(enabled && collection?.show),
         activeLevel,
         levels: config.levelList || [],

@@ -128,7 +128,6 @@ export const PORTAL_SOURCE_LAYERS = Object.freeze([
     },
     note:
       'Le jeu est publié sous un titre de test par la mairie ; chaque point porte une adresse et un numéro de protocole réels, et le centroïde de la parcelle est signalé comme estimé.',
-    maxPoints: 2000,
   },
   /* ---- Troisième vague : toutes les autres ressources ponctuelles de
      l'inventaire de découverte. Les zones sans géométrie ponctuelle sont

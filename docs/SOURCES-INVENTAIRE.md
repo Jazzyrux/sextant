@@ -36,9 +36,9 @@ registre sert réellement, pas ce que la source annonce.
 | CKAN (19 portails) | 49 indicateurs ATLAS | 91 051 points sur 15 pays, à partir de **84 jeux sources** | 2026-11-28 | Figé (census) | `docs/ATLAS-CKAN.md` |
 | CKAN, couche statistique | `statistical-observations` | 415 450 jeux inventoriés, 225 928 placés, 23 235 points, 19 sources | 2026-11-28 | Figé (census) | idem |
 | CKAN thématique | `defibrillators`, `libraries`, `pharmacies` | 429 / 13 / 57 points | 2026-11-28 | Figé (cache 24 h) | `docs/CKAN-SILO.md` |
-| BAN (département 976) | `addresses` | 53 091 adresses lues, **12 000 points publiés** (plafond de la couche) | 2026-12-12 | Direct | <https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-976.csv.gz> |
+| BAN (102 départements) | `addresses` | **26 056 276 adresses lues et posées**, 0 sans coordonnée, magasin 561 Mo (cache non versionné) | 2026-12-13 | Direct | <https://adresse.data.gouv.fr/data/ban/adresses/latest/> |
 | DVF (2A, millésime 2024) | `property-sales` | 7 503 lignes lues, **7 390 points**, 113 lignes sans coordonnée comptées | 2026-12-12 | Direct (fichier) | <https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/2A.csv.gz> |
-| Cadastre (WFS IGN) | `cadastral-parcels` | 17 408 parcelles annoncées dans la fenêtre, **5 000 publiées** (plafond) | 2026-12-12 | Direct | <https://data.geopf.fr/wfs/ows> |
+| Cadastre (WFS IGN) | `cadastral-parcels` | 17 537 parcelles annoncées dans la fenêtre, **17 537 posées** (4 pages) | 2026-12-13 | Direct | <https://data.geopf.fr/wfs/ows> |
 | Géorisques (Gaspar) | `natural-hazards` | 10 communes, 111 risques, **10 points** au centre publié de la commune | 2026-12-12 | Direct | <https://www.georisques.gouv.fr/api/v1/gaspar/risques> |
 | GTFS-RT Atoumod (Normandie) | `transit-vehicles` | **187 véhicules** positionnés à la lecture | 2026-12-12 | Direct | <https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-vehicle-position> |
 | Carnet d'entreprises | `business-intel` et vues marché | 59 454 896 lignes, dont 384 555 localisées | 2026-11-29 | Figé (relevé) | `docs/dataset-coverage.json` |

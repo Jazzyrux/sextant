@@ -81,7 +81,6 @@ export const LAYER = Object.freeze({
     valeur_fonciere: ['valeur_fonciere'],
     surface: ['surface_reelle_bati'],
   },
-  maxPoints: 12000,
   ttlHours: 168,
   note:
     'Un point par ligne de mutation publiée avec ses coordonnées, millésime 2024 et département 2A seulement ; une ligne sans coordonnée est écartée.',

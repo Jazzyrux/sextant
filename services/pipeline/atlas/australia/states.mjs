@@ -69,7 +69,6 @@ export const LAYER = Object.freeze({
     category: ['unit_type'],
     notes: ['code', 'area_km2'],
   },
-  maxPoints: 100,
   ttlHours: 720,
   positionBasis: 'unit-label',
   note:
