@@ -1,5 +1,6 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
+  "_note": "Volume Railway : 5 Go de code et d'index seulement, jamais les données. Données lourdes en stockage objet, hors hébergeur ; imagerie (ortho, LiDAR) lue à la volée sur les flux IGN. Voir docs/DEPLOIEMENT.md, section Stockage.",
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "Dockerfile.pipeline"

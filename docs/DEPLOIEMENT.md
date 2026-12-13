@@ -107,6 +107,36 @@ dans `.env.example`.
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | serveur seulement |
 | `GEV_DATA_KEY` ou `GEV_DATA_KEY_FILE` | clé AES-256-GCM des bases locales, jamais commitée |
 
+## Stockage
+
+Le volume de Railway fait **5 Go**. Il ne porte **que le code et les index**,
+jamais les données.
+
+| Étage | Volume | Où il vit |
+| --- | --- | --- |
+| index et vectoriel dérivé, monde | ~10 To | stockage objet, hors hébergeur |
+| caches d'imagerie | ~100 To | stockage objet, hors hébergeur |
+| haute fidélité (LiDAR brut, ortho pleine résolution) | au pétaoctet | ni hébergeur ni volume : à la source |
+
+Ce que porte le volume de 5 Go :
+
+- le code déployé et les fichiers qu'il lit au démarrage (`chain/`,
+  `data/qualification/`, `public/data/layers/`) ;
+- les index et les relevés légers, ceux qui tiennent dans quelques gigaoctets ;
+- `.gev/` : l'état des agents et le journal de lecture.
+
+Ce qu'il ne porte jamais :
+
+- **les données lourdes** — archives de sources, bases consolidées, exports. Elles
+  vont dans un stockage objet hors hébergeur, et le code les lit par URL. Il ne
+  les embarque pas dans son conteneur.
+- **l'imagerie** — orthophotographies et LiDAR se lisent **à la volée sur les flux
+  IGN**. Une pyramide d'ortho ne tient pas dans 5 Go, et une copie locale
+  périmerait plus vite qu'elle ne servirait.
+
+La règle qui suit : un service lit un index, puis la source. Il ne télécharge
+jamais un jeu complet dans son conteneur.
+
 ## Vérifier en ligne
 
 ```sh
@@ -167,5 +197,5 @@ PORT=4310 node services/registers/server.mjs
 - `socle` construit le front (`npm ci`, `vite build`) : comptez plusieurs minutes
   au premier build.
 - `starnet` et `pipeline` gardent leur état sous `.gev/`. Sur un hébergeur sans
-  volume, chaque redéploiement repart d'un état vide. Attachez un volume à
-  `/app/.gev` si cet état compte.
+  volume, chaque redéploiement repart d'un état vide. Attachez le volume au
+  service et n'y mettez que du code, des index et `.gev/` : voir `## Stockage`.
