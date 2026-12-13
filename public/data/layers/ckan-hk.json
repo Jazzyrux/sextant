@@ -7,7 +7,7 @@
   "sourceUrl": "https://data.gov.hk/en-data",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "data.gov.hk — jeux CKAN localisés — https://data.gov.hk/en-data",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 114.18815,
@@ -10446,6 +10446,6 @@
   "snapshot": {
     "entry": "ckan-hk",
     "path": "data/layers/ckan-hk.json",
-    "writtenAt": "2026-12-13T01:27:59.029Z"
+    "writtenAt": "2026-12-13T01:53:19.216Z"
   }
 }

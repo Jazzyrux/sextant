@@ -7,7 +7,7 @@
   "sourceUrl": "https://opencom.no",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Åpne data Stavangerregionen — jeux CKAN localisés — https://opencom.no",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 5.731489037157692,
@@ -30024,6 +30024,6 @@
   "snapshot": {
     "entry": "ckan-stavanger",
     "path": "data/layers/ckan-stavanger.json",
-    "writtenAt": "2026-12-13T01:27:58.951Z"
+    "writtenAt": "2026-12-13T01:53:19.147Z"
   }
 }

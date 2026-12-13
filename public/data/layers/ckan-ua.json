@@ -7,7 +7,7 @@
   "sourceUrl": "https://data.gov.ua",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "data.gov.ua — jeux CKAN localisés — https://data.gov.ua",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 29.232540428638455,
@@ -5538,6 +5538,6 @@
   "snapshot": {
     "entry": "ckan-ua",
     "path": "data/layers/ckan-ua.json",
-    "writtenAt": "2026-12-13T01:27:59.089Z"
+    "writtenAt": "2026-12-13T01:53:19.276Z"
   }
 }

@@ -7,7 +7,7 @@
   "sourceUrl": "https://dados.rs.gov.br",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Dados RS — jeux CKAN localisés — https://dados.rs.gov.br",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": -54.406,
@@ -16,15 +16,24 @@
       "meta": "couverture · position : country-coverage-centroid"
     }
   ],
+  "coverage": {
+    "reason": "aucun point localisé après un recensement complet (416 jeux examinés, 0 connectés, 416 sans annonce géographique)",
+    "examined": 416,
+    "connected": 0,
+    "unreadable": 0,
+    "screenedNoGeo": 416,
+    "scannedAt": "2026-12-13T00:42:26.549Z"
+  },
   "meta": {
     "Pays": "BR",
     "Zone": "Dados RS",
     "Points sans coordonnée": "0",
-    "Positions dérivées": "1"
+    "Positions dérivées": "1",
+    "Recensement": "416 jeux examinés · 0 connectés · aucun point localisé après un recensement complet (416 jeux examinés, 0 connectés, 416 sans annonce géographique)"
   },
   "snapshot": {
     "entry": "ckan-rs",
     "path": "data/layers/ckan-rs.json",
-    "writtenAt": "2026-12-13T01:28:04.589Z"
+    "writtenAt": "2026-12-13T01:53:19.085Z"
   }
 }

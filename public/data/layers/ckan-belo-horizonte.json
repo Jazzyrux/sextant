@@ -7,7 +7,7 @@
   "sourceUrl": "https://dados.pbh.gov.br",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Dados Abertos BH — jeux CKAN localisés — https://dados.pbh.gov.br",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": -43.883134,
@@ -1368,6 +1368,6 @@
   "snapshot": {
     "entry": "ckan-belo-horizonte",
     "path": "data/layers/ckan-belo-horizonte.json",
-    "writtenAt": "2026-12-13T01:27:58.881Z"
+    "writtenAt": "2026-12-13T01:53:19.083Z"
   }
 }

@@ -7,7 +7,7 @@
   "sourceUrl": "https://dados.prefeitura.sp.gov.br",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Dados Abertos São Paulo — jeux CKAN localisés — https://dados.prefeitura.sp.gov.br",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": -46.72830874,
@@ -1086,6 +1086,6 @@
   "snapshot": {
     "entry": "ckan-sao-paulo",
     "path": "data/layers/ckan-sao-paulo.json",
-    "writtenAt": "2026-12-13T01:27:58.887Z"
+    "writtenAt": "2026-12-13T01:53:19.087Z"
   }
 }

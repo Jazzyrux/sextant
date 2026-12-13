@@ -7,7 +7,7 @@
   "sourceUrl": "https://datos.gob.cl",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "datos.gob.cl — jeux CKAN localisés — https://datos.gob.cl",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": -70.338593,
@@ -17412,6 +17412,6 @@
   "snapshot": {
     "entry": "ckan-cl",
     "path": "data/layers/ckan-cl.json",
-    "writtenAt": "2026-12-13T01:27:58.811Z"
+    "writtenAt": "2026-12-13T01:53:19.026Z"
   }
 }

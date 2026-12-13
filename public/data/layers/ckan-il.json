@@ -7,7 +7,7 @@
   "sourceUrl": "https://data.gov.il",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "data.gov.il — jeux CKAN localisés — https://data.gov.il",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 34.791521326027954,
@@ -16914,6 +16914,6 @@
   "snapshot": {
     "entry": "ckan-il",
     "path": "data/layers/ckan-il.json",
-    "writtenAt": "2026-12-13T01:27:59.077Z"
+    "writtenAt": "2026-12-13T01:53:19.264Z"
   }
 }

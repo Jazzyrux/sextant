@@ -7,7 +7,7 @@
   "sourceUrl": "https://data.boston.gov",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Analyze Boston — jeux CKAN localisés — https://data.boston.gov",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": -71.04674538927445,
@@ -30024,6 +30024,6 @@
   "snapshot": {
     "entry": "ckan-boston",
     "path": "data/layers/ckan-boston.json",
-    "writtenAt": "2026-12-13T01:27:58.842Z"
+    "writtenAt": "2026-12-13T01:53:19.052Z"
   }
 }

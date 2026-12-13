@@ -7,7 +7,7 @@
   "sourceUrl": "https://ckan.opendata.swiss",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Offene Behördendaten der Schweiz — jeux CKAN localisés — https://ckan.opendata.swiss",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 8.50316512960893,
@@ -30024,6 +30024,6 @@
   "snapshot": {
     "entry": "ckan-swiss",
     "path": "data/layers/ckan-swiss.json",
-    "writtenAt": "2026-12-13T01:27:58.910Z"
+    "writtenAt": "2026-12-13T01:53:19.110Z"
   }
 }

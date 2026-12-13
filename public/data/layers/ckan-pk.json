@@ -7,7 +7,7 @@
   "sourceUrl": "https://opendata.com.pk",
   "license": "Licences par jeu (voir chaque point)",
   "attribution": "Open Data Pakistan — jeux CKAN localisés — https://opendata.com.pk",
-  "readAt": 1797125221145,
+  "readAt": 1797126788290,
   "points": [
     {
       "lon": 73.1995007,
@@ -6426,6 +6426,6 @@
   "snapshot": {
     "entry": "ckan-pk",
     "path": "data/layers/ckan-pk.json",
-    "writtenAt": "2026-12-13T01:27:58.984Z"
+    "writtenAt": "2026-12-13T01:53:19.169Z"
   }
 }
