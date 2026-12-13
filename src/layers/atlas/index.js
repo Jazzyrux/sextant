@@ -427,6 +427,53 @@ export function createAtlasLayer({
     }
   }
 
+  /** Ajoute les points d'un relevé (ou d'un de ses morceaux) à `merged`. */
+  function pushPoints(merged, id, body) {
+    const step = Number(body?.maille?.pas) || 0;
+    for (const point of Array.isArray(body?.points) ? body.points : []) {
+      if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) continue;
+      const count = Number(point.count) || 0;
+      merged.push({
+        ...point,
+        id: point.id || `${id}:${merged.length}`,
+        layerId: id,
+        label: point.title || point.label || point.meta || id,
+        name: point.title || null,
+        count,
+        grid: step || null,
+        positionBasis: step ? 'grid-cell-centre' : 'published-point',
+        positionEstimated: step ? true : point.positionEstimated === true,
+      });
+    }
+    return step;
+  }
+
+  /**
+   * Les morceaux d'une maille : une maille de 500 m sur la France entière ne
+   * tient pas dans un fichier du déploiement, donc le relevé nomme ses
+   * morceaux. Un morceau manquant ne vide pas les autres.
+   */
+  async function loadParts(merged, id, body) {
+    let maille = false;
+    for (const part of Array.isArray(body?.parts) ? body.parts : []) {
+      const file = String(part?.file || '');
+      if (!file) continue;
+      try {
+        const response = await fetchImpl(
+          `/data/layers/${encodeURIComponent(file)}`,
+          { headers: { Accept: 'application/json' }, cache: 'no-store' },
+        );
+        if (!response.ok) continue;
+        const piece = await response.json();
+        if (pushPoints(merged, id, { ...piece, maille: body.maille }))
+          maille = true;
+      } catch {
+        // Un morceau absent ne vide pas les autres du même relevé.
+      }
+    }
+    return maille;
+  }
+
   async function loadStaticSnapshot() {
     // Le relevé pays de la couche elle-même, d'abord : un site publié sans
     // serveur n'a pas de route d'atlas, et un pays colorié n'a pas besoin de
@@ -448,23 +495,8 @@ export function createAtlasLayer({
         );
         if (!response.ok) continue;
         const body = await response.json();
-        const step = Number(body?.maille?.pas) || 0;
-        if (step) maille = true;
-        for (const point of Array.isArray(body?.points) ? body.points : []) {
-          if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) continue;
-          const count = Number(point.count) || 0;
-          merged.push({
-            ...point,
-            id: point.id || `${id}:${merged.length}`,
-            layerId: id,
-            label: point.title || point.label || point.meta || id,
-            name: point.title || null,
-            count,
-            grid: step || null,
-            positionBasis: step ? 'grid-cell-centre' : 'published-point',
-            positionEstimated: step ? true : point.positionEstimated === true,
-          });
-        }
+        if (pushPoints(merged, id, body)) maille = true;
+        if (await loadParts(merged, id, body)) maille = true;
       } catch {
         // Une source absente ne vide pas les autres du même indicateur.
       }

@@ -30,7 +30,7 @@
  *   node scripts/build-layer-snapshots.mjs --id datacenters  # une couche seule
  *   node scripts/build-layer-snapshots.mjs <dossier>  # écrit ailleurs
  */
-import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
@@ -222,6 +222,10 @@ async function publishAtlasSource(id) {
     // pas retenu est celui qui est écrit.
     const { points: cells, step } = mailleOf(layer, 0.0045, Number.MAX_SAFE_INTEGER);
     const total = Number(snapshot.stored) || 0;
+    // Une maille de 500 m sur la France entière fait plus que la limite de
+    // fichier du déploiement : les cellules partent en morceaux, chacun sous
+    // la limite, et le relevé racine les nomme. Aucune cellule n'est perdue.
+    const morceaux = await ecrireMailleEnMorceaux(outDir, id, cells);
     return {
       ok: true,
       id,
@@ -232,7 +236,14 @@ async function publishAtlasSource(id) {
       license: layer.licence || null,
       attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
       readAt: Number.isFinite(externalReadAt) ? externalReadAt : Date.now(),
-      points: cells,
+      points: morceaux ? [] : cells,
+      ...(morceaux
+        ? {
+            parts: morceaux.parts,
+            partsBytes: morceaux.octets,
+            maxPartBytes: morceaux.plusGros,
+          }
+        : {}),
       ...(step ? { maille: { pas: step, cellules: cells.length } } : {}),
       external: true,
       store: snapshot.store || 'store',
@@ -410,6 +421,51 @@ function mailleOf(layer, base, cap) {
   }
 }
 
+/**
+ * Écrit la maille d'une couche en morceaux, quand un seul fichier dépasse la
+ * limite du déploiement (25 Mio). Un morceau porte ses cellules entières ; le
+ * relevé racine les nomme dans `parts`, avec le compte et la taille de chacun.
+ *
+ * @param {string} outDir le dossier des relevés
+ * @param {string} id la couche
+ * @param {object[]} cells les cellules de la maille, dans l'ordre rendu
+ * @returns {Promise<null|{parts: object[], octets: number, plusGros: number}>}
+ */
+async function ecrireMailleEnMorceaux(outDir, id, cells) {
+  const corps = cells.map((cell) => JSON.stringify(cell));
+  const octets = corps.reduce((sum, texte) => sum + Buffer.byteLength(texte) + 1, 0);
+  if (octets <= MAX_RELEVE_BYTES) return null;
+  const parts = [];
+  let lot = [];
+  let lotOctets = 0;
+  const ecrire = async () => {
+    if (!lot.length) return;
+    const numero = parts.length + 1;
+    const file = `${id}.part-${String(numero).padStart(2, '0')}.json`;
+    const payload = { ok: true, id, part: numero, points: lot };
+    const texte = `${JSON.stringify(payload)}\n`;
+    await writeFile(resolve(outDir, file), texte);
+    parts.push({ file, points: lot.length, bytes: Buffer.byteLength(texte) });
+    lot = [];
+    lotOctets = 0;
+  };
+  for (const cell of cells) {
+    const taille = Buffer.byteLength(JSON.stringify(cell)) + 1;
+    if (lot.length && lotOctets + taille > MAX_RELEVE_BYTES) await ecrire();
+    lot.push(cell);
+    lotOctets += taille;
+  }
+  await ecrire();
+  const plusGros = Math.max(...parts.map((part) => part.bytes));
+  console.log(
+    `${id} · maille en ${parts.length} morceaux · plus gros ${plusGros} octets`,
+  );
+  return { parts, octets, plusGros };
+}
+
+/** La limite de fichier du déploiement, avec une marge. */
+const MAX_RELEVE_BYTES = 18 * 1024 * 1024;
+
 /** Un pas en degrés, dit en mètres de latitude — la maille n'est pas carrée. */
 function mailleMetres(step) {
   return Math.round(Number(step) * 111_320);
@@ -422,7 +478,12 @@ function manifestRow(payload, bytes) {
     label: payload.label || payload.id,
     unit: payload.unit || 'points',
     count: payload.count ?? null,
-    points: Array.isArray(payload.points) ? payload.points.length : 0,
+    // Une maille découpée porte ses cellules dans ses morceaux : la ligne
+    // d'index annonce alors le compte des cellules, jamais zéro.
+    points: Math.max(
+      Array.isArray(payload.points) ? payload.points.length : 0,
+      Number(payload.maille?.cellules) || 0,
+    ),
     records: Array.isArray(payload.records) ? payload.records.length : 0,
     ...(payload.external ? { external: true, store: payload.store || null } : {}),
     // Le pas de la maille publiée, lu par l'index de recherche et par la fiche.

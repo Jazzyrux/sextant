@@ -369,7 +369,10 @@ export function queryBanPoints({
     Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
   if (box && box.some((value) => !Number.isFinite(value)))
     throw new Error('bbox invalide');
-  const cap = Math.max(1, Math.min(Number(limit) || 5000, 200_000));
+  // Aucun plafond caché : le demandeur dit combien de points il veut, et le
+  // magasin les rend. Le plafond de 200 000 cellules qui vivait ici élargissait
+  // la maille publiée de 500 m à 2 km sans que personne ne le voie.
+  const cap = Math.max(1, Math.floor(Number(limit) || 5000));
   const start = Math.max(0, Number(offset) || 0);
   const step = grid === null || grid === undefined ? null : Number(grid);
   if (step !== null && !(step > 0)) throw new Error('maille invalide');

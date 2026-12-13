@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-13T03:49:39.545Z",
+  "writtenAt": "2026-12-13T17:10:05.977Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -220,6 +220,22 @@
       "records": 0,
       "readAt": 1797131541910,
       "bytes": 1728595
+    },
+    {
+      "id": "nuclear-plants",
+      "label": "Nuclear power plants",
+      "unit": "centrales",
+      "count": 373,
+      "points": 373,
+      "records": 0,
+      "features": 373,
+      "vertices": 0,
+      "geometry": "point",
+      "readAt": 1797176557018,
+      "bytes": 44225,
+      "provider": "Wikidata",
+      "attribution": "Source : Wikidata, CC0 1.0",
+      "license": "CC0 1.0 (Wikidata)"
     },
     {
       "id": "accelerators",
@@ -926,16 +942,16 @@
       "label": "Adresses de la Base Adresse Nationale",
       "unit": "points",
       "count": 26056276,
-      "points": 144895,
+      "points": 1242127,
       "records": 0,
       "external": true,
       "store": "ban",
       "maille": {
-        "pas": 0.02,
-        "cellules": 144895
+        "pas": 0.0045,
+        "cellules": 1242127
       },
-      "readAt": 1797128319186,
-      "bytes": 15144912
+      "readAt": 1797180902415,
+      "bytes": 29677
     },
     {
       "id": "fr-dvf-sales",
@@ -1263,22 +1279,6 @@
       "records": 0,
       "readAt": 1797120000000,
       "bytes": 1549
-    },
-    {
-      "id": "nuclear-plants",
-      "label": "Nuclear power plants",
-      "unit": "centrales",
-      "count": 373,
-      "points": 373,
-      "records": 0,
-      "features": 373,
-      "vertices": 0,
-      "geometry": "point",
-      "readAt": 1797176557018,
-      "bytes": 44225,
-      "provider": "Wikidata",
-      "attribution": "Source : Wikidata, CC0 1.0",
-      "license": "CC0 1.0 (Wikidata)"
     }
   ]
 }
