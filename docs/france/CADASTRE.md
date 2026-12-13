@@ -63,3 +63,20 @@ présentée comme la France entière.
 - `scripts/france/cadastre-mesure.mjs` — mesure parallèle, délais bornés.
 - `scripts/france/cadastre-lire.mjs` — lecture d'un département en flux.
 - `public/data/layers/france/cadastre/index.json` — la mesure, département par département.
+
+## Publié au 13 décembre 2026
+
+- **12 départements lus en entier** : 2A, 75, 90, 92, 93, 94, 95, 971, 972, 973, 974, 976.
+  2 787 793 parcelles, 52 morceaux sous 20 Mio, 963 903 502 octets, un `sha256` par morceau.
+- **90 départements restants**, nommés dans `public/data/layers/france-cadastre/etat.json`.
+- **2B ne passe pas** : son archive décompressée fait 661 542 933 octets, au-delà d'une chaîne
+  Node (512 Mo). Le message le dit ; la suite est de lire ses archives communales.
+- **975 n'a pas d'archive** : `HTTP 404` sur le chemin Etalab. Ce n'est pas un plafond de notre
+  lecture, c'est une source absente.
+- **Écart WFS** : l'archive et le WFS ne sortent pas du même millésime (90 : 137 698 au WFS,
+  137 793 dans l'archive). L'écart est écrit dans l'index, jamais masqué.
+
+## Captures à 390 px
+
+`docs/france/captures/` : `dvf-390.png`, `cadastre-390.png`, `georisques-390.png`, prises sur le
+build local servi par `vite preview` (le site publié n'a pas d'URL connue dans ce dépôt).
