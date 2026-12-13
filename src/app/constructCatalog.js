@@ -42,6 +42,7 @@ import { createApplicationAwareness } from './layers/militaryAwareness.js';
 import { createApplicationFirms } from './layers/firms.js';
 import { createLiveSourceLayers } from '../layers/liveSources/index.js';
 import { createApplicationWorldFeeds } from './layers/worldFeeds.js';
+import { createApplicationGeometryLines } from './layers/geometry.js';
 import { createApplicationWindField } from './layers/windField.js';
 import { createApplicationConflits } from './layers/conflits.js';
 import { createApplicationNucleaire } from './layers/nucleaire.js';
@@ -121,6 +122,16 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   Object.freeze({ id: 'au-abn-bulk', disposition: 'local-only' }),
   Object.freeze({ id: 'au-abn-lookup', disposition: 'local-only' }),
   Object.freeze({ id: 'au-asic-gazette', disposition: 'local-only' }),
+  // Les sept couches linéaires lisent un relevé embarqué dans ce dépôt : une
+  // couche, un fichier, une géométrie entière. Un lien de partage ouvert
+  // ailleurs promettrait un relevé que ce build a lu, pas celui du lecteur.
+  Object.freeze({ id: 'lignes-rivers', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-lakes', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-canals', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-france-waterways', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-france-lakes', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-france-rail', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-trajets', disposition: 'local-only' }),
 ]);
 
 /** Serialization metadata for every layer the application catalog constructs. */
@@ -284,6 +295,9 @@ export function createApplicationCatalog({
         createApplicationRail({ surface, source: sources.rail }),
         ...createLiveSourceLayers(),
         createApplicationWorldFeeds(),
+        // Les sept couches linéaires : rivières, lacs, canaux, cours d'eau et
+        // plans d'eau de France, voies ferrées de France, trajets dérivés.
+        ...createApplicationGeometryLines(),
         createApplicationWindField(),
         // Les 15 couches du catalogue repris au lot 3 : chacune lit ses
         // entrées par /api/world/read, le lecteur et le cache existants.

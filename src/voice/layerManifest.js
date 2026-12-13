@@ -470,6 +470,18 @@ const LIVE_SOURCE_REASON =
   'live feed layer; drawn on the globe, no voice toggle yet';
 
 export const VOICE_OFF_LAYERS = Object.freeze({
+  // Seven linear layers publish geometry, not analyst records: a voice filter
+  // would have no field to select. They stay drawn on the globe.
+  'lignes-rivers': 'line geometry; no analyst record fields to filter by voice',
+  'lignes-lakes': 'line geometry; no analyst record fields to filter by voice',
+  'lignes-canals': 'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-waterways':
+    'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-lakes':
+    'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-rail':
+    'line geometry; no analyst record fields to filter by voice',
+  'lignes-trajets': 'line geometry; no analyst record fields to filter by voice',
   // The five French layers publish points, but their fiches declare no analyst
   // record fields (name, category, notes): a voice filter would have nothing
   // to select. Naming them in the manifest would also push the Realtime

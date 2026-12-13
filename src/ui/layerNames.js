@@ -194,6 +194,14 @@ export const LAYER_NAME_KEYS = Object.freeze({
   vatsim: msg('VATSIM Traffic'),
   'waterinfo-vmm': msg('Flanders Water Levels'),
   'wikimedia-eventstreams': msg('Wikimedia Live Edits'),
+  // Linear layers: one line from start to end, never a point.
+  'lignes-rivers': msg('World rivers'),
+  'lignes-lakes': msg('World lakes'),
+  'lignes-canals': msg('Canals'),
+  'lignes-france-waterways': msg('France watercourses'),
+  'lignes-france-lakes': msg('France water bodies'),
+  'lignes-france-rail': msg('France railways'),
+  'lignes-trajets': msg('Journeys'),
 });
 
 /** The layer panel's own English names, where they differ from the module's. */
