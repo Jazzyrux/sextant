@@ -422,7 +422,9 @@ export function createAtlasLayer({
           material: heatColor(share),
           height: 0,
         },
-        id: cell,
+        // Cesium ramène un id objet à « [object Object] » : deux cases se
+        // disputeraient le même id et une seule serait ajoutée.
+        id: `maille:${cell.lon}:${cell.lat}`,
       });
     }
   }
@@ -444,13 +446,14 @@ export function createAtlasLayer({
     return {
       title: msg('Chaleur des ventes'),
       method: 'échelle logarithmique',
-      unit: 'ventes',
+      unit: '',
       geometry: `maille ${Math.round(heat.pas * 111000)} m`,
       min: 1,
       max: heat.max,
-      minLabel: nombre(1),
-      maxLabel: nombre(heat.max),
+      minLabel: '1 vente',
+      maxLabel: `${nombre(heat.max)} ventes`,
       covered: heat.cells.length,
+      coveredLabel: `${nombre(heat.cells.length)} mailles`,
       missing: 0,
       noValueColor: '#4b5563',
       reading: `${nombre(heat.total)} ventes dans ${nombre(heat.cells.length)} mailles. ${prix} Couleur = densité de ventes de la maille.`,
@@ -624,15 +627,18 @@ export function createAtlasLayer({
     }
     if (!merged.length) return null;
     const bbox = visibleBbox();
-    const inside = bbox
-      ? merged.filter(
-          (point) =>
-            point.lon >= bbox[0] &&
-            point.lon <= bbox[2] &&
-            point.lat >= bbox[1] &&
-            point.lat <= bbox[3],
-        )
-      : merged;
+    // Une maille se dessine entière : la couper au bord de l'écran laisserait
+    // une bande sans case à chaque déplacement de caméra.
+    const inside =
+      bbox && !maille
+        ? merged.filter(
+            (point) =>
+              point.lon >= bbox[0] &&
+              point.lon <= bbox[2] &&
+              point.lat >= bbox[1] &&
+              point.lat <= bbox[3],
+          )
+        : merged;
     const shown = inside.length ? inside : merged;
     return { points: shown, maille };
   }

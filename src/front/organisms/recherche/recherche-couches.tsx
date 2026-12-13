@@ -152,6 +152,25 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     return module?.getRenderStats?.() || null;
   }
 
+  /**
+   * La légende de la couche posée. Une source peut se dessiner par une autre
+   * couche que `world-feeds` : on lit d'abord la cible, puis les couches
+   * allumées qui portent déjà une légende.
+   */
+  function legendePosee(layerId: string) {
+    const manager = gestionnaire() as Any;
+    const record = manager?.layers?.get?.(layerId);
+    const direct = (record?.module || record)?.getChoroplethLegend?.();
+    if (direct) return direct;
+    let trouvee: Any | null = null;
+    manager?.layers?.forEach?.((w: Any) => {
+      if (trouvee || !w?.enabled) return;
+      const legende = (w.module || w)?.getChoroplethLegend?.();
+      if (legende) trouvee = legende;
+    });
+    return trouvee;
+  }
+
   /** La couche charge le champ à l'ouverture : on relit son état après. */
   function rafraichirStats(delays: number[] = [600], layerId: string = cible) {
     for (const delay of delays) {
@@ -159,7 +178,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
         const manager = gestionnaire() as Any;
         const record = manager?.layers?.get?.(layerId);
         const module = record?.module || record;
-        setLegende(module?.getChoroplethLegend?.() || null);
+        setLegende(legendePosee(layerId));
         const next = statsNow(layerId);
         // Un champ porte des nœuds ; une couche de points porte le compte
         // réellement dessiné. Les deux disent la vérité de la carte.
@@ -234,7 +253,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     setLegende(null);
     champRef.current = null;
     setChamp(null);
-    rafraichirStats([800, 2200, 6000, 10000], ciblePlan);
+    rafraichirStats([800, 2200, 6000, 10000, 16000, 24000, 32000], ciblePlan);
     try {
       if (plan.action === 'world-feed') {
         manager?.setLayerParams?.(
@@ -569,7 +588,8 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                     {legende.title}
                   </span>
                   <span className="text-[11px] text-muted-foreground tabular-nums">
-                    {`${legende.covered} pays · ${legende.missing} sans valeur`}
+                    {legende.coveredLabel ||
+                      `${legende.covered} pays · ${legende.missing} sans valeur`}
                   </span>
                 </div>
                 <div
@@ -583,6 +603,11 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                   <span>{`${legende.minLabel} ${legende.unit}`}</span>
                   <span>{`${legende.maxLabel} ${legende.unit}`}</span>
                 </p>
+                {legende.reading ? (
+                  <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                    {legende.reading}
+                  </p>
+                ) : null}
               </section>
             ) : null}
 
