@@ -72,7 +72,7 @@ La porte passe trois fois : sur la branche, dans `.github/workflows/ci.yml` (`np
 ### Chantier 8 — Le 390 px
 
 **Périmètre** : `src/ui/mobileShell.js`, `src/ui/styles/layers/30-shell.css` (zone `sheet`), `src/ui/views/panels/*` (les 14 panneaux mobiles actuels), `scripts/qa-mobile-reach.mjs` (nouveau), `scripts/qa-layout-geometry.mjs`. 1 script, 1 constante, 14 panneaux.
-**Porte mesurable** : `node scripts/qa-mobile-reach.mjs --width 390` : 30 fonctions sur 30 ont un point d'entrée mesuré, contre 10 sur 35 aujourd'hui. `node scripts/qa-layout-geometry.mjs` à 390 et 430 px : 0 chevauchement, 0 surface hors viewport. `grep -c 'world-feeds-panel' src/ui/styles/layers/30-shell.css` = 1 (aujourd'hui 0, panneau invisible).
+**Porte mesurable** : `node scripts/qa-mobile-reach.mjs --width 390` : 30 fonctions sur 30 du périmètre mobile ont un point d'entrée mesuré, contre 10 sur 35 aujourd'hui. Les 5 restantes attendent la décision 1 du document 00, qui choisit entre feuille à 4 onglets et cockpit complet. `node scripts/qa-layout-geometry.mjs` à 390 et 430 px : 0 chevauchement, 0 surface hors viewport. `grep -c 'world-feeds-panel' src/ui/styles/layers/30-shell.css` = 1 (aujourd'hui 0, panneau invisible).
 **Mesure à l'écran** : à 390 px, les 4 onglets de la feuille ouvrent les 30 fonctions, sans panneau qui déborde et sans barre qui se chevauche.
 **Rôle des sous-agents** : Architecte définit ce qu'est « atteignable » (point d'entrée mesurable, pas une capture). Builder-mobile pose les feuilles. Sonde mesure chaque fonction. Vérificateur refuse une fonction atteinte seulement par un commentaire.
 **Rollback** : `mobileShell.js` garde son ancienne constante dans l'historique ; un revert remet la bascule à 720 px.
