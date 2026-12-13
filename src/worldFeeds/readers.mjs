@@ -212,8 +212,8 @@ export function readODataCount(document) {
  * combien d'objets de la classe existent, et combien portent un `P625`. Un
  * point 0,0 n'est pas une coordonnée : il ne devient pas un point.
  */
-export function readWikidataCounted(document, tally) {
-  const points = readWikidataPlaces(document).points.filter(
+export function readWikidataCounted(document, tally, { maxPoints } = {}) {
+  const points = readWikidataPlaces(document, { maxPoints }).points.filter(
     (point) => point.lat !== 0 || point.lon !== 0,
   );
   const row = tally?.results?.bindings?.[0];
@@ -221,13 +221,14 @@ export function readWikidataCounted(document, tally) {
   const located = Number(row?.g?.value);
   if (!Number.isFinite(total) || !Number.isFinite(located))
     throw new Error('Wikidata: comptage sans n et g');
-  // Le lecteur pose au plus `MAX_POINTS` points : quand la source en publie
-  // davantage, il le dit, au lieu de laisser croire que le compte est complet.
+  // Un plafond n'existe que s'il a coupé : une couche qui lit tout ne déclare
+  // aucune limite, même quand le compte de coordonnées dépasse ses points.
+  const cap = Number(maxPoints) > 0 ? Number(maxPoints) : Infinity;
   const limite =
-    located > points.length
+    Number.isFinite(cap) && points.length >= cap && located > points.length
       ? {
           pointsStockes: points.length,
-          pointsMax: MAX_POINTS,
+          pointsMax: cap,
           publieParSource: located,
           champ: 'Avec coordonnées',
         }
@@ -865,10 +866,11 @@ export function readHappinessScores(csvText, countryDocument) {
  * The query names its columns `coord`, `label` and `note`; a row without a
  * point or a name is dropped, never moved to 0,0.
  */
-export function readWikidataPlaces(document) {
+export function readWikidataPlaces(document, { maxPoints = MAX_POINTS } = {}) {
   const rows = document?.results?.bindings;
   if (!Array.isArray(rows))
     throw new Error('Wikidata: reponse sans results.bindings');
+  const cap = Number(maxPoints) > 0 ? Number(maxPoints) : Infinity;
   const points = [];
   let count = 0;
   for (const row of rows) {
@@ -879,7 +881,7 @@ export function readWikidataPlaces(document) {
     const title = String(row?.label?.value || '').trim();
     if (!title) continue;
     count += 1;
-    if (points.length >= MAX_POINTS) continue;
+    if (points.length >= cap) continue;
     const note = String(row?.note?.value || '').trim();
     points.push({
       ...pair,
@@ -998,7 +1000,11 @@ export function readEntry(entry, payload) {
     case 'wikidata':
       return readWikidataPlaces(payload);
     case 'wikidata-counted':
-      return readWikidataCounted(payload, entry.pairDocument);
+      // `maxPoints: 0` dit « la classe entière » ; absent, le plafond du
+      // lecteur reste 2 000.
+      return readWikidataCounted(payload, entry.pairDocument, {
+        maxPoints: entry.maxPoints,
+      });
     case 'arcgis-ports':
       return readWorldPorts(payload.pages, {
         total: payload.total,

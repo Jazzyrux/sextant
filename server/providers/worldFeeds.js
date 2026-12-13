@@ -61,6 +61,11 @@ function regionUrl(lat, lon) {
   return `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/200`;
 }
 
+/** Une pause nommée : le limiteur de Wikidata se compte en minutes. */
+function pause(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+}
+
 class ReadError extends Error {
   constructor(message, status = 502) {
     super(message);
@@ -346,6 +351,73 @@ export function createWorldFeedsHandler({
             'Wikidata',
           ),
         );
+      case 'wikidata-counted-paged': {
+        // Une classe entière ne tient pas dans une réponse : le service de
+        // requête s'arrête à 60 s et 51 394 canaux dépassent ce budget. Les
+        // pages sont lues dans l'ordre, sans plafond de points ; une page plus
+        // courte que le pas est la dernière. Une classe qui épuise `maxPages`
+        // lève une erreur au lieu de rendre un relevé partiel.
+        const headers = { 'User-Agent': entry.userAgent };
+        const pageSize = Math.max(1, Number(entry.pageSize) || 5000);
+        const maxPages = Math.max(1, Number(entry.maxPages) || 1000);
+        const bindings = [];
+        // Le curseur est l'objet de la dernière ligne lue ; il remplace un
+        // OFFSET, que le service abandonne au bout de 60 s sur 51 000 lignes.
+        let after = null;
+        for (let page = 0; page < maxPages; page += 1) {
+          if (page > 0 && entry.pauseMs) await pause(Math.min(entry.pauseMs, 61_000));
+          let document;
+          try {
+            document = parseJson(
+              await fetchDocument(
+                entry.pageUrl(after, pageSize),
+                'application/json',
+                bounds,
+                headers,
+              ),
+              'Wikidata',
+            );
+          } catch (error) {
+            // Le limiteur répond 429 quand deux pages se suivent de trop près.
+            if (!/429/.test(String(error?.message || error))) throw error;
+            await pause(61_000);
+            document = parseJson(
+              await fetchDocument(
+                entry.pageUrl(after, pageSize),
+                'application/json',
+                bounds,
+                headers,
+              ),
+              'Wikidata',
+            );
+          }
+          const rows = Array.isArray(document?.results?.bindings)
+            ? document.results.bindings
+            : [];
+          bindings.push(...rows);
+          if (rows.length < pageSize) break;
+          const last = String(rows[rows.length - 1]?.item?.value || '');
+          if (!last)
+            throw new ReadError(
+              `${entry.label || entry.id} : page sans objet pour continuer`,
+            );
+          after = last;
+          if (page + 1 >= maxPages)
+            throw new ReadError(
+              `${entry.label || entry.id} : ${maxPages} pages lues, la classe continue`,
+            );
+        }
+        const tally = parseJson(
+          await fetchDocument(entry.pairUrl, 'application/json', bounds, headers),
+          'Wikidata',
+        );
+        // Le document est déjà paginé : `readEntry` lit le même format que la
+        // lecture d'une seule réponse, donc il garde ce lecteur-là.
+        return readEntry(
+          { ...entry, reader: 'wikidata-counted', pairDocument: tally },
+          { results: { bindings } },
+        );
+      }
       case 'wikidata-counted': {
         // Deux requetes : les objets geolocalises, et le compte de la classe
         // avec et sans P625. Le plafond de points ne fausse pas le compte.

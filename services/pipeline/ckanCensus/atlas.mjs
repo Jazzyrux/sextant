@@ -90,7 +90,9 @@ function largestShape(pack) {
 export function buildCensusAtlas({
   db = openCensus(),
   outDir = '.gev/pipeline/ckan',
-  maxPointsPerPortal = 5000,
+  // 0 : aucun plafond. Le relevé d'un portail porte tous les lieux localisés
+  // par le recensement, et son compte est ce total.
+  maxPointsPerPortal = 0,
   completeOnly = true,
   now = new Date().toISOString(),
 } = {}) {
@@ -159,7 +161,7 @@ export function buildCensusAtlas({
             : [],
       });
     }
-    const cap = Math.max(1, Number(maxPointsPerPortal) || 5000);
+    const cap = Number(maxPointsPerPortal) > 0 ? Number(maxPointsPerPortal) : Infinity;
     const all = [...places.values()].filter(
       (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
     );

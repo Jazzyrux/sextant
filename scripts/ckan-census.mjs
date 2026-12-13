@@ -345,7 +345,7 @@ async function main() {
       const result = buildCensusAtlas({
         db,
         outDir: option('--out', '.gev/pipeline/ckan'),
-        maxPointsPerPortal: Number(option('--max-points', 5000)) || 5000,
+        maxPointsPerPortal: Number(option('--max-points', 0)) || 0,
       });
       fs.writeFileSync(
         path.resolve('.gev/pipeline/ckan/atlas.json'),

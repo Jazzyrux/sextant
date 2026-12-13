@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-13T02:54:03.459Z",
+  "writtenAt": "2026-12-13T03:27:17.764Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -215,11 +215,11 @@
       "id": "bases",
       "label": "Military bases",
       "unit": "bases",
-      "count": 1999,
-      "points": 1999,
+      "count": 11329,
+      "points": 11329,
       "records": 0,
-      "readAt": 1797127985484,
-      "bytes": 301597
+      "readAt": 1797131541910,
+      "bytes": 1728595
     },
     {
       "id": "accelerators",
@@ -245,21 +245,21 @@
       "id": "trade-routes",
       "label": "Trade routes",
       "unit": "détroits",
-      "count": 2000,
-      "points": 2000,
+      "count": 4435,
+      "points": 4435,
       "records": 0,
-      "readAt": 1797127993725,
-      "bytes": 286369
+      "readAt": 1797131544840,
+      "bytes": 626537
     },
     {
       "id": "waterways",
       "label": "Navigable canals",
       "unit": "canaux",
-      "count": 2000,
-      "points": 2000,
+      "count": 43247,
+      "points": 43247,
       "records": 0,
-      "readAt": 1797128003728,
-      "bytes": 292438
+      "readAt": 1797131534799,
+      "bytes": 6333625
     },
     {
       "id": "sanctions",

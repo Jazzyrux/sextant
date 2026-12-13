@@ -423,7 +423,13 @@ function manifestRow(payload, bytes) {
 }
 
 async function main() {
-  const allIds = readableLayerIds();
+  // Les sources d'atlas se lisent ici aussi : `--id ckan-ca` est un identifiant
+  // lisible, et une passe complète les régénère avec les autres relevés.
+  const { ATLAS_SOURCE_LAYERS } = await import(
+    '../services/pipeline/atlas/runtime.mjs'
+  );
+  const atlasIds = ATLAS_SOURCE_LAYERS.map((source) => source.id);
+  const allIds = [...new Set([...readableLayerIds(), ...atlasIds])];
   const unknown = selected.filter((id) => !allIds.includes(id));
   if (unknown.length) {
     console.error(`couche non lisible ici : ${unknown.join(', ')}`);
@@ -557,7 +563,9 @@ async function main() {
 
   for (const id of ids) {
     const entry = worldEntry(id);
-    const payload = await reader.read(entry);
+    const payload = atlasIds.includes(id)
+      ? await publishAtlasSource(id)
+      : await reader.read(entry);
     const path = resolve(outDir, fileName(id));
     if (payload?.ok !== true) {
       const kept = rowsById.get(id);

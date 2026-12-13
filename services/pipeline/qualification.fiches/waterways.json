@@ -2,12 +2,18 @@
   "source": "waterways",
   "mesure": "Canaux navigables : le point publié (P625) de chaque objet de la classe « canal » (Q12284) de Wikidata, avec son nom et le pays. La couche porte l’identifiant du catalogue `waterways`, dont le libellé amont est « Chokepoints » ; ce qu’elle dessine réellement est un canal construit, pas un détroit et pas un fleuve.",
   "forme": "point",
-  "granularite": { "echelle": "objet", "maille": null },
-  "couverture": "Le monde entier, à la position publiée de chaque canal. Lecture du 2026-12-12 : la classe compte 66 148 objets et 51 394 coordonnées ; la requête plafonne à 2 000 lignes, donc la couche dessine 2 000 points et laisse le reste hors carte. Un objet sans coordonnée ne produit pas de point. Un canal long peut publier plusieurs points : le même nom apparaît alors plusieurs fois.",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque canal. Lecture du 2026-12-13 : la classe compte 66 148 objets, dont 50 806 portent une coordonnée ; la couche pose les 43 247 lignes géolocalisées et nommées, sans plafond. Un objet sans coordonnée ou sans nom ne produit pas de point. Les pages sont lues dans l’index QLever de Wikidata, le compte vient du service de Wikidata. Un canal long peut publier plusieurs points : le même nom apparaît alors plusieurs fois.",
   "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
   "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
   "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
-  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-13T00:00:00"
+  },
   "rendus": [
     {
       "mode": "points",

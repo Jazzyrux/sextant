@@ -2,12 +2,18 @@
   "source": "bases",
   "mesure": "Bases militaires : le point publié (P625) de chaque objet de la classe « base militaire » (Q245016) de Wikidata, avec son nom et le pays.",
   "forme": "point",
-  "granularite": { "echelle": "adresse", "maille": null },
-  "couverture": "Le monde entier, à la position publiée de chaque base. La couche dessine au plus 2 000 objets ; Wikidata en contient davantage, donc une partie des bases reste hors carte.",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "Le monde entier, à la position publiée de chaque base. Lecture du 2026-12-13 : la classe compte 13 047 objets, dont 11 523 portent une coordonnée ; la couche pose les 11 329 points nommés, sans plafond. Un objet sans coordonnée ou sans nom ne produit pas de point. Les pages sont lues dans l’index QLever de Wikidata, le compte vient du service de Wikidata.",
   "periode": "Non publiée : Wikidata ne date pas ses objets dans cette requête.",
   "cadence": "Non déclarée : la base est modifiée en continu ; la couche relit toutes les douze heures.",
   "licence": "CC0 1.0 (Wikidata) : aucune condition d’attribution.",
-  "fraicheur": { "type": "lu-le", "valeur": "2026-12-12T00:00:00Z" },
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-13T00:00:00"
+  },
   "rendus": [
     {
       "mode": "points",

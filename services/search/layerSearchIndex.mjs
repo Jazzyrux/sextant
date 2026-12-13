@@ -85,6 +85,19 @@ function localeNames(label, locales) {
  * @param {object|null} fiche la fiche de qualification, si elle existe
  * @param {{code: string, catalogue: object}[]} locales
  */
+/**
+ * La fraîcheur est un jour, pas un instant : la fiche n'affiche qu'une date.
+ *
+ * Le jour est celui de la lecture en UTC, écrit sans fuseau (minuit local),
+ * pour qu'un lecteur à l'ouest de Greenwich ne lise pas la veille. Un instant
+ * gardé tel quel reculait d'un jour dès que le navigateur était en UTC−5.
+ */
+function jourDeLecture(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return `${date.toISOString().slice(0, 10)}T00:00:00`;
+}
+
 export function indexLayer(layer, fiche, locales) {
   const points =
     Number.isFinite(layer.points) && layer.points > 0 ? Number(layer.points) : null;
@@ -102,9 +115,9 @@ export function indexLayer(layer, fiche, locales) {
   for (const field of layer.fields || []) variables.add(String(field).toLowerCase());
 
   const fraicheur = fiche?.fraicheur
-    ? { type: fiche.fraicheur.type, valeur: fiche.fraicheur.valeur }
+    ? { type: fiche.fraicheur.type, valeur: jourDeLecture(fiche.fraicheur.valeur) }
     : layer.readAt
-      ? { type: 'date', valeur: new Date(layer.readAt).toISOString() }
+      ? { type: 'date', valeur: jourDeLecture(layer.readAt) }
       : null;
 
   return {
