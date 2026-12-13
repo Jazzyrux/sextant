@@ -3,23 +3,29 @@
  * CKAN census CLI.
  *
  *   node scripts/ckan-census.mjs survey      # l'inventaire des portails, écrit
- *   node scripts/ckan-census.mjs scan        # all announced pages, resumable
- *   node scripts/ckan-census.mjs examine     # pending packages, one by one
- *   node scripts/ckan-census.mjs run         # scan once, then drain the queue
+ *   node scripts/ckan-census.mjs scan        # toutes les pages, budget par portail
+ *   node scripts/ckan-census.mjs screen      # tri local : géo ou fiche close
+ *   node scripts/ckan-census.mjs examine     # jeux en attente, un par un
+ *   node scripts/ckan-census.mjs run         # balayage puis file
  *   node scripts/ckan-census.mjs atlas       # un relevé par portail
+ *   node scripts/ckan-census.mjs report      # tableau par portail (--write-docs)
  *   node scripts/ckan-census.mjs status
  *   node scripts/ckan-census.mjs sample
  *
  * Options: --file, --survey, --rows, --concurrency, --max-pages, --limit,
- * --max-priority, --json, --loop.
+ * --max-priority, --json, --loop, --budget-pages, --budget-datasets,
+ * --budget-time (secondes), --portal, --write-docs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 import {
   CKAN_CENSUS_DEFAULT_SURVEY,
+  CKAN_CENSUS_PORTAL_BUDGET,
   buildCensusAtlas,
   censusFile,
+  censusReport,
+  censusReportMarkdown,
   censusSample,
   censusStatus,
   closeCensus,
@@ -27,6 +33,8 @@ import {
   openCensus,
   readSurvey,
   scanCensus,
+  screenCensus,
+  writeCensusReportMarkdown,
 } from '../services/pipeline/ckanCensus.mjs';
 
 function option(name, fallback = null) {
@@ -47,6 +55,14 @@ const maxPages = Number(option('--max-pages', 0)) || 0;
 const limit = Number(option('--limit', 500)) || 500;
 const maxPriority = Number(option('--max-priority', 0)) || 0;
 const loop = flag('--loop');
+const portal = option('--portal', null);
+// Le budget d'un portail pour une passe. Il s'écrit en base et se relit ici,
+// pour que la passe suivante sache ce qui l'a arrêtée.
+const budget = {
+  pages: Number(option('--budget-pages', CKAN_CENSUS_PORTAL_BUDGET.pages)),
+  datasets: Number(option('--budget-datasets', CKAN_CENSUS_PORTAL_BUDGET.datasets)),
+  ms: Number(option('--budget-time', CKAN_CENSUS_PORTAL_BUDGET.ms / 1000)) * 1000,
+};
 
 function print(value) {
   if (json) console.log(JSON.stringify(value, null, 2));
@@ -110,19 +126,65 @@ async function scan(db) {
     rows,
     concurrency,
     maxPages,
+    budget,
     onProgress: progressScan,
   });
   if (!json) {
     console.log(
       `Scan : ${result.packages} jeux stockés, ${result.pages} pages, ${result.portals} portails.`,
     );
+    for (const outcome of result.budgeted || [])
+      if (outcome.error) console.log(`- ${outcome.portal} · ${outcome.status} · ${outcome.error}`);
   } else print(result);
   return result;
+}
+
+function screen(db) {
+  const result = screenCensus({
+    db,
+    portal,
+    limit: flag('--limit') ? limit : 0,
+  });
+  if (!json) {
+    console.log(
+      `Tri : ${result.screened} fiches · ${result.geo} candidates géo · ${result.clear} closes.`,
+    );
+    for (const entry of result.byPortal || [])
+      console.log(
+        `- ${entry.portal.padEnd(36)} ${entry.screened} fiches · ${entry.geo} géo · ${entry.clear} closes`,
+      );
+  } else print(result);
+  return result;
+}
+
+function report(db) {
+  const atlas = null;
+  if (flag('--write-docs')) {
+    const written = writeCensusReportMarkdown({
+      db,
+      atlas,
+      docsPath: option('--docs', 'docs/COUCHES-INDISPONIBLES.md'),
+    });
+    if (!written.ok) {
+      console.error(`Rapport non écrit : ${written.reason}`);
+      process.exitCode = 1;
+      return written;
+    }
+    console.log(`Rapport écrit dans ${written.written} · ${written.bytes} octets`);
+    if (!json) console.log(censusReportMarkdown(written.report));
+    else print(written.report);
+    return written;
+  }
+  const value = censusReport({ db, atlas });
+  if (json) print(value);
+  else console.log(censusReportMarkdown(value));
+  return value;
 }
 
 async function examine(db) {
   const result = await examineCensus({
     db,
+    portal,
     limit,
     concurrency,
     maxPriority,
@@ -155,6 +217,14 @@ async function main() {
     }
     if (command === 'examine') {
       await examine(db);
+      return;
+    }
+    if (command === 'screen') {
+      screen(db);
+      return;
+    }
+    if (command === 'report') {
+      report(db);
       return;
     }
     if (command === 'run') {

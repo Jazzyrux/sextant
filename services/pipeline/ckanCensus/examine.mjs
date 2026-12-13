@@ -196,6 +196,131 @@ export async function examineDataset(
 }
 
 /**
+ * Ce qu'une fiche annonce, lu sans réseau ni requête.
+ *
+ * Un jeu qui publie un service ou un fichier géographique, un datastore, une
+ * couverture spatiale ou des extras de position est un candidat : il passera
+ * par le lecteur générique. Tout le reste est une fiche administrative ; elle
+ * ne mérite pas une requête.
+ */
+export function screenVerdict(row = {}) {
+  let resources = [];
+  if (Array.isArray(row.resources)) resources = row.resources;
+  else {
+    try {
+      const parsed = JSON.parse(row.resources || '[]');
+      resources = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      resources = [];
+    }
+  }
+  for (const resource of resources) {
+    const kind = String(resource?.kind || '').toLowerCase();
+    if (kind === 'geojson' || kind === 'arcgis' || kind === 'wfs' || kind === 'kml') return 'geo';
+    // Un datastore stocke des lignes : les colonnes de position y sont
+    // fréquentes, et `examineDataset` les lit sans coût de fichier.
+    if (resource?.geo === true || resource?.datastore === true) return 'geo';
+  }
+  if (String(row.spatial ?? '').trim()) return 'geo';
+  let extras = row.extras;
+  if (typeof extras === 'string') {
+    try {
+      extras = JSON.parse(extras || '{}');
+    } catch {
+      extras = {};
+    }
+  }
+  if (extras && typeof extras === 'object' && !Array.isArray(extras)) {
+    for (const [key, value] of Object.entries(extras)) {
+      if (!/spatial|bbox|lat|lon|geo|location|coordinate|place|territ|iso/i.test(key)) continue;
+      const text = value === null || value === undefined ? '' : String(value).trim();
+      if (text && text !== '{}' && text !== '[]' && text !== 'null') return 'geo';
+    }
+  }
+  return 'clear';
+}
+
+export const CKAN_SCREEN_REASON =
+  'fiche sans annonce géographique (examen de la fiche, sans réseau)';
+
+/**
+ * Trie les fiches `pending` d'un portail avant toute lecture réseau.
+ *
+ * Les fiches `clear` sont datées et closes : elles ne portent aucun signal
+ * géographique, aucune requête ne les lira. Les fiches `geo` restent `pending`
+ * avec une priorité relevée pour passer devant le reste. Ce tri est purement
+ * local : il rend un portail complet sans coût réseau.
+ */
+export function screenCensus({
+  db = openCensus(),
+  portal = null,
+  limit = 0,
+  now = () => new Date().toISOString(),
+  batchSize = 500,
+} = {}) {
+  const bound = Math.max(0, Number(limit) || 0);
+  const clause = portal ? 'AND portal = ?' : '';
+  const args = [];
+  if (portal) args.push(String(portal));
+  if (bound) args.push(bound);
+  const rows = db
+    .prepare(`
+      SELECT id, portal, resources, spatial, extras, priority
+      FROM census_datasets
+      WHERE status = 'pending' ${clause}
+      ORDER BY priority DESC, id
+      ${bound ? 'LIMIT ?' : ''}
+    `)
+    .all(...args);
+  const stamp = now();
+  const closeFiche = db.prepare(`
+    UPDATE census_datasets SET status = 'no-location', reason = ?, examined_at = ?
+    WHERE id = ? AND status = 'pending'
+  `);
+  const raisePriority = db.prepare(`
+    UPDATE census_datasets SET priority = ?
+    WHERE id = ? AND status = 'pending' AND priority < ?
+  `);
+  const size = Math.max(1, Number(batchSize) || 500);
+  let screened = 0;
+  let geo = 0;
+  let clear = 0;
+  const byPortal = new Map();
+  for (let start = 0; start < rows.length; start += size) {
+    const batch = rows.slice(start, start + size);
+    const verdicts = batch.map((row) => ({ row, verdict: screenVerdict(row) }));
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const { row, verdict } of verdicts) {
+        if (verdict === 'geo') {
+          raisePriority.run(60, row.id, 60);
+          geo += 1;
+        } else {
+          closeFiche.run(CKAN_SCREEN_REASON, stamp, row.id);
+          clear += 1;
+        }
+        screened += 1;
+        const entry = byPortal.get(row.portal) || { portal: row.portal, screened: 0, geo: 0, clear: 0 };
+        entry.screened += 1;
+        entry[verdict] += 1;
+        byPortal.set(row.portal, entry);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  return {
+    ok: true,
+    screened,
+    geo,
+    clear,
+    byPortal: [...byPortal.values()].sort((left, right) => left.portal.localeCompare(right.portal)),
+  };
+}
+
+/**
  * Examine pending packages one by one, highest priority first. Re-running picks
  * up the rows left `pending`; a package examined once is never counted twice.
  */
@@ -204,6 +329,7 @@ export async function examineCensus({
   limit = 500,
   concurrency = 3,
   maxPriority = 0,
+  portal = null,
   offline = false,
   retry = false,
   statuses: onlyStatuses = null,
@@ -220,12 +346,14 @@ export async function examineCensus({
     .prepare(`
       SELECT * FROM census_datasets
       WHERE status IN (${placeholders}) AND priority >= ?
+        ${portal ? 'AND portal = ?' : ''}
       ORDER BY priority DESC, id
       LIMIT ?
     `)
     .all(
       ...statuses,
       Math.max(0, Number(maxPriority) || 0),
+      ...(portal ? [String(portal)] : []),
       Math.max(1, Number(limit) || 500),
     );
   const insertPoint = db.prepare(`

@@ -12,6 +12,7 @@ export {
   CKAN_CENSUS_DEFAULT_SURVEY,
   CKAN_CENSUS_ROWS,
   CKAN_CENSUS_MAX_BYTES,
+  CKAN_CENSUS_PORTAL_BUDGET,
   CKAN_CENSUS_MAX_POINTS_PER_DATASET,
   CKAN_PORTAL_COUNTRY,
   CKAN_PORTAL_SOURCE,
@@ -33,12 +34,20 @@ export { fetchPortalPage } from './ckanCensus/fetchers.mjs';
 export { scanCensus } from './ckanCensus/scan.mjs';
 export { countryAt, countryPack, placeInText } from './ckanCensus/geography.mjs';
 export {
+  CKAN_SCREEN_REASON,
   examineDataset,
   examineCensus,
   probeCensusOnline,
+  screenCensus,
+  screenVerdict,
 } from './ckanCensus/examine.mjs';
 export {
   buildCensusAtlas,
   censusStatus,
   censusSample,
 } from './ckanCensus/atlas.mjs';
+export {
+  censusReport,
+  censusReportMarkdown,
+  writeCensusReportMarkdown,
+} from './ckanCensus/report.mjs';
