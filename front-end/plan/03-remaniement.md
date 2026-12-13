@@ -17,11 +17,11 @@ Huit zones nommées. Une zone a une géométrie écrite une fois, dans un seul f
 | `status` | 40 px + `safe-area-top` | titre, pastilles d'état, indicateur de style | `title-bar`, `status-chips`, `style-indicator` |
 | `chat` | 56 px, repliable à 0 | prompt d'affaires | `business-chat` |
 | `actions` | colonne 56 px | rail d'icônes, 1 entrée par famille, 8 au plus | `top-center-actions`, `corner-actions` |
-| `left` | 360 px | couches, sources, outils, auteur — **un** panneau ouvert | `left-panel-stack` + `layer-search` |
+| `left` | 360 px | couches, sources, outils, auteur — **un** panneau ouvert | `left-panel-stack` |
 | `globe` | le reste, jamais une cellule | Cesium, plan de fond, HUD | zone `globe` |
 | `right` | 320 px | contexte, météo, actualités, imagerie, rue, CCTV | `right-context-rail` (hors grille aujourd'hui) |
-| `dock` | 64 px | lieu, presets, voix | `command-dock` |
-| `sheet` + `tabs` | 0 px ≥ 768 ; plein écran < 768 | 4 onglets : chercher, couches, contexte, plus | `mobile-tab-bar` + feuilles |
+| `dock` | 64 px | lieu, presets, voix, recherche | `command-dock` + `layer-search` |
+| `sheet` + `tabs` | 0 px ≥ 768 ; plein écran < 768 | 4 onglets : chercher, couches, contexte, plus — l'onglet « chercher » porte la recherche sous 768 | `mobile-tab-bar` + feuilles |
 
 ```
 ┌────────────────────────── ≥ 1200 px ────────────────────────┐
@@ -92,8 +92,8 @@ Fichier cible : **`src/ui/styles/layers/10-tokens.css`**. Il remplace `styles/to
 Trois règles tuent la dette de jetons :
 
 1. Les 28 variables déclarées et jamais lues (`352` déclarées, `324` lues) disparaissent, pas une de plus.
-2. Les 2 312 couleurs en dur (742 hex + 1 570 `rgb`/`hsl`) passent en jetons, feuille par feuille, dans le même commit que la feuille réécrite.
-3. Les 6 555 valeurs `px` de géométrie deviennent des jetons d'espace ou de rayon ; les `px` de bordure restent (`1px`).
+2. Les 2 285 couleurs en dur (741 hex + 1 544 `rgb`/`rgba`, `grep -roE '#[0-9a-fA-F]{3,8}\b' src/ui/styles | wc -l` puis `grep -roE 'rgba?\(' src/ui/styles | wc -l`) passent en jetons, feuille par feuille, dans le même commit que la feuille réécrite.
+3. Les 6 364 valeurs `px` de géométrie (`grep -roE '\b[0-9]{1,4}px' src/ui/styles | wc -l`) deviennent des jetons d'espace ou de rayon ; les `px` de bordure restent (`1px`).
 
 Quatre règles stylelint rendent la cible exécutable. Aujourd'hui elles ne couvrent que `src/ui/kit/**`.
 
@@ -114,7 +114,7 @@ Cible : `src/ui/kit/`. Un fichier par primitive, un test par primitive, aucune `
 | # | Primitive | Aujourd'hui | Action | Test obligatoire |
 |---|---|---|---|---|
 | 1 | button | `UiButton.vue`, 28 fichiers, 60 usages | réécrire sur jetons | clic, désactivé, focus |
-| 2 | icon-button | rien, 140 `<button>` bruts | créer | aria-label obligatoire |
+| 2 | icon-button | rien, 241 `<button>` bruts | créer | aria-label obligatoire |
 | 3 | input | `UiField.vue` mort, 18 `<input>` bruts | réécrire | saisie, erreur, désactivé |
 | 4 | textarea | rien | créer | saisie, autosize |
 | 5 | select | `UiSelect.js`, 8 fichiers | garder, réécrire | flèches, Échap, type-ahead |
@@ -134,11 +134,11 @@ Cible : `src/ui/kit/`. Un fichier par primitive, un test par primitive, aucune `
 
 Surfaces conservées, six : `UiPanel`, `UiCard`, `UiRow`, `UiEmpty`, `UiRail`, `UiPanelToggle`.
 Hors cible : `alert`, `separator`, `scroll-area`, `label`, `progress`, `avatar`. Aucun appelant ne les réclame.
-Trois implémentations de bouton aujourd'hui (`UiButton` 60, `<button>` brut 140, shadcn 114) tombent à une seule.
+Trois implémentations de bouton aujourd'hui (`UiButton` 60 usages, `<button>` brut 241 côté Vue et 115 côté React) tombent à une seule.
 
 ## Les familles de panneaux
 
-61 panneaux recensés, 7 familles. Une famille = une entrée de rail.
+61 panneaux recensés, 7 familles. Une entrée de rail par famille vivante (A à F), plus la recherche et le catalogue : 8 entrées au plus pour 14 aujourd'hui.
 
 | Famille | Nombre | Aujourd'hui | Zone cible |
 |---|---|---|---|
@@ -161,7 +161,7 @@ Contrat de panneau. Huit champs déclarés, ou le panneau n'est pas monté :
 7. `repli` initial, persisté.
 8. `test` : un `.test.mjs` qui monte le panneau et lit trois éléments.
 
-Neuvième obligation, hors contrat : la feuille mobile qui l'accueille (`search`, `layers`, `context`, `more`). `world-feeds-panel` est ouvert par `mobileShell.js:74` et aucune règle CSS ne l'affiche : ce défaut disparaît avec la zone `sheet`.
+Neuvième obligation, hors contrat : la feuille mobile qui l'accueille (`search`, `layers`, `context`, `more`). `world-feeds-panel` est ouvert par `mobileShell.js:39` et aucune règle CSS ne l'affiche : ce défaut disparaît avec la zone `sheet`.
 
 ## Ce qui est supprimé
 
@@ -190,9 +190,12 @@ Neuvième obligation, hors contrat : la feuille mobile qui l'accueille (`search`
 | `src/ui/styles/theme/apple/legacy.css` | 1 906 | 819 `!important` posés pour battre les feuilles héritées |
 | `src/ui/styles/app-grid.css` | 844 | remplacé par `30-shell.css` |
 | `src/ui/styles/mobile-shell.css` | 685 | seconde autorité ; devient la zone `sheet` |
+| `src/ui/styles/theme/apple/exhaustive-a.css` | 478 | thème hérité, remplacé par les jetons |
+| `src/ui/styles/theme/apple/exhaustive-b.css` | 219 | idem |
+| `src/ui/styles/apple.css` | 62 | index d'imports du thème retiré |
 | `src/front/**` (187 fichiers, hors `mechanics/`) | 13 829 | second moteur : plus de tests, plus d'arbre npm |
 
-Totaux : **240 fichiers, 28 578 lignes comptées**, dont 13 829 de `.tsx`. Le chantier 6 du document 05 retire trois feuilles de thème de plus (`exhaustive-a.css` 478 l., `exhaustive-b.css` 219 l., `apple.css` 62 l.) : **243 fichiers et 29 337 lignes** au total.
+Totaux : **243 fichiers, 29 337 lignes comptées**, dont 13 829 de `.tsx`. Le décompte se vérifie : 33 `.vue` (5 787 l.) + 7 primitives mortes (359 l.) + 16 feuilles (8 603 + 759 = 9 362 l.) + 187 fichiers React (13 829 l.).
 Feuilles de style : 94 → 78 après ces suppressions, 8 en cible. Primitives : 32 → 18. Arbres npm : 2 → 1.
 S'y ajoutent ≥ 14 fichiers de test qui protègent des composants invisibles (`radioPanel`, `radioTuner`, `sdrCardActions`, `cctvPicker`, `src/voice/*` ×8, `sceneSurfaces`, `safeFrameView`).
 
@@ -204,11 +207,17 @@ Trois choses ne sont pas supprimées :
 
 ## Ordre de pose
 
-1. **Le contrat avant le style.** Rien ne bouge à l'écran : on ajoute `layouts/panelContract.js` et le test qui refuse un panneau sans ses 8 champs. Vert quand les 61 panneaux déclarent leurs champs, en tolérant `ancre: null`.
-2. **Les jetons.** `10-tokens.css` remplace les deux `tokens.css`. Vert quand `color-no-hex` et `declaration-no-important` passent sur la couche entière, et que les 84 jetons sont lus au moins une fois.
-3. **La grille.** `30-shell.css` remplace `app-grid.css` et `mobile-shell.css`. Vert quand `layoutGrid.test.mjs` passe, que `320/360/64/40` n'existent plus en dur, et qu'une capture ≥1200, 900, 390 montre les 8 zones.
-4. **Les 18 primitives.** Une primitive, son test clavier, son remplacement des usages. Vert quand les 140 `<button>` bruts et les 13 dialogues manuels ont un appelant de kit et que les 18 tests clavier passent.
-5. **La sortie du thème.** `legacy.css` puis `cyber.css` tombent, vue par vue, avec une capture de référence par vue. Vert quand plus aucune feuille du thème n'écrit un id.
-6. **La sortie de React.** Les 9 îlots passent en Vue, puis les 4 pages autonomes, puis `src/front/` quitte le dépôt. Vert quand `npm run build` ne produit plus qu'un `dist/`, que `/sources/` ne charge plus `sources.json` en statique, et que le nombre de cas verts n'a pas baissé.
+Dix chantiers, dans l'ordre du document 05. C'est le seul ordre : il n'y en a pas un second.
 
-Aucune étape ne commence avant que la précédente soit sur `main` et mesurée.
+1. **Geler et mesurer.** On ne change rien : on relève les 9 mesures de départ et quatre captures par largeur. Vert quand `npm test` passe sans échec et que les captures existent.
+2. **La grille.** `30-shell.css` remplace `app-grid.css` et `mobile-shell.css`. Vert quand `layoutGrid.test.mjs` passe, que `320/360/64/40` n'existent plus en dur, et qu'une capture ≥1200, 900, 390 montre les 8 zones.
+3. **Les jetons.** `10-tokens.css` remplace les deux `tokens.css`. Vert quand `color-no-hex` et `declaration-no-important` passent sur la couche entière, et que les 84 jetons sont lus au moins une fois.
+4. **Les 18 primitives.** Une primitive, son test clavier, son remplacement des usages. Vert quand les 241 `<button>` bruts et les 13 dialogues manuels ont un appelant de kit et que les 18 tests clavier passent.
+5. **Le contrat de panneau et les familles.** `layouts/panelContract.js` et son test refusent un panneau sans ses 8 champs. Vert quand les 61 panneaux les déclarent, `ancre: null` toléré.
+6. **La sortie du thème.** `legacy.css`, `cyber.css` et les trois feuilles `exhaustive-*` tombent, vue par vue, avec une capture de référence par vue. Vert quand plus aucune feuille du thème n'écrit un id.
+7. **Le rail et le dock.** `PANEL_RAIL_ITEMS` passe de 14 à 8 entrées au plus. Vert quand une seule entrée est ouverte à la fois et que la recherche vit dans le dock, pas dans le rail.
+8. **Le 390 px.** La zone `sheet` porte 4 onglets. Vert quand les 30 fonctions ont un point d'entrée mesuré à 390 px, contre 10 sur 35 aujourd'hui.
+9. **La sortie de React.** Les 9 îlots passent en Vue, puis les 4 pages autonomes, puis `src/front/` quitte le dépôt. Vert quand `npm run build` ne produit plus qu'un `dist/`, que `/sources/` ne charge plus `sources.json` en statique, et que le nombre de cas verts n'a pas baissé.
+10. **Les fonctions absentes.** Qualification, CKAN, annotation, dessin, multivue, Revit et réglages de provider : un panneau et un test chacun. Vert quand les 7 panneaux sont ouverts par une entrée nommée.
+
+Aucun chantier ne commence avant que le précédent soit sur `main` et mesuré.
