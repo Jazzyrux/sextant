@@ -91,6 +91,15 @@ l'archive Etalab, sans jamais les committer.
 Mesure d'une URL de Release, `01.part-01.json` :
 **HTTP 200, 20 970 988 octets, sha256 `3074d682…a0121`**, identique à l'index.
 
+GitHub ne donne aucun en-tête CORS à ses assets : un navigateur ne peut pas
+lire l'octet d'une Release en direct. Le serveur du site les relaie donc sous
+`/api/cadastre/asset?url=…` (`server/standalone/cadastreAssets.js`), même
+origine, et refuse toute URL hors de `Jazzyrux/sextant/releases/download/`.
+Le lecteur réécrit l'URL de Release par ce relais (`relayFetch`), et le
+`sha256` porte sur les octets reçus : la vérification ne bouge pas.
+L'écran de preuve charge le 973 en 390 px par ce chemin : **81 447 parcelles,
+27,1 Mo, sha256 vérifié**, deux morceaux de `cadastre-2026-12-lot-00`.
+
 ## Le disque
 
 La géométrie ne pèse plus dans le dépôt. Le seuil de 2 Go qui avait arrêté la

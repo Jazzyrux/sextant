@@ -10,6 +10,7 @@ import { msg } from './i18n/marker.js';
 import {
   createCadastreReader,
   drawParcels,
+  relayFetch,
 } from './layers/franceCadastre/reader.js';
 
 const canvas = document.getElementById('carte');
@@ -38,7 +39,9 @@ const TEXTE = Object.freeze({
   mo: msg('Mo'),
 });
 
-const reader = createCadastreReader();
+// GitHub ne donne pas d'en-tête CORS à ses assets : les morceaux passent par
+// le relais du site, même origine, et gardent leur vérification sha256.
+const reader = createCadastreReader({ fetchImpl: relayFetch() });
 
 const TAILLE = 256;
 const monde = () => TAILLE * 2 ** zoom;

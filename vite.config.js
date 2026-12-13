@@ -18,6 +18,7 @@ import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogue
 import { offreSnapshotPlugin } from './server/standalone/offreSnapshot.js';
 import { agentOpsSnapshotPlugin } from './server/standalone/agentOpsSnapshot.js';
 import { layerSearchIndexPlugin } from './server/standalone/layerSearchIndex.js';
+import { cadastreAssetsPlugin } from './server/standalone/cadastreAssets.js';
 
 // The standalone configuration keeps the plugin order its tests pin. A
 // snapshot is a build step: it writes a file and mounts no middleware, so the
@@ -25,6 +26,11 @@ import { layerSearchIndexPlugin } from './server/standalone/layerSearchIndex.js'
 export default function rootConfig(env, options) {
   const config = standalone(env, options);
   const plugins = [...(config.plugins || [])];
+  // Les morceaux du cadastre viennent d'une Release GitHub, sans CORS : le
+  // serveur du site les relaie sous /api/cadastre/asset, même origine. Le
+  // relais se pose avant le refus des routes /api inconnues.
+  const refusApi = plugins.findIndex((plugin) => plugin?.name === 'api-not-found');
+  plugins.splice(refusApi >= 0 ? refusApi : plugins.length, 0, cadastreAssetsPlugin());
   if (env?.command === 'build') {
     plugins.push(
       worldCatalogueSnapshotPlugin(),

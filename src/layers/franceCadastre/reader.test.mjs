@@ -11,13 +11,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  CADASTRE_RELAY,
   CadastrePartError,
   createCadastreReader,
   departmentsInView,
   drawParcels,
   readDepartment,
+  relayFetch,
   sha256Hex,
 } from './reader.js';
+import { releaseUrl } from '../../../server/standalone/cadastreAssets.js';
 
 const RELEASE =
   'https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01';
@@ -84,6 +87,41 @@ function servir(parts, { skip = null, corrupt = null } = {}) {
 }
 
 let index;
+
+test('le navigateur passe par le relais du site, et vérifie le sha256 des octets reçus', async () => {
+  const part = await morceau('75', 2);
+  index = indexDe('75', [{ ...part, buffer: undefined }]);
+  const asked = [];
+  const fetchImpl = relayFetch(CADASTRE_RELAY, async (url, init) => {
+    asked.push(String(url));
+    return servir([part]).fetchImpl(part.url, init);
+  });
+
+  const department = await readDepartment(index, '75', { fetchImpl });
+  assert.equal(department.features.length, 2);
+  assert.equal(
+    asked[0],
+    `${CADASTRE_RELAY}${encodeURIComponent(part.url)}`,
+    'le navigateur ne demande pas l’asset GitHub en direct (sans CORS)',
+  );
+  assert.equal(asked.length, 1);
+  assert.ok(releaseUrl(part.url), 'le serveur accepte cette URL de Release');
+  assert.equal(
+    releaseUrl('https://exemple.test/Jazzyrux/sextant/releases/download/x/75.part-01.json'),
+    null,
+    'une autre origine n’est jamais relayée',
+  );
+  assert.equal(
+    releaseUrl('https://github.com/Jazzyrux/sextant/releases/download/x/../.env'),
+    null,
+    'un chemin hors morceau est refusé',
+  );
+  assert.equal(
+    await relayFetch(CADASTRE_RELAY, async (url) => url)('/data/layers/france-cadastre/index.json'),
+    '/data/layers/france-cadastre/index.json',
+    'une adresse locale n’est pas relayée',
+  );
+});
 
 test('le lecteur charge un morceau à son URL de Release et dessine le compte de l’index', async () => {
   const part = await morceau('75', 3);

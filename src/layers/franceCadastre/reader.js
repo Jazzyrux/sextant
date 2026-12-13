@@ -38,6 +38,31 @@ export async function sha256Hex(bytes) {
   return encodeHex(await subtle.digest('SHA-256', bytes));
 }
 
+/** Le relais même-origine des morceaux (voir `server/standalone/cadastreAssets.js`). */
+export const CADASTRE_RELAY = '/api/cadastre/asset?url=';
+
+/**
+ * Un `fetchImpl` qui passe une URL de Release GitHub par le relais du site.
+ *
+ * GitHub sert les assets de Release sans en-tête CORS : dans le navigateur, la
+ * lecture directe est refusée. Le relais lit la même URL côté serveur, et la
+ * vérification `sha256` porte sur les octets ainsi reçus. Une URL quelconque
+ * n'est jamais relayée : le serveur refuse tout ce qui n'est pas une Release
+ * de ce dépôt.
+ */
+export function relayFetch(
+  base = CADASTRE_RELAY,
+  fetcher = (...args) => fetch(...args),
+) {
+  return (url, init) => {
+    const cible = String(url);
+    const adresse = /^https:\/\/github\.com\//i.test(cible)
+      ? `${base}${encodeURIComponent(cible)}`
+      : cible;
+    return fetcher(adresse, init);
+  };
+}
+
 /**
  * L'adresse d'un morceau. Une URL absolue (Release GitHub) est gardée telle
  * quelle ; un simple nom de fichier se résout sous `base`.
