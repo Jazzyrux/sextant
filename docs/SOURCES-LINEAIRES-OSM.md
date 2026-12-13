@@ -89,3 +89,40 @@ d'être en points doit être écrite à côté d'elle.
 | Wikidata SPARQL | liste `Q12284` + `P402`, étiquettes, `P1427`/`P1428` | 200, JSON, 1 228 canaux listés |
 | API OSM 0.6 | géométrie complète d'un objet | 200, `full.json`, ex. `relation/385398` : 112 nœuds, 6 chemins |
 | Nominatim | nommer l'objet OSM de Suez et Panama | 200, `osm_type`/`osm_id`, puis API OSM pour la géométrie |
+
+## 5. Ce que deviennent `waterways` et `trade-routes`
+
+- `waterways` (canaux) : la couche du catalogue est remplacée par
+  `lignes-canaux`, qui lit `canals.json` — la géométrie OSM entière de
+  1 217 canaux, lue par l'API OSM. Ce n'est plus un point par canal.
+- `trade-routes` (détroits) : la couche reste en points, et voici la raison
+  écrite, source à l'appui. Wikidata ne publie aucune paire départ/arrivée :
+  la requête `?item wdt:P1427 ?a; wdt:P1428 ?b` rend **0 ligne** le
+  2026-12-13 (query.wikidata.org, HTTP 200). Un détroit (Q37901) n'a pas de
+  tracé. Les trajets visibles sont donc la couche `lignes-trajets`, alimentée
+  par OpenFlights (36 907 paires d'aéroports) : chaque arc est dérivé des deux
+  extrémités et la fiche le dit.
+
+## 6. Règle de stockage des volumes lourds (décidée le 2026-12-13)
+
+Le dépôt porte le code, pas les téraoctets.
+
+- Une géométrie lourde — routes de France (20 569 083 tronçons, 9,6 Go
+  estimés), cours d'eau (155 748 objets, 1,35 Go), plans d'eau (992 259
+  objets, 1,21 Go) — **ne sera jamais commitée**.
+- Elle va dans un stockage objet hors du dépôt. Le dépôt garde seulement son
+  empreinte : URL, taille en octets, `sha256`, et un lecteur capable de la
+  télécharger, de vérifier l'empreinte et de la servir.
+- Aucune donnée n'est coupée pour tenir dans le dépôt. Elle est lue depuis la
+  source, ou depuis le stockage objet, en entier.
+
+Les cinq relevés légers déjà versionnés (rivières 6,4 Mo, lacs 4,3 Mo, canaux
+11,2 Mo, rail 71,0 Mo, trajets 69,2 Mo) restent dans le dépôt : ils sont sous
+le plafond d'un fichier GitHub et le garde-fou les lit directement.
+
+## 7. Australie — arrêt sur refus, 2026-12-13
+
+Overpass refuse cette machine (voir le tableau du §2). Aucune couche
+australienne n'est produite par cette route. Le constat est daté et clos ici :
+on n'insiste pas sur les miroirs, et on ne fabrique pas de tracé de
+remplacement.
