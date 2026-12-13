@@ -119,6 +119,9 @@ export function censusReport({ db = openCensus(), atlas = null } = {}) {
       outcome,
       reason: portalReason || censusReason,
       reasonAt: portal.error_at || source?.coverage?.scannedAt || tally.lastExaminedAt || portal.updated_at || null,
+      // La lecture réseau a son propre budget, et sa propre raison d'arrêt.
+      readReason: portal.examine_error ? String(portal.examine_error) : null,
+      readAt: portal.examine_read_at || null,
     });
   }
   const sum = (key) => out.reduce((total, row) => total + (Number(row[key]) || 0), 0);
@@ -180,6 +183,14 @@ export function censusReportMarkdown(report) {
     for (const row of withoutPoints)
       lines.push(
         `- \`${row.sourceId}\` — ${outcomeLabel(row)} : ${row.reason ? String(row.reason).replace(/\s+/g, ' ').slice(0, 200) : 'aucune raison écrite'}`,
+      );
+  }
+  const readStops = report.portals.filter((row) => row.readReason);
+  if (readStops.length) {
+    lines.push('', 'Les portails dont la lecture réseau s’est arrêtée sur son budget, et pourquoi :');
+    for (const row of readStops)
+      lines.push(
+        `- \`${row.sourceId}\` — ${row.pending.toLocaleString('fr-FR')} jeux encore en attente : ${String(row.readReason).replace(/\s+/g, ' ').slice(0, 200)}`,
       );
   }
   const stopped = report.portals.filter((row) => row.stopped);

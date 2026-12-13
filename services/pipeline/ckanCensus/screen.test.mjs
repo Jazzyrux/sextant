@@ -182,3 +182,40 @@ test('examineCensus se borne à un seul portail', async () => {
     closeCensus(db);
   }
 });
+
+test('examineCensus écrit le budget de lecture et la raison datée', async () => {
+  const db = memory();
+  try {
+    db.prepare(`
+      INSERT INTO census_portals (id, label, base, country, status)
+      VALUES ('au', 'data.gov.au', 'https://data.gov.au', 'AU', 'complete')
+    `).run();
+    for (let index = 1; index <= 4; index += 1)
+      insert(db, {
+        id: `au:${index}`,
+        resources: [{ kind: 'geojson', url: `https://example.invalid/${index}.geojson` }],
+      });
+    const offline = () => Promise.reject(new Error('réseau coupé'));
+    const result = await examineCensus({
+      db,
+      portal: 'au',
+      limit: 2,
+      concurrency: 1,
+      fetchImpl: offline,
+      budget: { datasets: 2, ms: 60_000 },
+    });
+    assert.equal(result.requested, 2);
+    assert.equal(result.done, 2);
+    const portal = db.prepare(`SELECT * FROM census_portals WHERE id = 'au'`).get();
+    assert.equal(portal.examine_budget_datasets, 2);
+    assert.equal(portal.examine_budget_ms, 60_000);
+    assert.match(portal.examine_error, /budget d'examen atteint le /);
+    assert.ok(portal.examine_read_at);
+    const left = db
+      .prepare(`SELECT COUNT(*) AS count FROM census_datasets WHERE status = 'pending'`)
+      .get();
+    assert.equal(left.count, 2);
+  } finally {
+    closeCensus(db);
+  }
+});

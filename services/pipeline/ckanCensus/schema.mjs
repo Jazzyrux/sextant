@@ -26,6 +26,15 @@ export const CKAN_CENSUS_PORTAL_BUDGET = Object.freeze({
   datasets: 250_000,
   ms: 20 * 60 * 1000,
 });
+
+/**
+ * Le budget de la lecture réseau d'un portail, pour une passe. Il s'écrit dans
+ * `census_portals` avec la date de la passe et la raison de l'arrêt.
+ */
+export const CKAN_CENSUS_EXAMINE_BUDGET = Object.freeze({
+  datasets: 700,
+  ms: 20 * 60 * 1000,
+});
 export const CKAN_CENSUS_MAX_POINTS_PER_DATASET = 120;
 
 export const USER_AGENT = 'Sextant CKAN census';
@@ -143,6 +152,10 @@ function ensureSchema(db) {
       budget_pages INTEGER,
       budget_datasets INTEGER,
       budget_ms INTEGER,
+      examine_budget_datasets INTEGER,
+      examine_budget_ms INTEGER,
+      examine_read_at TEXT,
+      examine_error TEXT,
       updated_at TEXT
     );
     CREATE TABLE IF NOT EXISTS census_datasets (
@@ -219,6 +232,10 @@ function ensureSchema(db) {
     ['budget_pages', 'INTEGER'],
     ['budget_datasets', 'INTEGER'],
     ['budget_ms', 'INTEGER'],
+    ['examine_budget_datasets', 'INTEGER'],
+    ['examine_budget_ms', 'INTEGER'],
+    ['examine_read_at', 'TEXT'],
+    ['examine_error', 'TEXT'],
   ]) {
     if (!portalColumns.has(name)) db.exec(`ALTER TABLE census_portals ADD COLUMN ${name} ${type}`);
   }

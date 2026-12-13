@@ -309,6 +309,16 @@ async function publishAtlasSource(id) {
   // Un point publié porte sa propre coordonnée ; un point estimé dit sur quoi il
   // repose (centroïde d'une surface, milieu d'un tracé, position de la couche).
   const derived = snapshot.points.filter((point) => point.positionEstimated).length;
+  // Un point de couverture dit, dans le relevé publié, pourquoi il est là et ce
+  // que le recensement a réellement examiné.
+  const coverage =
+    snapshot.census?.fallback === true
+      ? snapshot.points.find((point) => point.coverage)?.coverage || {
+          reason: snapshot.census.fallbackReason || 'aucun point après recensement complet',
+          examined: snapshot.census.examined ?? null,
+          connected: snapshot.census.connected ?? null,
+        }
+      : null;
   return {
     ok: true,
     id,
@@ -331,11 +341,17 @@ async function publishAtlasSource(id) {
           },
         }
       : {}),
+    ...(coverage ? { coverage } : {}),
     meta: {
       Pays: layer.country || null,
       Zone: layer.area || null,
       "Points sans coordonnée": String(snapshot.withoutCoordinates ?? 0),
       ...(derived ? { 'Positions dérivées': String(derived) } : {}),
+      ...(coverage
+        ? {
+            Recensement: `${coverage.examined ?? '?'} jeux examinés · ${coverage.connected ?? 0} connectés · ${coverage.reason}`,
+          }
+        : {}),
     },
   };
 }

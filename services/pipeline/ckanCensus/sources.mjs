@@ -438,6 +438,14 @@ export async function readResource(
     /\.(?:xlsx?|ods)(?:\.gz)?(?:[?#]|$)/i.test(url)
   ) {
     try {
+      // Un tableur de 10 Mo déplie des centaines de Mo en mémoire : la passe
+      // entière est tombée en OOM sur un seul fichier (sao-paulo, 13/12).
+      if (body.length > 4 * 1024 * 1024)
+        return {
+          points: [],
+          reason: `tableur de ${Math.round(body.length / 1024 / 1024)} Mo au-delà du plafond mémoire`,
+          resourceId: resource.id,
+        };
       const xlsx = await import('xlsx');
       const workbook = xlsx.read(body, { type: 'buffer', cellDates: false });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];

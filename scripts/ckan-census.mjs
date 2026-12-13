@@ -6,7 +6,8 @@
  *   node scripts/ckan-census.mjs scan        # toutes les pages, budget par portail
  *   node scripts/ckan-census.mjs screen      # tri local : géo ou fiche close
  *   node scripts/ckan-census.mjs examine     # jeux en attente, un par un
- *   node scripts/ckan-census.mjs run         # balayage puis file
+ *   node scripts/ckan-census.mjs drain       # lecture réseau, budget par portail
+ *   node scripts/ckan-census.mjs run         # balayage, tri, fiche, réseau
  *   node scripts/ckan-census.mjs atlas       # un relevé par portail
  *   node scripts/ckan-census.mjs report      # tableau par portail (--write-docs)
  *   node scripts/ckan-census.mjs status
@@ -14,13 +15,15 @@
  *
  * Options: --file, --survey, --rows, --concurrency, --max-pages, --limit,
  * --max-priority, --json, --loop, --budget-pages, --budget-datasets,
- * --budget-time (secondes), --portal, --write-docs.
+ * --budget-time (secondes), --read-budget (jeux par portail), --read-time
+ * (secondes), --rounds, --portal, --write-docs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 import {
   CKAN_CENSUS_DEFAULT_SURVEY,
+  CKAN_CENSUS_EXAMINE_BUDGET,
   CKAN_CENSUS_PORTAL_BUDGET,
   buildCensusAtlas,
   censusFile,
@@ -56,6 +59,11 @@ const maxPages = Number(option('--max-pages', 0)) || 0;
 const limitOption = option('--limit', null);
 const limit = limitOption === null ? 500 : Math.max(0, Number(limitOption) || 0);
 const localOnly = flag('--local');
+const readBudget = {
+  datasets: Number(option('--read-budget', CKAN_CENSUS_EXAMINE_BUDGET.datasets)),
+  ms: Number(option('--read-time', CKAN_CENSUS_EXAMINE_BUDGET.ms / 1000)) * 1000,
+};
+const rounds = Number(option('--rounds', 1)) || 1;
 const maxPriority = Number(option('--max-priority', 0)) || 0;
 const loop = flag('--loop');
 const portal = option('--portal', null);
@@ -199,6 +207,7 @@ async function examine(db) {
     concurrency,
     maxPriority,
     localOnly,
+    budget: readBudget,
     offline: flag('--offline') || localOnly,
     retry: flag('--retry'),
     statuses: option('--status', null)?.split(',').map((entry) => entry.trim()).filter(Boolean) || null,
@@ -212,6 +221,52 @@ async function examine(db) {
       console.log(`Échecs d'écriture : ${result.failures.length}`);
   } else print(result);
   return result;
+}
+
+/**
+ * La file de lecture réseau, portail par portail, sous le budget écrit. Chaque
+ * portail lit son lot puis rend la main : la passe suivante reprend au reste.
+ */
+async function drain(db) {
+  const totals = { portals: 0, read: 0, connected: 0, points: 0, remaining: 0 };
+  for (let round = 1; round <= rounds; round += 1) {
+    const portals = db
+      .prepare(
+        `SELECT portal, COUNT(*) AS count FROM census_datasets
+         WHERE status = 'pending' GROUP BY portal ORDER BY count DESC`,
+      )
+      .all();
+    if (!portals.length) break;
+    for (const row of portals) {
+      const result = await examineCensus({
+        db,
+        portal: row.portal,
+        limit: readBudget.datasets,
+        concurrency,
+        budget: readBudget,
+        offline: flag('--offline'),
+        onProgress: progressExamine,
+      });
+      totals.portals += 1;
+      totals.read += result.done || 0;
+      totals.connected += result.connected || 0;
+      totals.points += result.points || 0;
+      if (!json)
+        console.log(
+          `- ${row.portal.padEnd(36)} ${result.done}/${row.count} lus · ${result.connected || 0} connectés · ${result.points || 0} points`,
+        );
+    }
+  }
+  const left = db
+    .prepare(`SELECT COUNT(*) AS count FROM census_datasets WHERE status = 'pending'`)
+    .get();
+  totals.remaining = Number(left?.count) || 0;
+  if (json) print(totals);
+  else
+    console.log(
+      `Lecture réseau : ${totals.read} jeux lus, ${totals.connected} connectés, ${totals.points} points, ${totals.remaining} encore en attente.`,
+    );
+  return totals;
 }
 
 async function main() {
@@ -239,23 +294,18 @@ async function main() {
       return;
     }
     if (command === 'run') {
-      let rounds = 0;
-      for (;;) {
-        rounds += 1;
-        const before = censusStatus({ db });
-        const pending = before.byStatus.pending || 0;
-        if (pending === 0) {
-          const scanResult = await scan(db);
-          if (!scanResult.stopped && (censusStatus({ db }).byStatus.pending || 0) > 0) {
-            await examine(db);
-          } else if (!loop) break;
-          else await new Promise((resolve) => setTimeout(resolve, 30_000));
-        } else {
-          const result = await examine(db);
-          if (result.done === 0 && !loop) break;
-        }
-        if (!loop && rounds > 2) break;
-      }
+      // Le même ordre que la main : balayer, trier, lire la fiche, puis lire
+      // les ressources sous budget.
+      await scan(db);
+      screen(db);
+      await examineCensus({ db, limit: 0, concurrency, localOnly: true, offline: true });
+      const totals = await drain(db);
+      if (loop && totals.remaining > 0)
+        console.log(`Reste ${totals.remaining} jeux : relancer la commande les reprend.`);
+      return;
+    }
+    if (command === 'drain') {
+      await drain(db);
       return;
     }
     if (command === 'status') {
