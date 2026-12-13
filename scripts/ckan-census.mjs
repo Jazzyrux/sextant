@@ -15,15 +15,16 @@
  *
  * Options: --file, --survey, --rows, --concurrency, --max-pages, --limit,
  * --max-priority, --json, --loop, --budget-pages, --budget-datasets,
- * --budget-time (secondes), --read-budget (jeux par portail), --read-time
- * (secondes), --rounds, --portal, --write-docs.
+ * --budget-time (secondes), --portal, --write-docs.
+ *
+ * La lecture réseau n'a pas de plafond de jeux : `drain` va jusqu'au dernier
+ * jeu en attente, et s'arrête seulement quand il n'en reste zéro.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 import {
   CKAN_CENSUS_DEFAULT_SURVEY,
-  CKAN_CENSUS_EXAMINE_BUDGET,
   CKAN_CENSUS_PORTAL_BUDGET,
   buildCensusAtlas,
   censusFile,
@@ -59,11 +60,6 @@ const maxPages = Number(option('--max-pages', 0)) || 0;
 const limitOption = option('--limit', null);
 const limit = limitOption === null ? 500 : Math.max(0, Number(limitOption) || 0);
 const localOnly = flag('--local');
-const readBudget = {
-  datasets: Number(option('--read-budget', CKAN_CENSUS_EXAMINE_BUDGET.datasets)),
-  ms: Number(option('--read-time', CKAN_CENSUS_EXAMINE_BUDGET.ms / 1000)) * 1000,
-};
-const rounds = Number(option('--rounds', 1)) || 1;
 const maxPriority = Number(option('--max-priority', 0)) || 0;
 const loop = flag('--loop');
 const portal = option('--portal', null);
@@ -207,7 +203,6 @@ async function examine(db) {
     concurrency,
     maxPriority,
     localOnly,
-    budget: readBudget,
     offline: flag('--offline') || localOnly,
     retry: flag('--retry'),
     statuses: option('--status', null)?.split(',').map((entry) => entry.trim()).filter(Boolean) || null,
@@ -228,8 +223,13 @@ async function examine(db) {
  * portail lit son lot puis rend la main : la passe suivante reprend au reste.
  */
 async function drain(db) {
-  const totals = { portals: 0, read: 0, connected: 0, points: 0, remaining: 0 };
-  for (let round = 1; round <= rounds; round += 1) {
+  const totals = { portals: 0, read: 0, connected: 0, points: 0, remaining: 0, rounds: 0 };
+  // Pas de plafond de jeux, pas de coupure à un compte rond : la passe lit tout
+  // ce qui reste, portail par portail, et recommence tant qu'il reste un jeu
+  // en attente. Chaque jeu est écrit avant le suivant : un tour coupé reprend
+  // exactement là où il s'est arrêté. Une passe qui ne lit rien s'arrête sur la
+  // raison écrite, jamais sur un silence.
+  for (;;) {
     const portals = db
       .prepare(
         `SELECT portal, COUNT(*) AS count FROM census_datasets
@@ -237,24 +237,35 @@ async function drain(db) {
       )
       .all();
     if (!portals.length) break;
+    totals.rounds += 1;
+    let progress = 0;
     for (const row of portals) {
       const result = await examineCensus({
         db,
         portal: row.portal,
-        limit: readBudget.datasets,
+        limit: 0,
         concurrency,
-        budget: readBudget,
         offline: flag('--offline'),
         onProgress: progressExamine,
       });
+      const leftInPortal = db
+        .prepare(`SELECT COUNT(*) AS count FROM census_datasets WHERE portal = ? AND status = 'pending'`)
+        .get(row.portal);
       totals.portals += 1;
       totals.read += result.done || 0;
       totals.connected += result.connected || 0;
       totals.points += result.points || 0;
+      progress += result.done || 0;
       if (!json)
         console.log(
-          `- ${row.portal.padEnd(36)} ${result.done}/${row.count} lus · ${result.connected || 0} connectés · ${result.points || 0} points`,
+          `- ${row.portal.padEnd(36)} ${result.done}/${row.count} lus · ${result.connected || 0} connectés · ${result.points || 0} points · ${leftInPortal?.count ?? 0} en attente`,
         );
+    }
+    if (!progress) {
+      console.error(
+        'Aucun jeu lu dans cette passe : les restants sont bloqués par leur propre raison, écrite en base.',
+      );
+      break;
     }
   }
   const left = db

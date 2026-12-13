@@ -183,7 +183,7 @@ test('examineCensus se borne à un seul portail', async () => {
   }
 });
 
-test('examineCensus écrit le budget de lecture et la raison datée', async () => {
+test('examineCensus lit tout le reste d’un portail, sans plafond de jeux', async () => {
   const db = memory();
   try {
     db.prepare(`
@@ -199,22 +199,19 @@ test('examineCensus écrit le budget de lecture et la raison datée', async () =
     const result = await examineCensus({
       db,
       portal: 'au',
-      limit: 2,
+      limit: 0,
       concurrency: 1,
       fetchImpl: offline,
-      budget: { datasets: 2, ms: 60_000 },
     });
-    assert.equal(result.requested, 2);
-    assert.equal(result.done, 2);
+    assert.equal(result.requested, 4);
+    assert.equal(result.done, 4);
     const portal = db.prepare(`SELECT * FROM census_portals WHERE id = 'au'`).get();
-    assert.equal(portal.examine_budget_datasets, 2);
-    assert.equal(portal.examine_budget_ms, 60_000);
-    assert.match(portal.examine_error, /budget d'examen atteint le /);
-    assert.ok(portal.examine_read_at);
+    // Aucune raison de plafond ne s'écrit : la passe n'a pas de budget de jeux.
+    assert.equal(portal.examine_error, null);
     const left = db
       .prepare(`SELECT COUNT(*) AS count FROM census_datasets WHERE status = 'pending'`)
       .get();
-    assert.equal(left.count, 2);
+    assert.equal(left.count, 0);
   } finally {
     closeCensus(db);
   }

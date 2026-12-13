@@ -8,7 +8,6 @@
  */
 import { countryPlaceIndex } from '../../starnet/agents/placeIndex.js';
 import {
-  CKAN_CENSUS_EXAMINE_BUDGET,
   CKAN_CENSUS_MAX_POINTS_PER_DATASET,
   MAX_RESOURCE_ATTEMPTS,
   finite,
@@ -345,27 +344,17 @@ export function screenCensus({
  */
 export async function examineCensus({
   db = openCensus(),
-  limit = 500,
+  limit = 0,
   concurrency = 3,
   maxPriority = 0,
   portal = null,
   offline = false,
   localOnly = false,
   retry = false,
-  budget: budgetOption = {},
   statuses: onlyStatuses = null,
   fetchImpl = globalThis.fetch,
   onProgress = null,
 } = {}) {
-  const budgetDatasets = Math.max(
-    1,
-    Number(budgetOption.datasets ?? CKAN_CENSUS_EXAMINE_BUDGET.datasets) ||
-      CKAN_CENSUS_EXAMINE_BUDGET.datasets,
-  );
-  const budgetMs = Math.max(
-    1000,
-    Number(budgetOption.ms ?? CKAN_CENSUS_EXAMINE_BUDGET.ms) || CKAN_CENSUS_EXAMINE_BUDGET.ms,
-  );
   const statuses = Array.isArray(onlyStatuses) && onlyStatuses.length
     ? onlyStatuses
     : retry
@@ -401,21 +390,7 @@ export async function examineCensus({
   let connected = 0;
   let points = 0;
   const failures = [];
-  const startedAt = Date.now();
   const readByPortal = new Map();
-  // Le budget d'une passe s'écrit pour chaque portail touché, avec la date : la
-  // passe suivante sait ce qui l'a arrêtée, et depuis quand.
-  const writeBudget = db.prepare(`
-    UPDATE census_portals
-    SET examine_budget_datasets = ?, examine_budget_ms = ?, examine_read_at = ?
-    WHERE id = ?
-  `);
-  // Une passe locale lit la fiche, pas le réseau : elle ne consomme pas le
-  // budget de lecture et n'écrit pas de raison d'arrêt.
-  const networked = !localOnly && !offline;
-  if (networked)
-    for (const id of new Set(rows.map((row) => row.portal)))
-      writeBudget.run(budgetDatasets, budgetMs, nowIso(), id);
   const run = db
     .prepare(`INSERT INTO census_runs (kind, started_at) VALUES ('examine', ?)`)
     .run(nowIso());
@@ -517,29 +492,23 @@ export async function examineCensus({
   await Promise.all(
     Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 16)) }, () => worker()),
   );
-  // Un portail qui garde des jeux en attente après sa passe a une raison datée,
-  // écrite dans sa ligne : le budget de lecture, pas un silence.
+  // Aucune passe ne s'arrête sur un plafond de jeux. La seule limite est la
+  // durée du tour, et chaque jeu écrit son état : la passe suivante reprend au
+  // jeu exact. Un portail qui garde des jeux en attente dit combien, sans
+  // plafond ni raison déguisée.
   const pendingOf = db.prepare(
     `SELECT COUNT(*) AS count FROM census_datasets WHERE portal = ? AND status = 'pending'`,
   );
-  const stopBudget = db.prepare(`UPDATE census_portals SET examine_error = ? WHERE id = ?`);
-  const byPortal = [];
-  for (const [id, read] of readByPortal) {
-    const left = Number(pendingOf.get(id)?.count) || 0;
-    const hit =
-      left > 0 && (read >= budgetDatasets || Date.now() - startedAt >= budgetMs);
-    const reason = hit
-      ? `budget d'examen atteint le ${nowIso()} : ${read} jeux lus, ${left} encore en attente (plafond ${budgetDatasets} jeux, ${Math.round(budgetMs / 1000)} s)`
-      : null;
-    if (reason && networked) stopBudget.run(reason, id);
-    byPortal.push({ portal: id, read, pending: left, budgetHit: hit, reason });
-  }
+  const byPortal = [...readByPortal].map(([id, read]) => ({
+    portal: id,
+    read,
+    pending: Number(pendingOf.get(id)?.count) || 0,
+  }));
   const detail = {
     requested: rows.length,
     done,
     connected,
     points,
-    budget: { datasets: budgetDatasets, ms: budgetMs },
     byPortal: byPortal.slice(0, 40),
     failures: failures.slice(0, 10),
   };
