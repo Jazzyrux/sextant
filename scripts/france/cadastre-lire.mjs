@@ -341,6 +341,11 @@ async function assemble() {
   console.log(JSON.stringify({ layer: LAYER, count: layer.count, points: points.length, departments: read.length, bytes: (await stat(LAYER)).size }, null, 2));
 }
 
-if (mode === 'read') await readAll();
-else if (mode === 'assemble') await assemble();
-else await measureAll();
+// Le module peut être importé par un autre script sans lancer de passe.
+const lanceDirectement =
+  Boolean(process.argv[1]) && import.meta.url === new URL(`file://${resolve(process.argv[1])}`).href;
+if (lanceDirectement) {
+  if (mode === 'read') await readAll();
+  else if (mode === 'assemble') await assemble();
+  else await measureAll();
+}
