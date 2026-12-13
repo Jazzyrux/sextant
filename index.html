@@ -35,19 +35,33 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&icon_names=account_balance,adjust,air,arrow_drop_down,arrow_forward,arrow_left,arrow_right,bolt,bug_report,category,chevron_left,chevron_right,close,close_fullscreen,dark_mode,directions_boat,diversity_3,draw,east,eco,egg_alt,flare,flight,handyman,language,layers,layers_clear,light_mode,local_fire_department,location_on,more_horiz,movie,my_location,navigation,normal,on,open_in_full,partly_cloudy_day,pause,pentagon,pest_control,pets,play_arrow,public,question_mark,radar,radio,raven,right_panel_close,right_panel_open,rocket_launch,satellite_alt,search,sell,set_meal,settings,skip_next,skip_previous,smart_toy,streetview,timeline,traffic,tune,umbrella,upload_file,videocam,view_in_ar,visibility,visibility_off,water_drop" rel="stylesheet" />
 </head>
 <body>
-  <div class="gev-view" data-gev-view="business-chat"></div>
-  <div class="gev-view" data-gev-view="scene-chrome"></div>
-  <div class="gev-view" data-gev-view="cockpit"></div>
-  <div class="gev-view" data-gev-view="display-controls"></div>
-  <div class="gev-view" data-gev-view="command-dock"></div>
-  <div class="gev-view" data-gev-view="layer-panels"></div>
-  <div class="gev-view" data-gev-view="context"></div>
-  <div class="gev-view" data-gev-view="welcome"></div>
-  <div class="gev-view" data-gev-view="provider-settings"></div>
-  <div class="gev-view" data-gev-view="admin-connections"></div>
-  <div class="gev-view" data-gev-view="revit"></div>
-  <!-- Intelligence HUD Overlay -->
-  <div class="gev-view" data-gev-view="intel-hud"></div>
+  <!-- Une seule mise en page : la grille possède les surfaces (src/ui/styles/
+       app-grid.css). Chaque hôte de vue est un `display: contents`, donc le
+       panneau qu'il porte devient un élément de grille nommé. Les boîtes de
+       dialogue et les infobulles restent hors grille : c'est la seule couche
+       au-dessus. -->
+  <div id="app-shell">
+    <!-- La scène (globe et chrome) vient d'abord : dans un plan unique, un
+         panneau qui la suit peint au-dessus d'elle. -->
+    <div class="gev-view" data-gev-view="scene-chrome"></div>
+    <div class="gev-view" data-gev-view="business-chat"></div>
+    <div class="gev-view" data-gev-view="cockpit"></div>
+    <div class="gev-view" data-gev-view="display-controls"></div>
+    <div class="gev-view" data-gev-view="command-dock"></div>
+    <div class="gev-view" data-gev-view="layer-panels"></div>
+    <div class="gev-view" data-gev-view="context"></div>
+    <div class="gev-view" data-gev-view="welcome"></div>
+    <div class="gev-view" data-gev-view="revit"></div>
+    <!-- Intelligence HUD Overlay -->
+    <div class="gev-view" data-gev-view="intel-hud"></div>
+    <!-- La barre d'onglets du téléphone se téléporte ici (PhoneTabBar). -->
+    <div id="app-tabs"></div>
+    <!-- Les réglages vivent dans la grille pour leurs pastilles (le sélecteur
+         de langue), et leur boîte de dialogue reste hors flux, au-dessus
+         (--z-dialog). -->
+    <div class="gev-view" data-gev-view="provider-settings"></div>
+    <div class="gev-view" data-gev-view="admin-connections"></div>
+  </div>
   <!-- Command palette (⌘K): rendered into the body when opened. -->
   <div class="gev-view" data-gev-view="command-palette"></div>
 

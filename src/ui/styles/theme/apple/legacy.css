@@ -43,12 +43,12 @@
 }
 
 #command-dock .gev-voice-error-tray {
-  position: fixed !important;
+  position: absolute !important;
   top: 116px !important;
   right: auto !important;
   bottom: auto !important;
   left: 50% !important;
-  z-index: var(--z-floating) !important;
+  z-index: var(--z-transient) !important;
   width: min(420px, calc(100vw - 28px)) !important;
   max-height: calc(100vh - 160px) !important;
   overflow: auto !important;

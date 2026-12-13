@@ -7,6 +7,9 @@
 /* tokens — the semantic contract every new component reads. */
 @import './src/ui/styles/tokens.css' layer(tokens);
 
+/* The three z-index values the whole app may use, declared once. */
+@import './src/ui/styles/z-layers.css' layer(tokens);
+
 /* base — tokens, resets, global element styles, the app-wide focus ring. */
 @import './src/ui/styles/foundation.css' layer(base);
 
@@ -82,4 +85,7 @@
    the legacy panel skins it replaces, and the palette is painted after the
    theme. */
 @import './src/ui/styles/panel-surfaces.css';
+/* The one layout: a grid that owns every surface, after every legacy skin so
+   it decides where a panel sits. See the sheet's header for the reason. */
+@import './src/ui/styles/app-grid.css' layer(grid);
 @import './src/ui/styles/command-palette.css';

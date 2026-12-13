@@ -78,7 +78,7 @@
 .ui-tooltip__tip {
   position: absolute;
   top: 50%;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-control);
@@ -524,7 +524,7 @@
 .ui-toolbar--sticky {
   position: sticky;
   top: 0;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   background: var(--surface-glass);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);

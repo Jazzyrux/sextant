@@ -1,10 +1,8 @@
 /* ── Location Bar ────────────────────────────── */
 #location-bar {
-  position: fixed;
-  bottom: 130px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-panel);
+  /* Une commande du dock : la zone la place. */
+  position: static;
+  z-index: var(--z-grid);
   width: auto;
   max-width: 720px;
 }

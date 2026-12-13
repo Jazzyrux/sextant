@@ -62,9 +62,10 @@
 
 /* A phone sheet gets the little grab handle macOS and iOS use. */
 @media (max-width: 768px) {
+  /* La feuille est une zone de la grille : elle ne se pose plus. */
   body.mobile-shell[data-mobile-sheet] #left-panel-stack,
   body.mobile-shell[data-mobile-sheet] #right-context-rail {
-    position: fixed;
+    position: static;
   }
 
   body.mobile-shell[data-mobile-sheet] #left-panel-stack::before,
@@ -72,7 +73,7 @@
     content: '';
     position: sticky;
     top: 6px;
-    z-index: var(--z-local);
+    z-index: var(--z-grid);
     display: block;
     width: 36px;
     height: 5px;

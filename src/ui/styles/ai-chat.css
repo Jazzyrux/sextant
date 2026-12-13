@@ -97,19 +97,19 @@
   display: none;
 }
 #command-dock > #gev-voice-control[data-chat-open='true'] {
-  z-index: calc(var(--z-panel) + 2);
+  z-index: var(--z-grid);
 }
 /* An open Location or Visual Presets tray draws over an idle assistant panel
    left undocked above it; active voice or chat stays in front. */
 #command-dock > :is(#location-bar, #control-panel):not(.collapsed) {
-  z-index: calc(var(--z-panel) + 3);
+  z-index: var(--z-grid);
 }
 #command-dock
   > #gev-voice-control:is(
     [data-assistant-mode='voice'],
     [data-assistant-mode='chat']
   ) {
-  z-index: calc(var(--z-panel) + 4);
+  z-index: var(--z-grid);
 }
 #gev-voice-control[data-chat-open='true']
   :is(.gev-voice-panel, .gev-voice-card, .gev-voice-help-tray) {
@@ -1497,7 +1497,7 @@ body[data-assistant-docked='true'] #right-context-rail {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-grid);
   border-radius: inherit;
   pointer-events: none;
   -webkit-backdrop-filter: blur(24px) saturate(1.4);

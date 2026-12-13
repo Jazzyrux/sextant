@@ -343,7 +343,7 @@ test('an overlay with NO class to watch still disarms the launcher', () => {
   // keeps its box, so getClientRects() alone called it visible, ESC dismissed a
   // buried launcher and wrote the session flag while the lightbox stayed open.
   // The sheet refactor moved both planes onto the semantic tokens declared in
-  // tokens.css (--z-critical, --z-floating); the literals 200 and 175 are gone.
+  // z-layers.css (--z-dialog, --z-transient); the literals 200 and 175 are gone.
   // Assert the tokens AND that they still order the lightbox above the card.
   const tokenValue = (name) => {
     const match = new RegExp(`${name}:\\s*(\\d+);`).exec(css);
@@ -353,15 +353,15 @@ test('an overlay with NO class to watch still disarms the launcher', () => {
   const overlay = css.slice(css.indexOf('.cesium-credit-lightbox-overlay {'));
   assert.match(
     overlay.slice(0, overlay.indexOf('}')),
-    /z-index:\s*var\(--z-critical\) !important;/,
+    /z-index:\s*var\(--z-dialog\) !important;/,
   );
   const launcher = css.slice(css.indexOf('#first-run-launcher {'));
   assert.match(
     launcher.slice(0, launcher.indexOf('}')),
-    /z-index:\s*var\(--z-floating\);/,
+    /z-index:\s*var\(--z-transient\);/,
   );
   assert.ok(
-    tokenValue('--z-critical') > tokenValue('--z-floating'),
+    tokenValue('--z-dialog') > tokenValue('--z-transient'),
     'the credit lightbox must stack above the launcher card',
   );
 

@@ -1,0 +1,758 @@
+/* ── The one layout that owns every surface ─────────────────────────────────
+ *
+ * Before this sheet each card carried its own `position: fixed` and its own
+ * hand-tuned `top`/`left`, so two open cards landed on each other: the phone
+ * showed the layer search over the chat and status cards, the round globe
+ * actions in the middle of a card, and the dock cut by the tab bar. Here the
+ * root is one grid: a surface gets a named area or it is not displayed.
+ *
+ * No surface sets `position: fixed` any more. Only a modal box and an
+ * infobulle live above the grid (see z-layers.css), plus the Cesium credit
+ * chip, which is a legal attribution, not a panel.
+ *
+ * Every declaration is important: the legacy theme sheets place these same ids
+ * with `!important`, and this layer is declared first (cascade.css) so its
+ * important declarations win them. That is the one reason for the `!important`s
+ * in this file — the grid is the single owner of where a surface sits.
+ *
+ * The globe canvas is not a grid item: `#cesiumContainer` keeps its exact
+ * full-viewport rectangle (its hash is the proof the globe did not move), and
+ * the grid paints the chrome over that plane. The canvas is the app's
+ * background, not a panel.
+ */
+
+#app-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  display: grid !important;
+  overflow: hidden !important;
+  /* No z-index here: a stacking context on the shell would isolate the globe's
+     detection surface from the scene. Order in the DOM is enough. */
+  pointer-events: none !important;
+  /* Seven named zones. The search and sheet rows are 0 high until a tab
+     opens, so the globe takes the room on first paint. */
+  grid-template-columns: 56px minmax(0, 1fr) auto !important;
+  grid-template-rows: auto auto minmax(0, 1fr) 0 0 auto auto !important;
+  grid-template-areas:
+    'logo chat chat'
+    'actions actions locale'
+    'globe globe globe'
+    'search search search'
+    'sheet sheet sheet'
+    'dock dock dock'
+    'tabs tabs tabs' !important;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px) !important;
+}
+
+/* The globe keeps its exact full-viewport rectangle: it is the app's
+   background plane, not a grid cell, so its canvas hash does not move. The
+   shell is its containing block, and the shell is exactly the viewport.
+   `z-index: 0` keeps Cesium's overlay planes (z1, z6) inside the container's
+   own stacking context, so they cannot paint over the chrome; the detection
+   surface still blends with the scene canvas inside that context. */
+#cesiumContainer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  grid-area: auto !important;
+  z-index: var(--z-grid) !important;
+  pointer-events: auto !important;
+}
+
+/* The islands mount into bare anchors (`#coquille-react` and its peers). An
+   anchor draws nothing; `display: contents` makes its surfaces the grid's
+   own children, exactly as `.gev-view` hosts already do. */
+#coquille-react,
+#coquille-chat,
+#coquille-dock,
+#coquille-contexte,
+#app-tabs {
+  display: contents !important;
+}
+
+/* Every surface paints in the grid plane unless it is a transient layer. */
+/* One paint plane for every named surface, whatever its mount anchor: an
+   island renders under `#coquille-react`, so a `> *` selector would miss it
+   and Cesium's overlay planes (z1, z6) would paint over the panels. */
+#app-shell
+  :is(
+    #title-bar,
+    #business-chat,
+    #top-center-actions,
+    #corner-actions,
+    #status-chips,
+    #style-indicator,
+    [data-slot='layer-search'],
+    #left-panel-stack,
+    #right-context-rail,
+    #command-dock,
+    #mobile-tab-bar
+  ) {
+  z-index: var(--z-grid) !important;
+}
+
+/* No surface may create an implicit track. A chrome piece with no named cell
+   lands on the globe plane instead of adding a row nobody declared. `:where`
+   keeps this at zero specificity, so every named area below wins. */
+.gev-view > :where(*),
+#app-tabs > :where(*) {
+  grid-area: globe !important;
+}
+
+/* The shell lets a click fall through an empty cell to the globe, so the globe
+   plane takes its own events back. Without this the map would be dead to the
+   mouse and to touch: `pointer-events` is inherited. */
+#app-shell #cesiumContainer,
+#app-shell #cesiumContainer > .cesium-viewer,
+#app-shell #world-overlay-root,
+#app-shell #world-overlay-detection-surface,
+#app-shell #world-overlay-canvas {
+  pointer-events: auto !important;
+}
+
+/* Transient layers: they belong above the grid, keep their own geometry, and
+   take the transient step. None of them is a panel. */
+#app-shell > .gev-view > :is(
+    #toast,
+    #scene-runtime,
+    #orbit-indicator,
+    #view-switcher,
+    #world-overlay-actions,
+    #cesium-credits,
+    #recording-frame
+  ) {
+  position: fixed !important;
+  grid-area: auto !important;
+  z-index: var(--z-transient) !important;
+  pointer-events: auto !important;
+}
+
+/* ── One surface, one area (all widths) ─────────────────────────────────── */
+
+#title-bar {
+  grid-area: logo !important;
+  position: static !important;
+  align-self: center !important;
+  justify-self: start !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 8px !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+#business-chat {
+  grid-area: chat !important;
+  position: static !important;
+  align-self: center !important;
+  justify-self: stretch !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 8px !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+#top-center-actions {
+  grid-area: actions !important;
+  position: static !important;
+  align-self: center !important;
+  justify-self: start !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 0 0 8px !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+#corner-actions {
+  grid-area: locale !important;
+  position: static !important;
+  align-self: center !important;
+  justify-self: end !important;
+  margin: 0 8px !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+#status-chips {
+  grid-area: status !important;
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  align-self: start !important;
+  justify-self: end !important;
+  max-width: min(320px, 100%) !important;
+  margin: 8px !important;
+  pointer-events: auto !important;
+}
+
+#style-indicator {
+  grid-area: style !important;
+  position: static !important;
+  align-self: start !important;
+  justify-self: end !important;
+  margin: 8px !important;
+  pointer-events: auto !important;
+}
+
+/* The intel HUD is the globe's readout plane, not a panel: it fills the globe
+   cell and never paints over the chrome, because the chrome is not in that
+   cell. */
+#intel-hud {
+  grid-area: globe !important;
+  position: relative !important;
+  inset: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
+
+#intel-hud .hud-bottom-left {
+  top: 8px !important;
+}
+
+/* A dialog is the one box allowed above the grid; it keeps its own geometry
+   and only takes the dialog step. */
+#app-shell [role='dialog'] {
+  z-index: var(--z-dialog) !important;
+}
+
+/* The layer search is the sheet's first row when its tab is open: never a
+   card floating over the chrome. */
+[data-slot='layer-search'] {
+  grid-area: search !important;
+  position: static !important;
+  display: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 8px 6px !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+/* ── Phone: one bottom sheet, tabs, the dock as a row inside it ─────────── */
+
+@media (max-width: 767px) {
+  /* The phone grid names no status or style cell: those chips belong to the
+     globe readout plane, which is where the HUD already draws them. */
+  #status-chips,
+  #style-indicator {
+    grid-area: globe !important;
+  }
+
+  /* One tab open: the search and the sheet share what the globe leaves. Both
+     have a definite height, so their panels scroll inside instead of pushing
+     the dock or the tab bar. */
+  /* The dock row and the tab row have a height the grid publishes, so the
+     credit chip can sit in the dock's own reserved strip instead of over a
+     panel: 34px of strip + 74px of commands, then the tab bar and the home
+     indicator. */
+  #app-shell {
+    grid-template-rows: auto auto minmax(0, 1fr) 0 0 108px
+      calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body[data-mobile-sheet] #app-shell {
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 30dvh) 108px
+      calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #cesium-credits {
+    bottom: calc(
+      70px + env(safe-area-inset-bottom, 0px) + 74px
+    ) !important;
+    left: 8px !important;
+    right: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    white-space: normal !important;
+  }
+
+  body[data-mobile-sheet='layers'] [data-slot='layer-search'] {
+    display: flex !important;
+    min-height: 0 !important;
+    max-height: 20dvh !important;
+    overflow: auto !important;
+  }
+
+  /* One sheet at a time: the rails are the sheet's body, never a fixed
+     overlay. The shell publishes which tab is open. */
+  #left-panel-stack,
+  #right-context-rail {
+    grid-area: sheet !important;
+    position: static !important;
+    /* The sheet is the same material as the cards it hosts: the app is in its
+       light theme here, and a dark sheet made every white-skinned card
+       unreadable. */
+    background: var(--surface-solid) !important;
+    border-radius: 18px 18px 0 0 !important;
+    display: none !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 8px 6px !important;
+    padding: 10px 10px 40px !important;
+    overflow-y: auto !important;
+    overflow-x: clip !important;
+    overscroll-behavior: contain !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  /* On the light sheet, a panel keeps the theme's ink: its dark-mode titles
+     arrived white and disappeared on the card. */
+  /* A card's scroll fade belongs to a dark sheet: on the light one it turned
+     the first and last rows into ghost text. */
+  body[data-mobile-sheet]
+    :is(#left-panel-stack, #right-context-rail)
+    :is([data-panel-scroller], .ui-scroll, [class$='-inner']) {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  body[data-mobile-sheet]
+    :is(#left-panel-stack, #right-context-rail)
+    :is(.panel-header, .ui-panel__head) {
+    /* The dark header strip belonged to the dark sheet; on the light sheet it
+       painted a near-black band over dark titles. */
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  body[data-mobile-sheet='layers'] #left-panel-stack,
+  body[data-mobile-sheet='cameras'] #right-context-rail,
+  body[data-mobile-sheet='context'] #right-context-rail,
+  body[data-mobile-sheet='more'] #right-context-rail {
+    display: flex !important;
+    min-height: 0 !important;
+  }
+
+  /* The dock is a row of the sheet, not a bar posed on top. */
+  #command-dock {
+    grid-area: dock !important;
+    position: static !important;
+    display: grid !important;
+    grid-template-areas: 'locations voice presets' !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 104px) minmax(0, 1.15fr) !important;
+    align-items: center !important;
+    column-gap: 6px !important;
+    overflow: hidden !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 8px !important;
+    /* 34px of strip at the top is where the required credit sits. */
+    padding: 34px 8px 6px !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  /* Location and presets expand into the sheet, not over the globe. */
+  body[data-mobile-sheet='search'] #command-dock,
+  body[data-mobile-sheet='more'] #command-dock {
+    grid-area: sheet !important;
+    grid-template-areas: 'sheet' !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+
+  body[data-mobile-sheet='search'] #command-dock > #location-bar,
+  body[data-mobile-sheet='more'] #command-dock > #control-panel {
+    grid-area: sheet !important;
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  /* The three commands share one row: a long translated label is cut with an
+     ellipsis inside its own cell, never painted over its neighbour. */
+  #command-dock > #location-bar,
+  #command-dock > #control-panel {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  #command-dock > #location-bar {
+    grid-area: locations !important;
+  }
+
+  #command-dock > #control-panel {
+    grid-area: presets !important;
+  }
+
+  #command-dock > :is(#location-bar, #control-panel) :is(
+      .panel-inner,
+      .location-inner,
+      .dock-popover-content
+    ) {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #command-dock > :is(#location-bar, #control-panel) :is(
+      .location-toolbar-label,
+      .panel-title,
+      .btn-label
+    ) {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  #command-dock > #gev-voice-control {
+    grid-area: voice !important;
+    position: static !important;
+    justify-self: stretch !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 4.5rem !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  /* An open tray grows the dock row inside the grid; it scrolls instead of
+     painting over the tab bar. */
+  #command-dock:has(> :is(#location-bar, #control-panel):not(.collapsed)) {
+    max-height: 46dvh !important;
+    overflow-y: auto !important;
+  }
+
+  #mobile-tab-bar {
+    grid-area: tabs !important;
+  }
+
+  #app-tabs > #mobile-tab-bar {
+    position: static !important;
+    display: grid !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 58px !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  /* The grabber keeps its drag target on the sheet's bottom edge instead of
+     floating over the map. */
+  #app-tabs > #mobile-sheet-handle {
+    grid-area: dock !important;
+    position: static !important;
+    justify-self: center !important;
+    align-self: end !important;
+    width: 64px !important;
+    height: 20px !important;
+    margin: 0 0 -10px !important;
+    pointer-events: auto !important;
+  }
+
+  /* No scrim: the sheet has its own row, so it never paints over the globe
+     chrome. The sheet closes from its own tab, Escape, or the grabber. */
+  #mobile-sheet-backdrop {
+    display: none !important;
+  }
+}
+
+/* ── Tablet: two columns, the same named zones ─────────────────────────── */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  #app-shell {
+    grid-template-columns: 320px minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto auto minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      'logo chat locale'
+      'logo chat style'
+      'logo actions actions'
+      'search globe globe'
+      'left globe globe'
+      'right globe globe'
+      'dock dock dock' !important;
+  }
+
+  #title-bar {
+    margin: 16px 8px 8px !important;
+  }
+
+  #business-chat,
+  #top-center-actions,
+  #corner-actions {
+    margin: 8px !important;
+  }
+
+  #top-center-actions {
+    justify-self: end !important;
+  }
+
+  /* A display:none item still takes a grid slot, so the chip that has no cell
+     in this template names the globe cell instead of an implicit one. */
+  #status-chips {
+    grid-area: globe !important;
+    justify-self: end !important;
+    align-self: start !important;
+    margin: 8px !important;
+  }
+
+  [data-slot='layer-search'] {
+    display: flex !important;
+    max-height: 32vh !important;
+    overflow: auto !important;
+  }
+
+  #left-panel-stack,
+  #right-context-rail {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 8px 8px !important;
+    overflow-y: auto !important;
+    overflow-x: clip !important;
+    overscroll-behavior: contain !important;
+    pointer-events: auto !important;
+  }
+
+  #left-panel-stack {
+    grid-area: left !important;
+  }
+
+  #right-context-rail {
+    grid-area: right !important;
+  }
+
+  #command-dock {
+    grid-area: dock !important;
+    position: static !important;
+    display: grid !important;
+    grid-template-areas: 'locations voice presets' !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 8px 8px !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  #command-dock > #location-bar {
+    grid-area: locations !important;
+  }
+
+  #command-dock > #gev-voice-control {
+    grid-area: voice !important;
+    position: static !important;
+    justify-self: center !important;
+    margin: 0 !important;
+  }
+
+  #command-dock > #control-panel {
+    grid-area: presets !important;
+  }
+
+  /* Masquée hors téléphone, la barre d'onglets nomme quand même une zone :
+     une surface masquée qui ne nomme rien crée une piste implicite. */
+  #mobile-tab-bar {
+    grid-area: dock !important;
+    display: none !important;
+  }
+
+  #mobile-sheet-handle,
+  #mobile-sheet-backdrop {
+    display: none !important;
+  }
+}
+
+/* ── Desktop: three columns, the same named zones ───────────────────────── */
+
+@media (min-width: 1200px) {
+  #app-shell {
+    grid-template-columns: 360px minmax(0, 1fr) 330px !important;
+    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      'logo chat   locale'
+      'logo chat   style'
+      'logo actions status'
+      'search globe right'
+      'left   globe right'
+      'dock   dock  dock' !important;
+    padding: 0 12px 12px !important;
+  }
+
+  #title-bar {
+    margin: 20px 8px 8px !important;
+  }
+
+  #business-chat {
+    justify-self: center !important;
+    width: min(640px, 100%) !important;
+    max-width: 640px !important;
+    margin: 12px 0 0 !important;
+  }
+
+  #top-center-actions {
+    justify-self: end !important;
+    margin: 12px 8px 0 0 !important;
+  }
+
+  #corner-actions,
+  #status-chips,
+  #style-indicator {
+    margin: 12px 8px 0 0 !important;
+  }
+
+  [data-slot='layer-search'] {
+    display: flex !important;
+    max-height: 38vh !important;
+    overflow: auto !important;
+    margin: 0 8px 8px !important;
+  }
+
+  #left-panel-stack,
+  #right-context-rail {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 8px 8px !important;
+    overflow-y: auto !important;
+    overflow-x: clip !important;
+    overscroll-behavior: contain !important;
+    pointer-events: auto !important;
+  }
+
+  #left-panel-stack {
+    grid-area: left !important;
+  }
+
+  #right-context-rail {
+    grid-area: right !important;
+  }
+
+  #command-dock {
+    grid-area: dock !important;
+    position: static !important;
+    display: grid !important;
+    grid-template-areas: 'locations voice presets' !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  #command-dock > #location-bar {
+    grid-area: locations !important;
+  }
+
+  /* A long translated label is cut inside its own cell, never painted over
+     its neighbour or past the viewport. */
+  #command-dock > :is(#location-bar, #control-panel) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #command-dock > :is(#location-bar, #control-panel) :is(
+      .panel-inner,
+      .location-inner,
+      .dock-popover-content
+    ) {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #command-dock > :is(#location-bar, #control-panel) :is(
+      .location-toolbar-label,
+      .panel-title,
+      .btn-label
+    ) {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  #command-dock > #gev-voice-control {
+    grid-area: voice !important;
+    position: static !important;
+    justify-self: center !important;
+    margin: 0 !important;
+  }
+
+  #command-dock > #control-panel {
+    grid-area: presets !important;
+  }
+
+  /* Hidden here, the tab bar names the plane no visible chip uses, so every
+     zone of the template has an owner. */
+  #mobile-tab-bar {
+    grid-area: globe !important;
+    display: none !important;
+  }
+
+  #mobile-sheet-handle,
+  #mobile-sheet-backdrop {
+    display: none !important;
+  }
+}

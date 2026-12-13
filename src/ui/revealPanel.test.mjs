@@ -28,7 +28,8 @@ function reveal({ phone }) {
 
 test('revealing a panel opens its phone sheet and scrolls the panel into view', () => {
   const { sheets, scrolls } = reveal({ phone: true });
-  assert.deepEqual(sheets, ['cameras']);
+  // Street Level rides the Rendering (context) sheet: the Cameras tab is gone.
+  assert.deepEqual(sheets, ['context']);
   // The panel sits below the sheet's first screen at 375×812.
   assert.deepEqual(scrolls, [{ block: 'nearest' }]);
 });

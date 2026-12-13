@@ -168,7 +168,7 @@
 }
 .radio-tuner-needle {
   position: absolute;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   top: 2px;
   bottom: 2px;
   left: calc(7px + (100% - 14px) * var(--radio-tuner-ratio, 0));
@@ -188,7 +188,7 @@
 }
 #radio-tuner-slider {
   position: absolute;
-  z-index: calc(var(--z-local) + 1);
+  z-index: var(--z-grid);
   inset: 0;
   width: 100%;
   min-width: 0;
@@ -515,7 +515,7 @@ html:not([lang='en']) .radio-transport button {
 #military-awareness-direction-overlay {
   position: absolute;
   inset: 0;
-  z-index: calc(var(--z-local) + 2);
+  z-index: var(--z-grid);
   overflow: hidden;
   pointer-events: none;
 }

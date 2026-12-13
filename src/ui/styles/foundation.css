@@ -184,7 +184,7 @@ body {
 #world-overlay-root {
   position: absolute;
   inset: 0;
-  z-index: var(--z-scene-overlay);
+  z-index: var(--z-grid);
   overflow: hidden;
   pointer-events: none;
 }
@@ -212,7 +212,7 @@ body {
      keeps it ABOVE the mask — matching the old stacking, where the DOM
      ring rode above the in-scene scope artifact. Detection and the overlay
      root stay above both. */
-  z-index: var(--z-scene);
+  z-index: var(--z-grid);
   pointer-events: none;
 }
 
@@ -223,7 +223,7 @@ body {
      canvas; do not move this surface inside #world-overlay-root, which would
      isolate the blend. */
 #world-overlay-detection-surface {
-  z-index: calc(var(--z-scene-overlay) - 1);
+  z-index: var(--z-grid);
 }
 
 /* Canvas cards retain their spatial renderer; this parallel focusable list
@@ -243,11 +243,11 @@ body {
 /* ── Source-backed cockpit weather ─────────────
    Low-resolution GPU cloud pass composited only inside the cockpit keyhole. */
 #cockpit-cloud-effects {
-  position: fixed;
+  position: absolute;
   inset: 0;
   /* One step above the card canvas: it is a weather pass over the scene, not
      chrome, so it never reaches the panel plane. */
-  z-index: calc(var(--z-scene-overlay) + 1);
+  z-index: var(--z-grid);
   display: none;
   width: 100vw;
   height: 100vh;
@@ -271,7 +271,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   /* Above the z1 scope mask regardless of DOM order (the ring is built by
      StyleManager before the scope installs) — the ring always rode above
      the scope treatment. Detection and the overlay root stay on top of both. */
-  z-index: calc(var(--z-scene) + 1);
+  z-index: var(--z-grid);
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
@@ -410,7 +410,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 
 .celestial-marker {
   position: absolute;
-  z-index: var(--z-scene-hud);
+  z-index: var(--z-grid);
   transform: translate(-50%, -50%);
   font-family: 'Material Symbols Outlined';
   font-size: 20px;
@@ -470,7 +470,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   bottom: 36px;
   left: 36px;
   /* Required attribution: above the scene, below every chrome plane. */
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   max-width: 90vw;
   /* Keep the Google logo + "Data attribution" link on ONE line — they were wrapping to a second
      row (looked like it was falling over). nowrap + a roomy max-width holds them inline. */
@@ -497,9 +497,8 @@ body.cockpit-mode #cockpit-cloud-effects.active {
    credit list wraps and scrolls inside a compact panel. */
 .cesium-credit-lightbox-overlay {
   /* Cesium's own sheet is unlayered, so this one rule must stay `!important`
-     to win; the plane is the critical-notice one, above panels and the dock
-     and below an application dialog. */
-  z-index: var(--z-critical) !important;
+     to win; the lightbox is a modal box, so it takes the dialog step. */
+  z-index: var(--z-dialog) !important;
 }
 
 .cesium-credit-lightbox {
@@ -552,11 +551,10 @@ body.cockpit-mode #cockpit-cloud-effects.active {
    CSS overrides — we deliberately don't fight it here.) */
 
 #gev-voice-control {
-  position: fixed;
-  right: 36px;
-  bottom: 36px;
+  /* Une commande du dock : la zone la place. */
+  position: static;
   /* Floating chrome, above panels and the dock, below toasts. */
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -664,10 +662,6 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 
 /* ── Title Bar ────────────────────────────────── */
 #title-bar {
-  position: fixed;
-  top: 32px;
-  inset-inline-start: 36px;
-  z-index: var(--z-panel);
   pointer-events: none;
   user-select: none;
 }
@@ -709,7 +703,7 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   --radio-broadcast-opacity: 0.28;
   content: '';
   position: absolute;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   left: 50%;
   top: -9px;
   width: 13px;
@@ -798,10 +792,6 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 
 /* ── Style Indicator ──────────────────────────── */
 #style-indicator {
-  position: fixed;
-  top: 32px;
-  inset-inline-end: 36px;
-  z-index: var(--z-panel);
   pointer-events: none;
   user-select: none;
   text-align: end;

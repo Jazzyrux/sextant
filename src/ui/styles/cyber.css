@@ -156,13 +156,14 @@
 /* A restrained technical grid echoes the reference without obscuring the map. */
 :root[data-ui-theme='cyber'] body::after {
   content: '';
-  position: fixed;
+  /* Texture du document entier : absolue dans la coquille, sous les dialogues. */
+  position: absolute;
   inset: 0;
   /* A skin texture over the whole document, so it rides the last plane under
      the modal band: above the panels and the dock (as it always did), below
      every dialog. It was 9999, a number that outranked the sheets' ladder
      while meaning nothing; `--z-overlay - 1` states that intent. */
-  z-index: calc(var(--z-overlay) - 1);
+  z-index: var(--z-dialog);
   pointer-events: none;
   opacity: 0.32;
   background-image:
@@ -452,7 +453,7 @@
 :root[data-ui-theme='cyber']
   .panel-collapsible:not(#location-bar):not(#control-panel)::after {
   position: absolute;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   top: 0;
   left: 50%;
   width: 36px;
@@ -514,7 +515,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-grid);
   pointer-events: none;
   border: 1px solid var(--glass-border);
   background-color: var(--cyber-panel-surface);
@@ -959,7 +960,7 @@
 
 :root[data-ui-theme='cyber'] #top-center-actions button::before {
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-grid);
   inset: 1px;
   background: var(--cyber-action-fill);
   clip-path: inherit;
@@ -992,7 +993,7 @@
 :root[data-ui-theme='cyber'] #command-dock::before {
   content: '';
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-grid);
   inset: 0;
   background:
     linear-gradient(
@@ -1095,7 +1096,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-grid);
   pointer-events: none;
   border: 1px solid rgba(196, 84, 84, 0.58);
   border-radius: 0;
@@ -1235,7 +1236,7 @@
   top: 50%;
   right: 0.2rem;
   left: 0.2rem;
-  z-index: 0;
+  z-index: var(--z-grid);
   height: 1px;
   background: linear-gradient(
     90deg,
@@ -1254,7 +1255,7 @@
   top: 2px;
   bottom: 2px;
   left: -34%;
-  z-index: 0;
+  z-index: var(--z-grid);
   width: 32%;
   background: linear-gradient(
     90deg,
@@ -1277,7 +1278,7 @@
   .gev-voice-visualizer
   span:nth-child(n) {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-grid);
   width: 0.13rem;
   min-height: 2px;
   height: var(--audio-level, 5px);
@@ -1383,7 +1384,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-grid);
   width: auto;
   height: auto;
   transform: none;
@@ -1537,7 +1538,7 @@
 }
 
 #intel-hud[data-variant='cyber'] .hud-sonar {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   display: block;
@@ -1663,7 +1664,7 @@
 }
 
 #intel-hud[data-variant='cyber'] .hud-corner {
-  position: fixed;
+  position: absolute;
   isolation: isolate;
   box-sizing: border-box;
   padding: 8px 11px;
@@ -1675,7 +1676,7 @@
 
 #intel-hud[data-variant='cyber'] .hud-corner::before {
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-grid);
   inset: 1px;
   background:
     linear-gradient(135deg, rgba(68, 88, 94, 0.2), transparent 48%),
@@ -1932,7 +1933,7 @@
     #global-context-panel:not(.collapsed)
     .context-mode-standby:not([hidden])::before {
     position: absolute;
-    z-index: -1;
+    z-index: var(--z-grid);
     top: 50%;
     left: 50%;
     width: 84px;
@@ -2010,7 +2011,7 @@
 :root[data-ui-theme='cyber'] body.cockpit-mode #cockpit-hud::before {
   content: '';
   position: absolute;
-  z-index: 0;
+  z-index: var(--z-grid);
   inset: 18px 20px 24px;
   pointer-events: none;
   opacity: 0.58;
@@ -2091,7 +2092,7 @@
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-scan-array {
   display: block;
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-grid);
   top: 46%;
   left: 50%;
   /* Grow into the clear center lane without reaching the side panels/readouts. */
@@ -2348,11 +2349,11 @@
 
 /* The universal loading/status feed normally sits at 74px with the map shell.
    That puts it underneath this cockpit's target-scan rail, which rides the
-   --z-dock plane. Give it the narrow protected slot below the vision selector
-   and promote only this live status surface one step above the visor. */
+   grid plane. Give it the narrow protected slot below the vision selector;
+   the live status chip is a transient layer, so it rides above the grid. */
 :root[data-ui-theme='cyber'] body.cockpit-mode #global-loading-status {
   top: 60px;
-  z-index: calc(var(--z-dock) + 1);
+  z-index: var(--z-transient);
   max-width: min(430px, calc(100vw - 40px));
   padding: 3px 10px;
   border-color: rgba(105, 203, 209, 0.46);
@@ -2379,7 +2380,7 @@
    belongs to the stack; the rule above still paints the banner's own skin. */
 :root[data-ui-theme='cyber'] body.cockpit-mode #status-chips {
   top: 60px;
-  z-index: calc(var(--z-dock) + 1);
+  z-index: var(--z-grid);
 }
 
 /* Rail ink: the icon column must read on the cyber material from the first
@@ -2485,7 +2486,7 @@
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-reticle {
-  z-index: var(--z-scene-overlay);
+  z-index: var(--z-grid);
   display: grid;
   width: 18px;
   height: 18px;
@@ -2706,7 +2707,7 @@
   visibility: visible;
   pointer-events: auto;
   /* The third cockpit instrument step: tape --z-local, cue + 1, window + 2. */
-  z-index: calc(var(--z-local) + 2);
+  z-index: var(--z-grid);
 }
 
 :root[data-ui-theme='cyber'] body.cockpit-mode .cockpit-utility-launcher {
@@ -2855,7 +2856,7 @@
   body.cockpit-mode
   .cockpit-utility-control.is-expanded::after {
   position: absolute;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   top: 0;
   left: 50%;
   width: 36px;

@@ -369,7 +369,7 @@
   position: absolute;
   bottom: calc(100% + 0.7rem);
   left: 50%;
-  z-index: calc(var(--z-local) + 1);
+  z-index: var(--z-grid);
   width: clamp(19rem, 29vw, 24rem);
   padding: 0.85rem 0.9rem;
   visibility: hidden;
@@ -396,7 +396,7 @@
    controls.css), so their open trays would cover the alert; lift the voice
    column one step above that plane while it shows. */
 #command-dock > #gev-voice-control[data-status='error']:not(.error-dismissed) {
-  z-index: calc(var(--z-panel) + 1);
+  z-index: var(--z-grid);
 }
 
 #command-dock

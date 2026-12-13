@@ -8,7 +8,6 @@
 :root {
   /* One plane for every modal in the app: the scale is declared once in
      tokens.css and this is the only rank a dialog may read. */
-  --overlay-z: var(--z-overlay);
   --overlay-scrim: rgba(4, 6, 12, 0.62);
   --overlay-scrim-blur: 16px;
   --overlay-pad: 20px;
@@ -34,7 +33,7 @@
 .ui-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--overlay-z);
+  z-index: var(--z-dialog);
   display: none;
   place-items: center;
   padding: var(--overlay-pad);
@@ -210,7 +209,7 @@
   .ui-overlay__header {
     position: sticky;
     top: 0;
-    z-index: var(--z-local);
+    z-index: var(--z-grid);
     padding-bottom: 8px;
     background: inherit;
   }

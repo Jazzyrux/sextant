@@ -247,14 +247,11 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     }
   }
 
-  // La surface entière : mêmes place, largeur et hauteur qu'avant, en classes.
+  // La surface entière : la grille lui donne sa place (zone `search`), la
+  // classe ne porte que la boîte. Aucune position fixe ici.
   const cadre = cn(
-    'shadcn-scope fixed z-[110] flex w-[340px] max-w-[calc(100vw-32px)] flex-col overflow-hidden',
+    'shadcn-scope flex w-full min-w-0 flex-col overflow-hidden',
     'rounded-xl border border-border bg-card font-sans text-card-foreground shadow-lg',
-    'max-h-[calc(100dvh-232px)]',
-    'left-[calc(env(safe-area-inset-left,0px)+16px)] top-[calc(env(safe-area-inset-top,0px)+208px)]',
-    'max-sm:inset-x-2 max-sm:bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] max-sm:top-auto',
-    'max-sm:z-[160] max-sm:w-[calc(100vw-16px)] max-sm:max-w-[calc(100vw-16px)] max-sm:max-h-[calc(100dvh-240px)]',
   );
 
   if (!index) {

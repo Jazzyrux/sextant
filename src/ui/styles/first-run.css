@@ -17,7 +17,7 @@
 #first-run-launcher {
   position: fixed;
   /* Floating chrome: above the dock, below every modal (--z-overlay). */
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   top: 50%;
   left: 50%;
   width: min(

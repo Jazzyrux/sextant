@@ -1,12 +1,7 @@
 /* ── Top-center Globe Actions ────────────────── */
 #top-center-actions {
-  position: fixed;
-  top: 32px;
-  left: 50%;
-  z-index: var(--z-floating);
   display: flex;
   gap: 8px;
-  transform: translateX(-50%);
 }
 
 #top-center-actions button {
@@ -81,10 +76,10 @@
 }
 
 #global-loading-status {
-  position: fixed;
+  position: absolute;
   top: 74px;
   left: 50%;
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -198,11 +193,11 @@ html:not([lang='en']) #global-loading-detail {
 
 #traffic-sync-chip,
 #cctv-sync-chip {
-  position: fixed;
+  position: absolute;
   top: 112px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -240,16 +235,11 @@ html:not([lang='en']) #global-loading-detail {
    the traffic line and the camera one below it. Only the place comes from
    the stack; each chip keeps its own skin. */
 #status-chips {
-  position: fixed;
-  top: calc(var(--bc-bar-bottom, 56px) + 56px);
-  left: 50%;
-  z-index: var(--z-floating);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   max-width: calc(100vw - 32px);
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -449,7 +439,7 @@ html:not([lang='en']) #global-loading-detail {
   bottom: calc(100px + var(--world-timeline-lift, 0px));
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  z-index: var(--z-toast);
+  z-index: var(--z-transient);
   padding: 10px 24px;
   background: var(--glass-bg);
   border: 1px solid var(--accent);

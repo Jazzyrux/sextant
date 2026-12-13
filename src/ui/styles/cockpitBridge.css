@@ -114,7 +114,7 @@
 #cockpit-hud[data-subject='vessel']
   .cockpit-speed-rim
   .cockpit-altitude-rim-pointer {
-  z-index: 1;
+  z-index: var(--z-grid);
   top: calc(50% + 9px);
 }
 #cockpit-hud[data-subject='vessel']
@@ -274,7 +274,7 @@ body.cockpit-bridge #view-switcher button {
 /* The radar console: CockpitRadar fills it, label row included. */
 #cockpit-hud[data-subject='vessel'] .cockpit-radar-console {
   position: absolute;
-  z-index: 4;
+  z-index: var(--z-grid);
   right: var(--cockpit-radar-right);
   bottom: var(--cockpit-radar-bottom);
   display: grid;

@@ -6,12 +6,7 @@
    ============================================================ */
 
 #corner-actions {
-  position: fixed;
-  inset-inline-end: 0.9rem;
-  inset-block-end: 0.9rem;
-  /* Floating chrome: above the dock and the panel column, below the phone
-     sheet and every modal (see the z scale in tokens.css). */
-  z-index: var(--z-floating);
+  /* Grid item in the `locale` zone; the picker draws only its own row. */
   display: flex;
   align-items: stretch;
   gap: 0.4rem;

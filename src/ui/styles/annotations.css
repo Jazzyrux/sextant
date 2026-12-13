@@ -2,10 +2,12 @@
 /* One step above the world card canvas: annotations are drawn on the scene
    and stay under every chrome plane (see tokens.css). */
 .gev-screen-whiteboard {
-  position: fixed;
+  /* Un plan de dessin posé sur le globe : absolu dans la coquille, jamais une
+     couche fixe à lui. */
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: calc(var(--z-scene-overlay) + 1);
+  z-index: var(--z-grid);
 }
 .gev-screen-whiteboard-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No CSS opacity transition here on purpose: group opacity is driven per-frame in JS

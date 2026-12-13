@@ -16,14 +16,11 @@
  */
 
 #cctv-panel {
+  /* Panneau de rail : la grille le place, il ne se place plus lui-même. */
   --panel-expanded-width: 360px;
-  position: fixed;
-  top: var(--left-stack-top);
-  left: var(--left-stack-x);
-  right: auto;
-  bottom: auto;
+  position: static;
   /* A rail panel, not a phone sheet: `--z-sheet` here lifted it over the dock. */
-  z-index: var(--z-panel);
+  z-index: var(--z-grid);
   /* The panel keeps its declared width until the viewport is narrower than it,
      so no breakpoint has to restore the width on a phone. */
   width: min(var(--panel-expanded-width), calc(100vw - 24px));

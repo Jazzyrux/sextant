@@ -3,11 +3,12 @@
    real status; the walk cycles are the only decoration. */
 
 .ft-root {
-  position: fixed;
+  /* Salle plein cadre : absolue dans la coquille, sous les dialogues. */
+  position: absolute;
   inset: 0;
   /* A full-app room, one step below the modal plane so a dialog opened from
      the theater always lands on top of it. */
-  z-index: calc(var(--z-overlay) - 1);
+  z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1174,7 +1175,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   display: inline-flex;
   gap: 2px;
   padding: 3px;

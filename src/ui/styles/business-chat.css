@@ -3,14 +3,7 @@
    panel stops above it. */
 
 .business-chat {
-  position: fixed;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  /* Floating chrome pinned over the dock, under every modal. One step above
-     the globe actions, which sit at the same level later in the page: an open
-     panel must cover them at 390 px, where the two overlap. */
-  z-index: calc(var(--z-floating) + 1);
+  /* The chat bar is a grid item (zone `chat`); it draws no placement. */
   width: min(720px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;

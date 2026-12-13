@@ -121,10 +121,12 @@ test('embed mode shows an open photo over the globe, filling the overlay', () =>
     /body\.ui-embed \.sl-viewer-wrap-embed \{([^}]*)\}/,
   );
   assert.ok(overlay, 'embed styles the viewer it moves over the globe');
+  // The photo is a transient layer over the globe plane, not a grid cell:
+  // absolute inside the shell, which is exactly the viewport.
   for (const rule of [
-    'position: fixed',
+    'position: absolute',
     'inset: 12px',
-    'z-index: var(--z-panel)',
+    'z-index: var(--z-transient)',
   ])
     assert.ok(overlay[1].includes(rule), rule);
   // Cockpit, recording and scene playback own the screen: the photo hides.

@@ -275,14 +275,87 @@ function fixture({
   };
 }
 
-test('every tab names a sheet and every sheet panel maps back to its sheet', () => {
+test('the four tabs name four sheets and every sheet panel maps back', () => {
   assert.deepEqual(
-    MOBILE_TABS.map(({ sheet }) => sheet),
-    Object.keys(MOBILE_SHEET_PANELS),
+    MOBILE_TABS.map(({ label }) => label),
+    ['Place', 'Layers', 'Rendering', 'Admin'],
   );
+  // Le libellé français est celui de la catalogue, pas un second jeu écrit
+  // dans le composant : lieu, couches, rendu, admin.
+  const french = JSON.parse(
+    readFileSync(new URL('../i18n/locales/fr.json', import.meta.url), 'utf8'),
+  );
+  assert.deepEqual(
+    MOBILE_TABS.map(({ label }) => french[label] ?? label),
+    ['Lieu', 'Couches', 'Rendu', 'Admin'],
+  );
+  const sheets = MOBILE_TABS.map(({ sheet }) => sheet);
+  assert.equal(new Set(sheets).size, sheets.length, 'one tab per sheet');
+  assert.deepEqual([...sheets].sort(), Object.keys(MOBILE_SHEET_PANELS).sort());
   for (const [sheet, panels] of Object.entries(MOBILE_SHEET_PANELS))
     for (const panelId of panels) assert.equal(sheetForPanelId(panelId), sheet);
   assert.equal(sheetForPanelId('unknown-panel'), null);
+});
+
+test('no phone panel loses its tab: the cameras ride in the Rendering sheet', () => {
+  // The fourth tab is not a place to drop a panel. These three used to own a
+  // Cameras tab; they now open with the Rendering panels, in one sheet.
+  for (const panelId of ['cctv-panel', 'street-level-panel'])
+    assert.equal(sheetForPanelId(panelId), 'context', panelId);
+  const css = readFileSync(
+    new URL('./styles/mobile-shell.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  for (const panelId of ['cctv-panel', 'street-level-panel']) {
+    assert.match(
+      css,
+      new RegExp(
+        `body\\.mobile-shell\\[data-mobile-sheet='context'\\]\\s+#right-context-rail\\s+> #${panelId},`,
+      ),
+      `${panelId} is shown in the context sheet`,
+    );
+  }
+  assert.doesNotMatch(css, /data-mobile-sheet='cameras'/);
+});
+
+test('the phone shell is a grid row: tabs, sheet, dock and safe area', () => {
+  const css = readFileSync(
+    new URL('./styles/app-grid.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  const block = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `missing rule ${selector}`);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  const shell = block('#app-shell');
+  // One grid owns every surface; the phone template names the sheet and tabs
+  // rows, so no surface can land on another.
+  assert.match(shell, /display: grid !important;/);
+  assert.match(shell, /'sheet sheet sheet'/);
+  assert.match(shell, /'tabs tabs tabs'/);
+  assert.match(shell, /'dock dock dock'/);
+  // The tab bar is the `tabs` item, the dock the `dock` item, the rails the
+  // `sheet` item: no `position: fixed` left in the shells sheet.
+  const tabBar = block('#app-tabs > #mobile-tab-bar');
+  assert.match(css, /#mobile-tab-bar \{ grid-area: tabs !important;/);
+  assert.match(tabBar, /position: static !important;/);
+  assert.match(
+    tabBar,
+    /padding-bottom: max\(8px, env\(safe-area-inset-bottom, 0px\)\) !important;/,
+  );
+  const dock = block('#command-dock');
+  assert.match(dock, /grid-area: dock !important;/);
+  assert.match(dock, /position: static !important;/);
+  const sheet = block('#left-panel-stack, #right-context-rail');
+  assert.match(sheet, /grid-area: sheet !important;/);
+  assert.match(sheet, /overflow-y: auto !important;/);
+  // An open sheet is a flex column that may shrink: without a zero minimum, a
+  // tall panel pushes the dock and the tab bar off the row the grid gave them.
+  assert.match(
+    css,
+    /body\[data-mobile-sheet='layers'\] #left-panel-stack,[^{]*\{[^}]*min-height: 0 !important;/,
+  );
 });
 
 test('pressing a tab opens its sheet, pressing it again closes it', () => {
@@ -315,11 +388,11 @@ test('sheets borrow panels and put them back exactly as they were', () => {
   // The user left Data Layers and Presets open on desktop.
   const kept = ['data-panel', 'control-panel'];
   const { calls, press, collapsed } = fixture({ expanded: kept });
-  press('cameras');
+  press('context');
   assert.equal(collapsed('cctv-panel'), false);
   assert.equal(collapsed('street-level-panel'), false);
   press('search');
-  assert.equal(collapsed('cctv-panel'), true, 'Cameras put back on switch');
+  assert.equal(collapsed('cctv-panel'), true, 'the cameras are put back on switch');
   assert.equal(collapsed('location-bar'), false);
   press('search');
   for (const id of PANEL_IDS)
@@ -337,10 +410,10 @@ test('sheets borrow panels and put them back exactly as they were', () => {
 
 test('a panel the user changes inside a sheet stays as they left it', () => {
   const { press, collapsed, document } = fixture();
-  press('cameras');
+  press('context');
   // The user collapses CCTV inside the sheet (their own, persisted choice).
   document.getElementById('cctv-panel').classList.add('collapsed');
-  press('cameras');
+  press('context');
   assert.equal(collapsed('cctv-panel'), true, 'their collapse is kept');
   assert.equal(
     collapsed('street-level-panel'),
@@ -423,9 +496,9 @@ test('share state and restores follow the preference, not layout collapse', () =
   // Layout collapsed Street Level only for space; the user left it open.
   const street = document.getElementById('street-level-panel');
   street.classList.add('layout-auto-collapsed');
-  press('cameras');
+  press('context');
   assert.equal(shell.sharedCollapsed('street-level-panel'), false);
-  press('cameras');
+  press('context');
   assert.equal(
     collapsed('street-level-panel'),
     false,
@@ -437,11 +510,11 @@ test('layout settling after a sheet opens is part of opening', () => {
   const { press, runFrames, collapsed, document } = fixture({
     expanded: ['street-level-panel'],
   });
-  press('cameras');
+  press('context');
   // A rail layout pass on the next frame collapses Street Level.
   document.getElementById('street-level-panel').classList.add('collapsed');
   runFrames();
-  press('cameras');
+  press('context');
   assert.equal(collapsed('street-level-panel'), false, 'put back as it was');
 });
 
@@ -526,7 +599,7 @@ test('desktop widths never see the shell; crossing to desktop restores it', () =
 
   const phone = fixture({ expanded: ['street-level-panel'] });
   assert.match(phone.viewport.getAttribute('content'), /viewport-fit=cover$/);
-  phone.press('cameras');
+  phone.press('context');
   phone.resize(false);
   assert.equal(phone.shell.getSheet(), null);
   assert.equal(phone.document.body.classList.contains('mobile-shell'), false);
@@ -603,23 +676,23 @@ test('the phone shell keeps the required attribution visible', () => {
         block,
       )?.[1],
     );
-  /** A declared plane step: `--mobile-z-credit: calc(var(--z-sheet) - N)`. */
-  const plane = (name) =>
-    Number(
-      new RegExp(`--${name}: calc\\(var\\(--z-sheet\\) - (\\d+)\\)`).exec(css)?.[1],
-    );
   const idleCredit = rule(
     'body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
   );
-  const dock = rule('body.mobile-shell #command-dock');
+  const grid = readFileSync(
+    new URL('./styles/app-grid.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
   const voice = rule('body.mobile-shell #command-dock #gev-voice-control');
   const voiceHeightPx = Number(/height: ([\d.]+)rem/.exec(voice)[1]) * 16;
-  // Idle: the credit clears the measured dock band, which contains the voice
-  // bar and the tab bar. The band is a variable, so the invariant is structural
-  // instead of a numeric offset copied from a sheet that may move.
-  assert.match(dock, /bottom: var\(--mobile-tab-space\);/);
+  // Idle: the credit clears the dock band, which contains the dock row and the
+  // tab bar. The band is a variable, so the invariant is structural instead of
+  // a numeric offset copied from a sheet that may move.
   assert.equal(lift(idleCredit), 8);
   assert.ok(voiceHeightPx > 0);
+  // The dock is a grid row now, not a bar posed over the sheet: its place is
+  // the grid's, and the sheet sits in its own row above it.
+  assert.match(grid, /#command-dock \{[^}]*grid-area: dock !important;/);
   // It must beat the dock's :has() placements, so the offset is !important.
   assert.match(idleCredit, /\) !important;/);
   assert.doesNotMatch(
@@ -644,19 +717,10 @@ test('the phone shell keeps the required attribution visible', () => {
     sheetCredit,
     /bottom: calc\(var\(--mobile-sheet-cover, 0px\) \+ 6px\) !important;/,
   );
-  const openDock = rule('body.mobile-shell[data-mobile-sheet] #command-dock');
-  const railSheet = rule(
-    "body.mobile-shell[data-mobile-sheet='more'] #right-context-rail",
-  );
-  assert.equal(plane('mobile-z-credit'), 4);
-  assert.equal(plane('mobile-z-dock-sheet'), 5);
-  assert.match(sheetCredit, /z-index: var\(--mobile-z-credit\);/);
-  // `z - 4` paints above `z - 5`: the credit keeps its plane over the dock sheet.
-  assert.ok(
-    plane('mobile-z-credit') < plane('mobile-z-dock-sheet'),
-    'the credit plane sits above the dock sheet',
-  );
-  assert.match(railSheet, /max-height:/);
+  // The credit is an attribution, not a panel: it keeps the one transient
+  // step, refused by scripts/check-z-layers.mjs if it invents another.
+  assert.match(sheetCredit, /z-index: var\(--z-transient\);/);
+  assert.doesNotMatch(css, /--mobile-z-/);
 });
 
 function touchEvent(
@@ -1184,13 +1248,19 @@ test('the grabber, touch targets and motion contracts are in the stylesheet', ()
   const tab = block('body.mobile-shell .mobile-tab');
   assert.match(tab, /min-height: 44px;/);
   const handle = block('body.mobile-shell #mobile-sheet-handle');
-  assert.match(handle, /height: 44px;/);
+  // La cible garde 44 px sans imposer sa hauteur à la zone que la grille lui
+  // donne : `min-height` l'emporte sur la hauteur de piste.
+  assert.match(handle, /min-height: 44px;/);
   assert.match(handle, /touch-action: none;/);
-  // La poignée se pose sur l'arête haute de la feuille, et le `clamp` la garde
-  // entière à l'écran quand la feuille monte très haut (paysage).
+  // La grille place la poignée (zone `dock`, sur l'arête basse de la feuille) ;
+  // la feuille ne flotte plus au-dessus d'elle.
+  const grid = readFileSync(
+    new URL('./styles/app-grid.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
   assert.match(
-    handle,
-    /bottom: clamp\(\s*0px,\s*calc\(var\(--mobile-sheet-cover, 0px\) - 20px\),\s*calc\(100dvh - 52px\)\s*\);/,
+    grid,
+    /#app-tabs > #mobile-sheet-handle \{[^}]*grid-area: dock !important;/,
   );
   // The sheet follows the drag, beating the dock's !important placement.
   assert.match(
@@ -1203,5 +1273,12 @@ test('the grabber, touch targets and motion contracts are in the stylesheet', ()
     css,
     /@media \(orientation: landscape\) and \(max-height: 520px\)/,
   );
-  assert.match(css, /--mobile-sheet-max-height: min\(\s*76dvh,/);
+  // La feuille doit sa hauteur à la grille, pas à une valeur de feuille :
+  // hauteur de piste définie, défilement intérieur, et le paysage garde sa
+  // propre règle.
+  assert.match(
+    grid,
+    /body\[data-mobile-sheet\] #app-shell \{[^}]*minmax\(0, 30dvh\)/,
+  );
+  assert.match(css, /overflow-y: auto;/);
 });

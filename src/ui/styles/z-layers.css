@@ -1,0 +1,16 @@
+/* ── One list of z-index values ─────────────────────────────────────────────
+ * The app has one layout plane and two transient layers, so it needs three
+ * values and no more. Every `z-index` in the app names one of these tokens;
+ * scripts/check-z-layers.mjs refuses any other value, so a component cannot
+ * invent its own step and paint over a neighbour.
+ *
+ *   grid      the only layout plane: the grid, its panels, the globe chrome.
+ *   transient tooltips, toasts, popovers, the phone scrim, the credit chip.
+ *   dialog    a modal box and the command palette.
+ *
+ * The three tokens are declared here, in the tokens layer, once. */
+:root {
+  --z-grid: 0;
+  --z-transient: 1;
+  --z-dialog: 2;
+}

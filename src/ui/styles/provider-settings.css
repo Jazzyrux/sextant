@@ -53,7 +53,7 @@
   inset: 0;
   /* Scrim and dialog share the modal plane; they are siblings, so the dialog
      that follows in the DOM paints above its own backdrop. */
-  z-index: var(--z-overlay);
+  z-index: var(--z-dialog);
   background: var(--overlay-scrim);
   backdrop-filter: blur(var(--overlay-scrim-blur));
   -webkit-backdrop-filter: blur(var(--overlay-scrim-blur));
@@ -73,7 +73,7 @@
 
 #key-setup {
   position: fixed;
-  z-index: var(--z-overlay);
+  z-index: var(--z-dialog);
   top: 50%;
   left: 50%;
   width: min(36rem, calc(100vw - 2rem));
@@ -477,7 +477,7 @@
   .key-setup-header {
     position: sticky;
     top: 0;
-    z-index: var(--z-local);
+    z-index: var(--z-grid);
     padding-bottom: 0.4rem;
   }
 

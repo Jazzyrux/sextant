@@ -6,7 +6,26 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const css = readStylesheet(path.join(ROOT, 'style.css'));
+
+/* The one layout grid owns placement (`app-grid.css`, layer `grid`). Its rules
+ * are read separately, below: the legacy model reasons about anchors and
+ * measured bands, the grid reasons about named rows. Mixing the two made the
+ * model refuse its own replacement, so the grid sheet is taken out of the
+ * flattened cascade before it is parsed.
+ *
+ * Before the grid, the dock, trays and rail each carried a fixed anchor and the
+ * credit had to clear a measured band. Now they are grid items: the dock is a
+ * row, the trays live inside it, the rail is a column or the sheet row, and the
+ * credit is a transient layer above the whole grid. The tests below prove that
+ * contract instead of comparing two hand-measured offsets. */
+const GRID_SHEET = fs.readFileSync(
+  path.join(ROOT, 'src', 'ui', 'styles', 'app-grid.css'),
+  'utf8',
+);
+const css = readStylesheet(path.join(ROOT, 'style.css')).replace(
+  GRID_SHEET,
+  '',
+);
 
 /*
  * Required-attribution keep-out pin.
@@ -193,6 +212,30 @@ function flattenRules(source) {
 }
 
 const RULES = flattenRules(css);
+
+// ── The grid's own contract ────────────────────────────────────────────────
+// Each zone is declared by the one sheet that places surfaces. `gridBlocks`
+// returns every block whose selector starts with `selector`, one per
+// breakpoint, so an assertion can say "the dock is a row at every width".
+function gridBlocks(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [...GRID_SHEET.matchAll(new RegExp(`${escaped}[^{}]*\\{([^}]*)\\}`, 'g'))].map(
+    (match) => match[1],
+  );
+}
+
+/** The transient-layer block that names the credit chip. */
+function creditTransientBlock() {
+  const match = /#cesium-credits[^{}]*\{([^}]*)\}/.exec(GRID_SHEET);
+  assert.ok(match, 'the grid sheet no longer names #cesium-credits');
+  return match[1];
+}
+
+/** Every zone name the grid declares, at every breakpoint. */
+const GRID_ZONES = [...GRID_SHEET.matchAll(/grid-template-areas:([^;]*);/g)].flatMap(
+  (match) =>
+    [...match[1].matchAll(/'([^']+)'/g)].flatMap((row) => row[1].split(/\s+/)),
+);
 
 // ── What the model understands ──────────────────────────────────────────────
 
@@ -724,6 +767,22 @@ test('the inputs behind the measured constants are unchanged', () => {
       );
     }
   }
+  // The grid owns the dock's box now. Its row is `auto`, so no pixel constant
+  // can go stale; a fixed height here would clip the dock's own commands and
+  // bring the measured band back.
+  const dockBlocks = gridBlocks('#command-dock');
+  assert.ok(dockBlocks.length >= 3, 'the dock needs one block per breakpoint');
+  for (const block of dockBlocks) {
+    assert.doesNotMatch(
+      block,
+      /(^|[\s;])height:\s*\d+px/,
+      'the grid must not fix the dock height',
+    );
+  }
+  assert.ok(
+    dockBlocks.some((block) => /grid-area:\s*dock\s*!important/.test(block)),
+    'the dock is not the `dock` row',
+  );
 });
 
 test('the full-width rail cannot inherit a height that overrides its floor', () => {
@@ -774,11 +833,41 @@ test('right rail measurement cannot persist into a painted attribution layout', 
 
 // ── Clearance ───────────────────────────────────────────────────────────────
 
-test('every open dock tray clears the required credit at every modelled viewport', () => {
+test('every open dock tray is painted under the credit, in the dock row', () => {
   // Below 900px the tray widens to nearly the viewport and lands on the
   // bottom-left corner where the credit lives. The clearance is NOT one fixed
   // number: the dock is anchored at 2vh down to 721px and re-anchors to a flat
   // 8px at 720px, while the credit clears the dock band throughout.
+  //
+  // The grid adds the other half of the proof: the trays live inside the dock
+  // row, the credit is a transient layer above the whole grid, and the phone
+  // rows put `dock` after `sheet` and `tabs` after `dock`. So an open tray can
+  // reach the credit's corner only by painting ABOVE it, which the transient
+  // step forbids.
+  const transient = creditTransientBlock();
+  assert.match(transient, /position:\s*fixed\s*!important/);
+  assert.match(transient, /z-index:\s*var\(--z-transient\)\s*!important/);
+  assert.ok(
+    gridBlocks('#command-dock').some((block) =>
+      /grid-area:\s*dock\s*!important/.test(block),
+    ),
+    'the dock is not the `dock` row',
+  );
+  assert.ok(
+    GRID_ZONES.includes('dock') &&
+      GRID_ZONES.includes('sheet') &&
+      GRID_ZONES.includes('tabs'),
+    'the grid lost the dock, sheet or tabs zone',
+  );
+  const phoneRows = [...GRID_SHEET.matchAll(/grid-template-areas:([^;]*);/g)][0][1];
+  const rowOf = (zone) =>
+    [...phoneRows.matchAll(/'([^']+)'/g)].findIndex((row) =>
+      row[1].split(/\s+/).includes(zone),
+    );
+  assert.ok(
+    rowOf('sheet') < rowOf('dock') && rowOf('dock') < rowOf('tabs'),
+    'the phone rows do not stack sheet, then dock, then tabs',
+  );
   const failures = [];
   eachLift((lift) => {
     for (const scenario of TRAY_SCENARIOS) {
@@ -818,7 +907,33 @@ test('a pinned tray still stacks above its sibling at narrow widths', () => {
   }
 });
 
-test('the full-width context rail clears the required credit at every modelled viewport', () => {
+test('the context rail is a grid column or the sheet row, never a floating card', () => {
+  // The rail used to be a full-width fixed sheet whose floor had to clear the
+  // credit. It is a grid item now: the `right` column above 768px and the
+  // `sheet` row on a phone, so it cannot reach the credit's corner at all.
+  const railBlocks = gridBlocks('#right-context-rail');
+  assert.ok(railBlocks.length >= 3, 'the rail needs one block per breakpoint');
+  // Every `position` the grid writes for the rail is `static`. Some blocks are
+  // state overrides and repeat no `position`; the base one must pin it.
+  assert.ok(
+    railBlocks.some((block) => /position:\s*static\s*!important/.test(block)),
+    'the grid never makes the rail static',
+  );
+  for (const block of railBlocks) {
+    if (!/position:/.test(block)) continue;
+    assert.match(
+      block,
+      /position:\s*static\s*!important/,
+      'a fixed rail could still be anchored over the credit',
+    );
+  }
+  assert.ok(
+    railBlocks.some((block) => /grid-area:\s*(right|sheet)\s*!important/.test(block)),
+    'the rail has no `right` or `sheet` zone',
+  );
+  const transient = creditTransientBlock();
+  assert.match(transient, /z-index:\s*var\(--z-transient\)\s*!important/);
+  assert.match(transient, /position:\s*fixed\s*!important/);
   const anchors = [];
   for (const rule of RULES) {
     if (!rule.parts.includes('#right-context-rail')) continue;
@@ -872,7 +987,24 @@ test('the full-width context rail clears the required credit at every modelled v
   );
 });
 
-test('the dock sits at a flat 18px while the credit clears the dock band', () => {
+test('the dock is the `dock` row; the theme anchor is inert, the credit is above', () => {
+  // The grid layer sets `position: static !important` on the dock at every
+  // breakpoint, and a static box ignores `bottom`. The theme's flat 18px is
+  // therefore inert: it still resolves in the cascade, but it can no longer
+  // move the dock or bring it under the credit. That is the whole change.
+  const dockBlocks = gridBlocks('#command-dock');
+  assert.ok(
+    dockBlocks.some((block) => /position:\s*static\s*!important/.test(block)),
+    'the grid never makes the dock static',
+  );
+  for (const block of dockBlocks) {
+    if (!/position:/.test(block)) continue;
+    assert.match(
+      block,
+      /position:\s*static\s*!important/,
+      'a positioned dock could be anchored over the credit again',
+    );
+  }
   // The Apple theme (theme/apple/dock.css) is the last word on the dock
   // anchor: 18px + the world-timeline lift, at every width. The earlier
   // cascade re-anchored to 2vh down to 721px and to a flat 8px below it, so

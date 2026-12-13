@@ -11,10 +11,10 @@
 }
 
 #admin-connections-chip {
-  position: fixed;
+  position: absolute;
   /* A floating entry point, not a surface: it rides with the other corner
      chrome and never outranks a panel. */
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   left: 0.8rem;
   bottom: 0.8rem;
   display: flex;
@@ -71,7 +71,7 @@
    backdrop keeps only the rank that opens this console above a key-setup
    dialog that was already open, on the one modal plane. */
 .admin-connections-backdrop {
-  z-index: calc(var(--z-overlay) + 1);
+  z-index: var(--z-dialog);
 }
 
 /* A workspace console, not a form: it asks the shared panel for the widest

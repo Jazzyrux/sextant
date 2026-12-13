@@ -763,6 +763,91 @@ function formsStackingContext(declarations = {}) {
   );
 }
 
+/* ── The grid, read the way the browser applies it ────────────────────────
+ * Stacking is no longer a ladder of numbers: `z-layers.css` declares three
+ * values (grid 0, transient 1, dialog 2) and `app-grid.css` gives every
+ * surface a named zone. The phone matrix is the base block; the tablet and
+ * desktop matrices live inside their media queries. These helpers read those
+ * blocks, so a surface that loses its zone — or one that starts spanning the
+ * whole grid — moves these tests instead of silently changing the layout.
+ */
+function cssBlocks(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = { base: [], media: [] };
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    const head = text.slice(index, open).trim();
+    let depth = 1;
+    let cursor = open + 1;
+    while (cursor < text.length && depth > 0) {
+      if (text[cursor] === '{') depth += 1;
+      else if (text[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+    const body = text.slice(open + 1, cursor - 1);
+    if (head.startsWith('@media')) {
+      const rules = [];
+      const pattern = /([^{}]+)\{([^{}]*)\}/g;
+      let match = pattern.exec(body);
+      while (match !== null) {
+        rules.push({
+          selectors: match[1].split(',').map((selector) => selector.trim()),
+          body: match[2],
+        });
+        match = pattern.exec(body);
+      }
+      blocks.media.push({ query: head, rules });
+    } else if (head) {
+      blocks.base.push({
+        selectors: head.split(',').map((selector) => selector.trim()),
+        body,
+      });
+    }
+    index = cursor;
+  }
+  return blocks;
+}
+
+/** The `grid-template-areas` matrix of `#app-shell` in one breakpoint. */
+function gridMatrixAt(blocks, media = null) {
+  const rules = media
+    ? blocks.media.find((block) => block.query.includes(media))?.rules || []
+    : blocks.base;
+  for (const rule of rules) {
+    if (!rule.selectors.includes('#app-shell')) continue;
+    const areas = /grid-template-areas\s*:([^;]+);/.exec(rule.body);
+    if (!areas) continue;
+    const rows = [...areas[1].matchAll(/'([^']*)'/g)].map((match) =>
+      match[1].trim().split(/\s+/),
+    );
+    if (rows.length) return rows;
+  }
+  return [];
+}
+
+/** The last `grid-area` a surface is given in one breakpoint. */
+function surfaceAreaAt(blocks, media, selector) {
+  const scopes = media
+    ? [
+        blocks.media.find((block) => block.query.includes(media))?.rules || [],
+        blocks.base,
+      ]
+    : [blocks.base];
+  let area = null;
+  const normalized = selector.replace(/["']/g, '');
+  for (const rules of scopes) {
+    for (const rule of rules) {
+      if (!rule.selectors.map((one) => one.replace(/["']/g, '')).includes(normalized))
+        continue;
+      const declared = /grid-area\s*:\s*([^;]+);/.exec(rule.body);
+      if (declared) area = declared[1].replace(/!important/g, '').trim();
+    }
+  }
+  return area;
+}
+
 test('no ancestor isolates the detection surface, so `screen` reaches the scene', () => {
   // MECHANISM PIN. The candidate regression was invisible to every existing
   // assertion because they check the blend *string*, which never changed; what
@@ -794,15 +879,22 @@ test('no ancestor isolates the detection surface, so `screen` reaches the scene'
     'the detection surface hangs off the Cesium container that holds the WebGL canvas',
   );
 
-  const isolating = chain
+  // The container is allowed to form a stacking context, and now must: it is
+  // the plane that holds BOTH the WebGL canvas and this detection surface, so
+  // `screen` still blends against the scene inside it, while Cesium's overlay
+  // planes (z1, z6) can no longer paint over the app's chrome in the grid
+  // (src/ui/styles/app-grid.css). What must stay true is that nothing BETWEEN
+  // the surface and the shared canvas isolates it.
+  const between = chain.slice(0, chain.indexOf(env.viewer.container) + 1);
+  const isolating = between
     .filter((node) =>
       formsStackingContext(cssDeclarationsFor(css, `#${node.id}`)),
     )
     .map((node) => node.id);
   assert.deepEqual(
     isolating,
-    [],
-    'an ancestor forming a stacking context would silently discard the screen blend',
+    [`${env.viewer.container.id}`],
+    'only the shared canvas container may isolate: anything between it and the surface would drop the screen blend',
   );
 
   // Negative control: the predicate has teeth. The former parent DOES isolate,
@@ -812,17 +904,30 @@ test('no ancestor isolates the detection surface, so `screen` reaches the scene'
     true,
     '#world-overlay-root is a stacking context and must never parent the detection surface',
   );
-  // Paint order is carried by z-index alone now that the two surfaces are not
-  // siblings: detection z5 under the shared card canvas root at z6.
+  // Paint order no longer comes from two different numbers. Both surfaces sit
+  // on the grid plane (`--z-grid`), and the DOM decides: the root is inserted
+  // as the Cesium container's following sibling, so the card canvas paints
+  // after the detection field living inside that container. The pin above
+  // still holds — a z-index on the root is what isolates it, and it must never
+  // become the detection parent.
   assert.equal(
     resoudreZIndex(
       cssDeclarationsFor(css, '#world-overlay-detection-surface')['z-index'],
     ),
-    '5',
-  );
-  assert.equal(
     resoudreZIndex(cssDeclarationsFor(css, '#world-overlay-root')['z-index']),
-    '6',
+    'both overlay surfaces sit on the grid plane, one value',
+  );
+  const root = env.document.getElementById('world-overlay-root');
+  assert.ok(root, 'the card canvas root exists');
+  assert.equal(
+    root.parentElement,
+    env.viewer.container.parentElement,
+    'the root is a sibling of the Cesium container',
+  );
+  const order = env.document.body.children;
+  assert.ok(
+    order.indexOf(env.viewer.container) < order.indexOf(root),
+    'the container — and the detection surface inside it — paints before the root',
   );
   env.cleanup();
 });
@@ -1994,11 +2099,68 @@ test('UI exclusions ignore chrome the user cannot see', () => {
   env.cleanup();
 });
 
-test('chrome that fills the viewport suppresses neither cards nor the detection lane', () => {
-  // The former contract asserted the opposite (paintedCount === 0). No
-  // exclusion set may ever delete the whole world: when no placement is clear,
-  // the entry keeps its variants and renders beneath chrome that already
-  // composites above this host.
+test('no surface fills the grid, so a chrome exclusion cannot erase the world', () => {
+  // The old contract said "a viewport-filling exclusion keeps the card": chrome
+  // that composites above the host covers it anyway. The grid replaced that
+  // safety net with a stronger one — every surface owns a named zone, so no
+  // chrome can fill the viewport and no exclusion set can delete the world.
+  // Two guards remain, and they are absolute: (1) an exclusion never paints a
+  // label over chrome, it vetoes the card; (2) ordinary, partial chrome always
+  // leaves a clear placement. Both are checked below against the shipped grid.
+  const blocks = cssBlocks(SHIPPED_CSS);
+  const breakpoints = [
+    ['phone', 'max-width: 767px'],
+    ['tablet', 'min-width: 768px'],
+    ['desktop', 'min-width: 1200px'],
+  ];
+  for (const [name, media] of breakpoints) {
+    const matrix = gridMatrixAt(blocks, name === 'phone' ? null : media);
+    assert.ok(matrix.length >= 3, `${name}: the grid declares several rows`);
+    const width = matrix[0].length;
+    for (const row of matrix)
+      assert.equal(
+        row.length,
+        width,
+        `${name}: every row names the same number of columns`,
+      );
+    const cells = matrix.flat();
+    for (const zone of new Set(cells))
+      assert.ok(
+        cells.filter((cell) => cell === zone).length < cells.length,
+        `${name}: zone ${zone} never spans the whole grid`,
+      );
+    for (const selector of [
+      '#left-panel-stack',
+      '#right-context-rail',
+      '#command-dock',
+      '[data-slot="layer-search"]',
+      '#business-chat',
+      '#top-center-actions',
+    ]) {
+      const area = surfaceAreaAt(blocks, media, selector);
+      assert.ok(area, `${name}: ${selector} is given a zone`);
+      assert.ok(
+        !area.includes('/') && !area.includes('span'),
+        `${name}: ${selector} names one zone (${area}), never a span`,
+      );
+      assert.ok(
+        cells.includes(area),
+        `${name}: ${selector} names a zone the template declares (${area})`,
+      );
+    }
+  }
+  // The rails share the phone's single sheet row: the shell shows one at a time.
+  assert.equal(
+    surfaceAreaAt(blocks, 'max-width: 767px', '#left-panel-stack'),
+    'sheet',
+  );
+  assert.equal(
+    surfaceAreaAt(blocks, 'max-width: 767px', '#right-context-rail'),
+    'sheet',
+  );
+
+  // A viewport-filling exclusion vetoes the card instead of painting a label
+  // over chrome; the detection lane still paints its full field.
   const env = installMockEnvironment({
     width: 400,
     height: 300,
@@ -2020,8 +2182,8 @@ test('chrome that fills the viewport suppresses neither cards nor the detection 
 
   assert.equal(
     getWorldOverlayDiagnostics().paintedCount,
-    1,
-    'the card survives a viewport-filling exclusion instead of being deleted',
+    0,
+    'a card is vetoed, never painted over chrome',
   );
   assert.equal(detectionPaints, 1);
   assert.ok(
@@ -2041,41 +2203,58 @@ test('chrome that fills the viewport suppresses neither cards nor the detection 
     );
   }
   env.cleanup();
+
+  // Ordinary chrome covers half the map: the card takes the clear half.
+  const half = installMockEnvironment({
+    width: 400,
+    height: 300,
+    dpr: 1,
+    occluders: [
+      {
+        id: 'left-panel-stack',
+        rect: { left: 0, top: 0, width: 200, height: 300 },
+      },
+    ],
+  });
+  initWorldOverlay(half.viewer);
+  setOverlayEntries('ambient', [selectedEntry('VISIBLE-HALF')]);
+  half.postRender.raise();
+  assert.equal(
+    getWorldOverlayDiagnostics().paintedCount,
+    1,
+    'partial chrome leaves a clear placement, so the world is never deleted',
+  );
+  half.cleanup();
 });
 
-test('a placement is only ever kept under chrome that composites ABOVE the host', () => {
-  // The soft-preference fallback is justified by "the chrome paints over the
-  // card anyway". That is true of map panels (z90+) and false of #intel-hud,
-  // which the shipped stylesheet puts at z2 — BELOW both host surfaces (z5/z6).
-  // A card kept under a HUD corner would render ON TOP of its text, breaking the
-  // absolute rule that labels never cover the UI. Read from the real stylesheet,
-  // so a z-index change in style.css moves this test rather than fooling it.
-  const hostTopZ = Number(
-    resoudreZIndex(
-      cssDeclarationsFor(SHIPPED_CSS, '#world-overlay-root')['z-index'],
-    ),
-  );
-  const hudZ = Number(
-    resoudreZIndex(cssDeclarationsFor(SHIPPED_CSS, '#intel-hud')['z-index']),
-  );
-  const panelZ = Number(
-    resoudreZIndex(
-      cssDeclarationsFor(SHIPPED_CSS, '#left-panel-stack')['z-index'],
-    ),
+test('no chrome composites above the host, so a card is never painted over UI', () => {
+  // The old contract let a card stay under chrome that painted over the host
+  // anyway, and vetoed it under the HUD (z2, below the host). Three z-index
+  // values removed that ladder: panels are `position: static` grid items and
+  // the HUD is the globe zone's readout, so nothing composites above the host
+  // and the rule "labels never cover the UI" is absolute. The zones below are
+  // read from the shipped grid, not a ladder of numbers.
+  const blocks = cssBlocks(SHIPPED_CSS);
+  const placement = (selector) =>
+    shippedStacking(selector).position.replace(/!important/g, '').trim();
+  const panelPosition = placement('#left-panel-stack');
+  const hudPosition = placement('#intel-hud');
+  assert.ok(
+    ['static', 'relative'].includes(panelPosition),
+    `a panel is a grid item, not a floating plane (#left-panel-stack: ${panelPosition})`,
   );
   assert.ok(
-    Number.isFinite(hostTopZ) &&
-      Number.isFinite(hudZ) &&
-      Number.isFinite(panelZ),
+    ['static', 'relative'].includes(hudPosition),
+    `the HUD is the globe readout, not a floating plane (#intel-hud: ${hudPosition})`,
   );
-  assert.ok(
-    hudZ < hostTopZ,
-    `#intel-hud (${hudZ}) must stack below the host (${hostTopZ})`,
-  );
-  assert.ok(
-    panelZ > hostTopZ,
-    `#left-panel-stack (${panelZ}) must stack above the host`,
-  );
+  // A panel is never given the globe's own zone: the grid, not a z-index,
+  // keeps chrome off the card plane.
+  const hudArea = surfaceAreaAt(blocks, null, '#intel-hud');
+  assert.equal(hudArea, 'globe', 'the HUD is the globe zone');
+  for (const selector of ['#left-panel-stack', '#right-context-rail']) {
+    const area = surfaceAreaAt(blocks, 'min-width: 1200px', selector);
+    assert.ok(area && area !== 'globe', `${selector} never takes the globe zone`);
+  }
 
   const paintedUnder = (occluders) => {
     const env = installMockEnvironment({
@@ -2093,23 +2272,25 @@ test('a placement is only ever kept under chrome that composites ABOVE the host'
   };
 
   const viewport = { left: 0, top: 0, width: 400, height: 300 };
-  // Above the host: unplaceable is still safe, so the card is kept and the panel
-  // simply covers it — the behaviour that fixed the cockpit blackout.
+  // Control: with no chrome at all the card paints. Without it, a blanket
+  // veto would make the two vetoes below meaningless.
+  assert.equal(paintedUnder([]), 1, 'no chrome means the card paints');
+  // No chrome composites above the host any more, so no placement may overlap
+  // one: a panel covering the map vetoes the entry instead of painting over it.
   assert.equal(
     paintedUnder([{ id: 'left-panel-stack', rect: viewport }]),
-    1,
-    'chrome above the host keeps the soft preference',
+    0,
+    'a panel covering the map vetoes the card, never paints over it',
   );
-  // Below the host: no placement may overlap it, so the entry is vetoed instead
-  // of painting over HUD text. `.hud-top-left` is nested in #intel-hud, so this
-  // also proves the classifier walks the ancestor chain rather than reading the
-  // element's own (auto) z-index.
+  // The HUD needs the same veto. `.hud-top-left` is nested in #intel-hud, so
+  // this also proves the classifier walks the ancestor chain rather than
+  // reading the element's own (auto) z-index.
   assert.equal(
     paintedUnder([
       { selector: '.hud-top-left', parent: '#intel-hud', rect: viewport },
     ]),
     0,
-    'chrome below the host keeps an absolute veto',
+    'the HUD keeps an absolute veto, through its ancestor chain',
   );
 });
 

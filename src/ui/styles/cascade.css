@@ -19,4 +19,10 @@
  * the theme on purpose). Both carry a comment at their import site. Anything
  * that stops needing that privilege should move into `overlays`.
  */
-@layer reset, tokens, base, layout, components, overlays, theme, utilities;
+@layer grid, reset, tokens, base, layout, components, overlays, theme, utilities;
+
+/* `grid` is declared first on purpose. The one layout grid must beat the legacy
+ * skins, and those skins place these ids with `!important` in the theme layer;
+ * importance reverses layer order, so only a layer declared before them wins
+ * those declarations. Every placement in app-grid.css is therefore important:
+ * the grid is the single owner of where a surface sits. See app-grid.css. */

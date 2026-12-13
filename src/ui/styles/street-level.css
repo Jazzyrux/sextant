@@ -304,7 +304,7 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
   inset: 0;
   display: grid;
   place-items: center;
-  z-index: 3;
+  z-index: var(--z-grid);
   background: rgba(0, 0, 0, 0.35);
 }
 
@@ -463,7 +463,7 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
 }
 
 .sl-viewer-wrap:popover-open {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100vw;
   height: 100dvh;
@@ -505,7 +505,7 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: var(--z-grid);
   border: 2px solid var(--sl-photo-ring);
   pointer-events: none;
 }
@@ -546,7 +546,7 @@ html:not([lang='en']) .sl-meta-row .sl-nearest-btn {
 .sl-photo-step {
   position: absolute;
   top: 50%;
-  z-index: 2;
+  z-index: var(--z-grid);
   width: 34px;
   height: 44px;
   margin-top: -22px;

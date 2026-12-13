@@ -1,8 +1,9 @@
 /**
- * Phone shell for narrow viewports (≤720px). The globe stays full screen and a
- * bottom tab bar opens one sheet at a time; each sheet shows existing panels,
- * which stay where they are in the rails and dock while CSS presents them
- * (styles/mobile-shell.css). Desktop never sees the class or the sheet state.
+ * Phone shell for narrow viewports (≤720px). One grid owns the screen
+ * (styles/app-grid.css): four tabs in its `tabs` row open one sheet at a time
+ * in its `sheet` row, and the dock is a row inside that sheet. A sheet shows
+ * existing panels from the rails and the dock; it never moves them. Desktop
+ * never sees the class or the sheet state.
  *
  * Sheets borrow panels: the panels a sheet expands are put back exactly as
  * they were when the sheets close, and nothing a sheet does is persisted or
@@ -44,18 +45,27 @@ export const MOBILE_SHEET_PANELS = Object.freeze({
     'world-feeds-panel',
     'agent-ops-panel',
   ]),
-  cameras: Object.freeze(['cctv-panel', 'street-level-panel']),
-  context: Object.freeze(['global-context-panel']),
+  // The cameras panels share the Rendering sheet: four tabs, and no panel
+  // loses its phone access because its own tab went away.
+  context: Object.freeze([
+    'global-context-panel',
+    'cctv-panel',
+    'street-level-panel',
+  ]),
   search: Object.freeze(['location-bar']),
   more: Object.freeze(['control-panel', 'pp-toggles']),
 });
 
+/**
+ * The four phone tabs, in reading order. Each one opens exactly one sheet of
+ * the grid's `sheet` row; a tab without a sheet is a dead control, so the
+ * test refuses that.
+ */
 export const MOBILE_TABS = Object.freeze([
+  Object.freeze({ sheet: 'search', label: msg('Place'), icon: 'search' }),
   Object.freeze({ sheet: 'layers', label: msg('Layers'), icon: 'layers' }),
-  Object.freeze({ sheet: 'cameras', label: msg('Cameras'), icon: 'videocam' }),
-  Object.freeze({ sheet: 'context', label: msg('Context'), icon: 'radar' }),
-  Object.freeze({ sheet: 'search', label: msg('Search'), icon: 'search' }),
-  Object.freeze({ sheet: 'more', label: msg('More'), icon: 'more_horiz' }),
+  Object.freeze({ sheet: 'context', label: msg('Rendering'), icon: 'radar' }),
+  Object.freeze({ sheet: 'more', label: msg('Admin'), icon: 'more_horiz' }),
 ]);
 
 /**

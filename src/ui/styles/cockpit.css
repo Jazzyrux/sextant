@@ -1,9 +1,10 @@
 /* ── Aircraft Cockpit View ─────────────────── */
 #cockpit-entry {
-  position: fixed;
+  /* Bouton de chrome ancré au plan de l'application. */
+  position: absolute;
   left: calc(50% + 270px);
   bottom: 34px;
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -80,14 +81,9 @@
      below are derived from `--z-local` once, here, instead of four literals in
      four rules. They are steps of this stacking context only: a visor
      instrument can never outrank the dock, a panel or a sheet. */
-  --cockpit-z-visor: var(--z-dock);
   /* The tapes read over an open rail panel (which docks on the floating plane
      in cockpit mode): an instrument that a reachable panel could bury is not
      an instrument. This is the HUD's own plane, raised, not a new literal. */
-  --cockpit-z-tape: calc(var(--z-floating) + 1);
-  --cockpit-z-cue: calc(var(--z-local) + 1);
-  --cockpit-z-window: calc(var(--z-local) + 2);
-  --cockpit-z-chrome: calc(var(--z-local) + 3);
 
   --cockpit-accent: #00dcff;
   /* Matches EMERGENCY_TINT_CSS in src/data/aircraftEmergency.js. */
@@ -113,9 +109,10 @@
   --cockpit-compass-lift: 40px;
   /* HUD bottom offset + tallest scaled telemetry block + 20px clear border. */
   --cockpit-bottom-rail-safe: calc(clamp(84px, 11vh, 118px) + 100px);
-  position: fixed;
+  /* Écran du mode cockpit : absolu dans la coquille, plein cadre. */
+  position: absolute;
   inset: 0;
-  z-index: var(--cockpit-z-visor);
+  z-index: var(--z-grid);
   overflow: hidden;
   pointer-events: none;
   color: #f4fbff;
@@ -256,7 +253,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 .cockpit-route-direction {
   --route-angle: 0deg;
   position: absolute;
-  z-index: var(--cockpit-z-cue);
+  z-index: var(--z-grid);
   /* Keep the cue in one predictable center slot. Its rotation communicates
      relative destination bearing; lateral movement made it look like a random
      scene arrow and allowed it to collide with the speed/heading readouts. */
@@ -307,7 +304,9 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 }
 .cockpit-altitude-rim {
   position: absolute;
-  z-index: var(--cockpit-z-tape);
+  /* An instrument the rail could bury is not an instrument: it rides the
+     transient step above the grid plane. */
+  z-index: var(--z-transient);
   top: calc(50vh - var(--cockpit-keyhole-radius) + 20px);
   right: calc(50vw - var(--cockpit-keyhole-radius) + 20px);
   bottom: auto;
@@ -535,7 +534,7 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
 }
 .cockpit-topline {
   position: absolute;
-  z-index: var(--cockpit-z-chrome);
+  z-index: var(--z-grid);
   top: clamp(18px, 3vh, 34px);
   left: clamp(22px, 4vw, 58px);
   right: clamp(22px, 4vw, 58px);
@@ -934,8 +933,8 @@ html:not([lang='en']) .cockpit-roll-token.is-separator {
   text-align: center;
 }
 #view-switcher {
-  position: fixed;
-  z-index: var(--z-floating);
+  position: absolute;
+  z-index: var(--z-transient);
   right: 36px;
   bottom: calc(2vh + 4.5rem + var(--world-timeline-lift, 0px));
   display: grid;
@@ -991,7 +990,7 @@ body.cockpit-mode #view-switcher button {
 }
 .cockpit-context-window {
   position: absolute;
-  z-index: var(--cockpit-z-window);
+  z-index: var(--z-grid);
   top: auto;
   left: var(--cockpit-context-left, clamp(10px, 1.6vw, 22px));
   bottom: var(--cockpit-bottom-rail-safe);
@@ -1319,7 +1318,7 @@ body.cockpit-mode #view-switcher button {
    instrument row). */
 .cockpit-signal-window {
   position: absolute;
-  z-index: var(--cockpit-z-window);
+  z-index: var(--z-grid);
   top: auto;
   right: var(--cockpit-signal-right, clamp(18px, 2.2vw, 32px));
   left: auto;
@@ -1360,7 +1359,7 @@ body.cockpit-mode #view-switcher button {
 }
 .cockpit-utility-controls {
   position: absolute;
-  z-index: var(--cockpit-z-chrome);
+  z-index: var(--z-grid);
   top: var(
     --cockpit-utility-top,
     var(--left-stack-safe-top, var(--left-stack-top))
@@ -2144,7 +2143,7 @@ body.cockpit-mode
    under Contact, HUD or attribution; the scene panel is the one panel the
    visor hides outright. */
 body.cockpit-mode #left-panel-stack {
-  z-index: 147;
+  z-index: var(--z-grid);
   display: flex;
   top: var(--left-stack-safe-top, var(--left-stack-top));
   bottom: var(--left-stack-safe-bottom, 24px);
@@ -2176,7 +2175,7 @@ body.cockpit-mode #business-chat {
    corridors, leaving the optical center, context rails, and heading tape free. */
 body.cockpit-mode #intel-hud.active {
   /* One step over the visor, under the cockpit panel column (--z-floating). */
-  z-index: calc(var(--z-dock) + 1);
+  z-index: var(--z-grid);
   opacity: 0.72;
   visibility: visible;
 }
@@ -2259,7 +2258,7 @@ body.cockpit-mode #intel-hud .hud-right-edge {
     min-height: 42px;
   }
   body.cockpit-mode .cockpit-utility-control.is-expanded {
-    position: fixed;
+    position: absolute;
     top: 96px;
     right: 12px;
     width: min(272px, calc(100vw - 24px));

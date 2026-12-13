@@ -21,6 +21,9 @@ export function BarreOngletsTelephone({ pinia }: { pinia?: unknown } = {}) {
   const display = useMagasin(useDisplayStore(magasin));
   const phone = display.phoneShell as Any | null;
   if (!phone || typeof document === 'undefined') return null;
+  // La barre entre dans la grille (zone `tabs`) au lieu de flotter sur la
+  // feuille. Si l'ancre manque (page de test), le portail retombe sur le corps.
+  const ancre = document.querySelector('#app-tabs') ?? document.body;
   return createPortal(
     <>
       <div id="mobile-sheet-backdrop" hidden={!phone.sheet} />
@@ -66,6 +69,6 @@ export function BarreOngletsTelephone({ pinia }: { pinia?: unknown } = {}) {
         />
       ) : null}
     </>,
-    document.body,
+    ancre,
   );
 }

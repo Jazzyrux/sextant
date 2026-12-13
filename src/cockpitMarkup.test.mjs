@@ -1072,11 +1072,16 @@ test('an expanded Cockpit left panel stays above Contact, HUD, and attribution',
     leftLayout,
     /safeBottom = resolveLeftStackBottomBoundary\(\{[\s\S]*?safeGap,\s*\n\s*\}\);/,
   );
-  const cockpitHud = zIndexOf(/#cockpit-hud/);
-  const cockpitIntelHud = zIndexOf(/body\.cockpit-mode #intel-hud\.active/);
-  const leftStack = zIndexOf(/body\.cockpit-mode #left-panel-stack/);
-  assert.ok(leftStack > cockpitHud);
-  assert.ok(leftStack > cockpitIntelHud);
+  // One layout plane: the grid places the rail, the HUD and the attribution.
+  // No cockpit rule invents a step above its neighbour any more.
+  const plane = planeValue('--z-grid');
+  for (const selector of [
+    /#cockpit-hud/,
+    /body\.cockpit-mode #intel-hud\.active/,
+    /body\.cockpit-mode #left-panel-stack/,
+  ]) {
+    assert.equal(zIndexOf(selector), plane, `${selector.source} stays on the grid plane`);
+  }
   // Long layer lists scroll inside the panel instead of being clipped away.
   assert.match(css, /\.data-toggle-list\s*\{[\s\S]*?overflow-y:\s*auto;/);
   assert.match(
@@ -1099,8 +1104,8 @@ test('Cockpit side cards stay clear of the raised tape plane', () => {
   assert.ok(sideRuler > panelPlane, 'the tapes read over an opened rail panel');
   assert.equal(
     sideRuler,
-    planeValue('--z-floating') + 1,
-    'the tape is the floating plane, raised — not a new literal',
+    planeValue('--z-transient'),
+    'the tape is the transient step above the grid — not a new literal',
   );
   assert.ok(
     context < sideRuler && signals < sideRuler,

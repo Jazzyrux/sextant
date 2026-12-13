@@ -1,11 +1,6 @@
 /* ── Unified Command Dock ────────────────────── */
 #command-dock {
-  position: fixed;
-  right: auto;
-  /* Above the world timeline while it shows (world-timeline.css). */
-  bottom: calc(2vh + var(--world-timeline-lift, 0px));
-  left: 50%;
-  z-index: var(--z-dock);
+  /* Grid item in the `dock` zone: the grid gives the row, the dock draws it. */
   display: grid;
   grid-template-areas: 'locations voice presets';
   grid-template-columns: minmax(300px, 1fr) minmax(230px, 270px) minmax(
@@ -25,7 +20,6 @@
     0 0 28px rgba(0, 212, 255, 0.06);
   backdrop-filter: blur(28px) saturate(1.35);
   -webkit-backdrop-filter: blur(28px) saturate(1.35);
-  transform: translateX(-50%);
   transition:
     opacity var(--transition-smooth),
     visibility var(--transition-smooth);
@@ -55,7 +49,7 @@
 
 #command-dock > #gev-voice-control {
   grid-area: voice;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   align-self: stretch;
   justify-content: center;
   min-width: 0;

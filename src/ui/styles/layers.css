@@ -6,18 +6,8 @@
    (`inset-inline-*: -48px`), so a rail must never become a clip container:
    `overflow: hidden/auto` on it hides the navigation. */
 #left-panel-stack {
-  position: fixed;
-  top: var(--left-stack-safe-top, var(--left-stack-top));
-  /* The rail is anchored at its top and grows with its panels, up to the
-     obstacle corridor. Pinning its bottom at the tail's current content height
-     (a stale 87px when a panel had just been opened) meant a taller panel — or
-     a second one — was clipped to that 87px box and painted outside it. */
-  bottom: auto;
-  height: auto;
-  max-height: var(--left-stack-max-height, calc(100vh - 14vh));
-  inset-inline-start: var(--left-stack-x);
-  z-index: var(--z-panel);
-  width: 360px;
+  /* The grid gives the rail its column and its height; the rail only stacks
+     its panels and scrolls inside. */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -145,12 +135,6 @@
 #right-context-rail {
   --right-display-collapsed-width: var(--left-collapsed-width);
   --right-context-collapsed-width: var(--left-collapsed-width);
-  position: fixed;
-  z-index: var(--z-panel);
-  top: var(--right-stack-safe-top, 26vh);
-  right: var(--right-rail-x);
-  width: 330px;
-  max-height: var(--right-stack-max-height, 70vh);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -279,7 +263,7 @@
   position: absolute;
   top: var(--panel-rail-offset, 0px);
   /* Above the panels of its own rail, below any popover they open. */
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   pointer-events: auto;
   transition: top var(--transition-fast);
 }
@@ -501,7 +485,7 @@ body.recording-mode .gev-panel-rail {
   content: '';
   position: absolute;
   inset: 3px;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   opacity: 0;
   background:
     linear-gradient(#22e6e6, #22e6e6) left top / 9px 1px no-repeat,
@@ -530,7 +514,7 @@ body.recording-mode .gev-panel-rail {
 #space-mission-panel-host .space-mission-roster-item > * {
   position: relative;
   /* One step above the ::before frame inside this row only. */
-  z-index: calc(var(--z-local) + 1);
+  z-index: var(--z-grid);
 }
 #space-mission-panel-host .space-mission-roster-marker {
   width: 5px;
@@ -893,7 +877,7 @@ body.recording-mode .gev-panel-rail {
   left: 0;
   /* A marker drawn in the scene, above the overlay canvas and below the
      chrome: the scene-overlay plane, not a number of its own. */
-  z-index: var(--z-scene-overlay);
+  z-index: var(--z-grid);
   width: 92px;
   height: 138px;
   pointer-events: none;

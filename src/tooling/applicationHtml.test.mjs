@@ -13,21 +13,23 @@ test('the standalone document hosts every view once and keeps element ids unique
   const hosts = [...source.matchAll(/data-gev-view="([^"]+)"/g)].map(
     (match) => match[1],
   );
-  // Order is stacking order for fixed elements that share a z-index.
+  // Order is paint order inside one plane: every surface shares the grid
+  // token, so the scene comes first and the panels after it paint above the
+  // globe. See src/ui/styles/app-grid.css.
   assert.deepEqual(hosts, [
-    'business-chat',
     'scene-chrome',
+    'business-chat',
     'cockpit',
     'display-controls',
     'command-dock',
     'layer-panels',
     'context',
     'welcome',
-    'provider-settings',
-    'admin-connections',
     // The Revit 3D view added with the library refactor.
     'revit',
     'intel-hud',
+    'provider-settings',
+    'admin-connections',
     'command-palette',
   ]);
   assert.deepEqual([...hosts].sort(), Object.keys(APPLICATION_VIEWS).sort());

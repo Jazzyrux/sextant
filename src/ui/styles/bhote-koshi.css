@@ -1,10 +1,11 @@
 /* Bhote Koshi 2026 event reconstruction */
 #bhote-koshi-event-panel {
-  position: fixed;
+  /* Lecteur posé sur le plan de l'application, pas une couche fixe. */
+  position: absolute;
   top: var(--right-stack-safe-top, 26vh);
   right: var(--right-rail-x);
   bottom: auto;
-  z-index: var(--z-popup);
+  z-index: var(--z-transient);
   width: min(330px, calc(100vw - 40px));
   max-height: calc(100vh - var(--right-stack-safe-top, 26vh) - 88px);
   overflow-y: auto;
@@ -34,7 +35,7 @@
 #bhote-koshi-embedded-media-root {
   position: absolute;
   inset: 0;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   overflow: hidden;
   pointer-events: none;
 }
@@ -67,7 +68,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   width: 1px;
   height: 1px;
   overflow: visible;
@@ -89,7 +90,7 @@
 
 .bhote-embedded-callout-body {
   position: relative;
-  z-index: calc(var(--z-local) + 1);
+  z-index: var(--z-grid);
   overflow: hidden;
   background: rgba(5, 13, 19, 0.96);
   border: 1px solid rgba(107, 232, 255, 0.32);
@@ -651,11 +652,11 @@ html:not([lang='en']) .bhote-event-actions button {
 }
 
 #bhote-koshi-split-line {
-  position: fixed;
+  position: absolute;
   top: 0;
   bottom: 0;
   left: var(--bhote-koshi-split, 50%);
-  z-index: var(--z-popup);
+  z-index: var(--z-transient);
   width: 1px;
   pointer-events: none;
   background: rgba(218, 241, 247, 0.76);

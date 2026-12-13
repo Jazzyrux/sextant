@@ -27,10 +27,10 @@ body.cockpit-mode #world-timeline {
    ticks and the bubble agree under a right-to-left page too. */
 #world-timeline {
   direction: ltr;
-  position: fixed;
+  position: absolute;
   bottom: 2vh;
   left: 50%;
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   display: flex;
   align-items: center;
   gap: 10px;

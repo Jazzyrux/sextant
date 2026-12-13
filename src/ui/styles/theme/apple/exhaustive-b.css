@@ -214,6 +214,6 @@ body.mobile-shell[data-mobile-sheet] #right-context-rail {
    it must stay behind. */
 @media (min-width: 769px) {
   .ls-heat-legend {
-    z-index: var(--z-local);
+    z-index: var(--z-grid);
   }
 }

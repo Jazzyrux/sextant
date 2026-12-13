@@ -12,7 +12,7 @@
   position: absolute;
   bottom: calc(100% + 0.7rem);
   left: 50%;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   display: flex;
   flex-direction: column;
   gap: 0.42rem;
@@ -41,7 +41,7 @@
   > #gev-voice-control:not([data-status='error']):has(
     .gev-voice-card:not([hidden])
   ) {
-  z-index: var(--z-popup);
+  z-index: var(--z-transient);
 }
 
 #gev-voice-control .gev-voice-card[hidden],
@@ -319,7 +319,7 @@
 /* Point-and-ask reticle: a fixed overlay at the pointed pixel. */
 .gev-pointer-reticle {
   position: fixed;
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   width: 1.9rem;
   height: 1.9rem;
   margin: -0.95rem 0 0 -0.95rem;
@@ -397,7 +397,7 @@ body.recording-mode .gev-pointer-reticle {
   position: absolute;
   bottom: calc(100% + 0.7rem);
   left: 50%;
-  z-index: calc(var(--z-local) + 2);
+  z-index: var(--z-grid);
   display: flex;
   flex-direction: column;
   width: clamp(18rem, 26vw, 22rem);
@@ -596,7 +596,7 @@ body.recording-mode .gev-pointer-reticle {
   animation: none;
 }
 #command-dock > #gev-voice-control:has(.gev-voice-panel:not([hidden])) {
-  z-index: var(--z-popup);
+  z-index: var(--z-transient);
 }
 #gev-voice-control:has(.gev-voice-panel:not([hidden])) .gev-voice-help-tray {
   display: none;
@@ -636,5 +636,5 @@ body.recording-mode .gev-pointer-reticle {
 
 /* A connection error remains reachable even while the manual panel is open. */
 #gev-voice-control:has(.gev-voice-panel) .gev-voice-error-tray {
-  z-index: calc(var(--z-local) + 4);
+  z-index: var(--z-grid);
 }

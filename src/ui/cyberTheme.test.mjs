@@ -448,7 +448,7 @@ test('Cyber Voice clips its decoration without clipping descendant help and erro
   assert.match(decoration, /clip-path:\s*polygon\(/);
   assert.match(decoration, /pointer-events:\s*none;/);
   assert.match(decoration, /inset:\s*0;/);
-  assert.match(decoration, /z-index:\s*-1;/);
+  assert.match(decoration, /z-index:\s*var\(--z-grid\);/);
 });
 
 test('Cyber dock pins escape the tray mask and its decoration overrides the legacy arrow geometry', () => {
@@ -875,8 +875,8 @@ test('the Display selector, voice schema and final stylesheet expose Cyber', () 
   assert.match(cyberStyles, /TARGET SCANNING  \/\/  LIVE VECTOR/);
   assert.match(
     cyberStyles,
-    // 146 is --z-dock + 1, now written as the calc() step of the plane scale.
-    /body\.cockpit-mode #global-loading-status \{[\s\S]*?top: 60px;[\s\S]*?z-index: calc\(var\(--z-dock\) \+ 1\);/,
+    // The live status chip is a transient layer over the one grid plane.
+    /body\.cockpit-mode #global-loading-status \{[\s\S]*?top: 60px;[\s\S]*?z-index: var\(--z-transient\);/,
   );
   assert.match(
     cyberStyles,

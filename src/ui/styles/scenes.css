@@ -1,14 +1,11 @@
 /* ── Scene Director Panel ───────────────────── */
 #scene-panel {
+  /* Panneau de rail : la grille le place. */
+  position: static;
   --panel-expanded-width: 360px;
   /* Secondary text in Authoring: dimmer than labels, but legible on the globe. */
   --scene-quiet: rgba(232, 234, 237, 0.62);
-  position: fixed;
-  top: calc(var(--left-stack-top) + (var(--left-stack-gap) * 2));
-  left: var(--left-stack-x);
-  right: auto;
-  bottom: auto;
-  z-index: var(--z-panel);
+  z-index: var(--z-grid);
   width: var(--panel-expanded-width);
   max-height: calc(100vh - 24px);
 }
@@ -101,7 +98,7 @@
 #left-panel-stack > [data-panel-id]:not(.collapsed) .panel-header {
   position: sticky;
   top: 0;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   background: transparent;
 }
 
@@ -413,11 +410,11 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
 }
 
 #scene-runtime {
-  position: fixed;
+  position: absolute;
   top: 34px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -596,7 +593,7 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   border: 0;
   opacity: 0;
   cursor: pointer;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
 }
 
 .director-sharing-dialog__file-row {
@@ -642,7 +639,7 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   position: absolute;
   inset-inline-start: var(--space-3);
   bottom: 80px;
-  z-index: var(--z-panel);
+  z-index: var(--z-grid);
   max-width: 300px;
   max-height: 40vh;
   overflow-y: auto;
@@ -694,7 +691,7 @@ html:not([lang='en']) #scene-panel .scene-controls .scene-btn {
   position: absolute;
   inset-inline-end: 10px;
   bottom: 70px;
-  z-index: var(--z-panel);
+  z-index: var(--z-grid);
   max-height: 40vh;
   overflow-y: auto;
 }

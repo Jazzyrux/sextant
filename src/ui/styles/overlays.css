@@ -1,9 +1,9 @@
 /* ── Safe Frame Overlay ─────────────────────── */
 #safe-frame-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   /* A framing guide over the chrome, under every modal. */
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   pointer-events: none;
   display: none;
 }
@@ -67,10 +67,10 @@
 
 /* ── Orbit Indicator ─────────────────────────── */
 #orbit-indicator {
-  position: fixed;
+  position: absolute;
   top: 70px;
   right: 36px;
-  z-index: var(--z-floating);
+  z-index: var(--z-transient);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 2px;
@@ -98,9 +98,10 @@
 
 /* ── Intelligence HUD Overlay ────────────────── */
 #intel-hud {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-scene-hud);
+  /* Plan de lecture du globe : la grille le place (zone globe). */
+  position: relative;
+  inset: auto;
+  z-index: var(--z-grid);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -416,7 +417,7 @@ body[data-mobile-sheet] #intel-hud {
   content: '';
   position: absolute;
   inset: -0.12em -6px;
-  z-index: -1;
+  z-index: var(--z-grid);
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.7);
 }

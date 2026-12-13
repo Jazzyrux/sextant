@@ -17,10 +17,10 @@ body.ui-embed #view-switcher {
 /* Street-level photos: the rail that holds the panel is hidden here, so an
    open photo shows over the globe (streetLevelControls moves the viewer). */
 body.ui-embed .sl-viewer-wrap-embed {
-  position: fixed;
+  position: absolute;
   inset: 12px;
-  /* The embed shell hides the rail, so the photo viewer takes the panel plane. */
-  z-index: var(--z-panel);
+  /* The open photo floats over the globe: the transient step, like a popover. */
+  z-index: var(--z-transient);
 }
 
 /* Cockpit, recording and scene playback own the screen, as they hide the

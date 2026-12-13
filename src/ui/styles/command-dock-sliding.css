@@ -1,10 +1,4 @@
 /* ── Slide-up command trays ──────────────────── */
-#command-dock,
-#command-dock:has(#location-bar:not(.collapsed)),
-#command-dock:has(#control-panel:not(.collapsed)) {
-  transform: translateX(-50%);
-}
-
 #command-dock > #location-bar,
 #command-dock > #location-bar:not(.collapsed),
 #command-dock > #control-panel,
@@ -26,7 +20,7 @@
 #command-dock .dock-popover-content {
   position: absolute;
   bottom: calc(100% + 0.65rem);
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   display: flex;
   flex-direction: column;
   width: var(--dock-location-open);
@@ -110,7 +104,7 @@
   position: absolute;
   top: 0.4rem;
   right: 0.5rem;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   display: none;
   flex: 0 0 auto;
   min-width: 1.65rem;
@@ -281,7 +275,7 @@
   position: absolute;
   top: -1rem;
   right: -1rem;
-  z-index: var(--z-local);
+  z-index: var(--z-grid);
   place-items: center;
   width: 2.05rem;
   min-width: 2.05rem;
@@ -571,7 +565,7 @@
   position: absolute;
   bottom: calc(100% + 0.7rem);
   left: 50%;
-  z-index: calc(var(--z-local) + 1);
+  z-index: var(--z-grid);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
