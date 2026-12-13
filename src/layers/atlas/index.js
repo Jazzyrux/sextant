@@ -216,7 +216,11 @@ export function createAtlasLayer({
   /** Le mode réellement dessiné : le choix de la personne, sinon le défaut. */
   function effectiveRenderMode() {
     if (renderMode === 'points') return 'points';
-    return choropleth?.ok ? 'choropleth' : 'points';
+    if (choropleth?.ok) return 'choropleth';
+    // Une couche à maille publiée se dessine en chaleur par défaut : c'est le
+    // rendu qui montre les très grands nombres d'un coup d'œil.
+    heat = heat?.ok ? heat : buildHeat();
+    return heat?.ok ? 'heat' : 'points';
   }
 
   function choroplethColor(css, alpha) {
@@ -357,6 +361,113 @@ export function createAtlasLayer({
     return overlay;
   }
 
+  // La chaleur : une couche à maille publiée (DVF) se dessine en cases
+  // colorées par leur densité, pas en points. Les étiquettes restent
+  // disponibles : `renderMode: 'points'` les remet.
+  let heat = null;
+  // Ce que le relevé publie sur sa maille : pas, échelle de prix, date de
+  // lecture. Il sert à la chaleur et à sa légende.
+  let heatMeta = null;
+
+  const nombre = (valeur) => new Intl.NumberFormat('fr-FR').format(valeur);
+
+  function buildHeat() {
+    const pas = Number(heatMeta?.pas) || 0;
+    if (!pas) return null;
+    const cells = points.filter(
+      (point) =>
+        Number.isFinite(point.lon) &&
+        Number.isFinite(point.lat) &&
+        Number(point.count) > 0,
+    );
+    if (!cells.length) return null;
+    const max = cells.reduce((plus, cell) => Math.max(plus, Number(cell.count) || 0), 0);
+    const total = cells.reduce((somme, cell) => somme + (Number(cell.count) || 0), 0);
+    return { ok: true, pas, cells, max, total, echelle: heatMeta?.echelle || null };
+  }
+
+  /** Une couleur de chaleur : jaune pâle, orange, rouge sombre. */
+  function heatColor(share) {
+    const t = Math.max(0, Math.min(1, Number(share) || 0));
+    const stops = [
+      [253, 230, 138],
+      [251, 146, 60],
+      [185, 28, 28],
+    ];
+    const scaled = t * (stops.length - 1);
+    const index = Math.min(stops.length - 2, Math.floor(scaled));
+    const local = scaled - index;
+    const from = stops[index];
+    const to = stops[index + 1];
+    const mix = from.map((valeur, i) => Math.round(valeur + (to[i] - valeur) * local));
+    return Cesium.Color.fromBytes(mix[0], mix[1], mix[2], 190);
+  }
+
+  /** Une case par maille, remplie de sa couleur de densité. */
+  function drawHeat() {
+    const source = ensureChoroplethSource();
+    source.entities.removeAll();
+    const demi = heat.pas / 2;
+    const max = Math.max(1, heat.max);
+    for (const cell of heat.cells) {
+      const share = Math.log1p(Number(cell.count) || 0) / Math.log1p(max);
+      source.entities.add({
+        rectangle: {
+          coordinates: Cesium.Rectangle.fromDegrees(
+            cell.lon - demi,
+            cell.lat - demi,
+            cell.lon + demi,
+            cell.lat + demi,
+          ),
+          material: heatColor(share),
+          height: 0,
+        },
+        id: cell,
+      });
+    }
+  }
+
+  /** La légende de la chaleur : bornes, unité, ventes, échelle publiée. */
+  function heatLegend() {
+    if (!heat?.ok) return null;
+    const echelle = heat.echelle || {};
+    const prix =
+      echelle.p05 && echelle.p95
+        ? `Prix au m² publié : p05 ${nombre(echelle.p05)} €/m², p95 ${nombre(echelle.p95)} €/m².`
+        : '';
+    const tiers = [
+      [1, Math.max(1, Math.round(heat.max / 3))],
+      [Math.max(1, Math.round(heat.max / 3)), Math.max(2, Math.round((2 * heat.max) / 3))],
+      [Math.max(2, Math.round((2 * heat.max) / 3)), heat.max],
+    ];
+    const couleurs = ['#fde68a', '#fb923c', '#b91c1c'];
+    return {
+      title: msg('Chaleur des ventes'),
+      method: 'échelle logarithmique',
+      unit: 'ventes',
+      geometry: `maille ${Math.round(heat.pas * 111000)} m`,
+      min: 1,
+      max: heat.max,
+      minLabel: nombre(1),
+      maxLabel: nombre(heat.max),
+      covered: heat.cells.length,
+      missing: 0,
+      noValueColor: '#4b5563',
+      reading: `${nombre(heat.total)} ventes dans ${nombre(heat.cells.length)} mailles. ${prix} Couleur = densité de ventes de la maille.`,
+      provenance: {
+        date: heatMeta?.readAt ? new Date(Number(heatMeta.readAt)).toISOString() : null,
+      },
+      buckets: tiers.map(([from, to], index) => ({
+        color: couleurs[index],
+        from,
+        to,
+        fromLabel: nombre(from),
+        toLabel: nombre(to),
+        countries: 0,
+      })),
+    };
+  }
+
   function render() {
     if (!collection) return Promise.resolve();
     generation += 1;
@@ -366,6 +477,9 @@ export function createAtlasLayer({
     const mode = effectiveRenderMode();
     if (mode === 'choropleth') {
       drawChoropleth();
+      if (choroplethSource) choroplethSource.show = Boolean(enabled);
+    } else if (mode === 'heat') {
+      drawHeat();
       if (choroplethSource) choroplethSource.show = Boolean(enabled);
     } else if (choroplethSource) {
       choroplethSource.show = false;
@@ -495,6 +609,13 @@ export function createAtlasLayer({
         );
         if (!response.ok) continue;
         const body = await response.json();
+        if (Number(body?.pas) || Number(body?.maille?.pas)) {
+          heatMeta = {
+            pas: Number(body?.pas) || Number(body?.maille?.pas),
+            echelle: body?.echelle || null,
+            readAt: body?.readAt || null,
+          };
+        }
         if (pushPoints(merged, id, body)) maille = true;
         if (await loadParts(merged, id, body)) maille = true;
       } catch {
@@ -739,6 +860,7 @@ export function createAtlasLayer({
 
     /** La légende chiffrée : bornes, unité, couverture, provenance. */
     getChoroplethLegend() {
+      if (effectiveRenderMode() === 'heat') return heatLegend();
       return choroplethLegend(choropleth);
     },
 
@@ -746,7 +868,7 @@ export function createAtlasLayer({
     getRenderStats() {
       const mode = effectiveRenderMode();
       const drawn =
-        mode === 'choropleth'
+        mode === 'choropleth' || mode === 'heat'
           ? (choroplethSource?.entities?.values.length ?? 0)
           : collection
             ? collection.length
@@ -774,7 +896,7 @@ export function createAtlasLayer({
       const categories = atlasCategoryCounts(points);
       const mode = effectiveRenderMode();
       const drawn =
-        mode === 'choropleth'
+        mode === 'choropleth' || mode === 'heat'
           ? (choroplethSource?.entities?.values.length ?? 0)
           : collection
             ? collection.length
