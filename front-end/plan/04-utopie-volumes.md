@@ -48,7 +48,7 @@ d'entrée.
 |---|---|---|
 | Objectif (résultat, critères, mandat) | `globe` plein | à faire |
 | Possibilités (plans, contraintes manquantes) | `globe` plein | à faire |
-| Engagements (responsables, échéances) | `rail-right` | à faire |
+| Engagements (responsables, échéances) | `right` | à faire |
 | Exécution (état réel, incidents) | `globe` plein | à faire |
 | Résultats (preuves, coûts, écarts) | `globe` plein | à faire |
 | Sélecteur des cinq vues | `status` | à faire |
@@ -84,13 +84,13 @@ Le contrat de couche : seuils, incertitude, accessibilité, budget de performanc
 | Écran ou panneau | Zone cible | Statut |
 |---|---|---|
 | Carte des observations | `globe` plein | existe (globe), à qualifier |
-| Portefeuille des capacités | `rail-right` | à faire |
+| Portefeuille des capacités | `right` | à faire |
 | Atelier des projets | `globe` plein | à faire |
-| Suivi des engagements | `rail-right` | à faire |
-| Fiche LS (contrat de couche) | `rail-right` | à faire |
-| Comparaison de deux versions de couche | `rail-right` | à faire |
-| Fiche source et fiche connecteur | `rail-right` | mort, à réécrire |
-| Panneau de couches | `rail-left` | existe |
+| Suivi des engagements | `right` | à faire |
+| Fiche LS (contrat de couche) | `right` | à faire |
+| Comparaison de deux versions de couche | `right` | à faire |
+| Fiche source et fiche connecteur | `right` | mort, à réécrire |
+| Panneau de couches | `left` | existe |
 
 ## Volume 03 — Laboratoire, études, recherches et simulations
 
@@ -116,9 +116,9 @@ d'expériences, le registre des hypothèses rejetées.
 | Écran ou panneau | Zone cible | Statut |
 |---|---|---|
 | ResearchBrief (dossier d'étude) | `globe` plein | à faire |
-| Journal d'expériences (ExperimentRun) | `rail-right` | à faire |
-| État d'arrêt et condition de reprise | `rail-right` | à faire |
-| Registre des hypothèses rejetées | `rail-left` | à faire |
+| Journal d'expériences (ExperimentRun) | `right` | à faire |
+| État d'arrêt et condition de reprise | `right` | à faire |
+| Registre des hypothèses rejetées | `left` | à faire |
 
 ## Volume 04 — Intelligence du monde et apprentissage continu
 
@@ -143,9 +143,9 @@ de canari.
 
 | Écran ou panneau | Zone cible | Statut |
 |---|---|---|
-| Chaîne SC → DV → ER → MC → REL | `rail-left` | à faire |
-| Fiche d'objet (11 champs, version, preuves) | `rail-right` | à faire |
-| État de quarantaine motivé | `rail-right` | à faire |
+| Chaîne SC → DV → ER → MC → REL | `left` | à faire |
+| Fiche d'objet (11 champs, version, preuves) | `right` | à faire |
+| État de quarantaine motivé | `right` | à faire |
 | Champion / challenger, canari 5 % | `globe` plein | à faire |
 
 ## Volume 05 — Starnet et commercialisation
@@ -167,8 +167,7 @@ jamais confondre : revenu reconnu, ARR, encaissements (`vol-05/00-index`, p. 88)
 (`package.json`). Deux surfaces proches d'un tableau de bord : `src/front/pages/statut-page.tsx` et
 `src/front/pages/offre/`.
 
-**Manque** : les sept tableaux de bord et leurs responsables nommés (`dashboard` : zéro occurrence
-dans le front). La règle des dénominateurs : chaque taux affiché est nu. L'échelle en trois niveaux
+**Manque** : les sept tableaux de bord et leurs responsables nommés (aucun tableau de bord de gouvernance n'existe ; `dashboard` n'apparaît que dans 7 fichiers de `src`, aucun n'est un tableau de bord à sept vues). La règle des dénominateurs : chaque taux affiché est nu. L'échelle en trois niveaux
 de couverture pays.
 
 | Écran ou panneau | Zone cible | Statut |
@@ -203,17 +202,17 @@ de cellule, la fiche opérationnelle, le tableau des enveloppes.
 
 | Écran ou panneau | Zone cible | Statut |
 |---|---|---|
-| Fiche opérationnelle de cellule | `rail-right` | à faire |
-| OPP (opportunité) | `rail-left` | à faire |
-| Journal des passages (DR) | `rail-right` | à faire |
-| Contrat de service par cellule | `rail-right` | à faire |
+| Fiche opérationnelle de cellule | `right` | à faire |
+| OPP (opportunité) | `left` | à faire |
+| Journal des passages (DR) | `right` | à faire |
+| Contrat de service par cellule | `right` | à faire |
 | Tableau des enveloppes et des seuils | `globe` plein | à faire |
 
 ## L'utopie, en une page
 
 Une seule coquille porte les six modes. Les huit zones de `03-remaniement.md` ne bougent pas
-d'un mode à l'autre : `status` 40 px, `chat` 56 px, `actions` 56 px, `rail-left` 360 px,
-`globe` le reste, `rail-right` 320 px, `dock` 64 px, `sheet` sous 767 px (720 aujourd'hui).
+d'un mode à l'autre : `status` 40 px, `chat` 56 px, `actions` 56 px, `left` 360 px,
+`globe` le reste, `right` 320 px, `dock` 64 px, `sheet` sous 767 px (720 aujourd'hui).
 
 Le mode se choisit dans `status` et se lit comme un nom de dossier : Mission, Couches, Laboratoire,
 Connaissance, Gouvernance, Cellules. Changer de mode ne recharge pas la page et ne perd pas la
