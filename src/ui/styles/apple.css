@@ -36,7 +36,7 @@
 @import './theme/apple/dock.css' layer(theme);
 
 /* Live sources panel. */
-@import './theme/apple/live-sources.css' layer(theme);
+
 
 /* First launch, loader, welcome, locale and keyboard chips. */
 @import './theme/apple/welcome.css' layer(theme);
