@@ -51,10 +51,22 @@ Aucune valeur secrète n'est écrite dans le dépôt : ces noms vivent dans
 `.env.example` pour le développement local et dans les variables du service pour
 un déploiement.
 
-> `plans/atlas-cles.md`, cité comme référence de nommage, **n'existe pas** à ce
-> commit du dépôt. Les noms ci-dessous sont donc ceux qui existent réellement :
-> `.env.example`, `SECURITY.md` et les `process.env.*` du code. Créez ce fichier
-> de plan avant d'en attendre une liste.
+La référence de nommage est double : **`.env.example`**, le modèle versionné, et
+**`SECURITY.md`**, qui dit la portée de chaque clé. Les `process.env.*` du code
+tranchent en dernier. Un plan de clés peut vivre hors du dépôt ; il n'est pas la
+référence d'ici.
+
+### Clés déjà obtenues
+
+Quatre comptes sont ouverts. Leurs noms exacts sont ci-dessous. Aucune valeur
+n'est écrite dans le dépôt, seulement les noms.
+
+| Nom exact | État | Nom lu par le code aujourd'hui |
+| --- | --- | --- |
+| `NASA_FIRMS_MAP_KEY` | obtenue | `FIRMS_MAP_KEY` (`server/providers/firms.js`) : recopiez la valeur sous ce nom |
+| `OPENAQ_API_KEY` | obtenue | aucun : le code ne lit pas encore cette clé |
+| `AISSTREAM_API_KEY` | obtenue ; le service ferme le 31 décembre 2026 | `AISSTREAM_API_KEY` |
+| `GFW_ACCOUNT_EMAIL` | obtenue | aucun : c'est un compte, pas un secret d'API |
 
 ### Toujours
 
