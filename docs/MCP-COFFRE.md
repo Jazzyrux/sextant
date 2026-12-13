@@ -124,6 +124,33 @@ Résultats observés le 2026-12-09 :
 - `coffre_taches_globales` → 52 actions, 10 thèmes (A:5 B:4 C:6 D:4 E:6 F:5 G:4 H:6 I:6 J:6) ;
   `{"theme":"H"}` → 6 actions, `H1` en tête.
 
+## En HTTP Streamable
+
+Le même serveur répond en HTTP, servi par le service `pipeline` (route `/mcp`).
+Rien n'est dupliqué : `services/pipeline/controllers/mcpHttp.mjs` appelle
+`handle()` de `mcp/sextant-3d/server.mjs`. Le mode stdio reste inchangé et
+reste le mode local.
+
+- transport : HTTP Streamable ; un `POST` porte un message JSON-RPC ou un
+tableau, la réponse est un corps JSON, une notification reçoit `202` sans corps,
+`initialize` rend un `Mcp-Session-Id` ;
+- auth : en-tête `x-sextant-secret` (ou `Authorization: Bearer`), valeur lue dans
+`GEV_PIPELINE_SECRET` ; sans secret la route répond `503`, avec un secret faux
+`401` ;
+- `GET /mcp` rend une page markdown qui liste les outils, les ressources, les
+en-têtes et un exemple `curl` : c'est ce qu'un agent lit avant d'appeler ;
+- `GET /mcp` avec `Accept: text/event-stream` répond `405` : ce serveur ne pousse
+rien de lui-même.
+
+```sh
+PORT=4190 GEV_PIPELINE_SECRET=... node services/pipeline/server.mjs
+curl -sS http://127.0.0.1:4190/mcp
+curl -sS http://127.0.0.1:4190/mcp \
+  -H "x-sextant-secret: $GEV_PIPELINE_SECRET" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"coffre_contexte","arguments":{}}}'
+```
+
 ## Vérifier
 
 ```sh
@@ -184,8 +211,10 @@ plafonnée. `coffre_chercher` rend maintenant `notes_touchees` et `volumes_touch
 
 ## Ce qui reste à faire
 
-- **Rien n'est déployé** : le serveur tourne en stdio, lancé par le client. Pas d'auth, pas
-  de transport HTTP, pas de service.
+- **Deux transports, un seul serveur** : le stdio reste le mode local, lancé par le client.
+  Le service `pipeline` sert le même serveur en HTTP Streamable sur `/mcp`, sous l'en-tête
+  `x-sextant-secret` (`GEV_PIPELINE_SECRET`). Les images et les variables sont décrites
+  dans `docs/DEPLOIEMENT.md`.
 - **Écriture limitée aux apprentissages** : seule `obsidian/apprentissages/` est inscriptible.
   Réviser une note de volume reste une passe d'étude, pas un appel d'outil.
 - **Pas de verrou** : deux sessions simultanées peuvent écrire le même jour ; elles créent

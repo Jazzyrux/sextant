@@ -35,7 +35,9 @@ const valeurDe = (drapeau, defaut) => {
   const index = args.indexOf(drapeau);
   return index >= 0 && args[index + 1] ? args[index + 1] : defaut;
 };
-const RACINE = path.resolve(valeurDe('--root', path.resolve(ICI, '..', '..')));
+const RACINE = path.resolve(
+  valeurDe('--root', process.env.SEXTANT_ROOT || path.resolve(ICI, '..', '..')),
+);
 const BASE = valeurDe('--base', process.env.SEXTANT_REVIT_MCP_URL || BASE_DEFAUT);
 const NOM = 'sextant-3d';
 const VERSION = '1.0.0';
@@ -416,8 +418,45 @@ async function boucle() {
   }
 }
 
-process.stderr.write(`${NOM} MCP ready — racine ${RACINE} — pont ${BASE}\n`);
-boucle().catch((cause) => {
-  log(`boucle interrompue : ${String(cause?.message ?? cause)}`);
-  process.exitCode = 1;
-});
+// ---------------------------------------------------------------- exports
+//
+// The same tools answer twice: on stdio when this file is the entry point, and
+// over HTTP Streamable when `services/pipeline` imports it (route `/mcp`).
+// Importing must therefore start nothing: no banner, no stdin loop.
+
+export const SERVER_INFO = Object.freeze({ name: NOM, version: VERSION });
+export const ROOT = RACINE;
+
+export function listTools() {
+  return OUTILS.map(({ name, title, description, inputSchema }) => ({
+    name,
+    title,
+    description,
+    inputSchema,
+  }));
+}
+
+export function listResources() {
+  return RESSOURCES.map(({ uri, name, title, description, mimeType }) => ({
+    uri,
+    name,
+    title,
+    description,
+    mimeType,
+  }));
+}
+
+/** One JSON-RPC message in, one response out. `null` for a notification. */
+export const handle = traiter;
+
+const EST_PRINCIPAL =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (EST_PRINCIPAL) {
+  process.stderr.write(`${NOM} MCP ready — racine ${RACINE} — pont ${BASE}\n`);
+  boucle().catch((cause) => {
+    log(`boucle interrompue : ${String(cause?.message ?? cause)}`);
+    process.exitCode = 1;
+  });
+}

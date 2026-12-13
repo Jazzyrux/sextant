@@ -7,6 +7,7 @@ import * as forward from './controllers/forward.mjs';
 import * as integration from './controllers/integration.mjs';
 import * as layers from './controllers/layers.mjs';
 import * as mcp from './controllers/mcp.mjs';
+import * as mcpHttp from './controllers/mcpHttp.mjs';
 import * as points from './controllers/points.mjs';
 import * as qualification from './controllers/qualification.mjs';
 import * as status from './controllers/status.mjs';
@@ -209,5 +210,13 @@ export async function route(req, res) {
     return forward.forward(req, res, url, pathname);
 
   if (String(req.url || '').startsWith('/api/')) return notFound(req, res);
+
+  /* ---- Le MCP maison en HTTP Streamable : une route, une clé d'en-tête ---- */
+  if (pathname === '/mcp') {
+    if (req.method === 'GET') return mcpHttp.mcpDescription(req, res);
+    if (req.method === 'POST') return mcpHttp.mcpStreamable(req, res);
+    return mcpHttp.mcpMethodNotAllowed(req, res);
+  }
+
   return serveStatic(req, res, pathname);
 }

@@ -87,7 +87,23 @@ Add it to a client (use the absolute path to the checkout):
 }
 ```
 
-The same server is available over HTTP while the pipeline runs:
+The house MCP (`mcp/sextant-3d/server.mjs`, the vault and library tools) is also
+served on the pipeline, in **HTTP Streamable**, on `POST /mcp`. It is the same
+server, not a copy: `node mcp/sextant-3d/server.mjs` stays the stdio mode. Every
+call carries the pipeline's secret header `x-sextant-secret`
+(`GEV_PIPELINE_SECRET`); with no secret the route answers `503`, with a wrong one
+`401`. `GET /mcp` returns a markdown page that lists the tools, the resources and
+a `curl` example.
+
+```bash
+curl -sS http://localhost:4190/mcp
+curl -sS http://localhost:4190/mcp \
+  -H "x-sextant-secret: $GEV_PIPELINE_SECRET" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The pipeline's own MCP (sources, CKAN, layers) is available over HTTP too:
 
 ```bash
 # tools, resources and the source registry
