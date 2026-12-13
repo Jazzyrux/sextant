@@ -1,6 +1,6 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-12T19:37:51.460Z",
+  "generatedAt": "2026-12-13T18:09:09.590Z",
   "compte": {
     "sources": 209,
     "fiches": 178,
@@ -780,7 +780,7 @@
       "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
       "motif": null,
       "fiche": true,
-      "sha256": "a7fe3fe9d8f80e72ebb0fd650a30038967ead7e7e66d707d93279cb6e343a92e"
+      "sha256": "70a6f8b933f6edac9453de7512bc876cac6aefff60884579bbf83cc878d0398f"
     },
     {
       "source": "fr-georisques-risks",

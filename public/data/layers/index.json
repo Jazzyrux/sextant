@@ -1,1284 +1,1288 @@
 {
-  "writtenAt": "2026-12-13T17:10:05.977Z",
-  "layers": [
-    {
-      "id": "radiation-watch",
-      "label": "Radiation Watch",
-      "unit": "mesures",
-      "count": 25,
-      "points": 25,
-      "records": 0,
-      "readAt": 1797035079728,
-      "bytes": 3049
-    },
-    {
-      "id": "satellites",
-      "label": "Orbital Surveillance",
-      "unit": "objets",
-      "count": 18,
-      "points": 0,
-      "records": 0,
-      "readAt": 1797035080093,
-      "bytes": 439
-    },
-    {
-      "id": "military",
-      "label": "Military Activity",
-      "unit": "aeronefs",
-      "count": 12,
-      "points": 12,
-      "records": 0,
-      "readAt": 1797035085227,
-      "bytes": 1259
-    },
-    {
-      "id": "aircraft-emergencies",
-      "label": "Aircraft Emergencies",
-      "unit": "aeronefs",
-      "count": 1,
-      "points": 1,
-      "records": 0,
-      "readAt": 1797035088223,
-      "bytes": 571
-    },
-    {
-      "id": "flights",
-      "label": "Aviation",
-      "unit": "aeronefs",
-      "count": 1375,
-      "points": 1375,
-      "records": 0,
-      "readAt": 1797035088225,
-      "bytes": 91246
-    },
-    {
-      "id": "weather",
-      "label": "Weather Alerts",
-      "unit": "alertes",
-      "count": 7,
-      "points": 7,
-      "records": 0,
-      "readAt": 1797035088585,
-      "bytes": 1446
-    },
-    {
-      "id": "canada-roads",
-      "label": "Canada Roads",
-      "unit": "evenements",
-      "count": 50,
-      "points": 50,
-      "records": 0,
-      "readAt": 1797035089127,
-      "bytes": 4322
-    },
-    {
-      "id": "canada-alerts",
-      "label": "Canada Alerts",
-      "unit": "alertes",
-      "count": 24,
-      "points": 24,
-      "records": 0,
-      "readAt": 1797035089286,
-      "bytes": 2944
-    },
-    {
-      "id": "natural",
-      "label": "Natural Events",
-      "unit": "evenements",
-      "count": 43,
-      "points": 43,
-      "records": 0,
-      "readAt": 1797035091246,
-      "bytes": 4798
-    },
-    {
-      "id": "gps-jamming",
-      "label": "Navigation Interference",
-      "unit": "cellules",
-      "count": 648,
-      "points": 0,
-      "records": 0,
-      "readAt": 1797035091728,
-      "bytes": 565
-    },
-    {
-      "id": "renewable-installations",
-      "label": "Clean Energy",
-      "unit": "centrales",
-      "count": 24794,
-      "points": 2000,
-      "records": 0,
-      "readAt": 1797035092892,
-      "bytes": 143878
-    },
-    {
-      "id": "disease-outbreaks",
-      "label": "Disease Outbreaks",
-      "unit": "avis",
-      "count": 3211,
-      "points": 0,
-      "records": 0,
-      "readAt": 1797035093081,
-      "bytes": 636
-    },
-    {
-      "id": "spaceports",
-      "label": "Spaceports",
-      "unit": "spatioports",
-      "count": 99,
-      "points": 99,
-      "records": 0,
-      "readAt": 1797035095099,
-      "bytes": 11978
-    },
-    {
-      "id": "central-banks",
-      "label": "Central Banks",
-      "unit": "banques centrales",
-      "count": 87,
-      "points": 87,
-      "records": 0,
-      "readAt": 1797035097052,
-      "bytes": 10825
-    },
-    {
-      "id": "stock-exchanges",
-      "label": "Stock Exchanges",
-      "unit": "bourses",
-      "count": 80,
-      "points": 80,
-      "records": 0,
-      "readAt": 1797035099081,
-      "bytes": 9386
-    },
-    {
-      "id": "sanctions-uk",
-      "label": "UK Sanctions List",
-      "unit": "fiches",
-      "count": 6475,
-      "points": 0,
-      "records": 6475,
-      "readAt": 1797035103499,
-      "bytes": 1841076
-    },
-    {
-      "id": "nuclear",
-      "label": "Nuclear",
-      "unit": "réacteurs",
-      "count": 195,
-      "points": 195,
-      "records": 0,
-      "readAt": 1797035104014,
-      "bytes": 17143
-    },
-    {
-      "id": "happiness",
-      "label": "World Happiness",
-      "unit": "pays",
-      "count": 144,
-      "points": 144,
-      "records": 0,
-      "readAt": 1797035104139,
-      "bytes": 17984
-    },
-    {
-      "id": "displacement",
-      "label": "Displacement Flows",
-      "unit": "fiches",
-      "count": 6198,
-      "points": 201,
-      "records": 6198,
-      "readAt": 1797035105377,
-      "bytes": 1611125
-    },
-    {
-      "id": "minerals",
-      "label": "Critical Minerals",
-      "unit": "gisements",
-      "count": 304613,
-      "points": 2000,
-      "records": 0,
-      "readAt": 1797133779527,
-      "bytes": 451651
-    },
-    {
-      "id": "sanctions-eu",
-      "label": "EU consolidated sanctions list",
-      "unit": "fiches",
-      "count": 6443,
-      "points": 0,
-      "records": 6443,
-      "readAt": 1797035130726,
-      "bytes": 1357374
-    },
-    {
-      "id": "bases",
-      "label": "Military bases",
-      "unit": "bases",
-      "count": 11329,
-      "points": 11329,
-      "records": 0,
-      "readAt": 1797131541910,
-      "bytes": 1728595
-    },
-    {
-      "id": "nuclear-plants",
-      "label": "Nuclear power plants",
-      "unit": "centrales",
-      "count": 373,
-      "points": 373,
-      "records": 0,
-      "features": 373,
-      "vertices": 0,
-      "geometry": "point",
-      "readAt": 1797176557018,
-      "bytes": 44225,
-      "provider": "Wikidata",
-      "attribution": "Source : Wikidata, CC0 1.0",
-      "license": "CC0 1.0 (Wikidata)"
-    },
-    {
-      "id": "accelerators",
-      "label": "Business incubators",
-      "unit": "incubateurs",
-      "count": 51,
-      "points": 51,
-      "records": 0,
-      "readAt": 1797114567579,
-      "bytes": 8388
-    },
-    {
-      "id": "startup-hubs",
-      "label": "Innovation hubs",
-      "unit": "hubs",
-      "count": 5,
-      "points": 5,
-      "records": 0,
-      "readAt": 1797114580646,
-      "bytes": 1675
-    },
-    {
-      "id": "trade-routes",
-      "label": "Trade routes",
-      "unit": "détroits",
-      "count": 4435,
-      "points": 4435,
-      "records": 0,
-      "readAt": 1797131544840,
-      "bytes": 626537
-    },
-    {
-      "id": "waterways",
-      "label": "Navigable canals",
-      "unit": "canaux",
-      "count": 43247,
-      "points": 43247,
-      "records": 0,
-      "readAt": 1797131534799,
-      "bytes": 6333625
-    },
-    {
-      "id": "sanctions",
-      "label": "Sanctions",
-      "unit": "fiches",
-      "count": 19635,
-      "points": 0,
-      "records": 19635,
-      "readAt": 1797114205525,
-      "bytes": 4821902
-    },
-    {
-      "id": "world-ports",
-      "label": "World ports",
-      "unit": "ports",
-      "count": 3807,
-      "points": 3807,
-      "records": 0,
-      "readAt": 1797111412732,
-      "bytes": 708716
-    },
-    {
-      "id": "trafford-hospitals",
-      "label": "Hôpitaux",
-      "unit": "points",
-      "count": 20,
-      "points": 20,
-      "records": 0,
-      "readAt": 1797116841860,
-      "bytes": 4457
-    },
-    {
-      "id": "trafford-fire-stations",
-      "label": "Casernes de pompiers",
-      "unit": "points",
-      "count": 6,
-      "points": 6,
-      "records": 0,
-      "readAt": 1797116841866,
-      "bytes": 1744
-    },
-    {
-      "id": "trafford-gp",
-      "label": "Cabinets de médecine générale",
-      "unit": "points",
-      "count": 26,
-      "points": 26,
-      "records": 0,
-      "readAt": 1797116841867,
-      "bytes": 4262
-    },
-    {
-      "id": "trafford-dentists",
-      "label": "Dentistes",
-      "unit": "points",
-      "count": 53,
-      "points": 53,
-      "records": 0,
-      "readAt": 1797116842155,
-      "bytes": 9128
-    },
-    {
-      "id": "trafford-care-homes",
-      "label": "Établissements de soins",
-      "unit": "points",
-      "count": 56,
-      "points": 56,
-      "records": 0,
-      "readAt": 1797116842202,
-      "bytes": 9142
-    },
-    {
-      "id": "trafford-mental-health",
-      "label": "Services de santé mentale",
-      "unit": "points",
-      "count": 60,
-      "points": 60,
-      "records": 0,
-      "readAt": 1797116842215,
-      "bytes": 9024
-    },
-    {
-      "id": "trafford-schools",
-      "label": "Écoles et collèges",
-      "unit": "points",
-      "count": 103,
-      "points": 103,
-      "records": 0,
-      "readAt": 1797116842462,
-      "bytes": 19758
-    },
-    {
-      "id": "trafford-ev-charging",
-      "label": "Bornes de recharge électrique",
-      "unit": "points",
-      "count": 50,
-      "points": 50,
-      "records": 0,
-      "readAt": 1797116842514,
-      "bytes": 8786
-    },
-    {
-      "id": "trafford-bus-stops",
-      "label": "Arrêts de bus",
-      "unit": "points",
-      "count": 1025,
-      "points": 1025,
-      "records": 0,
-      "readAt": 1797116842539,
-      "bytes": 142028
-    },
-    {
-      "id": "trafford-food-banks",
-      "label": "Banques alimentaires",
-      "unit": "points",
-      "count": 7,
-      "points": 7,
-      "records": 0,
-      "readAt": 1797116842857,
-      "bytes": 1659
-    },
-    {
-      "id": "trafford-worship",
-      "label": "Lieux de culte",
-      "unit": "points",
-      "count": 118,
-      "points": 118,
-      "records": 0,
-      "readAt": 1797116842863,
-      "bytes": 24260
-    },
-    {
-      "id": "trafford-sports-clubs",
-      "label": "Clubs sportifs",
-      "unit": "points",
-      "count": 137,
-      "points": 137,
-      "records": 0,
-      "readAt": 1797116842871,
-      "bytes": 21326
-    },
-    {
-      "id": "trafford-green-access",
-      "label": "Accès aux espaces verts",
-      "unit": "points",
-      "count": 893,
-      "points": 893,
-      "records": 0,
-      "readAt": 1797116843196,
-      "bytes": 177036
-    },
-    {
-      "id": "basel-parking",
-      "label": "Parkings publics",
-      "unit": "points",
-      "count": 15,
-      "points": 15,
-      "records": 0,
-      "readAt": 1797116843204,
-      "bytes": 2780
-    },
-    {
-      "id": "basel-ev-charging",
-      "label": "Bornes de recharge électrique",
-      "unit": "points",
-      "count": 166,
-      "points": 166,
-      "records": 0,
-      "readAt": 1797116843231,
-      "bytes": 25462
-    },
-    {
-      "id": "basel-waste",
-      "label": "Dépôts sauvages",
-      "unit": "points",
-      "count": 32701,
-      "points": 32701,
-      "records": 0,
-      "readAt": 1797116843530,
-      "bytes": 5729172
-    },
-    {
-      "id": "basel-graffiti",
-      "label": "Graffitis",
-      "unit": "points",
-      "count": 8870,
-      "points": 8870,
-      "records": 0,
-      "readAt": 1797116843933,
-      "bytes": 1446921
-    },
-    {
-      "id": "basel-climate",
-      "label": "Stations microclimat",
-      "unit": "points",
-      "count": 171,
-      "points": 171,
-      "records": 0,
-      "readAt": 1797116844032,
-      "bytes": 22341
-    },
-    {
-      "id": "basel-climate-de",
-      "label": "Stations microclimat (Allemagne)",
-      "unit": "points",
-      "count": 15,
-      "points": 15,
-      "records": 0,
-      "readAt": 1797116844812,
-      "bytes": 2650
-    },
-    {
-      "id": "basel-climate-fr",
-      "label": "Stations microclimat (France)",
-      "unit": "points",
-      "count": 2,
-      "points": 2,
-      "records": 0,
-      "readAt": 1797116845535,
-      "bytes": 910
-    },
-    {
-      "id": "hk-gpa-properties",
-      "label": "Propriétés publiques gérées par GPA",
-      "unit": "points",
-      "count": 46,
-      "points": 46,
-      "records": 0,
-      "readAt": 1797116946472,
-      "bytes": 7987
-    },
-    {
-      "id": "hk-surplus-accommodation",
-      "label": "Locaux publics excédentaires",
-      "unit": "points",
-      "count": 13,
-      "points": 13,
-      "records": 0,
-      "readAt": 1797116946463,
-      "bytes": 2797
-    },
-    {
-      "id": "au-kingston-bins",
-      "label": "Points de collecte des déchets",
-      "unit": "points",
-      "count": 797,
-      "points": 797,
-      "records": 0,
-      "readAt": 1797116946474,
-      "bytes": 150722
-    },
-    {
-      "id": "au-kingston-planning",
-      "label": "Demandes d'urbanisme",
-      "unit": "points",
-      "count": 259,
-      "points": 259,
-      "records": 0,
-      "readAt": 1797116946473,
-      "bytes": 44711
-    },
-    {
-      "id": "au-wimmera-water",
-      "label": "Qualité de l'eau",
-      "unit": "points",
-      "count": 29,
-      "points": 29,
-      "records": 0,
-      "readAt": 1797116946967,
-      "bytes": 5394
-    },
-    {
-      "id": "ca-artm-equipment",
-      "label": "Équipements métropolitains",
-      "unit": "points",
-      "count": 33,
-      "points": 33,
-      "records": 0,
-      "readAt": 1797116947169,
-      "bytes": 5699
-    },
-    {
-      "id": "ie-dlr-bike-parking",
-      "label": "Stationnements vélo",
-      "unit": "points",
-      "count": 730,
-      "points": 730,
-      "records": 0,
-      "readAt": 1797116947526,
-      "bytes": 136710
-    },
-    {
-      "id": "ie-dlr-speed-signs",
-      "label": "Panneaux de limitation de vitesse",
-      "unit": "points",
-      "count": 743,
-      "points": 743,
-      "records": 0,
-      "readAt": 1797116947562,
-      "bytes": 152561
-    },
-    {
-      "id": "ie-dlr-libraries",
-      "label": "Bibliothèques",
-      "unit": "points",
-      "count": 8,
-      "points": 8,
-      "records": 0,
-      "readAt": 1797116948381,
-      "bytes": 2126
-    },
-    {
-      "id": "ie-dlr-arts-venues",
-      "label": "Lieux culturels",
-      "unit": "points",
-      "count": 9,
-      "points": 9,
-      "records": 0,
-      "readAt": 1797116948445,
-      "bytes": 2044
-    },
-    {
-      "id": "ie-dlr-unfinished-housing",
-      "label": "Logements inachevés",
-      "unit": "points",
-      "count": 60,
-      "points": 60,
-      "records": 0,
-      "readAt": 1797116948953,
-      "bytes": 10110
-    },
-    {
-      "id": "no-rogaland-bike-share",
-      "label": "Vélos en libre-service",
-      "unit": "points",
-      "count": 260,
-      "points": 260,
-      "records": 0,
-      "readAt": 1797116948954,
-      "bytes": 37328
-    },
-    {
-      "id": "no-stavanger-underground-bins",
-      "label": "Conteneurs enterrés",
-      "unit": "points",
-      "count": 3280,
-      "points": 3280,
-      "records": 0,
-      "readAt": 1797116948972,
-      "bytes": 473101
-    },
-    {
-      "id": "no-stavanger-outdoor-access",
-      "label": "Accès à la nature",
-      "unit": "points",
-      "count": 512,
-      "points": 512,
-      "records": 0,
-      "readAt": 1797116949118,
-      "bytes": 76337
-    },
-    {
-      "id": "ua-chernivtsi-advertising",
-      "label": "Supports publicitaires",
-      "unit": "points",
-      "count": 773,
-      "points": 773,
-      "records": 0,
-      "readAt": 1797116949691,
-      "bytes": 140940
-    },
-    {
-      "id": "us-boston-park-entrances",
-      "label": "Entrées de parc sans marches",
-      "unit": "points",
-      "count": 394,
-      "points": 394,
-      "records": 0,
-      "readAt": 1797116949855,
-      "bytes": 61120
-    },
-    {
-      "id": "gb-petrol-stations",
-      "label": "Stations-service",
-      "unit": "points",
-      "count": 30,
-      "points": 30,
-      "records": 0,
-      "readAt": 1797116950114,
-      "bytes": 5998
-    },
-    {
-      "id": "ar-local-governments",
-      "label": "Gouvernements locaux",
-      "unit": "points",
-      "count": 2304,
-      "points": 2304,
-      "records": 0,
-      "readAt": 1797116950345,
-      "bytes": 394038
-    },
-    {
-      "id": "br-belo-horizonte-urban-projects",
-      "label": "Projets urbains (EIV)",
-      "unit": "points",
-      "count": 665,
-      "points": 665,
-      "records": 0,
-      "readAt": 1797116950428,
-      "bytes": 171327
-    },
-    {
-      "id": "ca-artm-sectors",
-      "label": "Secteurs municipaux de l'enquête OD 2013",
-      "unit": "points",
-      "count": 113,
-      "points": 113,
-      "records": 0,
-      "readAt": 1797116951171,
-      "bytes": 21215
-    },
-    {
-      "id": "ca-bc-air-zones",
-      "label": "Zones de qualité de l’air",
-      "unit": "points",
-      "count": 7,
-      "points": 7,
-      "records": 0,
-      "readAt": 1797116951711,
-      "bytes": 1886
-    },
-    {
-      "id": "gb-carbon-storage-licences",
-      "label": "Licences de stockage carbone",
-      "unit": "points",
-      "count": 24,
-      "points": 24,
-      "records": 0,
-      "readAt": 1797116951993,
-      "bytes": 4696
-    },
-    {
-      "id": "gb-onshore-petroleum-licences",
-      "label": "Licences pétrolières onshore",
-      "unit": "points",
-      "count": 230,
-      "points": 230,
-      "records": 0,
-      "readAt": 1797116952019,
-      "bytes": 41262
-    },
-    {
-      "id": "ua-lutsk-shouters",
-      "label": "Cliqueurs de Loutsk",
-      "unit": "points",
-      "count": 20,
-      "points": 20,
-      "records": 0,
-      "readAt": 1797116952337,
-      "bytes": 4111
-    },
-    {
-      "id": "hk-domestic-properties",
-      "label": "Logements publics à louer",
-      "unit": "points",
-      "count": 4,
-      "points": 4,
-      "records": 0,
-      "readAt": 1797116952959,
-      "bytes": 1323
-    },
-    {
-      "id": "hk-roadworks",
-      "label": "Travaux routiers",
-      "unit": "points",
-      "count": 1,
-      "points": 1,
-      "records": 0,
-      "readAt": 1797116953148,
-      "bytes": 807
-    },
-    {
-      "id": "ie-dlr-bike-maintenance",
-      "label": "Stations de réparation vélo",
-      "unit": "points",
-      "count": 8,
-      "points": 8,
-      "records": 0,
-      "readAt": 1797116954670,
-      "bytes": 2283
-    },
-    {
-      "id": "ie-wicklow-geosites",
-      "label": "Sites géologiques du Wicklow",
-      "unit": "points",
-      "count": 62,
-      "points": 62,
-      "records": 0,
-      "readAt": 1797116955132,
-      "bytes": 11704
-    },
-    {
-      "id": "us-boston-population-city",
-      "label": "Population municipale",
-      "unit": "points",
-      "count": 1,
-      "points": 1,
-      "records": 0,
-      "readAt": 1797117077554,
-      "bytes": 939
-    },
-    {
-      "id": "us-boston-population-tracts",
-      "label": "Population par secteur de recensement",
-      "unit": "points",
-      "count": 207,
-      "points": 207,
-      "records": 0,
-      "readAt": 1797117077571,
-      "bytes": 31042
-    },
-    {
-      "id": "us-boston-population-neighborhoods",
-      "label": "Population par quartier",
-      "unit": "points",
-      "count": 24,
-      "points": 24,
-      "records": 0,
-      "readAt": 1797117077545,
-      "bytes": 4479
-    },
-    {
-      "id": "us-boston-accessible-parks",
-      "label": "Parcs accessibles",
-      "unit": "points",
-      "count": 266,
-      "points": 266,
-      "records": 0,
-      "readAt": 1797117077570,
-      "bytes": 51029
-    },
-    {
-      "id": "no-stavanger-bathing",
-      "label": "Températures de baignade",
-      "unit": "points",
-      "count": 2,
-      "points": 2,
-      "records": 0,
-      "readAt": 1797117077998,
-      "bytes": 998
-    },
-    {
-      "id": "no-stavanger-resident-parking",
-      "label": "Stationnement résidentiel",
-      "unit": "points",
-      "count": 154,
-      "points": 154,
-      "records": 0,
-      "readAt": 1797117077996,
-      "bytes": 31952
-    },
-    {
-      "id": "no-stavanger-postal-areas",
-      "label": "Zones postales",
-      "unit": "points",
-      "count": 58,
-      "points": 58,
-      "records": 0,
-      "readAt": 1797117078126,
-      "bytes": 9852
-    },
-    {
-      "id": "ar-provinces",
-      "label": "Provinces",
-      "unit": "points",
-      "count": 24,
-      "points": 24,
-      "records": 0,
-      "readAt": 1797117078146,
-      "bytes": 4706
-    },
-    {
-      "id": "ar-community-actors",
-      "label": "Acteurs communautaires",
-      "unit": "points",
-      "count": 82,
-      "points": 82,
-      "records": 0,
-      "readAt": 1797117078653,
-      "bytes": 17296
-    },
-    {
-      "id": "ch-zug-parking-rules",
-      "label": "Règlement de stationnement",
-      "unit": "points",
-      "count": 8,
-      "points": 8,
-      "records": 0,
-      "readAt": 1797117079388,
-      "bytes": 1844
-    },
-    {
-      "id": "ch-zug-richtplan",
-      "label": "Plan directeur communal",
-      "unit": "points",
-      "count": 1156,
-      "points": 1156,
-      "records": 0,
-      "readAt": 1797117079388,
-      "bytes": 212584
-    },
-    {
-      "id": "us-santa-monica-asthma",
-      "label": "Prévalence de l'asthme",
-      "unit": "points",
-      "count": 19,
-      "points": 19,
-      "records": 0,
-      "readAt": 1797117079754,
-      "bytes": 3654
-    },
-    {
-      "id": "us-santa-monica-canopy",
-      "label": "Couverture arborée",
-      "unit": "points",
-      "count": 7,
-      "points": 7,
-      "records": 0,
-      "readAt": 1797117079774,
-      "bytes": 1954
-    },
-    {
-      "id": "us-allegheny-air-quality",
-      "label": "Stations de mesure de la qualité de l’air",
-      "unit": "points",
-      "count": 22,
-      "points": 22,
-      "records": 0,
-      "readAt": 1797117080086,
-      "bytes": 3614
-    },
-    {
-      "id": "fr-paris-schools",
-      "label": "Écoles élémentaires de Paris",
-      "unit": "points",
-      "count": 362,
-      "points": 362,
-      "records": 0,
-      "readAt": 1797117080553,
-      "bytes": 66454
-    },
-    {
-      "id": "fr-paris-public-parking",
-      "label": "Stationnements en ouvrage de Paris",
-      "unit": "points",
-      "count": 125,
-      "points": 125,
-      "records": 0,
-      "readAt": 1797117080716,
-      "bytes": 20943
-    },
-    {
-      "id": "fr-ban-adresses",
-      "label": "Adresses de la Base Adresse Nationale",
-      "unit": "points",
-      "count": 26056276,
-      "points": 1242127,
-      "records": 0,
-      "external": true,
-      "store": "ban",
-      "maille": {
-        "pas": 0.0045,
-        "cellules": 1242127
-      },
-      "readAt": 1797180902415,
-      "bytes": 29677
-    },
-    {
-      "id": "fr-dvf-sales",
-      "label": "Ventes immobilières géolocalisées (DVF)",
-      "unit": "points",
-      "count": 7390,
-      "points": 7390,
-      "records": 0,
-      "readAt": 1797117081151,
-      "bytes": 1493176
-    },
-    {
-      "id": "fr-cadastre-parcels",
-      "label": "Parcelles cadastrales (Plan cadastral informatisé)",
-      "unit": "points",
-      "count": 17537,
-      "points": 17537,
-      "records": 0,
-      "readAt": 1797127941918,
-      "bytes": 2994402
-    },
-    {
-      "id": "fr-georisques-risks",
-      "label": "Risques naturels et technologiques par commune",
-      "unit": "points",
-      "count": 10,
-      "points": 10,
-      "records": 0,
-      "readAt": 1797117081327,
-      "bytes": 2092
-    },
-    {
-      "id": "fr-gtfsrt-vehicles",
-      "label": "Véhicules de transport en commun en temps réel",
-      "unit": "points",
-      "count": 28,
-      "points": 28,
-      "records": 0,
-      "readAt": 1797117083203,
-      "bytes": 5624
-    },
-    {
-      "id": "au-states",
-      "label": "États et territoires australiens",
-      "unit": "points",
-      "count": 9,
-      "points": 9,
-      "records": 0,
-      "readAt": 1797127022730,
-      "bytes": 2005
-    },
-    {
-      "id": "au-cities",
-      "label": "Grandes villes australiennes",
-      "unit": "points",
-      "count": 14,
-      "points": 14,
-      "records": 0,
-      "readAt": 1797127022748,
-      "bytes": 2538
-    },
-    {
-      "id": "au-mines",
-      "label": "Sites miniers et gisements australiens",
-      "unit": "points",
-      "count": 1195,
-      "points": 1195,
-      "records": 0,
-      "readAt": 1797127022750,
-      "bytes": 199869
-    },
-    {
-      "id": "au-brisbane-catchments",
-      "label": "Bassins versants de Brisbane",
-      "unit": "points",
-      "count": 58,
-      "points": 58,
-      "records": 0,
-      "readAt": 1797127022771,
-      "bytes": 9731
-    },
-    {
-      "id": "ckan-au",
-      "label": "Observations · data.gov.au",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 859841
-    },
-    {
-      "id": "ckan-ca",
-      "label": "Observations · open.canada.ca",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 773713
-    },
-    {
-      "id": "ckan-uk",
-      "label": "Observations · data.gov.uk",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 787813
-    },
-    {
-      "id": "ckan-ua",
-      "label": "Observations · data.gov.ua",
-      "unit": "points",
-      "count": 920,
-      "points": 920,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 142768
-    },
-    {
-      "id": "ckan-hk",
-      "label": "Observations · data.gov.hk",
-      "unit": "points",
-      "count": 1738,
-      "points": 1738,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 258716
-    },
-    {
-      "id": "ckan-il",
-      "label": "Observations · data.gov.il",
-      "unit": "points",
-      "count": 2816,
-      "points": 2816,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 450276
-    },
-    {
-      "id": "ckan-cl",
-      "label": "Observations · datos.gob.cl",
-      "unit": "points",
-      "count": 2899,
-      "points": 2899,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 443139
-    },
-    {
-      "id": "ckan-ie",
-      "label": "Observations · data.gov.ie",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 786639
-    },
-    {
-      "id": "ckan-boston",
-      "label": "Observations · Analyze Boston",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 790989
-    },
-    {
-      "id": "ckan-stavanger",
-      "label": "Observations · Åpne data Stavangerregionen",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 759743
-    },
-    {
-      "id": "ckan-rs",
-      "label": "Observations · Dados RS",
-      "unit": "points",
-      "count": 1,
-      "points": 1,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 1231
-    },
-    {
-      "id": "ckan-swiss",
-      "label": "Observations · Offene Behördendaten der Schweiz",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 779294
-    },
-    {
-      "id": "ckan-pk",
-      "label": "Observations · Open Data Pakistan",
-      "unit": "points",
-      "count": 1068,
-      "points": 1068,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 155340
-    },
-    {
-      "id": "ckan-belo-horizonte",
-      "label": "Observations · Dados Abertos BH",
-      "unit": "points",
-      "count": 225,
-      "points": 225,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 34649
-    },
-    {
-      "id": "ckan-sao-paulo",
-      "label": "Observations · Dados Abertos São Paulo",
-      "unit": "points",
-      "count": 178,
-      "points": 178,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 26923
-    },
-    {
-      "id": "ckan-santa-monica",
-      "label": "Observations · Santa Monica Open Data",
-      "unit": "points",
-      "count": 548,
-      "points": 548,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 85879
-    },
-    {
-      "id": "ckan-wprdc",
-      "label": "Observations · Western Pennsylvania Regional Data Center",
-      "unit": "points",
-      "count": 5000,
-      "points": 5000,
-      "records": 0,
-      "readAt": 1797126788290,
-      "bytes": 782350
-    },
-    {
-      "id": "rivers",
-      "label": "Rivières",
-      "unit": "tracés",
-      "count": 1454,
-      "points": 0,
-      "records": 0,
-      "features": 1454,
-      "vertices": 256386,
-      "geometry": "line",
-      "readAt": 1797140738445,
-      "bytes": 6378453
-    },
-    {
-      "id": "lakes",
-      "label": "Lacs",
-      "unit": "tracés",
-      "count": 1355,
-      "points": 0,
-      "records": 0,
-      "features": 1355,
-      "vertices": 162852,
-      "geometry": "polygon",
-      "readAt": 1797140738445,
-      "bytes": 4253753
-    },
-    {
-      "id": "canals",
-      "label": "Canaux",
-      "unit": "tracés",
-      "count": 1217,
-      "points": 0,
-      "records": 0,
-      "features": 1217,
-      "vertices": 444075,
-      "geometry": "line",
-      "readAt": 1797141930731,
-      "bytes": 11198312
-    },
-    {
-      "id": "france-rail",
-      "label": "Voies ferrées (France)",
-      "unit": "tracés",
-      "count": 104400,
-      "points": 0,
-      "records": 0,
-      "features": 104400,
-      "vertices": 1179755,
-      "geometry": "line",
-      "readAt": 1797140708486,
-      "bytes": 70950003,
-      "parts": 4
-    },
-    {
-      "id": "trajets",
-      "label": "Trajets",
-      "unit": "tracés",
-      "count": 36907,
-      "points": 0,
-      "records": 0,
-      "features": 36907,
-      "vertices": 1217931,
-      "geometry": "line",
-      "readAt": 1797165880455,
-      "bytes": 69165932,
-      "parts": 4
-    },
-    {
-      "id": "statistical-observations",
-      "label": "Observations statistiques localisées",
-      "unit": "objets",
-      "count": 127591,
-      "points": 0,
-      "records": 0,
-      "readAt": 1797120000000,
-      "bytes": 1549
-    }
-  ]
+ "writtenAt": "2026-12-13T17:10:05.977Z",
+ "layers": [
+  {
+   "id": "radiation-watch",
+   "label": "Radiation Watch",
+   "unit": "mesures",
+   "count": 25,
+   "points": 25,
+   "records": 0,
+   "readAt": 1797035079728,
+   "bytes": 3049
+  },
+  {
+   "id": "satellites",
+   "label": "Orbital Surveillance",
+   "unit": "objets",
+   "count": 18,
+   "points": 0,
+   "records": 0,
+   "readAt": 1797035080093,
+   "bytes": 439
+  },
+  {
+   "id": "military",
+   "label": "Military Activity",
+   "unit": "aeronefs",
+   "count": 12,
+   "points": 12,
+   "records": 0,
+   "readAt": 1797035085227,
+   "bytes": 1259
+  },
+  {
+   "id": "aircraft-emergencies",
+   "label": "Aircraft Emergencies",
+   "unit": "aeronefs",
+   "count": 1,
+   "points": 1,
+   "records": 0,
+   "readAt": 1797035088223,
+   "bytes": 571
+  },
+  {
+   "id": "flights",
+   "label": "Aviation",
+   "unit": "aeronefs",
+   "count": 1375,
+   "points": 1375,
+   "records": 0,
+   "readAt": 1797035088225,
+   "bytes": 91246
+  },
+  {
+   "id": "weather",
+   "label": "Weather Alerts",
+   "unit": "alertes",
+   "count": 7,
+   "points": 7,
+   "records": 0,
+   "readAt": 1797035088585,
+   "bytes": 1446
+  },
+  {
+   "id": "canada-roads",
+   "label": "Canada Roads",
+   "unit": "evenements",
+   "count": 50,
+   "points": 50,
+   "records": 0,
+   "readAt": 1797035089127,
+   "bytes": 4322
+  },
+  {
+   "id": "canada-alerts",
+   "label": "Canada Alerts",
+   "unit": "alertes",
+   "count": 24,
+   "points": 24,
+   "records": 0,
+   "readAt": 1797035089286,
+   "bytes": 2944
+  },
+  {
+   "id": "natural",
+   "label": "Natural Events",
+   "unit": "evenements",
+   "count": 43,
+   "points": 43,
+   "records": 0,
+   "readAt": 1797035091246,
+   "bytes": 4798
+  },
+  {
+   "id": "gps-jamming",
+   "label": "Navigation Interference",
+   "unit": "cellules",
+   "count": 648,
+   "points": 0,
+   "records": 0,
+   "readAt": 1797035091728,
+   "bytes": 565
+  },
+  {
+   "id": "renewable-installations",
+   "label": "Clean Energy",
+   "unit": "centrales",
+   "count": 24794,
+   "points": 2000,
+   "records": 0,
+   "readAt": 1797035092892,
+   "bytes": 143878
+  },
+  {
+   "id": "disease-outbreaks",
+   "label": "Disease Outbreaks",
+   "unit": "avis",
+   "count": 3211,
+   "points": 0,
+   "records": 0,
+   "readAt": 1797035093081,
+   "bytes": 636
+  },
+  {
+   "id": "spaceports",
+   "label": "Spaceports",
+   "unit": "spatioports",
+   "count": 99,
+   "points": 99,
+   "records": 0,
+   "readAt": 1797035095099,
+   "bytes": 11978
+  },
+  {
+   "id": "central-banks",
+   "label": "Central Banks",
+   "unit": "banques centrales",
+   "count": 87,
+   "points": 87,
+   "records": 0,
+   "readAt": 1797035097052,
+   "bytes": 10825
+  },
+  {
+   "id": "stock-exchanges",
+   "label": "Stock Exchanges",
+   "unit": "bourses",
+   "count": 80,
+   "points": 80,
+   "records": 0,
+   "readAt": 1797035099081,
+   "bytes": 9386
+  },
+  {
+   "id": "sanctions-uk",
+   "label": "UK Sanctions List",
+   "unit": "fiches",
+   "count": 6475,
+   "points": 0,
+   "records": 6475,
+   "readAt": 1797035103499,
+   "bytes": 1841076
+  },
+  {
+   "id": "nuclear",
+   "label": "Nuclear",
+   "unit": "réacteurs",
+   "count": 195,
+   "points": 195,
+   "records": 0,
+   "readAt": 1797035104014,
+   "bytes": 17143
+  },
+  {
+   "id": "happiness",
+   "label": "World Happiness",
+   "unit": "pays",
+   "count": 144,
+   "points": 144,
+   "records": 0,
+   "readAt": 1797035104139,
+   "bytes": 17984
+  },
+  {
+   "id": "displacement",
+   "label": "Displacement Flows",
+   "unit": "fiches",
+   "count": 6198,
+   "points": 201,
+   "records": 6198,
+   "readAt": 1797035105377,
+   "bytes": 1611125
+  },
+  {
+   "id": "minerals",
+   "label": "Critical Minerals",
+   "unit": "gisements",
+   "count": 304613,
+   "points": 2000,
+   "records": 0,
+   "readAt": 1797133779527,
+   "bytes": 451651
+  },
+  {
+   "id": "sanctions-eu",
+   "label": "EU consolidated sanctions list",
+   "unit": "fiches",
+   "count": 6443,
+   "points": 0,
+   "records": 6443,
+   "readAt": 1797035130726,
+   "bytes": 1357374
+  },
+  {
+   "id": "bases",
+   "label": "Military bases",
+   "unit": "bases",
+   "count": 11329,
+   "points": 11329,
+   "records": 0,
+   "readAt": 1797131541910,
+   "bytes": 1728595
+  },
+  {
+   "id": "nuclear-plants",
+   "label": "Nuclear power plants",
+   "unit": "centrales",
+   "count": 373,
+   "points": 373,
+   "records": 0,
+   "features": 373,
+   "vertices": 0,
+   "geometry": "point",
+   "readAt": 1797176557018,
+   "bytes": 44225,
+   "provider": "Wikidata",
+   "attribution": "Source : Wikidata, CC0 1.0",
+   "license": "CC0 1.0 (Wikidata)"
+  },
+  {
+   "id": "accelerators",
+   "label": "Business incubators",
+   "unit": "incubateurs",
+   "count": 51,
+   "points": 51,
+   "records": 0,
+   "readAt": 1797114567579,
+   "bytes": 8388
+  },
+  {
+   "id": "startup-hubs",
+   "label": "Innovation hubs",
+   "unit": "hubs",
+   "count": 5,
+   "points": 5,
+   "records": 0,
+   "readAt": 1797114580646,
+   "bytes": 1675
+  },
+  {
+   "id": "trade-routes",
+   "label": "Trade routes",
+   "unit": "détroits",
+   "count": 4435,
+   "points": 4435,
+   "records": 0,
+   "readAt": 1797131544840,
+   "bytes": 626537
+  },
+  {
+   "id": "waterways",
+   "label": "Navigable canals",
+   "unit": "canaux",
+   "count": 43247,
+   "points": 43247,
+   "records": 0,
+   "readAt": 1797131534799,
+   "bytes": 6333625
+  },
+  {
+   "id": "sanctions",
+   "label": "Sanctions",
+   "unit": "fiches",
+   "count": 19635,
+   "points": 0,
+   "records": 19635,
+   "readAt": 1797114205525,
+   "bytes": 4821902
+  },
+  {
+   "id": "world-ports",
+   "label": "World ports",
+   "unit": "ports",
+   "count": 3807,
+   "points": 3807,
+   "records": 0,
+   "readAt": 1797111412732,
+   "bytes": 708716
+  },
+  {
+   "id": "trafford-hospitals",
+   "label": "Hôpitaux",
+   "unit": "points",
+   "count": 20,
+   "points": 20,
+   "records": 0,
+   "readAt": 1797116841860,
+   "bytes": 4457
+  },
+  {
+   "id": "trafford-fire-stations",
+   "label": "Casernes de pompiers",
+   "unit": "points",
+   "count": 6,
+   "points": 6,
+   "records": 0,
+   "readAt": 1797116841866,
+   "bytes": 1744
+  },
+  {
+   "id": "trafford-gp",
+   "label": "Cabinets de médecine générale",
+   "unit": "points",
+   "count": 26,
+   "points": 26,
+   "records": 0,
+   "readAt": 1797116841867,
+   "bytes": 4262
+  },
+  {
+   "id": "trafford-dentists",
+   "label": "Dentistes",
+   "unit": "points",
+   "count": 53,
+   "points": 53,
+   "records": 0,
+   "readAt": 1797116842155,
+   "bytes": 9128
+  },
+  {
+   "id": "trafford-care-homes",
+   "label": "Établissements de soins",
+   "unit": "points",
+   "count": 56,
+   "points": 56,
+   "records": 0,
+   "readAt": 1797116842202,
+   "bytes": 9142
+  },
+  {
+   "id": "trafford-mental-health",
+   "label": "Services de santé mentale",
+   "unit": "points",
+   "count": 60,
+   "points": 60,
+   "records": 0,
+   "readAt": 1797116842215,
+   "bytes": 9024
+  },
+  {
+   "id": "trafford-schools",
+   "label": "Écoles et collèges",
+   "unit": "points",
+   "count": 103,
+   "points": 103,
+   "records": 0,
+   "readAt": 1797116842462,
+   "bytes": 19758
+  },
+  {
+   "id": "trafford-ev-charging",
+   "label": "Bornes de recharge électrique",
+   "unit": "points",
+   "count": 50,
+   "points": 50,
+   "records": 0,
+   "readAt": 1797116842514,
+   "bytes": 8786
+  },
+  {
+   "id": "trafford-bus-stops",
+   "label": "Arrêts de bus",
+   "unit": "points",
+   "count": 1025,
+   "points": 1025,
+   "records": 0,
+   "readAt": 1797116842539,
+   "bytes": 142028
+  },
+  {
+   "id": "trafford-food-banks",
+   "label": "Banques alimentaires",
+   "unit": "points",
+   "count": 7,
+   "points": 7,
+   "records": 0,
+   "readAt": 1797116842857,
+   "bytes": 1659
+  },
+  {
+   "id": "trafford-worship",
+   "label": "Lieux de culte",
+   "unit": "points",
+   "count": 118,
+   "points": 118,
+   "records": 0,
+   "readAt": 1797116842863,
+   "bytes": 24260
+  },
+  {
+   "id": "trafford-sports-clubs",
+   "label": "Clubs sportifs",
+   "unit": "points",
+   "count": 137,
+   "points": 137,
+   "records": 0,
+   "readAt": 1797116842871,
+   "bytes": 21326
+  },
+  {
+   "id": "trafford-green-access",
+   "label": "Accès aux espaces verts",
+   "unit": "points",
+   "count": 893,
+   "points": 893,
+   "records": 0,
+   "readAt": 1797116843196,
+   "bytes": 177036
+  },
+  {
+   "id": "basel-parking",
+   "label": "Parkings publics",
+   "unit": "points",
+   "count": 15,
+   "points": 15,
+   "records": 0,
+   "readAt": 1797116843204,
+   "bytes": 2780
+  },
+  {
+   "id": "basel-ev-charging",
+   "label": "Bornes de recharge électrique",
+   "unit": "points",
+   "count": 166,
+   "points": 166,
+   "records": 0,
+   "readAt": 1797116843231,
+   "bytes": 25462
+  },
+  {
+   "id": "basel-waste",
+   "label": "Dépôts sauvages",
+   "unit": "points",
+   "count": 32701,
+   "points": 32701,
+   "records": 0,
+   "readAt": 1797116843530,
+   "bytes": 5729172
+  },
+  {
+   "id": "basel-graffiti",
+   "label": "Graffitis",
+   "unit": "points",
+   "count": 8870,
+   "points": 8870,
+   "records": 0,
+   "readAt": 1797116843933,
+   "bytes": 1446921
+  },
+  {
+   "id": "basel-climate",
+   "label": "Stations microclimat",
+   "unit": "points",
+   "count": 171,
+   "points": 171,
+   "records": 0,
+   "readAt": 1797116844032,
+   "bytes": 22341
+  },
+  {
+   "id": "basel-climate-de",
+   "label": "Stations microclimat (Allemagne)",
+   "unit": "points",
+   "count": 15,
+   "points": 15,
+   "records": 0,
+   "readAt": 1797116844812,
+   "bytes": 2650
+  },
+  {
+   "id": "basel-climate-fr",
+   "label": "Stations microclimat (France)",
+   "unit": "points",
+   "count": 2,
+   "points": 2,
+   "records": 0,
+   "readAt": 1797116845535,
+   "bytes": 910
+  },
+  {
+   "id": "hk-gpa-properties",
+   "label": "Propriétés publiques gérées par GPA",
+   "unit": "points",
+   "count": 46,
+   "points": 46,
+   "records": 0,
+   "readAt": 1797116946472,
+   "bytes": 7987
+  },
+  {
+   "id": "hk-surplus-accommodation",
+   "label": "Locaux publics excédentaires",
+   "unit": "points",
+   "count": 13,
+   "points": 13,
+   "records": 0,
+   "readAt": 1797116946463,
+   "bytes": 2797
+  },
+  {
+   "id": "au-kingston-bins",
+   "label": "Points de collecte des déchets",
+   "unit": "points",
+   "count": 797,
+   "points": 797,
+   "records": 0,
+   "readAt": 1797116946474,
+   "bytes": 150722
+  },
+  {
+   "id": "au-kingston-planning",
+   "label": "Demandes d'urbanisme",
+   "unit": "points",
+   "count": 259,
+   "points": 259,
+   "records": 0,
+   "readAt": 1797116946473,
+   "bytes": 44711
+  },
+  {
+   "id": "au-wimmera-water",
+   "label": "Qualité de l'eau",
+   "unit": "points",
+   "count": 29,
+   "points": 29,
+   "records": 0,
+   "readAt": 1797116946967,
+   "bytes": 5394
+  },
+  {
+   "id": "ca-artm-equipment",
+   "label": "Équipements métropolitains",
+   "unit": "points",
+   "count": 33,
+   "points": 33,
+   "records": 0,
+   "readAt": 1797116947169,
+   "bytes": 5699
+  },
+  {
+   "id": "ie-dlr-bike-parking",
+   "label": "Stationnements vélo",
+   "unit": "points",
+   "count": 730,
+   "points": 730,
+   "records": 0,
+   "readAt": 1797116947526,
+   "bytes": 136710
+  },
+  {
+   "id": "ie-dlr-speed-signs",
+   "label": "Panneaux de limitation de vitesse",
+   "unit": "points",
+   "count": 743,
+   "points": 743,
+   "records": 0,
+   "readAt": 1797116947562,
+   "bytes": 152561
+  },
+  {
+   "id": "ie-dlr-libraries",
+   "label": "Bibliothèques",
+   "unit": "points",
+   "count": 8,
+   "points": 8,
+   "records": 0,
+   "readAt": 1797116948381,
+   "bytes": 2126
+  },
+  {
+   "id": "ie-dlr-arts-venues",
+   "label": "Lieux culturels",
+   "unit": "points",
+   "count": 9,
+   "points": 9,
+   "records": 0,
+   "readAt": 1797116948445,
+   "bytes": 2044
+  },
+  {
+   "id": "ie-dlr-unfinished-housing",
+   "label": "Logements inachevés",
+   "unit": "points",
+   "count": 60,
+   "points": 60,
+   "records": 0,
+   "readAt": 1797116948953,
+   "bytes": 10110
+  },
+  {
+   "id": "no-rogaland-bike-share",
+   "label": "Vélos en libre-service",
+   "unit": "points",
+   "count": 260,
+   "points": 260,
+   "records": 0,
+   "readAt": 1797116948954,
+   "bytes": 37328
+  },
+  {
+   "id": "no-stavanger-underground-bins",
+   "label": "Conteneurs enterrés",
+   "unit": "points",
+   "count": 3280,
+   "points": 3280,
+   "records": 0,
+   "readAt": 1797116948972,
+   "bytes": 473101
+  },
+  {
+   "id": "no-stavanger-outdoor-access",
+   "label": "Accès à la nature",
+   "unit": "points",
+   "count": 512,
+   "points": 512,
+   "records": 0,
+   "readAt": 1797116949118,
+   "bytes": 76337
+  },
+  {
+   "id": "ua-chernivtsi-advertising",
+   "label": "Supports publicitaires",
+   "unit": "points",
+   "count": 773,
+   "points": 773,
+   "records": 0,
+   "readAt": 1797116949691,
+   "bytes": 140940
+  },
+  {
+   "id": "us-boston-park-entrances",
+   "label": "Entrées de parc sans marches",
+   "unit": "points",
+   "count": 394,
+   "points": 394,
+   "records": 0,
+   "readAt": 1797116949855,
+   "bytes": 61120
+  },
+  {
+   "id": "gb-petrol-stations",
+   "label": "Stations-service",
+   "unit": "points",
+   "count": 30,
+   "points": 30,
+   "records": 0,
+   "readAt": 1797116950114,
+   "bytes": 5998
+  },
+  {
+   "id": "ar-local-governments",
+   "label": "Gouvernements locaux",
+   "unit": "points",
+   "count": 2304,
+   "points": 2304,
+   "records": 0,
+   "readAt": 1797116950345,
+   "bytes": 394038
+  },
+  {
+   "id": "br-belo-horizonte-urban-projects",
+   "label": "Projets urbains (EIV)",
+   "unit": "points",
+   "count": 665,
+   "points": 665,
+   "records": 0,
+   "readAt": 1797116950428,
+   "bytes": 171327
+  },
+  {
+   "id": "ca-artm-sectors",
+   "label": "Secteurs municipaux de l'enquête OD 2013",
+   "unit": "points",
+   "count": 113,
+   "points": 113,
+   "records": 0,
+   "readAt": 1797116951171,
+   "bytes": 21215
+  },
+  {
+   "id": "ca-bc-air-zones",
+   "label": "Zones de qualité de l’air",
+   "unit": "points",
+   "count": 7,
+   "points": 7,
+   "records": 0,
+   "readAt": 1797116951711,
+   "bytes": 1886
+  },
+  {
+   "id": "gb-carbon-storage-licences",
+   "label": "Licences de stockage carbone",
+   "unit": "points",
+   "count": 24,
+   "points": 24,
+   "records": 0,
+   "readAt": 1797116951993,
+   "bytes": 4696
+  },
+  {
+   "id": "gb-onshore-petroleum-licences",
+   "label": "Licences pétrolières onshore",
+   "unit": "points",
+   "count": 230,
+   "points": 230,
+   "records": 0,
+   "readAt": 1797116952019,
+   "bytes": 41262
+  },
+  {
+   "id": "ua-lutsk-shouters",
+   "label": "Cliqueurs de Loutsk",
+   "unit": "points",
+   "count": 20,
+   "points": 20,
+   "records": 0,
+   "readAt": 1797116952337,
+   "bytes": 4111
+  },
+  {
+   "id": "hk-domestic-properties",
+   "label": "Logements publics à louer",
+   "unit": "points",
+   "count": 4,
+   "points": 4,
+   "records": 0,
+   "readAt": 1797116952959,
+   "bytes": 1323
+  },
+  {
+   "id": "hk-roadworks",
+   "label": "Travaux routiers",
+   "unit": "points",
+   "count": 1,
+   "points": 1,
+   "records": 0,
+   "readAt": 1797116953148,
+   "bytes": 807
+  },
+  {
+   "id": "ie-dlr-bike-maintenance",
+   "label": "Stations de réparation vélo",
+   "unit": "points",
+   "count": 8,
+   "points": 8,
+   "records": 0,
+   "readAt": 1797116954670,
+   "bytes": 2283
+  },
+  {
+   "id": "ie-wicklow-geosites",
+   "label": "Sites géologiques du Wicklow",
+   "unit": "points",
+   "count": 62,
+   "points": 62,
+   "records": 0,
+   "readAt": 1797116955132,
+   "bytes": 11704
+  },
+  {
+   "id": "us-boston-population-city",
+   "label": "Population municipale",
+   "unit": "points",
+   "count": 1,
+   "points": 1,
+   "records": 0,
+   "readAt": 1797117077554,
+   "bytes": 939
+  },
+  {
+   "id": "us-boston-population-tracts",
+   "label": "Population par secteur de recensement",
+   "unit": "points",
+   "count": 207,
+   "points": 207,
+   "records": 0,
+   "readAt": 1797117077571,
+   "bytes": 31042
+  },
+  {
+   "id": "us-boston-population-neighborhoods",
+   "label": "Population par quartier",
+   "unit": "points",
+   "count": 24,
+   "points": 24,
+   "records": 0,
+   "readAt": 1797117077545,
+   "bytes": 4479
+  },
+  {
+   "id": "us-boston-accessible-parks",
+   "label": "Parcs accessibles",
+   "unit": "points",
+   "count": 266,
+   "points": 266,
+   "records": 0,
+   "readAt": 1797117077570,
+   "bytes": 51029
+  },
+  {
+   "id": "no-stavanger-bathing",
+   "label": "Températures de baignade",
+   "unit": "points",
+   "count": 2,
+   "points": 2,
+   "records": 0,
+   "readAt": 1797117077998,
+   "bytes": 998
+  },
+  {
+   "id": "no-stavanger-resident-parking",
+   "label": "Stationnement résidentiel",
+   "unit": "points",
+   "count": 154,
+   "points": 154,
+   "records": 0,
+   "readAt": 1797117077996,
+   "bytes": 31952
+  },
+  {
+   "id": "no-stavanger-postal-areas",
+   "label": "Zones postales",
+   "unit": "points",
+   "count": 58,
+   "points": 58,
+   "records": 0,
+   "readAt": 1797117078126,
+   "bytes": 9852
+  },
+  {
+   "id": "ar-provinces",
+   "label": "Provinces",
+   "unit": "points",
+   "count": 24,
+   "points": 24,
+   "records": 0,
+   "readAt": 1797117078146,
+   "bytes": 4706
+  },
+  {
+   "id": "ar-community-actors",
+   "label": "Acteurs communautaires",
+   "unit": "points",
+   "count": 82,
+   "points": 82,
+   "records": 0,
+   "readAt": 1797117078653,
+   "bytes": 17296
+  },
+  {
+   "id": "ch-zug-parking-rules",
+   "label": "Règlement de stationnement",
+   "unit": "points",
+   "count": 8,
+   "points": 8,
+   "records": 0,
+   "readAt": 1797117079388,
+   "bytes": 1844
+  },
+  {
+   "id": "ch-zug-richtplan",
+   "label": "Plan directeur communal",
+   "unit": "points",
+   "count": 1156,
+   "points": 1156,
+   "records": 0,
+   "readAt": 1797117079388,
+   "bytes": 212584
+  },
+  {
+   "id": "us-santa-monica-asthma",
+   "label": "Prévalence de l'asthme",
+   "unit": "points",
+   "count": 19,
+   "points": 19,
+   "records": 0,
+   "readAt": 1797117079754,
+   "bytes": 3654
+  },
+  {
+   "id": "us-santa-monica-canopy",
+   "label": "Couverture arborée",
+   "unit": "points",
+   "count": 7,
+   "points": 7,
+   "records": 0,
+   "readAt": 1797117079774,
+   "bytes": 1954
+  },
+  {
+   "id": "us-allegheny-air-quality",
+   "label": "Stations de mesure de la qualité de l’air",
+   "unit": "points",
+   "count": 22,
+   "points": 22,
+   "records": 0,
+   "readAt": 1797117080086,
+   "bytes": 3614
+  },
+  {
+   "id": "fr-paris-schools",
+   "label": "Écoles élémentaires de Paris",
+   "unit": "points",
+   "count": 362,
+   "points": 362,
+   "records": 0,
+   "readAt": 1797117080553,
+   "bytes": 66454
+  },
+  {
+   "id": "fr-paris-public-parking",
+   "label": "Stationnements en ouvrage de Paris",
+   "unit": "points",
+   "count": 125,
+   "points": 125,
+   "records": 0,
+   "readAt": 1797117080716,
+   "bytes": 20943
+  },
+  {
+   "id": "fr-ban-adresses",
+   "label": "Adresses de la Base Adresse Nationale",
+   "unit": "points",
+   "count": 26056276,
+   "points": 1242127,
+   "records": 0,
+   "external": true,
+   "store": "ban",
+   "maille": {
+    "pas": 0.0045,
+    "cellules": 1242127
+   },
+   "readAt": 1797180902415,
+   "bytes": 29677
+  },
+  {
+   "id": "fr-dvf-sales",
+   "label": "Ventes immobilières géolocalisées (DVF)",
+   "unit": "points",
+   "count": 21588439,
+   "points": 25839,
+   "records": 0,
+   "readAt": 1797184733688,
+   "bytes": 4610449,
+   "maille": {
+    "pas": 0.05,
+    "cellules": 25839
+   }
+  },
+  {
+   "id": "fr-cadastre-parcels",
+   "label": "Parcelles cadastrales (Plan cadastral informatisé)",
+   "unit": "points",
+   "count": 17537,
+   "points": 17537,
+   "records": 0,
+   "readAt": 1797127941918,
+   "bytes": 2994402
+  },
+  {
+   "id": "fr-georisques-risks",
+   "label": "Risques naturels et technologiques par commune",
+   "unit": "points",
+   "count": 10,
+   "points": 10,
+   "records": 0,
+   "readAt": 1797117081327,
+   "bytes": 2092
+  },
+  {
+   "id": "fr-gtfsrt-vehicles",
+   "label": "Véhicules de transport en commun en temps réel",
+   "unit": "points",
+   "count": 28,
+   "points": 28,
+   "records": 0,
+   "readAt": 1797117083203,
+   "bytes": 5624
+  },
+  {
+   "id": "au-states",
+   "label": "États et territoires australiens",
+   "unit": "points",
+   "count": 9,
+   "points": 9,
+   "records": 0,
+   "readAt": 1797127022730,
+   "bytes": 2005
+  },
+  {
+   "id": "au-cities",
+   "label": "Grandes villes australiennes",
+   "unit": "points",
+   "count": 14,
+   "points": 14,
+   "records": 0,
+   "readAt": 1797127022748,
+   "bytes": 2538
+  },
+  {
+   "id": "au-mines",
+   "label": "Sites miniers et gisements australiens",
+   "unit": "points",
+   "count": 1195,
+   "points": 1195,
+   "records": 0,
+   "readAt": 1797127022750,
+   "bytes": 199869
+  },
+  {
+   "id": "au-brisbane-catchments",
+   "label": "Bassins versants de Brisbane",
+   "unit": "points",
+   "count": 58,
+   "points": 58,
+   "records": 0,
+   "readAt": 1797127022771,
+   "bytes": 9731
+  },
+  {
+   "id": "ckan-au",
+   "label": "Observations · data.gov.au",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 859841
+  },
+  {
+   "id": "ckan-ca",
+   "label": "Observations · open.canada.ca",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 773713
+  },
+  {
+   "id": "ckan-uk",
+   "label": "Observations · data.gov.uk",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 787813
+  },
+  {
+   "id": "ckan-ua",
+   "label": "Observations · data.gov.ua",
+   "unit": "points",
+   "count": 920,
+   "points": 920,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 142768
+  },
+  {
+   "id": "ckan-hk",
+   "label": "Observations · data.gov.hk",
+   "unit": "points",
+   "count": 1738,
+   "points": 1738,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 258716
+  },
+  {
+   "id": "ckan-il",
+   "label": "Observations · data.gov.il",
+   "unit": "points",
+   "count": 2816,
+   "points": 2816,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 450276
+  },
+  {
+   "id": "ckan-cl",
+   "label": "Observations · datos.gob.cl",
+   "unit": "points",
+   "count": 2899,
+   "points": 2899,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 443139
+  },
+  {
+   "id": "ckan-ie",
+   "label": "Observations · data.gov.ie",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 786639
+  },
+  {
+   "id": "ckan-boston",
+   "label": "Observations · Analyze Boston",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 790989
+  },
+  {
+   "id": "ckan-stavanger",
+   "label": "Observations · Åpne data Stavangerregionen",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 759743
+  },
+  {
+   "id": "ckan-rs",
+   "label": "Observations · Dados RS",
+   "unit": "points",
+   "count": 1,
+   "points": 1,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 1231
+  },
+  {
+   "id": "ckan-swiss",
+   "label": "Observations · Offene Behördendaten der Schweiz",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 779294
+  },
+  {
+   "id": "ckan-pk",
+   "label": "Observations · Open Data Pakistan",
+   "unit": "points",
+   "count": 1068,
+   "points": 1068,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 155340
+  },
+  {
+   "id": "ckan-belo-horizonte",
+   "label": "Observations · Dados Abertos BH",
+   "unit": "points",
+   "count": 225,
+   "points": 225,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 34649
+  },
+  {
+   "id": "ckan-sao-paulo",
+   "label": "Observations · Dados Abertos São Paulo",
+   "unit": "points",
+   "count": 178,
+   "points": 178,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 26923
+  },
+  {
+   "id": "ckan-santa-monica",
+   "label": "Observations · Santa Monica Open Data",
+   "unit": "points",
+   "count": 548,
+   "points": 548,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 85879
+  },
+  {
+   "id": "ckan-wprdc",
+   "label": "Observations · Western Pennsylvania Regional Data Center",
+   "unit": "points",
+   "count": 5000,
+   "points": 5000,
+   "records": 0,
+   "readAt": 1797126788290,
+   "bytes": 782350
+  },
+  {
+   "id": "rivers",
+   "label": "Rivières",
+   "unit": "tracés",
+   "count": 1454,
+   "points": 0,
+   "records": 0,
+   "features": 1454,
+   "vertices": 256386,
+   "geometry": "line",
+   "readAt": 1797140738445,
+   "bytes": 6378453
+  },
+  {
+   "id": "lakes",
+   "label": "Lacs",
+   "unit": "tracés",
+   "count": 1355,
+   "points": 0,
+   "records": 0,
+   "features": 1355,
+   "vertices": 162852,
+   "geometry": "polygon",
+   "readAt": 1797140738445,
+   "bytes": 4253753
+  },
+  {
+   "id": "canals",
+   "label": "Canaux",
+   "unit": "tracés",
+   "count": 1217,
+   "points": 0,
+   "records": 0,
+   "features": 1217,
+   "vertices": 444075,
+   "geometry": "line",
+   "readAt": 1797141930731,
+   "bytes": 11198312
+  },
+  {
+   "id": "france-rail",
+   "label": "Voies ferrées (France)",
+   "unit": "tracés",
+   "count": 104400,
+   "points": 0,
+   "records": 0,
+   "features": 104400,
+   "vertices": 1179755,
+   "geometry": "line",
+   "readAt": 1797140708486,
+   "bytes": 70950003,
+   "parts": 4
+  },
+  {
+   "id": "trajets",
+   "label": "Trajets",
+   "unit": "tracés",
+   "count": 36907,
+   "points": 0,
+   "records": 0,
+   "features": 36907,
+   "vertices": 1217931,
+   "geometry": "line",
+   "readAt": 1797165880455,
+   "bytes": 69165932,
+   "parts": 4
+  },
+  {
+   "id": "statistical-observations",
+   "label": "Observations statistiques localisées",
+   "unit": "objets",
+   "count": 127591,
+   "points": 0,
+   "records": 0,
+   "readAt": 1797120000000,
+   "bytes": 1549
+  }
+ ]
 }
