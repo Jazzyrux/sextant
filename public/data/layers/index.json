@@ -1263,6 +1263,22 @@
       "records": 0,
       "readAt": 1797120000000,
       "bytes": 1549
+    },
+    {
+      "id": "nuclear-plants",
+      "label": "Nuclear power plants",
+      "unit": "centrales",
+      "count": 373,
+      "points": 373,
+      "records": 0,
+      "features": 373,
+      "vertices": 0,
+      "geometry": "point",
+      "readAt": 1797176557018,
+      "bytes": 44225,
+      "provider": "Wikidata",
+      "attribution": "Source : Wikidata, CC0 1.0",
+      "license": "CC0 1.0 (Wikidata)"
     }
   ]
 }
