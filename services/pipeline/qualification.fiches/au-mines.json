@@ -1,0 +1,55 @@
+{
+  "source": "au-mines",
+  "mesure": "Les sites miniers et gisements australiens du USGS MRDS : nom, minerai principal, type de gisement, État et coordonnée publiée.",
+  "forme": "point",
+  "positionEstimated": false,
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Les 1 195 sites du paquet versionné `src/data/local_data/australia/mines.json`, découpé du CSV MRDS (137 239 557 o, empreinte sha256 écrite dans le paquet). 1 195 points sont posés à leur coordonnée publiée ; aucun n'est dérivé.",
+  "periode": "Extrait du MRDS porté par le paquet versionné ; la source ne date pas chaque site dans ce découpage.",
+  "cadence": "Au rythme du paquet versionné.",
+  "licence": "Domaine public américain (USGS) : réutilisation libre.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T01:57:02Z" },
+  "rendus": [
+    {
+      "mode": "points aux coordonnées publiées",
+      "ajoute": "Une position par site, avec son nom, son minerai et son État.",
+      "trahit": "L'emprise du site : un point ne dit pas la taille de la mine ni du gisement."
+    },
+    {
+      "mode": "points + couleur selon le minerai principal",
+      "ajoute": "La répartition des minerais.",
+      "trahit": "La couleur efface le nom du site ; le champ retenu est `commod1`, le premier publié."
+    },
+    {
+      "mode": "maille 100 km (compte de sites par carré)",
+      "ajoute": "La densité des sites miniers.",
+      "trahit": "Le compte quitte le site exact ; une maille de bord coupe un État."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La production et la statut d'exploitation actuels.",
+      "faudrait": "Un jeu de production daté ; le MRDS ne le publie pas dans ce découpage."
+    },
+    {
+      "quoi": "La distinction fiable entre mine, gisement et usine.",
+      "faudrait": "Un champ de statut normalisé : la source mélange les trois."
+    },
+    {
+      "quoi": "L'emprise au sol d'un site.",
+      "faudrait": "Une géométrie de site : la source ne publie qu'un point."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://mrdata.usgs.gov/mrds/",
+    "luLe": "2026-12-13T01:57:02Z",
+    "http": 200,
+    "octets": 172022,
+    "echantillon": "Paquet versionné de 172 022 o : 1 195 sites, chacun avec `name`, `lat`, `lon`, `commodity`, `depositType` et `state`.",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "versionnée"
+  },
+  "statut": "qualifie"
+}

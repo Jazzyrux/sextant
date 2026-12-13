@@ -37,32 +37,40 @@ de la couche existante `world-ports` (même service NGA, même lecteur) ; la fic
 couche d'origine. La sélection est géométrique — le point tombe dans la forme du pays ou à
 moins de 30 km de sa côte —, parce que le World Port Index ne publie pas de pays. Au 2026-12-12, 66 des 3 807 ports publiés passent ce filtre.
 
-## L'atlas australien — mesuré le 2026-12-12
+## L'atlas australien — mesuré le 2026-12-13
 
-L'atlas lit trois paquets versionnés de `src/data/local_data/australia/` :
-aucune coordonnée n'est saisie à la main, et aucun point n'est dérivé.
+L'atlas lit quatre sources : trois paquets versionnés de
+`src/data/local_data/australia/` et l'export GeoJSON de la ville de Brisbane.
+Aucune coordonnée n'est saisie à la main ; un polygone est posé à son
+centroïde, et le relevé le déclare.
 
 | Couche atlas | Indicateur | Objets posés | Position | Licence |
 |---|---|---:|---|---|
 | `au-states` | Découpage administratif | **9** | label publié de l'unité (`unit-label`) | domaine public (Natural Earth) |
 | `au-cities` | Population | **14** | coordonnée publiée | domaine public (Natural Earth) |
 | `au-mines` | Sites miniers et gisements | **1 195** | coordonnée publiée (MRDS) | domaine public américain |
+| `au-brisbane-catchments` | Bassins versants | **58** | centroïde de polygone (`polygon-centroid`, estimé) | CC BY 4.0 |
 
 Avec les trois sources CKAN déjà branchées (Kingston : 797 bacs et 259 demandes
-d'urbanisme ; Wimmera : 29 zones d'eau), l'Australie sert **2 303 points**
+d'urbanisme ; Wimmera : 29 zones d'eau), l'Australie sert **2 361 points**
 dans l'atlas, contre 1 085 avant. Chaque source garde son pays, sa licence, son
 niveau et sa date de lecture.
+
+Les quatre sources australiennes ont leur relevé dans `public/data/layers/` et
+leur fiche de qualification. Un relevé n'est pas une source : seuls l'index et
+les fiches sont versionnés ; le test `services/pipeline/atlas/releves.test.mjs`
+échoue si une source déclarée n'a ni donnée ni fiche.
 
 Les quatre couches du registre (ASIC, ABN, gazette, fiche ABN Lookup) restent
 au point dérivé du centre du pays : leurs fichiers ne publient aucune
 coordonnée par société, et la fiche continue de le dire. Elles ne sont pas
 déplacées pour faire nombre.
 
-**Pagination.** Une couche qui publie plus que son plafond de dessin lit sa
-source en entier, page par page, et le relevé écrit `lu`, `publie` et
-`plafondDessin`. La règle est appliquée à la BAN (53 091 lignes lues,
-12 000 dessinées) et au cadastre (17 537 parcelles lues en quatre pages,
-5 000 dessinées).
+**Lecture entière.** Une couche lit sa source en entier, page par page ; il
+n'y a plus de plafond de dessin. Si la boucle atteint son plafond de pages,
+elle lève une erreur au lieu de rendre une page comme un total. La règle est
+appliquée à la BAN (102 départements, 26 056 276 adresses posées) et au
+cadastre (17 537 parcelles lues en quatre pages et posées).
 
 ## data.gov.au — le recensement mesuré
 

@@ -87,7 +87,7 @@ test('the published distribution is the six announced domains', () => {
   // 91 : 83 avant (le jeu Vélib’ Paris figé est parti, le flux GBFS le
   // remplace), plus les cinq sources françaises, plus les trois sources
   // australiennes (États, villes, mines).
-  assert.equal(catalog.atlas.sourceCount, 92);
+  assert.equal(catalog.atlas.sourceCount, 90);
   assert.equal(catalog.atlas.domainCount, 6);
   assert.deepEqual(
     catalog.atlas.domains.map(({ label, count }) => [label, count]),

@@ -1,0 +1,55 @@
+{
+  "source": "au-cities",
+  "mesure": "Les grandes villes australiennes de Natural Earth populated places : nom, coordonnée publiée et population d'agglomération estimée.",
+  "forme": "point",
+  "positionEstimated": false,
+  "granularite": { "echelle": "ville", "maille": null },
+  "couverture": "Les 14 villes du paquet versionné `src/data/local_data/australia/cities.json`, au seuil de 100 000 habitants publié par Natural Earth. Quatorze points sont posés à leur coordonnée publiée ; aucun n'est dérivé.",
+  "periode": "Version Natural Earth portée par le paquet versionné, construite par `scripts/build-australia-geography.mjs` ; la population est une estimation d'agglomération d'année variable.",
+  "cadence": "Au rythme du paquet versionné.",
+  "licence": "Domaine public (Natural Earth) : réutilisation libre, sans attribution obligatoire.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T01:57:02Z" },
+  "rendus": [
+    {
+      "mode": "points aux coordonnées publiées",
+      "ajoute": "Une position par ville, avec son nom et sa population estimée.",
+      "trahit": "L'étendue urbaine : un point ne dit pas où s'arrête l'agglomération."
+    },
+    {
+      "mode": "points + taille selon la population",
+      "ajoute": "La hiérarchie des villes d'un coup d'œil.",
+      "trahit": "La taille grossit le point, pas la ville ; les petites villes restent lisibles."
+    },
+    {
+      "mode": "maille 100 km (compte de villes par carré)",
+      "ajoute": "La concentration des grandes villes sur le littoral.",
+      "trahit": "Quatorze villes seulement : la maille n'apporte pas de lecture utile ici."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Un recensement de population.",
+      "faudrait": "La population publiée par l'ABS ; Natural Earth ne publie qu'une estimation d'agglomération."
+    },
+    {
+      "quoi": "Les limites de l'agglomération.",
+      "faudrait": "Une géométrie urbaine : la source ne publie qu'un point par ville."
+    },
+    {
+      "quoi": "Les villes sous 100 000 habitants.",
+      "faudrait": "Un autre seuil ou un autre jeu ; ce paquet s'arrête au seuil publié."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/",
+    "luLe": "2026-12-13T01:57:02Z",
+    "http": 200,
+    "octets": 1874,
+    "echantillon": "Paquet versionné de 1 874 o : 14 villes, chacune avec `name`, `lat`, `lon` et `population`.",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "versionnée"
+  },
+  "statut": "qualifie"
+}

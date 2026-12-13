@@ -79,9 +79,9 @@ node scripts/ckan-census.mjs report --write-docs   # le tableau ci-dessous
 20 portails · 413 289 jeux · 272 773 examinés · 140 516 en attente · 55 393 points · 17 portails avec points · 1 au repli pays · 1 refusés · 1 en panne.
 
 Les portails sans point, et leur raison :
-- `ckan-tce-rs` — refusé le 2026-12-13 01:26 UTC : refus du portail le 2026-12-13T01:26:04.780Z : HTTP 403
+- `ckan-tce-rs` — refusé le 2026-12-13 01:26 UTC : refus du portail le 2026-12-13T01:26:04.780Z : HTTP 403. Retiré du registre de l'atlas le 2026-12-13 : aucun relevé publié, aucune donnée servie.
 - `ckan-rs` — repli pays : aucun point localisé après un recensement complet (416 jeux examinés, 0 connectés, 416 sans annonce géographique)
-- `ckan-ar` — en panne le 2026-12-13 01:27 UTC : panne du portail le 2026-12-13T01:27:04.406Z : HTTP 504
+- `ckan-ar` — en panne le 2026-12-13 01:27 UTC : panne du portail le 2026-12-13T01:27:04.406Z : HTTP 504. Retiré du registre de l'atlas le 2026-12-13 : aucun relevé publié, aucune donnée servie.
 
 Les portails dont la lecture réseau s’est arrêtée sur son budget, et pourquoi :
 - `ckan-au` — 31 449 jeux encore en attente : budget d'examen atteint le 2026-12-13T01:42:47.779Z : 300 jeux lus, 31449 encore en attente (plafond 300 jeux, 1200 s)

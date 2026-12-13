@@ -1,0 +1,56 @@
+{
+  "source": "au-states",
+  "mesure": "Les États et territoires australiens de Natural Earth admin-1 : nom, code, type d'unité, superficie calculée et point de label publié.",
+  "forme": "point",
+  "positionEstimated": true,
+  "positionBasis": "unit-label",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Les neuf unités du paquet versionné `src/data/local_data/australia/states.json` : six États, le Territoire du Nord, le Territoire de la capitale et la baie de Jervis. Neuf points sont posés, un par unité, au point de label publié par le paquet — pas à un centre calculé.",
+  "periode": "Version Natural Earth portée par le paquet versionné, construite par `scripts/build-australia-geography.mjs` ; le paquet ne date pas chaque ligne.",
+  "cadence": "Au rythme du paquet versionné : une reconstruction change le paquet, pas la couche.",
+  "licence": "Domaine public (Natural Earth) : réutilisation libre, sans attribution obligatoire.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T01:57:02Z" },
+  "rendus": [
+    {
+      "mode": "points au label publié de chaque unité",
+      "ajoute": "Une position par État ou territoire, avec son code et sa superficie.",
+      "trahit": "La forme et les limites de l'unité : le point ne dit pas où passe la frontière."
+    },
+    {
+      "mode": "points + couleur selon le type d'unité",
+      "ajoute": "La distinction entre État et territoire.",
+      "trahit": "La couleur efface le nom de l'unité."
+    },
+    {
+      "mode": "maille 500 km (compte d'unités par carré)",
+      "ajoute": "La répartition des unités sur le continent.",
+      "trahit": "Neuf unités seulement : la maille n'apporte pas de lecture utile ici."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les limites administratives exactes.",
+      "faudrait": "Dessiner la géométrie publiée par Natural Earth ; l'atlas pose un point par unité."
+    },
+    {
+      "quoi": "La population de chaque État.",
+      "faudrait": "Un champ de population : le paquet n'en publie aucun."
+    },
+    {
+      "quoi": "Une position plus fine que le label.",
+      "faudrait": "Une coordonnée par subdivision : la source ne publie que le label de l'unité."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/",
+    "luLe": "2026-12-13T01:57:02Z",
+    "http": 200,
+    "octets": 53624,
+    "echantillon": "Paquet versionné de 53 624 o : 9 unités, chacune avec `name`, `code`, `type`, `areaKm2` et `label {lat, lon}`.",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "versionnée"
+  },
+  "statut": "qualifie"
+}

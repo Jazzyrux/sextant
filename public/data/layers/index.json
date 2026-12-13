@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-13T02:37:04.855Z",
+  "writtenAt": "2026-12-13T02:54:03.459Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -976,6 +976,46 @@
       "records": 0,
       "readAt": 1797117083203,
       "bytes": 5624
+    },
+    {
+      "id": "au-states",
+      "label": "États et territoires australiens",
+      "unit": "points",
+      "count": 9,
+      "points": 9,
+      "records": 0,
+      "readAt": 1797127022730,
+      "bytes": 2005
+    },
+    {
+      "id": "au-cities",
+      "label": "Grandes villes australiennes",
+      "unit": "points",
+      "count": 14,
+      "points": 14,
+      "records": 0,
+      "readAt": 1797127022748,
+      "bytes": 2538
+    },
+    {
+      "id": "au-mines",
+      "label": "Sites miniers et gisements australiens",
+      "unit": "points",
+      "count": 1195,
+      "points": 1195,
+      "records": 0,
+      "readAt": 1797127022750,
+      "bytes": 199869
+    },
+    {
+      "id": "au-brisbane-catchments",
+      "label": "Bassins versants de Brisbane",
+      "unit": "points",
+      "count": 58,
+      "points": 58,
+      "records": 0,
+      "readAt": 1797127022771,
+      "bytes": 9731
     },
     {
       "id": "ckan-au",

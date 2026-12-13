@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "id": "au-cities",
+  "label": "Grandes villes australiennes",
+  "unit": "points",
+  "count": 14,
+  "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_populated_places_simple.geojson",
+  "license": "Domaine public (Natural Earth)",
+  "attribution": "Natural Earth populated places — Australie, seuil de 100 000 habitants — https://www.naturalearthdata.com",
+  "readAt": 1797127022748,
+  "points": [
+    {
+      "lon": 151.213,
+      "lat": -33.871,
+      "title": "Sydney",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 144.973,
+      "lat": -37.818,
+      "title": "Melbourne",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 153.033,
+      "lat": -27.453,
+      "title": "Brisbane",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 115.838,
+      "lat": -31.953,
+      "title": "Perth",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 138.598,
+      "lat": -34.933,
+      "title": "Adelaide",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 151.77,
+      "lat": -32.93,
+      "title": "Newcastle",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 153.448,
+      "lat": -28.082,
+      "title": "Gold Coast",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 145.283,
+      "lat": -38.1,
+      "title": "Cranbourne",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 149.129,
+      "lat": -35.283,
+      "title": "Canberra",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 150.89,
+      "lat": -34.415,
+      "title": "Wollongong",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 144.396,
+      "lat": -38.167,
+      "title": "Geelong",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 145.763,
+      "lat": -16.888,
+      "title": "Cairns",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 146.77,
+      "lat": -19.25,
+      "title": "Townsville",
+      "meta": "position : published-point"
+    },
+    {
+      "lon": 146.92,
+      "lat": -36.06,
+      "title": "Albury",
+      "meta": "position : published-point"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Australie",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "14"
+  },
+  "snapshot": {
+    "entry": "au-cities",
+    "path": "data/layers/au-cities.json",
+    "writtenAt": "2026-12-13T01:57:02.749Z"
+  }
+}

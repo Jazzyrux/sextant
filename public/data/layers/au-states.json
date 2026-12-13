@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "id": "au-states",
+  "label": "États et territoires australiens",
+  "unit": "points",
+  "count": 9,
+  "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_admin_1_states_provinces.geojson",
+  "license": "Domaine public (Natural Earth)",
+  "attribution": "Natural Earth admin-1 — Australie, neuf unités — https://www.naturalearthdata.com",
+  "readAt": 1797127022730,
+  "points": [
+    {
+      "lon": 146.781,
+      "lat": -32.475,
+      "title": "New South Wales",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 144.75,
+      "lat": -37.008,
+      "title": "Victoria",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 144.778,
+      "lat": -23.136,
+      "title": "Queensland",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 121.646,
+      "lat": -25.848,
+      "title": "Western Australia",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 135.783,
+      "lat": -29.65,
+      "title": "South Australia",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 146.603,
+      "lat": -42.138,
+      "title": "Tasmania",
+      "meta": "State · position : unit-label"
+    },
+    {
+      "lon": 133.78,
+      "lat": -20.103,
+      "title": "Northern Territory",
+      "meta": "Territory · position : unit-label"
+    },
+    {
+      "lon": 148.983,
+      "lat": -35.462,
+      "title": "Australian Capital Territory",
+      "meta": "Territory · position : unit-label"
+    },
+    {
+      "lon": 150.692,
+      "lat": -35.153,
+      "title": "Jervis Bay Territory",
+      "meta": "Territory · position : unit-label"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Australie",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "9"
+  },
+  "snapshot": {
+    "entry": "au-states",
+    "path": "data/layers/au-states.json",
+    "writtenAt": "2026-12-13T01:57:02.744Z"
+  }
+}

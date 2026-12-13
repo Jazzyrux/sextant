@@ -1,0 +1,56 @@
+{
+  "source": "au-brisbane-catchments",
+  "mesure": "Les bassins versants de Brisbane : nom et polygone publiés par la ville, 58 bassins dans le jeu Waterway — Catchment — Catchment areas.",
+  "forme": "surface",
+  "positionEstimated": true,
+  "positionBasis": "polygon-centroid",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Brisbane (QLD) seulement : les 58 polygones publiés sont lus en entier et posés à leur centroïde, signalé comme estimé. La source ne couvre pas l'Australie entière.",
+  "periode": "État courant du jeu de la ville de Brisbane ; la source ne date pas chaque bassin.",
+  "cadence": "Au rythme de la publication de la ville ; la couche relit toutes les 720 h.",
+  "licence": "CC BY 4.0 : réutilisation avec attribution de la ville de Brisbane.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T01:57:02Z" },
+  "rendus": [
+    {
+      "mode": "points au centroïde de chaque bassin",
+      "ajoute": "Une position par bassin, avec son nom.",
+      "trahit": "La forme du bassin : le point ne dit pas où passe la crête ni le cours d'eau."
+    },
+    {
+      "mode": "points + couleur selon le nom",
+      "ajoute": "Une distinction visuelle des bassins.",
+      "trahit": "La couleur n'ajoute pas d'information : la source ne publie ni classe ni superficie utile ici."
+    },
+    {
+      "mode": "maille 500 m (compte de bassins par carré)",
+      "ajoute": "La densité des bassins.",
+      "trahit": "58 bassins seulement : la maille n'apporte pas de lecture utile ici."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La forme exacte d'un bassin en un point.",
+      "faudrait": "Dessiner le polygone publié ; l'atlas le réduit à son centroïde."
+    },
+    {
+      "quoi": "Les cours d'eau et leur débit.",
+      "faudrait": "Un autre jeu de la ville ; celui-ci ne publie que les limites de bassin."
+    },
+    {
+      "quoi": "Les bassins hors de Brisbane.",
+      "faudrait": "Un jeu national ou par autre ville : cette source couvre Brisbane seulement."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/waterway-catchment-catchment-areas/exports/geojson",
+    "luLe": "2026-12-13T01:57:02Z",
+    "http": 200,
+    "octets": 1569264,
+    "echantillon": "FeatureCollection de 1 569 264 o : 58 features, toutes de géométrie Polygon, avec un champ `name` par bassin.",
+    "contentType": "application/geo+json",
+    "tronque": false,
+    "cadence": "au rythme de la ville"
+  },
+  "statut": "qualifie"
+}

@@ -1,0 +1,372 @@
+{
+  "ok": true,
+  "id": "au-brisbane-catchments",
+  "label": "Bassins versants de Brisbane",
+  "unit": "points",
+  "count": 58,
+  "sourceUrl": "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/waterway-catchment-catchment-areas/exports/geojson",
+  "license": "CC BY 4.0",
+  "attribution": "Waterway — Catchment — Catchment areas — https://data.brisbane.qld.gov.au",
+  "readAt": 1797127022771,
+  "points": [
+    {
+      "lon": 153.16629418972502,
+      "lat": -27.454012066851604,
+      "title": "Wynnum Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.68381120468214,
+      "lat": -27.58432267916252,
+      "title": "Cambells Gully",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.7148489852437,
+      "lat": -27.368618118962,
+      "title": "England Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.6773375942009,
+      "lat": -27.330411172273706,
+      "title": "Branch Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.04696999028667,
+      "lat": -27.37265792433885,
+      "title": "Nundah Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.05982027612083,
+      "lat": -27.4547179085841,
+      "title": "Pashen Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.77912633131754,
+      "lat": -27.443707139095114,
+      "title": "Cabbage Tree Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.93399743383554,
+      "lat": -27.44224037806456,
+      "title": "Breakfast Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.94915394968575,
+      "lat": -27.504509195317958,
+      "title": "Cubberla Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.65857004866112,
+      "lat": -27.37973672404164,
+      "title": "Pryde  Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.10644077504773,
+      "lat": -27.527277924127468,
+      "title": "Bulimba Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.0301309153028,
+      "lat": -27.311006312334104,
+      "title": "Bald Hills Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.88867712306848,
+      "lat": -27.566398712718982,
+      "title": "Bellbowrie Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.90940801602613,
+      "lat": -27.526439073291215,
+      "title": "Farm Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.06412211888642,
+      "lat": -27.638465141803646,
+      "title": "Scrubby Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.08112308031434,
+      "lat": -27.466781578700374,
+      "title": "Perrin Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.92975407696142,
+      "lat": -27.55266200576918,
+      "title": "Mt Ommaney Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.849381621985,
+      "lat": -27.61189375812167,
+      "title": "Six Mile Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.98320677596772,
+      "lat": -27.50092979383253,
+      "title": "Sandy Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.76326561673642,
+      "lat": -27.589091759687935,
+      "title": "Tivoli Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.77615760288833,
+      "lat": -27.549416887574786,
+      "title": "Bluestone Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.97844798033046,
+      "lat": -27.487460134506286,
+      "title": "Toowong Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.95991096670957,
+      "lat": -27.498283780802147,
+      "title": "Witton Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.8248843724834,
+      "lat": -27.510693114187948,
+      "title": "Kholo Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.7141677261223,
+      "lat": -27.584369949297415,
+      "title": "Ironpot Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.01944100202184,
+      "lat": -27.353838086912297,
+      "title": "Cabbage Tree Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.14251707220933,
+      "lat": -27.37461585146845,
+      "title": "Jubilee Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.8442066290792,
+      "lat": -27.378467299899526,
+      "title": "Southpine River",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.8337061988299,
+      "lat": -27.32866164131789,
+      "title": "Cedar Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.87747483982008,
+      "lat": -27.527788788820963,
+      "title": "Pullen Pullen Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.90205460566537,
+      "lat": -27.611882369539696,
+      "title": "Woogaroo Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.8767686101299,
+      "lat": -27.609516930882112,
+      "title": "Goodna Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.9346509170321,
+      "lat": -27.59457117312033,
+      "title": "Wolston Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.7412308878241,
+      "lat": -27.584771144636978,
+      "title": "Mihi Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.76328426768944,
+      "lat": -27.57600403287815,
+      "title": "Bluestone Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.95153852398266,
+      "lat": -27.55198527937074,
+      "title": "Jindalee Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.64663709062268,
+      "lat": -27.310893194391717,
+      "title": "Unknown Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.76859768144996,
+      "lat": -27.50126434275738,
+      "title": "Shelley Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.08921174171914,
+      "lat": -27.61627371941002,
+      "title": "Slacks Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.75573146965695,
+      "lat": -27.561535876627484,
+      "title": "Cribb Gully",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.05486052339808,
+      "lat": -27.508888135374143,
+      "title": "Norman Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.6866863662756,
+      "lat": -27.29584605074117,
+      "title": "Northbrookbranch Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.9686656407494,
+      "lat": -27.656271024141763,
+      "title": "Oxley Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.6784878013361,
+      "lat": -27.542479783765668,
+      "title": "Sandy Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.73382697148477,
+      "lat": -27.465544178825134,
+      "title": "Oaky Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.97286110999212,
+      "lat": -27.336081495246237,
+      "title": "Pine River",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.0086617363072,
+      "lat": -27.404972036278394,
+      "title": "Kedron Brook",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.1789228498533,
+      "lat": -27.566946005533477,
+      "title": "Tingalpa Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.11872070788908,
+      "lat": -27.40708234604241,
+      "title": "Boggy Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.71600368289955,
+      "lat": -27.417071148396662,
+      "title": "Banks Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.88139658552194,
+      "lat": -27.47856968561018,
+      "title": "Moggill Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.80174133634267,
+      "lat": -27.60998821189376,
+      "title": "Bundamba Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.09837565362636,
+      "lat": -27.35567396339018,
+      "title": "Nudgee Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.66307433478414,
+      "lat": -27.59290647403453,
+      "title": "Goilfoyles Gully",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.72911410926415,
+      "lat": -27.56822982880927,
+      "title": "Coak Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 152.92969669471063,
+      "lat": -27.37050718944278,
+      "title": "Wongam Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.1678218350984,
+      "lat": -27.49247421644135,
+      "title": "Lota Creek",
+      "meta": "position : polygon-centroid"
+    },
+    {
+      "lon": 153.16116526531968,
+      "lat": -27.40956809897754,
+      "title": "Crab Creek",
+      "meta": "position : polygon-centroid"
+    }
+  ],
+  "meta": {
+    "Pays": "AU",
+    "Zone": "Brisbane (QLD)",
+    "Points sans coordonnée": "0",
+    "Positions dérivées": "58"
+  },
+  "snapshot": {
+    "entry": "au-brisbane-catchments",
+    "path": "data/layers/au-brisbane-catchments.json",
+    "writtenAt": "2026-12-13T01:57:04.876Z"
+  }
+}
