@@ -7,8 +7,8 @@
  "posed": 7172503,
  "sourceUrl": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/",
  "license": "Licence Ouverte 2.0",
- "attribution": "Plan cadastral informatisé — Etalab/IGN (PCI) — https://cadastre.data.gouv.fr · 17 départements lus en entier sur 102, 7172503 parcelles · géométrie servie à la demande par département (france-cadastre/index.json) · la maille de 0,02° compte les centres réels des parcelles",
- "readAt": 1797196700624,
+ "attribution": "Plan cadastral informatisé — Etalab/IGN (PCI) — https://cadastre.data.gouv.fr · 17 départements lus en entier sur 102, 7172503 parcelles · géométrie servie à la demande par département (france-cadastre/index.json, morceaux en Release GitHub) · la maille de 0,02° compte les centres réels des parcelles",
+ "readAt": 1797203668500,
  "grid": {
   "pas": 0.02,
   "cellules": 14961

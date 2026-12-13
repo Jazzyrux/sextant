@@ -1,0 +1,44 @@
+name: cadastre-release
+
+# La géométrie cadastrale ne va plus dans le dépôt : elle part en Release.
+# Un tag `cadastre-*` publie les morceaux du lot nommé dans `lots.json` ; un
+# lancement manuel peut fabriquer les morceaux d'un lot qui n'existe pas encore
+# sur le disque, sans jamais les versionner.
+on:
+  push:
+    tags: ['cadastre-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la Release (par exemple cadastre-2026-12-lot-05)'
+        required: true
+      departements:
+        description: 'Codes séparés par des virgules ; vide = lots.json'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cadastre-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    name: publier
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Publier les morceaux du lot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          DEPTS: ${{ inputs.departements }}
+        run: node scripts/france/cadastre-release.mjs "$TAG" "$DEPTS"
