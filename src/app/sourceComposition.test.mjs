@@ -43,7 +43,7 @@ test('all acquisition sources may be absent, and enable fails before initializin
   // couche mondiale des sites miniers.
   // 177 + the seven linear layers (rivers, lakes, canals, France water and
   // rail, journeys).
-  assert.equal(actual.layers.length, 184);
+  assert.equal(actual.layers.length, 185);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

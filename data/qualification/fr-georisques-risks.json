@@ -1,57 +1,52 @@
 {
   "source": "fr-georisques-risks",
-  "mesure": "Les risques naturels et technologiques recensés par commune (Géorisques, base Gaspar) : liste des risques et zone de sismicité.",
-  "forme": "point",
-  "granularite": {
-    "echelle": "ville",
-    "maille": null
-  },
-  "couverture": "Dix communes fixées dans la couche (Paris, Marseille, Lyon, Toulouse, Nantes, Strasbourg, Lille, Rennes, Bordeaux, Nice) : 111 risques recensés au total. La source couvre toutes les communes de France ; la couche n'en lit que dix. Géorisques ne publie aucune coordonnée : chaque point est le centre publié de la commune (geo.api.gouv.fr), pas un point de risque.",
-  "periode": "État courant du recensement Gaspar ; l'API ne date pas la fiche de chaque commune.",
-  "cadence": "Continue : l'API est mise à jour en continu ; la couche relit toutes les 720 h.",
+  "mesure": "Les zonages de risque naturels et technologiques localisés du WFS ouvert de Géorisques : aléa, niveau, géométrie d'origine (polygone ou point), département et source, pour la France entière.",
+  "forme": "surface",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Neuf couches lues en entier le 2026-12-13 : zonage sismique (36 719 polygones), TRI (111), zones d'effet létal des canalisations de gaz (66 721), d'hydrocarbures (10 610) et de produits chimiques (2 045), cavités souterraines (172 934), mouvements de terrain (67 539), établissements pollueurs (23 269) et installations nucléaires (85). Total : 380 033 zones, dont 116 206 en polygone et 263 827 ponctuelles. Aucune page n'est laissée de côté : la lecture pagine par STARTINDEX jusqu'à une page incomplète, et un objet rendu deux fois lève. Le serveur refuse SORTBY sur cinq couches (HTTP 400) : elles se lisent sans tri, et une page pleine suivie d'une page vide reste une erreur.",
+  "periode": "État courant du WFS de Géorisques ; la réponse ne date pas chaque zone, la fiche donne la date de lecture.",
+  "cadence": "Continue : Géorisques met ses couches à jour en continu ; la couche relit toutes les 720 h.",
   "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
-  "fraicheur": {
-    "type": "lu-le",
-    "valeur": "2026-12-12T17:40:00Z"
-  },
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T18:15:01.573Z" },
   "rendus": [
     {
-      "mode": "points au centre de la commune",
-      "ajoute": "Une position par commune, avec la liste de ses risques et leur nombre.",
-      "trahit": "Le point est le centre administratif, pas la zone touchée : un risque peut couvrir une fraction de la commune."
+      "mode": "polygones entiers (relevé découpé)",
+      "ajoute": "Chaque zone garde sa géométrie d'origine : 116 206 contours, 11 516 755 sommets, son aléa et son niveau.",
+      "trahit": "Les sommets sont arrondis à 5 décimales (environ 1 m) ; un contour très fin peut perdre quelques centimètres."
     },
     {
-      "mode": "points + couleur selon le risque principal",
-      "ajoute": "Le risque dominant de chaque commune, lisible d'un coup d'œil.",
-      "trahit": "La couleur efface les autres risques ; une commune peut en cumuler quinze."
+      "mode": "zones ponctuelles à leur coordonnée",
+      "ajoute": "Les 263 827 cavités, mouvements de terrain, établissements pollueurs et installations nucléaires, à leur point publié.",
+      "trahit": "Regroupées en mailles de 0,02° pour la couche statique : 54 439 cellules portent le compte de leurs zones réelles, le point exact n'est plus lisible à l'écran."
     },
     {
-      "mode": "maille communale (nombre de risques par commune)",
-      "ajoute": "La comparaison du nombre de risques entre communes.",
-      "trahit": "Le compte dépend de la finesse du recensement local, pas seulement du danger réel."
+      "mode": "maille 0,02° colorée par aléa",
+      "ajoute": "La densité et le nombre d'aléas par secteur, d'un coup d'œil.",
+      "trahit": "La couleur mélange les aléas d'une même maille et quitte la limite exacte du zonage."
     }
   ],
   "impossible": [
     {
-      "quoi": "L'emprise exacte de chaque zone de risque.",
-      "faudrait": "Une géométrie par zone ; cette API ne publie que la liste des risques par commune."
+      "quoi": "Les zonages réglementaires PPR approuvés, avec leur date d'approbation.",
+      "faudrait": "Un flux par plan ; le WFS interrogé ne publie que le zonage d'aléa, pas la décision administrative."
     },
     {
-      "quoi": "Les 34 000 autres communes de France.",
-      "faudrait": "Une requête par commune ; la couche n'en lit que dix, fixées dans son code."
+      "quoi": "L'intensité ou la probabilité chiffrée d'un aléa.",
+      "faudrait": "Les études d'aléa d'origine ; la couche publie la classe du zonage, pas son calcul."
     },
     {
-      "quoi": "L'intensité ou la probabilité d'un risque.",
-      "faudrait": "Les zonages réglementaires et leurs aléas, publiés par d'autres jeux."
+      "quoi": "La date de mise à jour de chaque zone.",
+      "faudrait": "Un horodatage par objet ; la réponse WFS n'en porte pas."
     }
   ],
   "aArbitrer": [],
   "lecture": {
-    "url": "https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=75056&page=1&page_size=10",
-    "luLe": "2026-12-12T17:40:00Z",
+    "url": "https://www.georisques.gouv.fr/services?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:risq_zonage_sismique&COUNT=500&STARTINDEX=0"
+  ,
+    "luLe": "2026-12-13T18:15:01.573Z",
     "http": 200,
-    "octets": 359,
-    "echantillon": "{\"results\":2,\"page\":1,\"total_pages\":2,\"data\":[{\"risques_detail\":[{\"num_risque\":\"11\",\"libelle_risque_long\":\"Inondation\"},{\"num_risque\":\"24\",\"libelle_risque_long\":\"Transport de marchandises dangereuses\"}],\"code_insee\":\"75056\",\"libelle_commune\":\"PARIS\"}]}",
+    "octets": 255228297,
+    "echantillon": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"bbox\":[-61.8,-21.4,55.8,51.1],\"features\":[{\"type\":\"Feature\",\"properties\":{\"gid\":1,\"zone_sismicite\":\"1\"},\"geometry\":{\"type\":\"Polygon\"}}]}",
     "contentType": "application/json",
     "tronque": false,
     "cadence": "continue"

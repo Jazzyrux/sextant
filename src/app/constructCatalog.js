@@ -131,6 +131,7 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   Object.freeze({ id: 'lignes-france-waterways', disposition: 'local-only' }),
   Object.freeze({ id: 'lignes-france-lakes', disposition: 'local-only' }),
   Object.freeze({ id: 'lignes-france-rail', disposition: 'local-only' }),
+  Object.freeze({ id: 'lignes-france-risques', disposition: 'local-only' }),
   Object.freeze({ id: 'lignes-trajets', disposition: 'local-only' }),
 ]);
 

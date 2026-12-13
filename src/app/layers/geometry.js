@@ -70,6 +70,15 @@ export const GEOMETRY_LINE_LAYERS = Object.freeze([
     source: 'BD TOPO (IGN) — Licence Ouverte 2.0',
   }),
   Object.freeze({
+    id: 'lignes-france-risques',
+    entry: 'france-georisques',
+    label: msg('France risk zones'),
+    family: 'route',
+    icon: 'timeline',
+    source:
+      'Géorisques — WFS ouvert, zonages localisés (Licence Ouverte 2.0)',
+  }),
+  Object.freeze({
     id: 'lignes-trajets',
     entry: 'trajets',
     label: msg('Journeys'),

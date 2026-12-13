@@ -979,13 +979,18 @@
   },
   {
    "id": "fr-georisques-risks",
-   "label": "Risques naturels et technologiques par commune",
+   "label": "Risques naturels et technologiques localisés (Géorisques, WFS ouvert)",
    "unit": "points",
-   "count": 10,
-   "points": 10,
+   "count": 54439,
+   "points": 54439,
    "records": 0,
-   "readAt": 1797117081327,
-   "bytes": 2092
+   "readAt": 1797185701573,
+   "bytes": 7523042,
+   "maille": {
+    "pas": 0.02,
+    "cellules": 54439
+   },
+   "zones": 380033
   },
   {
    "id": "fr-gtfsrt-vehicles",
@@ -1283,6 +1288,20 @@
    "records": 0,
    "readAt": 1797120000000,
    "bytes": 1549
+  },
+  {
+   "id": "france-georisques",
+   "label": "Zonages de risque localisés (France)",
+   "unit": "zonages",
+   "count": 116206,
+   "points": 0,
+   "records": 0,
+   "features": 116206,
+   "vertices": 11516755,
+   "geometry": "polygon",
+   "readAt": 1797185701573,
+   "bytes": 255228297,
+   "parts": 13
   }
  ]
 }

@@ -481,6 +481,8 @@ export const VOICE_OFF_LAYERS = Object.freeze({
     'line geometry; no analyst record fields to filter by voice',
   'lignes-france-rail':
     'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-risques':
+    'polygon geometry; no analyst record fields to filter by voice',
   'lignes-trajets': 'line geometry; no analyst record fields to filter by voice',
   // The five French layers publish points, but their fiches declare no analyst
   // record fields (name, category, notes): a voice filter would have nothing

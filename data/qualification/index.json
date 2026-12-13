@@ -1,6 +1,6 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-13T18:09:09.590Z",
+  "generatedAt": "2026-12-13T18:29:23.575Z",
   "compte": {
     "sources": 209,
     "fiches": 178,
@@ -789,7 +789,7 @@
       "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
       "motif": null,
       "fiche": true,
-      "sha256": "87d1a34653b3e33b9732ddca0ff85787e317cbfca06a3a07b0904cc3dfaddc90"
+      "sha256": "abc5bceb852831d889f209b18e6bdfe1609323e81808246dd864a1923ce3bf12"
     },
     {
       "source": "fr-gtfsrt-vehicles",
