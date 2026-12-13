@@ -31,8 +31,8 @@ export async function examineDataset(
     placeIndex = null,
     offline = false,
     localOnly = false,
-    timeoutMs = 45_000,
-    maxResources = 4,
+    timeoutMs = 20_000,
+    maxResources = 2,
   } = {},
 ) {
   const country = String(dataset.country || '').toUpperCase();
@@ -351,6 +351,10 @@ export async function examineCensus({
   offline = false,
   localOnly = false,
   retry = false,
+  // Une seule ressource peut ne jamais répondre : le jeu est alors clos avec sa
+  // raison datée, pour que la passe avance et que le reste soit lu. Ce n'est
+  // pas un compte de jeux coupé, c'est une attente bornée, écrite.
+  datasetTimeoutMs = 45_000,
   statuses: onlyStatuses = null,
   fetchImpl = globalThis.fetch,
   onProgress = null,
@@ -400,8 +404,37 @@ export async function examineCensus({
     const portal = db.prepare(`SELECT base FROM census_portals WHERE id = ?`).get(row.portal);
     const dataset = { ...row, portalBase: portal?.base || row.portal };
     let result;
+    const bound = Math.max(1000, Number(datasetTimeoutMs) || 60_000);
     try {
-      result = await examineDataset(dataset, { fetchImpl, offline, localOnly });
+      let timer = null;
+      const expired = new Promise((resolve) => {
+        timer = setTimeout(
+          () =>
+            resolve({
+              status: 'unreadable',
+              country: row.country || null,
+              reason: `aucune réponse après ${Math.round(bound / 1000)} s : lecture interrompue`,
+              points: [],
+            }),
+          bound,
+        );
+        timer.unref?.();
+      });
+      // La lecture abandonnée garde son `catch` : une erreur tardive ne doit
+      // pas tuer le processus qui a déjà tourné la page.
+      const attempt = examineDataset(dataset, { fetchImpl, offline, localOnly }).catch(
+        (error) => ({
+          status: 'failed',
+          country: row.country || null,
+          reason: String(error?.message || error).slice(0, 220),
+          points: [],
+        }),
+      );
+      try {
+        result = await Promise.race([attempt, expired]);
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (error) {
       result = {
         status: 'failed',
@@ -490,7 +523,7 @@ export async function examineCensus({
     }
   }
   await Promise.all(
-    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 16)) }, () => worker()),
+    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 32)) }, () => worker()),
   );
   // Aucune passe ne s'arrête sur un plafond de jeux. La seule limite est la
   // durée du tour, et chaque jeu écrit son état : la passe suivante reprend au
@@ -504,6 +537,17 @@ export async function examineCensus({
     read,
     pending: Number(pendingOf.get(id)?.count) || 0,
   }));
+  // L'état écrit d'un portail suit la dernière passe : plus d'attente, plus de
+  // raison ; une attente qui reste a sa date et son compte. Aucune raison de
+  // plafond ne survit d'une passe à l'autre.
+  const writeLeft = db.prepare(`UPDATE census_portals SET examine_error = ? WHERE id = ?`);
+  for (const entry of byPortal)
+    writeLeft.run(
+      entry.pending > 0
+        ? `passe du ${nowIso()} : ${entry.read} jeux lus, ${entry.pending} encore en attente`
+        : null,
+      entry.portal,
+    );
   const detail = {
     requested: rows.length,
     done,

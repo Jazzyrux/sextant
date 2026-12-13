@@ -64,7 +64,7 @@ async function resolveCkanResource(dataset, portal, resource, { fetchImpl, timeo
     try {
       const payload = await fetchJson(
         `${actionBaseFor(base)}/package_show?id=${encodeURIComponent(packageId)}`,
-        { fetchImpl, timeoutMs },
+        { fetchImpl, timeoutMs, attempts: 1 },
       );
       entries = Array.isArray(payload?.result?.resources) ? payload.result.resources : [];
       RESOLVED_RESOURCE_CACHE.set(key, entries);
@@ -164,7 +164,9 @@ async function readDatastore(portal, resourceId, fetchImpl, timeoutMs = FETCH_TI
   const url = new URL(`${actionBaseFor(portal.base)}/datastore_search`);
   url.searchParams.set('resource_id', resourceId);
   url.searchParams.set('limit', '2000');
-  const body = await fetchJson(url.href, { fetchImpl, timeoutMs });
+  // Une ressource qui ne répond pas ne mérite pas trois essais : le jeu a
+  // d'autres ressources, et chaque attente coûte le tour entier.
+  const body = await fetchJson(url.href, { fetchImpl, timeoutMs, attempts: 1 });
   const result = body?.result;
   const records = Array.isArray(result?.records) ? result.records : [];
   return {

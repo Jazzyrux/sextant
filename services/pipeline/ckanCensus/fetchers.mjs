@@ -18,10 +18,16 @@ import { datagouvPage } from './datagouv.mjs';
 
 export async function fetchJson(
   url,
-  { fetchImpl = globalThis.fetch, signal = null, timeoutMs = FETCH_TIMEOUT_MS } = {},
+  {
+    fetchImpl = globalThis.fetch,
+    signal = null,
+    timeoutMs = FETCH_TIMEOUT_MS,
+    attempts = 3,
+  } = {},
 ) {
   let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  const tries = Math.max(1, Math.min(5, Number(attempts) || 3));
+  for (let attempt = 0; attempt < tries; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(
       () => controller.abort(),
@@ -42,7 +48,7 @@ export async function fetchJson(
       return body;
     } catch (error) {
       lastError = error;
-      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+      if (attempt < tries - 1) await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
     } finally {
       clearTimeout(timer);
       if (signal) signal.removeEventListener('abort', abort);
