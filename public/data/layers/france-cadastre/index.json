@@ -16,135 +16,152 @@
      "file": "01.part-01.json",
      "objects": 55288,
      "bytes": 20970988,
-     "sha256": "3074d682cc67e7ff7a28ce73df20401c2108a45efd1ba76d7174fb41ef4a0121"
+     "sha256": "3074d682cc67e7ff7a28ce73df20401c2108a45efd1ba76d7174fb41ef4a0121",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-01.json"
     },
     {
      "file": "01.part-02.json",
      "objects": 68344,
      "bytes": 20971544,
-     "sha256": "24ebc60bd1c47e3be3ea91b37c5ce18adb22272d185e27a12c4fe307d2b3aea8"
+     "sha256": "24ebc60bd1c47e3be3ea91b37c5ce18adb22272d185e27a12c4fe307d2b3aea8",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-02.json"
     },
     {
      "file": "01.part-03.json",
      "objects": 69253,
      "bytes": 20971244,
-     "sha256": "7ee94d493425d7ba7d33957b6faa0d76722a6a53d856471877e3a18e7f0b8d1c"
+     "sha256": "7ee94d493425d7ba7d33957b6faa0d76722a6a53d856471877e3a18e7f0b8d1c",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-03.json"
     },
     {
      "file": "01.part-04.json",
      "objects": 70248,
      "bytes": 20971418,
-     "sha256": "a5a62c7d0914bef83a1fbff3a0e983070c806c64fd0c9697a33d7b1e2144cf8c"
+     "sha256": "a5a62c7d0914bef83a1fbff3a0e983070c806c64fd0c9697a33d7b1e2144cf8c",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-04.json"
     },
     {
      "file": "01.part-05.json",
      "objects": 73072,
      "bytes": 20971206,
-     "sha256": "510b32cb846569a79e14af07ef0fa48f5404624e3a6d4f3438deb517e31ab2b9"
+     "sha256": "510b32cb846569a79e14af07ef0fa48f5404624e3a6d4f3438deb517e31ab2b9",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-05.json"
     },
     {
      "file": "01.part-06.json",
      "objects": 71421,
      "bytes": 20971384,
-     "sha256": "186f403a3b6493d252989910082dbceee86fe4dd1e0c1493643da77d598e8aff"
+     "sha256": "186f403a3b6493d252989910082dbceee86fe4dd1e0c1493643da77d598e8aff",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-06.json"
     },
     {
      "file": "01.part-07.json",
      "objects": 72623,
      "bytes": 20971481,
-     "sha256": "7123e6abbadc4bd9ec6587c818ed536dd2dc3585e56a2187aed1963cb3dbde87"
+     "sha256": "7123e6abbadc4bd9ec6587c818ed536dd2dc3585e56a2187aed1963cb3dbde87",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-07.json"
     },
     {
      "file": "01.part-08.json",
      "objects": 72235,
      "bytes": 20971516,
-     "sha256": "36b3b65d7f22fcb9da7f72fd1948f42f5b2f8070426617b0eb110908ca534ea8"
+     "sha256": "36b3b65d7f22fcb9da7f72fd1948f42f5b2f8070426617b0eb110908ca534ea8",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-08.json"
     },
     {
      "file": "01.part-09.json",
      "objects": 73488,
      "bytes": 20971357,
-     "sha256": "d067393b6662e32551688466335e552f87719474af92c380b226de7c60684df3"
+     "sha256": "d067393b6662e32551688466335e552f87719474af92c380b226de7c60684df3",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-09.json"
     },
     {
      "file": "01.part-10.json",
      "objects": 72851,
      "bytes": 20971229,
-     "sha256": "85ab18b747327a76d1c885ac76d06c5be3d5e5430b9a4fddae6673b1ffe07a6b"
+     "sha256": "85ab18b747327a76d1c885ac76d06c5be3d5e5430b9a4fddae6673b1ffe07a6b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-10.json"
     },
     {
      "file": "01.part-11.json",
      "objects": 73282,
      "bytes": 20971534,
-     "sha256": "21df514f5c444152b5c45fd1f29a5c9625314e7fcbcd71bf66f5e9bbb9c11e4d"
+     "sha256": "21df514f5c444152b5c45fd1f29a5c9625314e7fcbcd71bf66f5e9bbb9c11e4d",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-11.json"
     },
     {
      "file": "01.part-12.json",
      "objects": 73266,
      "bytes": 20971456,
-     "sha256": "d1fe7eea6326976cc1d150c62a5fa751f54924188d2d194a722c74ace02ee0a2"
+     "sha256": "d1fe7eea6326976cc1d150c62a5fa751f54924188d2d194a722c74ace02ee0a2",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-12.json"
     },
     {
      "file": "01.part-13.json",
      "objects": 72717,
      "bytes": 20971558,
-     "sha256": "714cae6eb5ac820c61ed5252ff57cba7b997ed0037dbb9ba2949d37733aa7499"
+     "sha256": "714cae6eb5ac820c61ed5252ff57cba7b997ed0037dbb9ba2949d37733aa7499",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-13.json"
     },
     {
      "file": "01.part-14.json",
      "objects": 74256,
      "bytes": 20971143,
-     "sha256": "ab16c74c1ba35c1de3a1f2dfe1e0e100338b6717d218c55f73296b1732c4ffbf"
+     "sha256": "ab16c74c1ba35c1de3a1f2dfe1e0e100338b6717d218c55f73296b1732c4ffbf",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-14.json"
     },
     {
      "file": "01.part-15.json",
      "objects": 74181,
      "bytes": 20971390,
-     "sha256": "c9466e791df38f9531d47f2dd361fce833d556160fbae9439f41572ba02ba675"
+     "sha256": "c9466e791df38f9531d47f2dd361fce833d556160fbae9439f41572ba02ba675",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-15.json"
     },
     {
      "file": "01.part-16.json",
      "objects": 73816,
      "bytes": 20971383,
-     "sha256": "3fea89774f48ee9923795f557e69920f5e0fa23b5e691d653aba5a53b85efe5b"
+     "sha256": "3fea89774f48ee9923795f557e69920f5e0fa23b5e691d653aba5a53b85efe5b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-16.json"
     },
     {
      "file": "01.part-17.json",
      "objects": 75526,
      "bytes": 20971169,
-     "sha256": "2107e951517011a0439a2e54bdbcd03a006f7df860510a6a1ec4c00c9e5f17d5"
+     "sha256": "2107e951517011a0439a2e54bdbcd03a006f7df860510a6a1ec4c00c9e5f17d5",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-17.json"
     },
     {
      "file": "01.part-18.json",
      "objects": 76060,
      "bytes": 20971472,
-     "sha256": "2c649038e4d63226805f5751ff08a1b485ee9609c496d1775c85b9a7a3111f5e"
+     "sha256": "2c649038e4d63226805f5751ff08a1b485ee9609c496d1775c85b9a7a3111f5e",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-18.json"
     },
     {
      "file": "01.part-19.json",
      "objects": 73512,
      "bytes": 20971353,
-     "sha256": "8300f79c055ce5bb03bdedb99eba54d0472b18c9952edebbd46c6fe36003d4ed"
+     "sha256": "8300f79c055ce5bb03bdedb99eba54d0472b18c9952edebbd46c6fe36003d4ed",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-19.json"
     },
     {
      "file": "01.part-20.json",
      "objects": 3755,
      "bytes": 1165778,
-     "sha256": "c6f73fe290960260c57fdf68751a27e5990e203cb04a60138a3f77e89031d28a"
+     "sha256": "c6f73fe290960260c57fdf68751a27e5990e203cb04a60138a3f77e89031d28a",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/01.part-20.json"
     }
    ],
-   "mailles": 1822,
-   "seconds": 34.2,
-   "readAt": "2026-12-13T21:15:42.661Z",
-   "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/01/cadastre-01-parcelles.json.gz",
-   "annonceWfs": null,
-   "ecartWfs": null,
    "bbox": [
     4.73072,
     45.61275,
     6.16866,
     46.51926
-   ]
+   ],
+   "annonceWfs": null,
+   "ecartWfs": null,
+   "readAt": "2026-12-13T23:20:24.006Z"
   },
   {
    "code": "02",
@@ -159,87 +176,96 @@
      "file": "02.part-01.json",
      "objects": 72718,
      "bytes": 20971389,
-     "sha256": "a2cdff0f344220a59f88f4f9c03ea611509b5b39ba87517bdbfe3048172eb348"
+     "sha256": "a2cdff0f344220a59f88f4f9c03ea611509b5b39ba87517bdbfe3048172eb348",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-01.json"
     },
     {
      "file": "02.part-02.json",
      "objects": 82520,
      "bytes": 20971342,
-     "sha256": "a0f4d52da3b5e00e426eb63a50116e024a2816276c3e5fe9604faf8987051986"
+     "sha256": "a0f4d52da3b5e00e426eb63a50116e024a2816276c3e5fe9604faf8987051986",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-02.json"
     },
     {
      "file": "02.part-03.json",
      "objects": 82679,
      "bytes": 20971222,
-     "sha256": "8af8b59f8ad12dcea4c9c06f8e5233c6b50e56bf1785b17fcafa5f13b532b5c4"
+     "sha256": "8af8b59f8ad12dcea4c9c06f8e5233c6b50e56bf1785b17fcafa5f13b532b5c4",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-03.json"
     },
     {
      "file": "02.part-04.json",
      "objects": 84505,
      "bytes": 20970478,
-     "sha256": "038aa619c6730c21f95d950510650e07400dd0e00f5024a59733dfa78301c518"
+     "sha256": "038aa619c6730c21f95d950510650e07400dd0e00f5024a59733dfa78301c518",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-04.json"
     },
     {
      "file": "02.part-05.json",
      "objects": 84749,
      "bytes": 20971477,
-     "sha256": "0a7236b906233cd399eb9cf67d23c98f07f2b348d732dea38a0886d28a4ad396"
+     "sha256": "0a7236b906233cd399eb9cf67d23c98f07f2b348d732dea38a0886d28a4ad396",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-05.json"
     },
     {
      "file": "02.part-06.json",
      "objects": 84431,
      "bytes": 20971556,
-     "sha256": "731635d2fab214bf9e5632802d7b6e649d73df599ceeb9abb9f689a3a392ba82"
+     "sha256": "731635d2fab214bf9e5632802d7b6e649d73df599ceeb9abb9f689a3a392ba82",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-06.json"
     },
     {
      "file": "02.part-07.json",
      "objects": 87760,
      "bytes": 20971420,
-     "sha256": "be3e4d63794e5dbb9109de4b1f9f31f58972f951f9e1bc71ce38801cfa0859a9"
+     "sha256": "be3e4d63794e5dbb9109de4b1f9f31f58972f951f9e1bc71ce38801cfa0859a9",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-07.json"
     },
     {
      "file": "02.part-08.json",
      "objects": 87981,
      "bytes": 20971393,
-     "sha256": "e77632578f8d0e87cdf9240b8638d2337bd4f58e2f5521fd8c5f0b764ed4381f"
+     "sha256": "e77632578f8d0e87cdf9240b8638d2337bd4f58e2f5521fd8c5f0b764ed4381f",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-08.json"
     },
     {
      "file": "02.part-09.json",
      "objects": 89068,
      "bytes": 20971449,
-     "sha256": "7e54f08e25940571f398a09b066df4c8b7cef3a3b601dd0ab5a10546495c4707"
+     "sha256": "7e54f08e25940571f398a09b066df4c8b7cef3a3b601dd0ab5a10546495c4707",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-09.json"
     },
     {
      "file": "02.part-10.json",
      "objects": 88459,
      "bytes": 20971426,
-     "sha256": "d74a2953d6c3ffe90dc1012e4d4c377dc30885a688330ac17391dfc1c2888205"
+     "sha256": "d74a2953d6c3ffe90dc1012e4d4c377dc30885a688330ac17391dfc1c2888205",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-10.json"
     },
     {
      "file": "02.part-11.json",
      "objects": 90653,
      "bytes": 20971542,
-     "sha256": "e79dd384ce9311d03b691145e6557c0699fc310b3f40ca85878981976e073e51"
+     "sha256": "e79dd384ce9311d03b691145e6557c0699fc310b3f40ca85878981976e073e51",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-11.json"
     },
     {
      "file": "02.part-12.json",
      "objects": 64748,
      "bytes": 16745913,
-     "sha256": "b60c481e3cb2db4101971236601b8f48d07a2a552b0728cb26a92e146ca2e686"
+     "sha256": "b60c481e3cb2db4101971236601b8f48d07a2a552b0728cb26a92e146ca2e686",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/02.part-12.json"
     }
    ],
-   "mailles": 2475,
-   "seconds": 38.1,
-   "readAt": "2026-12-13T21:16:33.127Z",
-   "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/02/cadastre-02-parcelles.json.gz",
-   "annonceWfs": null,
-   "ecartWfs": null,
    "bbox": [
     2.95966,
     48.83728,
     4.25299,
     50.06817
-   ]
+   ],
+   "annonceWfs": null,
+   "ecartWfs": null,
+   "readAt": "2026-12-13T23:20:24.272Z"
   },
   {
    "code": "03",
@@ -254,99 +280,110 @@
      "file": "03.part-01.json",
      "objects": 43075,
      "bytes": 20971465,
-     "sha256": "122249371ea137435c3a37c57b753b27fb84fa6bffd6e106469a86db06bea3c9"
+     "sha256": "122249371ea137435c3a37c57b753b27fb84fa6bffd6e106469a86db06bea3c9",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-01.json"
     },
     {
      "file": "03.part-02.json",
      "objects": 51263,
      "bytes": 20970823,
-     "sha256": "521821ef486902a7687d7e4a0233280b1ed4cc2e9ef4f9619796d4c287445b9f"
+     "sha256": "521821ef486902a7687d7e4a0233280b1ed4cc2e9ef4f9619796d4c287445b9f",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-02.json"
     },
     {
      "file": "03.part-03.json",
      "objects": 52037,
      "bytes": 20971116,
-     "sha256": "61844bd5455182beb68d6e2e2dc179119a4ba20976e3849a7bffd26be85e4e9a"
+     "sha256": "61844bd5455182beb68d6e2e2dc179119a4ba20976e3849a7bffd26be85e4e9a",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-03.json"
     },
     {
      "file": "03.part-04.json",
      "objects": 54032,
      "bytes": 20971533,
-     "sha256": "737fa105230cb3ef3f3bb03656b0c1ddf54df4bb41f5a16f7b3528d806242488"
+     "sha256": "737fa105230cb3ef3f3bb03656b0c1ddf54df4bb41f5a16f7b3528d806242488",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-04.json"
     },
     {
      "file": "03.part-05.json",
      "objects": 54604,
      "bytes": 20970773,
-     "sha256": "0d420c955e513b98b7464c441fbbcfd800286261505511ee6ddf4dbaa4d6d480"
+     "sha256": "0d420c955e513b98b7464c441fbbcfd800286261505511ee6ddf4dbaa4d6d480",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-05.json"
     },
     {
      "file": "03.part-06.json",
      "objects": 53206,
      "bytes": 20971500,
-     "sha256": "5a57329048b87f9051be54b178489520c0b97089ef635ce8ecfa9491d3800915"
+     "sha256": "5a57329048b87f9051be54b178489520c0b97089ef635ce8ecfa9491d3800915",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-06.json"
     },
     {
      "file": "03.part-07.json",
      "objects": 54080,
      "bytes": 20971479,
-     "sha256": "22952ecdae70015b7fc342eb16d766237a1883529186abe96d623ea3acbe14fe"
+     "sha256": "22952ecdae70015b7fc342eb16d766237a1883529186abe96d623ea3acbe14fe",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-07.json"
     },
     {
      "file": "03.part-08.json",
      "objects": 53077,
      "bytes": 20971384,
-     "sha256": "7a61f8d9157361011d1945ba5efcabaec7a9f760d28276881ddb98fc111cc756"
+     "sha256": "7a61f8d9157361011d1945ba5efcabaec7a9f760d28276881ddb98fc111cc756",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-08.json"
     },
     {
      "file": "03.part-09.json",
      "objects": 52826,
      "bytes": 20970617,
-     "sha256": "c253793c48aaa56d2792490a7a8bbf7e393bffe4a3821735dc69a485134fb4b3"
+     "sha256": "c253793c48aaa56d2792490a7a8bbf7e393bffe4a3821735dc69a485134fb4b3",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-09.json"
     },
     {
      "file": "03.part-10.json",
      "objects": 53853,
      "bytes": 20971498,
-     "sha256": "3fae91a6535d863f63bd980bc5d7a2569d9f203d675e1f77b1d2a0bb97a3162c"
+     "sha256": "3fae91a6535d863f63bd980bc5d7a2569d9f203d675e1f77b1d2a0bb97a3162c",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-10.json"
     },
     {
      "file": "03.part-11.json",
      "objects": 55658,
      "bytes": 20971474,
-     "sha256": "c7284022b590db3cc0d981dd405ac6ebf478e394770aa99a8420633daba4cc11"
+     "sha256": "c7284022b590db3cc0d981dd405ac6ebf478e394770aa99a8420633daba4cc11",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-11.json"
     },
     {
      "file": "03.part-12.json",
      "objects": 58182,
      "bytes": 20970204,
-     "sha256": "6db3b34304812e91b99fec094ed9842cd654fe6a9da71a605d64b327ec9d4b7b"
+     "sha256": "6db3b34304812e91b99fec094ed9842cd654fe6a9da71a605d64b327ec9d4b7b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-12.json"
     },
     {
      "file": "03.part-13.json",
      "objects": 62848,
      "bytes": 20971386,
-     "sha256": "03299baaf3ee5436bbb795b55d5ba10cf85f6c293fd66cdd4041ea45c78fcd8b"
+     "sha256": "03299baaf3ee5436bbb795b55d5ba10cf85f6c293fd66cdd4041ea45c78fcd8b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-13.json"
     },
     {
      "file": "03.part-14.json",
      "objects": 39310,
      "bytes": 12504572,
-     "sha256": "c237f56507d58849b5e26373ea5e38527e5d6ffe35ec28433da74575e57f8dd7"
+     "sha256": "c237f56507d58849b5e26373ea5e38527e5d6ffe35ec28433da74575e57f8dd7",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/03.part-14.json"
     }
    ],
-   "mailles": 2325,
-   "seconds": 34.2,
-   "readAt": "2026-12-13T21:17:07.299Z",
-   "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/03/cadastre-03-parcelles.json.gz",
-   "annonceWfs": null,
-   "ecartWfs": null,
    "bbox": [
     2.27778,
     45.93367,
     4.0024,
     46.80372
-   ]
+   ],
+   "annonceWfs": null,
+   "ecartWfs": null,
+   "readAt": "2026-12-13T23:20:24.556Z"
   },
   {
    "code": "04",
@@ -361,87 +398,96 @@
      "file": "04.part-01.json",
      "objects": 40088,
      "bytes": 20971415,
-     "sha256": "50188b21298ead9fc026ae270573b17dc81f2b8798ee823d565eed1981f35221"
+     "sha256": "50188b21298ead9fc026ae270573b17dc81f2b8798ee823d565eed1981f35221",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-01.json"
     },
     {
      "file": "04.part-02.json",
      "objects": 51038,
      "bytes": 20971552,
-     "sha256": "724b8eb1cf046d51d4c4df7945ffb192715e3223599f28e31f4702f149b4cdfe"
+     "sha256": "724b8eb1cf046d51d4c4df7945ffb192715e3223599f28e31f4702f149b4cdfe",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-02.json"
     },
     {
      "file": "04.part-03.json",
      "objects": 54271,
      "bytes": 20970160,
-     "sha256": "03e3aec31835a183f5a4c6b674ccbff2426bf28377b95b5ecf7c71d9c6b322aa"
+     "sha256": "03e3aec31835a183f5a4c6b674ccbff2426bf28377b95b5ecf7c71d9c6b322aa",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-03.json"
     },
     {
      "file": "04.part-04.json",
      "objects": 56147,
      "bytes": 20970396,
-     "sha256": "7fdae79bd614e39eec312a8f0782c37c7dd42032e2a8d22fedae745f8676f8bb"
+     "sha256": "7fdae79bd614e39eec312a8f0782c37c7dd42032e2a8d22fedae745f8676f8bb",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-04.json"
     },
     {
      "file": "04.part-05.json",
      "objects": 54983,
      "bytes": 20971342,
-     "sha256": "e225fed34b38f78f0adeee4cf68c5974edd2b1710b41bbe73a576989efeab295"
+     "sha256": "e225fed34b38f78f0adeee4cf68c5974edd2b1710b41bbe73a576989efeab295",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-05.json"
     },
     {
      "file": "04.part-06.json",
      "objects": 55203,
      "bytes": 20971364,
-     "sha256": "f9b68e6eab96a39fcdd5e3f103abe53ce6313f754e20cc309014470b6eb79dad"
+     "sha256": "f9b68e6eab96a39fcdd5e3f103abe53ce6313f754e20cc309014470b6eb79dad",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-06.json"
     },
     {
      "file": "04.part-07.json",
      "objects": 55403,
      "bytes": 20971274,
-     "sha256": "03f5935bf126b9e03563a036f8e6c14c3cbda1abd16d88ac8f76461a4017f845"
+     "sha256": "03f5935bf126b9e03563a036f8e6c14c3cbda1abd16d88ac8f76461a4017f845",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-07.json"
     },
     {
      "file": "04.part-08.json",
      "objects": 55424,
      "bytes": 20971489,
-     "sha256": "23a87abbf8c16ac655217d948c7dbdb3e80327666c9d2fc560f928b1a26f5c84"
+     "sha256": "23a87abbf8c16ac655217d948c7dbdb3e80327666c9d2fc560f928b1a26f5c84",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-08.json"
     },
     {
      "file": "04.part-09.json",
      "objects": 56722,
      "bytes": 20971293,
-     "sha256": "9dd4e4daca665946fd3b2273343cfd0d54d36a9b80ab3a12f600f96d98d75041"
+     "sha256": "9dd4e4daca665946fd3b2273343cfd0d54d36a9b80ab3a12f600f96d98d75041",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-09.json"
     },
     {
      "file": "04.part-10.json",
      "objects": 60204,
      "bytes": 20971508,
-     "sha256": "170e0ca4b03aec764a574fe4c127db5249edd7dfe562df3a9a848af751a3b68b"
+     "sha256": "170e0ca4b03aec764a574fe4c127db5249edd7dfe562df3a9a848af751a3b68b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-10.json"
     },
     {
      "file": "04.part-11.json",
      "objects": 62496,
      "bytes": 20970904,
-     "sha256": "a1da9fa398bcd2c8c22c5e59bb1f88b01c02dcd2ef0c359cc54586be2071450b"
+     "sha256": "a1da9fa398bcd2c8c22c5e59bb1f88b01c02dcd2ef0c359cc54586be2071450b",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-11.json"
     },
     {
      "file": "04.part-12.json",
      "objects": 3488,
      "bytes": 837366,
-     "sha256": "0718eac663df989bf7ade91cded15028e8279868036c623dd8660255dff645a1"
+     "sha256": "0718eac663df989bf7ade91cded15028e8279868036c623dd8660255dff645a1",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-01/04.part-12.json"
     }
    ],
-   "mailles": 2115,
-   "seconds": 29,
-   "readAt": "2026-12-13T21:17:36.297Z",
-   "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/04/cadastre-04-parcelles.json.gz",
-   "annonceWfs": null,
-   "ecartWfs": null,
    "bbox": [
     5.4978,
     43.67325,
     6.9546,
     44.6539
-   ]
+   ],
+   "annonceWfs": null,
+   "ecartWfs": null,
+   "readAt": "2026-12-13T23:20:24.787Z"
   },
   {
    "code": "2A",
@@ -527,135 +573,152 @@
      "file": "2B.part-01.json",
      "objects": 19739,
      "bytes": 20971357,
-     "sha256": "5472c9f39d8a29ee4271fb88addeb4d4495925a259ff56e1dd3fb7e98a2e2276"
+     "sha256": "5472c9f39d8a29ee4271fb88addeb4d4495925a259ff56e1dd3fb7e98a2e2276",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-01.json"
     },
     {
      "file": "2B.part-02.json",
      "objects": 29492,
      "bytes": 20970607,
-     "sha256": "9fff3dee49f530964bd021927c2b449b2127e0431296abb6267c51eb867500dd"
+     "sha256": "9fff3dee49f530964bd021927c2b449b2127e0431296abb6267c51eb867500dd",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-02.json"
     },
     {
      "file": "2B.part-03.json",
      "objects": 31265,
      "bytes": 20971074,
-     "sha256": "795ee3aec0127bf9817b2325a25ca8c5b2426fb3cd1ecb6fec94b2012418a5f4"
+     "sha256": "795ee3aec0127bf9817b2325a25ca8c5b2426fb3cd1ecb6fec94b2012418a5f4",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-03.json"
     },
     {
      "file": "2B.part-04.json",
      "objects": 32660,
      "bytes": 20971188,
-     "sha256": "2bb7ade3474084fa3b8dece6b0cf4a516fc3971418c8de5d7fd6e4842f20a482"
+     "sha256": "2bb7ade3474084fa3b8dece6b0cf4a516fc3971418c8de5d7fd6e4842f20a482",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-04.json"
     },
     {
      "file": "2B.part-05.json",
      "objects": 33056,
      "bytes": 20971264,
-     "sha256": "4c0359fcd982295ad8d80d6943db2856798507985ba0beb358c002ef7496890c"
+     "sha256": "4c0359fcd982295ad8d80d6943db2856798507985ba0beb358c002ef7496890c",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-05.json"
     },
     {
      "file": "2B.part-06.json",
      "objects": 32103,
      "bytes": 20971309,
-     "sha256": "7085b84011bf8b8f0d9aa6a5eb7f210611b2a222324178e858d3b18aec907ee6"
+     "sha256": "7085b84011bf8b8f0d9aa6a5eb7f210611b2a222324178e858d3b18aec907ee6",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-06.json"
     },
     {
      "file": "2B.part-07.json",
      "objects": 31300,
      "bytes": 20970489,
-     "sha256": "fd78db0615c02af87d46c5400e8bab2d478712c107828daba93df0adb2d89ccb"
+     "sha256": "fd78db0615c02af87d46c5400e8bab2d478712c107828daba93df0adb2d89ccb",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-07.json"
     },
     {
      "file": "2B.part-08.json",
      "objects": 31735,
      "bytes": 20969832,
-     "sha256": "0e6d0eac64727cff80f313cbec20271abf0199ab08dba915375ce63227e04e69"
+     "sha256": "0e6d0eac64727cff80f313cbec20271abf0199ab08dba915375ce63227e04e69",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-08.json"
     },
     {
      "file": "2B.part-09.json",
      "objects": 34974,
      "bytes": 20966946,
-     "sha256": "832348901b962a635865c6bd91b153126aeea9b88430af1311966229a3f0eae2"
+     "sha256": "832348901b962a635865c6bd91b153126aeea9b88430af1311966229a3f0eae2",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-09.json"
     },
     {
      "file": "2B.part-10.json",
      "objects": 36300,
      "bytes": 20970472,
-     "sha256": "646edc292f7f730e01312d3f78aff92f885d404ad183a1bfde87bc9ab1d3026a"
+     "sha256": "646edc292f7f730e01312d3f78aff92f885d404ad183a1bfde87bc9ab1d3026a",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-10.json"
     },
     {
      "file": "2B.part-11.json",
      "objects": 33306,
      "bytes": 20970333,
-     "sha256": "792ef3e239269b3a0bffb509e588c779d784c987ef24e8a31a540b504d3efa83"
+     "sha256": "792ef3e239269b3a0bffb509e588c779d784c987ef24e8a31a540b504d3efa83",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-11.json"
     },
     {
      "file": "2B.part-12.json",
      "objects": 32244,
      "bytes": 20970472,
-     "sha256": "c6b29b8494830b3925f88cd391c72e5cf093be84b98c156d18ffeeaf70ff4114"
+     "sha256": "c6b29b8494830b3925f88cd391c72e5cf093be84b98c156d18ffeeaf70ff4114",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-12.json"
     },
     {
      "file": "2B.part-13.json",
      "objects": 33821,
      "bytes": 20971115,
-     "sha256": "86bf551078a126cf0a165f4f421c19fc69f39cf62ebd39a45f25db674768c23c"
+     "sha256": "86bf551078a126cf0a165f4f421c19fc69f39cf62ebd39a45f25db674768c23c",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-13.json"
     },
     {
      "file": "2B.part-14.json",
      "objects": 35155,
      "bytes": 20971286,
-     "sha256": "1427fb1ff1e1e645cdfd6d9d68d64fa67916cb6cfb0bdb987c17ec8d01634a5d"
+     "sha256": "1427fb1ff1e1e645cdfd6d9d68d64fa67916cb6cfb0bdb987c17ec8d01634a5d",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-14.json"
     },
     {
      "file": "2B.part-15.json",
      "objects": 36866,
      "bytes": 20971270,
-     "sha256": "a6b0c9f3af42256f64a9c2e1fe67336e8356acda5060cddbea44a90850d708ef"
+     "sha256": "a6b0c9f3af42256f64a9c2e1fe67336e8356acda5060cddbea44a90850d708ef",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-15.json"
     },
     {
      "file": "2B.part-16.json",
      "objects": 37780,
      "bytes": 20971469,
-     "sha256": "db844113452031712a82413ad94016ca1896cd53c5e36cf069618e82720063e8"
+     "sha256": "db844113452031712a82413ad94016ca1896cd53c5e36cf069618e82720063e8",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-16.json"
     },
     {
      "file": "2B.part-17.json",
      "objects": 38947,
      "bytes": 20971440,
-     "sha256": "5a8ff3c2102af4c0ea9ab377ba927973a65e433d1ef04dc51f1d0e0648cd0c2f"
+     "sha256": "5a8ff3c2102af4c0ea9ab377ba927973a65e433d1ef04dc51f1d0e0648cd0c2f",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-17.json"
     },
     {
      "file": "2B.part-18.json",
      "objects": 37542,
      "bytes": 20971429,
-     "sha256": "9adbaee1e8497e585929a6497c1b8c076b27e260a06cc38e2db25e33b9aa135e"
+     "sha256": "9adbaee1e8497e585929a6497c1b8c076b27e260a06cc38e2db25e33b9aa135e",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-18.json"
     },
     {
      "file": "2B.part-19.json",
      "objects": 44894,
      "bytes": 20971226,
-     "sha256": "90b0a02ff0dc383cb2e6183dc699a8ebb3b180fd2ff2461ec4154c69af08395a"
+     "sha256": "90b0a02ff0dc383cb2e6183dc699a8ebb3b180fd2ff2461ec4154c69af08395a",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-19.json"
     },
     {
      "file": "2B.part-20.json",
      "objects": 28548,
      "bytes": 13239561,
-     "sha256": "4a71ea640d30fdbd42731456feaccb9a54af6e469dad8999192cc8f0c954fe48"
+     "sha256": "4a71ea640d30fdbd42731456feaccb9a54af6e469dad8999192cc8f0c954fe48",
+     "url": "https://github.com/Jazzyrux/sextant/releases/download/cadastre-2026-12-lot-2b/2B.part-20.json"
     }
    ],
-   "mailles": 1389,
-   "seconds": 36.2,
-   "readAt": "2026-12-13T21:18:20.580Z",
-   "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/2B/cadastre-2B-parcelles.json.gz",
-   "annonceWfs": 671306,
-   "ecartWfs": 421,
    "bbox": [
     8.59372,
     41.83427,
     9.55886,
     43.02705
-   ]
+   ],
+   "annonceWfs": 671306,
+   "ecartWfs": 421,
+   "readAt": "2026-12-13T23:20:04.543Z"
   },
   {
    "code": "75",
@@ -76644,5 +76707,92 @@
    ]
   ]
  },
- "updatedAt": "2026-12-13T21:18:20.595Z"
+ "updatedAt": "2026-12-13T23:25:32.716Z",
+ "restants": [
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "36",
+  "37",
+  "38",
+  "39",
+  "40",
+  "41",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "49",
+  "50",
+  "51",
+  "52",
+  "53",
+  "54",
+  "55",
+  "56",
+  "57",
+  "58",
+  "59",
+  "60",
+  "61",
+  "62",
+  "63",
+  "64",
+  "65",
+  "66",
+  "67",
+  "68",
+  "69",
+  "70",
+  "71",
+  "72",
+  "73",
+  "74",
+  "76",
+  "77",
+  "78",
+  "79",
+  "80",
+  "81",
+  "82",
+  "83",
+  "84",
+  "85",
+  "86",
+  "87",
+  "88",
+  "89",
+  "91",
+  "975"
+ ]
 }

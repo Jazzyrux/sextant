@@ -38,10 +38,15 @@ export async function sha256Hex(bytes) {
   return encodeHex(await subtle.digest('SHA-256', bytes));
 }
 
-/** L'adresse d'un morceau : `base` est le dossier publié du cadastre. */
+/**
+ * L'adresse d'un morceau. Une URL absolue (Release GitHub) est gardée telle
+ * quelle ; un simple nom de fichier se résout sous `base`.
+ */
 export function partUrl(base, file) {
+  const nom = String(file || '');
+  if (/^https?:\/\//i.test(nom)) return nom;
   const root = String(base || '').replace(/\/+$/, '');
-  return `${root}/${encodeURIComponent(file)}`;
+  return `${root}/${encodeURIComponent(nom)}`;
 }
 
 /** La bbox d'un département : celle de l'index, sinon celle de ses mailles. */
@@ -127,7 +132,9 @@ export async function readDepartment(
   const features = [];
   let bytes = 0;
   for (const part of entry.parts || []) {
-    const response = await fetchImpl(partUrl(base, part.file), {
+    // L'index publié porte `url` (Release) ; `file` reste le nom lisible des
+    // erreurs. Sans `url`, le morceau se lit sous `base`.
+    const response = await fetchImpl(part.url || partUrl(base, part.file), {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     }).catch(() => null);

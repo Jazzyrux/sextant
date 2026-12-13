@@ -70,25 +70,32 @@ ne part pour un département hors vue, un morceau manquant est nommé, un
 L'écran de preuve est `cadastre.html` (seconde page du build) : il déplace une
 carte, appelle le même lecteur, dessine les anneaux et affiche le compte lu.
 
-## Le disque : arrêt à 2,54 Go
+## La géométrie sort du dépôt : Releases GitHub
 
-La règle est de s'arrêter au-delà d'environ 2 Go de géométrie versionnée. Le
-lot 1 et le 2B passent ce seuil : **2,54 Go pour 17 départements**. Les 85
-départements restants demanderaient environ **26,5 Go** de plus (29 Go au
-total, à 345 o par parcelle publiée). La machine a 25 Go libres : la suite ne
-tient pas dans le dépôt.
+Décision du 13 décembre 2026 : les morceaux ne sont plus versionnés. Ils sont
+posés en assets de Release, un fichier par morceau, et l'index porte l'URL
+HTTPS de chacun :
 
-Trois hébergements d'objet, prix de liste vérifiés le 13 décembre 2026 :
+`https://github.com/Jazzyrux/sextant/releases/download/<tag>/<DEPT>.part-NN.json`
 
-| Service | Stockage | Sortie | 29 Go par mois |
-| --- | --- | --- | ---: |
-| Cloudflare R2 | 0,015 $/Go-mois (0,0185 $ au 1ᵉʳ janvier 2027) | gratuite | **0,44 $** (0,54 $ en 2027) |
-| Backblaze B2 | 6,95 $/To-mois (0,00695 $/Go) | gratuite jusqu'à 3× le stockage | **0,20 $** |
-| Amazon S3 Standard | 0,023 $/Go-mois | 0,09 $/Go après 100 Go | **0,67 $** + sortie |
+Un tag par lot : `cadastre-2026-12-lot-00` (les douze premiers), `-lot-01`
+(01 à 04), `-lot-2b` (2B). `manifest.json`, joint à chaque Release, porte pour
+chaque département ses parcelles, ses octets, ses mailles et le `sha256` de
+chaque morceau. Le lecteur le vérifie toujours avant dessin.
 
-R2 est le choix pour servir la carte (sortie gratuite) ; B2 est le moins cher
-pour garder les morceaux ; S3 ne se justifie que si l'écosystème AWS compte
-plus que la facture.
+Le workflow `.github/workflows/cadastre-release.yml` publie un lot avec le
+`GITHUB_TOKEN` du dépôt : aucun jeton personnel, aucun compte à créer. Si les
+morceaux ne sont pas sur le disque, il les fabrique sur le runner à partir de
+l'archive Etalab, sans jamais les committer.
+
+Mesure d'une URL de Release, `01.part-01.json` :
+**HTTP 200, 20 970 988 octets, sha256 `3074d682…a0121`**, identique à l'index.
+
+## Le disque
+
+La géométrie ne pèse plus dans le dépôt. Le seuil de 2 Go qui avait arrêté la
+publication au lot 1 ne s'applique plus : les 29 Go iront en Releases, où un
+fichier peut faire 2 Gio et où le téléchargement HTTPS est direct.
 
 ## Fichiers
 
