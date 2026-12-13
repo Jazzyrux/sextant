@@ -18,7 +18,7 @@
 //      l'écriture, donc la réponse entière : l'application ne démarrait plus.
 //      Le worker ne touche plus qu'à la navigation.
 
-const CACHE = 'sextant-shell-v6';
+const CACHE = 'sextant-shell-v7';
 const SHELL = ['/', '/manifest.webmanifest', '/logo.svg', '/icons/icon-180.png'];
 
 self.addEventListener('install', (event) => {
