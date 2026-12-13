@@ -9,6 +9,7 @@ import {
   discoverPortalPoints,
   filterAtlasPoints,
   loadAtlasSnapshot,
+  matchingAtlasPoints,
 } from '../atlas.mjs';
 import {
   atlasSqlLayer,
@@ -59,14 +60,18 @@ export async function atlasLayerStatus(layerId, { force }) {
 
 export async function atlasLayerPoints(layerId, query) {
   const snapshot = await loadAtlasSnapshot(layerId, { force: query.force });
-  const limit = query.limit;
+  // `limit` est la taille d'une page, jamais un plafond de couche : absent ou
+  // nul, la réponse porte tous les points correspondants.
+  const requested = Number(query.limit);
+  const limit = Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : null;
+  const offset = Math.max(0, Number(query.offset) || 0);
   const filters = {
     country: query.country,
     theme: query.theme,
     category: query.category,
     bbox: query.bbox,
     limit,
-    offset: query.offset,
+    offset,
   };
   // Le tracé lit SQLite quand la couche y est matérialisée avec exactement
   // le comptage publié ; sinon il retombe sur le snapshot JSON. Un cache
@@ -98,7 +103,18 @@ export async function atlasLayerPoints(layerId, query) {
     : fromSql
       ? fromSql.points
       : filterAtlasPoints(snapshot, filters);
-  const matching = fromStore ? fromStore.matching : snapshot.count;
+  // Le total est le compte des points qui passent les filtres, pas le total
+  // de la couche : une page dit sur quoi elle pagine.
+  const matching = fromStore
+    ? Number(fromStore.matching)
+    : matchingAtlasPoints(snapshot, filters).length;
+  const pageOffset = fromStore && Number.isFinite(fromStore.offset)
+    ? Number(fromStore.offset)
+    : offset;
+  const hasMore =
+    fromStore && typeof fromStore.hasMore === 'boolean'
+      ? fromStore.hasMore
+      : pageOffset + points.length < matching;
   return {
     ok: true,
     schema: 'layer-point/1',
@@ -112,8 +128,13 @@ export async function atlasLayerPoints(layerId, query) {
     georeferenced: snapshot.count,
     matching,
     plotted: points.length,
-    offset: fromStore ? fromStore.offset : Number(query.offset) || 0,
-    hasMore: fromStore ? fromStore.hasMore : null,
+    returned: points.length,
+    stored: matching,
+    offset: pageOffset,
+    limit: fromStore && Number(fromStore.limit) > 0 ? Number(fromStore.limit) : limit,
+    hasMore,
+    nextOffset: hasMore ? pageOffset + points.length : null,
+    complete: !hasMore,
     grid: fromStore ? fromStore.grid : null,
     truncated: false,
     storage: fromStore ? 'store' : fromSql ? 'sqlite' : 'json',

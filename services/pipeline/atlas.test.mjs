@@ -14,6 +14,7 @@ import {
   filterAtlasPoints,
   loadAtlasSnapshot,
   loadSourceSnapshot,
+  matchingAtlasPoints,
   pointsByCountryFrom,
   pointsFromGeojson,
 } from './atlas.mjs';
@@ -472,4 +473,85 @@ test('le filtre applique pays, thème et bbox sans inventer de point', () => {
     'b',
   );
   assert.equal(filterAtlasPoints(snapshot, { category: 'z' }).length, 0);
+});
+
+test('aucun plafond : une couche de 250 000 points se lit entière', () => {
+  // Les 200 000 points de l'ancien plafond ne doivent plus couper la couche.
+  const points = new Array(250_000).fill(null).map((_, index) => ({
+    id: `p${index}`,
+    country: 'FR',
+    theme: 'test',
+    category: 'x',
+    lat: 48 + (index % 100) / 1000,
+    lon: 2 + (index % 100) / 1000,
+  }));
+  const snapshot = { count: points.length, points };
+  const all = filterAtlasPoints(snapshot);
+  assert.equal(all.length, points.length);
+  assert.equal(all.at(-1).id, 'p249999');
+  assert.equal(matchingAtlasPoints(snapshot).length, points.length);
+});
+
+test('la pagination rend toutes les pages, jamais un sous-ensemble', () => {
+  const total = 50_000;
+  const snapshot = {
+    count: total,
+    points: new Array(total).fill(null).map((_, index) => ({
+      id: `p${index}`,
+      country: index % 2 ? 'GB' : 'FR',
+      theme: 'test',
+      category: 'x',
+      lat: 50,
+      lon: 0,
+    })),
+  };
+  const pageSize = 5_000;
+  const matching = matchingAtlasPoints(snapshot, { country: 'GB' }).length;
+  const seen = [];
+  let offset = 0;
+  for (;;) {
+    const page = filterAtlasPoints(snapshot, {
+      country: 'GB',
+      limit: pageSize,
+      offset,
+    });
+    seen.push(...page);
+    const hasMore = offset + page.length < matching;
+    if (!hasMore) break;
+    offset += page.length;
+    assert.ok(page.length > 0, 'une page vide ne peut pas annoncer la suite');
+  }
+  assert.equal(seen.length, matching);
+  assert.equal(new Set(seen.map((point) => point.id)).size, matching);
+  // Au-delà de la dernière page : une page vide qui dit la fin, pas une erreur.
+  const beyond = filterAtlasPoints(snapshot, {
+    country: 'GB',
+    limit: pageSize,
+    offset: matching,
+  });
+  assert.equal(beyond.length, 0);
+  assert.equal(matching, total / 2);
+});
+
+test('limit absente ou nulle ne cache aucune taille de page par défaut', () => {
+  const snapshot = {
+    count: 3,
+    points: [
+      { id: 'a', lat: 1, lon: 1 },
+      { id: 'b', lat: 2, lon: 2 },
+      { id: 'c', lat: 3, lon: 3 },
+    ],
+  };
+  assert.deepEqual(
+    filterAtlasPoints(snapshot, { limit: 0 }).map((point) => point.id),
+    ['a', 'b', 'c'],
+  );
+  assert.deepEqual(
+    filterAtlasPoints(snapshot, { limit: 2 }).map((point) => point.id),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    filterAtlasPoints(snapshot, { limit: 2, offset: 2 }).map((p) => p.id),
+    ['c'],
+  );
 });

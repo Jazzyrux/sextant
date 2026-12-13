@@ -14,7 +14,10 @@
 import * as Cesium from 'cesium';
 import { msg, t } from '../../i18n/index.js';
 import { isReadable, worldEntry } from '../../worldFeeds/registry.mjs';
-import { readWorldEntry } from '../../worldFeeds/readSource.js';
+import {
+  API_READ_PATH,
+  readWorldEntry,
+} from '../../worldFeeds/readSource.js';
 
 const EMPTY = msg('No point for this layer right now.');
 const LOADED = msg('Catalogue entries loaded');
@@ -28,7 +31,11 @@ const FRESHNESS_NO_DATE = msg(
   '{source} — read on {time} — this source publishes no update date',
 );
 const READ_INTERVAL_MS = 5 * 60 * 1000;
-const MAX_POINTS = 2000;
+// Une page borne une réponse HTTP, pas la lecture : la boucle va jusqu'à la
+// dernière page. `DRAW_BATCH` borne le travail d'une image, pas le dessin : la
+// file est vidée jusqu'au dernier point stocké.
+const PAGE_SIZE = 5000;
+const DRAW_BATCH = 4000;
 
 function safeColor(value) {
   try {
@@ -77,6 +84,7 @@ export function createCatalogueEntriesLayer({
   let enabled = false;
   let points = [];
   let count = 0;
+  let pages = 0;
   let lastRead = null;
   let records = [];
   let publishedAt = null;
@@ -123,12 +131,29 @@ export function createCatalogueEntriesLayer({
     return { available: true, source: id, reason: null };
   }
 
-  function render() {
-    if (!collection) return;
-    collection.removeAll();
-    const shade = safeColor(color);
-    for (const point of points.slice(0, MAX_POINTS)) {
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+  // Le dessin avance par paquets d'une image : le navigateur ne gèle pas, et
+  // rien n'est laissé de côté. `drawn` est le compte réel des primitives
+  // ajoutées à la collection, jamais une intention.
+  let queue = [];
+  let pumping = null;
+
+  function nextFrame() {
+    return new Promise((resolve) => {
+      if (typeof globalThis.requestAnimationFrame === 'function')
+        globalThis.requestAnimationFrame(() => resolve());
+      else setTimeout(resolve, 0);
+    });
+  }
+
+  /** Les points qu'une primitive peut porter : ceux qui ont une position. */
+  function drawablePoints() {
+    return points.filter(
+      (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
+    );
+  }
+
+  function addPoints(batch, shade) {
+    for (const point of batch) {
       collection.add({
         position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
         pixelSize: 7,
@@ -141,7 +166,84 @@ export function createCatalogueEntriesLayer({
     }
   }
 
-  async function readEntry(entryId) {
+  /**
+   * Le dessin d'une file, par paquets d'une image.
+   *
+   * Une seule tâche dessine à la fois. Sa promesse est posée AVANT que le
+   * corps ne démarre : une tâche qui vide une file vide se termine aussitôt,
+   * mais son `finally` voit déjà `pumping` et le libère. Sinon `pumping`
+   * resterait une promesse résolue pour toujours et la file attendrait un
+   * dessin qui n'aurait plus jamais lieu.
+   */
+  function pump() {
+    if (pumping) return pumping;
+    let release;
+    const task = new Promise((resolve) => {
+      release = resolve;
+    });
+    pumping = task;
+    const shade = safeColor(color);
+    (async () => {
+      try {
+        while (queue.length) {
+          const batch = queue.splice(0, DRAW_BATCH);
+          addPoints(batch, shade);
+          if (queue.length) await nextFrame();
+        }
+      } finally {
+        if (pumping === task) pumping = null;
+        release();
+      }
+    })();
+    return task;
+  }
+
+  /** Redessine tout le stock : un nouveau dessin remplace l'ancien. */
+  function render() {
+    if (!collection) return Promise.resolve();
+    queue = [];
+    collection.removeAll();
+    queue = drawablePoints();
+    return pump();
+  }
+
+  /** Ajoute au dessin les points d'une page qui vient d'arriver. */
+  function drawMore(list) {
+    if (!collection) return Promise.resolve();
+    for (const point of list)
+      if (Number.isFinite(point.lat) && Number.isFinite(point.lon)) queue.push(point);
+    return pump();
+  }
+
+  /** Attend la fin du dessin en cours : `drawn` vaut alors `stored`. */
+  async function flushDraw() {
+    while (queue.length) await pump();
+    if (pumping) await pumping;
+  }
+
+  /** Une page suivante, par la route elle-même. */
+  async function readPage(entryId, offset) {
+    const url = `${API_READ_PATH}?id=${encodeURIComponent(
+      entryId,
+    )}&offset=${offset}&limit=${PAGE_SIZE}`;
+    const response = await fetchImpl(url, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    if (!response?.ok)
+      throw new Error(`page ${offset} : HTTP ${response?.status}`);
+    const payload = await response.json().catch(() => null);
+    if (!payload || typeof payload !== 'object')
+      throw new Error(`page ${offset} illisible`);
+    return payload;
+  }
+
+  /**
+   * Lit une entrée page par page, jusqu'à la dernière. `onPage` reçoit chaque
+   * page dès qu'elle arrive : l'appelant la stocke et la dessine sans attendre
+   * la fin de la lecture.
+   */
+  async function readEntry(entryId, onPage = null) {
     const entry = worldEntry(entryId);
     const report = {
       id: entryId,
@@ -149,16 +251,19 @@ export function createCatalogueEntriesLayer({
       access: entry?.access || 'unknown',
       read: false,
       count: 0,
+      pages: 0,
       reason: null,
     };
     if (!isReadable(entry)) {
       report.reason = reasonOf(entry);
       return { report, rows: [], recordRows: [] };
     }
+    const rows = [];
+    const recordRows = [];
     try {
-      // The route when it answers, the published snapshot otherwise: one
-      // reader for both, so a static site draws the same points.
-      const payload = await readWorldEntry(entryId, { fetchImpl });
+      // Page zéro par le lecteur commun : la route quand elle répond, le
+      // relevé statique quand le site est servi sans serveur.
+      let payload = await readWorldEntry(entryId, { fetchImpl });
       if (payload?.ok === false) {
         report.reason = payload?.reason || UNAVAILABLE;
         // A snapshot that fails is a file read, not an answer from the source.
@@ -168,19 +273,45 @@ export function createCatalogueEntriesLayer({
         return { report, rows: [], recordRows: [] };
       }
       report.via = payload.via || null;
-      const rows = Array.isArray(payload.points) ? payload.points : [];
-      const recordRows = Array.isArray(payload.records) ? payload.records : [];
-      report.read = true;
-      report.count = Number(payload.count) || rows.length;
       report.attribution = payload.attribution || null;
       report.publishedAt = payload.meta?.['Report Date'] || null;
       report.readAt = Number(payload.readAt) || null;
+      // `count` est le compte de la source, `stored` ce qui est gardé : une
+      // page ne change ni l'un ni l'autre.
+      if (Number.isFinite(Number(payload.count)))
+        report.count = Number(payload.count);
+      const first = Array.isArray(payload.points) ? payload.points : [];
+      rows.push(...first);
+      if (Array.isArray(payload.records)) recordRows.push(...payload.records);
+      report.pages = 1;
+      if (onPage && first.length) onPage(first, report);
+      let offset = Number(payload.offset) || 0;
+      let next = payload.hasMore === true ? Number(payload.nextOffset) : NaN;
+      while (Number.isFinite(next) && next > offset) {
+        // Une source qui publie plus que son compte s'arrête à son compte.
+        if (report.count && rows.length >= report.count) break;
+        payload = await readPage(entryId, next);
+        if (payload?.ok === false)
+          throw new Error(payload?.reason || 'page suivante refusee');
+        const page = Array.isArray(payload.points) ? payload.points : [];
+        rows.push(...page);
+        report.pages += 1;
+        if (onPage && page.length) onPage(page, report);
+        offset = next;
+        next = payload.hasMore === true ? Number(payload.nextOffset) : NaN;
+      }
+      if (!report.count) report.count = rows.length;
+      report.read = true;
       return { report, rows, recordRows };
     } catch (readError) {
+      // Une lecture interrompue garde et dessine les pages déjà lues ; le
+      // compte publié reste la référence, donc l'écart se voit.
       report.reason = readError.message;
       report.http = null;
       report.failedAt = Date.now();
-      return { report, rows: [], recordRows: [], error: readError };
+      report.read = rows.length > 0;
+      if (!report.count) report.count = rows.length;
+      return { report, rows, recordRows, error: readError };
     }
   }
 
@@ -188,24 +319,31 @@ export function createCatalogueEntriesLayer({
     if (inflight) return inflight;
     inflight = (async () => {
       const nextReports = [];
-      const nextPoints = [];
       const nextRecords = [];
       let failure = null;
+      // Nouvelle lecture : le dessin repart de zéro, puis chaque page arrivée
+      // est stockée et dessinée sans attendre la dernière.
+      points = [];
+      pages = 0;
+      records = [];
+      render();
       for (const entryId of entries) {
         const {
           report,
-          rows,
           recordRows,
           error: readError,
-        } = await readEntry(entryId);
-        if (readError && !failure) failure = readError;
-        nextReports.push(report);
-        for (const point of rows)
-          nextPoints.push({
+        } = await readEntry(entryId, (page, pageReport) => {
+          const tagged = page.map((point) => ({
             ...point,
             entry: entryId,
-            entryLabel: report.label,
-          });
+            entryLabel: pageReport.label,
+          }));
+          for (const point of tagged) points.push(point);
+          void drawMore(tagged);
+        });
+        if (readError && !failure) failure = readError;
+        nextReports.push(report);
+        pages += report.pages || 0;
         // A list of records carries no position: it is kept as a record, never
         // placed at 0,0 and never counted as a drawn point.
         for (const record of recordRows)
@@ -216,7 +354,6 @@ export function createCatalogueEntriesLayer({
           });
       }
       reports = nextReports;
-      points = nextPoints;
       records = nextRecords;
       // The figure is what the entries published, not the capped draw set: a
       // source that returns 300 000 rows must not read as 2 000 points.
@@ -242,7 +379,8 @@ export function createCatalogueEntriesLayer({
       else if (attempted.length === 0 || failed.length === attempted.length)
         statusMessage = UNAVAILABLE;
       else statusMessage = EMPTY;
-      render();
+      // Le relevé n'est rendu qu'une fois tout son stock dessiné.
+      await flushDraw();
       return true;
     })();
     try {
@@ -317,6 +455,9 @@ export function createCatalogueEntriesLayer({
 
     destroy() {
       enabled = false;
+      generation += 1;
+      queue = [];
+      pumping = null;
       points = [];
       records = [];
       if (collection && viewer) {
@@ -334,7 +475,9 @@ export function createCatalogueEntriesLayer({
       return {
         label: name,
         points: points.length,
+        stored: points.length,
         drawn: collection ? collection.length : 0,
+        pending: queue.length,
         visible: Boolean(enabled && collection?.show),
       };
     },
@@ -345,11 +488,12 @@ export function createCatalogueEntriesLayer({
         count,
         located: points.length,
         records: records.length,
-        // The drawable points are capped; the source total is what it says.
-        sourceCount: reports.reduce(
-          (sum, report) => sum + (report.read ? report.count : 0),
-          0,
-        ),
+        // Compte lu par la source, points gardés, primitives dessinées : les
+        // trois se lisent côte à côte et valent le même nombre après lecture.
+        sourceCount: count,
+        stored: points.length,
+        drawn: collection ? collection.length : 0,
+        pages,
         points: points.length,
         publishedAt,
         readAt,

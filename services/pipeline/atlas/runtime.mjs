@@ -764,16 +764,15 @@ function readSourceCache(id) {
   return readCachedSnapshot(id);
 }
 
-export function filterAtlasPoints(
+/**
+ * Les points de la couche qui passent les filtres, dans l'ordre du snapshot.
+ *
+ * Aucun plafond ici : le filtre ne choisit que ce qui correspond, il ne coupe
+ * jamais la couche. La page se fait après, par `filterAtlasPoints`.
+ */
+export function matchingAtlasPoints(
   snapshot,
-  {
-    country = null,
-    theme = null,
-    category = null,
-    bbox = null,
-    limit = 5000,
-    offset = 0,
-  } = {},
+  { country = null, theme = null, category = null, bbox = null } = {},
 ) {
   const countries = country
     ? String(country)
@@ -794,15 +793,39 @@ export function filterAtlasPoints(
         .filter(Boolean)
     : null;
   const box = Array.isArray(bbox) && bbox.length === 4 ? bbox.map(Number) : null;
-  // `limit` et `offset` paginent une réponse ; ils ne coupent pas la couche.
-  const cap = Math.max(1, Math.min(Number(limit) || 5000, 200_000));
-  const start = Math.max(0, Number(offset) || 0);
   return (snapshot?.points || [])
     .filter((point) => !countries || countries.includes(point.country))
     .filter((point) => !themes || themes.includes(point.theme))
     .filter((point) => !categories || categories.includes(point.category))
-    .filter((point) => !box || insideBbox(point.lat, point.lon, box))
-    .slice(start, start + cap);
+    .filter((point) => !box || insideBbox(point.lat, point.lon, box));
+}
+
+/**
+ * Une page des points filtrés.
+ *
+ * `limit` et `offset` paginent une réponse ; ils ne coupent pas la couche.
+ * `limit` absent, nul ou négatif rend tous les points correspondants : il n'y a
+ * pas de taille de page par défaut cachée, et pas de plafond (les 200 000
+ * points d'autrefois sont partis avec le plafond).
+ */
+export function filterAtlasPoints(
+  snapshot,
+  {
+    country = null,
+    theme = null,
+    category = null,
+    bbox = null,
+    limit = null,
+    offset = 0,
+  } = {},
+) {
+  const start = Math.max(0, Number(offset) || 0);
+  const size = Math.floor(Number(limit));
+  const end = Number.isFinite(size) && size > 0 ? start + size : undefined;
+  return matchingAtlasPoints(snapshot, { country, theme, category, bbox }).slice(
+    start,
+    end,
+  );
 }
 
 /** Le catalogue : une entrée par indicateur mondial, jamais par pays. */

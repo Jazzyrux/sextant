@@ -10,9 +10,14 @@ import { XMLParser } from 'fast-xml-parser';
 import { cellToLatLng, getResolution } from 'h3-js';
 import countryPoints from './countryPoints.json' with { type: 'json' };
 
-export const MAX_POINTS = 2000;
-/** Records one delimited document may carry into the page; the cap is reported. */
-export const MAX_RECORDS = 20000;
+/**
+ * Aucun plafond de lecture, ni de points ni de fiches.
+ *
+ * Tout ce que la source publie est lu et stocké : une couche qui lit 304 613
+ * gisements en garde 304 613. Une coupe ne peut venir que d'une source qui
+ * refuse la réponse (borne d'octets ou de délai), et elle est alors une erreur
+ * nommée, jamais un relevé partiel présenté comme complet.
+ */
 
 const finite = (value) =>
   value !== null && value !== '' && Number.isFinite(Number(value));
@@ -68,11 +73,9 @@ export function geometryPoint(geometry) {
   return null;
 }
 
-function capped(points) {
-  return {
-    count: points.length,
-    points: points.slice(0, MAX_POINTS),
-  };
+/** Every point read is kept, and the count is those points. */
+function kept(points) {
+  return { count: points.length, points };
 }
 
 /** NASA EONET: one event per row, its first geometry is a point or a polygon. */
@@ -90,7 +93,7 @@ export function readEonet(document) {
       meta: String(event.categories?.[0]?.title || geometry?.type || ''),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** GeoJSON: `features[].geometry`, one point per feature. */
@@ -120,7 +123,7 @@ export function readGeoJson(document) {
       ),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** Open511 (DriveBC): `events[].geography`, a GeoJSON geometry. */
@@ -137,7 +140,7 @@ export function readOpen511(document) {
       meta: String(event.roads?.[0]?.name || event.status || ''),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** adsb.lol: `ac[]` carries `lat`/`lon`; a military contact sets dbFlags bit 0. */
@@ -157,7 +160,7 @@ export function readAdsb(document, { militaryOnly = false } = {}) {
       meta: String(contact.t || ''),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** Safecast: one row per measurement, `latitude` and `longitude` are numbers. */
@@ -174,7 +177,7 @@ export function readSafecast(document) {
       meta: String(row.captured_at || ''),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** Saskatchewan alerts: `entries[]`, each `point` is a CAP "lat lon" string. */
@@ -197,7 +200,7 @@ export function readSaskAlert(document) {
       meta: String(entry.coverage_en || entry.coverage_fr || ''),
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** WHO disease outbreak news is an OData page: `@odata.count` is the real total. */
@@ -408,7 +411,7 @@ export function readGppd(text) {
       meta: kind,
     });
   }
-  return capped(points);
+  return kept(points);
 }
 
 /** Canadian provincial alert feeds: BC polygons, Saskatchewan points, Alberta Atom. */
@@ -420,7 +423,7 @@ export function readCanadaAlerts({ bc, sask, alberta } = {}) {
     count += part.count;
     for (const point of part.points) points.push(point);
   }
-  return { count, points: points.slice(0, MAX_POINTS) };
+  return { count, points };
 }
 
 /** A JSON array: the count is real, there is no ground point. */
@@ -453,10 +456,11 @@ export function readFeedItems(text) {
  */
 export function readCsvByHeader(
   text,
-  { fields = {}, uniqueBy = '', point = null, maxPoints = MAX_POINTS } = {},
+  { fields = {}, uniqueBy = '', point = null, maxPoints = 0 } = {},
 ) {
-  // `maxPoints: 0` dit « toutes les lignes localisées » ; absent, le plafond
-  // du lecteur reste celui du relevé par défaut.
+  // Aucun plafond par défaut : toutes les lignes localisées sont gardées. Une
+  // entrée qui déclarerait un plafond le dit dans son relevé (`limite`), mais
+  // aucune entrée du registre n'en déclare.
   const cap = Number(maxPoints) > 0 ? Number(maxPoints) : Infinity;
   const keys = Object.keys(fields);
   if (!keys.length) throw new Error('CSV: aucune colonne demandee');
@@ -520,7 +524,7 @@ export function readCsvByHeader(
       });
     }
     // Une coupe se dit : `truncated` porte le total localisé, et le relevé
-    // écrit son `limite` au lieu de laisser croire que 2 000 est le total.
+    // écrit son `limite` au lieu de laisser croire que la page est le total.
     const cut = Number.isFinite(cap) && located > points.length;
     return {
       count: located,
@@ -555,7 +559,7 @@ export function readCsvByHeader(
       byId.set(identity, record);
     }
     records.push(record);
-    if (records.length >= MAX_RECORDS) break;
+
   }
   return { count: records.length, points: [], records, meta: report };
 }
@@ -628,7 +632,7 @@ export function readSanctionsXml(text) {
       designatedAt: String(entity['@designationDate'] || '').trim(),
       updatedAt: reportDate,
     });
-    if (records.length >= MAX_RECORDS) break;
+
   }
   return {
     count: records.length,
@@ -695,7 +699,7 @@ export function readOfacSdn(text) {
       designatedAt: '',
       updatedAt: reportDate,
     });
-    if (records.length >= MAX_RECORDS) break;
+
   }
   return {
     count: records.length,
@@ -734,7 +738,7 @@ export function readJsonRecords(
       seen.add(identity);
     }
     records.push(record);
-    if (records.length >= MAX_RECORDS) break;
+
   }
   return { count: records.length, points: [], records, meta: {} };
 }
@@ -796,11 +800,9 @@ export function readJsonRecordsByCountry(
       countries.set(resolved, group);
     }
     records.push(record);
-    if (records.length >= MAX_RECORDS) break;
+
   }
-  const points = [...countries.values()]
-    .slice(0, MAX_POINTS)
-    .map((group) => {
+  const points = [...countries.values()].map((group) => {
       const fiches = `${grouped(group.count)} fiche${group.count > 1 ? 's' : ''}`;
       return {
         lat: group.lat,
@@ -864,7 +866,6 @@ export function readHappinessScores(csvText, countryDocument) {
     const value = Number(row[score]);
     if (!Number.isFinite(value)) continue;
     count += 1;
-    if (points.length >= MAX_POINTS) continue;
     points.push({
       ...pair,
       title: String(row[entity] || ''),
@@ -885,7 +886,7 @@ export function readHappinessScores(csvText, countryDocument) {
  * The query names its columns `coord`, `label` and `note`; a row without a
  * point or a name is dropped, never moved to 0,0.
  */
-export function readWikidataPlaces(document, { maxPoints = MAX_POINTS } = {}) {
+export function readWikidataPlaces(document, { maxPoints = 0 } = {}) {
   const rows = document?.results?.bindings;
   if (!Array.isArray(rows))
     throw new Error('Wikidata: reponse sans results.bindings');
@@ -1019,8 +1020,8 @@ export function readEntry(entry, payload) {
     case 'wikidata':
       return readWikidataPlaces(payload);
     case 'wikidata-counted':
-      // `maxPoints: 0` dit « la classe entière » ; absent, le plafond du
-      // lecteur reste 2 000.
+      // `maxPoints: 0` (ou absent) dit « la classe entière » : aucun plafond
+      // de points n'est appliqué par défaut.
       return readWikidataCounted(payload, entry.pairDocument, {
         maxPoints: entry.maxPoints,
       });

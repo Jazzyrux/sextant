@@ -256,3 +256,60 @@ test('an unknown entry is a 404, and a feed is read as a feed', async () => {
   assert.equal(feed.payload.count, 1);
   assert.equal(feed.payload.unit, 'articles');
 });
+
+test('a 12 000-point source is stored whole and drawn whole: no cap anywhere', async () => {
+  const events = Array.from({ length: 12_000 }, (_, index) => ({
+    title: `Event ${index}`,
+    geometry: [{ type: 'Point', coordinates: [(index % 360) - 180, (index % 170) - 85] }],
+  }));
+  const ask = harness(async () => response({ events }));
+  const { payload } = await ask('/read?id=natural');
+  assert.equal(payload.ok, true);
+  assert.equal(payload.count, 12_000, 'le compte lu');
+  assert.equal(payload.stored, 12_000, 'le compte stocké');
+  assert.equal(payload.drawn, 12_000, 'le compte dessiné');
+  assert.equal(payload.points.length, 12_000);
+  assert.equal(payload.hasMore, false);
+  assert.equal(Object.hasOwn(payload, 'limite'), false, 'aucune limite de code');
+});
+
+test('a page narrows the response, never the stored relevé', async () => {
+  const events = Array.from({ length: 12_000 }, (_, index) => ({
+    title: `Event ${index}`,
+    geometry: [{ type: 'Point', coordinates: [(index % 360) - 180, (index % 170) - 85] }],
+  }));
+  const ask = harness(async () => response({ events }));
+
+  const first = await ask('/read?id=natural&offset=0&limit=5000');
+  assert.equal(first.payload.points.length, 5_000);
+  assert.equal(first.payload.drawn, 5_000);
+  assert.equal(first.payload.stored, 12_000);
+  assert.equal(first.payload.total, 12_000);
+  assert.equal(first.payload.offset, 0);
+  assert.equal(first.payload.hasMore, true);
+  assert.equal(first.payload.nextOffset, 5_000);
+  assert.equal(first.payload.count, 12_000);
+
+  const second = await ask('/read?id=natural&offset=5000&limit=5000');
+  assert.equal(second.payload.points.length, 5_000);
+  assert.equal(second.payload.offset, 5_000);
+  assert.equal(second.payload.hasMore, true);
+  assert.equal(second.payload.nextOffset, 10_000);
+
+  const third = await ask('/read?id=natural&offset=10000&limit=5000');
+  assert.equal(third.payload.points.length, 2_000);
+  assert.equal(third.payload.hasMore, false);
+  assert.equal(third.payload.nextOffset, null);
+
+  // The pages add up to the stored relevé: page reading loses nothing.
+  const seen = new Set([
+    ...first.payload.points,
+    ...second.payload.points,
+    ...third.payload.points,
+  ]);
+  assert.equal(seen.size, 12_000);
+  assert.equal(
+    first.payload.points.length + second.payload.points.length + third.payload.points.length,
+    12_000,
+  );
+});

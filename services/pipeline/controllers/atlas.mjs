@@ -60,8 +60,10 @@ export async function layer(req, res, url, layerId, action) {
       200,
       await atlasLayerPoints(layerId, {
         force: flagParam(url, 'force'),
-        limit: Number(url.searchParams.get('limit')) || 5000,
-        offset: Number(url.searchParams.get('offset')) || 0,
+        // Une page à la fois ; `limit=0` demande la couche entière. La route ne
+        // pose aucun plafond de points : c'est le client qui boucle.
+        limit: limitParam(url, 'limit', 5000),
+        offset: limitParam(url, 'offset', 0),
         country: url.searchParams.get('country') || null,
         theme: url.searchParams.get('theme') || null,
         category: url.searchParams.get('category') || null,

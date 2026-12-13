@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  MAX_POINTS,
   geometryPoint,
   parseCsv,
   readAdsb,
@@ -124,14 +123,38 @@ test('a JSON array is count-only, and so is a feed document', () => {
   assert.throws(() => readArray({}), /tableau/);
 });
 
-test('the reader cap is applied, not a silent truncation of the count', () => {
-  const features = Array.from({ length: MAX_POINTS + 5 }, (_, index) => ({
+test('every point read is stored: there is no reader cap', () => {
+  const features = Array.from({ length: 5005 }, (_, index) => ({
     properties: {},
     geometry: { type: 'Point', coordinates: [index / 100, 1] },
   }));
   const result = readGeoJson({ features });
-  assert.equal(result.count, MAX_POINTS + 5);
-  assert.equal(result.points.length, MAX_POINTS);
+  assert.equal(result.count, 5005);
+  assert.equal(result.points.length, 5005, 'aucun point n’est coupé');
+  assert.equal(Object.hasOwn(result, 'limite'), false, 'aucune limite déclarée');
+});
+
+test('304 613 mineral sites are read and stored whole, with no declared cap', () => {
+  const header = 'dep_id,site_name,latitude,longitude,country,commod1,dep_type,url';
+  const rows = Array.from(
+    { length: 304_613 },
+    (_, index) =>
+      `${index},Site ${index},${(index % 170) - 85}.5,${(index % 350) - 175}.25,Chile,Copper,Unknown,`,
+  );
+  const result = readCsvByHeader([header, ...rows].join('\n'), {
+    fields: {
+      id: 'dep_id',
+      name: 'site_name',
+      country: 'country',
+      commodity: 'commod1',
+      lat: 'latitude',
+      lon: 'longitude',
+    },
+    point: { title: 'name', meta: ['commodity', 'country'] },
+  });
+  assert.equal(result.count, 304_613);
+  assert.equal(result.points.length, 304_613);
+  assert.equal(Object.hasOwn(result, 'limite'), false);
 });
 
 test('an unknown reader is an error, never an empty result', () => {

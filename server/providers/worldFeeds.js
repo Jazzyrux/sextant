@@ -4,7 +4,10 @@
  * `GET /api/world/catalogue` sert le registre : identifiant, libellé,
  * catégorie, fournisseur, attribution, licence de la source, état d'accès.
  * `GET /api/world/read?id=<entree>` lit une entrée maintenant, avec le lecteur
- * d'ATLAS, et rend un chiffre réel et l'heure de lecture.
+ * d'ATLAS, et rend un chiffre réel et l'heure de lecture. Le relevé en cache
+ * porte tous les points lus ; `offset` et `limit` découpent la réponse HTTP en
+ * pages pour que la page les dessine au fur et à mesure, sans jamais couper le
+ * relevé. Sans `limit`, toute la série part d'un coup.
  *
  * Le navigateur ne choisit jamais une adresse : seules les adresses du registre
  * sont jointes. Une entrée qui demande une clé ou qui n'a pas de source lisible
@@ -33,7 +36,6 @@ import {
   GPSJAM_RESOLUTION,
   readGpsJamCells,
   readGpsJamManifest,
-  MAX_POINTS,
 } from '../../src/worldFeeds/readers.mjs';
 
 export const WORLD_ROUTE = '/api/world';
@@ -313,7 +315,7 @@ export function createWorldFeedsHandler({
       case 'arcgis-ports':
         return loadWorldPorts(entry, bounds);
       case 'gppd':
-        // One CSV document: the count is the rows, the points capped below.
+        // One CSV document: the count and the points are every located row.
         return readEntry(
           entry,
           await fetchDocument(entry.sourceUrl, 'text/csv', bounds),
@@ -497,12 +499,15 @@ export function createWorldFeedsHandler({
           // layer can show what the source published without recomputing it.
           ...(result.records ? { records: result.records } : {}),
           ...(result.meta ? { meta: result.meta } : {}),
-          // Un lecteur qui plafonne ses points dit ce qu'il a stocké et ce que
-          // la source publie : la limite voyage avec le relevé.
+          // Un lecteur qui plafonnerait ses points dirait ce qu'il a stocké et
+          // ce que la source publie : la limite voyage avec le relevé. Aucun
+          // lecteur du registre ne plafonne.
           ...(result.limite ? { limite: result.limite } : {}),
-          // The readers already cap their points; this only reports the cap.
+          // Every stored point is drawn, and the stored total says so. A page
+          // narrows `points` and `drawn`; it never narrows `stored`.
           points,
-          drawn: Math.min(points.length, MAX_POINTS),
+          stored: points.length,
+          drawn: points.length,
           readAt: now(),
           ...(result.sample ? { sample: result.sample } : {}),
           ...(entry.sample ? { sampleNote: entry.sample } : {}),
@@ -517,6 +522,35 @@ export function createWorldFeedsHandler({
     const payload = await promise;
     cache.set(entry.id, { at: now(), payload });
     return payload;
+  }
+
+  /**
+   * Une page du relevé complet, sans rien perdre.
+   *
+   * Le relevé en cache porte tous les points. `offset` et `limit` découpent la
+   * réponse HTTP pour que le navigateur reçoive des paquets de quelques
+   * milliers de points et les dessine au fur et à mesure ; ils ne coupent pas
+   * le relevé. Sans `limit`, toute la série part d'un coup.
+   */
+  function pageOf(payload, { offset = 0, limit = 0 } = {}) {
+    if (payload?.ok !== true) return payload;
+    const all = Array.isArray(payload.points) ? payload.points : [];
+    const start = Math.max(0, Math.floor(Number(offset) || 0));
+    const size = Number(limit) > 0 ? Math.floor(Number(limit)) : 0;
+    const end = size > 0 ? Math.min(all.length, start + size) : all.length;
+    const page = all.slice(start, end);
+    return {
+      ...payload,
+      points: page,
+      stored: all.length,
+      total: all.length,
+      drawn: page.length,
+      offset: start,
+      // `limit: 0` means “the whole series”, and it says so.
+      limit: size || all.length,
+      hasMore: end < all.length,
+      nextOffset: end < all.length ? end : null,
+    };
   }
 
   function send(res, status, body) {
@@ -558,7 +592,14 @@ export function createWorldFeedsHandler({
           });
           return;
         }
-        send(res, 200, await load(entry));
+        send(
+          res,
+          200,
+          pageOf(await load(entry), {
+            offset: url.searchParams.get('offset'),
+            limit: url.searchParams.get('limit'),
+          }),
+        );
         return;
       }
       send(res, 404, { ok: false, reason: 'route inconnue' });

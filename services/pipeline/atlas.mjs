@@ -40,6 +40,7 @@ export {
   loadAtlasSnapshot,
   readCachedSnapshot,
   filterAtlasPoints,
+  matchingAtlasPoints,
   atlasCatalog,
   atlasBreakdown,
   pointsByCountryFrom,
