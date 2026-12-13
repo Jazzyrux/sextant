@@ -23,7 +23,7 @@ La porte passe trois fois : sur la branche, dans `.github/workflows/ci.yml` (`np
 
 ### Chantier 2 — La grille unique
 
-**Périmètre** : `src/ui/styles/layers/30-shell.css` (nouveau, 160 lignes au plus), `src/ui/styles/app-grid.css` (844 l., supprimé), `src/ui/styles/mobile-shell.css` (685 l., supprimé), `src/ui/mobileShell.js:14` (720 → 767), `src/ui/styles/layoutGrid.test.mjs`, `style.css`. 6 fichiers.
+**Périmètre** : `src/ui/styles/layers/30-shell.css` (nouveau, 160 lignes au plus), `src/ui/styles/app-grid.css` (844 l., supprimé), `src/ui/styles/mobile-shell.css` (685 l., supprimé), `src/ui/mobileShell.js:22` (720 → 767), `src/ui/styles/layoutGrid.test.mjs`, `style.css`. 6 fichiers.
 **Porte mesurable** : `node --test src/ui/styles/layoutGrid.test.mjs` vert sur le nouveau fichier. `grep -c '!important' src/ui/styles/layers/30-shell.css` = 0. `grep -cE '320px|360px|64px|40px' src/ui/styles/layers/30-shell.css` = 0 hors jetons. `node scripts/qa-layout-geometry.mjs` sur 390, 430, 768, 1440 : 0 chevauchement.
 **Mesure à l'écran** : les 8 zones du document 03 occupent la même place aux quatre largeurs, et la feuille mobile s'ouvre sans déplacer le globe à 390 px.
 **Rôle des sous-agents** : Architecte écrit les 4 blocs de grille et les areas. Builder-grille applique les 6 fichiers. Sonde remesure les rectangles. Vérificateur refuse si une zone n'est pas rectangulaire.
@@ -39,7 +39,7 @@ La porte passe trois fois : sur la branche, dans `.github/workflows/ci.yml` (`np
 
 ### Chantier 4 — Les 18 primitives
 
-**Périmètre** : `src/ui/kit/` (20 primitives, 18 fichiers `.vue` et `UiSelect.js` + `UiSlider.js` + `kit.css`), `src/ui/kit/index.js`, 7 primitives mortes supprimées (`UiBar`, `UiBarAction`, `UiBarInput`, `UiDialog`, `UiField`, `UiToolbar`, `UiTooltip`, 359 l.), les 61 `.vue` qui portent 140 `<button>` bruts et 13 dialogues manuels. ≈ 96 fichiers.
+**Périmètre** : `src/ui/kit/` (20 primitives, 18 fichiers `.vue` et `UiSelect.js` + `UiSlider.js` + `kit.css`), `src/ui/kit/index.js`, 7 primitives mortes supprimées (`UiBar`, `UiBarAction`, `UiBarInput`, `UiDialog`, `UiField`, `UiToolbar`, `UiTooltip`, 359 l.), les 126 `.vue` qui portent 241 `<button>` bruts et 13 dialogues manuels. ≈ 96 fichiers.
 **Porte mesurable** : 18 tests clavier verts (Tab, Échap, flèches, retour du focus). `grep -rE '<button[ >]' src/ui --include='*.vue' | wc -l` = 0. `grep -rc 'role="dialog"' src/ui --include='*.vue' | grep -v ':0' | wc -l` = 0. `npm run lint:css` vert sur `kit.css`.
 **Mesure à l'écran** : chaque bouton, champ, sélecteur et dialogue se comporte pareil au clavier et à la souris, à 1440 et à 390 px. Un dialogue garde le focus et le rend.
 **Rôle des sous-agents** : Architecte écrit le contrat de chaque primitive (états, tailles, tons). Builder-primitives les écrit une par une, avec son test. Vérificateur refuse une primitive sans test clavier. Personne d'autre ne peut modifier `src/ui/kit/`.
@@ -56,7 +56,7 @@ La porte passe trois fois : sur la branche, dans `.github/workflows/ci.yml` (`np
 ### Chantier 6 — La mort du thème apple
 
 **Périmètre** : `src/ui/styles/theme/apple/legacy.css` (1 906 l.), `src/ui/styles/cyber.css` (3 049 l.), `src/ui/styles/theme/apple/exhaustive-a.css` (478 l.), `src/ui/styles/theme/apple/exhaustive-b.css` (219 l.), `src/ui/styles/apple.css` (62 l., l'index d'imports), `style.css`. 6 fichiers, 5 714 lignes, dont 759 hors du décompte du document 03.
-**Porte mesurable** : `grep -c '!important' -r src/ui/styles/ | wc -l` = 0 pour les 6 fichiers touchés. `npm run lint:css:all` vert avec `selector-max-id: 0` sur la couche. `npm run qa:stacking` vert. `node scripts/qa-captures-diff.mjs --ref docs/captures/layout --tolerance 0.03` : 13 vues, 0 écart au-dessus de 3 % par pixel.
+**Porte mesurable** : `grep -c '!important' -r src/ui/styles/ | wc -l` = 0 pour les 6 fichiers touchés. `npm run lint:css:all` vert avec `selector-max-id: 0` sur la couche. `node scripts/qa-front-geometry.mjs` vert. `node scripts/qa-captures-diff.mjs --ref docs/captures/layout --tolerance 0.03` : 13 vues, 0 écart au-dessus de 3 % par pixel.
 **Mesure à l'écran** : les 13 vues gardent leur apparence de référence, sauf les 4 corrections documentées, à 1440 et à 390 px.
 **Rôle des sous-agents** : Architecte décide l'ordre de retrait, fichier par fichier, et gèle les captures. Builder-thème retire une feuille, une vue à la fois. Vérificateur compare chaque capture à la référence et peut refuser une vue.
 **Rollback** : une feuille à la fois, un commit à la fois. `legacy.css` est le dernier commit du chantier, jamais le premier.
@@ -79,7 +79,7 @@ La porte passe trois fois : sur la branche, dans `.github/workflows/ci.yml` (`np
 
 ### Chantier 9 — React sort
 
-**Périmètre** : `src/front/**` (187 fichiers, 13 829 lignes), `src/front/node_modules/` (117 Mo versionnés), `src/main.js:4`, `package.json` (react, react-dom, radix-ui, lucide-react, class-variance-authority, tailwind-merge, `@vitejs/plugin-react`, tw-animate-css), `vite.nautique.config.js`, les 9 `monter.tsx` et 9 `ssr.tsx`, les 4 pages autonomes. ≈ 200 fichiers.
+**Périmètre** : `src/front/**` (187 fichiers, 13 829 lignes), `src/front/node_modules/` (117 Mo sur disque, non versionnés : `git ls-files src/front/node_modules | wc -l` = 0), `src/main.js:4`, `package.json` (react, react-dom, radix-ui, lucide-react, class-variance-authority, tailwind-merge, `@vitejs/plugin-react`, tw-animate-css), `vite.nautique.config.js`, les 9 `monter.tsx` et 9 `ssr.tsx`, les 4 pages autonomes. ≈ 200 fichiers.
 **Porte mesurable** : `npm run build` produit un seul `dist/` et zéro chunk `badge-*.js`. `grep -c '"react"' package.json` = 0. `npm test` vert, 0 échec, nombre de cas ≥ 11 876. `du -sb dist` ≤ 311 619 996 octets (mesure du chantier 1). `ls src/front/mechanics` = 15 tests déménagés sous `src/ui/`, verts.
 **Mesure à l'écran** : les 9 îlots et les 4 pages s'affichent à l'identique, à 1440 et à 390 px. `/sources/` charge en moins de 2 s au lieu de 6,28 Mo de JS.
 **Rôle des sous-agents** : Architecte décide l'ordre (îlots d'abord, pages autonomes en dernier). Builder-react porte un îlot à la fois, avec la vue Vue hôte. Vérificateur refuse si un cas vert disparaît. Sonde compare les captures avant et après.
@@ -126,7 +126,7 @@ stat -c%s dist/assets/index-*.js                                                
 du -sb dist                                                                                     # 311 619 996
 ```
 
-Deux écarts de méthode, assumés : sur une portée plus large (toutes les feuilles de `src`, hors `node_modules`), les couleurs en dur montent à 2 312 et les `!important` à 2 208. Les chiffres de ce tableau sont ceux des commandes ci-dessus.
+Deux écarts de méthode, assumés : sur une portée plus large (toutes les feuilles de `src`, hors `node_modules`), les couleurs en dur montent à 2 312 et les `!important` à 2 211. Les chiffres de ce tableau sont ceux des commandes ci-dessus, et c'est 2 285 qui fait foi : 741 valeurs hex et 1 544 `rgb`/`rgba` dans `src/ui/styles`.
 Les 11 876 cas sont un comptage de déclarations, pas une exécution. La porte du chantier 1 est le nombre de cas **verts** après `npm test`, et c'est lui qui fait foi.
 
 | Chantier | Fichiers touchés | Lignes supprimées | Lignes ajoutées | Porte | État |
@@ -144,5 +144,6 @@ Les 11 876 cas sont un comptage de déclarations, pas une exécution. La porte d
 | **Total supprimé** | **243** | **29 337** | — | | |
 
 La colonne « fichiers touchés » compte par chantier : un même fichier peut être touché par trois chantiers, elle ne s'additionne donc pas.
-Les 243 fichiers et les 29 337 lignes sont les fichiers supprimés une seule fois : les 240 du document 03, plus les trois feuilles de thème que le chantier 6 retire en plus (`exhaustive-a.css` 478 l., `exhaustive-b.css` 219 l., `apple.css` 62 l.).
+Les 243 fichiers et les 29 337 lignes sont les fichiers supprimés une seule fois : la table du document 03, qui compte déjà les trois feuilles de thème du chantier 6 (`exhaustive-a.css` 478 l., `exhaustive-b.css` 219 l., `apple.css` 62 l.).
+La colonne « lignes supprimées » ne s'additionne pas : les 293 lignes du chantier 3 sont remplacées, pas supprimées, et le total 29 337 ne compte que les suppressions réelles.
 Lignes ajoutées marquées `—` : le nombre dépend de la taille des 9 îlots portés en Vue, qui n'est pas connue avant le chantier 9.
