@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-13T01:53:19.311Z",
+  "writtenAt": "2026-12-13T02:37:04.855Z",
   "layers": [
     {
       "id": "radiation-watch",
@@ -215,11 +215,11 @@
       "id": "bases",
       "label": "Military bases",
       "unit": "bases",
-      "count": 2000,
-      "points": 2000,
+      "count": 1999,
+      "points": 1999,
       "records": 0,
-      "readAt": 1797114606150,
-      "bytes": 301591
+      "readAt": 1797127985484,
+      "bytes": 301597
     },
     {
       "id": "accelerators",
@@ -248,8 +248,8 @@
       "count": 2000,
       "points": 2000,
       "records": 0,
-      "readAt": 1797114532193,
-      "bytes": 286942
+      "readAt": 1797127993725,
+      "bytes": 286369
     },
     {
       "id": "waterways",
@@ -258,8 +258,8 @@
       "count": 2000,
       "points": 2000,
       "records": 0,
-      "readAt": 1797114556994,
-      "bytes": 296015
+      "readAt": 1797128003728,
+      "bytes": 292438
     },
     {
       "id": "sanctions",
@@ -925,11 +925,17 @@
       "id": "fr-ban-adresses",
       "label": "Adresses de la Base Adresse Nationale",
       "unit": "points",
-      "count": 12000,
-      "points": 12000,
+      "count": 26056276,
+      "points": 144895,
       "records": 0,
-      "readAt": 1797117081004,
-      "bytes": 1861311
+      "external": true,
+      "store": "ban",
+      "maille": {
+        "pas": 0.02,
+        "cellules": 144895
+      },
+      "readAt": 1797128319186,
+      "bytes": 15144912
     },
     {
       "id": "fr-dvf-sales",
@@ -945,11 +951,11 @@
       "id": "fr-cadastre-parcels",
       "label": "Parcelles cadastrales (Plan cadastral informatisé)",
       "unit": "points",
-      "count": 5000,
-      "points": 5000,
+      "count": 17537,
+      "points": 17537,
       "records": 0,
-      "readAt": 1797117081169,
-      "bytes": 854367
+      "readAt": 1797127941918,
+      "bytes": 2994402
     },
     {
       "id": "fr-georisques-risks",

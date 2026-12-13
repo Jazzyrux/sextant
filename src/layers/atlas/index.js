@@ -206,6 +206,65 @@ export function createAtlasLayer({
     }, 300);
   }
 
+  /*
+   * Le relevé statique, quand le service n'est pas joignable (site publié sans
+   * serveur). Le fichier `data/layers/<id>.json` porte ce que le pipeline a lu :
+   * des points, ou une maille calculée sur eux. Il ne remplace pas le service :
+   * il prend sa place quand il n'y a personne.
+   */
+  async function loadStaticSnapshot() {
+    const ids =
+      Array.isArray(config.members) && config.members.length
+        ? config.members.map(String)
+        : [String(config.id)];
+    const merged = [];
+    let maille = false;
+    for (const id of ids) {
+      try {
+        const response = await fetchImpl(
+          `/data/layers/${encodeURIComponent(id)}.json`,
+          { headers: { Accept: 'application/json' }, cache: 'no-store' },
+        );
+        if (!response.ok) continue;
+        const body = await response.json();
+        const step = Number(body?.maille?.pas) || 0;
+        if (step) maille = true;
+        for (const point of Array.isArray(body?.points) ? body.points : []) {
+          if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) continue;
+          const count = Number(point.count) || 0;
+          merged.push({
+            ...point,
+            id: point.id || `${id}:${merged.length}`,
+            layerId: id,
+            label: point.title || point.label || point.meta || id,
+            name: point.title || null,
+            count,
+            grid: step || null,
+            positionBasis: step ? 'grid-cell-centre' : 'published-point',
+            positionEstimated: step ? true : point.positionEstimated === true,
+          });
+        }
+      } catch {
+        // Une source absente ne vide pas les autres du même indicateur.
+      }
+    }
+    if (!merged.length) return null;
+    const bbox = visibleBbox();
+    const inside = bbox
+      ? merged.filter(
+          (point) =>
+            point.lon >= bbox[0] &&
+            point.lon <= bbox[2] &&
+            point.lat >= bbox[1] &&
+            point.lat <= bbox[3],
+        )
+      : merged;
+    const shown = inside.length ? inside : merged;
+    // Une maille nationale tient dans une réponse par fenêtre ; hors fenêtre,
+    // la couche garde une page de cellules au lieu du pays entier.
+    return { points: shown.slice(0, FETCH_LIMIT), maille };
+  }
+
   async function load() {
     if (inflight) return inflight;
     inflight = (async () => {
@@ -231,12 +290,29 @@ export function createAtlasLayer({
         }
         points = Array.isArray(payload?.points) ? payload.points : [];
         aggregated = Boolean(payload?.grid);
+        // Une route qui répond sans JSON — un site publié sans serveur rend sa
+        // page — ne donne aucun point : le relevé publié prend alors sa place.
+        if (!points.length) {
+          const fallback = await loadStaticSnapshot();
+          if (fallback) {
+            points = fallback.points;
+            aggregated = fallback.maille;
+          }
+        }
         error = null;
         statusMessage = points.length ? LOADED : EMPTY;
       } catch (loadError) {
-        points = [];
-        error = loadError;
-        statusMessage = UNAVAILABLE;
+        const fallback = await loadStaticSnapshot();
+        if (fallback) {
+          points = fallback.points;
+          aggregated = fallback.maille;
+          error = null;
+          statusMessage = points.length ? LOADED : EMPTY;
+        } else {
+          points = [];
+          error = loadError;
+          statusMessage = UNAVAILABLE;
+        }
       } finally {
         lastUpdate = Date.now();
         inflight = null;

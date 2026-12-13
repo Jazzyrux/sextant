@@ -88,13 +88,19 @@ export async function buildLayerSearchIndexFile(path) {
   const rows = [];
   const push = (layer) => {
     const snapshot = snapshots.get(layer.id);
+    // Le compte publié est celui de la source, pas le nombre de points du
+    // fichier : une couche servie en maille porte 26 056 276 adresses et
+    // quelques milliers de cellules. `count` fait foi quand il existe.
+    const count = Number(snapshot?.count);
     rows.push({
       ...layer,
-      points: snapshot?.points ?? null,
+      points: Number.isFinite(count) && count > 0 ? count : (snapshot?.points ?? null),
       // Un relevé à fiches ne pose aucun point : ses lignes comptent aussi.
       records: snapshot?.records ?? null,
       readAt: snapshot?.readAt ?? null,
       unit: layer.unit || snapshot?.unit || null,
+      // Le pas de la maille dessinée, en degrés, quand la couche en publie une.
+      maille: Number(snapshot?.maille?.pas) > 0 ? Number(snapshot.maille.pas) : null,
     });
   };
   // Une entrée du registre des flux se dessine par la couche `world-feeds` :

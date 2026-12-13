@@ -130,6 +130,9 @@ export function indexLayer(layer, fiche, locales) {
       points,
       records,
       unite: layer.unit || null,
+      // Une couche servie en maille le dit : le compte est le total réel, le
+      // dessin est une cellule par carré de ce pas (en degrés).
+      ...(Number(layer.maille) > 0 ? { maille: Number(layer.maille) } : {}),
     },
     // La forme de la donnée, quand une fiche la fixe : point, surface, champ.
     formes: fiche ? [fiche.forme] : [],

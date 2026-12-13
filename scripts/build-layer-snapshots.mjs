@@ -210,17 +210,25 @@ async function publishAtlasSource(id) {
   // recopiés ; le service les sert par fenêtre, page ou maille.
   if (snapshot.external === true) {
     const externalReadAt = Date.parse(snapshot.generatedAt);
+    // Le site statique ne joint pas le magasin : la couche y dessine une maille
+    // calculée sur les points réels, et le fichier porte le compte total. Le
+    // point exact reste servi par fenêtre par le service, jamais recopié ici.
+    // Une maille trop dense s'élargit jusqu'à tenir dans une réponse, et le pas
+    // retenu est celui qui est écrit — jamais un plafond caché.
+    const { points: cells, step } = mailleOf(layer, 0.02, 200_000);
+    const total = Number(snapshot.stored) || 0;
     return {
       ok: true,
       id,
       label: layer.label || id,
       unit: 'points',
-      count: Number(snapshot.stored) || 0,
+      count: total,
       sourceUrl: layer.datasetUrl || layer.resourceUrl || null,
       license: layer.licence || null,
       attribution: [layer.dataset, layer.portal].filter(Boolean).join(' — ') || null,
       readAt: Number.isFinite(externalReadAt) ? externalReadAt : Date.now(),
-      points: [],
+      points: cells,
+      ...(step ? { maille: { pas: step, cellules: cells.length } } : {}),
       external: true,
       store: snapshot.store || 'store',
       departments: snapshot.departments || [],
@@ -228,8 +236,14 @@ async function publishAtlasSource(id) {
       meta: {
         Pays: layer.country || null,
         Zone: layer.area || null,
-        'Points lus': String(snapshot.stored || 0),
+        'Points lus': String(total),
         'Points sans coordonnée': String(snapshot.withoutCoordinates ?? 0),
+        ...(step
+          ? {
+              Maille: `${mailleMetres(step)} m (${step}°)`,
+              Cellules: String(cells.length),
+            }
+          : {}),
         Magasin: snapshot.store || 'store',
       },
     };
@@ -356,6 +370,41 @@ async function publishAtlasSource(id) {
   };
 }
 
+/**
+ * La maille d'une couche à magasin : une cellule par carré, avec le compte de
+ * ses points réels. Le pas s'élargit tant que la réponse dépasse `cap`.
+ *
+ * Le pas de départ est de 0,02° (environ 2,2 km) : une maille de 500 m sur la
+ * France entière dépasse 200 000 cellules et pèse plus que la page ne peut
+ * lire. Le point exact, lui, reste servi par fenêtre par le service.
+ *
+ * @param {object} layer la couche d'atlas, qui sait interroger son magasin
+ * @param {number} base le pas de départ, en degrés
+ * @param {number} cap le nombre de cellules qu'une réponse peut porter
+ * @returns {{points: object[], step: number|null}}
+ */
+function mailleOf(layer, base, cap) {
+  if (typeof layer.query !== 'function') return { points: [], step: null };
+  let step = base;
+  for (;;) {
+    const grid = layer.query({ grid: step, limit: cap });
+    const cells = (grid?.points || []).map((cell) => ({
+      lon: cell.lon,
+      lat: cell.lat,
+      count: Number(cell.count) || 0,
+      title: `${Number(cell.count) || 0} adresses`,
+    }));
+    if (grid?.hasMore !== true || step >= 0.16)
+      return { points: cells, step };
+    step *= 2;
+  }
+}
+
+/** Un pas en degrés, dit en mètres de latitude — la maille n'est pas carrée. */
+function mailleMetres(step) {
+  return Math.round(Number(step) * 111_320);
+}
+
 /** The manifest row of one written relevé. */
 function manifestRow(payload, bytes) {
   return {
@@ -366,6 +415,8 @@ function manifestRow(payload, bytes) {
     points: Array.isArray(payload.points) ? payload.points.length : 0,
     records: Array.isArray(payload.records) ? payload.records.length : 0,
     ...(payload.external ? { external: true, store: payload.store || null } : {}),
+    // Le pas de la maille publiée, lu par l'index de recherche et par la fiche.
+    ...(Number(payload.maille?.pas) > 0 ? { maille: payload.maille } : {}),
     readAt: payload.readAt ?? null,
     bytes,
   };
