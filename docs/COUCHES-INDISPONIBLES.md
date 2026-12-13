@@ -128,8 +128,8 @@ ont donné 5 000 points publiés. La passe suivante reprend à la page 10.
 Poids : `public/data/layers` fait **33 Mo** (27 Mo avant ce tour). Deux
 fichiers dépassent 2 Mo : `basel-waste.json` (5,5 Mo) et `sanctions.json`
 (4,6 Mo) ; aucun relevé CKAN ne les approche (le plus gros, `ckan-au.json`,
-fait 904 Ko). La base du recensement (93 Mo) et les relevés d'atlas ne sont
-pas versionnés : seul le relevé publié l'est.
+fait 904 Ko). La base du recensement (1,5 Go, 399 237 points) et les relevés
+d'atlas ne sont pas versionnés : seul le relevé publié l'est.
 
 ## Identifiants qui ne sont pas des sources
 
