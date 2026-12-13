@@ -1,0 +1,54 @@
+{
+  "source": "lignes-france-risques",
+  "mesure": "Les 116 206 zonages de risque de Géorisques dessinés par leur contour entier : 9 aléas (séisme, inondation, cavités, mouvements de terrain, canalisations de gaz, d'hydrocarbures et de produits chimiques, établissements pollueurs, installations nucléaires), 11 516 755 sommets, 244 Mo en 13 morceaux.",
+  "forme": "surface",
+  "granularite": { "echelle": "objet", "maille": null },
+  "couverture": "Les neuf couches du WFS de Géorisques lues en entier le 2026-12-13 : 380 033 zones, dont 116 206 en polygone et 263 827 ponctuelles. Cette couche dessine les 116 206 polygones, tous leurs sommets, par tranches : 13 morceaux sous 20 Mio, 255 228 297 octets, un sha256 par morceau. Un morceau manquant ou corrompu lève une erreur nommée, jamais un dessin partiel.",
+  "periode": "État courant du WFS de Géorisques ; la réponse ne date pas chaque zone, la fiche donne la date de lecture.",
+  "cadence": "Continue : Géorisques met ses couches à jour en continu ; la couche relit toutes les 720 h.",
+  "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T18:15:01.573Z" },
+  "rendus": [
+    {
+      "mode": "contours entiers, remplis par aléa",
+      "ajoute": "Chaque zonage garde son anneau complet : 116 206 contours, 11 516 755 sommets, sa couleur d'aléa et son niveau.",
+      "trahit": "Les sommets sont arrondis à 5 décimales (environ 1 m) ; un contour très fin peut perdre quelques centimètres."
+    },
+    {
+      "mode": "contours seuls, sans remplissage",
+      "ajoute": "La limite exacte du zonage, sans masquer l'imagerie dessous.",
+      "trahit": "À l'échelle de la France, deux contours voisins se confondent."
+    },
+    {
+      "mode": "fiche au clic",
+      "ajoute": "L'aléa, le niveau, le département et la source de la zone touchée.",
+      "trahit": "Le clic retient un contour, pas la parcelle ou le bâtiment concerné."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "Les zonages réglementaires PPR approuvés, avec leur date d'approbation.",
+      "faudrait": "Un flux par plan ; le WFS interrogé ne publie que le zonage d'aléa, pas la décision administrative."
+    },
+    {
+      "quoi": "L'intensité ou la probabilité chiffrée d'un aléa.",
+      "faudrait": "Les études d'aléa d'origine ; la couche publie la classe du zonage, pas son calcul."
+    },
+    {
+      "quoi": "La date de mise à jour de chaque zone.",
+      "faudrait": "Un horodatage par objet ; la réponse WFS n'en porte pas."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://www.georisques.gouv.fr/services?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:risq_zonage_sismique&COUNT=500&STARTINDEX=0",
+    "luLe": "2026-12-13T18:15:01.573Z",
+    "http": 200,
+    "octets": 255228297,
+    "echantillon": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"bbox\":[-61.8,-21.4,55.8,51.1],\"features\":[{\"type\":\"Feature\",\"properties\":{\"gid\":1,\"zone_sismicite\":\"1\"},\"geometry\":{\"type\":\"Polygon\"}}]}",
+    "contentType": "application/json",
+    "tronque": false,
+    "cadence": "continue"
+  },
+  "statut": "qualifie"
+}
