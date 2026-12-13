@@ -72,7 +72,22 @@ export function censusReport({ db = openCensus(), atlas = null } = {}) {
     const points = source ? Number(source.points) || 0 : storedPoints;
     const fallback = Boolean(source?.fallback);
     const scanStatus = String(portal.status || 'pending');
-    const outcome = fallback ? 'fallback' : points > 0 ? 'points' : 'incomplet';
+    // Un portail qui a dit non, ou qui a dépassé son budget, ne se raconte pas
+    // comme « incomplet » : sa sortie est son refus, daté dans la fiche. S'il a
+    // déjà lu des points, ils restent servis et la raison dit l'arrêt.
+    const stopped =
+      points > 0 && ['refused', 'error', 'budget'].includes(scanStatus);
+    const outcome = fallback
+      ? 'fallback'
+      : points > 0
+        ? 'points'
+        : scanStatus === 'refused'
+          ? 'refus'
+          : scanStatus === 'error'
+            ? 'panne'
+            : scanStatus === 'budget'
+              ? 'budget'
+              : 'incomplet';
     const censusReason =
       source?.fallbackReason ||
       (tally.pending > 0
@@ -100,6 +115,7 @@ export function censusReport({ db = openCensus(), atlas = null } = {}) {
       screenedNoGeo: tally.screenedNoGeo,
       points,
       fallback,
+      stopped,
       outcome,
       reason: portalReason || censusReason,
       reasonAt: portal.error_at || source?.coverage?.scannedAt || tally.lastExaminedAt || portal.updated_at || null,
@@ -117,6 +133,9 @@ export function censusReport({ db = openCensus(), atlas = null } = {}) {
     points: sum('points'),
     withPoints: out.filter((row) => row.outcome === 'points').length,
     withFallback: out.filter((row) => row.outcome === 'fallback').length,
+    refused: out.filter((row) => row.outcome === 'refus').length,
+    broken: out.filter((row) => row.outcome === 'panne').length,
+    budgeted: out.filter((row) => row.outcome === 'budget').length,
   };
   return { ok: true, totals, portals: out };
 }
@@ -129,8 +148,12 @@ function formatWhen(value) {
 }
 
 function outcomeLabel(row) {
-  if (row.outcome === 'points') return `points (${row.points})`;
+  if (row.outcome === 'points')
+    return `points (${row.points})${row.stopped ? ' · recensement arrêté' : ''}`;
   if (row.outcome === 'fallback') return 'repli pays';
+  if (row.outcome === 'refus') return `refusé le ${formatWhen(row.reasonAt)}`;
+  if (row.outcome === 'panne') return `en panne le ${formatWhen(row.reasonAt)}`;
+  if (row.outcome === 'budget') return `budget atteint le ${formatWhen(row.reasonAt)}`;
   return `incomplet (${row.pending} en attente)`;
 }
 
@@ -147,8 +170,26 @@ export function censusReportMarkdown(report) {
   const totals = report.totals;
   lines.push(
     '',
-    `${totals.portals} portails · ${totals.datasets.toLocaleString('fr-FR')} jeux · ${totals.examined.toLocaleString('fr-FR')} examinés · ${totals.pending.toLocaleString('fr-FR')} en attente · ${totals.points.toLocaleString('fr-FR')} points · ${totals.withPoints} portails avec points · ${totals.withFallback} au repli pays.`,
+    `${totals.portals} portails · ${totals.datasets.toLocaleString('fr-FR')} jeux · ${totals.examined.toLocaleString('fr-FR')} examinés · ${totals.pending.toLocaleString('fr-FR')} en attente · ${totals.points.toLocaleString('fr-FR')} points · ${totals.withPoints} portails avec points · ${totals.withFallback} au repli pays · ${totals.refused} refusés · ${totals.broken} en panne.`,
   );
+  // Chaque portail sans point garde sa raison et sa date : un silence serait
+  // indiscernable d'un oubli.
+  const withoutPoints = report.portals.filter((row) => row.outcome !== 'points');
+  if (withoutPoints.length) {
+    lines.push('', 'Les portails sans point, et leur raison :');
+    for (const row of withoutPoints)
+      lines.push(
+        `- \`${row.sourceId}\` — ${outcomeLabel(row)} : ${row.reason ? String(row.reason).replace(/\s+/g, ' ').slice(0, 200) : 'aucune raison écrite'}`,
+      );
+  }
+  const stopped = report.portals.filter((row) => row.stopped);
+  if (stopped.length) {
+    lines.push('', 'Les portails servis dont le recensement s’est arrêté, et pourquoi :');
+    for (const row of stopped)
+      lines.push(
+        `- \`${row.sourceId}\` — ${row.points.toLocaleString('fr-FR')} points, ${outcomeLabel(row)} : ${row.reason ? String(row.reason).replace(/\s+/g, ' ').slice(0, 200) : 'aucune raison écrite'}`,
+      );
+  }
   return lines.join('\n');
 }
 

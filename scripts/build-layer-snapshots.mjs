@@ -252,6 +252,17 @@ async function publishAtlasSource(id) {
     const skipped = Object.entries(snapshot.skipped || {})
       .map(([why, n]) => `${n} ${why}`)
       .join(', ');
+    // Un relevé de recensement dit lui-même s'il a le droit au repli : le
+    // recensement complet et sans point le pose déjà comme point. S'il n'y a
+    // pas de point et que le recensement n'est pas abouti, le publieur ne
+    // fabrique rien : le refus est daté dans `docs/COUCHES-INDISPONIBLES.md`.
+    const census = snapshot.census || null;
+    if (census && census.fallback !== true)
+      return {
+        ok: false,
+        refus: true,
+        message: `recensement CKAN non abouti (${census.fallbackReason || census.scanStatus || 'incomplet'})`,
+      };
     // La règle du projet : toute donnée localisable est posée. Une source qui
     // nomme un pays mais ne donne aucune coordonnée est posée au centre de la
     // forme de ce pays, et le relevé le déclare. Jamais une position plus fine

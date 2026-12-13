@@ -52,7 +52,10 @@ const json = flag('--json');
 const concurrency = Number(option('--concurrency', 3)) || 3;
 const rows = Number(option('--rows', 1000)) || 1000;
 const maxPages = Number(option('--max-pages', 0)) || 0;
-const limit = Number(option('--limit', 500)) || 500;
+// `--limit 0` veut dire « tout » : la passe locale lit la fiche de chaque jeu.
+const limitOption = option('--limit', null);
+const limit = limitOption === null ? 500 : Math.max(0, Number(limitOption) || 0);
+const localOnly = flag('--local');
 const maxPriority = Number(option('--max-priority', 0)) || 0;
 const loop = flag('--loop');
 const portal = option('--portal', null);
@@ -158,7 +161,14 @@ function screen(db) {
 }
 
 function report(db) {
-  const atlas = null;
+  // La sortie de l'atlas porte les points publiés et le repli ; sans elle, le
+  // rapport compterait les points de la base et manquerait le repli.
+  let atlas = null;
+  try {
+    atlas = JSON.parse(fs.readFileSync(path.resolve('.gev/pipeline/ckan/atlas.json'), 'utf8'));
+  } catch {
+    atlas = null;
+  }
   if (flag('--write-docs')) {
     const written = writeCensusReportMarkdown({
       db,
@@ -188,7 +198,8 @@ async function examine(db) {
     limit,
     concurrency,
     maxPriority,
-    offline: flag('--offline'),
+    localOnly,
+    offline: flag('--offline') || localOnly,
     retry: flag('--retry'),
     statuses: option('--status', null)?.split(',').map((entry) => entry.trim()).filter(Boolean) || null,
     onProgress: progressExamine,
@@ -286,6 +297,10 @@ async function main() {
         outDir: option('--out', '.gev/pipeline/ckan'),
         maxPointsPerPortal: Number(option('--max-points', 5000)) || 5000,
       });
+      fs.writeFileSync(
+        path.resolve('.gev/pipeline/ckan/atlas.json'),
+        JSON.stringify({ generatedAt: result.generatedAt, sources: result.sources }, null, 1),
+      );
       if (json) return print(result);
       for (const source of result.sources)
         console.log(

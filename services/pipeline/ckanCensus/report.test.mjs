@@ -130,7 +130,8 @@ test('un portail refusé ne pose pas de repli et garde sa raison datée', () => 
     assert.match(refused.fallbackReason, /portail en refused/);
     const report = censusReport({ db, atlas });
     const row = report.portals.find((entry) => entry.id === 'refused');
-    assert.equal(row.outcome, 'incomplet');
+    // Un refus n'est pas un recensement incomplet : il a sa propre sortie.
+    assert.equal(row.outcome, 'refus');
     assert.equal(row.reason, 'HTTP 403 sur package_search');
     assert.equal(row.reasonAt, '2026-12-13T09:30:00.000Z');
   } finally {

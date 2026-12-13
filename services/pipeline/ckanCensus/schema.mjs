@@ -121,6 +121,9 @@ function ensureSchema(db) {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
+    -- Plusieurs passes d'examen peuvent écrire en même temps : une
+    -- transaction attend son tour au lieu d'échouer en SQLITE_BUSY.
+    PRAGMA busy_timeout = 15000;
     CREATE TABLE IF NOT EXISTS census_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL

@@ -24,6 +24,7 @@ export async function examineDataset(
     maxPoints = CKAN_CENSUS_MAX_POINTS_PER_DATASET,
     placeIndex = null,
     offline = false,
+    localOnly = false,
     timeoutMs = 45_000,
     maxResources = 4,
   } = {},
@@ -183,6 +184,17 @@ export async function examineDataset(
         fields: {},
       };
   }
+  // Une fiche sans position locale n'est pas close : ses ressources restent à
+  // lire, et la passe réseau la reprendra telle quelle.
+  if (localOnly)
+    return {
+      status: 'pending',
+      country,
+      reason: 'sans position locale (titre, couverture) ; les ressources restent à lire',
+      points: [],
+      attempts,
+      fields: {},
+    };
   return {
     status: ordered.length ? (attempts.length ? 'unreadable' : 'no-location') : 'country-anchor',
     country,
@@ -331,6 +343,7 @@ export async function examineCensus({
   maxPriority = 0,
   portal = null,
   offline = false,
+  localOnly = false,
   retry = false,
   statuses: onlyStatuses = null,
   fetchImpl = globalThis.fetch,
@@ -348,13 +361,13 @@ export async function examineCensus({
       WHERE status IN (${placeholders}) AND priority >= ?
         ${portal ? 'AND portal = ?' : ''}
       ORDER BY priority DESC, id
-      LIMIT ?
+      ${Math.max(0, Number(limit) || 0) ? 'LIMIT ?' : ''}
     `)
     .all(
       ...statuses,
       Math.max(0, Number(maxPriority) || 0),
       ...(portal ? [String(portal)] : []),
-      Math.max(1, Number(limit) || 500),
+      ...(Math.max(0, Number(limit) || 0) ? [Math.max(0, Number(limit) || 0)] : []),
     );
   const insertPoint = db.prepare(`
     INSERT OR REPLACE INTO census_points
@@ -380,7 +393,7 @@ export async function examineCensus({
     const dataset = { ...row, portalBase: portal?.base || row.portal };
     let result;
     try {
-      result = await examineDataset(dataset, { fetchImpl, offline });
+      result = await examineDataset(dataset, { fetchImpl, offline, localOnly });
     } catch (error) {
       result = {
         status: 'failed',
@@ -469,7 +482,7 @@ export async function examineCensus({
     }
   }
   await Promise.all(
-    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 6)) }, () => worker()),
+    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 16)) }, () => worker()),
   );
   const detail = { requested: rows.length, done, connected, points, failures: failures.slice(0, 10) };
   db.prepare(`UPDATE census_runs SET ended_at = ?, detail = ? WHERE id = ?`).run(
