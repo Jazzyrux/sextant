@@ -48,6 +48,9 @@ export function createAtlasLayer({
   let collection = null;
   let enabled = false;
   let points = [];
+  // Le relevé pays d'un site sans serveur : une valeur par code ISO, sans
+  // point. Il remplace les points quand la route de l'atlas n'est pas là.
+  let staticCountries = [];
   let statusMessage = EMPTY;
   let lastUpdate = null;
   let error = null;
@@ -410,7 +413,27 @@ export function createAtlasLayer({
    * des points, ou une maille calculée sur eux. Il ne remplace pas le service :
    * il prend sa place quand il n'y a personne.
    */
+  /** Un relevé publié de la couche, ou `null` : son absence n'est pas une erreur. */
+  async function fetchStaticLayer(id) {
+    try {
+      const response = await fetchImpl(
+        `/data/layers/${encodeURIComponent(id)}.json`,
+        { headers: { Accept: 'application/json' }, cache: 'no-store' },
+      );
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+
   async function loadStaticSnapshot() {
+    // Le relevé pays de la couche elle-même, d'abord : un site publié sans
+    // serveur n'a pas de route d'atlas, et un pays colorié n'a pas besoin de
+    // ses points pour être dessiné.
+    const own = await fetchStaticLayer(String(config.id));
+    if (Array.isArray(own?.countries) && own.countries.length)
+      return { points: [], maille: false, countries: own.countries };
     const ids =
       Array.isArray(config.members) && config.members.length
         ? config.members.map(String)
@@ -480,6 +503,7 @@ export function createAtlasLayer({
       choroplethShapes = new Map(shapes.map((shape) => [shape.code, shape]));
       choropleth = buildChoropleth({
         points,
+        countries: staticCountries,
         shapes,
         buckets: Number(config.choroplethBuckets) || CHOROPLETH_BUCKETS,
         unit: config.unit || 'objets',
@@ -538,6 +562,8 @@ export function createAtlasLayer({
         }
         points = collected;
         aggregated = Boolean(payload?.grid);
+        // Une route joignable donnes les points ; le relevé pays n'a plus lieu.
+        staticCountries = [];
         // Une route qui répond sans JSON — un site publié sans serveur rend sa
         // page — ne donne aucun point : le relevé publié prend alors sa place.
         if (!points.length) {
@@ -545,17 +571,19 @@ export function createAtlasLayer({
           if (fallback) {
             points = fallback.points;
             aggregated = fallback.maille;
+            staticCountries = fallback.countries || [];
           }
         }
         error = null;
-        statusMessage = points.length ? LOADED : EMPTY;
+        statusMessage = points.length || staticCountries.length ? LOADED : EMPTY;
       } catch (loadError) {
         const fallback = await loadStaticSnapshot();
         if (fallback) {
           points = fallback.points;
           aggregated = fallback.maille;
+          staticCountries = fallback.countries || [];
           error = null;
-          statusMessage = points.length ? LOADED : EMPTY;
+          statusMessage = points.length || staticCountries.length ? LOADED : EMPTY;
         } else {
           points = [];
           error = loadError;

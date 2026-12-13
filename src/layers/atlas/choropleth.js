@@ -176,6 +176,8 @@ export function buildRanges(thresholds, totals) {
  *
  * @param {object} options
  * @param {Array} options.points      points d'atlas (chacun avec `country`)
+ * @param {Array} [options.countries] relevé publié : `{ code, value }`, sans
+ *                                    point — le site publié n'a pas de serveur
  * @param {Array} options.shapes      pays de `loadCountryShapes()`
  * @param {number} [options.buckets]  nombre de classes demandé
  * @param {string} [options.unit]     unité lue dans la légende
@@ -184,6 +186,7 @@ export function buildRanges(thresholds, totals) {
  */
 export function buildChoropleth({
   points = [],
+  countries: published = [],
   shapes = [],
   buckets = CHOROPLETH_BUCKETS,
   unit = 'objets',
@@ -191,6 +194,23 @@ export function buildChoropleth({
   provenance = {},
 } = {}) {
   const { totals, withoutCountry, used } = countryValues(points, { valueField });
+  // Un relevé publié donne une valeur par code pays, sans point : c'est ce
+  // qu'un site sans serveur peut lire, et le pays colorié n'a pas besoin de
+  // ses points pour être dessiné.
+  for (const entry of published || []) {
+    const code = normalizeCountryCode(
+      entry?.code ?? entry?.country ?? entry?.iso2,
+    );
+    const value = Number(entry?.value ?? entry?.count);
+    if (!code || !Number.isFinite(value)) continue;
+    const row = totals.get(code);
+    if (row) {
+      row.value += value;
+      row.count += 1;
+    } else {
+      totals.set(code, { code, value, count: 1 });
+    }
+  }
   const byIso2 = new Map();
   const byIso3 = new Map();
   for (const code of totals.keys()) {

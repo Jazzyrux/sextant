@@ -108,6 +108,9 @@ export function RechercheCouches({ index }: { index: Any | null }) {
   /** Ce que la couche dit d'elle-même : variables, échelle, intervalle. */
   const [stats, setStats] = React.useState<Any | null>(null);
 
+  /** La légende du choroplèthe, lue sur la couche : bornes, classes, couverture. */
+  const [legende, setLegende] = React.useState<Any | null>(null);
+
   /** Le champ de la couche active : sa section vit dans la fiche, pas ailleurs. */
   const champRef = React.useRef<Any>(null);
   const [champ, setChamp] = React.useState<Any>(null);
@@ -153,6 +156,10 @@ export function RechercheCouches({ index }: { index: Any | null }) {
   function rafraichirStats(delays: number[] = [600], layerId: string = cible) {
     for (const delay of delays) {
       window.setTimeout(() => {
+        const manager = gestionnaire() as Any;
+        const record = manager?.layers?.get?.(layerId);
+        const module = record?.module || record;
+        setLegende(module?.getChoroplethLegend?.() || null);
         const next = statsNow(layerId);
         // Un champ porte des nœuds ; une couche de points porte le compte
         // réellement dessiné. Les deux disent la vérité de la carte.
@@ -224,6 +231,7 @@ export function RechercheCouches({ index }: { index: Any | null }) {
     const ciblePlan = plan.layerId || 'world-feeds';
     setCible(ciblePlan);
     setStats(null);
+    setLegende(null);
     champRef.current = null;
     setChamp(null);
     rafraichirStats([800, 2200, 6000, 10000], ciblePlan);
@@ -550,6 +558,33 @@ export function RechercheCouches({ index }: { index: Any | null }) {
                 </>
               ) : null}
             </dl>
+
+            {legende ? (
+              <section
+                className="rounded-lg border border-border p-2.5"
+                data-slot="choropleth-legend"
+              >
+                <div className="mb-1 flex items-baseline justify-between gap-2">
+                  <span className="text-[11px] font-bold tracking-wide uppercase">
+                    {legende.title}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {`${legende.covered} pays · ${legende.missing} sans valeur`}
+                  </span>
+                </div>
+                <div
+                  className="h-2 rounded-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${legende.buckets.map((b: Any) => b.color).join(', ')})`,
+                  }}
+                  aria-hidden="true"
+                />
+                <p className="mt-1 flex justify-between text-[11px] tabular-nums">
+                  <span>{`${legende.minLabel} ${legende.unit}`}</span>
+                  <span>{`${legende.maxLabel} ${legende.unit}`}</span>
+                </p>
+              </section>
+            ) : null}
 
             {choix.limites?.length ? (
               <section className="border-t border-border pt-2" data-slot="limits">

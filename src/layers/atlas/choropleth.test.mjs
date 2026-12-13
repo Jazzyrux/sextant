@@ -57,6 +57,34 @@ test('une jointure par code ISO donne une valeur par pays', () => {
   assert.notEqual(fr.color, NO_VALUE_COLOR);
 });
 
+test('un relevé pays publié suffit : des pays coloriés et une légende bornée', () => {
+  // Le site publié n'a pas de serveur : la couche lit un relevé de valeurs par
+  // code pays, sans aucun point.
+  const countries = [
+    { code: 'FR', name: 'France', value: 26451 },
+    { code: 'CH', name: 'Suisse', value: 45747 },
+    { code: 'DE', name: 'Allemagne', value: 1317 },
+  ];
+  const result = buildChoropleth({
+    points: [],
+    countries,
+    shapes: SHAPES,
+    buckets: 2,
+  });
+  assert.equal(result.ok, true, 'un relevé sans point dessine quand même');
+  assert.equal(result.covered, 3);
+  assert.equal(result.pointsUsed, 0, 'aucun point n’a été lu');
+  const fr = result.countries.find((country) => country.code === 'FR');
+  assert.equal(fr.value, 26451, 'la valeur publiée est celle du relevé');
+  assert.equal(fr.hasValue, true);
+  assert.notEqual(fr.color, NO_VALUE_COLOR);
+  const legend = choroplethLegend(result);
+  assert.equal(legend.min, 1317, 'borne basse de la légende');
+  assert.equal(legend.max, 45747, 'borne haute de la légende');
+  assert.equal(legend.covered, 3);
+  assert.equal(legend.buckets.length, 2, 'deux classes chiffrées');
+});
+
 test('les seuils sont des quantiles croissants, bornés par les valeurs publiées', () => {
   const points = [];
   for (let index = 1; index <= 20; index += 1)

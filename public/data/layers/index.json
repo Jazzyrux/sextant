@@ -1251,6 +1251,16 @@
       "geometry": "line",
       "readAt": 1797165880455,
       "bytes": 69166384
+    },
+    {
+      "id": "statistical-observations",
+      "label": "Observations statistiques localisées",
+      "unit": "objets",
+      "count": 127591,
+      "points": 0,
+      "records": 0,
+      "readAt": 1797120000000,
+      "bytes": 1549
     }
   ]
 }
