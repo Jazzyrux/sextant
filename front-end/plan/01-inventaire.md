@@ -7,7 +7,7 @@ Base : `main` = `b48422ab`. Mesures faites sur le dépôt, chemins réels.
 Une seule page : `index.html`, qui charge `/src/main.js` (Vue 3.5.44, Pinia).
 Cette page porte 13 hôtes `<div data-gev-view>` ; 9 de ces hôtes montent une île React (`front/pages/*/monter.tsx`).
 Quatre pages React vivent à côté : `/nautique.html`, `/statut/`, `/sources/`, `/rendus/`.
-`src/front` dépend de l'état Vue : 25 fichiers `.tsx` lisent `src/ui/**`, dont 16 magasins Pinia.
+`src/front` dépend de l'état Vue : 20 fichiers `.tsx` lisent `src/ui/stores` ou `src/ui/vueRuntime` (`grep -rlE "ui/(stores|vueRuntime)" src/front --include='*.tsx' | wc -l`), dont 16 magasins Pinia.
 Il n'y a donc pas deux applications : il y a une application Vue qui contient des îlots React, plus quatre pages React séparées.
 
 ## Les fonctions
@@ -87,13 +87,13 @@ Un contrôle existe deux fois sous le même identifiant : `PhoneTabBar.vue:19` (
 
 **10 fonctions sur 35 sont atteignables à 390 px, soit 28 %.**
 
-Preuve : un seul palier, `MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)'` (`src/ui/mobileShell.js:14`). Aucune règle ne vise 390 px : le nombre n'apparaît que dans des commentaires (`command-dock.css:7`, `legacy.css:309`). Une seule règle approche, `@media (max-width: 380px)`, deux fois.
+Preuve : un seul palier, `MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)'` (`src/ui/mobileShell.js:22`). Aucun point de bascule à 390 px : la valeur n'apparaît que dans deux déclarations (`legacy.css:309`, `bhote-koshi.css:123`) et dans des commentaires. Une seule règle approche, `@media (max-width: 380px)`, deux fois.
 
 Atteignables : 1 recherche de lieu, 8 couches, 9 lien source, 15 dessin, 16 import GeoJSON, 19 scène, 20 partage, 24 CCTV, 25 vue rue, 29 météo et actualités. Le mode cockpit plein écran (`body.mobile-shell.cockpit-mode`, `mobile-shell.css:584-592`) ajoute 2, 3 et 4 en lecture seule, sans panneau.
 
 Inatteignables : 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 21, 22, 23, 26, 27, 28, 30, 31, 32, 33, 34, 35. Vingt-deux fonctions, dont le chat d'affaires, l'offre, les réglages de fournisseur et Revit.
 
-Quatre feuilles ouvrent quatre feuilles mobiles (`mobileShell.js:74-79`). Deux sources de vérité se contredisent : le JS annonce 4 panneaux dans l'onglet `layers`, `mobile-shell.css:251-281` en affiche 6 autres. `world-feeds-panel` est ouvert par le JS et aucune règle CSS ne l'affiche : la fonction 26 est probablement invisible sur téléphone.
+Quatre feuilles ouvrent quatre feuilles mobiles (`mobileShell.js:39`, `MOBILE_SHEET_PANELS`). Deux sources de vérité se contredisent : le JS annonce 4 panneaux dans l'onglet `layers`, `mobile-shell.css:251-281` en affiche 6 autres. `world-feeds-panel` est ouvert par le JS et aucune règle CSS ne l'affiche : la fonction 26 est probablement invisible sur téléphone.
 `placeChrome()` (`mobileShell.js:200-225`) écrit des `style.top/right/left` en pixels mesurés. Ce n'est pas de la grille, c'est du positionnement impératif.
 
 14 panneaux sont réellement affichés à 390 px : `data-panel`, `live-sources-panel`, `agent-ops-panel`, `utilities-panel`, `scene-panel`, `cctv-panel`, `street-level-panel`, `global-context-panel`, `weather-panel`, `news-panel`, `recent-imagery-panel`, `pp-toggles`, `location-bar`, `control-panel`.
@@ -141,6 +141,6 @@ Le nombre de cas dans la suite complète : 11 876 cas déclarés par comptage, n
 - « Deux applications en parallèle » : mesuré une application Vue avec 9 îlots React, plus 4 pages React. Le problème est l'imbrication, pas la coexistence.
 - « Trois feuilles définissent la même grille » : mesuré `app-grid.css` seule autorité de `#app-shell`. Le conflit est `theme/apple/legacy.css`, 1 906 lignes et 819 `!important`, qui la combat.
 - « 14 489 tests » : mesuré 1 317 fichiers, 11 876 cas dans `src`, 163 fichiers dans `src/ui`, 15 dans `src/front`. 14 489 n'est pas reproductible.
-- « 84 feuilles de style » : mesuré 94 sous `src`, dont 82 sous `src/ui/styles`. 44 011 lignes, 230 Kio gzip, une seule `<link>` bloquante (`index.html:27`).
+- « 84 feuilles de style » : mesuré 94 sous `src`, dont 82 sous `src/ui/styles`. 44 101 lignes, 230 Kio gzip, une seule `<link>` bloquante (`index.html:27`).
 - « Thème apple de 19 fichiers » : mesuré 18 fichiers dans `src/ui/styles/theme/apple/`, plus l'index `apple.css`.
-- « Aucun composant vraiment bien fait » : mesuré 7 primitives mortes sur 20 côté Vue, 1 morte sur 12 côté shadcn (`dialog.tsx`, 0 importateur), 140 `<button>` bruts contre 60 `<UiButton>`, trois implémentations de bouton.
+- « Aucun composant vraiment bien fait » : mesuré 7 primitives mortes sur 20 côté Vue, 1 morte sur 12 côté shadcn (`dialog.tsx`, 0 importateur), 241 `<button>` bruts côté Vue et 115 côté React contre 60 `<UiButton>` (`grep -ro '<button' src/ui --include='*.vue' | wc -l`).
