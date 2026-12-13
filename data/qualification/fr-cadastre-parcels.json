@@ -6,7 +6,7 @@
     "echelle": "objet",
     "maille": null
   },
-  "couverture": "Une fenêtre de 0,04° autour du centre publié de Montpellier (34172) : le WFS annonce 17 408 parcelles dans cette fenêtre, la couche en publie 5 000 (plafond de la couche). La commune entière et les autres communes ne sont pas lues.",
+  "couverture": "Une fenêtre de 0,04° autour du centre publié de Montpellier (34172) : le WFS annonce 17 408 parcelles dans cette fenêtre, la couche en publie 5 000 (plafond de la couche). La commune entière et les autres communes ne sont pas lues. Mesure nationale du 2026-12-13 : 102 départements, 13 065 750 289 o d'archives publiées, 85 274 915 parcelles annoncées sur les 87 départements dont le WFS donne le compte (01 à 09 et 971 à 976 rendent 0 au filtre code_dep). La France entière n'est pas publiée : voir docs/france/CADASTRE.md, blocage daté.",
   "periode": "État courant du PCI. La réponse WFS ne date pas chaque parcelle ; la fiche donne la date de lecture.",
   "cadence": "Trimestrielle : le PCI est republié chaque trimestre ; la couche relit toutes les 168 h.",
   "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",

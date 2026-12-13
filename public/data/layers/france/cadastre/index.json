@@ -1,0 +1,931 @@
+{
+ "measuredAt": "2026-12-13T18:39:04.257Z",
+ "source": "Etalab/IGN — Plan cadastral informatisé (PCI), archives GeoJSON départementales",
+ "sourceUrl": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/",
+ "wfs": "https://data.geopf.fr/wfs/ows",
+ "licence": "Licence Ouverte 2.0",
+ "departments": 102,
+ "announced": 85274915,
+ "archiveBytes": 13065750289,
+ "perDepartment": [
+  {
+   "code": "01",
+   "http": 200,
+   "archiveBytes": 180834053,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/01/cadastre-01-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:37.811Z"
+  },
+  {
+   "code": "02",
+   "http": 200,
+   "archiveBytes": 116256863,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/02/cadastre-02-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:37.803Z"
+  },
+  {
+   "code": "03",
+   "http": 200,
+   "archiveBytes": 125118854,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/03/cadastre-03-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:30.446Z"
+  },
+  {
+   "code": "04",
+   "http": 200,
+   "archiveBytes": 99766211,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/04/cadastre-04-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:36:14.313Z"
+  },
+  {
+   "code": "05",
+   "http": 200,
+   "archiveBytes": 131477147,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/05/cadastre-05-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:37.618Z"
+  },
+  {
+   "code": "06",
+   "http": 200,
+   "archiveBytes": 150028355,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/06/cadastre-06-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:46.428Z"
+  },
+  {
+   "code": "07",
+   "http": 200,
+   "archiveBytes": 188632399,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/07/cadastre-07-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:46.545Z"
+  },
+  {
+   "code": "08",
+   "http": 200,
+   "archiveBytes": 72083779,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/08/cadastre-08-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:37.638Z"
+  },
+  {
+   "code": "09",
+   "http": 200,
+   "archiveBytes": 150529989,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/09/cadastre-09-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:35:48.652Z"
+  },
+  {
+   "code": "10",
+   "http": 200,
+   "archiveBytes": 77419088,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/10/cadastre-10-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 676313,
+   "at": "2026-12-13T18:35:49.998Z"
+  },
+  {
+   "code": "11",
+   "http": 200,
+   "archiveBytes": 147876204,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/11/cadastre-11-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1006632,
+   "at": "2026-12-13T18:35:48.164Z"
+  },
+  {
+   "code": "12",
+   "http": 200,
+   "archiveBytes": 221363848,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/12/cadastre-12-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1291017,
+   "at": "2026-12-13T18:35:51.095Z"
+  },
+  {
+   "code": "13",
+   "http": 200,
+   "archiveBytes": 132670241,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/13/cadastre-13-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 959589,
+   "at": "2026-12-13T18:35:51.085Z"
+  },
+  {
+   "code": "14",
+   "http": 200,
+   "archiveBytes": 120811698,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/14/cadastre-14-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 726634,
+   "at": "2026-12-13T18:35:57.613Z"
+  },
+  {
+   "code": "15",
+   "http": 200,
+   "archiveBytes": 130791940,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/15/cadastre-15-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 626321,
+   "at": "2026-12-13T18:35:57.415Z"
+  },
+  {
+   "code": "16",
+   "http": 200,
+   "archiveBytes": 153458688,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/16/cadastre-16-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1212393,
+   "at": "2026-12-13T18:35:58.919Z"
+  },
+  {
+   "code": "17",
+   "http": 200,
+   "archiveBytes": 203357245,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/17/cadastre-17-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1703675,
+   "at": "2026-12-13T18:35:59.291Z"
+  },
+  {
+   "code": "18",
+   "http": 200,
+   "archiveBytes": 91490657,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/18/cadastre-18-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 691680,
+   "at": "2026-12-13T18:36:00.255Z"
+  },
+  {
+   "code": "19",
+   "http": 200,
+   "archiveBytes": 154138633,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/19/cadastre-19-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 993158,
+   "at": "2026-12-13T18:36:02.078Z"
+  },
+  {
+   "code": "21",
+   "http": 200,
+   "archiveBytes": 138338195,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/21/cadastre-21-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1011590,
+   "at": "2026-12-13T18:36:08.074Z"
+  },
+  {
+   "code": "22",
+   "http": 200,
+   "archiveBytes": 227872547,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/22/cadastre-22-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1299035,
+   "at": "2026-12-13T18:36:09.773Z"
+  },
+  {
+   "code": "23",
+   "http": 200,
+   "archiveBytes": 146212787,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/23/cadastre-23-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 924907,
+   "at": "2026-12-13T18:36:10.096Z"
+  },
+  {
+   "code": "24",
+   "http": 200,
+   "archiveBytes": 243270284,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/24/cadastre-24-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1861320,
+   "at": "2026-12-13T18:36:10.761Z"
+  },
+  {
+   "code": "25",
+   "http": 200,
+   "archiveBytes": 118072128,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/25/cadastre-25-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 764806,
+   "at": "2026-12-13T18:36:12.976Z"
+  },
+  {
+   "code": "26",
+   "http": 200,
+   "archiveBytes": 146814281,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/26/cadastre-26-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 969189,
+   "at": "2026-12-13T18:36:12.374Z"
+  },
+  {
+   "code": "27",
+   "http": 200,
+   "archiveBytes": 100389539,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/27/cadastre-27-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 735110,
+   "at": "2026-12-13T18:36:18.407Z"
+  },
+  {
+   "code": "28",
+   "http": 200,
+   "archiveBytes": 71898861,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/28/cadastre-28-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 589513,
+   "at": "2026-12-13T18:36:18.670Z"
+  },
+  {
+   "code": "29",
+   "http": 200,
+   "archiveBytes": 278253572,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/29/cadastre-29-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1676902,
+   "at": "2026-12-13T18:37:05.743Z"
+  },
+  {
+   "code": "2A",
+   "http": 200,
+   "archiveBytes": 72579107,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/2A/cadastre-2A-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 367300,
+   "at": "2026-12-13T18:36:02.003Z"
+  },
+  {
+   "code": "2B",
+   "http": 200,
+   "archiveBytes": 163796023,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/2B/cadastre-2B-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 671306,
+   "at": "2026-12-13T18:36:08.020Z"
+  },
+  {
+   "code": "30",
+   "http": 200,
+   "archiveBytes": 170678375,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/30/cadastre-30-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1216939,
+   "at": "2026-12-13T18:36:20.603Z"
+  },
+  {
+   "code": "31",
+   "http": 200,
+   "archiveBytes": 169094357,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/31/cadastre-31-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1352917,
+   "at": "2026-12-13T18:36:20.992Z"
+  },
+  {
+   "code": "32",
+   "http": 200,
+   "archiveBytes": 115079512,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/32/cadastre-32-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 869858,
+   "at": "2026-12-13T18:37:08.216Z"
+  },
+  {
+   "code": "33",
+   "http": 200,
+   "archiveBytes": 235725404,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/33/cadastre-33-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1991044,
+   "at": "2026-12-13T18:36:23.169Z"
+  },
+  {
+   "code": "34",
+   "http": 200,
+   "archiveBytes": 193922956,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/34/cadastre-34-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1331761,
+   "at": "2026-12-13T18:36:24.337Z"
+  },
+  {
+   "code": "35",
+   "http": 200,
+   "archiveBytes": 198318584,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/35/cadastre-35-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1333367,
+   "at": "2026-12-13T18:37:14.487Z"
+  },
+  {
+   "code": "36",
+   "http": 200,
+   "archiveBytes": 90893775,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/36/cadastre-36-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 734817,
+   "at": "2026-12-13T18:36:28.692Z"
+  },
+  {
+   "code": "37",
+   "http": 200,
+   "archiveBytes": 109645633,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/37/cadastre-37-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 922745,
+   "at": "2026-12-13T18:36:30.465Z"
+  },
+  {
+   "code": "38",
+   "http": 200,
+   "archiveBytes": 250202733,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/38/cadastre-38-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1706756,
+   "at": "2026-12-13T18:36:31.231Z"
+  },
+  {
+   "code": "39",
+   "http": 200,
+   "archiveBytes": 95256434,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/39/cadastre-39-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 642286,
+   "at": "2026-12-13T18:36:32.909Z"
+  },
+  {
+   "code": "40",
+   "http": 200,
+   "archiveBytes": 133942449,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/40/cadastre-40-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 976565,
+   "at": "2026-12-13T18:37:20.315Z"
+  },
+  {
+   "code": "41",
+   "http": 200,
+   "archiveBytes": 93749795,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/41/cadastre-41-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 792272,
+   "at": "2026-12-13T18:37:25.343Z"
+  },
+  {
+   "code": "42",
+   "http": 200,
+   "archiveBytes": 142533753,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/42/cadastre-42-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1081375,
+   "at": "2026-12-13T18:36:40.772Z"
+  },
+  {
+   "code": "43",
+   "http": 200,
+   "archiveBytes": 167826496,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/43/cadastre-43-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1236665,
+   "at": "2026-12-13T18:36:41.807Z"
+  },
+  {
+   "code": "44",
+   "http": 200,
+   "archiveBytes": 201515600,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/44/cadastre-44-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1573084,
+   "at": "2026-12-13T18:36:42.700Z"
+  },
+  {
+   "code": "45",
+   "http": 200,
+   "archiveBytes": 94487237,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/45/cadastre-45-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 844833,
+   "at": "2026-12-13T18:36:50.662Z"
+  },
+  {
+   "code": "46",
+   "http": 200,
+   "archiveBytes": 147073123,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/46/cadastre-46-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1109539,
+   "at": "2026-12-13T18:36:52.226Z"
+  },
+  {
+   "code": "47",
+   "http": 200,
+   "archiveBytes": 105017758,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/47/cadastre-47-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 871315,
+   "at": "2026-12-13T18:36:53.011Z"
+  },
+  {
+   "code": "48",
+   "http": 200,
+   "archiveBytes": 83468642,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/48/cadastre-48-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 591734,
+   "at": "2026-12-13T18:37:00.957Z"
+  },
+  {
+   "code": "49",
+   "http": 200,
+   "archiveBytes": 169302976,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/49/cadastre-49-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1231550,
+   "at": "2026-12-13T18:37:02.148Z"
+  },
+  {
+   "code": "50",
+   "http": 200,
+   "archiveBytes": 174524387,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/50/cadastre-50-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1039857,
+   "at": "2026-12-13T18:37:03.187Z"
+  },
+  {
+   "code": "51",
+   "http": 200,
+   "archiveBytes": 119164598,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/51/cadastre-51-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1013011,
+   "at": "2026-12-13T18:37:10.892Z"
+  },
+  {
+   "code": "52",
+   "http": 200,
+   "archiveBytes": 83876564,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/52/cadastre-52-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 551440,
+   "at": "2026-12-13T18:37:58.189Z"
+  },
+  {
+   "code": "53",
+   "http": 200,
+   "archiveBytes": 115413735,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/53/cadastre-53-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 614613,
+   "at": "2026-12-13T18:37:13.366Z"
+  },
+  {
+   "code": "54",
+   "http": 200,
+   "archiveBytes": 101993118,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/54/cadastre-54-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 923968,
+   "at": "2026-12-13T18:37:16.047Z"
+  },
+  {
+   "code": "55",
+   "http": 200,
+   "archiveBytes": 81726152,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/55/cadastre-55-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 539853,
+   "at": "2026-12-13T18:37:18.408Z"
+  },
+  {
+   "code": "56",
+   "http": 200,
+   "archiveBytes": 180824774,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/56/cadastre-56-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1181942,
+   "at": "2026-12-13T18:37:20.569Z"
+  },
+  {
+   "code": "57",
+   "http": 200,
+   "archiveBytes": 180975518,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/57/cadastre-57-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1565134,
+   "at": "2026-12-13T18:37:23.795Z"
+  },
+  {
+   "code": "58",
+   "http": 200,
+   "archiveBytes": 103341996,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/58/cadastre-58-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 683039,
+   "at": "2026-12-13T18:37:24.497Z"
+  },
+  {
+   "code": "59",
+   "http": 200,
+   "archiveBytes": 225709410,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/59/cadastre-59-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1887131,
+   "at": "2026-12-13T18:37:26.522Z"
+  },
+  {
+   "code": "60",
+   "http": 200,
+   "archiveBytes": 113059715,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/60/cadastre-60-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 993262,
+   "at": "2026-12-13T18:37:28.318Z"
+  },
+  {
+   "code": "61",
+   "http": 200,
+   "archiveBytes": 97056927,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/61/cadastre-61-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 563753,
+   "at": "2026-12-13T18:37:30.363Z"
+  },
+  {
+   "code": "62",
+   "http": 200,
+   "archiveBytes": 179601395,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/62/cadastre-62-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1494194,
+   "at": "2026-12-13T18:37:31.260Z"
+  },
+  {
+   "code": "63",
+   "http": 200,
+   "archiveBytes": 203064227,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/63/cadastre-63-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1572716,
+   "at": "2026-12-13T18:37:33.990Z"
+  },
+  {
+   "code": "64",
+   "http": 200,
+   "archiveBytes": 170008921,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/64/cadastre-64-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1108976,
+   "at": "2026-12-13T18:37:34.990Z"
+  },
+  {
+   "code": "65",
+   "http": 200,
+   "archiveBytes": 82408413,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/65/cadastre-65-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 666041,
+   "at": "2026-12-13T18:38:21.905Z"
+  },
+  {
+   "code": "66",
+   "http": 200,
+   "archiveBytes": 105358895,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/66/cadastre-66-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 718603,
+   "at": "2026-12-13T18:37:36.785Z"
+  },
+  {
+   "code": "67",
+   "http": 200,
+   "archiveBytes": 168940000,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/67/cadastre-67-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1586311,
+   "at": "2026-12-13T18:37:38.711Z"
+  },
+  {
+   "code": "68",
+   "http": 200,
+   "archiveBytes": 104725951,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/68/cadastre-68-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1014686,
+   "at": "2026-12-13T18:37:40.524Z"
+  },
+  {
+   "code": "69",
+   "http": 200,
+   "archiveBytes": 140674241,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/69/cadastre-69-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 957201,
+   "at": "2026-12-13T18:37:41.500Z"
+  },
+  {
+   "code": "70",
+   "http": 200,
+   "archiveBytes": 98014194,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/70/cadastre-70-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 719836,
+   "at": "2026-12-13T18:37:43.886Z"
+  },
+  {
+   "code": "71",
+   "http": 200,
+   "archiveBytes": 205067793,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/71/cadastre-71-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1323697,
+   "at": "2026-12-13T18:37:45.247Z"
+  },
+  {
+   "code": "72",
+   "http": 200,
+   "archiveBytes": 118384781,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/72/cadastre-72-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 788876,
+   "at": "2026-12-13T18:38:32.460Z"
+  },
+  {
+   "code": "73",
+   "http": 200,
+   "archiveBytes": 243462232,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/73/cadastre-73-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1758340,
+   "at": "2026-12-13T18:37:48.451Z"
+  },
+  {
+   "code": "74",
+   "http": 200,
+   "archiveBytes": 237720309,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/74/cadastre-74-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1560968,
+   "at": "2026-12-13T18:37:50.477Z"
+  },
+  {
+   "code": "75",
+   "http": 200,
+   "archiveBytes": 7314618,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/75/cadastre-75-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 78155,
+   "at": "2026-12-13T18:37:51.730Z"
+  },
+  {
+   "code": "76",
+   "http": 200,
+   "archiveBytes": 112307229,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/76/cadastre-76-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 829034,
+   "at": "2026-12-13T18:37:54.169Z"
+  },
+  {
+   "code": "77",
+   "http": 200,
+   "archiveBytes": 142742999,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/77/cadastre-77-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1269893,
+   "at": "2026-12-13T18:37:55.429Z"
+  },
+  {
+   "code": "78",
+   "http": 200,
+   "archiveBytes": 74872473,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/78/cadastre-78-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 670062,
+   "at": "2026-12-13T18:37:58.376Z"
+  },
+  {
+   "code": "79",
+   "http": 200,
+   "archiveBytes": 127434947,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/79/cadastre-79-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 924402,
+   "at": "2026-12-13T18:38:00.462Z"
+  },
+  {
+   "code": "80",
+   "http": 200,
+   "archiveBytes": 92303294,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/80/cadastre-80-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 761840,
+   "at": "2026-12-13T18:38:02.083Z"
+  },
+  {
+   "code": "81",
+   "http": 200,
+   "archiveBytes": 155774891,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/81/cadastre-81-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1055996,
+   "at": "2026-12-13T18:38:04.992Z"
+  },
+  {
+   "code": "82",
+   "http": 200,
+   "archiveBytes": 77742026,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/82/cadastre-82-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 686221,
+   "at": "2026-12-13T18:38:05.287Z"
+  },
+  {
+   "code": "83",
+   "http": 200,
+   "archiveBytes": 141689296,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/83/cadastre-83-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 935465,
+   "at": "2026-12-13T18:38:07.952Z"
+  },
+  {
+   "code": "84",
+   "http": 200,
+   "archiveBytes": 119874051,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/84/cadastre-84-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 824200,
+   "at": "2026-12-13T18:38:08.312Z"
+  },
+  {
+   "code": "85",
+   "http": 200,
+   "archiveBytes": 190616090,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/85/cadastre-85-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1281277,
+   "at": "2026-12-13T18:38:11.182Z"
+  },
+  {
+   "code": "86",
+   "http": 200,
+   "archiveBytes": 126563058,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/86/cadastre-86-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1051660,
+   "at": "2026-12-13T18:38:12.034Z"
+  },
+  {
+   "code": "87",
+   "http": 200,
+   "archiveBytes": 130574951,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/87/cadastre-87-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 942400,
+   "at": "2026-12-13T18:38:15.890Z"
+  },
+  {
+   "code": "88",
+   "http": 200,
+   "archiveBytes": 124504838,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/88/cadastre-88-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 963801,
+   "at": "2026-12-13T18:38:16.586Z"
+  },
+  {
+   "code": "89",
+   "http": 200,
+   "archiveBytes": 151942756,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/89/cadastre-89-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 1167003,
+   "at": "2026-12-13T18:38:17.780Z"
+  },
+  {
+   "code": "90",
+   "http": 200,
+   "bytes": 16751077,
+   "contentType": "Content-Type: application/octet-stream",
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/90/cadastre-90-parcelles.json.gz",
+   "seconds": 45.704,
+   "matched": 137698
+  },
+  {
+   "code": "91",
+   "http": 200,
+   "archiveBytes": 64834881,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/91/cadastre-91-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 583071,
+   "at": "2026-12-13T18:39:04.237Z"
+  },
+  {
+   "code": "92",
+   "http": 200,
+   "archiveBytes": 18129550,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/92/cadastre-92-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 162230,
+   "at": "2026-12-13T18:38:21.438Z"
+  },
+  {
+   "code": "93",
+   "http": 200,
+   "archiveBytes": 23034513,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/93/cadastre-93-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 232893,
+   "at": "2026-12-13T18:38:22.458Z"
+  },
+  {
+   "code": "94",
+   "http": 200,
+   "archiveBytes": 23021619,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/94/cadastre-94-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 212670,
+   "at": "2026-12-13T18:38:26.534Z"
+  },
+  {
+   "code": "95",
+   "http": 200,
+   "archiveBytes": 60356162,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/95/cadastre-95-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 507684,
+   "at": "2026-12-13T18:38:26.318Z"
+  },
+  {
+   "code": "971",
+   "http": 200,
+   "archiveBytes": 35800812,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/971/cadastre-971-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:28.554Z"
+  },
+  {
+   "code": "972",
+   "http": 200,
+   "archiveBytes": 30375496,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/972/cadastre-972-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:31.022Z"
+  },
+  {
+   "code": "973",
+   "http": 200,
+   "archiveBytes": 9762747,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/973/cadastre-973-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:32.594Z"
+  },
+  {
+   "code": "974",
+   "http": 200,
+   "archiveBytes": 56828925,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/974/cadastre-974-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:33.246Z"
+  },
+  {
+   "code": "975",
+   "http": 404,
+   "archiveBytes": null,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/975/cadastre-975-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:35.891Z"
+  },
+  {
+   "code": "976",
+   "http": 200,
+   "archiveBytes": 8911013,
+   "finalUrl": "https://cadastre.s3.rbx.io.cloud.ovh.net/etalab-cadastre/2026-09-01/geojson/departements/976/cadastre-976-parcelles.json.gz",
+   "wfsHttp": 200,
+   "matched": 0,
+   "at": "2026-12-13T18:38:36.003Z"
+  }
+ ],
+ "failed": []
+}

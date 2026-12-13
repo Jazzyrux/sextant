@@ -1,6 +1,6 @@
 {
   "version": "qualification-snapshot/1",
-  "generatedAt": "2026-12-13T18:29:23.575Z",
+  "generatedAt": "2026-12-13T18:49:59.510Z",
   "compte": {
     "sources": 209,
     "fiches": 178,
@@ -771,7 +771,7 @@
       "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
       "motif": null,
       "fiche": true,
-      "sha256": "82912d15d4b4a4da8445ea933cfb86d319cc984dfcae091e316d15c2d866ea4c"
+      "sha256": "856db38880a7ab87955403ea987686a13209e6871f53c5bb6b40b688af8aae70"
     },
     {
       "source": "fr-dvf-sales",
