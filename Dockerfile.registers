@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+#
+# L'API DES REGISTRES — the read-only company-register API.
+#
+# Eleven endpoints over what the country chains really produced (`chain/AO/`,
+# `chain/AU/`). Zero npm dependency: the image installs nothing and copies only
+# the service, the shared helpers and the chain files it reads.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+
+ENV NODE_ENV=production
+ARG GIT_SHA=unknown
+ARG BUILD_DATE=
+ENV GIT_SHA=$GIT_SHA
+
+WORKDIR /app
+
+COPY --chown=node:node package.json ./
+COPY --chown=node:node services/registers services/registers
+COPY --chown=node:node services/shared services/shared
+# `SEXTANT_ROOT` defaults to this root: the service reads `chain/<ISO>/`.
+COPY --chown=node:node chain chain
+
+RUN printf '{"builtAt":"%s","commit":"%s"}\n' \
+      "${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$GIT_SHA" > build-info.json \
+ && chown -R node:node /app
+
+USER node
+
+# The host injects PORT; 4310 stays the standalone default.
+ENV PORT=4310
+EXPOSE 4310
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(Number.parseInt(process.env.PORT,10)||4310)+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+CMD ["node", "services/registers/server.mjs"]

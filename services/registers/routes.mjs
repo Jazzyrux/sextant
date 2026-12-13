@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { serviceHealth } from '../shared/build.mjs';
 import {
   API_VERSION,
   HttpError,
@@ -222,6 +223,7 @@ export function handle(req, res, catalog) {
 
   if (pathname === '/health') {
     return sendJson(res, 200, {
+      ...serviceHealth('sextant-registers-api'),
       status: 'ok',
       read_only: true,
       built_at: catalog.built_at,

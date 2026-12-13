@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# LA SOURCE — the data-flow service.
+# LA SOURCE — the data-flow service, and the only home of the house MCP.
 #
 # The pipeline orchestrates the mine over HTTP and serves its journal. It also
 # carries the integration queue, and that queue reads a source with the one
@@ -13,6 +13,12 @@
 # The published layer directory and the qualification snapshot are copied too:
 # a job writes its releve in `public/data/layers`, beside the ones already
 # there, and reads the sources to enqueue in `data/qualification`.
+#
+# The image also mounts `/mcp`, the HTTP Streamable transport of
+# `mcp/sextant-3d/server.mjs`, behind the `x-sextant-secret` header. That is why
+# it carries the MCP server and the vault: the five `coffre_*` tools read
+# `obsidian/` here. The vault comes without `obsidian/execution/` (23 MB of
+# scanned material that no tool reads).
 
 # Les trois paquets dont le publieur a besoin, installés depuis le verrou du
 # dépôt : les versions restent celles de `package.json`, sans copie ici.
@@ -26,11 +32,20 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
 FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 
 ENV NODE_ENV=production
+
+# A static commit id and a build date are the only way `/health` can name the
+# image. A platform variable (GIT_SHA, RAILWAY_GIT_COMMIT_SHA, BUILD_DATE) wins
+# at runtime; otherwise these baked values answer.
+ARG GIT_SHA=unknown
+ARG BUILD_DATE=
+ENV GIT_SHA=$GIT_SHA
 ENV GEV_PIPELINE_HOST=0.0.0.0
 ENV GEV_PIPELINE_PORT=4190
 
 WORKDIR /app
-RUN mkdir -p /app/.gev && chown node:node /app /app/.gev
+# `.gev` holds the journal and the worker state; `artifacts/` receives the SVG
+# of `revit_rendre_3d`. Both must exist and be writable by `node`.
+RUN mkdir -p /app/.gev /app/artifacts && chown node:node /app /app/.gev /app/artifacts
 
 COPY --chown=node:node services/pipeline services/pipeline
 COPY --chown=node:node services/shared services/shared
@@ -46,9 +61,21 @@ COPY --chown=node:node data/qualification data/qualification
 COPY --chown=node:node public/data/layers public/data/layers
 COPY --from=publisher-deps --chown=node:node /deps/runtime /app/node_modules
 
+# The house MCP and the vault, as the coffre tools read it: the root documents,
+# the six volumes and the apprenticeship entries.
+COPY --chown=node:node mcp/sextant-3d mcp/sextant-3d
+COPY --chown=node:node obsidian/*.md ./obsidian/
+COPY --chown=node:node obsidian/volumes ./obsidian/volumes
+COPY --chown=node:node obsidian/apprentissages ./obsidian/apprentissages
+
+RUN printf '{"builtAt":"%s","commit":"%s"}\n' \
+      "${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$GIT_SHA" > build-info.json
+
 USER node
 EXPOSE 4190
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:4190/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+# The host injects PORT; 4190 stays the local default. node:slim has no curl:
+# probe with Node's own fetch, on the port the platform actually gave us.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "const port=process.env.PORT||process.env.GEV_PIPELINE_PORT||4190;fetch('http://127.0.0.1:'+port+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
 CMD ["node", "services/pipeline/server.mjs"]

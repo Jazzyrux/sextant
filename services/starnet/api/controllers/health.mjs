@@ -3,14 +3,14 @@
  * tout le reste passe. Aucune règle métier.
  */
 
+import { serviceHealth } from '../../../shared/build.mjs';
 import { sendJson } from '../http/respond.mjs';
 
 export function healthGuard(req, res, next) {
   const pathname = String(req.url || '/').split(/[?#]/, 1)[0];
   if (pathname === '/health')
     return sendJson(res, 200, {
-      ok: true,
-      service: 'starnet',
+      ...serviceHealth('starnet'),
       role: 'starnet',
       pid: process.pid,
       uptime: Math.round(process.uptime()),

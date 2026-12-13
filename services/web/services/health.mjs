@@ -2,6 +2,7 @@
  * Couche 3 — composer les faits du /health web. Aucune écriture de réponse.
  */
 
+import { serviceHealth } from '../../shared/build.mjs';
 import { STARTED_AT, appVersion, voiceState } from '../config.mjs';
 import { probe } from '../repositories/probes.mjs';
 
@@ -15,9 +16,11 @@ export async function healthBody({ root, commit }) {
   // s'appellerait elle-même.
   const webCheckedAt = new Date().toISOString();
   return {
-    ok: true,
-    service: 'sextant-app',
+    // `version` keeps its deployed-commit meaning; `packageVersion` and
+    // `build.builtAt` name the package and the image date.
+    ...serviceHealth('sextant-app'),
     version: appVersion(commit),
+    packageVersion: serviceHealth('sextant-app').version,
     commit,
     startedAt: STARTED_AT.toISOString(),
     uptimeSeconds: Math.round((Date.now() - STARTED_AT.getTime()) / 1000),

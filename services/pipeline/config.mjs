@@ -40,7 +40,10 @@ export const INGEST = {
   ),
 };
 export const HOST = process.env.GEV_PIPELINE_HOST || '127.0.0.1';
-export const PORT = Number(process.env.GEV_PIPELINE_PORT) || 4190;
+// A host platform (Railway, Render) injects `PORT` and nothing else: it wins
+// over the service's own default, like any 12-factor port.
+export const PORT =
+  Number(process.env.GEV_PIPELINE_PORT || process.env.PORT) || 4190;
 export const STARNET_URL = (
   process.env.GEV_STARNET_URL ||
   process.env.GEV_MINE_URL ||

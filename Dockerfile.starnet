@@ -12,6 +12,11 @@ ENV NODE_ENV=production
 ENV GEV_STARNET_HOST=0.0.0.0
 ENV GEV_STARNET_PORT=4180
 
+# Static identity for `/health` when the host injects no commit.
+ARG GIT_SHA=unknown
+ARG BUILD_DATE=
+ENV GIT_SHA=$GIT_SHA
+
 WORKDIR /app
 RUN chown node:node /app
 USER node
@@ -21,8 +26,13 @@ RUN npm ci --omit=dev
 
 COPY --chown=node:node . .
 
+# The build date cannot be read from a git checkout inside the image: write it.
+RUN printf '{"builtAt":"%s","commit":"%s"}\n' \
+      "${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$GIT_SHA" > build-info.json
+
 EXPOSE 4180
+# The host injects PORT; 4180 stays the local default (see api/config.mjs).
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:4180/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  CMD ["node", "-e", "const port=process.env.PORT||process.env.GEV_STARNET_PORT||4180;fetch('http://127.0.0.1:'+port+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
 CMD ["node", "services/starnet/server.mjs"]

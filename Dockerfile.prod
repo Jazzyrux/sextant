@@ -24,6 +24,8 @@ USER node
 # runtime a platform variable (RENDER_GIT_COMMIT, GIT_SHA) wins over this one.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
+# Same for the build date: `/health` names it, and only the build knows it.
+ARG BUILD_DATE=
 
 # These three keys are read by `vite build` and compiled into the client
 # bundle; they are public by design (see SECURITY.md). A platform that only
@@ -50,6 +52,8 @@ COPY --chown=node:node src/front/package.json src/front/package-lock.json ./src/
 RUN npm ci --prefix src/front --no-audit --no-fund
 
 COPY --chown=node:node . .
+RUN printf '{"builtAt":"%s","commit":"%s"}\n' \
+      "${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$GIT_SHA" > build-info.json
 # The build writes into dist/; the server reads it at start. `vite` is needed at
 # runtime (preview), so node_modules stays complete.
 RUN npm run build

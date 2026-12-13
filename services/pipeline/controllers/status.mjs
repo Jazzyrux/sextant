@@ -1,6 +1,7 @@
 /* Couche 4 — contrôleurs d'état et d'ingestion. Aucune règle métier. */
 
-import { WORKER } from '../config.mjs';
+import { serviceHealth } from '../../shared/build.mjs';
+import { STARNET_URL, WORKER } from '../config.mjs';
 import { sendJson } from '../http/json.mjs';
 import { serveStatic } from '../http/static.mjs';
 import {
@@ -11,12 +12,14 @@ import {
 import { pipelineLog, pipelineStatus } from '../services/status.mjs';
 
 export function health(req, res) {
+  // `version` and `build` come from package.json and the image's
+  // build-info.json: a probe can tell which image answers.
   return sendJson(res, 200, {
-    ok: true,
-    service: 'pipeline',
+    ...serviceHealth('pipeline'),
     pid: process.pid,
     uptime: Math.round(process.uptime()),
     worker: WORKER,
+    starnet: STARNET_URL,
   });
 }
 

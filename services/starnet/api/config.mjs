@@ -14,8 +14,13 @@ export const ROOT = path.resolve(
 export const HOST =
   process.env.GEV_STARNET_HOST || process.env.GEV_MINE_HOST || '127.0.0.1';
 
+// A host platform (Railway, Render) injects `PORT` and nothing else.
 export const PORT =
-  Number(process.env.GEV_STARNET_PORT || process.env.GEV_MINE_PORT) || 4180;
+  Number(
+    process.env.GEV_STARNET_PORT ||
+      process.env.GEV_MINE_PORT ||
+      process.env.PORT,
+  ) || 4180;
 
 export const PRODUCE_TIMEOUT_MS = 240_000;
 
