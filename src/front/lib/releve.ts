@@ -22,9 +22,12 @@ export const PHRASE_SANS_SERVEUR =
 export const PHRASE_SERVEUR_MUET =
   'Le serveur n’a pas répondu à cette demande. Réessayez quand il répond.';
 
-/** What the camera frame says when the page has no server to stream from. */
+/**
+ * Ce que le cadre d'une caméra dit quand la page n'a pas de serveur pour le
+ * servir : le motif, nommé, jamais un rectangle noir muet.
+ */
 export const PHRASE_IMAGES_SANS_SERVEUR =
-  'Les images des caméras viennent du serveur : ce site est publié sans lui.';
+  'Le catalogue /api/cctv/sources n’est pas servi : ce site est publié statique, sans serveur d’images. La source est donc nommée ici, sans image.';
 
 /**
  * Ask the host once what it is. A static host answers `/health` with its own
