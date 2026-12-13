@@ -358,6 +358,48 @@
     min-height: 0 !important;
   }
 
+  /* The left bar keeps a row of its own at the top of the sheet. As a column
+     it rested in the desktop gutter (`inset-inline-start: -48px`, i.e. x = -48
+     with its eight icons at x = -47 when measured at 390px): on a phone that
+     is outside the viewport, so it was not covered, it was gone. Laid out as a
+     row it stays on screen: the search holds the row above it, the panels the
+     row below, and nothing paints over it. */
+  body #left-panel-stack > .gev-panel-rail {
+    display: flex !important;
+    position: static !important;
+    order: -1 !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    max-inline-size: none !important;
+    height: auto !important;
+    min-height: 44px !important;
+    max-height: none !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    /* The desktop column clipped itself to 42px; a row must not clip its own
+       icons, and eight 34px targets fit the sheet's width. */
+    overflow: visible !important;
+  }
+  body #left-panel-stack > .gev-panel-rail .ui-rail {
+    flex-direction: row !important;
+    align-items: center !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    gap: 4px !important;
+  }
+  body #left-panel-stack > .gev-panel-rail .ui-rail__item {
+    height: 44px !important;
+  }
+  body #left-panel-stack > .gev-panel-rail .ui-rail--collapsible {
+    width: auto !important;
+  }
+  body #left-panel-stack > .gev-panel-rail .ui-rail__item {
+    flex: 0 0 auto !important;
+    width: var(--target-min, 34px) !important;
+    min-inline-size: var(--target-min, 34px) !important;
+    min-block-size: 44px !important;
+  }
+
   /* The dock is a row of the sheet, not a bar posed on top. */
   #command-dock {
     grid-area: dock !important;
