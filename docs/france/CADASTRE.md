@@ -1,82 +1,103 @@
-# Cadastre — la mesure nationale, et ce qui bloque
+# Cadastre — l'état publié, le lecteur à la demande, et le disque
 
-Mesure du 13 décembre 2026 par `scripts/france/cadastre-mesure.mjs` : pour
-chaque département, la taille publiée de l'archive GeoJSON (HEAD) et le nombre
-de parcelles annoncé par le WFS (`resulttype=hits`, filtre `code_dep`). Aucun
-objet téléchargé : c'est une mesure de volume, pas une lecture de géométrie.
-
-## Ce que la mesure dit
+## Ce qui est publié au 13 décembre 2026
 
 | Mesure | Valeur |
 | --- | ---: |
-| Départements mesurés | 102 |
-| Départements dont le WFS donne le compte | 87 |
-| Parcelles annoncées sur ces 87 | 85 274 915 |
-| Octets d'archives publiées, tous départements | 13 065 750 289 (13,07 Go gzip) |
-| Échecs de requête | 0 (aucune requête en erreur, délai 45 s, trois essais) |
+| Départements publiés | **17 sur 102** |
+| Parcelles publiées | **7 172 503** |
+| Octets de géométrie versionnée | **2 539 289 738** (2,54 Go) |
+| Morceaux | 130, tous sous 20 Mio (le plus gros : 20 971 560 o) |
+| Empreinte | un `sha256` par morceau, dans `index.json` |
 
-Le plus gros département mesuré est le 33 (Gironde) : 1 991 044 parcelles.
-Le 59 en porte 1 887 131, le 24 1 861 320.
+Départements lus en entier : `01`, `02`, `03`, `04`, `2A`, `2B`, `75`, `90`,
+`92`, `93`, `94`, `95`, `971`, `972`, `973`, `974`, `976`.
 
-**Quinze départements rendent `0` au filtre `code_dep`** : 01 à 09 et 971 à
-976. Le même filtre rend 367 300 pour `2A` et plus d'un million pour `13` et
-`24`. Le filtre n'est donc pas faux en soi : ces quinze valeurs ne sont pas
-publiées par cette couche du WFS. Leur compte doit venir de l'archive elle-même,
-pas du WFS. Tant qu'il manque, le total national n'est pas annoncé : 85 274 915
-est le compte des 87 départements qui répondent, pas le compte de la France.
+Le lot 1 (01 à 04) ajoute 3 712 983 parcelles et 1 163 702 097 octets. Le 2B
+ajoute 671 727 parcelles et 411 684 139 octets. `etat.json` nomme les 85
+départements restants.
 
-## Ce qui bloque la publication des parcelles
+## Le 2B passe par le flux
 
-Les archives publiées pèsent **13,07 Go gzip** pour la France entière. Une
-parcelle publiée en contour compact coûte environ 45 octets ; à 85 millions de
-parcelles déjà comptées, le relevé compact dépasse **3,8 Go**, soit plus de
-190 morceaux de 20 Mio. Aujourd'hui, le plus gros relevé servi par le site est
-`france-rail` : 70 950 003 octets en 4 morceaux.
+L'archive du 2B fait **661 542 933 octets décompressés**, au-delà d'une chaîne
+Node (512 Mo). Elle n'est plus chargée entière : `eachFeature` décompresse en
+flux et rend une parcelle à la fois, en gardant seulement la parcelle en cours.
+Le 2B est publié en **20 morceaux, 671 727 parcelles, 411 684 139 octets, en
+36,2 s**, avec un écart WFS de 421 parcelles (archive 671 727, WFS 671 306).
 
-Produire le parcellaire entier demande donc trois choses qui ne sont pas dans
-ce dépôt :
+Le lecteur en flux avait un défaut : quand un bloc se terminait au milieu d'une
+parcelle, le texte gardé repartait de l'accolade ouvrante mais la profondeur
+d'accolades restait celle du préfixe jeté. La profondeur ne revenait jamais à
+zéro et le lecteur s'arrêtait après 20 parcelles. La remise à zéro de
+`depth`, `inString` et `escaped` avec le texte gardé corrige le défaut : 01
+(1 369 194 parcelles, 815 239 275 octets décompressés) se lit en **11,9 s**.
 
-1. **Du temps de lecture** : 13,07 Go à télécharger et à relire en flux, plus de
-   100 millions de parcelles à convertir. Sur cette machine, un département de
-   160 Mo prend environ 45 s ; la France entière dépasse l'heure de calcul pur.
-2. **De la place** : le magasin brut fait 13,07 Go, le relevé compact plus de
-   3,8 Go. Le disque du poste de travail en a 28 Go libres, et le site n'a pas
-   de serveur : il sert des fichiers.
-3. **Un arbitrage de Jules** : publier 3,8 Go de parcelles dans le dépôt et dans
-   l'image publiée, ou choisir une maille de parcelles par département avec la
-   géométrie gardée à la demande. Aucune des deux n'est décidée.
+## Les départements qui répondent `0` au WFS
 
-Le découpage lui-même est prêt : `scripts/france/cadastre-lire.mjs` lit un
-département en flux sans charger le document, vérifie `numberMatched` contre les
-parcelles lues, et garde la géométrie d'origine. Le format à écrire est celui de
-`france-rail.parts.json` : compte, objets par morceau, octets, `sha256`,
-`maxPartBytes`, et un morceau manquant qui lève une erreur nommée.
+Le filtre `code_dep` du WFS rend `0` pour `01` à `09` et pour `971` à `976`.
+Deux autres requêtes ont été essayées sur le 01 :
 
-## État de la couche
+- `code_dep = '1'` (sans le zéro) : `0` ;
+- `code_insee = '01001'` (commune d'Ambérieu-en-Bugey) : `0` ;
+- `code_dep = '01'` : `0`.
 
-`public/data/layers/fr-cadastre-parcels.json` reste la fenêtre de Montpellier
-lue le 13 décembre : 17 537 parcelles, posées à leur centroïde. Elle n'est pas
-présentée comme la France entière.
+**La requête qui marche est l'archive départementale Etalab** :
+`https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/<DEPT>/cadastre-<DEPT>-parcelles.json.gz`.
+Elle répond pour les 102 départements, et c'est elle que lit `cadastre-lots.mjs`.
+Le WFS ne porte pas ces départements dans sa couche `PARCELLAIRE_EXPRESS` : ce
+n'est pas un filtre mal écrit, c'est une couche incomplète. Le compte publié
+vient donc de l'archive, jamais d'un `0` du WFS.
+
+## Le lecteur à la demande
+
+`src/layers/franceCadastre/reader.js` :
+
+1. lit `data/layers/france-cadastre/index.json` ;
+2. `departmentsInView(index, bbox)` garde les départements dont la bbox (celle
+   de l'index, sinon celle de leurs mailles) coupe la vue ;
+3. `readDepartment` va chercher `<DEPT>.part-NN.json`, vérifie les octets et le
+   `sha256` de chaque morceau, puis rend la géométrie entière ;
+4. un morceau absent, tronqué ou d'une autre empreinte lève
+   `CadastrePartError` avec le nom du fichier — jamais un dessin partiel ;
+5. `createCadastreReader().loadView(bbox)` ne demande que les départements
+   visibles et garde les autres en cache.
+
+`src/layers/franceCadastre/reader.test.mjs` lit les vrais morceaux du 973 et
+prouve : le compte dessiné égale le compte de l'index (81 447), aucune requête
+ne part pour un département hors vue, un morceau manquant est nommé, un
+`sha256` différent est refusé.
+
+L'écran de preuve est `cadastre.html` (seconde page du build) : il déplace une
+carte, appelle le même lecteur, dessine les anneaux et affiche le compte lu.
+
+## Le disque : arrêt à 2,54 Go
+
+La règle est de s'arrêter au-delà d'environ 2 Go de géométrie versionnée. Le
+lot 1 et le 2B passent ce seuil : **2,54 Go pour 17 départements**. Les 85
+départements restants demanderaient environ **26,5 Go** de plus (29 Go au
+total, à 345 o par parcelle publiée). La machine a 25 Go libres : la suite ne
+tient pas dans le dépôt.
+
+Trois hébergements d'objet, prix de liste vérifiés le 13 décembre 2026 :
+
+| Service | Stockage | Sortie | 29 Go par mois |
+| --- | --- | --- | ---: |
+| Cloudflare R2 | 0,015 $/Go-mois (0,0185 $ au 1ᵉʳ janvier 2027) | gratuite | **0,44 $** (0,54 $ en 2027) |
+| Backblaze B2 | 6,95 $/To-mois (0,00695 $/Go) | gratuite jusqu'à 3× le stockage | **0,20 $** |
+| Amazon S3 Standard | 0,023 $/Go-mois | 0,09 $/Go après 100 Go | **0,67 $** + sortie |
+
+R2 est le choix pour servir la carte (sortie gratuite) ; B2 est le moins cher
+pour garder les morceaux ; S3 ne se justifie que si l'écosystème AWS compte
+plus que la facture.
 
 ## Fichiers
 
-- `scripts/france/cadastre-mesure.mjs` — mesure parallèle, délais bornés.
-- `scripts/france/cadastre-lire.mjs` — lecture d'un département en flux.
-- `public/data/layers/france/cadastre/index.json` — la mesure, département par département.
-
-## Publié au 13 décembre 2026
-
-- **12 départements lus en entier** : 2A, 75, 90, 92, 93, 94, 95, 971, 972, 973, 974, 976.
-  2 787 793 parcelles, 52 morceaux sous 20 Mio, 963 903 502 octets, un `sha256` par morceau.
-- **90 départements restants**, nommés dans `public/data/layers/france-cadastre/etat.json`.
-- **2B ne passe pas** : son archive décompressée fait 661 542 933 octets, au-delà d'une chaîne
-  Node (512 Mo). Le message le dit ; la suite est de lire ses archives communales.
-- **975 n'a pas d'archive** : `HTTP 404` sur le chemin Etalab. Ce n'est pas un plafond de notre
-  lecture, c'est une source absente.
-- **Écart WFS** : l'archive et le WFS ne sortent pas du même millésime (90 : 137 698 au WFS,
-  137 793 dans l'archive). L'écart est écrit dans l'index, jamais masqué.
-
-## Captures à 390 px
-
-`docs/france/captures/` : `dvf-390.png`, `cadastre-390.png`, `georisques-390.png`, prises sur le
-build local servi par `vite preview` (le site publié n'a pas d'URL connue dans ce dépôt).
+- `scripts/france/cadastre-lots.mjs` — télécharge, lit en flux, écrit les
+  morceaux, met à jour `index.json` et `etat.json`.
+- `scripts/france/cadastre-lire.mjs` — `eachFeature` (flux) et `geometryStats`.
+- `src/layers/franceCadastre/reader.js` — le lecteur à la demande.
+- `src/layers/franceCadastre/reader.test.mjs` — les quatre preuves.
+- `cadastre.html` + `src/franceCadastreDemo.js` — l'écran de preuve.
+- `public/data/layers/france-cadastre/index.json` — départements, parcelles,
+  bbox, octets, `sha256` par morceau.
+- `public/data/layers/france-cadastre/etat.json` — faits et restants.

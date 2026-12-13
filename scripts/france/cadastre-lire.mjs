@@ -123,6 +123,9 @@ export async function eachFeature(path, onFeature) {
   let count = 0;
   let bytes = 0;
 
+  // Les caractères sont lus par leur code : `text[index]` fabrique une chaîne
+  // d'un caractère par sommet, et 700 Mo de JSON en font des centaines de
+  // millions. Le préfixe déjà consommé n'est coupé qu'une fois par bloc.
   for await (const chunk of source) {
     bytes += chunk.byteLength;
     text += decoder.decode(chunk, { stream: true });
@@ -143,36 +146,40 @@ export async function eachFeature(path, onFeature) {
       index = 0;
     }
     for (; index < text.length; index += 1) {
-      const character = text[index];
+      const code = text.charCodeAt(index);
       if (inString) {
         if (escaped) escaped = false;
-        else if (character === '\\') escaped = true;
-        else if (character === '"') inString = false;
+        else if (code === 92) escaped = true; // \\
+        else if (code === 34) inString = false; // "
         continue;
       }
-      if (character === '"') { inString = true; continue; }
-      if (character === '{' || character === '[') {
-        if (depth === 0 && character === '{') objectStart = index;
+      if (code === 34) { inString = true; continue; }
+      if (code === 123 || code === 91) { // { [
+        if (depth === 0 && code === 123) objectStart = index;
         depth += 1;
         continue;
       }
-      if (character === '}' || character === ']') {
+      if (code === 125 || code === 93) { // } ]
         if (depth === 0) { index = text.length; break; } // fin du tableau `features`
         depth -= 1;
         if (depth === 0) {
-          const slice = text.slice(objectStart, index + 1);
           count += 1;
-          onFeature(JSON.parse(slice));
-          text = text.slice(index + 1);
-          index = -1;
+          onFeature(JSON.parse(text.slice(objectStart, index + 1)));
           objectStart = -1;
         }
         continue;
       }
     }
     if (objectStart >= 0) {
+      // Le texte gardé commence à l'accolade ouvrante de la parcelle : la
+      // profondeur et l'état de chaîne repartent de zéro avec lui. Sans cette
+      // remise à zéro, la profondeur gardée décrit un préfixe qui n'est plus là
+      // et le lecteur ne retrouve jamais la fin d'une parcelle.
       text = text.slice(objectStart);
       objectStart = 0;
+      depth = 0;
+      inString = false;
+      escaped = false;
     } else if (phase === 'array') {
       text = '';
     }

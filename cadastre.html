@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cadastre à la demande — ATLAS</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #07111c; color: #e6f1ff;
+        font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; }
+      #carte { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+      #carte:active { cursor: grabbing; }
+      #hud { position: fixed; left: 16px; top: 16px; max-width: 520px; padding: 12px 14px;
+        background: rgba(7, 17, 28, 0.88); border: 1px solid #1e3a55; border-radius: 10px;
+        backdrop-filter: blur(6px); }
+      #hud h1 { margin: 0 0 6px; font-size: 15px; letter-spacing: 0.02em; }
+      #compte { font-size: 20px; font-weight: 650; color: #7dd3fc; }
+      #etat { margin-top: 6px; color: #9fb3c8; font-size: 12.5px; }
+      #erreur { margin-top: 6px; color: #fca5a5; font-size: 12.5px; white-space: pre-wrap; }
+      .aide { margin-top: 8px; color: #64748b; font-size: 11.5px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="carte"></canvas>
+    <section id="hud" aria-live="polite">
+      <h1>Cadastre français — lecture à la demande</h1>
+      <div id="compte">0 parcelle</div>
+      <div id="etat">Lecture de l’index…</div>
+      <div id="erreur"></div>
+      <div class="aide">Glisser pour déplacer · molette pour zoomer. Seuls les départements visibles sont demandés au réseau.</div>
+    </section>
+    <script type="module" src="/src/franceCadastreDemo.js"></script>
+  </body>
+</html>

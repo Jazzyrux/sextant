@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cesium from 'vite-plugin-cesium';
 import vue from '@vitejs/plugin-vue';
@@ -276,6 +277,22 @@ export function createBrowserViteConfig({
         mapillaryToken ?? '',
       ),
     },
-    build: { chunkSizeWarningLimit: 1500 },
+    build: {
+      chunkSizeWarningLimit: 1500,
+      // L'écran de preuve du cadastre à la demande est une seconde page du
+      // site : il lit le même lecteur que l'application, pas une copie.
+      ...(command === 'build'
+        ? {
+            rollupOptions: {
+              input: {
+                main: `${REPO_ROOT}/index.html`,
+                ...(existsSync(`${REPO_ROOT}/cadastre.html`)
+                  ? { cadastre: `${REPO_ROOT}/cadastre.html` }
+                  : {}),
+              },
+            },
+          }
+        : {}),
+    },
   };
 }

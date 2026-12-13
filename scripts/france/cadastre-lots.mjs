@@ -3,31 +3,30 @@
  * Lit le parcellaire cadastral département par département et publie chaque
  * département en morceaux de géométrie sous 20 Mio.
  *
- *   node scripts/france/cadastre-lots.mjs --lot 1 --taille 4
+ *   node scripts/france/cadastre-lots.mjs --lot 1 --taille 10
  *   node scripts/france/cadastre-lots.mjs --departements 2A,2B,90
  *
  * Une passe, par département :
- *   1. télécharge l'archive GeoJSON de la source (elle répond pour les 101
- *      départements publiés, là où le filtre `code_dep` du WFS ne répond que
- *      pour 87) ;
- *   2. la décompresse et lit toutes ses parcelles, jusqu'à la dernière ;
+ *   1. télécharge l'archive GeoJSON de la source (elle répond pour tous les
+ *      départements publiés, là où le filtre `code_dep` du WFS ne répond pas) ;
+ *   2. la décompresse et la lit EN FLUX, une parcelle à la fois, jusqu'à la
+ *      dernière : le document n'est jamais chargé entier, donc une archive de
+ *      plus de 512 Mo (2B : 661 542 933 o) passe sans toucher la limite d'une
+ *      chaîne Node ;
  *   3. écrit `<DEPT>.part-NN.json` : identifiant (code commune, section,
- *      numéro), anneaux arrondis à 5 décimales (environ 1 m), centroïde,
- *      contenance ;
- *   4. met à jour `index.json` (département, parcelles, octets, `sha256` par
- *      morceau) et `etat.json` (départements faits, restants).
+ *      numéro), anneaux arrondis à 5 décimales (environ 1 m), centroïde ;
+ *   4. met à jour `index.json` (département, parcelles, bbox, octets, `sha256`
+ *      par morceau) et `etat.json` (départements faits, restants).
  *
  * Un département déjà fait n'est pas refait. Un écart entre le compte du WFS et
  * les parcelles lues lève : aucune publication partielle.
  */
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, writeFileSync } from 'node:fs';
-import { createGunzip } from 'node:zlib';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import path from 'node:path';
-import { createReadStream } from 'node:fs';
-import { geometryStats } from './cadastre-lire.mjs';
+import { eachFeature, geometryStats } from './cadastre-lire.mjs';
 
 const RACINE = path.resolve(import.meta.dirname, '..', '..');
 const OUT = path.join(RACINE, 'public', 'data', 'layers', 'france-cadastre');
@@ -54,9 +53,12 @@ const option = (nom) => {
   const i = args.indexOf(nom);
   return i >= 0 ? args[i + 1] : null;
 };
-const taille = Number(option('--taille') || 4);
+const taille = Number(option('--taille') || 10);
 const lot = Number(option('--lot') || 1);
 const liste = option('--departements');
+// Le magasin brut est jeté après lecture : 13 Go d'archives ne tiennent pas
+// dans le poste, et une archive relue ne sert plus une fois ses morceaux écrits.
+const garder = args.includes('--garder');
 
 const lireJson = async (f) => JSON.parse(await readFile(f, 'utf8'));
 const ecrireJson = async (f, valeur) => writeFile(f, `${JSON.stringify(valeur, null, 1)}\n`);
@@ -106,7 +108,7 @@ async function annonceWfs(dept) {
     `${WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent(TYPENAME)}` +
     `&COUNT=0&RESULTTYPE=hits&FILTER=${encodeURIComponent(filtre)}`;
   try {
-    const reponse = await fetch(url, { signal: AbortSignal.timeout(45_000) });
+    const reponse = await fetch(url, { signal: AbortSignal.timeout(15_000) });
     if (!reponse.ok) return null;
     const texte = await reponse.text();
     const trouve = texte.match(/numberMatched="(\d+)"/);
@@ -117,7 +119,7 @@ async function annonceWfs(dept) {
   }
 }
 
-/** La parcelle compactée : identifiant, anneaux, centroïde, contenance. */
+/** La parcelle compactée : identifiant, anneaux, centroïde. */
 function parcelle(feature) {
   const geometrie = feature?.geometry;
   if (!geometrie) return null;
@@ -149,6 +151,11 @@ async function traiterDepartement(dept) {
   let parcelles = 0;
   let sansGeometrie = 0;
   let sommets = 0;
+  let features = 0;
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
   const mailles = new Map();
 
   const ecrireMorceau = () => {
@@ -170,45 +177,38 @@ async function traiterDepartement(dept) {
     tailleTampon = 0;
   };
 
-  // L'archive entière est décompressée puis lue d'un coup : 80 Mo de texte et
-  // 137 793 parcelles tiennent en mémoire, et une parcelle n'est jamais coupée.
-  // Au-delà d'une chaîne Node (512 Mo), le département passe par les archives
-  // communales, plus petites.
-  const blocs = [];
-  const flux = createReadStream(fichier).pipe(createGunzip());
-  flux.on('data', (bloc) => blocs.push(bloc));
-  await once(flux, 'end');
-  const buffer = Buffer.concat(blocs);
-  if (buffer.byteLength > 470_000_000) {
-    throw new Error(
-      `archive de ${buffer.byteLength} o décompressée, au-delà d'une chaîne Node : ` +
-        'ce département doit passer par les archives communales',
-    );
-  }
-  const collection = JSON.parse(buffer.toString('utf8'));
-  const features = Array.isArray(collection.features) ? collection.features : [];
-
-  for (const feature of features) {
+  // Lecture en flux, parcelle par parcelle. `eachFeature` découpe le tableau
+  // `features` à profondeur nulle : le document entier n'est jamais en
+  // mémoire, et une parcelle n'est jamais coupée entre deux morceaux.
+  await eachFeature(fichier, (feature) => {
+    features += 1;
+    if (features % 100_000 === 0) {
+      console.log(`${dept} ${features} parcelles lues…`);
+    }
     const p = parcelle(feature);
     if (!p) {
       sansGeometrie += 1;
-      continue;
+      return;
     }
     parcelles += 1;
     sommets += p.p.reduce((somme, anneau) => somme + anneau.length, 0);
+    if (p.c[0] < minLon) minLon = p.c[0];
+    if (p.c[0] > maxLon) maxLon = p.c[0];
+    if (p.c[1] < minLat) minLat = p.c[1];
+    if (p.c[1] > maxLat) maxLat = p.c[1];
     const cle = `${Math.floor(p.c[0] / PAS_MAILLE)}:${Math.floor(p.c[1] / PAS_MAILLE)}`;
     mailles.set(cle, (mailles.get(cle) || 0) + 1);
     const texte = JSON.stringify({ i: p.i, p: p.p });
     if (tailleTampon + texte.length + 1 > MAX_MORCEAU) ecrireMorceau();
     tampon.push(texte);
     tailleTampon += texte.length + 1;
-  }
+  });
   ecrireMorceau();
 
   // L'archive et le WFS ne sortent pas toujours du même millésime : le 90 donne
   // 137 698 au WFS pour 137 793 parcelles dans l'archive du 2026-09-01. L'écart
   // est enregistré, jamais masqué : ce qui est publié est l'archive entière.
-  const ecartWfs = annonce === null ? null : features.length - annonce;
+  const ecartWfs = annonce === null ? null : features - annonce;
 
   index.mailles[dept] = [...mailles.entries()].map(([cle, compte]) => {
     const [x, y] = cle.split(':').map(Number);
@@ -219,12 +219,12 @@ async function traiterDepartement(dept) {
     ];
   });
 
-  return {
+  const entree = {
     code: dept,
     parcelles,
     sansGeometrie,
     sommets,
-    features: features.length,
+    features,
     archiveBytes: bytes,
     bytes: morceaux.reduce((somme, m) => somme + m.bytes, 0),
     parts: morceaux,
@@ -235,6 +235,10 @@ async function traiterDepartement(dept) {
     annonceWfs: annonce,
     ecartWfs,
   };
+  if (Number.isFinite(minLon)) entree.bbox = [minLon, minLat, maxLon, maxLat];
+
+  if (!garder) await unlink(fichier).catch(() => {});
+  return entree;
 }
 
 async function ecrireCouche() {
