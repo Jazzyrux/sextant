@@ -1,0 +1,51 @@
+{
+  "source": "au-abn-bulk",
+  "mesure": "L'extrait en masse du registre australien des numéros d'entreprise (ABN) : deux archives ZIP d'environ 502 Mo, dont le contenu XML n'a jamais été ouvert.",
+  "forme": "point",
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "granularite": { "echelle": "pays", "maille": null },
+  "couverture": "Australie entière : l'extrait est national et ne publie aucune coordonnée. Le point est dérivé du centre de la masse continentale (Natural Earth) par le registre ISO2/ISO3 partagé, pour ne pas se superposer au jeu ASIC.",
+  "periode": "Extrait courant du registre ABN ; le contenu XML n'a jamais été ouvert, donc ni les champs ni la fraîcheur par ligne ne sont établis.",
+  "cadence": "Hebdomadaire, le mardi : « published weekly ».",
+  "licence": "CC BY 3.0 AU : réutilisation avec attribution de l'ABR et de l'ATO.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-09T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points au centre du pays",
+      "ajoute": "Une position nationale unique, avec le nombre d'ABN du fichier.",
+      "trahit": "Toute la géographie réelle : la source ne publie aucune coordonnée."
+    },
+    {
+      "mode": "points + couleur selon l'état du registre",
+      "ajoute": "La part d'entités actives et annulées, si le XML la porte.",
+      "trahit": "Rien de vérifié : le XML n'a jamais été ouvert, donc ce rendu reste non mesuré."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La position d'une entité.",
+      "faudrait": "Une adresse ou une coordonnée dans l'extrait : il n'en publie pas."
+    },
+    {
+      "quoi": "Les champs et la qualité du XML.",
+      "faudrait": "Ouvrir une des deux archives ZIP de 502 Mo et lire le XML, ce qui n'a pas été fait."
+    },
+    {
+      "quoi": "Une lecture ligne à ligne sur la carte.",
+      "faudrait": "Une géométrie par entité, absente de la source."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://data.gov.au/data/dataset/abn-bulk-extract",
+    "luLe": "2026-12-09T00:00:00Z",
+    "http": 200,
+    "octets": 502737384,
+    "echantillon": "Deux archives ZIP de 502 737 384 et 502 491 387 o ; contenu XML jamais ouvert, aucune coordonnée déclarée.",
+    "contentType": "application/zip",
+    "tronque": false,
+    "cadence": "hebdomadaire"
+  },
+  "statut": "qualifie"
+}

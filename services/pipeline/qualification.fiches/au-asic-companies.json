@@ -1,0 +1,56 @@
+{
+  "source": "au-asic-companies",
+  "mesure": "Le jeu de données complet des sociétés enregistrées par l'ASIC : 4 468 610 sociétés, 15 colonnes publiées, sans adresse, sans dirigeant et sans actionnariat.",
+  "forme": "point",
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "granularite": { "echelle": "pays", "maille": null },
+  "couverture": "Australie entière : le fichier est national et ne publie aucune coordonnée par société. Le point est dérivé du centre de la forme du pays (Natural Earth), calculé par le registre ISO2/ISO3 partagé ; il n'est jamais plus fin que ce que la source dit.",
+  "periode": "Extrait courant du registre ASIC ; le fichier ne date pas chaque société. La fiche donne la date de lecture de la chaîne, pas une date de publication par ligne.",
+  "cadence": "Hebdomadaire, le mardi : « updated weekly every Tuesday » depuis le 2018-08-07.",
+  "licence": "CC BY 3.0 AU : réutilisation avec attribution de l'ASIC.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-09T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points au centre du pays",
+      "ajoute": "Une position nationale unique, avec le nombre de sociétés du fichier.",
+      "trahit": "Toute la géographie réelle : le fichier ne publie aucune coordonnée, une société n'est pas localisée."
+    },
+    {
+      "mode": "compte par État (si un champ d'État existait)",
+      "ajoute": "Une comparaison entre États.",
+      "trahit": "Rien : ce champ n'est pas publié par le fichier, donc ce rendu n'est pas proposé."
+    },
+    {
+      "mode": "points + couleur selon la forme juridique",
+      "ajoute": "La répartition des formes juridiques du registre.",
+      "trahit": "La couleur efface le nom ; toutes les sociétés restent au même point."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La position d'une société.",
+      "faudrait": "Une adresse ou une coordonnée par société : le fichier n'en publie aucune."
+    },
+    {
+      "quoi": "Les dirigeants, le capital et l'actionnariat.",
+      "faudrait": "Un autre jeu ASIC, payant ou non publié sous licence ouverte."
+    },
+    {
+      "quoi": "Une lecture ligne à ligne sur la carte.",
+      "faudrait": "Une géométrie par société, qui n'existe pas dans cette source."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://data.gov.au/data/dataset/asic-companies",
+    "luLe": "2026-12-09T00:00:00Z",
+    "http": 200,
+    "octets": 401762684,
+    "echantillon": "CSV de 401 762 684 o (ZIP de 79 509 098 o), 15 colonnes, 4 468 610 lignes ; aucune colonne de latitude ni de longitude.",
+    "contentType": "text/csv",
+    "tronque": false,
+    "cadence": "hebdomadaire"
+  },
+  "statut": "qualifie"
+}

@@ -482,6 +482,17 @@ export const ATLAS_INDICATORS = Object.freeze([
     levels: SITE,
   }),
   indicator({
+    id: 'water-catchments',
+    label: msg('Bassins versants'),
+    theme: 'eau',
+    icon: '≈',
+    color: '#38bdf8',
+    members: [member('au-brisbane-catchments', 2)],
+    levels: levelLabels({ 2: msg('Zone') }),
+    description:
+      'Les bassins versants publiés en polygones par la ville de Brisbane, posés à leur centroïde, signalé comme estimé.',
+  }),
+  indicator({
     id: 'mineral-sites',
     label: msg('Sites miniers et gisements'),
     theme: 'energie',

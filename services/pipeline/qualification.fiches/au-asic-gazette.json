@@ -1,0 +1,51 @@
+{
+  "source": "au-asic-gazette",
+  "mesure": "Les avis légaux publiés au journal officiel de l'ASIC : l'exemplaire A44/26 du 4 novembre 2026, 26 pages.",
+  "forme": "point",
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "granularite": { "echelle": "pays", "maille": null },
+  "couverture": "Australie entière : le journal est national et ne publie aucune coordonnée. Le point est dérivé du centre de la forme du pays par le registre ISO2/ISO3 partagé.",
+  "periode": "Exemplaire daté du 2026-11-04 (A44/26) ; c'est la publication lue, pas une série complète.",
+  "cadence": "Hebdomadaire, le mardi.",
+  "licence": "Tous droits réservés : « Apart from any use permitted under the Copyright Act 1968, all rights are reserved ». La fiche le dit et la couche n'ingère pas le texte.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-09T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points au centre du pays",
+      "ajoute": "Une position nationale unique, avec la référence de l'exemplaire lu.",
+      "trahit": "Toute la géographie réelle : la gazette ne publie aucune coordonnée."
+    },
+    {
+      "mode": "points + couleur selon le type d'avis",
+      "ajoute": "La répartition des avis de l'exemplaire.",
+      "trahit": "La couleur efface la référence ; les avis restent au même point."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La position d'un avis.",
+      "faudrait": "Une coordonnée dans la gazette : elle n'en publie pas."
+    },
+    {
+      "quoi": "La réutilisation du texte.",
+      "faudrait": "Une permission écrite de l'ASIC, hors des classes permises par la loi."
+    },
+    {
+      "quoi": "Une lecture ligne à ligne sur la carte.",
+      "faudrait": "Une géométrie par avis, qui n'existe pas dans la source."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://data.gov.au/data/dataset/asic-gazette",
+    "luLe": "2026-12-09T00:00:00Z",
+    "http": 200,
+    "octets": 6685446,
+    "echantillon": "PDF de 26 pages, A44/26 du 2026-11-04, 6 685 446 o ; aucune coordonnée.",
+    "contentType": "application/pdf",
+    "tronque": false,
+    "cadence": "hebdomadaire"
+  },
+  "statut": "qualifie"
+}

@@ -41,7 +41,7 @@ test('all acquisition sources may be absent, and enable fails before initializin
   // Australie (pays n°6 : géographie et registre), plus les cinq indicateurs
   // français (adresses, ventes, cadastre, risques, véhicules GTFS-RT), plus la
   // couche mondiale des sites miniers.
-  assert.equal(actual.layers.length, 176);
+  assert.equal(actual.layers.length, 177);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

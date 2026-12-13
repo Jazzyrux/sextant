@@ -64,6 +64,68 @@ source en entier, page par page, et le relevé écrit `lu`, `publie` et
 12 000 dessinées) et au cadastre (17 537 parcelles lues en quatre pages,
 5 000 dessinées).
 
+## data.gov.au — le recensement mesuré
+
+data.gov.au est un CKAN ouvert, sans clé. Il est recensé par le même
+`scanCensus()` que les autres portails, au dialecte CKAN (le dialecte
+`datagouv` est réservé à data.gouv.fr). Mesure du 2026-12-13T00:02:31Z,
+143 pages de 1 000 jeux :
+
+| Mesure | Valeur |
+| --- | ---: |
+| Jeux annoncés | 142 907 |
+| Jeux lus | 142 907 |
+| Pages lues | 143 |
+| Ressources | 467 105 |
+| Ressources géographiques | 51 376 |
+| Jeux portant une ressource géographique | 30 238 |
+
+Licences déclarées, les plus fréquentes :
+
+| Licence | Jeux |
+| --- | ---: |
+| non déclarée (`notspecified`) | 94 315 |
+| CC BY 3.0 AU | 18 458 |
+| `lsba` (Local Station Baseline Agreement) | 11 096 |
+| CC BY 4.0 (`cc-by-4` et `CC-BY-4.0` confondus) | 4 714 |
+| `Other` | 2 789 |
+| CC BY 2.5 AU | 4 621 |
+| CC BY-NC-SA 3.0 AU | 675 |
+
+**Poids entré dans le dépôt : 228 Ko** pour les trois paquets australiens
+(`cities.json` 1 874 o, `states.json` 53 624 o, `mines.json` 172 022 o).
+Aucun fichier ne dépasse 2 Mo. Le nouveau bassin versant est lu en ligne, pas
+copié.
+
+## Les jeux retenus, et ceux refusés
+
+Un jeu n'entre que s'il sert une couche utile, sous licence ouverte, avec une
+ressource lisible par le lecteur générique. Chaque refus porte sa raison, datée
+du 2026-12-13.
+
+| Jeu | Licence | Décision | Raison |
+| --- | --- | --- | --- |
+| Waterway — Catchment — Catchment areas (Brisbane) | CC BY 4.0 | **retenu** : `au-brisbane-catchments`, 58 bassins posés au centroïde | export GeoJSON direct, polygones |
+| Leased Federal Airports | CC BY 3.0 AU | refusé | le WFS répond HTTP 400 (typeName refusé) et les autres ressources sont des KMZ : aucun GeoJSON lisible |
+| Key Freight Route Airports | CC BY 4.0 | refusé | ressources ZIP, QGIS et SHP seulement ; le lecteur générique ne lit pas un shapefile |
+| Designated Bushfire Prone Area (BPA) Simplified | CC BY 3.0 AU | refusé | DWG, DXF, GDB et SHP seulement, sans GeoJSON ni CSV |
+| Operating Mines / Abandoned Mines (WA) | CC BY 3.0 AU | refusé | ressources derrière une page produit (GDB, SHP, TAB) ; les mines sont déjà servies par le MRDS, une seconde couche serait un doublon |
+| Population Density, Australian Population Data | `notspecified` | refusé | aucune licence ouverte déclarée |
+| Barwon Water Water Pipes | `cc-nc-nd` | refusé | pas d'usage commercial et pas de dérivé : incompatible avec la carte |
+| Bushfire Last Resort Refuges | `cc-by-nc-nd` | refusé | pas de dérivé : le point dérivé serait interdit |
+
+**Ports.** Aucune meilleure source portuaire australienne n'a été trouvée dans
+cette passe. `world-ports` reste la seule lecture, `au-ports` en dérive : aucune
+seconde couche n'est créée.
+
+**Les quatre couches du registre** (ASIC, ABN bulk, gazette, fiche ABN Lookup)
+ont désormais leur fiche machine dans `services/pipeline/qualification.fiches/`.
+Elles déclarent `positionEstimated: true` et `positionBasis: country-centre` :
+leurs fichiers ne publient aucune coordonnée par société, donc le point est le
+centre du pays (ou de sa boîte englobante), jamais une position inventée.
+Les limites sont écrites : pas de personnes physiques, Privacy Act 1988,
+licence de la gazette et de la page ABN Lookup distincte des jeux CC BY.
+
 ## Ce qui est sur la carte
 
 Quatre couches de registre AU, une par donnée localisable des sources citables.

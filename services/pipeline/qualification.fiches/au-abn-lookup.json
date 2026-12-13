@@ -1,0 +1,51 @@
+{
+  "source": "au-abn-lookup",
+  "mesure": "La fiche publique d'une entité sur ABN Lookup : l'exemple lu est BHP GROUP LIMITED, ABN 49 004 028 077.",
+  "forme": "point",
+  "positionEstimated": true,
+  "positionBasis": "country-centre",
+  "granularite": { "echelle": "pays", "maille": null },
+  "couverture": "Australie entière : la fiche est une page HTML sans coordonnée. Le point est dérivé du centre de la boîte englobante du pays (Natural Earth), par le registre ISO2/ISO3 partagé, pour ne pas se superposer aux autres couches du registre.",
+  "periode": "Fiche consultée à la demande ; la page ne date pas la mise à jour de l'entité.",
+  "cadence": "Non publiée : la page est consultée ponctuellement, elle n'a pas de cadence annoncée.",
+  "licence": "Page sans licence déclarée ; les jeux ABN sous-jacents sont en CC BY 3.0 AU. La fiche distingue les deux.",
+  "fraicheur": { "type": "lu-le", "valeur": "2026-12-09T00:00:00Z" },
+  "rendus": [
+    {
+      "mode": "points au centre du pays",
+      "ajoute": "Une position nationale unique, avec l'ABN et le nom de l'entité lue.",
+      "trahit": "Toute la géographie réelle : la fiche ne publie aucune coordonnée."
+    },
+    {
+      "mode": "points + couleur selon l'état de l'entité",
+      "ajoute": "L'état d'activité publié par la fiche.",
+      "trahit": "La couleur efface le nom ; le point ne dit pas où l'entité exerce."
+    }
+  ],
+  "impossible": [
+    {
+      "quoi": "La position de l'entité.",
+      "faudrait": "Une adresse géocodée publiée par la source : la page n'en donne pas."
+    },
+    {
+      "quoi": "Les données personnelles des dirigeants.",
+      "faudrait": "Le Privacy Act 1988 fait obstacle : aucune personne physique n'est lue ni publiée."
+    },
+    {
+      "quoi": "La réutilisation du HTML.",
+      "faudrait": "Une licence écrite ; la page n'en déclare aucune."
+    }
+  ],
+  "aArbitrer": [],
+  "lecture": {
+    "url": "https://abr.business.gov.au/ABN/View?abn=49004028077",
+    "luLe": "2026-12-09T00:00:00Z",
+    "http": 200,
+    "octets": 16674,
+    "echantillon": "HTML de 16 674 o, BHP GROUP LIMITED, ABN 49 004 028 077 ; aucune coordonnée.",
+    "contentType": "text/html",
+    "tronque": false,
+    "cadence": "non publiée"
+  },
+  "statut": "qualifie"
+}

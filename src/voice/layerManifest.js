@@ -626,6 +626,7 @@ export const VOICE_OFF_LAYERS = Object.freeze({
   'resident-parking': CONSOLIDATED_LAYER_REASON,
   'parking-rules': CONSOLIDATED_LAYER_REASON,
   'mineral-sites': CONSOLIDATED_LAYER_REASON,
+  'water-catchments': CONSOLIDATED_LAYER_REASON,
   'community-actors': CONSOLIDATED_LAYER_REASON,
   'zoning-plan': CONSOLIDATED_LAYER_REASON,
   'asthma-prevalence': CONSOLIDATED_LAYER_REASON,
