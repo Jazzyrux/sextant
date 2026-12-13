@@ -262,7 +262,7 @@
   }
 
   body[data-mobile-sheet] #app-shell {
-    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 30dvh) 108px
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 38dvh) 108px
       calc(70px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
@@ -333,7 +333,6 @@
   }
 
   body[data-mobile-sheet='layers'] #left-panel-stack,
-  body[data-mobile-sheet='cameras'] #right-context-rail,
   body[data-mobile-sheet='context'] #right-context-rail,
   body[data-mobile-sheet='more'] #right-context-rail {
     display: flex !important;
@@ -426,6 +425,8 @@
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
   }
 
   #command-dock > :is(#location-bar, #control-panel) :is(
@@ -720,6 +721,8 @@
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
   }
 
   #command-dock > :is(#location-bar, #control-panel) :is(

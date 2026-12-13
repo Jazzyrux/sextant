@@ -1278,7 +1278,7 @@ test('the grabber, touch targets and motion contracts are in the stylesheet', ()
   // propre règle.
   assert.match(
     grid,
-    /body\[data-mobile-sheet\] #app-shell \{[^}]*minmax\(0, 30dvh\)/,
+    /body\[data-mobile-sheet\] #app-shell \{[^}]*minmax\(0, 38dvh\)/,
   );
   assert.match(css, /overflow-y: auto;/);
 });
