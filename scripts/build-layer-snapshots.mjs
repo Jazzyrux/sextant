@@ -36,6 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { ecrireReleve, texteReleve } from './lib/ecrire-releve.mjs';
 import { fusionnerIndex } from '../services/pipeline/indexLock.mjs';
 import { countryCentre, countryCentrePoint } from '../services/pipeline/countryCentre.mjs';
+import { singleCountryPointRefusal } from '../services/pipeline/atlas/singlePoint.mjs';
 import {
   LOCAL_ENTRIES,
   WORLD_LAYERS,
@@ -262,6 +263,11 @@ async function publishAtlasSource(id) {
       .filter(Boolean)
       .join(' · '),
   }));
+  // Un relevé à un seul point qui prétend couvrir le pays entier est refusé,
+  // sauf si le recensement a déclaré son repli avec ses comptes.
+  const singlePointRefusal = singleCountryPointRefusal(snapshot);
+  if (singlePointRefusal)
+    return { ok: false, refus: true, message: singlePointRefusal };
   if (!points.length) {
     const skipped = Object.entries(snapshot.skipped || {})
       .map(([why, n]) => `${n} ${why}`)
