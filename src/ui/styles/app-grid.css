@@ -313,6 +313,16 @@
 
   /* On the light sheet, a panel keeps the theme's ink: its dark-mode titles
      arrived white and disappeared on the card. */
+  /* A title is painted, not covered: on the phone the next card's sticky head
+     painted its white strip over the previous title, so "Sources" measured 248
+     of luminance (white) while its own colour was #1d1d1f. Lifting the title
+     above its sibling headers is what makes the word readable. */
+  body[data-mobile-sheet]
+    :is(.ui-panel, .panel)
+    :is(.ui-panel__title, .panel-title) {
+    position: relative !important;
+    z-index: var(--z-transient) !important;
+  }
   /* A card's scroll fade belongs to a dark sheet: on the light one it turned
      the first and last rows into ghost text. */
   body[data-mobile-sheet]
@@ -422,6 +432,17 @@
   }
 
   #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* The label inside a dock toggle is the box that overflows: bound it too, not
+     only its button, or "VISUAL PRESETS" loses its last letter at the edge. */
+  #command-dock :is(.location-toolbar-label, .panel-title, .location-toolbar-text) {
+    display: block !important;
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
@@ -718,6 +739,17 @@
   }
 
   #command-dock :is(#location-bar-toggle, #control-panel-toggle) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* The label inside a dock toggle is the box that overflows: bound it too, not
+     only its button, or "VISUAL PRESETS" loses its last letter at the edge. */
+  #command-dock :is(.location-toolbar-label, .panel-title, .location-toolbar-text) {
+    display: block !important;
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
