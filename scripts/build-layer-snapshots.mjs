@@ -216,7 +216,11 @@ async function publishAtlasSource(id) {
     // point exact reste servi par fenêtre par le service, jamais recopié ici.
     // Une maille trop dense s'élargit jusqu'à tenir dans une réponse, et le pas
     // retenu est celui qui est écrit — jamais un plafond caché.
-    const { points: cells, step } = mailleOf(layer, 0.02, 200_000);
+    // La maille de la BAN est de 500 m : 0,0045° de latitude (≈ 500 m).
+    // Aucun plafond de cellules : une maille plus dense s'élargit seulement
+    // si le magasin ne peut pas rendre toutes ses cellules d'un coup, et le
+    // pas retenu est celui qui est écrit.
+    const { points: cells, step } = mailleOf(layer, 0.0045, Number.MAX_SAFE_INTEGER);
     const total = Number(snapshot.stored) || 0;
     return {
       ok: true,
