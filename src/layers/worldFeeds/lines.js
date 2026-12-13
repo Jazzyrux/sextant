@@ -254,31 +254,67 @@ export function createGeometryLinesLayer({
   const entryId = String(entry || id);
   const entryColour = familyColor(family);
 
-  /** Dessine tous les objets du relevé, dans l'ordre de la source. */
+  // Un relevé de 104 400 tracés posé d'un coup gèle la page plusieurs
+  // minutes : le dessin avance par tranches et rend la main entre deux. Tous
+  // les objets sont posés, aucun n'est omis ; seule la cadence change.
+  const DRAW_SLICE = 2000;
+  let drawGeneration = 0;
+
+  /** Une matière par couleur : 104 400 matières coûteraient tout le budget. */
+  const materials = new Map();
+  function materialFor(kind) {
+    const css = FAMILY_COLORS[kind] || entryColour;
+    let material = materials.get(css);
+    if (!material) {
+      material = Cesium.Material.fromType('Color', {
+        color: Cesium.Color.fromCssColorString(css),
+      });
+      materials.set(css, material);
+    }
+    return material;
+  }
+
+  /** Rend la main : une image si la scène en a, sinon la boucle d'événements. */
+  function nextSlice(step) {
+    const raf = globalThis.requestAnimationFrame;
+    if (typeof raf === 'function') raf(() => step());
+    else setTimeout(step, 0);
+  }
+
+  /**
+   * Dessine tous les objets du relevé, dans l'ordre de la source, par tranches.
+   *
+   * Le dessin passe par `drawFeatures` : le test des comptes compte les mêmes
+   * objets que la carte.
+   */
   function render() {
-    if (!collection) return;
+    if (!collection) return 0;
+    drawGeneration += 1;
+    const generation = drawGeneration;
     collection.removeAll();
-    // Le dessin passe par `drawFeatures` : le test des comptes compte les
-    // mêmes objets que la carte.
-    const { polylines } = drawFeatures(features, (feature, flat, isRing) =>
-      addFlatPart(flat, feature, isRing) !== false,
-    );
-    applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
-    return polylines;
+    let cursor = 0;
+    const step = () => {
+      if (!collection || generation !== drawGeneration) return;
+      const end = Math.min(features.length, cursor + DRAW_SLICE);
+      drawFeatures(features.slice(cursor, end), (feature, flat, isRing) =>
+        addFlatPart(flat, feature, isRing) !== false,
+      );
+      cursor = end;
+      if (cursor < features.length) nextSlice(step);
+      else applyWidth(widthForHeight(viewer?.camera?.positionCartographic?.height));
+    };
+    step();
+    return collection.length;
   }
 
   /** Ajoute un trait déjà mis à plat (`[lon, lat, lon, lat…]`). */
   function addFlatPart(flat, feature, isRing) {
     if (flat.length < 4) return 0;
-    const kind = feature?.kind || family;
-    const lineColour = Cesium.Color.fromCssColorString(
-      FAMILY_COLORS[kind] || entryColour,
-    );
     const polyline = collection.add({
       positions: Cesium.Cartesian3.fromDegreesArray(flat),
       width: widthPx,
       loop: isRing === true,
-      material: Cesium.Material.fromType('Color', { color: lineColour }),
+      material: materialFor(feature?.kind || family),
       id: feature,
     });
     return polyline ? 1 : 0;
@@ -332,7 +368,7 @@ export function createGeometryLinesLayer({
     const base = import.meta?.env?.BASE_URL || '/';
     // Une couche découpée s'annonce par son index : un relevé de 70 Mo ne
     // passe pas la limite de 25 Mo par fichier du déploiement.
-        const index = await readJsonAt(snapshotUrl(`${entryId}.parts`, base), fetchImpl);
+    const index = await readJsonAt(snapshotUrl(`${entryId}.parts`, base), fetchImpl);
     if (index && Array.isArray(index.parts))
       return await readSplitSnapshot(index, { fetchImpl, base });
     const single = await readJsonAt(snapshotUrl(entryId, base), fetchImpl);
@@ -436,6 +472,8 @@ export function createGeometryLinesLayer({
 
     destroy() {
       enabled = false;
+      // Une tranche en attente s'arrête : la génération a changé.
+      drawGeneration += 1;
       if (widthTimer) {
         clearTimeout(widthTimer);
         widthTimer = null;
