@@ -6,7 +6,7 @@
     "echelle": "adresse",
     "maille": null
   },
-  "couverture": "Six millésimes publiés lus en entier le 2026-12-13 : 2021 (second semestre), 2022, 2023, 2024, 2025 et 2026 (premier semestre). 486 lectures : 97 fichiers départementaux par millésime de 2021 à 2025, puis le fichier national 2026-S1. 22 080 857 lignes lues, 21 588 439 ventes posées à leur coordonnée publiée, 492 418 lignes sans coordonnée comptées et jamais posées à (0, 0), 7 938 375 mutations distinctes. Les départements 57, 67 et 68 (livre foncier) et 976 ne sont pas publiés par la DVF : c'est un manque de la source, pas une coupe de la couche. La couche publiée pose 25 839 mailles de 0,05° : chaque maille porte le compte de ses ventes réelles, et son prix au m² (somme des valeurs foncières divisée par la somme des surfaces bâties renseignées).",
+  "couverture": "Six millésimes publiés lus en entier le 2026-12-13 : 2021 (second semestre), 2022, 2023, 2024, 2025 et 2026 (premier semestre). 486 lectures : 97 fichiers départementaux par millésime de 2021 à 2025, puis le fichier national 2026-S1. 22 080 857 lignes lues, 21 588 439 ventes posées à leur coordonnée publiée, 492 418 lignes sans coordonnée comptées et jamais posées à (0, 0), 7 938 375 mutations distinctes. Les départements 57, 67 et 68 (livre foncier) et 976 ne sont pas publiés par la DVF : c'est un manque de la source, pas une coupe de la couche. 492 418 ventes sans coordonnée publiée sont publiées à part, par commune, dans france-dvf/sans-coordonnee.parts.json.",
   "periode": "Ventes de juillet 2021 à juin 2026. Les millésimes antérieurs à 2021 ne sont pas publiés dans le jeu géolocalisé : la source commence au second semestre 2021.",
   "cadence": "Semestrielle : la DVF publie un millésime par semestre ; la couche relit toutes les 168 h.",
   "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
@@ -29,6 +29,11 @@
       "mode": "points exacts, servis par le magasin",
       "ajoute": "Chaque vente à sa coordonnée, avec sa date, son prix, sa surface, son type et sa commune.",
       "trahit": "Le magasin n'est pas publié statiquement : 250 728 126 o gzippés pour 21 588 439 ventes, au-delà du découpage de 25 Mio par morceau du site."
+    },
+    {
+      "mode": "ventes sans coordonnée, lisibles par commune",
+      "ajoute": "492 418 ventes sans coordonnée publiée, rangées dans 5 morceaux séparés (101 109 282 octets) : commune, code commune, département, date, nature, prix, surface, type, pièces et mutation. Elles ne sont jamais posées à (0,0) et jamais jetées.",
+      "trahit": "Le point de la vente manque : la commune est la seule localisation publiée, et une commune peut couvrir plusieurs ventes."
     }
   ],
   "impossible": [
