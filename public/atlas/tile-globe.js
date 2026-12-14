@@ -80,8 +80,10 @@
     const win = window_(cam);
     const gen = ++state.gen;
     const wide = win.lonSpan > 60;
-    const w = wide ? 1536 : win.lonSpan > 8 ? 2048 : 3072;
-    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, w));
+    // Textures plus grandes à mesure qu'on descend : le niveau de tuile monte
+    // avec la taille du canvas, donc la résolution augmente au zoom.
+    const w = wide ? 2048 : win.lonSpan > 8 ? 3072 : 4096;
+    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, Math.min(w, 4096)));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const z = pickZoom({ ...win, lonSpan: win.lonSpan }, cam);
     state.zoomTile = z;
