@@ -1,5 +1,5 @@
 {
-  "note": "Couverture d'altitude fabriquée par .github/workflows/terrain-release.yml. Chaque zone liste des emprises [minLon, minLat, maxLon, maxLat] et les niveaux de zoom demandés. Le script reprend là où il s'est arrêté : une tuile déjà écrite est sautée.",
+  "note": "Couverture utile seulement : France entière au zoom 7, reliefs au zoom 9, onze villes au zoom 11. Rien de plus fin.",
   "tag": "terrain-2026-12",
   "zones": [
     {
@@ -11,8 +11,7 @@
         51.3
       ],
       "zooms": [
-        7,
-        9
+        7
       ],
       "etat": "demandé"
     },
@@ -25,8 +24,7 @@
         46.4
       ],
       "zooms": [
-        9,
-        11
+        9
       ],
       "etat": "demandé"
     },
@@ -39,8 +37,7 @@
         43.6
       ],
       "zooms": [
-        9,
-        11
+        9
       ],
       "etat": "demandé"
     },
@@ -53,8 +50,7 @@
         46.3
       ],
       "zooms": [
-        9,
-        11
+        9
       ],
       "etat": "demandé"
     },
@@ -67,7 +63,7 @@
         48.6
       ],
       "zooms": [
-        11
+        9
       ],
       "etat": "demandé"
     },
@@ -80,7 +76,6 @@
         48.92
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -94,7 +89,6 @@
         45.82
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -108,7 +102,6 @@
         43.35
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -122,7 +115,6 @@
         43.64
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -136,7 +128,6 @@
         44.88
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -150,7 +141,6 @@
         50.67
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -164,7 +154,6 @@
         43.75
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -178,7 +167,6 @@
         47.27
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -192,7 +180,6 @@
         48.62
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -206,7 +193,6 @@
         43.65
       ],
       "zooms": [
-        9,
         11
       ],
       "etat": "demandé"
@@ -221,6 +207,19 @@
       ],
       "zooms": [],
       "etat": "non demandé : Corse, outre-mer, Allemagne, Suisse, Italie, Espagne, Belgique"
+    },
+    {
+      "name": "Corse",
+      "bbox": [
+        8.5,
+        41.3,
+        9.6,
+        43.1
+      ],
+      "zooms": [
+        9
+      ],
+      "etat": "demandé"
     }
   ]
 }
