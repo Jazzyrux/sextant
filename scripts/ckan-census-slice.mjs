@@ -156,7 +156,10 @@ async function main() {
   const stillScan = portalsToScan().length;
   // Fini veut dire : plus un seul jeu en attente, plus un seul jeu sans lieu à
   // sonder. Un portail définitivement en panne est compté et dit à part.
-  const done = (after.byStatus.pending || 0) === 0 && after.online.remaining === 0;
+  // Une base vide n'est pas un recensement fini : il faut au moins un jeu lu,
+  // plus aucun jeu en attente et plus aucun jeu sans lieu à sonder.
+  const done =
+    after.datasets > 0 && (after.byStatus.pending || 0) === 0 && after.online.remaining === 0;
   Object.assign(state, {
     phase,
     worked,
