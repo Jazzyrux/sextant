@@ -21,7 +21,7 @@
   const DELAI = 12000; // ms par tuile
   const ESSAIS = 2;
   const ATTENTE = 400; // ms entre deux essais
-  const N = 256;
+  const N = 1024;
   const RAD = Math.PI / 180;
   const SUN = { az: 215, el: 38 };
   const MIN_ZOOM = 1.2;
@@ -49,7 +49,7 @@
   /** Emprise réellement livrée sur la branche terrain-data. */
   const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };
   /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
-  const PLAFOND = 64;
+  const PLAFOND = 700;
 
   const cache = new Map(); // url -> ImageData | null
   const enCours = new Map();
@@ -70,14 +70,12 @@
 
   /** Niveau le plus fin réellement publié pour cette fenêtre. */
   function niveauPour(lonSpan) {
-    if (lonSpan > 3) return 7;
-    if (lonSpan > 0.6) return 9;
-    if (lonSpan > 0.08) return 11;
-    return 11;
+    if (lonSpan > 0.6) return 9;  // France entière publiée au zoom 9
+    return 11;                     // massifs publiés au zoom 11
   }
 
   function niveauRepli(lonSpan) {
-    return lonSpan > 3 ? 7 : 7; // le zoom 7 couvre toute la France
+    return lonSpan > 0.6 ? 7 : 9; // repli : 7 pour la France, 9 pour les massifs
   }
 
   /** Octets → image → pixels. raw.githubusercontent sert en text/plain. */
@@ -234,7 +232,7 @@
         const len = Math.sqrt(sx * sx + sy * sy + 1);
         let lit = (-sx * lx - sy * ly + lz) / len;
         let ombre = 0;
-        for (let s = 1; s <= 9; s++) {
+        for (let s = 1; s <= 6; s++) {
           const t = s * 1.6;
           const pxx = Math.round(x + dirX * t), pyy = Math.round(y + dirY * t);
           if (pxx < 0 || pyy < 0 || pxx >= N || pyy >= N) break;
@@ -303,6 +301,7 @@
     if (!cam || cam.lens === 'Carte') return;
     if (cam.zoom < MIN_ZOOM || cam.zoom > MAX_ZOOM) return;
     const view = borner(windowFor(cam));
+    if (!state.manuel) state.exaggeration = cam.zoom < 30 ? 3 : 1.8;
     const key = [Math.round(view.lon * 1000), Math.round(view.lonSpan * 1000),
       Math.round(view.latMin * 1000), Math.round(view.latMax * 1000)].join('|');
     if (key === state.key || state.loading || state.pending) return;
@@ -315,6 +314,7 @@
 
   function setExaggeration(value) {
     state.exaggeration = clamp(Number(value) || 0, 0, 4);
+    state.manuel = true;
     if (state.heights) shade();
     window.render?.();
   }
