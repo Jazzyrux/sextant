@@ -25,7 +25,7 @@
     '&propertyName=cleabs,hauteur,nombre_d_etages,usage_1,geometrie';
 
   /** En dessous, la fenêtre couvre trop de terrain : la requête serait énorme. */
-  const MIN_ZOOM = 1200;
+  const MIN_ZOOM = 350; // zoom ville : les volumes doivent se lire avant le quartier
   /** Fenêtre demandée au plus : 0,03° ≈ 3,3 km à nos latitudes. */
   const CAP_DEG = 0.03;
   /** Hauteur d'un niveau quand la hauteur n'est pas publiée. */
@@ -320,7 +320,7 @@
     const sun = state.sun;
     const sunDir = sun.azimuthDeg * RAD;
     // 1. ombres portées, une seule passe, translucides
-    ctx.fillStyle = 'rgba(4,14,18,.30)';
+    ctx.fillStyle = 'rgba(4,14,18,.42)';
     ctx.beginPath();
     for (let i = from; i < to && i < job.prisms.length; i++) {
       const p = job.prisms[i];
@@ -367,11 +367,11 @@
       }
       ctx.fill();
     };
-    fillQuads(wallB, 'rgba(126,140,136,.95)');
-    fillQuads(wallA, 'rgba(168,180,172,.95)');
-    fillQuads(roofs, 'rgba(224,214,190,.96)');
-    ctx.strokeStyle = 'rgba(52,64,62,.45)';
-    ctx.lineWidth = 0.5;
+    fillQuads(wallB, 'rgba(96,158,182,.97)');
+    fillQuads(wallA, 'rgba(182,214,226,.98)');
+    fillQuads(roofs, 'rgba(246,236,206,1)');
+    ctx.strokeStyle = 'rgba(18,38,52,.85)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
     job.painted = to;
   }
