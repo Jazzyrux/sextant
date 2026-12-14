@@ -239,7 +239,7 @@
         const g = src[(py * N2 + px) * 4];
         const m = Math.min(255, Math.round(g * 255 / 128));
         d[o] = m; d[o + 1] = m; d[o + 2] = m;
-        const bord = Math.min(1, Math.min(tu, 1 - tu, td, 1 - td) / 0.05);
+        const bord = Math.min(1, Math.min(tu, 1 - tu, td, 1 - td) / 0.08);
         d[o + 3] = Math.round(255 * bord);
         vus++;
       }
