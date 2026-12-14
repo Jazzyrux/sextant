@@ -14,7 +14,39 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+
+const MNT_MIN = -500;
+const MNT_MAX = 5000;
+
+/**
+ * Relit une tuile et refuse ce qui est faux.
+ * Une tuile entièrement à la valeur plancher avec toutes les cases marquées
+ * remplies est le signe de l'ancien défaut : -99999 (« pas de donnée » IGN)
+ * écrit comme une altitude. Elle ne doit jamais entrer dans la Release.
+ */
+function verifierTuile(chemin) {
+  const b = fs.readFileSync(chemin);
+  const i = b.indexOf('IDAT');
+  if (i < 0) return { ok: false, raison: 'PNG sans IDAT' };
+  const n = b.readUInt32BE(i - 4);
+  const raw = zlib.inflateSync(b.slice(i + 4, i + 4 + n));
+  const largeur = b.readUInt32BE(16);
+  const hauteur = b.readUInt32BE(20);
+  const pas = largeur * 3 + 1;
+  let vides = 0, tousPlancher = true;
+  for (let y = 0; y < hauteur; y++) {
+    for (let x = 0; x < largeur; x++) {
+      const o = y * pas + 1 + x * 3;
+      const v = ((raw[o] << 8) | raw[o + 1]) / 65535 * (MNT_MAX - MNT_MIN) + MNT_MIN;
+      if (raw[o + 2] === 0) { vides++; continue; }
+      if (Math.round(v) !== MNT_MIN) tousPlancher = false;
+    }
+  }
+  if (tousPlancher && vides === 0) return { ok: false, raison: 'tuile entièrement à −500 m : ancienne valeur −99999' };
+  return { ok: true, vides };
+}
 
 const TAG = process.argv[2] || 'terrain-2026-12';
 const DOSSIER = process.argv[3] || '.tiles-cache';
@@ -63,10 +95,18 @@ if (!fichiers.length) {
 
 creerRelease();
 const deja = assetsPublies() || new Map();
+const refusees = [];
 const aEnvoyer = fichiers.filter((f) => {
+  const controle = verifierTuile(f.chemin);
+  if (!controle.ok) { refusee(f, controle.raison); return false; }
   const taille = deja.get(f.nom);
   return taille === undefined || taille !== fs.statSync(f.chemin).size;
 });
+
+function refusee(f, raison) {
+  refusees.push(f.nom);
+  process.stdout.write(`tuile refusée ${f.nom} : ${raison}\n`);
+}
 
 process.stdout.write(`${fichiers.length} tuile(s) sur le disque, ${aEnvoyer.length} à envoyer\n`);
 
@@ -82,4 +122,5 @@ for (let i = 0; i < aEnvoyer.length; i += 40) {
   }
 }
 
-process.stdout.write(`\n${envoyees} tuile(s) publiée(s) sur ${fichiers.length} · Release ${TAG}\n`);
+process.stdout.write(`\n${envoyees} tuile(s) publiée(s) sur ${fichiers.length}, ${refusees.length} refusée(s) · Release ${TAG}\n`);
+if (refusees.length) process.stdout.write(`refusées : ${refusees.join(', ')}\n`);
