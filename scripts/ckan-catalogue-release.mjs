@@ -33,17 +33,37 @@ if (!files.length) {
   process.exit(1);
 }
 
-const api = (method, url, body) =>
-  fetch(url, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Appel API avec reprise : un envoi de quatre-vingts morceaux laisse parfois
+ * tomber la connexion (write EPIPE). On réessaie au lieu de tout arrêter ; les
+ * morceaux déjà envoyés sont reconnus à leur taille au passage suivant.
+ */
+async function api(method, url, body, attempts = 4) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.status >= 500 && attempt < attempts - 1) {
+        await sleep(1000 * (attempt + 1));
+        continue;
+      }
+      return res;
+    } catch (error) {
+      if (attempt >= attempts - 1) throw error;
+      await sleep(1000 * (attempt + 1));
+    }
+  }
+}
 
 async function ensureRelease() {
   const existing = await api('GET', `https://api.github.com/repos/${REPO}/releases/tags/${tag}`);
@@ -123,6 +143,13 @@ for (const name of files) {
     'curl',
     [
       '-sS',
+      '--retry',
+      '3',
+      '--retry-delay',
+      '2',
+      '--retry-all-errors',
+      '--max-time',
+      '180',
       '-X',
       'POST',
       '-H',
