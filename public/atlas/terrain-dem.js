@@ -49,7 +49,7 @@
   /** Emprise réellement livrée sur la branche terrain-data. */
   const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };
   /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
-  const PLAFOND = 30;
+  const PLAFOND = 64;
 
   const cache = new Map(); // url -> ImageData | null
   const enCours = new Map();
@@ -201,7 +201,7 @@
           if (niveau !== niveaux[0]) repli++;
           break;
         }
-        if (v === null || !Number.isFinite(v)) { v = 0; manquantes++; }
+        if (v === null || !Number.isFinite(v) || v < -1000) { v = 0; manquantes++; }
         else { if (v < min) min = v; if (v > max) max = v; }
         heights[py * N + px] = v;
       }
@@ -272,6 +272,7 @@
       state.heights = mesure.heights;
       state.view = view;
       state.debug.charges = images.filter((t) => t.data).length;
+      state.debug.chargees = state.debug.charges;
       state.debug.manquantes = mesure.manquantes;
       state.debug.repli = mesure.repli;
       state.debug.min = Number.isFinite(mesure.min) ? Math.round(mesure.min) : null;
