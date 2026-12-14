@@ -362,7 +362,7 @@
         unit: entry.desc.unit || '',
         min: 1,
         max: Math.max(...entry.records.map((p) => Number(p.count) || 0), 1),
-        note: `${nf.format(entry.derived.placed || entry.records.length)} ${entry.desc.unit || 'objets'} sur ${nf.format(entry.derived.total || entry.count)} · ${entry.records.length} points dérivés · ${entry.derived.method}`,
+        note: entry.derived.note || `${nf.format(entry.derived.placed || entry.records.length)} ${entry.desc.unit || 'objets'} sur ${nf.format(entry.derived.total || entry.count)} · ${entry.records.length} points dérivés · ${entry.derived.method}`,
         status: `${nf.format(entry.records.length)} points dérivés`
       };
     }

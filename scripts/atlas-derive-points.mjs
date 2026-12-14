@@ -46,9 +46,49 @@ async function centroids() {
     lat: Number(f.properties.LABEL_Y),
     lon: Number(f.properties.LABEL_X)
   })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
-  // Territoires absents de Natural Earth 1:110m.
-  for (const [iso2, iso3, name, lat, lon] of [['HK', 'HKG', 'Hong Kong', 22.32, 114.17]]) {
-    rows.push({ iso2, iso3, name, official: name, fr: name, lat, lon });
+  // Territoires et petits États absents de Natural Earth 1:110m.
+  for (const [iso2, iso3, name, lat, lon, ...alt] of [
+    ['HK', 'HKG', 'Hong Kong', 22.32, 114.17, 'Hong Kong SAR', 'Hong Kong Special Administrative Region'],
+    ['SG', 'SGP', 'Singapore', 1.35, 103.82],
+    ['MO', 'MAC', 'Macao', 22.19, 113.54, 'Macau'],
+    ['MT', 'MLT', 'Malta', 35.90, 14.51],
+    ['LU', 'LUX', 'Luxembourg', 49.61, 6.13],
+    ['LI', 'LIE', 'Liechtenstein', 47.14, 9.55],
+    ['AD', 'AND', 'Andorra', 42.51, 1.52],
+    ['MC', 'MCO', 'Monaco', 43.73, 7.42],
+    ['SM', 'SMR', 'San Marino', 43.94, 12.46],
+    ['VA', 'VAT', 'Holy See', 41.90, 12.45, 'Vatican'],
+    ['BH', 'BHR', 'Bahrain', 26.07, 50.55],
+    ['DJ', 'DJI', 'Djibouti', 11.59, 43.15],
+    ['KM', 'COM', 'Comoros', -11.88, 43.87],
+    ['MV', 'MDV', 'Maldives', 3.20, 73.22],
+    ['SC', 'SYC', 'Seychelles', -4.68, 55.49],
+    ['MU', 'MUS', 'Mauritius', -20.35, 57.55],
+    ['ST', 'STP', 'Sao Tome and Principe', 0.34, 6.73],
+    ['CV', 'CPV', 'Cape Verde', 16.0, -24.0, 'Cabo Verde'],
+    ['GW', 'GNB', 'Guinea-Bissau', 11.80, -15.18],
+    ['GM', 'GMB', 'Gambia', 13.44, -15.31, 'The Gambia'],
+    ['GQ', 'GNQ', 'Equatorial Guinea', 1.65, 10.27],
+    ['SZ', 'SWZ', 'Eswatini', -26.52, 31.47, 'Swaziland'],
+    ['LS', 'LSO', 'Lesotho', -29.61, 28.23],
+    ['BT', 'BTN', 'Bhutan', 27.51, 90.43],
+    ['TL', 'TLS', 'Timor-Leste', -8.87, 125.73, 'East Timor'],
+    ['BN', 'BRN', 'Brunei', 4.54, 114.73],
+    ['PW', 'PLW', 'Palau', 7.51, 134.58],
+    ['FM', 'FSM', 'Micronesia', 7.43, 150.55],
+    ['MH', 'MHL', 'Marshall Islands', 7.13, 171.18],
+    ['KI', 'KIR', 'Kiribati', 1.45, 173.03],
+    ['TV', 'TUV', 'Tuvalu', -7.11, 177.65],
+    ['NR', 'NRU', 'Nauru', -0.52, 166.93],
+    ['WS', 'WSM', 'Samoa', -13.76, -172.10],
+    ['TO', 'TON', 'Tonga', -21.18, -175.20],
+    ['VU', 'VUT', 'Vanuatu', -15.38, 166.96],
+    ['SB', 'SLB', 'Solomon Islands', -9.64, 160.16],
+    ['PS', 'PSE', 'Palestine', 31.95, 35.23, 'Occupied Palestinian Territory', 'West Bank', 'Gaza Strip'],
+    ['TW', 'TWN', 'Taiwan', 23.70, 120.96, 'Chinese Taipei'],
+    ['XK', 'XKX', 'Kosovo', 42.60, 20.90]
+  ]) {
+    rows.push({ iso2, iso3, name, official: name, fr: name, lat, lon, alt });
   }
   const out = path.join(LAYERS, 'country-centroids.json');
   fs.writeFileSync(out, JSON.stringify({
@@ -59,7 +99,7 @@ async function centroids() {
   }));
   const index = new Map();
   for (const r of rows) {
-    for (const key of [r.iso2, r.iso3, r.name, r.official, r.fr].filter((k) => k && k !== '-99')) {
+    for (const key of [r.iso2, r.iso3, r.name, r.official, r.fr, ...(r.alt || [])].filter((k) => k && k !== '-99')) {
       const k = strip(key);
       if (k && !index.has(k)) index.set(k, r);
     }
@@ -153,26 +193,119 @@ async function whoTitles() {
   return { total, rows: all };
 }
 
-const SKIP_WORDS = new Set(['update', 'situation', 'the', 'global', 'multi country', 'multi countries', 'worldwide']);
+const SKIP_WORDS = new Set(['update', 'situation', 'the', 'in', 'and']);
+
+// Anciens noms, noms officiels longs, formes abrégées.
+const NAME_ALIAS = {
+  'congo': 'COD', 'drc': 'COD', 'democratic republic of the congo': 'COD',
+  'republic of the congo': 'COG', 'congo brazzaville': 'COG',
+  'ivory coast': 'CIV', 'cote d ivoire': 'CIV', 'côte d ivoire': 'CIV',
+  'burma': 'MMR', 'swaziland': 'SWZ', 'cape verde': 'CPV', 'east timor': 'TLS',
+  'czech republic': 'CZE', 'macedonia': 'MKD', 'laos': 'LAO', 'lao pdr': 'LAO',
+  'russia': 'RUS', 'russian federation': 'RUS', 'syrian arab republic': 'SYR',
+  'viet nam': 'VNM', 'vietnam': 'VNM', 'republic of korea': 'KOR', 'south korea': 'KOR',
+  'democratic people s republic of korea': 'PRK', 'north korea': 'PRK', 'korea': 'KOR',
+  'united states': 'USA', 'united states of america': 'USA', 'usa': 'USA', 'us': 'USA',
+  'united kingdom': 'GBR', 'great britain': 'GBR', 'england': 'GBR', 'scotland': 'GBR',
+  'wales': 'GBR', 'northern ireland': 'GBR', 'uk': 'GBR',
+  'tanzania': 'TZA', 'united republic of tanzania': 'TZA', 'bolivia': 'BOL',
+  'venezuela': 'VEN', 'iran': 'IRN', 'islamic republic of iran': 'IRN',
+  'moldova': 'MDA', 'micronesia': 'FSM', 'palestine': 'PSE', 'taiwan': 'TWN',
+  'hong kong sar': 'HKG', 'macau': 'MAC', 'the gambia': 'GMB', 'gambia': 'GMB',
+  'brunei darussalam': 'BRN', 'kyrgyzstan': 'KGZ', 'slovak republic': 'SVK',
+  'turkey': 'TUR', 'türkiye': 'TUR', 'turkiye': 'TUR', 'holy see': 'VAT',
+  'vatican city': 'VAT', 'sao tome and principe': 'STP', 'timor leste': 'TLS',
+  'eswatini': 'SWZ', 'north macedonia': 'MKD', 'cabo verde': 'CPV',
+  'zaire': 'COD', 'gaza': 'PSE', 'balearic isles': 'ESP', 'balearic islands': 'ESP'
+};
+
+// Villes citées par un titre, quand aucun pays n'y figure.
+const CITIES = {
+  'toronto': [43.65, -79.38], 'geneva': [46.20, 6.14], 'cairo': [30.04, 31.24],
+  'new delhi': [28.61, 77.21], 'beijing': [39.90, 116.41], 'moscow': [55.75, 37.62],
+  'kinshasa': [-4.44, 15.27], 'lagos': [6.52, 3.38], 'nairobi': [-1.29, 36.82],
+  'johannesburg': [-26.20, 28.05], 'cape town': [-33.92, 18.42], 'mexico city': [19.43, -99.13],
+  'rio de janeiro': [-22.91, -43.17], 'sao paulo': [-23.55, -46.63], 'buenos aires': [-34.60, -58.38],
+  'lima': [-12.05, -77.04], 'bogota': [4.71, -74.07], 'santiago': [-33.45, -70.67],
+  'madrid': [40.42, -3.70], 'paris': [48.86, 2.35], 'berlin': [52.52, 13.40],
+  'rome': [41.90, 12.50], 'london': [51.51, -0.13], 'tokyo': [35.68, 139.69],
+  'seoul': [37.57, 126.98], 'taipei': [25.03, 121.57], 'sydney': [-33.87, 151.21],
+  'melbourne': [-37.81, 144.96], 'mumbai': [19.08, 72.88], 'karachi': [24.86, 67.01],
+  'dhaka': [23.81, 90.41], 'islamabad': [33.69, 73.06], 'tehran': [35.69, 51.39],
+  'baghdad': [33.32, 44.36], 'istanbul': [41.01, 28.98], 'riyadh': [24.71, 46.68],
+  'dubai': [25.20, 55.27], 'addis ababa': [9.03, 38.74], 'kampala': [0.35, 32.58],
+  'dar es salaam': [-6.79, 39.21], 'harare': [-17.83, 31.05], 'luanda': [-8.84, 13.23],
+  'abidjan': [5.36, -4.01], 'khartoum': [15.50, 32.56], 'mogadishu': [2.05, 45.32],
+  'sanaa': [15.37, 44.19], 'amman': [31.95, 35.93], 'beirut': [33.89, 35.50],
+  'jerusalem': [31.77, 35.21], 'gaza city': [31.50, 34.47]
+};
+
+// Zones nommées par un titre, quand aucun pays n'est cité.
+const ZONES = [
+  [/(global|worldwide|world|multi[- ]country|several countries|international|pandemic)/i, 20, 10, 'Monde', 'zone monde'],
+  [/(eastern mediterranean)/i, 29, 33, 'Méditerranée orientale', 'zone OMS'],
+  [/(western pacific)/i, 10, 150, 'Pacifique occidental', 'zone OMS'],
+  [/(south[- ]east asia)/i, 12, 105, 'Asie du Sud-Est', 'zone OMS'],
+  [/(african region|sub[- ]saharan)/i, 2, 20, 'Afrique subsaharienne', 'zone OMS'],
+  [/(european region)/i, 50, 15, 'Europe', 'zone OMS'],
+  [/(region of the americas|americas)/i, 5, -75, 'Amériques', 'zone OMS'],
+  [/(horn of africa)/i, 8, 45, 'Corne de l\'Afrique', 'zone'],
+  [/(sahel)/i, 14, 2, 'Sahel', 'zone'],
+  [/(middle east)/i, 30, 42, 'Moyen-Orient', 'zone'],
+  [/(central asia)/i, 43, 68, 'Asie centrale', 'zone'],
+  [/(caribbean)/i, 16, -73, 'Caraïbes', 'zone'],
+  [/(latin america)/i, -10, -60, 'Amérique latine', 'zone'],
+  [/(south america)/i, -10, -60, 'Amérique du Sud', 'zone'],
+  [/(west africa)/i, 12, -5, 'Afrique de l\'Ouest', 'zone'],
+  [/(east africa)/i, 2, 38, 'Afrique de l\'Est', 'zone'],
+  [/(north africa)/i, 30, 10, 'Afrique du Nord', 'zone'],
+  [/(southern africa)/i, -25, 25, 'Afrique australe', 'zone'],
+  [/(africa)/i, 2, 20, 'Afrique', 'zone'],
+  [/(europe)/i, 50, 15, 'Europe', 'zone'],
+  [/(asia)/i, 30, 95, 'Asie', 'zone'],
+  [/(pacific)/i, -10, 170, 'Pacifique', 'zone'],
+  [/(mediterranean)/i, 36, 18, 'Méditerranée', 'zone'],
+  [/(balkans)/i, 43, 20, 'Balkans', 'zone']
+];
+
+function nameToCountry(text, index) {
+  const key = strip(text);
+  if (!key) return null;
+  if (index.has(key)) return index.get(key);
+  const alias = NAME_ALIAS[key];
+  if (alias && index.has(strip(alias))) return index.get(strip(alias));
+  return null;
+}
 
 function countryFromTitle(title, index) {
-  const t = String(title || '');
-  const parts = t.split(/\s+[–-]\s+/);
-  for (const part of parts.slice(1).reverse()) {
-    const cleaned = part.replace(/\b(update|situation|in|the)\b/gi, ' ').trim();
-    if (!cleaned || SKIP_WORDS.has(strip(cleaned))) continue;
-    const hit = index.get(strip(cleaned)) || pickCountry(cleaned, index, 'disease-outbreaks');
-    if (hit) return hit;
-  }
-  // Dernier recours : un nom de pays présent dans le titre entier.
-  const words = strip(t).split(' ');
-  for (let n = Math.min(4, words.length); n >= 1; n--) {
-    for (let i = 0; i + n <= words.length; i++) {
-      const phrase = words.slice(i, i + n).join(' ');
-      if (SKIP_WORDS.has(phrase)) continue;
-      const hit = index.get(phrase);
-      if (hit) return hit;
+  const raw = String(title || '');
+  const parts = raw.split(/\s+[–-]\s+/);
+  const parens = [...raw.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
+  const candidates = [...parens, ...parts.slice(1).reverse(), raw];
+  for (const part of candidates) {
+    const cleaned = part
+      .replace(/\b(update|situation|in|the|republic of|kingdom of|state of|province of)\b/gi, ' ')
+      .replace(/[()]/g, ' ')
+      .trim();
+    const direct = nameToCountry(cleaned, index);
+    if (direct) return { place: direct, method: 'pays du titre' };
+    const words = strip(cleaned).split(' ');
+    for (let n = Math.min(5, words.length); n >= 1; n--) {
+      for (let i = 0; i + n <= words.length; i++) {
+        const phrase = words.slice(i, i + n).join(' ');
+        if (SKIP_WORDS.has(phrase)) continue;
+        const hit = nameToCountry(phrase, index);
+        if (hit) return { place: hit, method: 'pays du titre' };
+      }
     }
+  }
+  for (const [name, [lat, lon]] of Object.entries(CITIES)) {
+    if (new RegExp(`\\b${name}\\b`, 'i').test(raw)) {
+      return { zone: { lat, lon, label: name.replace(/\b\w/g, (c) => c.toUpperCase()), iso3: null }, method: 'ville du titre' };
+    }
+  }
+  for (const [pattern, lat, lon, label, method] of ZONES) {
+    if (pattern.test(raw)) return { zone: { lat, lon, label, iso3: null }, method };
   }
   return null;
 }
@@ -180,22 +313,24 @@ function countryFromTitle(title, index) {
 async function deriveDisease(index) {
   const { total, rows } = await whoTitles();
   const groups = new Map();
-  let unmatched = 0;
+  const unplacedTitles = [];
   for (const r of rows) {
-    const c = countryFromTitle(r.Title, index);
-    if (!c) { unmatched++; continue; }
-    const gk = [c.iso2, c.iso3].find((x) => x && !String(x).startsWith('-')) || c.name;
-    const g = groups.get(gk) || { place: c, count: 0, titles: [] };
+    const hit = countryFromTitle(r.Title, index);
+    if (!hit) { unplacedTitles.push(r.Title); continue; }
+    const place = hit.place || hit.zone;
+    const key = (place.iso2 || place.iso3 || place.label) + '|' + hit.method;
+    const g = groups.get(key) || { place, method: hit.method, count: 0, titles: [] };
     g.count++;
     if (g.titles.length < 6) g.titles.push(r.Title);
-    groups.set(gk, g);
+    groups.set(key, g);
   }
   return {
     total,
-    unmatched,
+    unplacedTitles,
     points: [...groups.values()].map((g) => ({
       lat: g.place.lat, lon: g.place.lon, count: g.count,
-      label: g.place.name, iso3: g.place.iso3, method: 'pays du titre', titles: g.titles
+      label: g.place.name || g.place.label, iso3: g.place.iso3 || null,
+      method: g.method, titles: g.titles
     }))
   };
 }
@@ -283,15 +418,19 @@ async function main() {
     const payload = read('disease-outbreaks');
     payload.points = disease.points;
     payload.drawn = disease.points.reduce((s, p) => s + p.count, 0);
+    const unplaced = disease.unplacedTitles;
     payload.derived = {
       at: NOW,
-      method: 'pays lu dans le titre de l\'avis OMS, posé au centre du pays',
+      method: 'pays lu dans le titre de l\'avis OMS, posé au centre du pays ; à défaut, centre de la zone nommée par le titre (monde, région OMS)',
       total: disease.total,
       placed: payload.drawn,
-      unmatched: disease.unmatched,
+      unmatched: unplaced.length,
       points: disease.points.length,
       source: 'who.int/api/emergencies/diseaseoutbreaknews (tous les titres)',
-      note: `${payload.drawn} avis sur ${disease.total} posés en ${disease.points.length} pays ; ${disease.unmatched} titres sans pays reconnu.`
+      unplacedTitles: unplaced,
+      note: unplaced.length
+        ? `${payload.drawn} avis sur ${disease.total} posés en ${disease.points.length} points ; ${unplaced.length} titres sans lieu nommé (liste complète dans derived.unplacedTitles) : ${unplaced.slice(0, 20).join(' · ')}${unplaced.length > 20 ? ` · et ${unplaced.length - 20} autres` : ''}`
+        : `${payload.drawn} avis sur ${disease.total} posés en ${disease.points.length} points ; tous les titres portent un pays ou une zone.`
     };
     write('disease-outbreaks', payload);
     report.push(['disease-outbreaks', payload.drawn, disease.points.length]);
