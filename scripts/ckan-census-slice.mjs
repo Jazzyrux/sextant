@@ -74,7 +74,9 @@ function portalsToScan() {
 async function main() {
   const before = censusStatus({ db });
   const state = readProgress();
-  const concurrency = Math.max(concurrencyStart, Math.min(128, Number(state.concurrency) || concurrencyStart));
+  // Chaque jeu en vol garde ses ressources en mémoire : au-delà de 48, le tas
+  // de 6 Go ne suffit plus et la tranche meurt sur une allocation.
+  const concurrency = Math.max(concurrencyStart, Math.min(48, Number(state.concurrency) || concurrencyStart));
   state.slices = (Number(state.slices) || 0) + 1;
   state.lastStartedAt = new Date(startedAt).toISOString();
   state.seconds = seconds;
@@ -168,7 +170,7 @@ async function main() {
   const elapsedSeconds = Math.max(1, (Date.now() - startedAt) / 1000);
   const rate = worked / elapsedSeconds;
   if (phase.includes('examine')) {
-    if (rate >= 5 && concurrency < 128) state.concurrency = Math.min(128, concurrency * 2);
+    if (rate >= 8 && concurrency < 48) state.concurrency = Math.min(48, concurrency + 8);
     else if (rate < 2 && concurrency > 32) state.concurrency = Math.max(32, Math.round(concurrency / 2));
     else state.concurrency = concurrency;
   }

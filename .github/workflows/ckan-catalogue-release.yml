@@ -48,7 +48,7 @@ jobs:
           i=0
           while :; do
             i=$((i+1))
-            node scripts/ckan-census-slice.mjs --seconds 240 || true
+            node scripts/ckan-census-slice.mjs --seconds 240 --timeout 8000 --chunk 300 || true
             if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
               echo "recensement fini en $i tranches"
               break
@@ -76,3 +76,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: node scripts/ckan-catalogue-release.mjs "$TAG"
+
+      - name: Reprendre tant que le recensement n'est pas fini
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
+        run: |
+          if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
+            echo "recensement fini"
+            exit 0
+          fi
+          echo "recensement en cours : la tranche suivante reprend au cache"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ckan-catalogue-release.yml/dispatches" \
+            -f ref=main -f "inputs[tag]=${TAG}"
