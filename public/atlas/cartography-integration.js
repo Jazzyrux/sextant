@@ -40,7 +40,15 @@
   controls = window.AtlasCartographyControls.mount({ onChange: change, onFocus: moveCamera });
   settings = controls.getState();
 
+  // Une couche réelle alimente les rendus qui lisent des points ; les rendus qui
+  // demandent un champ synthétique (vent, courants, parcelles) ne sont plus dessinés.
+  const realRenderers = new Set(['borders', 'heatmap', 'hexbin', 'contours', 'bubbles', 'columns']);
+  function liveSamples() {
+    try { const list = window.ATLAS_LIVE?.cartoPoints?.(); return list && list.length ? list : null; } catch (error) { return null; }
+  }
   function getSamples() {
+    const live = liveSamples();
+    if (live) return live;
     // Typed observations keep their own units; do not turn them into a generic activity index.
     return points.filter(p => !p._atlasTyped && (p.kind === 'city' || active.has(p.kind)) && (settings.indicator !== 'sales' || p.kind === 'private'));
   }
@@ -61,19 +69,29 @@
   }
   function draw(context) {
     const start = performance.now();
+    const live = liveSamples();
+    const enabled = new Set(live ? [...settings.enabled].filter(id => realRenderers.has(id)) : settings.enabled);
     engine.render(context, {
       project: projection, year: 2026, month, time: clock, motion: settings.motion,
-      zoom, enabled: new Set(settings.enabled), indicator: settings.indicator,
+      zoom, enabled, indicator: settings.indicator,
       opacity: Number(settings.opacity), density, width: W, height: H,
       cx: CX, cy: CY, radius: R, flat: lens === 'Carte', lat, lon,
       camera: {lat,lon,zoom}, points: getSamples(),
-      valueForPoint: (p,key,m) => p.kind==='private' && key==='sales' ? value(p) : dataset.metric(p,key,m),
+      valueForPoint: (p,key,m) => p.nature==='real' ? (Number.isFinite(p.value) ? p.value : null) : p.kind==='private' && key==='sales' ? value(p) : dataset.metric(p,key,m),
     });
     const currentViewKey=[month,lat,lon,zoom,settings.indicator,settings.enabled.join(','),settings.motion,settings.opacity,points.length,[...active].join(','),selected?.id||''].join('|');
     if (start-lastSummary > 250 || !lastSummary || (!anim && summaryViewKey!==currentViewKey)) {
       lastSummary=start;
       summaryViewKey=currentViewKey;
       const summary=engine.summary();
+      if (live) {
+        const from = window.ATLAS_LIVE?.aggregatedFrom?.() || 0;
+        const nf = new Intl.NumberFormat('fr-FR');
+        summary.note = from
+          ? `${nf.format(live.length)} mailles de 0,25° (${nf.format(from)} points réels agrégés) · ${[...enabled].map(id=>typeNames[id]).join(', ')}`
+          : `${nf.format(live.length)} points de données réelles · ${[...enabled].map(id=>typeNames[id]).join(', ') || 'aucun rendu de points'}`;
+        summary.thematic = enabled.size > 0;
+      }
       controls.updateSummary(summary);
       updateCartographyMetrics(summary);
       for(const p of pins){if(p.kind==='private'){const cell=document.getElementById('card-'+p.id)?.querySelector('.kv b');if(cell)cell.textContent=money(value(p));}}
@@ -92,6 +110,8 @@
     }
   }
   function updateCartographyMetrics(summary) {
+    // Avec des couches réelles, le bandeau de mesures reste celui des relevés.
+    if (liveSamples()) return;
     if (settings.indicator==='sales' || selected?.kind==='private') {
       const rows=active.has('private')?privateRows():[];
       $('metrics').innerHTML=`<div class="metric"><small>CA · ${rows.some(p=>p.imported)?'import local':'démonstration'}</small><div class="n lime">${money(sum(rows,value))}</div></div><div class="metric"><small>Points de vente</small><div class="n">${fmt(rows.length)}</div></div><div class="metric"><small>Représentations</small><div class="n">${settings.enabled.length} <span class="carto-metric-unit">/ 15</span></div></div>`;

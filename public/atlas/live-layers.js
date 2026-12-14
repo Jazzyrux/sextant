@@ -531,6 +531,60 @@
     open: openCatalog,
     isOn: (id) => state.enabled.has(id),
     hasReal: () => state.enabled.size > 0,
+    aggregatedFrom: () => state.cartoFrom || 0,
+    cartoPoints() {
+      const ids = [...state.enabled];
+      const key = ids.map((id) => `${id}:${state.layers.get(id)?.loadedAt || 0}`).join('|');
+      if (state.carto && state.carto.key === key) return state.carto.points;
+      state.cartoFrom = 0;
+      const out = [];
+      for (const id of ids) {
+        const entry = state.layers.get(id);
+        if (!entry || entry.kind !== 'points' || !entry.records.length) continue;
+        const label = entry.desc.label || id;
+        const unit = entry.desc.unit || '';
+        for (const p of entry.records) {
+          const lat = Number(p.lat), lon = Number(p.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+          const raw = Number(p.prixM2 ?? p.count ?? p.value ?? 1);
+          out.push({
+            id: `${id}:${lat.toFixed(3)}:${lon.toFixed(3)}`,
+            name: p.title || p.label || label,
+            lat, lon,
+            value: Number.isFinite(raw) ? raw : 1,
+            kind: 'live', nature: 'real', source: label, unit
+          });
+        }
+      }
+      // Le rendu cartographique agrège les très gros volumes par maille de
+      // 0,25° : chaque maille porte la moyenne et le nombre de points réels.
+      // La couche elle-même continue de dessiner chaque point.
+      if (out.length > 60000) {
+        const step = 0.25;
+        const bins = new Map();
+        for (const p of out) {
+          const key2 = `${Math.round(p.lat / step)}:${Math.round(p.lon / step)}`;
+          const bin = bins.get(key2) || { lat: 0, lon: 0, sum: 0, n: 0, lat0: 0, lon0: 0, source: p.source, unit: p.unit };
+          bin.lat += p.lat; bin.lon += p.lon; bin.sum += p.value; bin.n += 1;
+          bins.set(key2, bin);
+        }
+        const cells = [];
+        for (const bin of bins.values()) {
+          cells.push({
+            id: `cell:${bin.lat.toFixed(2)}:${bin.lon.toFixed(2)}`,
+            name: `${bin.n} points agrégés`,
+            lat: bin.lat / bin.n, lon: bin.lon / bin.n,
+            value: bin.sum / bin.n, kind: 'live', nature: 'real',
+            source: bin.source, unit: bin.unit, aggregated: bin.n
+          });
+        }
+        state.cartoFrom = out.length;
+        state.carto = { key, points: cells };
+        return cells;
+      }
+      state.carto = { key, points: out };
+      return out;
+    },
     label() {
       let total = 0;
       for (const id of state.enabled) total += (state.layers.get(id)?.count || 0);

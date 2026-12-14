@@ -129,7 +129,7 @@
     function refresh() {
       const indicator = descriptor();
       q('#carto-indicator').value = state.indicator;
-      q('#carto-indicator-description').textContent = indicator.description || 'Mesure de démonstration appliquée aux objets visibles.';
+      q('#carto-indicator-description').textContent = window.ATLAS_LIVE?.hasReal?.() ? 'Valeur réelle du relevé : le nombre d\u2019objets de chaque point, ou son prix au m\u00b2 quand le relevé le donne.' : (indicator.description || 'Mesure de démonstration appliquée aux objets visibles.');
       root.querySelectorAll('[data-carto-layer]').forEach(input => {
         input.checked = state.enabled.includes(input.value);
         input.closest('.carto-renderer').classList.toggle('is-active',input.checked);
@@ -144,7 +144,7 @@
       pause.textContent = state.motion ? 'Ⅱ' : '▶';
       pause.title = state.motion ? 'Mettre en pause les mouvements' : 'Animer les mouvements';
       pause.setAttribute('aria-label',pause.title);
-      q('#carto-scale-note').hidden = !state.enabled.includes('parcels');
+      q('#carto-scale-note').hidden = !state.enabled.includes('parcels') || !!window.ATLAS_LIVE?.hasReal?.();
       q('#carto-scale-note').textContent = 'Parcelles de démonstration à Paris · aucune valeur cadastrale. La composition « Au niveau de la parcelle » place la caméra à la bonne échelle.';
       document.getElementById('carto-launcher-count').textContent = state.enabled.length;
       refreshLegend();
