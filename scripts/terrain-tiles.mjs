@@ -135,27 +135,49 @@ function encode(alts) {
   return rgb;
 }
 
+/* ---------- plan de couverture ---------- */
+const PLAN = args.get('plan');
+const BUDGET = Number(args.get('budget') || 0); // secondes ; 0 = pas de limite
+const liste = [];
+if (PLAN) {
+  const plan = JSON.parse(fs.readFileSync(PLAN, 'utf8'));
+  for (const zone of plan.zones || []) {
+    for (const z of zone.zooms || []) {
+      const [a, b, c, d] = zone.bbox;
+      for (let x = tileX(a, z); x <= tileX(c, z); x++) {
+        for (let y = tileY(d, z); y <= tileY(b, z); y++) liste.push({ z, x, y, zone: zone.name });
+      }
+    }
+  }
+} else {
+  for (let x = tileX(minLon, Z); x <= tileX(maxLon, Z); x++) {
+    for (let y = tileY(maxLat, Z); y <= tileY(minLat, Z); y++) liste.push({ z: Z, x, y, zone: 'bbox' });
+  }
+}
+
 /* ---------- boucle ---------- */
-const x0 = tileX(minLon, Z), x1 = tileX(maxLon, Z);
-const y0 = tileY(maxLat, Z), y1 = tileY(minLat, Z);
-fs.mkdirSync(path.join(OUT, String(Z)), { recursive: true });
 let faites = 0, sautees = 0, echecs = 0, min = Infinity, max = -Infinity;
 const debut = Date.now();
+process.stdout.write(`plan : ${liste.length} tuile(s) au total\n`);
 
-for (let x = x0; x <= x1; x++) {
-  for (let y = y0; y <= y1; y++) {
-    const fichier = path.join(OUT, String(Z), `${x}_${y}.png`);
-    if (fs.existsSync(fichier)) { sautees++; continue; }
-    try {
-      const alts = await tileAltitudes(x, y, Z);
-      for (const v of alts) { if (v < min) min = v; if (v > max) max = v; }
-      fs.writeFileSync(fichier, png(SIZE, SIZE, encode(alts)));
-      faites++;
-      process.stdout.write(`tuile ${Z}/${x}/${y} · ${faites} écrite(s)\n`);
-    } catch (error) {
-      echecs++;
-      process.stdout.write(`tuile ${Z}/${x}/${y} échec : ${error.message}\n`);
-    }
+for (const t of liste) {
+  if (BUDGET && (Date.now() - debut) / 1000 > BUDGET) {
+    process.stdout.write('budget de temps atteint : le prochain passage reprend ici\n');
+    break;
+  }
+  const dossier = path.join(OUT, String(t.z));
+  fs.mkdirSync(dossier, { recursive: true });
+  const fichier = path.join(dossier, `${t.x}_${t.y}.png`);
+  if (fs.existsSync(fichier)) { sautees++; continue; }
+  try {
+    const alts = await tileAltitudes(t.x, t.y, t.z);
+    for (const v of alts) { if (v < min) min = v; if (v > max) max = v; }
+    fs.writeFileSync(fichier, png(SIZE, SIZE, encode(alts)));
+    faites++;
+    if (faites % 25 === 0) process.stdout.write(`${faites} tuile(s) écrite(s) · ${t.zone} ${t.z}/${t.x}/${t.y}\n`);
+  } catch (error) {
+    echecs++;
+    process.stdout.write(`tuile ${t.z}/${t.x}/${t.y} échec : ${error.message}\n`);
   }
 }
 
@@ -163,5 +185,5 @@ const secondes = ((Date.now() - debut) / 1000).toFixed(1);
 process.stdout.write(
   `\n${faites} tuile(s) écrite(s), ${sautees} déjà là, ${echecs} échec(s) · ` +
   `altitudes ${Number.isFinite(min) ? Math.round(min) : '-'} à ${Number.isFinite(max) ? Math.round(max) : '-'} m · ` +
-  `${secondes} s · dossier ${path.join(OUT, String(Z))}\n`,
+  `${secondes} s · reste ${Math.max(0, liste.length - faites - sautees)} tuile(s) dans le plan\n`,
 );

@@ -1,0 +1,54 @@
+name: terrain-release
+
+# Les tuiles d'altitude ne vont pas dans le dépôt : elles partent en Release,
+# comme le cadastre. Le tag de travail `terrain-run-*` sert de bouton : chaque
+# nouveau tag relance un passage qui reprend les tuiles déjà faites (cache) et
+# publie sur le tag fixe `terrain-2026-12`.
+on:
+  push:
+    tags: ['terrain-run-*']
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: 'Secondes de fabrication pour ce passage (défaut 2800)'
+        required: false
+        default: '2800'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terrain-release
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    name: publier
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reprendre les tuiles déjà faites
+        uses: actions/cache@v4
+        with:
+          path: .tiles-cache
+          key: terrain-tiles-${{ github.run_id }}
+          restore-keys: |
+            terrain-tiles-
+      - name: Fabriquer les tuiles du plan
+        env:
+          BUDGET: ${{ inputs.budget || '2800' }}
+        run: node scripts/terrain-tiles.mjs --plan=scripts/terrain/zones.json --out=.tiles-cache --budget="$BUDGET"
+      - name: Compter la couverture
+        run: |
+          find .tiles-cache -name '*.png' | wc -l
+          find .tiles-cache -name '*.png' -printf '%h\n' | sort | uniq -c
+      - name: Publier sur la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/terrain/publish-release.mjs terrain-2026-12 .tiles-cache

@@ -1,0 +1,102 @@
+{
+  "note": "Couverture d'altitude fabriquée par .github/workflows/terrain-release.yml. Chaque zone liste des emprises [minLon, minLat, maxLon, maxLat] et les niveaux de zoom demandés. Le script reprend là où il s'est arrêté : une tuile déjà écrite est sautée.",
+  "tag": "terrain-2026-12",
+  "zones": [
+    {
+      "name": "France entière",
+      "bbox": [-5.4, 41.2, 9.8, 51.3],
+      "zooms": [7, 9],
+      "etat": "demandé"
+    },
+    {
+      "name": "Alpes",
+      "bbox": [5.6, 43.7, 7.8, 46.4],
+      "zooms": [11, 13],
+      "etat": "demandé"
+    },
+    {
+      "name": "Pyrénées",
+      "bbox": [-1.9, 42.3, 3.4, 43.6],
+      "zooms": [11, 13],
+      "etat": "demandé"
+    },
+    {
+      "name": "Massif central",
+      "bbox": [2.0, 44.1, 4.9, 46.3],
+      "zooms": [11, 13],
+      "etat": "demandé"
+    },
+    {
+      "name": "Jura et Vosges",
+      "bbox": [5.4, 46.0, 7.6, 48.6],
+      "zooms": [11],
+      "etat": "demandé"
+    },
+    {
+      "name": "Paris",
+      "bbox": [2.22, 48.78, 2.46, 48.92],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Lyon",
+      "bbox": [4.76, 45.70, 4.90, 45.82],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Marseille",
+      "bbox": [5.28, 43.22, 5.45, 43.35],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Toulouse",
+      "bbox": [1.39, 43.55, 1.49, 43.64],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Bordeaux",
+      "bbox": [-0.62, 44.80, -0.52, 44.88],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Lille",
+      "bbox": [3.01, 50.60, 3.12, 50.67],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Nice",
+      "bbox": [7.22, 43.67, 7.32, 43.75],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Nantes",
+      "bbox": [-1.60, 47.19, -1.50, 47.27],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Strasbourg",
+      "bbox": [7.70, 48.54, 7.80, 48.62],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Montpellier",
+      "bbox": [3.82, 43.57, 3.92, 43.65],
+      "zooms": [11, 12],
+      "etat": "demandé"
+    },
+    {
+      "name": "Hors couverture (pas encore demandé)",
+      "bbox": [0, 0, 0, 0],
+      "zooms": [],
+      "etat": "non demandé : Corse, outre-mer, Allemagne, Suisse, Italie, Espagne, Belgique"
+    }
+  ]
+}
