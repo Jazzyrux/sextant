@@ -292,6 +292,18 @@
         if (biggest)
           for (const part of biggest.parts.slice(0, 2))
             loadPart(biggest.info.layer, part).then(renderRows).catch(() => {});
+        // Le reste arrive en tâche de fond, un morceau à la fois, pour que la
+        // recherche couvre tout le catalogue sans bloquer la page.
+        const rest = [];
+        for (const [key, group] of state.layers)
+          for (const part of group.parts) if (!part.loaded) rest.push([key, part]);
+        const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+        const pump = () => {
+          const next = rest.shift();
+          if (!next) return;
+          loadPart(next[0], next[1]).then(() => { renderRows(); idle(pump); }).catch(() => idle(pump));
+        };
+        idle(pump);
       })
       .catch(() => {
         const line = $('liveDstStats');
