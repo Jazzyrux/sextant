@@ -62,18 +62,21 @@ jobs:
           i=0
           while :; do
             i=$((i+1))
-            node scripts/ckan-census-slice.mjs --seconds 240 --timeout 8000 --chunk 300 || true
+            # Un portail peut accepter la connexion et ne jamais répondre :
+            # la tranche est tuée au bout de cinq minutes. Rien n'est perdu,
+            # chaque jeu examiné est déjà écrit et le curseur reprend au suivant.
+            timeout --signal=TERM 300 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true
             if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
               echo "recensement fini à la tranche $i"
               break
             fi
             now=$(date +%s)
-            if [ $((now-start)) -gt 1150 ]; then
+            if [ $((now-start)) -gt 900 ]; then
               echo "passage terminé après $i tranches : le suivant reprend au cache"
               break
             fi
           done
-          node scripts/ckan-census-slice.mjs --seconds 30 2>/dev/null | tail -1 || true
+          timeout --signal=TERM 90 node scripts/ckan-census-slice.mjs --seconds 20 2>/dev/null | tail -1 || true
 
       - name: Garder la base pour le passage suivant
         if: always()
