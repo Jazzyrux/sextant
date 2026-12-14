@@ -83,6 +83,7 @@ async function publishedManifest() {
   }
 }
 
+const manifestFile = path.resolve('public/data/catalogue/ckan.json');
 const next = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
 const current = await publishedManifest();
 if (current) {
@@ -143,7 +144,6 @@ for (const name of files) {
 }
 
 // Le manifeste reprend les URL de Release et la même mise en page.
-const manifestFile = path.resolve('public/data/catalogue/ckan.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
 manifest.tag = tag;
 for (const layer of manifest.layers)
