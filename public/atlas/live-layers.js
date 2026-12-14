@@ -430,7 +430,9 @@
         const vraies = realParcelsDrawn();
         // Les vraies parcelles IGN de la fenêtre sont dessinées : les points
         // ne servent plus, la couche se retire au lieu d'être atténuée.
-        if (fade <= 0 && vraies && !state.askedPoints.has(id)) {
+        // Au zoom rue, la couche se retire : dès que l'IGN a dessiné ses
+        // parcelles, ou quand le zoom a dépassé le seuil (l'IGN peut tarder).
+        if (fade <= 0 && !state.askedPoints.has(id) && (vraies > 0 || cam.zoom >= CADASTRE_FADE_END)) {
           retirePoints(id);
           continue;
         }
