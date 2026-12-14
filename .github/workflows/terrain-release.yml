@@ -33,17 +33,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Reprendre les tuiles déjà faites
+      # Nouvelle clé de cache : l'ancien cache contient les tuiles fabriquées
+      # point par point avec la valeur −99999. Il ne sert plus à rien.
+      - name: Reprendre les tuiles déjà téléchargées
         uses: actions/cache@v4
         with:
           path: .tiles-cache
-          key: terrain-tiles-${{ github.run_id }}
+          key: terrain-terrarium-v2-${{ github.run_id }}
           restore-keys: |
-            terrain-tiles-
-      - name: Fabriquer les tuiles du plan
-        env:
-          BUDGET: ${{ inputs.budget || '2800' }}
-        run: node scripts/terrain-tiles.mjs --plan=scripts/terrain/zones.json --out=.tiles-cache --budget="$BUDGET"
+            terrain-terrarium-v2-
+      - name: Télécharger les tuiles d'altitude publiques
+        run: node scripts/terrain/download-terrarium.mjs --plan=scripts/terrain/zones.json --out=.tiles-cache
       - name: Compter la couverture
         run: |
           find .tiles-cache -name '*.png' | wc -l
