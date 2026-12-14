@@ -14,3 +14,23 @@
 #panel-coord .progress{height:5px;background:#293951;margin:8px 0;border-radius:5px;overflow:hidden}
 #panel-coord .progress i{display:block;height:100%;background:#bded91}
 @media(max-width:750px){#atlasNav{left:50%;top:auto;bottom:90px;transform:translateX(-50%);display:flex;padding:3px}#atlasNav button{padding:6px 8px;min-width:55px}#atlasNav svg{width:17px;height:17px}body .metrics{display:none}body .panel{max-height:57dvh}body .legend{bottom:165px}}
+
+:root{--accent:#cdff93}
+:root[data-ui-theme="cyber"]{--accent:#62e5ff}
+#panel-coord .submit,body #studioLaunch{background:var(--accent)}
+#atlasNav button:hover{color:var(--accent)}
+@media(pointer:coarse){
+ body :is(button,select,input:not([type=checkbox]),summary){min-width:44px;min-height:44px}
+ body .searchbox{top:60px}
+ body .hud{top:122px}
+ body .timeline{bottom:58px}
+ body #atlasNav{bottom:126px}
+ body .panel.ex-managed>header>div{display:flex;flex-wrap:nowrap}
+}
+@media(max-width:750px){
+ body:has(#panel-coord[data-ex-state="visible"]:not([hidden])) :is(.mini,.ex-shell-dock,.carto-legend,.legend,.metrics,.timeline,.edge,.searchbox,.hud,#atlasNav,.ex-contextbar){display:none!important}
+ body #panel-coord.ex-managed[data-ex-state="visible"]{top:calc(8px + env(safe-area-inset-top))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;max-height:none;left:8px!important;right:8px!important}
+ body #panel-coord header{cursor:default}
+ body #panel-coord .body{padding:12px}
+ body #panel-coord header strong{overflow-wrap:anywhere}
+}
