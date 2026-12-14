@@ -18,9 +18,9 @@
 
   const ALTI_URL = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json';
   const N = 256; // côté de la texture envoyée au shader
-  const G = 32; // côté de la grille échantillonnée chez l'IGN
-  const CHUNK = 256; // points par requête (longueur d'URL raisonnable)
-  const PAUSE = 180; // ms entre deux requêtes : l'API limite le débit (HTTP 429)
+  const G = 48; // côté de la grille échantillonnée chez l'IGN
+  const CHUNK = 100; // points par requête : au-delà, l'API répond 400 (URL trop longue)
+  const PAUSE = 120; // ms entre deux requêtes : l'API limite le débit (HTTP 429)
   const RAD = Math.PI / 180;
   const SUN = { az: 215, el: 38 }; // une seule direction de soleil, comme les bâtiments
   const MIN_ZOOM = 1.2;
