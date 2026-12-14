@@ -241,9 +241,13 @@
           if (h[pyy * N + pxx] > hl + t * Math.max(mX, mY) * seuil) { ombre = 1; break; }
         }
         if (lit < 0) lit = 0;
-        let l = 0.5 + 0.8 * lit;
-        if (ombre) l *= 0.46;
-        const c = Math.round(Math.min(1.25, l) / 1.25 * 255);
+        // Lumière centrée sur 1 : 0,72 au plat, 1,27 au plein soleil, 0,55 dans l'ombre.
+        let l = 0.72 + 0.55 * lit;
+        if (ombre) l *= 0.55;
+        // Fondu sur 5 % du bord : le contour de la fenêtre ne se voit plus.
+        const bord = Math.min(1, Math.min(x, N - 1 - x, y, N - 1 - y) / (N * 0.05));
+        l = 0.75 + (l - 0.75) * bord;
+        const c = Math.round(Math.min(1.25, Math.max(0, l)) / 1.25 * 255);
         const o = i * 4;
         d[o] = c; d[o + 1] = c; d[o + 2] = c; d[o + 3] = 255;
       }
