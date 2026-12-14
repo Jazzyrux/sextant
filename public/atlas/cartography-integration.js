@@ -70,6 +70,8 @@
   function draw(context) {
     const start = performance.now();
     const live = liveSamples();
+    let liveLegend = null;
+    if (live) { try { liveLegend = window.ATLAS_LIVE?.legend?.() || null; } catch (error) { liveLegend = null; } }
     // À l'échelle de la rue, un rendu de surface couvre l'écran entier : seules
     // les frontières restent, le détail vient des couches réelles (cadastre, BAN).
     const street = zoom > 40;
@@ -77,6 +79,8 @@
     engine.render(context, {
       project: projection, year: 2026, month, time: clock, motion: settings.motion,
       zoom, enabled, indicator: settings.indicator,
+      range: liveLegend && Number.isFinite(liveLegend.min) && Number.isFinite(liveLegend.max)
+        ? { min: liveLegend.min, max: liveLegend.max, unit: liveLegend.unit } : undefined,
       opacity: Number(settings.opacity), density, width: W, height: H,
       cx: CX, cy: CY, radius: R, flat: lens === 'Carte', lat, lon,
       camera: {lat,lon,zoom}, points: getSamples(),

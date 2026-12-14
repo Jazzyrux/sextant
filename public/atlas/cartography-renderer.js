@@ -123,6 +123,11 @@
       // chaleur ne doit être peinte pour lui.
       def.connu=!!connu;
       if(def.range){def.min=def.range[0];def.max=def.range[1];}
+      // Données réelles : l'échelle vient du relevé lui-même, pas de l'indicateur
+      // de démonstration. Sinon toutes les mailles saturent une même couleur.
+      if(env.range&&Number.isFinite(env.range.min)&&Number.isFinite(env.range.max)&&env.range.max>env.range.min){
+        def.min=env.range.min;def.max=env.range.max;if(env.range.unit)def.unit=env.range.unit;
+      }
       opacity=clamp(finite(env.opacity,.68),0,1);hits=[];counts={};pointCache=null;
       let signature=2166136261;for(const p of sourcePoints()){const text=String(p.id)+':'+String(p.imported?p.sales:p.value??p.metrics?.[indicator]??'');for(let i=0;i<text.length;i++)signature=Math.imul(signature^text.charCodeAt(i),16777619);}pointSignature=String(signature>>>0);
       last={drawn:0,counts,active:[...env.enabled],indicator,range:[def.min,def.max],unit:def.unit||'',note:'Valeurs de démonstration · frontières géographiques de référence',thematic:[...env.enabled].some(id=>['heatmap','hexbin','contours','choropleth','bubbles','columns','parcels'].includes(id)),inactive:[],animated:env.motion&&[...env.enabled].some(id=>animatedIds.has(id))};
