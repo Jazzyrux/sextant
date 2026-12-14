@@ -22,7 +22,8 @@
     legend: null,
     banIndex: null,
     external: new Map(), // id -> { points:[{lat,lon}], color, label } : points du catalogue de sources
-    dvfAsked: false // l'utilisateur a rallumé la chaleur à la main : on ne la retire plus
+    dvfAsked: false, // l'utilisateur a rallumé la chaleur à la main : on ne la retire plus
+    cadastreAsked: false // idem pour les points cadastraux
   };
 
   /* ---------- projection : même contrat que app.js ---------- */
@@ -343,6 +344,49 @@
     return (HEAT_FADE_END - zoom) / (HEAT_FADE_END - HEAT_FADE_START);
   }
 
+  /* ---------- les points cadastraux s'effacent quand l'IGN prend le relais ----------
+   * « Parcelles cadastrales » trace 165 844 points en carrés verts. Au zoom ville
+   * et rue, ces carrés gênent la lecture et font doublon avec les vraies
+   * parcelles que tile-globe dessine pour la fenêtre. La couche garde son rendu
+   * sur le globe et sur la France, s'efface en continu avec le zoom, puis se
+   * retire dès que les vraies parcelles sont là. Elle ne revient pas en
+   * remontant : sa case la rallume, et elle passe alors sous les parcelles.
+   */
+  const CADASTRE_LAYER_ID = 'fr-cadastre-parcels';
+  /** Rendu d'origine jusqu'à ce zoom (globe, France). */
+  const CADASTRE_FADE_START = 60;
+  /** Opacité nulle ici, juste avant que l'IGN ne dessine ses parcelles. */
+  const CADASTRE_FADE_END = 1000;
+  /** Opacité gardée quand l'utilisateur a rallumé la couche lui-même. */
+  const CADASTRE_ASKED_ALPHA = 0.18;
+
+  /** Fondu continu, en échelle logarithmique : le zoom monte par paliers. */
+  function cadastreOpacity(zoom) {
+    const z = Number.isFinite(Number(zoom)) ? Math.max(1, Number(zoom)) : 1;
+    if (z <= CADASTRE_FADE_START) return 1;
+    if (z >= CADASTRE_FADE_END) return 0;
+    const t = Math.log(z / CADASTRE_FADE_START) / Math.log(CADASTRE_FADE_END / CADASTRE_FADE_START);
+    return (1 - t) * (1 - t);
+  }
+
+  /** Nombre de vraies parcelles IGN dessinées pour la fenêtre visible. */
+  function realParcelsDrawn() {
+    const p = window.ATLAS_TILES?.parcels?.();
+    return p && Number.isFinite(Number(p.drawn)) && p.drawn > 0 ? Number(p.drawn) : 0;
+  }
+
+  /** Retire les points cadastraux une fois, et laisse la case pour les rallumer. */
+  function retireCadastrePoints() {
+    if (!state.enabled.has(CADASTRE_LAYER_ID)) return;
+    state.enabled.delete(CADASTRE_LAYER_ID);
+    state.cadastreRetired = true;
+    refreshTray();
+    setStatus();
+    if (typeof toast === 'function') {
+      toast('Points cadastraux masqués · les parcelles IGN prennent le relais');
+    }
+  }
+
   /** Retire la chaleur une fois, et laisse la case pour la rallumer. */
   function retireHeat() {
     if (!state.enabled.has(HEAT_LAYER_ID)) return;
@@ -361,19 +405,36 @@
     const project = projection(cam);
     let pending = false;
     const key = cacheKey(cam);
-    // Copie : la chaleur peut se retirer pendant la boucle.
+    let underParcels = false;
+    // Copie : une couche peut se retirer pendant la boucle.
     for (const id of [...state.enabled]) {
       const entry = state.layers.get(id);
       if (!entry || entry.status !== 'chargée') continue;
-      const heat = id === HEAT_LAYER_ID;
-      const fade = heat ? heatOpacity(cam.zoom) : 1;
-      if (heat && fade <= 0 && !state.dvfAsked) {
-        retireHeat();
-        continue;
+      let alpha = 1;
+      if (id === HEAT_LAYER_ID) {
+        const fade = heatOpacity(cam.zoom);
+        if (fade <= 0 && !state.dvfAsked) {
+          retireHeat();
+          continue;
+        }
+        // Rallumée à la main, elle reste : on garde une opacité faible pour
+        // que la rue et les parcelles restent lisibles sous la chaleur.
+        alpha = state.dvfAsked ? Math.max(HEAT_ASKED_ALPHA, fade) : fade;
+      } else if (id === CADASTRE_LAYER_ID) {
+        const fade = cadastreOpacity(cam.zoom);
+        const vraies = realParcelsDrawn();
+        // Les vraies parcelles IGN de la fenêtre sont dessinées : les points
+        // ne servent plus, la couche se retire au lieu d'être atténuée.
+        if (fade <= 0 && vraies && !state.cadastreAsked) {
+          retireCadastrePoints();
+          continue;
+        }
+        alpha = state.cadastreAsked ? Math.max(CADASTRE_ASKED_ALPHA, fade) : fade;
+        if (alpha <= 0) continue;
+        // Rallumée à la main sous les vraies parcelles : on les redessine
+        // par-dessus pour qu'elles restent lisibles.
+        underParcels = vraies > 0;
       }
-      // Rallumée à la main, elle reste : on garde une opacité faible pour que
-      // la rue et les parcelles restent lisibles sous la chaleur.
-      const alpha = heat && state.dvfAsked ? Math.max(HEAT_ASKED_ALPHA, fade) : fade;
       let job = state.caches.get(id);
       if (!job || job.key !== key) {
         job = newJob(entry, cam, project);
@@ -386,6 +447,13 @@
       ctx.globalAlpha = alpha;
       ctx.drawImage(job.canvas, 0, 0, job.canvas.width, job.canvas.height, 0, 0, cam.W, cam.H);
       ctx.globalAlpha = 1;
+    }
+    if (underParcels) {
+      try {
+        window.ATLAS_TILES?.drawParcels?.(ctx, window.__atlasCam || cam);
+      } catch (error) {
+        console.warn('ATLAS_LIVE parcelles', error);
+      }
     }
     // Points posés depuis le catalogue de sources (ils ne viennent pas des relevés).
     for (const item of state.external.values()) {
@@ -478,7 +546,7 @@
       const list = state.catalog.filter((d) => !q || `${d.id} ${d.label}`.toLowerCase().includes(q));
       $('liveRows').innerHTML = list.map(row).join('') || '<p class="muted">Aucun relevé.</p>';
       $('liveRows').querySelectorAll('[data-live]').forEach((b) => {
-        b.onclick = () => toggle(b.dataset.live).then(() => { render(); refreshTray(); });
+        b.onclick = () => toggle(b.dataset.live, true).then(() => { render(); refreshTray(); });
       });
     };
     $('liveSearch').oninput = render;
@@ -498,13 +566,15 @@
       return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
     }).join('') + `<button id="liveOpenCatalog" style="width:100%;margin-top:6px">Catalogue réel · ${state.catalog.length} relevés</button>`;
     rows.querySelectorAll('[data-live]').forEach((input) => {
-      input.onchange = () => toggle(input.dataset.live).then(refreshTray);
+      input.onchange = () => toggle(input.dataset.live, true).then(refreshTray);
     });
     const open = $('liveOpenCatalog');
     if (open) open.onclick = openCatalog;
   }
 
-  async function toggle(id) {
+  // `fromUser` : la case ou le catalogue. Une activation automatique (app.js au
+  // zoom rue) ne compte pas comme une demande, sinon rien ne se retirerait.
+  async function toggle(id, fromUser = false) {
     if (state.enabled.has(id)) {
       state.enabled.delete(id);
       refreshTray();
@@ -514,7 +584,8 @@
     }
     state.enabled.add(id);
     // Rallumée à la main : elle reste, même au zoom rue.
-    if (id === HEAT_LAYER_ID) state.dvfAsked = true;
+    if (fromUser && id === HEAT_LAYER_ID) state.dvfAsked = true;
+    if (fromUser && id === CADASTRE_LAYER_ID) state.cadastreAsked = true;
     refreshTray();
     try {
       await load(id);
@@ -597,6 +668,11 @@
     heatOpacity: (zoom) => heatOpacity(zoom),
     heatRetired: () => state.heatRetired === true,
     heatAsked: () => state.dvfAsked === true,
+    /** Opacité des points cadastraux à un zoom donné (1 = rendu d'origine). */
+    cadastreOpacity: (zoom) => cadastreOpacity(zoom),
+    cadastreRetired: () => state.cadastreRetired === true,
+    cadastreAsked: () => state.cadastreAsked === true,
+    realParcelsDrawn,
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {
       const list = (points || []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));

@@ -48,6 +48,40 @@ test('la chaleur DVF s’efface sous le niveau ville et disparaît au zoom rue',
   assert.equal(live.heatOpacity(2767), 0);
 });
 
+test('les points cadastraux gardent leur rendu sur le globe et sur la France', () => {
+  const live = loadLiveLayers();
+  assert.equal(live.cadastreOpacity(1), 1);
+  assert.equal(live.cadastreOpacity(25), 1);
+  assert.equal(live.cadastreOpacity(60), 1);
+});
+
+test('les points cadastraux s’effacent en continu et disparaissent au zoom rue', () => {
+  const live = loadLiveLayers();
+  const ville = live.cadastreOpacity(264);
+  assert.ok(ville > 0 && ville < 0.3, `opacité ville ${ville}`);
+  assert.equal(live.cadastreOpacity(1000), 0);
+  assert.equal(live.cadastreOpacity(2767), 0);
+  // Pas de marche brutale : deux zooms voisins donnent presque la même opacité.
+  for (const z of [120, 264, 500, 900]) {
+    const ecart = Math.abs(live.cadastreOpacity(z) - live.cadastreOpacity(z + 1));
+    assert.ok(ecart < 0.01, `saut de ${ecart} au zoom ${z}`);
+  }
+  // Le fondu descend quand on descend.
+  assert.ok(live.cadastreOpacity(150) > live.cadastreOpacity(300));
+  assert.ok(live.cadastreOpacity(300) > live.cadastreOpacity(600));
+});
+
+test('une activation automatique ne compte pas comme une demande', () => {
+  const live = loadLiveLayers();
+  live.toggle('fr-cadastre-parcels'); // app.js au zoom rue
+  assert.equal(live.isOn('fr-cadastre-parcels'), true);
+  assert.equal(live.cadastreAsked(), false);
+  live.toggle('fr-cadastre-parcels', true); // la case la retire
+  live.toggle('fr-cadastre-parcels', true); // la case la rallume
+  assert.equal(live.isOn('fr-cadastre-parcels'), true);
+  assert.equal(live.cadastreAsked(), true);
+});
+
 test('la chaleur retirée ne revient pas, et la case la rallume', () => {
   const live = loadLiveLayers();
   // Au départ : allumée, non demandée par l'utilisateur.
@@ -55,9 +89,9 @@ test('la chaleur retirée ne revient pas, et la case la rallume', () => {
   assert.equal(live.heatAsked(), false);
   assert.equal(live.heatRetired(), false);
   // L'utilisateur la rallume : l'état est retenu (elle reste, même au zoom rue).
-  live.toggle('fr-dvf-sales'); // la retire
+  live.toggle('fr-dvf-sales', true); // la retire
   assert.equal(live.isOn('fr-dvf-sales'), false);
-  live.toggle('fr-dvf-sales'); // la rallume à la main (chargement réseau coupé)
+  live.toggle('fr-dvf-sales', true); // la rallume à la main (chargement réseau coupé)
   assert.equal(live.heatAsked(), true);
   assert.equal(live.isOn('fr-dvf-sales'), true);
 });
