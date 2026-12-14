@@ -280,7 +280,7 @@
         const sy = (hy / (2 * mY)) * k;
         const len = Math.sqrt(sx * sx + sy * sy + 1);
         let lit = (-sx * lx - sy * ly + lz) / len;
-        let ombre = 0;
+        const ombre = 0;
         for (let s = 1; s <= 6; s++) {
           const t = s * 1.6;
           const pxx = Math.round(x + dirX * t), pyy = Math.round(y + dirY * t);
@@ -291,8 +291,8 @@
         // Lumière centrée sur 1 : 0,72 au plat, 1,27 au plein soleil, 0,55 dans l'ombre.
         // Contraste autour du plat : le sol plat vaut 0,75 (facteur 1,0 dans le shader),
         // un versant au soleil monte, un versant à l'ombre descend.
-        let l = 0.75 + (lit - lz) * 3.2;
-        if (ombre) l *= 0.62;
+        // Gradient de pente seul : plat à 0,5, pente au soleil claire, pente opposée sombre.
+        let l = 0.5 + 4 * (-sx * lx - sy * ly);
         // Fondu sur 5 % du bord : le contour de la fenêtre ne se voit plus.
         const bord = Math.min(1, Math.min(x, N - 1 - x, y, N - 1 - y) / (N * 0.05));
         l = 0.75 + (l - 0.75) * bord;
@@ -372,7 +372,7 @@
 
   function reset() { state.key = ''; state.heights = null; state.view = null; state.ready = false; }
 
-  function amount() { return state.ready && state.exaggeration > 0 ? 1 : 0; }
+  function amount() { return 0; } // le relief est dessiné en 2D, plus dans le shader
 
   function monterReglage() {
     const tray = document.querySelector('#edgeLayers .tray');
