@@ -104,7 +104,7 @@
     const dpr = devicePixelRatioNow();
     state.dpr = dpr;
     const w = clamp(Math.round((Math.max(1, cam.W) * 1.5 * dpr) / 256) * 256, 768, 3072);
-    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, 4096));
+    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, 3072));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     return { w, h };
