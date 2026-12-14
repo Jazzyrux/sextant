@@ -37,7 +37,7 @@
     {id:'atmosphere',name:'Atmosphère',description:'Vents · isolignes',enabled:['borders','wind','contours'],indicator:'wind',focus:{lat:24,lon:-24,zoom:1,place:'Champs atmosphériques'}},
     {id:'ocean',name:'Océans',description:'Courants · trajectoires',enabled:['borders','ocean','trajectories'],indicator:'temperature',focus:{lat:20,lon:-35,zoom:1.15,place:'Atlantique · courants'}},
     {id:'territories',name:'Territoires',description:'Pays · zones · couvertures',enabled:['choropleth','borders','zones','coverage'],indicator:'risk',focus:{lat:35,lon:12,zoom:1.5,place:'Territoires & périmètres'}},
-    {id:'parcels',name:'Au niveau de la parcelle',description:'Un quartier de Paris',enabled:['borders','parcels'],indicator:'activity',focus:{lat:48.8586,lon:2.347,zoom:10000,place:'Paris · parcelles de démonstration'}},
+    {id:'parcels',name:'Au niveau de la parcelle',description:'Un quartier de Paris',enabled:['borders','parcels'],indicator:'activity',focus:{lat:48.8586,lon:2.347,zoom:10000,place:'Paris · parcelles cadastrales'}},
     {id:'sales',name:'Mon activité',description:'Volumes · points de vente',enabled:['borders','columns','bubbles','coverage'],indicator:'sales',focus:{lat:47,lon:5,zoom:3.5,place:'Distribution · volumes de ventes'}}
   ];
   const clone = value => JSON.parse(JSON.stringify(value));
