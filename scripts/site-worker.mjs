@@ -10,6 +10,9 @@
  * et renvoie les octets du morceau avec `application/json`.
  */
 const ROUTE = '/api/cadastre/asset';
+// Le catalogue CKAN est publié de la même façon : des morceaux en Release,
+// lus par le même relais, sous une route propre.
+const ROUTE_CATALOGUE = '/api/catalogue/asset';
 const HOTE = 'github.com';
 const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
 
@@ -63,7 +66,7 @@ async function relay(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === ROUTE) {
+    if (url.pathname === ROUTE || url.pathname === ROUTE_CATALOGUE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relay(request, url);

@@ -1,0 +1,89 @@
+name: ckan-catalogue-release
+
+# Le catalogue des jeux de données ne va pas dans git : il part en Release.
+# Le recensement est repris tranche après tranche (chacune sous cinq minutes),
+# sa base est gardée en cache entre deux lancements, et le manifeste seul est
+# versionné dans public/data/catalogue/ckan.json.
+on:
+  push:
+    tags: ['ckan-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la Release (par exemple ckan-2026-12-14)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ckan-catalogue-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    name: recenser et publier
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reprendre la base du recensement
+        uses: actions/cache/restore@v4
+        with:
+          path: .gev/pipeline/ckan
+          key: ckan-census-v1-${{ github.run_id }}
+          restore-keys: ckan-census-v1-
+      - name: Inventaire des portails
+        run: node scripts/ckan-census.mjs survey
+      - name: Tranches du recensement
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          start=$(date +%s)
+          i=0
+          while :; do
+            i=$((i+1))
+            node scripts/ckan-census-slice.mjs --seconds 240 || true
+            if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
+              echo "recensement fini en $i tranches"
+              break
+            fi
+            now=$(date +%s)
+            if [ $((now-start)) -gt 16500 ]; then
+              echo "budget de temps atteint après $i tranches : la suite reprendra au cache"
+              break
+            fi
+          done
+      - name: Garder la base pour la tranche suivante
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .gev/pipeline/ckan
+          key: ckan-census-v1-${{ github.run_id }}
+      - name: Morceaux du catalogue
+        if: always()
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG"
+      - name: Publier les morceaux
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: node scripts/ckan-catalogue-release.mjs "$TAG"
+      - name: Versionner le manifeste
+        if: always()
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          git config user.name "sextant-release"
+          git config user.email "sextant-release@users.noreply.github.com"
+          git add public/data/catalogue/ckan.json
+          git diff --cached --quiet || git commit -m "ATLAS — manifeste du catalogue CKAN publié ($TAG)"
+          git pull --rebase origin main || true
+          git push origin HEAD:main || true
