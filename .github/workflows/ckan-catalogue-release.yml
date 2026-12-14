@@ -1,0 +1,126 @@
+name: ckan-catalogue-release
+
+# Le recensement CKAN vit ici, pas dans une session : un passage dure une
+# vingtaine de minutes, écrit son curseur, garde sa base dans le cache
+# d'Actions, republie les morceaux qui ont grossi, puis programme le passage
+# suivant tant que `progress.json` ne dit pas « done ».
+#
+# Rien ne repart de zéro : chaque passage reprend la base du cache.
+# Rien ne recule : le manifeste publié sert de plancher, un passage plus petit
+# est refusé avec une erreur explicite.
+on:
+  push:
+    tags: ['ckan-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la Release (par exemple ckan-catalogue)'
+        required: true
+        default: 'ckan-catalogue'
+  # Le rendez-vous régulier garde la chaîne vivante même si un envoi de
+  # dispatch échoue : toutes les quinze minutes, un passage reprend au cache.
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ckan-catalogue
+  cancel-in-progress: false
+
+jobs:
+  passage:
+    name: passage de recensement
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      TAG: ${{ inputs.tag || 'ckan-catalogue' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Reprendre la base du recensement
+        uses: actions/cache/restore@v4
+        with:
+          path: .gev/pipeline/ckan
+          key: ckan-census-v2-${{ github.run_id }}
+          restore-keys: ckan-census-v2-
+
+      - name: Inventaire des portails
+        run: node scripts/ckan-census.mjs survey
+
+      - name: Une tranche de vingt minutes
+        run: |
+          start=$(date +%s)
+          i=0
+          stalled=0
+          while :; do
+            i=$((i+1))
+            # Un portail peut accepter la connexion et ne jamais répondre :
+            # la tranche est tuée au bout de cinq minutes. Rien n'est perdu,
+            # chaque jeu examiné est déjà écrit et le curseur reprend au suivant.
+            out=$(timeout -k 15 240 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true)
+            echo "$out" | tail -1
+            case "$out" in
+              *'"stalled":true'*) stalled=$((stalled+1)) ;;
+              *) stalled=0 ;;
+            esac
+            if [ "$stalled" -ge 2 ]; then
+              echo "deux tranches sans travail : le passage s'arrête"
+              break
+            fi
+            if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
+              echo "recensement fini à la tranche $i"
+              break
+            fi
+            now=$(date +%s)
+            if [ $((now-start)) -gt 780 ]; then
+              echo "passage terminé après $i tranches : le suivant reprend au cache"
+              break
+            fi
+          done
+          timeout -k 15 90 node scripts/ckan-census-slice.mjs --seconds 20 2>/dev/null | tail -1 || true
+
+      - name: Garder la base pour le passage suivant
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .gev/pipeline/ckan
+          key: ckan-census-v2-${{ github.run_id }}
+
+      - name: Morceaux du catalogue
+        if: always()
+        run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG"
+
+      - name: Publier sans jamais reculer
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ckan-catalogue-release.mjs "$TAG"
+
+      - name: Programmer le passage suivant
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
+            echo "recensement fini : plus de passage à programmer"
+            exit 0
+          fi
+          echo "recensement en cours : passage suivant programmé"
+          code=$(curl -sS -o /tmp/dispatch.txt -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"tag\":\"${TAG}\"}}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/ckan-catalogue-release.yml/dispatches")
+          echo "dispatch HTTP $code"
+          cat /tmp/dispatch.txt
+          [ "$code" = "204" ]

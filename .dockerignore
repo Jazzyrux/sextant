@@ -1,0 +1,22 @@
+node_modules
+.git
+.gev
+.gev-cache
+.gev-logs
+dist
+# Secrets never enter an image: StarNet reads the host's .env through a
+# read-only bind mount in compose.yaml.
+.env
+.env.*
+!.env.example
+pinokio/ENVIRONMENT
+.agents
+.cloud-attachments
+.freebuff
+output
+qa-artifacts
+qa-shots
+screenshots
+.cache
+training/.cache
+*.log

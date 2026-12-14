@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sextant-3d": {
+      "command": "node",
+      "args": ["mcp/sextant-3d/server.mjs"],
+      "env": {
+        "SEXTANT_REVIT_MCP_URL": "http://127.0.0.1:4191/mcp"
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+name: ci
+
+# Gate complet du dépôt : le front, les tests et le lint sont vérifiés sur
+# chaque poussée vers main et sur chaque pull request. Le workflow
+# starnet-runtime ne couvre que services/starnet/**.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Une PR annule sa propre révision précédente : le retour est plus rapide.
+# Une poussée sur main va toujours au bout, même si une autre équipe pousse
+# entre-temps : sinon main n'obtient jamais de verdict.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-lint:
+    name: build · tests · lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --include=dev --no-audit --no-fund
+
+      # Le front React a son propre manifeste, à versions exactes. Le verrou du
+      # dépôt et son `npm ci` ne changent pas : le globe garde sa construction.
+      - name: Installer le front React
+        run: npm install --prefix src/front --no-package-lock --no-audit --no-fund
+
+      - name: Construire
+        run: npm run build
+
+      # Le lint coûte une minute, la suite en coûte vingt : le même gate, mais
+      # l'erreur la moins chère arrive en premier.
+      - name: Lint (ESLint + Stylelint)
+        run: npm run lint:all
+
+      # Les deux contrôles de frontières coûtent deux minutes ensemble : ils
+      # passent avant la suite, qui en coûte vingt. Une règle que personne
+      # n'exécute ne tient pas.
+      - name: Frontières des modules et des couches
+        run: |
+          npm run check:boundaries
+          node scripts/check-front-layers.mjs
+
+      - name: Tests
+        run: npm test
