@@ -46,6 +46,10 @@ async function centroids() {
     lat: Number(f.properties.LABEL_Y),
     lon: Number(f.properties.LABEL_X)
   })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
+  // Territoires absents de Natural Earth 1:110m.
+  for (const [iso2, iso3, name, lat, lon] of [['HK', 'HKG', 'Hong Kong', 22.32, 114.17]]) {
+    rows.push({ iso2, iso3, name, official: name, fr: name, lat, lon });
+  }
   const out = path.join(LAYERS, 'country-centroids.json');
   fs.writeFileSync(out, JSON.stringify({
     generatedAt: NOW,
