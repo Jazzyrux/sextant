@@ -131,7 +131,7 @@
       opacity=clamp(finite(env.opacity,.68),0,1);hits=[];counts={};pointCache=null;
       let signature=2166136261;for(const p of sourcePoints()){const text=String(p.id)+':'+String(p.imported?p.sales:p.value??p.metrics?.[indicator]??'');for(let i=0;i<text.length;i++)signature=Math.imul(signature^text.charCodeAt(i),16777619);}pointSignature=String(signature>>>0);
       last={drawn:0,counts,active:[...env.enabled],indicator,range:[def.min,def.max],unit:def.unit||'',note:'Valeurs de démonstration · frontières géographiques de référence',thematic:[...env.enabled].some(id=>['heatmap','hexbin','contours','choropleth','bubbles','columns','parcels'].includes(id)),inactive:[],animated:env.motion&&[...env.enabled].some(id=>animatedIds.has(id))};
-      const fixedIds=[...env.enabled].filter(id=>!animatedIds.has(id)&&id!=='routes').sort().join(','),basis=[[0,0],[45,90],[-45,-90]].map(c=>{const p=project(c);return[p.x,p.y,p.z].map(n=>Math.round(n*1000)/1000).join(':');}).join('|');
+      const fixedIds=[...env.enabled].filter(id=>!animatedIds.has(id)&&id!=='routes').sort().join(','),basis=[[0,0],[45,90],[-45,-90]].map(c=>{const p=project(c);return[p.x,p.y,p.z].join(':');}).join('|');
       const pixelRatio=Math.min(2,Math.max(1,finite(ctx.getTransform?.()?.a,1))),cw=Math.ceil(env.width*pixelRatio),ch=Math.ceil(env.height*pixelRatio);
       const key=[env.width,env.height,env.cx,env.cy,env.radius,env.flat,basis,fixedIds,indicator,month,opacity,pointSignature,pixelRatio].join('|');
       if(!staticCanvas){try{staticCanvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(cw,ch):typeof document!=='undefined'?document.createElement('canvas'):null;staticCtx=staticCanvas?.getContext('2d');}catch{staticCanvas=null;}}

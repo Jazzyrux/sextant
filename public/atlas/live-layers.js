@@ -184,8 +184,10 @@
   }
 
   /* ---------- dessin ---------- */
+  // Clé exacte : aucune tolérance. Un canevas de couche n'est réutilisé que
+  // pour la caméra qui l'a produit, sinon les objets glissent sur le sol.
   function cacheKey(cam) {
-    return [cam.lat.toFixed(4), cam.lon.toFixed(4), cam.zoom.toFixed(4), cam.lens, cam.W, cam.H].join('|');
+    return [cam.lat, cam.lon, cam.zoom, cam.lens, cam.W, cam.H].join('|');
   }
 
   const SLICE_MS = 11;

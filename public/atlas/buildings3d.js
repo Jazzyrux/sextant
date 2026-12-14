@@ -184,6 +184,7 @@
     if (controller) controller.abort();
     controller = new AbortController();
     job.key = key;
+    job.frameKey = '';
     job.lat = win.lat; job.lon = win.lon;
     job.halfLat = win.halfLat; job.halfLon = win.halfLon;
     job.items = [];
@@ -396,6 +397,21 @@
       return;
     }
     if (!job.items.length) return;
+    // Les pixels du canevas sont projetés avec la caméra de leur préparation.
+    // Toute autre caméra les invalide : on reprojette les anneaux géographiques
+    // avec la caméra de l'image courante, sinon les bâtiments glissent sur le sol.
+    const frameKey = [withR.lat, withR.lon, withR.zoom, withR.W, withR.H, withR.CX, withR.CY].join('|');
+    if (job.frameKey !== frameKey) {
+      job.frameKey = frameKey;
+      job.prepared = 0;
+      job.prisms = [];
+      job.painted = 0;
+      job.done = false;
+      if (job.ctx && job.canvas) {
+        job.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        job.ctx.clearRect(0, 0, job.canvas.width, job.canvas.height);
+      }
+    }
     const t0 = performance.now();
     const prepared = prepare(withR, SLICE_MS);
     if (!prepared) {
