@@ -1,43 +1,36 @@
-/* ATLAS — relief du sol.
+/* ATLAS — relief du sol, lu dans nos tuiles d'altitude.
  *
- * Hauteur du sol lue dans le RGE ALTI de l'IGN, sans clé, par l'API publique
- * d'altimétrie (data.geopf.fr). On échantillonne une grille sur la fenêtre
- * visible, puis on en tire une lumière calculée une fois : pente éclairée par
- * une seule direction de soleil, plus les ombres portées, avec une exagération
- * verticale réglable.
+ * Les tuiles sont publiées sur la branche `terrain-data` du dépôt (185 tuiles :
+ * France au zoom 7, reliefs au zoom 9, villes au zoom 11). Encodage Terrarium :
+ * hauteur = R × 256 + G + B / 256 − 32768 mètres.
  *
- * Pourquoi une grille et pas des tuiles : les tuiles d'altitude publiques
- * (Terrarium) ne renvoient pas d'en-tête CORS, donc leur lecture dans un canvas
- * est refusée par le navigateur. L'API IGN, elle, l'autorise.
- *
- * Le shader du globe ne lit qu'une texture : la carte reste fluide sur iPhone.
- * Rien n'est inventé : sans réponse de l'IGN, aucune lumière n'est appliquée.
+ * On lit le niveau le plus fin disponible pour la fenêtre, puis on comble les
+ * cases manquantes avec le zoom 7. Si rien ne répond : sol plat, message clair.
+ * Une lumière est calculée une fois par fenêtre (pente + ombres portées), le
+ * shader ne lit qu'une texture : la carte reste fluide sur iPhone.
  */
 (function () {
   'use strict';
 
-  const ALTI_URL = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json';
-  const N = 256; // côté de la texture envoyée au shader
-  const G = 48; // côté de la grille échantillonnée chez l'IGN
-  const CHUNK = 100; // points par requête : au-delà, l'API répond 400 (URL trop longue)
-  const PAUSE = 120; // ms entre deux requêtes : l'API limite le débit (HTTP 429)
+  const BASE = 'https://raw.githubusercontent.com/Jazzyrux/sextant/terrain-data';
+  const N = 256;
   const RAD = Math.PI / 180;
-  const SUN = { az: 215, el: 38 }; // une seule direction de soleil, comme les bâtiments
+  const SUN = { az: 215, el: 38 };
   const MIN_ZOOM = 1.2;
   const MAX_ZOOM = 1200;
 
   const state = {
     exaggeration: 1.8,
-    heights: null, // Float32Array N*N, en mètres
-    view: null, // { lon, lonSpan, latMin, latMax }
+    heights: null,
+    view: null,
     version: 0,
     key: '',
     loading: false,
     pending: 0,
     ready: false,
-    points: 0,
     error: null,
-    source: 'RGE ALTI · IGN',
+    source: 'tuiles terrain-data (Terrarium)',
+    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0 },
   };
 
   const canvas = document.createElement('canvas');
@@ -45,9 +38,13 @@
   canvas.height = N;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  const cache = new Map(); // url -> ImageData | null
+  const enCours = new Map();
 
-  /** Fenêtre géographique visible, avec une petite marge. */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const merY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+  const latOfY = (y) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
   function windowFor(cam) {
     const R = cam.R || Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
     const cosLat = Math.max(0.15, Math.cos(cam.lat * RAD));
@@ -58,70 +55,113 @@
     return { lon: cam.lon, lonSpan, latMin, latMax: Math.max(latMin + 0.001, latMax) };
   }
 
-  function windowKey(view) {
-    const p = 1000;
-    return [Math.round(view.lon * p) / p, Math.round(view.lonSpan * p) / p,
-      Math.round(view.latMin * p) / p, Math.round(view.latMax * p) / p].join('|');
+  /** Niveau le plus fin réellement publié pour cette fenêtre. */
+  function niveauPour(lonSpan) {
+    if (lonSpan > 3) return 7;
+    if (lonSpan > 0.6) return 9;
+    if (lonSpan > 0.08) return 11;
+    return 11;
   }
 
-  /** Une requête d'altimétrie pour un lot de points (au plus CHUNK). */
-  async function fetchChunk(points) {
-    const lon = points.map((p) => p.lon.toFixed(5)).join('|');
-    const lat = points.map((p) => p.lat.toFixed(5)).join('|');
-    const url = `${ALTI_URL}?lon=${lon}&lat=${lat}&resource=ign_rge_alti_wld&delimiter=|&indent=false&measures=false`;
-    let res = null;
-    for (let essai = 0; essai < 3; essai++) {
-      res = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (res.status !== 429) break;
-      await new Promise((r) => setTimeout(r, 600 * (essai + 1)));
-    }
-    if (!res || !res.ok) throw new Error(`altimétrie HTTP ${res ? res.status : '?'}`);
-    const data = await res.json();
-    const list = Array.isArray(data.elevations) ? data.elevations : [];
-    if (list.length !== points.length) throw new Error('altimétrie incomplète');
-    return list.map((e) => (typeof e === 'number' ? e : Number(e.z)));
+  function niveauRepli(lonSpan) {
+    return lonSpan > 3 ? 7 : 7; // le zoom 7 couvre toute la France
   }
 
-  /** Grille G×G de hauteurs pour la fenêtre, en lots. */
-  async function sampleWindow(view) {
-    const points = [];
-    for (let y = 0; y < G; y++) {
-      const lat = view.latMax - ((y + 0.5) / G) * (view.latMax - view.latMin);
-      for (let x = 0; x < G; x++) {
-        const lon = view.lon - view.lonSpan / 2 + ((x + 0.5) / G) * view.lonSpan;
-        points.push({ lon, lat });
+  /** Octets → image → pixels. raw.githubusercontent sert en text/plain. */
+  async function chargerTuile(z, x, y) {
+    const url = `${BASE}/t${z}_${x}_${y}.png`;
+    if (cache.has(url)) return cache.get(url);
+    if (enCours.has(url)) return enCours.get(url);
+    const job = (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) { cache.set(url, null); return null; }
+        const buf = await res.arrayBuffer();
+        const blob = new Blob([buf], { type: 'image/png' });
+        let bitmap;
+        try { bitmap = await createImageBitmap(blob); } catch (e) { bitmap = null; }
+        if (!bitmap) { cache.set(url, null); return null; }
+        const c = document.createElement('canvas');
+        c.width = bitmap.width;
+        c.height = bitmap.height;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(bitmap, 0, 0);
+        const data = g.getImageData(0, 0, bitmap.width, bitmap.height);
+        cache.set(url, data);
+        return data;
+      } catch (error) {
+        cache.set(url, null);
+        return null;
+      } finally {
+        enCours.delete(url);
       }
-    }
-    // Une requête à la fois : l'API d'altimétrie refuse le parallélisme (429).
-    const flat = [];
-    for (let i = 0; i < points.length; i += CHUNK) {
-      const valeurs = await fetchChunk(points.slice(i, i + CHUNK));
-      for (const v of valeurs) flat.push(Number.isFinite(v) ? v : 0);
-      if (i + CHUNK < points.length) await new Promise((r) => setTimeout(r, PAUSE));
-    }
-    return { grid: flat, points: flat.length };
+    })();
+    enCours.set(url, job);
+    return job;
   }
 
-  /** Interpolation bilinéaire de la grille vers la texture. */
-  function upsample(grid) {
-    const out = new Float32Array(N * N);
-    for (let y = 0; y < N; y++) {
-      const gy = (y / (N - 1)) * (G - 1);
-      const y0 = Math.floor(gy), y1 = Math.min(G - 1, y0 + 1), fy = gy - y0;
-      for (let x = 0; x < N; x++) {
-        const gx = (x / (N - 1)) * (G - 1);
-        const x0 = Math.floor(gx), x1 = Math.min(G - 1, x0 + 1), fx = gx - x0;
-        const a = grid[y0 * G + x0], b = grid[y0 * G + x1];
-        const c = grid[y1 * G + x0], d = grid[y1 * G + x1];
-        const haut = a + (b - a) * fx;
-        const bas = c + (d - c) * fx;
-        out[y * N + x] = haut + (bas - haut) * fy;
-      }
-    }
+  function tuilesDe(view, z) {
+    const max = 2 ** z;
+    const x0 = Math.floor(((view.lon - view.lonSpan / 2) + 180) / 360 * max);
+    const x1 = Math.floor(((view.lon + view.lonSpan / 2) + 180) / 360 * max);
+    const y0 = Math.floor(merY(view.latMax) * max);
+    const y1 = Math.floor(merY(view.latMin) * max);
+    const out = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push({ z, x, y });
     return out;
   }
 
-  /** Lumière : pente éclairée par un soleil unique, plus les ombres portées. */
+  /** Altitude d'un point lu dans une tuile (encodage Terrarium). */
+  function altitude(data, z, lon, lat) {
+    const max = 2 ** z;
+    const fx = (lon + 180) / 360 * max;
+    const fy = merY(lat) * max;
+    const tx = Math.floor(fx), ty = Math.floor(fy);
+    if (Math.floor(fx) !== tx) return null;
+    if (Math.floor(fx) !== tx || Math.floor(fy) !== ty) return null;
+    const px = Math.floor((fx - tx) * data.width);
+    const py = Math.floor((fy - ty) * data.height);
+    const i = (clamp(py, 0, data.height - 1) * data.width + clamp(px, 0, data.width - 1)) * 4;
+    const d = data.data;
+    return (d[i] * 256 + d[i + 1] + d[i + 2] / 256) - 32768;
+  }
+
+  /** Table de correspondance tuile → image, pour un niveau. */
+  function indexer(view, z, images) {
+    const carte = new Map();
+    for (const t of images) if (t.data) carte.set(`${t.x}/${t.y}`, t.data);
+    return { z, carte };
+  }
+
+  function echantillonner(view, niveaux) {
+    const heights = new Float32Array(N * N);
+    let charges = 0, manquantes = 0, repli = 0, min = Infinity, max = -Infinity;
+    for (let py = 0; py < N; py++) {
+      const lat = view.latMax - ((py + 0.5) / N) * (view.latMax - view.latMin);
+      for (let px = 0; px < N; px++) {
+        const lon = view.lon - view.lonSpan / 2 + ((px + 0.5) / N) * view.lonSpan;
+        let v = null;
+        for (const niveau of niveaux) {
+          const max = 2 ** niveau.z;
+          const tx = Math.floor((lon + 180) / 360 * max);
+          const ty = Math.floor(merY(lat) * max);
+          const data = niveau.carte.get(`${tx}/${ty}`);
+          if (!data) continue;
+          const ax = ((lon + 180) / 360 * max - tx) * data.width;
+          const ay = (merY(lat) * max - ty) * data.height;
+          const i = (clamp(Math.floor(ay), 0, data.height - 1) * data.width + clamp(Math.floor(ax), 0, data.width - 1)) * 4;
+          v = (data.data[i] * 256 + data.data[i + 1] + data.data[i + 2] / 256) - 32768;
+          if (niveau !== niveaux[0]) repli++;
+          break;
+        }
+        if (v === null || !Number.isFinite(v)) { v = 0; manquantes++; }
+        else { if (v < min) min = v; if (v > max) max = v; }
+        heights[py * N + px] = v;
+      }
+    }
+    return { heights, charges, manquantes, repli, min, max };
+  }
+
   function shade() {
     const h = state.heights;
     const view = state.view;
@@ -149,9 +189,9 @@
         let ombre = 0;
         for (let s = 1; s <= 9; s++) {
           const t = s * 1.6;
-          const px = Math.round(x + dirX * t), py = Math.round(y + dirY * t);
-          if (px < 0 || py < 0 || px >= N || py >= N) break;
-          if (h[py * N + px] > hl + t * Math.max(mX, mY) * seuil) { ombre = 1; break; }
+          const pxx = Math.round(x + dirX * t), pyy = Math.round(y + dirY * t);
+          if (pxx < 0 || pyy < 0 || pxx >= N || pyy >= N) break;
+          if (h[pyy * N + pxx] > hl + t * Math.max(mX, mY) * seuil) { ombre = 1; break; }
         }
         if (lit < 0) lit = 0;
         let l = 0.5 + 0.8 * lit;
@@ -170,27 +210,49 @@
     state.loading = true;
     state.error = null;
     try {
-      const { grid, points } = await sampleWindow(view);
-      if (key !== state.key) return; // une autre fenêtre est arrivée entre-temps
-      state.heights = upsample(grid);
+      const z = niveauPour(view.lonSpan);
+      const zr = niveauRepli(view.lonSpan);
+      const demandees = tuilesDe(view, z);
+      const repliDemande = zr === z ? [] : tuilesDe(view, zr);
+      const tout = [...demandees, ...repliDemande];
+      state.debug.demandees = new Set(tout.map((t) => `${t.z}/${t.x}/${t.y}`)).size;
+      const images = await Promise.all(tout.map(async (t) => ({ ...t, data: await chargerTuile(t.z, t.x, t.y) })));
+      if (key !== state.key) return;
+      const fin = indexer(view, z, images.filter((t) => t.z === z));
+      const large = zr === z ? null : indexer(view, zr, images.filter((t) => t.z === zr));
+      const niveau = [fin, ...(large ? [large] : [])];
+      const mesure = echantillonner(view, niveau);
+      state.heights = mesure.heights;
       state.view = view;
-      state.points = points;
-      shade();
+      state.debug.charges = images.filter((t) => t.data).length;
+      state.debug.manquantes = mesure.manquantes;
+      state.debug.repli = mesure.repli;
+      state.debug.min = Number.isFinite(mesure.min) ? Math.round(mesure.min) : null;
+      state.debug.max = Number.isFinite(mesure.max) ? Math.round(mesure.max) : null;
+      state.debug.niveau = z;
+      if (!state.debug.charges) {
+        state.ready = false;
+        state.error = 'aucune tuile reçue';
+        console.warn('ATLAS_TERRAIN aucune tuile d’altitude reçue : sol plat');
+      } else {
+        shade();
+      }
       window.render?.();
     } catch (error) {
       state.error = String((error && error.message) || error);
       state.ready = false;
+      console.warn('ATLAS_TERRAIN', state.error, '· sol plat');
     } finally {
       state.loading = false;
     }
   }
 
-  /** Prépare la fenêtre si le zoom s'y prête. Appelé à chaque image. */
   function update(cam) {
     if (!cam || cam.lens === 'Carte') return;
     if (cam.zoom < MIN_ZOOM || cam.zoom > MAX_ZOOM) return;
     const view = windowFor(cam);
-    const key = windowKey(view);
+    const key = [Math.round(view.lon * 1000), Math.round(view.lonSpan * 1000),
+      Math.round(view.latMin * 1000), Math.round(view.latMax * 1000)].join('|');
     if (key === state.key || state.loading || state.pending) return;
     state.key = key;
     state.pending = setTimeout(() => {
@@ -205,19 +267,10 @@
     window.render?.();
   }
 
-  function reset() {
-    state.key = '';
-    state.heights = null;
-    state.view = null;
-    state.ready = false;
-  }
+  function reset() { state.key = ''; state.heights = null; state.view = null; state.ready = false; }
 
-  /** Relief appliqué par le shader : nul tant qu'aucune hauteur n'est reçue. */
-  function amount() {
-    return state.ready && state.exaggeration > 0 ? 1 : 0;
-  }
+  function amount() { return state.ready && state.exaggeration > 0 ? 1 : 0; }
 
-  /* ---------- réglage dans le tiroir des couches ---------- */
   function monterReglage() {
     const tray = document.querySelector('#edgeLayers .tray');
     if (!tray || document.getElementById('reliefTray')) return;
@@ -236,25 +289,26 @@
   }
 
   globalThis.ATLAS_TERRAIN = {
-    update,
-    canvas,
-    state,
-    amount,
-    reset,
-    setExaggeration,
+    update, canvas, state, amount, reset, setExaggeration,
     exaggeration: () => state.exaggeration,
-    windowFor,
-    upsample,
-    shade,
+    /** Sonde lisible : ce que la fenêtre courante a réellement lu. */
+    debug: () => ({
+      ...state.debug,
+      pret: state.ready,
+      erreur: state.error,
+      fenetre: state.view ? {
+        lon: Number(state.view.lon.toFixed(3)),
+        lonSpan: Number(state.view.lonSpan.toFixed(3)),
+        latMin: Number(state.view.latMin.toFixed(3)),
+        latMax: Number(state.view.latMax.toFixed(3)),
+      } : null,
+    }),
     montage: monterReglage,
     sun: SUN,
-    grid: G,
-    size: N,
   };
+  globalThis.TERRAIN = globalThis.ATLAS_TERRAIN;
 
-  function montage() {
-    try { monterReglage(); } catch (error) { console.warn('ATLAS_TERRAIN réglage', error); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montage);
-  else montage();
+  function boot() { try { monterReglage(); } catch (e) { console.warn('ATLAS_TERRAIN réglage', e); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
