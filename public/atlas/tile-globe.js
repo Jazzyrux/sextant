@@ -217,7 +217,74 @@
     ctx.restore();
   }
 
+  /* ---------- parcelles cadastrales réelles, à l'échelle de la rue ---------- */
+  const parcels = { key: '', items: null, loading: false, error: null, count: 0, at: 0 };
+
+  function bboxOf(cam) {
+    const win = window_(cam);
+    const lonMin = win.lon - win.lonSpan / 2, lonMax = win.lon + win.lonSpan / 2;
+    if (!(win.latMin > -85 && win.latMax < 85)) return null;
+    if (win.lonSpan > 0.6) return null; // trop large pour le cadastre
+    return [[lonMin, win.latMin], [lonMax, win.latMin], [lonMax, win.latMax], [lonMin, win.latMax], [lonMin, win.latMin]];
+  }
+
+  function fetchParcels(cam, ring, key) {
+    if (parcels.loading) return;
+    parcels.loading = true;
+    parcels.error = null;
+    const geom = encodeURIComponent(JSON.stringify({ type: 'Polygon', coordinates: [ring] }));
+    fetch(`https://apicarto.ign.fr/api/cadastre/parcelle?geom=${geom}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data) => {
+        parcels.items = (data.features || []).map((f) => f.geometry).filter(Boolean);
+        parcels.count = parcels.items.length;
+        parcels.key = key; // la fenêtre à laquelle ces parcelles correspondent
+        parcels.at = Date.now();
+        window.render?.();
+      })
+      .catch((error) => { parcels.error = String(error.message || error); parcels.items = null; })
+      .finally(() => { parcels.loading = false; });
+  }
+
+  function drawParcels(ctx, cam) {
+    if (!cam || cam.lens === 'Carte') return;
+    if (cam.zoom < 400) return; // le cadastre n'a de sens qu'à l'échelle de la ville
+    const ring = bboxOf(cam);
+    if (!ring) return;
+    const key = [cam.lat.toFixed(3), cam.lon.toFixed(3), Math.round(cam.zoom / 4)].join('|');
+    // On redemande la fenêtre courante tant que les parcelles chargées ne sont pas
+    // celles de cette fenêtre (pendant une animation de zoom, la première réponse
+    // correspond à un cadrage plus large).
+    if (key !== parcels.key && !parcels.loading) fetchParcels(cam, ring, key);
+    if (key !== parcels.key || !parcels.items || !parcels.items.length) return;
+    ctx.save();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255,232,176,.95)';
+    ctx.fillStyle = 'rgba(255,214,150,.12)';
+    let drawnPolys = 0;
+    for (const geom of parcels.items) {
+      const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+      for (const poly of polys) {
+        ctx.beginPath();
+        let drawn = 0;
+        for (const part of poly) {
+          for (let i = 0; i < part.length; i++) {
+            const [x, y, z] = project(cam, part[i][1], part[i][0]);
+            if (z <= 0.02) continue;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            drawn++;
+          }
+        }
+        if (drawn > 2) { ctx.fill(); ctx.stroke(); drawnPolys++; }
+      }
+    }
+    parcels.drawn = drawnPolys;
+    ctx.restore();
+  }
+
   window.ATLAS_TILES = {
+    drawParcels,
+    parcels: () => ({ count: parcels.count, drawn: parcels.drawn || 0, error: parcels.error, at: parcels.at }),
     update,
     drawCoasts,
     setMode(mode) {
