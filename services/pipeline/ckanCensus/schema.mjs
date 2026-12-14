@@ -256,11 +256,33 @@ export function censusFile(file = CKAN_CENSUS_DEFAULT_FILE) {
   return path.resolve(file);
 }
 
+/** Une petite attente synchrone, sans dépendance : deux voies écrivent en même temps. */
+function sleepSync(ms) {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { /* attente active, cas rare */ }
+  }
+}
+
 export function openCensus({ file = CKAN_CENSUS_DEFAULT_FILE } = {}) {
   const target = censusFile(file);
   if (target !== ':memory:') fs.mkdirSync(path.dirname(target), { recursive: true });
   const db = new DatabaseSync(target);
-  ensureSchema(db);
+  // L'attente doit être posée avant la première écriture : sinon deux tranches
+  // qui démarrent ensemble se disputent le verrou de schéma.
+  try { db.exec('PRAGMA busy_timeout = 30000'); } catch { /* base neuve */ }
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      ensureSchema(db);
+      break;
+    } catch (error) {
+      const busy = /locked|busy/i.test(String(error?.message || error));
+      if (!busy || attempt >= 8) throw error;
+      sleepSync(500 + attempt * 500);
+    }
+  }
   return db;
 }
 
