@@ -237,7 +237,7 @@
         const px = Math.min(N2 - 1, Math.max(0, Math.floor(tu * N2)));
         const py = Math.min(N2 - 1, Math.max(0, Math.floor((1 - td) * N2)));
         const g = src[(py * N2 + px) * 4];
-        const m = Math.min(255, Math.round(g * 255 / 153));
+        const m = Math.min(255, Math.round(g * 255 / 128));
         d[o] = m; d[o + 1] = m; d[o + 2] = m;
         const bord = Math.min(1, Math.min(tu, 1 - tu, td, 1 - td) / 0.05);
         d[o + 3] = Math.round(255 * bord);
@@ -285,11 +285,12 @@
         // Contraste autour du plat : le sol plat vaut 0,75 (facteur 1,0 dans le shader),
         // un versant au soleil monte, un versant à l'ombre descend.
         // Gradient de pente seul : plat à 0,5, pente au soleil claire, pente opposée sombre.
-        let l = 0.5 + 9 * (-sx * lx - sy * ly);
+        let l = 0.5 + 6 * (-sx * lx - sy * ly);
         // Fondu sur 5 % du bord : le contour de la fenêtre ne se voit plus.
         const bord = Math.min(1, Math.min(x, N - 1 - x, y, N - 1 - y) / (N * 0.05));
         l = 0.75 + (l - 0.75) * bord;
-        const c = Math.round(Math.min(1.25, Math.max(0, l)) / 1.25 * 255);
+        const lc = Math.min(0.92, Math.max(0.08, l));
+        const c = Math.round(lc * 255);
         const o = i * 4;
         d[o] = c; d[o + 1] = c; d[o + 2] = c; d[o + 3] = 255;
       }
