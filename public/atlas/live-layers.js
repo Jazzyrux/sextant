@@ -469,30 +469,48 @@
     return (await res.json()).features || [];
   }
 
+  function showBan(features) {
+    const root = $('results');
+    if (!root || !features.length) return;
+    const html = features.map((f, i) => `<button class="result" data-ban="${i}"><span>${esc(f.properties.label)}</span><small>BAN</small></button>`).join('');
+    root.insertAdjacentHTML('beforeend', html);
+    root.querySelectorAll('[data-ban]').forEach((b) => {
+      b.onclick = () => {
+        const f = features[+b.dataset.ban];
+        const lat = f.geometry.coordinates[1], lon = f.geometry.coordinates[0];
+        if (typeof focus === 'function') focus({ id: 'ban-' + f.properties.id, name: f.properties.label, lat, lon, kind: 'city' }, 6);
+        root.classList.remove('open');
+      };
+    });
+  }
+
+  function askBan(text) {
+    const q = String(text || '').trim();
+    if (q.length < 3) return;
+    banSearch(q).then(showBan).catch((error) => {
+      if (typeof toast === 'function') toast(`BAN ${q} : ${error.message}`);
+    });
+  }
+
   function wireSearch() {
     const base = window.search;
-    if (typeof base !== 'function' || base.__live) return;
-    const wrapped = function (query) {
-      base(query);
-      const q = String(query || '').trim();
-      if (q.length < 3) return;
-      banSearch(q).then((features) => {
-        const root = $('results');
-        if (!root || !features.length) return;
-        const html = features.map((f, i) => `<button class="result" data-ban="${i}"><span>${esc(f.properties.label)}</span><small>BAN</small></button>`).join('');
-        root.insertAdjacentHTML('beforeend', html);
-        root.querySelectorAll('[data-ban]').forEach((b) => {
-          b.onclick = () => {
-            const f = features[+b.dataset.ban];
-            const lat = f.geometry.coordinates[1], lon = f.geometry.coordinates[0];
-            if (typeof focus === 'function') focus({ id: 'ban-' + f.properties.id, name: f.properties.label, lat, lon, kind: 'city' }, 6);
-            root.classList.remove('open');
-          };
-        });
-      }).catch(() => {});
-    };
-    wrapped.__live = true;
-    window.search = wrapped;
+    if (typeof base === 'function' && !base.__live) {
+      const wrapped = function (query) {
+        base(query);
+        askBan(query);
+      };
+      wrapped.__live = true;
+      window.search = wrapped;
+    }
+    // La touche Entrée du champ ne passe pas par window.search dans ce front :
+    // on écoute le champ pour que la recherche BAN parte aussi de là.
+    const input = $('search');
+    if (input && !input.__live) {
+      input.__live = true;
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') askBan(input.value);
+      });
+    }
   }
 
   /* ---------- montage ---------- */
