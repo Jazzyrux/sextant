@@ -104,19 +104,32 @@ async function altimetrie(points) {
 }
 
 async function tileAltitudes(x, y, z) {
+  // Le nombre de points suit le zoom : une tuile large n'a pas besoin de
+  // 1 024 points, et chaque point coûte une requête.
+  const G = z <= 8 ? 16 : z <= 10 ? 24 : SIZE;
   const points = [];
-  for (let py = 0; py < SIZE; py++) {
-    const lat = latOfY((y + (py + 0.5) / SIZE) / 2 ** z);
-    for (let px = 0; px < SIZE; px++) {
-      const lon = ((x + (px + 0.5) / SIZE) / 2 ** z) * 360 - 180;
+  for (let py = 0; py < G; py++) {
+    const lat = latOfY((y + (py + 0.5) / G) / 2 ** z);
+    for (let px = 0; px < G; px++) {
+      const lon = ((x + (px + 0.5) / G) / 2 ** z) * 360 - 180;
       points.push({ lon, lat });
     }
   }
-  const out = [];
+  const grille = [];
   for (let i = 0; i < points.length; i += LOT) {
     const lot = points.slice(i, i + LOT);
-    out.push(...(await altimetrie(lot)));
+    grille.push(...(await altimetrie(lot)));
     if (i + LOT < points.length) await pause(PAUSE);
+  }
+  if (G === SIZE) return grille;
+  const out = new Array(SIZE * SIZE);
+  const pas = SIZE / G;
+  for (let py = 0; py < SIZE; py++) {
+    const sy = Math.min(G - 1, Math.floor(py / pas));
+    for (let px = 0; px < SIZE; px++) {
+      const sx = Math.min(G - 1, Math.floor(px / pas));
+      out[py * SIZE + px] = grille[sy * G + sx];
+    }
   }
   return out;
 }
@@ -125,8 +138,11 @@ function encode(alts) {
   const rgb = Buffer.alloc(SIZE * SIZE * 3);
   for (let i = 0; i < alts.length; i++) {
     const v = alts[i];
-    const ok = Number.isFinite(v);
+    // -99999 est la valeur « pas de donnée » de l'IGN : la case reste vide.
+    const ok = Number.isFinite(v) && v > -1000;
     const t = ok ? Math.max(0, Math.min(1, (v - MNT_MIN) / (MNT_MAX - MNT_MIN))) : 0;
+    if (ok && v < min) min = v;
+    if (ok && v > max) max = v;
     const n = Math.round(t * 65535);
     rgb[i * 3] = (n >> 8) & 255;
     rgb[i * 3 + 1] = n & 255;
@@ -171,7 +187,6 @@ for (const t of liste) {
   if (fs.existsSync(fichier)) { sautees++; continue; }
   try {
     const alts = await tileAltitudes(t.x, t.y, t.z);
-    for (const v of alts) { if (v < min) min = v; if (v > max) max = v; }
     fs.writeFileSync(fichier, png(SIZE, SIZE, encode(alts)));
     faites++;
     if (faites % 25 === 0) process.stdout.write(`${faites} tuile(s) écrite(s) · ${t.zone} ${t.z}/${t.x}/${t.y}\n`);
