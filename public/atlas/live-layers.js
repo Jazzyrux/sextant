@@ -1,0 +1,487 @@
+/* ATLAS — couches réelles. Lit public/data/layers/*.json et les dessine en entier.
+ * Aucun plafond de lecture ni de dessin : chaque couche chargée est projetée
+ * jusqu'au dernier objet. Les tracés sont des polylignes, jamais des points.
+ */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+  const bytes = (n) => (n >= 1048576 ? nf.format(n / 1048576) + ' Mo' : n >= 1024 ? nf.format(n / 1024) + ' Ko' : (n || 0) + ' o');
+
+  const CATALOG_URL = '/data/layers/index.json';
+  const FILES = '/data/layers/';
+
+  const state = {
+    catalog: [],
+    ready: false,
+    layers: new Map(), // id -> { id, desc, kind, records, count, loadedAt, status, error }
+    enabled: new Set(['fr-dvf-sales']),
+    loading: new Map(),
+    caches: new Map(), // id -> { key, canvas }
+    legend: null,
+    banIndex: null
+  };
+
+  /* ---------- projection : même contrat que app.js ---------- */
+  const RAD = Math.PI / 180;
+  function camera() {
+    if (typeof window.ATLAS_LIVE_CAMERA === 'function') return window.ATLAS_LIVE_CAMERA();
+    return { lat: 28, lon: 7, zoom: 1, lens: 'Globe', CX: innerWidth / 2, CY: innerHeight * 0.49, W: innerWidth, H: innerHeight };
+  }
+  function projection(cam) {
+    const R = Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
+    const lat = cam.lat, lon = cam.lon, CX = cam.CX, CY = cam.CY, flat = cam.lens === 'Carte';
+    return function project(la, lo) {
+      if (flat) {
+        let d = ((lo - lon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
+        return [CX + (d / Math.PI) * R * 1.85, CY - (la * RAD / Math.PI) * R * 1.92, 1];
+      }
+      const LA = la * RAD, LO = (lo - lon) * RAD, L = lat * RAD;
+      const z = Math.sin(LA) * Math.sin(L) + Math.cos(LA) * Math.cos(LO) * Math.cos(L);
+      return [
+        CX + R * Math.cos(LA) * Math.sin(LO),
+        CY - R * (Math.sin(LA) * Math.cos(L) - Math.cos(LA) * Math.cos(LO) * Math.sin(L)),
+        z
+      ];
+    };
+  }
+
+  /* ---------- palettes ---------- */
+  const RAMP = ['#3f86a8', '#3fb0b8', '#5fd0ab', '#a8e39a', '#efe483', '#f2b268', '#e8665f'];
+  function hex(h) { h = String(h).replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function ramp(t) {
+    t = Math.max(0, Math.min(0.999999, t)) * (RAMP.length - 1);
+    const i = Math.floor(t), a = hex(RAMP[i]), b = hex(RAMP[i + 1] || RAMP[i]), k = t - i;
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+  }
+
+  /* ---------- lecture des fichiers ---------- */
+  function fileList(desc) {
+    if (desc._files) return desc._files;
+    const id = desc.id;
+    if (Array.isArray(desc.parts) && desc.parts.length && (desc.parts[0].file || typeof desc.parts[0] === 'string')) {
+      return desc.parts.map((p) => (typeof p === 'string' ? p : p.file)).filter(Boolean);
+    }
+    if (desc.parts && desc.parts > 1) {
+      const list = [];
+      for (let i = 1; i <= desc.parts; i++) list.push(`${id}.part-${String(i).padStart(2, '0')}.json`);
+      return list;
+    }
+    return [`${id}.json`];
+  }
+
+  async function readJson(file) {
+    const res = await fetch(FILES + file, { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} sur ${file}`);
+    return res.json();
+  }
+
+  function normalize(desc, payloads) {
+    const records = [];
+    let kind = 'points';
+    for (const payload of payloads) {
+      if (!payload) continue;
+      if (Array.isArray(payload.features) && payload.features.length) {
+        for (const f of payload.features) records.push(f);
+        kind = payload.features.some((f) => f.geometry === 'polygon') ? 'polygons' : 'lines';
+      } else if (Array.isArray(payload.points) && payload.points.length) {
+        for (const p of payload.points) records.push(p);
+        kind = 'points';
+      } else if (Array.isArray(payload.records) && payload.records.length) {
+        for (const p of payload.records) records.push(p);
+        kind = 'records';
+      } else if (Array.isArray(payload.countries) && payload.countries.length) {
+        for (const p of payload.countries) records.push(p);
+        kind = 'records';
+      } else if (Array.isArray(payload)) {
+        for (const p of payload) records.push(p);
+      }
+    }
+    if (desc.geometry === 'line') kind = 'lines';
+    if (desc.geometry === 'polygon') kind = 'polygons';
+    return { kind, records };
+  }
+
+  async function load(id) {
+    if (state.loading.has(id)) return state.loading.get(id);
+    const desc = state.catalog.find((d) => d.id === id) || { id, label: id };
+    const job = (async () => {
+      const files = fileList(desc);
+      const payloads = [];
+      for (const file of files) {
+        try {
+          payloads.push(await readJson(file));
+        } catch (error) {
+          if (files.length > 1) break; // fin des morceaux
+          throw error;
+        }
+      }
+      // Un fichier peut n'être qu'un manifeste : ses morceaux sont lus à la suite.
+      for (const payload of payloads.slice()) {
+        if (Array.isArray(payload.parts) && payload.parts[0]?.file) {
+          for (const part of payload.parts) {
+            try {
+              payloads.push(await readJson(part.file));
+            } catch (error) {
+              break;
+            }
+          }
+        }
+      }
+      const { kind, records } = normalize(desc, payloads);
+      const entry = {
+        id,
+        desc,
+        kind,
+        records,
+        count: desc.count ?? records.length,
+        loadedAt: Date.now(),
+        status: 'chargée',
+        error: null
+      };
+      state.layers.set(id, entry);
+      state.caches.delete(id);
+      return entry;
+    })().catch((error) => {
+      state.layers.set(id, {
+        id,
+        desc,
+        kind: 'points',
+        records: [],
+        count: desc.count ?? 0,
+        loadedAt: Date.now(),
+        status: 'échec',
+        error: String(error.message || error)
+      });
+      throw error;
+    });
+    state.loading.set(id, job);
+    try {
+      return await job;
+    } finally {
+      state.loading.delete(id);
+    }
+  }
+
+  /* ---------- valeurs et légende ---------- */
+  function priceRange(records) {
+    const values = records.map((p) => p.prixM2).filter((v) => typeof v === 'number' && v > 0).sort((a, b) => a - b);
+    if (!values.length) return null;
+    const q = (t) => values[Math.min(values.length - 1, Math.floor(t * values.length))];
+    return { p05: q(0.05), p50: q(0.5), p95: q(0.95), min: values[0], max: values[values.length - 1], n: values.length };
+  }
+
+  function dvfValue(p) {
+    if (typeof p.prixM2 !== 'number' || p.prixM2 <= 0) return null;
+    return p.prixM2;
+  }
+
+  /* ---------- dessin ---------- */
+  function cacheKey(cam) {
+    return [cam.lat.toFixed(4), cam.lon.toFixed(4), cam.zoom.toFixed(4), cam.lens, cam.W, cam.H].join('|');
+  }
+
+  function layerCanvas(entry, cam, project) {
+    const key = cacheKey(cam);
+    let cache = state.caches.get(entry.id);
+    if (cache && cache.key === key) return cache.canvas;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(cam.W * dpr);
+    canvas.height = Math.ceil(cam.H * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const flat = cam.lens === 'Carte';
+
+    if (entry.kind === 'points') {
+      const range = entry.id === 'fr-dvf-sales' ? priceRange(entry.records) : null;
+      const counts = entry.records.map((p) => Number(p.count) || 0);
+      const maxCount = counts.reduce((m, v) => Math.max(m, v), 1);
+      const cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
+      for (const p of entry.records) {
+        const la = Number(p.lat), lo = Number(p.lon);
+        if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+        const [x, y, z] = project(la, lo);
+        if (z <= 0.02) continue;
+        let color, size;
+        if (entry.id === 'fr-dvf-sales') {
+          const v = dvfValue(p);
+          color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, range.p05)) / Math.log(range.p95) * 0.85);
+          const [x2] = project(la, lo + cell);
+          size = Math.max(1.4, Math.abs(x2 - x));
+        } else if (cell) {
+          color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / maxCount);
+          const [x2] = project(la, lo + cell);
+          size = Math.max(1.2, Math.abs(x2 - x));
+        } else {
+          color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / maxCount);
+          size = 2.2;
+        }
+        ctx.fillStyle = color;
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+    } else {
+      const color = entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
+        : entry.id === 'lakes' ? 'rgba(90,170,220,.55)'
+        : entry.id === 'trajets' ? 'rgba(176,160,245,.62)'
+        : entry.id === 'france-rail' ? 'rgba(234,200,132,.70)'
+        : 'rgba(126,224,200,.68)';
+      const stroke = entry.kind === 'polygons' ? 'rgba(240,160,140,.35)' : color;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = entry.id === 'rivers' || entry.id === 'canals' ? 1.05 : 0.9;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const f of entry.records) {
+        const parts = f.parts || f.coordinates || f.geometry?.coordinates || [];
+        for (const part of parts) {
+          if (!Array.isArray(part) || !part.length) continue;
+          let started = false;
+          for (const q of part) {
+            const la = Number(q[1] ?? q.lat), lo = Number(q[0] ?? q.lon);
+            if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+            const [x, y, z] = project(la, lo);
+            if (z <= 0.02) { started = false; continue; }
+            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+          }
+        }
+      }
+      ctx.stroke();
+      if (entry.kind === 'polygons') {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    state.caches.set(entry.id, { key, canvas });
+    return canvas;
+  }
+
+  function updateMetricsLive() {
+    const metrics = document.getElementById('metrics');
+    if (!metrics) return;
+    const ids = [...state.enabled].filter((id) => state.layers.get(id)?.status === 'chargée');
+    if (!ids.length) return;
+    const first = state.layers.get(ids[0]);
+    const legend = legendFor(ids[0]);
+    const rangeText = legend ? `${nf.format(legend.min)} – ${nf.format(legend.max)}` : nf.format(first.records.length);
+    const html = `<div class="metric carto-value-metric"><small>Échelle · ${esc(legend?.title || first.desc.label || ids[0])} ${esc(legend?.unit || '')}</small><div class="n">${esc(rangeText)}</div></div>` +
+      `<div class="metric"><small>Éléments réels dessinés</small><div class="n">${nf.format(first.records.length)}</div></div>` +
+      `<div class="metric"><small>Couches réelles</small><div class="n lime">${ids.length} <span class="carto-metric-unit">/ ${state.catalog.length}</span></div></div>`;
+    if (metrics.innerHTML !== html) metrics.innerHTML = html;
+  }
+
+  function drawLayers(ctx) {
+    if (!state.enabled.size) return;
+    const cam = camera();
+    const project = projection(cam);
+    for (const id of state.enabled) {
+      const entry = state.layers.get(id);
+      if (!entry || entry.status !== 'chargée') continue;
+      const canvas = layerCanvas(entry, cam, project);
+      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, cam.W, cam.H);
+    }
+    updateMetricsLive();
+  }
+
+  /* ---------- état affiché ---------- */
+  function setStatus() {
+    try { window.ATLAS_CARTO_UI?.refresh?.(); } catch (error) { /* panneau non monté */ }
+    const hasDvf = state.enabled.has('fr-dvf-sales');
+    const live = $('statusMetier');
+    if (live) live.textContent = hasDvf ? 'METIER · DVF RÉELLE' : 'METIER · DONNÉES RÉELLES';
+  }
+
+  function legendFor(id) {
+    const entry = state.layers.get(id);
+    if (!entry) return null;
+    if (id === 'fr-dvf-sales') {
+      const range = priceRange(entry.records);
+      if (!range) return null;
+      return {
+        title: 'Prix au m² · DVF · réel',
+        unit: '€/m²',
+        min: Math.round(range.p05 * 10) / 10,
+        max: Math.round(range.p95),
+        note: `DVF réelle · ${nf.format(entry.records.length)} mailles de 0,05° · ${nf.format(entry.count)} ventes · p05 ${nf.format(Math.round(range.p05 * 10) / 10)} €/m² · p95 ${nf.format(Math.round(range.p95))} €/m²`,
+        status: `${nf.format(entry.records.length)} mailles · statique`
+      };
+    }
+    if (id === 'fr-ban-adresses') {
+      return {
+        title: 'Adresses BAN · mailles réel',
+        unit: 'adresses',
+        min: 1,
+        max: Math.max(...entry.records.map((p) => Number(p.count) || 0)),
+        note: `BAN réelle · ${nf.format(entry.records.length)} mailles · ${nf.format(entry.count)} adresses`,
+        status: `${nf.format(entry.records.length)} mailles · statique`
+      };
+    }
+    return {
+      title: entry.desc.label || id,
+      unit: entry.desc.unit || '',
+      min: 0,
+      max: entry.records.length,
+      note: `${entry.desc.label || id} · ${nf.format(entry.count)} objets · ${entry.kind === 'points' ? 'points' : 'tracés en polyligne'}`,
+      status: `${nf.format(entry.records.length)} éléments`
+    };
+  }
+
+  /* ---------- catalogue cliquable (les 126 relevés) ---------- */
+  function row(entry) {
+    const on = state.enabled.has(entry.id);
+    return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small></div>`;
+  }
+
+  function openCatalog() {
+    const total = state.catalog.reduce((s, d) => s + (d.bytes || 0), 0);
+    const el = panel('live-sources', 'Sources réelles', `<h2>${state.catalog.length} relevés Sextant</h2>
+      <p class="muted">Chaque ligne est un fichier de <code>public/data/layers</code>. Le compteur est le nombre d'objets lus par le serveur. ${bytes(total)} au total.</p>
+      <input id="liveSearch" placeholder="Filtrer par nom ou identifiant">
+      <div id="liveRows" class="scroll"></div>`);
+    const render = () => {
+      const q = ($('liveSearch').value || '').toLowerCase();
+      const list = state.catalog.filter((d) => !q || `${d.id} ${d.label}`.toLowerCase().includes(q));
+      $('liveRows').innerHTML = list.map(row).join('') || '<p class="muted">Aucun relevé.</p>';
+      $('liveRows').querySelectorAll('[data-live]').forEach((b) => {
+        b.onclick = () => toggle(b.dataset.live).then(() => { render(); refreshTray(); });
+      });
+    };
+    $('liveSearch').oninput = render;
+    render();
+    return el;
+  }
+
+  function refreshTray() {
+    const rows = $('liveTray');
+    if (!rows) return;
+    const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail'];
+    rows.innerHTML = main.map((id) => {
+      const d = state.catalog.find((x) => x.id === id) || { id, label: id };
+      const e = state.layers.get(id);
+      const on = state.enabled.has(id);
+      const stateText = e ? (e.status === 'chargée' ? nf.format(e.count) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
+      return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
+    }).join('') + `<button id="liveOpenCatalog" style="width:100%;margin-top:6px">Catalogue réel · ${state.catalog.length} relevés</button>`;
+    rows.querySelectorAll('[data-live]').forEach((input) => {
+      input.onchange = () => toggle(input.dataset.live).then(refreshTray);
+    });
+    const open = $('liveOpenCatalog');
+    if (open) open.onclick = openCatalog;
+  }
+
+  async function toggle(id) {
+    if (state.enabled.has(id)) {
+      state.enabled.delete(id);
+      refreshTray();
+      setStatus();
+      if (typeof dirty !== 'undefined') window.dirty = true;
+      return;
+    }
+    state.enabled.add(id);
+    refreshTray();
+    try {
+      await load(id);
+      if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
+    } catch (error) {
+      if (typeof toast === 'function') toast(`Échec ${id} : ${error.message}`);
+    }
+    setStatus();
+    refreshTray();
+    window.dirty = true;
+  }
+
+  /* ---------- recherche BAN officielle ---------- */
+  async function banSearch(query) {
+    const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=6`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()).features || [];
+  }
+
+  function wireSearch() {
+    const base = window.search;
+    if (typeof base !== 'function' || base.__live) return;
+    const wrapped = function (query) {
+      base(query);
+      const q = String(query || '').trim();
+      if (q.length < 3) return;
+      banSearch(q).then((features) => {
+        const root = $('results');
+        if (!root || !features.length) return;
+        const html = features.map((f, i) => `<button class="result" data-ban="${i}"><span>${esc(f.properties.label)}</span><small>BAN</small></button>`).join('');
+        root.insertAdjacentHTML('beforeend', html);
+        root.querySelectorAll('[data-ban]').forEach((b) => {
+          b.onclick = () => {
+            const f = features[+b.dataset.ban];
+            const lat = f.geometry.coordinates[1], lon = f.geometry.coordinates[0];
+            if (typeof focus === 'function') focus({ id: 'ban-' + f.properties.id, name: f.properties.label, lat, lon, kind: 'city' }, 6);
+            root.classList.remove('open');
+          };
+        });
+      }).catch(() => {});
+    };
+    wrapped.__live = true;
+    window.search = wrapped;
+  }
+
+  /* ---------- montage ---------- */
+  function mountTray() {
+    const tray = document.querySelector('#edgeLayers .tray');
+    if (!tray || $('liveTray')) return;
+    const block = document.createElement('div');
+    block.innerHTML = '<h3 style="margin-top:10px">Couches réelles</h3><div id="liveTray"></div>';
+    tray.append(block);
+    refreshTray();
+  }
+
+  const api = {
+    load,
+    toggle,
+    open: openCatalog,
+    isOn: (id) => state.enabled.has(id),
+    entry: (id) => state.layers.get(id) || null,
+    catalog: () => state.catalog.slice(),
+    legend: () => {
+      for (const id of state.enabled) {
+        const l = legendFor(id);
+        if (l) return l;
+      }
+      return null;
+    },
+    draw(ctx) {
+      try {
+        drawLayers(ctx);
+      } catch (error) {
+        console.warn('ATLAS_LIVE', error);
+      }
+    },
+    count(id) {
+      const e = state.layers.get(id);
+      return e ? e.count : 0;
+    }
+  };
+
+  window.ATLAS_LIVE = api;
+
+  const boot = async () => {
+    try {
+      const res = await fetch(CATALOG_URL, { cache: 'force-cache' });
+      const data = await res.json();
+      state.catalog = data.layers || [];
+    } catch (error) {
+      console.warn('ATLAS_LIVE catalogue', error);
+    }
+    state.ready = true;
+    mountTray();
+    wireSearch();
+    setStatus();
+    await load('fr-dvf-sales');
+    setStatus();
+    refreshTray();
+    window.dirty = true;
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

@@ -150,6 +150,19 @@
       refreshLegend();
     }
     function refreshLegend() {
+      const live = window.ATLAS_LIVE?.legend?.();
+      if (live) {
+        legend.querySelector('#carto-legend-title').textContent = live.title;
+        legend.querySelector('#carto-legend-gradient').hidden = false;
+        legend.querySelector('.carto-legend-range').hidden = false;
+        legend.querySelector('#carto-min').textContent = number(live.min);
+        legend.querySelector('#carto-max').textContent = number(live.max);
+        legend.querySelector('#carto-unit').textContent = live.unit || '';
+        legend.querySelector('#carto-legend-layers').innerHTML = state.enabled.map(id => `<button type="button" data-legend-layer="${id}" title="${esc(byId[id].label)}">${esc(byId[id].label)}</button>`).join('');
+        document.getElementById('carto-summary-note').textContent = live.note || '';
+        legend.querySelector('#carto-legend-status').textContent = live.status || '';
+        return;
+      }
       const indicator = descriptor();
       const suppliedRange = lastSummary.indicator === state.indicator && Array.isArray(lastSummary.range) ? lastSummary.range : null;
       const range = suppliedRange && suppliedRange.length === 2 && suppliedRange.every(Number.isFinite) ? suppliedRange : [indicator.min ?? 0,indicator.max ?? 100];
@@ -240,9 +253,11 @@
         open();
       },
       definitions:clone(definitions.map(({drawing,...rest})=>rest)),
-      presets:clone(presets)
+      presets:clone(presets),
+      refresh: refreshLegend
     };
     root._atlasControls = api;
+    global.ATLAS_CARTO_UI = api;
     refresh();
     return api;
   }

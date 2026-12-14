@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statut de collecte · ATLAS</title>
+<style>
+:root{--bg:#060f14;--panel:#0b1c24;--line:#29454c;--text:#e3f3ef;--muted:#91acae;--mint:#81e6bf;--lime:#ddff93;--amber:#f2bf75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+h1{font-size:24px;font-weight:500;margin:0 0 4px}
+p.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+a{color:var(--mint)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.tile b{display:block;font-size:20px;color:var(--lime)}
+.tile small{color:var(--muted);font-size:11px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:7px 8px;border-bottom:1px solid #24404a;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font:11px ui-monospace,SFMono-Regular,monospace;color:#a9c7c2}
+.ok{color:#9ee6a8}.warn{color:var(--amber)}.bad{color:#f08a7d}
+nav{margin-bottom:16px;display:flex;gap:10px;font-size:13px}
+</style>
+</head>
+<body>
+<nav><a href="/">Globe</a><a href="/sources/">Sources</a><a href="/statut/">Statut</a></nav>
+<h1>Statut de collecte</h1>
+<p class="lead">État réel de chaque source : date de dernière lecture, volume, nombre d'objets. Lu dans <code>/data/layers/index.json</code>. Une source lue il y a plus de 7 jours est signalée comme ancienne.</p>
+<div class="tiles" id="tiles"></div>
+<table>
+<thead><tr><th>Source</th><th>État</th><th>Dernière lecture</th><th>Âge</th><th class="num">Objets</th><th class="num">Octets</th><th>Morceaux</th></tr></thead>
+<tbody id="rows"><tr><td colspan="7">Chargement…</td></tr></tbody>
+</table>
+<script>
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const fmtBytes = n => n >= 1048576 ? (n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo' : n >= 1024 ? (n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' Ko' : (n || 0) + ' o';
+const day = 86400000;
+fetch('/data/layers/index.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  const data = (j.layers || []).slice().sort((a, b) => (a.readAt || 0) - (b.readAt || 0));
+  const now = Date.now();
+  const age = d => d.readAt ? (now - d.readAt) / day : Infinity;
+  const fresh = data.filter(d => age(d) <= 7).length;
+  const stale = data.filter(d => age(d) > 7 && age(d) <= 30).length;
+  const old = data.filter(d => age(d) > 30).length;
+  document.getElementById('tiles').innerHTML = `
+    <div class="tile"><b>${data.length}</b><small>sources suivies</small></div>
+    <div class="tile"><b class="ok">${fresh}</b><small>lus cette semaine</small></div>
+    <div class="tile"><b class="warn">${stale}</b><small>lus il y a 7 à 30 jours</small></div>
+    <div class="tile"><b class="bad">${old}</b><small>lus il y a plus de 30 jours</small></div>
+    <div class="tile"><b>${fmtBytes(data.reduce((s, d) => s + (d.bytes || 0), 0))}</b><small>volume total</small></div>`;
+  document.getElementById('rows').innerHTML = data.map(d => {
+    const a = age(d);
+    const label = !d.readAt ? ['Jamais lu', 'bad'] : a <= 7 ? ['À jour', 'ok'] : a <= 30 ? ['À revoir', 'warn'] : ['Ancien', 'bad'];
+    return `<tr><td>${d.label || d.id}<br><code>${d.id}</code></td>
+      <td class="${label[1]}">${label[0]}</td>
+      <td>${d.readAt ? new Date(d.readAt).toLocaleString('fr-FR') : '—'}</td>
+      <td>${Number.isFinite(a) ? Math.round(a) + ' j' : '—'}</td>
+      <td class="num">${nf.format(d.count || 0)}</td>
+      <td class="num">${fmtBytes(d.bytes)}</td>
+      <td>${d.parts || 1}</td></tr>`;
+  }).join('') || '<tr><td colspan="7">Aucun relevé.</td></tr>';
+}).catch(e => { document.getElementById('rows').innerHTML = `<tr><td colspan="7">Catalogue illisible : ${e.message}</td></tr>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sources · ATLAS</title>
+<style>
+:root{--bg:#060f14;--panel:#0b1c24;--line:#29454c;--text:#e3f3ef;--muted:#91acae;--mint:#81e6bf;--lime:#ddff93}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+h1{font-size:24px;font-weight:500;margin:0 0 4px}
+p.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+a{color:var(--mint)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.tile b{display:block;font-size:20px;color:var(--lime)}
+.tile small{color:var(--muted);font-size:11px}
+input{background:#0b1b23;border:1px solid var(--line);border-radius:7px;padding:8px;color:inherit;width:min(420px,100%);margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:7px 8px;border-bottom:1px solid #24404a;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--bg)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font:11px ui-monospace,SFMono-Regular,monospace;color:#a9c7c2}
+.badge{display:inline-block;border:1px solid #385454;border-radius:100px;padding:1px 8px;font-size:10px;color:#aac4c2}
+nav{margin-bottom:16px;display:flex;gap:10px;font-size:13px}
+</style>
+</head>
+<body>
+<nav><a href="/">Globe</a><a href="/sources/">Sources</a><a href="/statut/">Statut</a></nav>
+<h1>Sources</h1>
+<p class="lead">Les relevés réels servis par le socle Sextant, lus dans <code>/data/layers/index.json</code>. Le compteur est le nombre d'objets lus par le collecteur. Les fichiers vivent dans <code>public/data/layers/</code>.</p>
+<div class="tiles" id="tiles"></div>
+<input id="q" placeholder="Filtrer par nom ou identifiant" aria-label="Filtrer les sources">
+<table>
+<thead><tr><th>Source</th><th>Identifiant</th><th class="num">Objets</th><th>Unité</th><th class="num">Octets</th><th>Morceaux</th><th>Géométrie</th><th>Dernière lecture</th></tr></thead>
+<tbody id="rows"><tr><td colspan="8">Chargement…</td></tr></tbody>
+</table>
+<script>
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const fmtBytes = n => n >= 1048576 ? (n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo' : n >= 1024 ? (n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' Ko' : (n || 0) + ' o';
+let data = [];
+function render() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const rows = data.filter(d => !q || ((d.label || '') + ' ' + d.id).toLowerCase().includes(q));
+  document.getElementById('rows').innerHTML = rows.map(d => `<tr>
+    <td>${(d.label || d.id)}</td><td><code>${d.id}</code></td>
+    <td class="num">${nf.format(d.count || 0)}</td><td>${d.unit || ''}</td>
+    <td class="num">${fmtBytes(d.bytes)}</td><td>${d.parts || 1}</td>
+    <td>${d.geometry || (d.points ? 'points' : '—')}</td>
+    <td>${d.readAt ? new Date(d.readAt).toLocaleString('fr-FR') : '—'}</td></tr>`).join('') || '<tr><td colspan="8">Aucun relevé.</td></tr>';
+}
+fetch('/data/layers/index.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  data = j.layers || [];
+  const total = data.reduce((s, d) => s + (d.count || 0), 0);
+  const bytes = data.reduce((s, d) => s + (d.bytes || 0), 0);
+  const newest = Math.max(...data.map(d => d.readAt || 0));
+  document.getElementById('tiles').innerHTML = `
+    <div class="tile"><b>${data.length}</b><small>relevés</small></div>
+    <div class="tile"><b>${nf.format(total)}</b><small>objets lus</small></div>
+    <div class="tile"><b>${fmtBytes(bytes)}</b><small>octets servis</small></div>
+    <div class="tile"><b>${newest ? new Date(newest).toLocaleDateString('fr-FR') : '—'}</b><small>dernière lecture</small></div>`;
+  render();
+}).catch(e => { document.getElementById('rows').innerHTML = `<tr><td colspan="8">Catalogue illisible : ${e.message}</td></tr>`; });
+document.getElementById('q').oninput = render;
+</script>
+</body>
+</html>
