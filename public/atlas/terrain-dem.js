@@ -214,7 +214,7 @@
   }
 
 
-  /** Projette le canevas de lumière sur le globe, en 2D, avant la chaleur. */
+  /** Projette le canevas de lumière sur le globe, en 2D, avant les points. */
   function drawOverlay(c, cam) {
     const v = state.view;
     if (!state.ready || !v || !c || !cam || !cam.R) return false;
@@ -242,11 +242,14 @@
         if (tu <= 0 || tu >= 1 || td <= 0 || td >= 1) { d[o + 3] = 0; continue; }
         const px = Math.min(N2 - 1, Math.max(0, Math.floor(tu * N2)));
         const py = Math.min(N2 - 1, Math.max(0, Math.floor((1 - td) * N2)));
-        const g = src[(py * N2 + px) * 4];
-        const m = Math.min(255, Math.round(g * 255 / 128));
-        d[o] = m; d[o + 1] = m; d[o + 2] = m;
+        // Ombres seules : le relief assombrit les versants, il n'éclaircit jamais
+        // la carte. Un gris clair en mode « multiply » ne se multiplie pas avec
+        // l'imagerie (le calque est transparent) : il posait un voile blanc.
+        const l = clamp(src[(py * N2 + px) * 4] / 255, 0, 1);
+        const ombre = clamp((0.75 - l) / 0.75, 0, 1) * 0.55;
+        d[o] = 0; d[o + 1] = 0; d[o + 2] = 0;
         const bord = Math.min(1, Math.min(tu, 1 - tu, td, 1 - td) / 0.08);
-        d[o + 3] = Math.round(255 * bord);
+        d[o + 3] = Math.round(255 * ombre * bord);
         vus++;
       }
     }
@@ -255,8 +258,8 @@
     tmp.width = w; tmp.height = h;
     tmp.getContext('2d').putImageData(img, 0, 0);
     c.save();
-    c.globalCompositeOperation = 'multiply';
-    c.globalAlpha = 0.75;
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
     c.drawImage(tmp, 0, 0, W, H);
     c.restore();
     return true;
