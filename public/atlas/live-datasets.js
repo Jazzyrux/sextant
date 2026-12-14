@@ -245,11 +245,15 @@
     const line = $('liveDstStats');
     if (line) {
       const s = stats();
+      const census = state.manifest?.census || null;
       line.textContent = state.error
         ? `Échec de lecture : ${state.error}`
         : `${nf.format(s.declared)} jeux recensés · ${s.portals} portails · ${nf.format(s.objects)} objets mesurés · ` +
           `${nf.format(s.total)} entrées lues (${nf.format(s.withPoint)} avec un point) · ` +
-          `${state.partsRead} / ${state.partsTotal} morceaux · ${nf.format(window.ATLAS_LIVE?.externalCount?.() || 0)} points posés`;
+          `${state.partsRead} / ${state.partsTotal} morceaux · ${nf.format(window.ATLAS_LIVE?.externalCount?.() || 0)} points posés` +
+          (census
+            ? ` · examen ${nf.format(census.examined)} / ${nf.format(census.datasets)} jeux, ${nf.format(census.pending)} en attente, ${nf.format(census.points)} points`
+            : '');
     }
     const button = $('liveDstOpen');
     if (button) button.textContent = `${state.manifest ? nf.format(Number(state.manifest.total) || 0) : '…'} jeux de données`;

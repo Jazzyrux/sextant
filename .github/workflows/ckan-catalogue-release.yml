@@ -1,30 +1,43 @@
 name: ckan-catalogue-release
 
-# Le catalogue des jeux de données ne va pas dans git : il part en Release.
-# Le recensement est repris tranche après tranche (chacune sous cinq minutes),
-# sa base est gardée en cache entre deux lancements, et le manifeste seul est
-# versionné dans public/data/catalogue/ckan.json.
+# Le recensement CKAN vit ici, pas dans une session : un passage dure une
+# vingtaine de minutes, écrit son curseur, garde sa base dans le cache
+# d'Actions, republie les morceaux qui ont grossi, puis programme le passage
+# suivant tant que `progress.json` ne dit pas « done ».
+#
+# Rien ne repart de zéro : chaque passage reprend la base du cache.
+# Rien ne recule : le manifeste publié sert de plancher, un passage plus petit
+# est refusé avec une erreur explicite.
 on:
   push:
     tags: ['ckan-*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la Release (par exemple ckan-2026-12-14)'
+        description: 'Tag de la Release (par exemple ckan-catalogue)'
         required: true
+        default: 'ckan-catalogue'
+  # Le rendez-vous régulier garde la chaîne vivante même si un envoi de
+  # dispatch échoue : toutes les quinze minutes, un passage reprend au cache.
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: ckan-catalogue-${{ github.ref }}
+  group: ckan-catalogue
   cancel-in-progress: false
 
 jobs:
-  publier:
-    name: recenser et publier
+  passage:
+    name: passage de recensement
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 50
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      TAG: ${{ inputs.tag || 'ckan-catalogue' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,17 +45,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+
       - name: Reprendre la base du recensement
         uses: actions/cache/restore@v4
         with:
           path: .gev/pipeline/ckan
-          key: ckan-census-v1-${{ github.run_id }}
-          restore-keys: ckan-census-v1-
+          key: ckan-census-v2-${{ github.run_id }}
+          restore-keys: ckan-census-v2-
+
       - name: Inventaire des portails
         run: node scripts/ckan-census.mjs survey
-      - name: Tranches du recensement
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
+
+      - name: Une tranche de vingt minutes
         run: |
           start=$(date +%s)
           i=0
@@ -50,43 +64,41 @@ jobs:
             i=$((i+1))
             node scripts/ckan-census-slice.mjs --seconds 240 --timeout 8000 --chunk 300 || true
             if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
-              echo "recensement fini en $i tranches"
+              echo "recensement fini à la tranche $i"
               break
             fi
             now=$(date +%s)
-            if [ $((now-start)) -gt 16500 ]; then
-              echo "budget de temps atteint après $i tranches : la suite reprendra au cache"
+            if [ $((now-start)) -gt 1150 ]; then
+              echo "passage terminé après $i tranches : le suivant reprend au cache"
               break
             fi
           done
-      - name: Garder la base pour la tranche suivante
+          node scripts/ckan-census-slice.mjs --seconds 30 2>/dev/null | tail -1 || true
+
+      - name: Garder la base pour le passage suivant
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .gev/pipeline/ckan
-          key: ckan-census-v1-${{ github.run_id }}
+          key: ckan-census-v2-${{ github.run_id }}
+
       - name: Morceaux du catalogue
         if: always()
-        env:
-          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG"
-      - name: Publier les morceaux
+
+      - name: Publier sans jamais reculer
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: node scripts/ckan-catalogue-release.mjs "$TAG"
 
-      - name: Reprendre tant que le recensement n'est pas fini
+      - name: Programmer le passage suivant
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: |
           if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
-            echo "recensement fini"
+            echo "recensement fini : plus de passage à programmer"
             exit 0
           fi
-          echo "recensement en cours : la tranche suivante reprend au cache"
+          echo "recensement en cours : passage suivant programmé"
           gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ckan-catalogue-release.yml/dispatches" \
             -f ref=main -f "inputs[tag]=${TAG}"

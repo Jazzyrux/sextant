@@ -65,6 +65,45 @@ async function ensureRelease() {
   return release;
 }
 
+
+/**
+ * Le manifeste déjà publié pour ce tag, ou null. Sert de plancher : un passage
+ * ne remplace jamais un catalogue plus complet que le sien.
+ */
+async function publishedManifest() {
+  try {
+    const res = await fetch(`https://github.com/${REPO}/releases/download/${tag}/ckan.json`, {
+      redirect: 'follow',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+const next = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+const current = await publishedManifest();
+if (current) {
+  const mauvais =
+    (Number(current.total) || 0) > (Number(next.total) || 0) ||
+    (Number(current.parts) || 0) > (Number(next.parts) || 0);
+  if (mauvais) {
+    console.error(
+      `Publication refusée : le manifeste publié est plus complet ` +
+        `(${current.total} entrées, ${current.parts} morceaux) que celui de ce passage ` +
+        `(${next.total} entrées, ${next.parts} morceaux). Rien n'est remplacé ; ` +
+        `le meilleur manifeste connu reste servi.`,
+    );
+    process.exit(1);
+  }
+  console.log(
+    `Manifeste publié : ${current.total} entrées, ${current.parts} morceaux. ` +
+      `Ce passage : ${next.total} entrées, ${next.parts} morceaux.`,
+  );
+}
+
 const release = await ensureRelease();
 const present = new Map(release.assets.map((asset) => [asset.name, asset]));
 

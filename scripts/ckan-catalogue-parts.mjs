@@ -37,12 +37,35 @@ fs.rmSync(partsDir, { recursive: true, force: true });
 fs.mkdirSync(partsDir, { recursive: true });
 fs.mkdirSync(path.dirname(manifestFile), { recursive: true });
 
+const allowEmpty = process.argv.includes('--allow-empty');
 const db = openCensus({ file: option('--file', censusFile()) });
 let built;
+let progress = null;
 try {
   built = buildCkanCatalogue({ db, outDir: rawDir });
+  // L'état du recensement part dans le manifeste : l'écran et l'API montrent
+  // le curseur, pas seulement le nombre d'entrées.
+  const total = db.prepare('SELECT COUNT(*) AS n FROM census_datasets').get();
+  const pending = db.prepare("SELECT COUNT(*) AS n FROM census_datasets WHERE status = 'pending'").get();
+  const points = db.prepare('SELECT COUNT(*) AS n FROM census_points').get();
+  const portals = db.prepare('SELECT COUNT(*) AS n FROM census_portals').get();
+  progress = {
+    datasets: Number(total?.n) || 0,
+    pending: Number(pending?.n) || 0,
+    examined: (Number(total?.n) || 0) - (Number(pending?.n) || 0),
+    points: Number(points?.n) || 0,
+    portals: Number(portals?.n) || 0
+  };
 } finally {
   closeCensus(db);
+}
+
+if (!built.total && !allowEmpty) {
+  // Un passage sans base ne doit pas écraser un catalogue qui existe : on
+  // s'arrête sur une erreur explicite, sans écrire ni manifeste ni morceau.
+  throw new Error(
+    'catalogue vide : aucune entrée lisible dans la base, rien n\'est écrit (utiliser --allow-empty pour forcer)'
+  );
 }
 
 const layers = [];
@@ -96,6 +119,7 @@ const manifest = {
   portals: layers.length,
   objects: objectsTotal,
   parts: partTotal,
+  census: progress,
   relay: '/api/catalogue/asset?url=',
   layers,
 };
