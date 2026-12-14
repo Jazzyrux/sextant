@@ -91,9 +91,11 @@ Mesure d'une URL de Release, `01.part-01.json` :
 **HTTP 200, 20 970 988 octets, sha256 `3074d682…a0121`**, identique à l'index.
 
 GitHub ne donne aucun en-tête CORS à ses assets : un navigateur ne peut pas
-lire l'octet d'une Release en direct. Le serveur du site les relaie donc sous
-`/api/cadastre/asset?url=…` (`server/standalone/cadastreAssets.js`), même
-origine, et refuse toute URL hors de `Jazzyrux/sextant/releases/download/`.
+lire l'octet d'une Release en direct. Deux relais servent le même chemin
+`/api/cadastre/asset?url=…`, même origine, avec la même liste blanche
+`Jazzyrux/sextant/releases/download/` : `server/standalone/cadastreAssets.js`
+pour `vite` et `vite preview`, et `scripts/site-worker.mjs` pour le site publié
+(mesure en ligne : HTTP 200, 20 971 531 o, sha256 `f9336221…369e3f`).
 Le lecteur réécrit l'URL de Release par ce relais (`relayFetch`), et le
 `sha256` porte sur les octets reçus : la vérification ne bouge pas.
 L'écran de preuve charge le 973 en 390 px par ce chemin : **81 447 parcelles,

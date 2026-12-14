@@ -1,0 +1,73 @@
+/**
+ * Le Worker du site publié.
+ *
+ * Il sert `dist/` tel quel, et ajoute une seule route : le relais des morceaux
+ * cadastraux, `/api/cadastre/asset?url=…`.
+ *
+ * GitHub ne donne aucun en-tête CORS à ses assets de Release : la carte en
+ * ligne ne peut pas les lire en direct. Le Worker lit la même URL côté serveur,
+ * refuse tout ce qui n'est pas `github.com/Jazzyrux/sextant/releases/download/`
+ * et renvoie les octets du morceau avec `application/json`.
+ */
+const ROUTE = '/api/cadastre/asset';
+const HOTE = 'github.com';
+const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
+
+/** L'URL de Release acceptée, ou `null`. */
+export function releaseUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== HOTE) return null;
+  if (!CHEMIN.test(url.pathname)) return null;
+  if (url.search || url.hash) return null;
+  return url;
+}
+
+const json = (status, body) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+
+async function relay(request, url) {
+  const cible = releaseUrl(url.searchParams.get('url'));
+  if (!cible) return json(400, { ok: false, reason: 'URL de Release refusée' });
+  let erreur = null;
+  const amont = await fetch(cible, {
+    headers: { Accept: 'application/octet-stream' },
+    redirect: 'follow',
+  }).catch((error) => {
+    erreur = String(error?.message || error);
+    return null;
+  });
+  if (!amont?.ok || !amont.body)
+    return json(502, {
+      ok: false,
+      reason: 'Release illisible',
+      status: amont?.status ?? null,
+      erreur,
+    });
+  const entetes = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+  });
+  const taille = amont.headers.get('Content-Length');
+  if (taille) entetes.set('Content-Length', taille);
+  return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === ROUTE) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return relay(request, url);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
