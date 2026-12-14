@@ -220,6 +220,10 @@
     if (!state.ready || !v || !c || !cam || !cam.R) return false;
     const W = cam.W, H = cam.H, R = cam.R, CX = cam.CX, CY = cam.CY;
     if (!W || !H || !R) return false;
+    // Le relief ne se dessine que s'il apporte du détail : à l'échelle de la rue,
+    // la fenêtre couvre bien plus que l'écran et l'ombrage serait un voile uni.
+    const spanEcran = (W / R) / (Math.PI / 180);
+    if (!(spanEcran > 0) || v.lonSpan / spanEcran > 6) return false;
     const pas = 2, w = Math.ceil(W / pas), h = Math.ceil(H / pas);
     const img = c.createImageData(w, h), d = img.data;
     const src = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
