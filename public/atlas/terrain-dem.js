@@ -207,6 +207,55 @@
     return { heights, charges, manquantes, repli, min, max };
   }
 
+
+  /** Projette le canevas de lumière sur le globe, en 2D, avant la chaleur. */
+  function drawOverlay(c, cam) {
+    const v = state.view;
+    if (!state.ready || !v || !c || !cam || !cam.R) return false;
+    const W = cam.W, H = cam.H, R = cam.R, CX = cam.CX, CY = cam.CY;
+    if (!W || !H || !R) return false;
+    const pas = 2, w = Math.ceil(W / pas), h = Math.ceil(H / pas);
+    const img = c.createImageData(w, h), d = img.data;
+    const src = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const N2 = canvas.width;
+    const lat0 = cam.lat * Math.PI / 180, sl = Math.sin(lat0), cl = Math.cos(lat0);
+    const lon0 = cam.lon * Math.PI / 180;
+    let vus = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4;
+        const qx = (x * pas - CX) / R, qy = (CY - y * pas) / R;
+        const r2 = qx * qx + qy * qy;
+        if (r2 > 1) { d[o + 3] = 0; continue; }
+        const z = Math.sqrt(1 - r2);
+        const la = Math.asin(Math.max(-1, Math.min(1, qy * cl + z * sl)));
+        const lo = lon0 + Math.atan2(qx, z * cl - qy * sl);
+        const laDeg = la * 180 / Math.PI, loDeg = lo * 180 / Math.PI;
+        const td = (laDeg - v.latMin) / (v.latMax - v.latMin);
+        const tu = 0.5 + (loDeg - v.lon) / v.lonSpan;
+        if (tu <= 0 || tu >= 1 || td <= 0 || td >= 1) { d[o + 3] = 0; continue; }
+        const px = Math.min(N2 - 1, Math.max(0, Math.floor(tu * N2)));
+        const py = Math.min(N2 - 1, Math.max(0, Math.floor((1 - td) * N2)));
+        const g = src[(py * N2 + px) * 4];
+        const m = Math.min(255, Math.round(g * 255 / 153));
+        d[o] = m; d[o + 1] = m; d[o + 2] = m;
+        const bord = Math.min(1, Math.min(tu, 1 - tu, td, 1 - td) / 0.05);
+        d[o + 3] = Math.round(255 * bord);
+        vus++;
+      }
+    }
+    if (!vus) return false;
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    tmp.getContext('2d').putImageData(img, 0, 0);
+    c.save();
+    c.globalCompositeOperation = 'multiply';
+    c.globalAlpha = 0.55;
+    c.drawImage(tmp, 0, 0, W, H);
+    c.restore();
+    return true;
+  }
+
   function shade() {
     const h = state.heights;
     const view = state.view;
@@ -343,7 +392,7 @@
   }
 
   globalThis.ATLAS_TERRAIN = {
-    update, canvas, state, amount, reset, setExaggeration,
+    update, canvas, state, amount, reset, setExaggeration, drawOverlay,
     exaggeration: () => state.exaggeration,
     viewMode: (m) => { window.__terrainDbg = m === 'shade'; window.render?.(); return window.__terrainDbg ? 'shade' : 'normal'; },
     /** Sonde lisible : ce que la fenêtre courante a réellement lu. */
