@@ -240,8 +240,10 @@
         }
         if (lit < 0) lit = 0;
         // Lumière centrée sur 1 : 0,72 au plat, 1,27 au plein soleil, 0,55 dans l'ombre.
-        let l = 0.72 + 0.55 * lit;
-        if (ombre) l *= 0.55;
+        // Contraste autour du plat : le sol plat vaut 0,75 (facteur 1,0 dans le shader),
+        // un versant au soleil monte, un versant à l'ombre descend.
+        let l = 0.75 + (lit - lz) * 3.2;
+        if (ombre) l *= 0.62;
         // Fondu sur 5 % du bord : le contour de la fenêtre ne se voit plus.
         const bord = Math.min(1, Math.min(x, N - 1 - x, y, N - 1 - y) / (N * 0.05));
         l = 0.75 + (l - 0.75) * bord;
