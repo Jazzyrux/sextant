@@ -226,13 +226,14 @@
     const win = window_(cam);
     const lonMin = win.lon - win.lonSpan / 2, lonMax = win.lon + win.lonSpan / 2;
     if (!(win.latMin > -85 && win.latMax < 85)) return null;
-    if (win.lonSpan > 0.6) return null; // trop large pour le cadastre
+    if (win.lonSpan > 0.05) return null; // trop large pour le cadastre : l'API IGN mettrait des minutes
     return [[lonMin, win.latMin], [lonMax, win.latMin], [lonMax, win.latMax], [lonMin, win.latMax], [lonMin, win.latMin]];
   }
 
   function fetchParcels(cam, ring, key) {
     if (parcels.loading) return;
     parcels.loading = true;
+    parcels.started = Date.now();
     parcels.error = null;
     const geom = encodeURIComponent(JSON.stringify({ type: 'Polygon', coordinates: [ring] }));
     fetch(`https://apicarto.ign.fr/api/cadastre/parcelle?geom=${geom}`)
@@ -245,7 +246,7 @@
         window.render?.();
       })
       .catch((error) => { parcels.error = String(error.message || error); parcels.items = null; })
-      .finally(() => { parcels.loading = false; });
+      .finally(() => { parcels.loading = false; parcels.started = 0; });
   }
 
   function drawParcels(ctx, cam) {
@@ -257,6 +258,8 @@
     // On redemande la fenêtre courante tant que les parcelles chargées ne sont pas
     // celles de cette fenêtre (pendant une animation de zoom, la première réponse
     // correspond à un cadrage plus large).
+    // Une requête qui traîne ne doit pas bloquer les suivantes.
+    if (parcels.loading && parcels.started && Date.now() - parcels.started > 8000) parcels.loading = false;
     if (key !== parcels.key && !parcels.loading) fetchParcels(cam, ring, key);
     if (key !== parcels.key || !parcels.items || !parcels.items.length) return;
     ctx.save();
