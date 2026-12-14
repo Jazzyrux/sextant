@@ -105,11 +105,14 @@
    "id": "renewable-installations",
    "label": "Clean Energy",
    "unit": "centrales",
-   "count": 24794,
-   "points": 2000,
+   "count": 34936,
+   "points": 34936,
    "records": 0,
-   "readAt": 1797035092892,
-   "bytes": 143878
+   "readAt": 1797244663966,
+   "bytes": 4162152,
+   "features": 0,
+   "parts": 0,
+   "updatedAt": "2026-12-14T10:37:43.966Z"
   },
   {
    "id": "disease-outbreaks",
@@ -196,10 +199,13 @@
    "label": "Critical Minerals",
    "unit": "gisements",
    "count": 304613,
-   "points": 2000,
+   "points": 304613,
    "records": 0,
-   "readAt": 1797133779527,
-   "bytes": 451651
+   "readAt": 1797244663232,
+   "bytes": 40934393,
+   "features": 0,
+   "parts": 3,
+   "updatedAt": "2026-12-14T10:37:43.232Z"
   },
   {
    "id": "sanctions-eu",
