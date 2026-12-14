@@ -12,7 +12,10 @@
 (function () {
   'use strict';
 
-  const BASE = 'https://raw.githubusercontent.com/Jazzyrux/sextant/terrain-data';
+  // Miroir jsDelivr : sert le PNG avec le bon type et l'en-tête CORS, sans
+  // étrangler les requêtes en rafale (contrairement à raw.githubusercontent).
+  const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@terrain-data';
+  const DELAI = 3000; // ms par tuile : aucune requête lente ne gèle le globe
   const N = 256;
   const RAD = Math.PI / 180;
   const SUN = { az: 215, el: 38 };
@@ -78,9 +81,15 @@
     if (cache.has(url)) return cache.get(url);
     if (enCours.has(url)) return enCours.get(url);
     const job = (async () => {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const minuteur = ctrl ? setTimeout(() => ctrl.abort(), DELAI) : 0;
       try {
-        const res = await fetch(url);
-        if (!res.ok) { cache.set(url, null); return null; }
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+        if (!res.ok) {
+          if (res.status === 404) console.warn('ATLAS_TERRAIN tuile absente :', url);
+          cache.set(url, null);
+          return null;
+        }
         const buf = await res.arrayBuffer();
         const blob = new Blob([buf], { type: 'image/png' });
         let bitmap;
@@ -98,6 +107,7 @@
         cache.set(url, null);
         return null;
       } finally {
+        if (minuteur) clearTimeout(minuteur);
         enCours.delete(url);
       }
     })();
