@@ -98,6 +98,7 @@ async function principal() {
     catalogue: FICHIERS.catalogue,
     total: DEPARTEMENTS.length,
   });
+  await ecrireJson(FICHIERS.index, index);
   await ecrireEtat(index, { etat: FICHIERS.etat, total: DEPARTEMENTS.length });
   console.log(
     JSON.stringify(

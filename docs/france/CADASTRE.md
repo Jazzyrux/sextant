@@ -4,18 +4,17 @@
 
 | Mesure | Valeur |
 | --- | ---: |
-| Départements publiés | **17 sur 102** |
-| Parcelles publiées | **7 172 503** |
-| Octets de géométrie versionnée | **2 539 289 738** (2,54 Go) |
-| Morceaux | 130, tous sous 20 Mio (le plus gros : 20 971 560 o) |
+| Départements publiés | **101 sur 101** |
+| Parcelles publiées | **94 796 585** |
+| Octets de géométrie | **29 374 007 656** (29,37 Go), hors du dépôt |
+| Morceaux | 1 447, tous en assets de Release |
 | Empreinte | un `sha256` par morceau, dans `index.json` |
 
-Départements lus en entier : `01`, `02`, `03`, `04`, `2A`, `2B`, `75`, `90`,
-`92`, `93`, `94`, `95`, `971`, `972`, `973`, `974`, `976`.
-
-Le lot 1 (01 à 04) ajoute 3 712 983 parcelles et 1 163 702 097 octets. Le 2B
-ajoute 671 727 parcelles et 411 684 139 octets. `etat.json` nomme les 85
-départements restants.
+La liste comptait 102 codes : Saint-Pierre-et-Miquelon (`975`) est une
+collectivité, pas un département, et Etalab ne publie aucune archive pour elle
+(`cadastre-975-departements.geojson.gz` répond 404). Le compte juste est donc
+101. Aucun morceau n'est versionné : le dossier `france-cadastre/` fait 644 Ko
+(`index.json`, `etat.json`, `lots.json`).
 
 ## Le 2B passe par le flux
 

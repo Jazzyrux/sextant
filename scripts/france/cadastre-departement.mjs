@@ -19,12 +19,18 @@ const TYPENAME = 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle';
 export const MAX_MORCEAU = 20 * 1024 * 1024;
 export const PAS_MAILLE = 0.02;
 
-/** Les 102 départements publiés, dans l'ordre du cadastre. */
+/**
+ * Les 101 départements publiés, dans l'ordre du cadastre.
+ *
+ * Saint-Pierre-et-Miquelon (975) est une collectivité, pas un département :
+ * Etalab ne publie aucune archive `cadastre-975-departements.geojson.gz`
+ * (HTTP 404), donc elle ne fait pas partie du compte.
+ */
 export const DEPARTEMENTS_PAR_DEFAUT = [
   ...Array.from({ length: 19 }, (_, i) => String(i + 1).padStart(2, '0')),
   '2A', '2B',
   ...Array.from({ length: 75 }, (_, i) => String(i + 21).padStart(2, '0')),
-  '971', '972', '973', '974', '975', '976',
+  '971', '972', '973', '974', '976',
 ];
 
 export const ARCHIVE = (dept) =>

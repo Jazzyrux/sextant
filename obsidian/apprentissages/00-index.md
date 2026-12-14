@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 50. Types : decision (7), best_practice (10), piege (14), fait_verifie (16), fait_non_verifie (3).
+Entrées : 51. Types : decision (7), best_practice (10), piege (14), fait_verifie (17), fait_non_verifie (3).
 
 ## decision
 
@@ -55,6 +55,7 @@ Entrées : 50. Types : decision (7), best_practice (10), piege (14), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-14 | fait_verifie | Le 975 n’a pas d’archive cadastrale départementale | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-14-le-975-n-a-pas-d-archive-cadastrale-departementale]] |
 | 2026-12-13 | fait_verifie | Géométrie cadastrale publiée en assets de Release GitHub | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-13-geometrie-cadastrale-publiee-en-assets-de-release-github]] |
 | 2026-12-09 | fait_verifie | La contribution d’une mission de 3 000 AUD est de 35 AUD dans l’exemple du dossier | étude de profondeur vol-01 | [[apprentissages/vol-01-16-economie-par-mission]] | [[apprentissages/2026-12-09-la-contribution-d-une-mission-de-3-000-aud-est-de-35-aud-dan]] |
 | 2026-12-09 | fait_verifie | Le coffre enrichi conserve les sources et passe ses contrôles structurels | conversion-atlas-obsidian-20261209 | [[execution/QUALITE]] [[execution/sources/README]] | [[apprentissages/2026-12-09-le-coffre-enrichi-conserve-les-sources-et-passe-ses-controle]] |
