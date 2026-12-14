@@ -1,0 +1,25 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
+test('Mission, plafond, mandat, clôture et revue',()=>{
+ let saved,html,msg
+ const body={},nav={children:[{},{},{},{},{}],setAttribute(){}}
+ const ctx={document:{createElement:()=>nav,body:{append(){}},documentElement:{hasAttribute:()=>false}},localStorage:{getItem(){},setItem(k,v){saved=JSON.parse(v)}},window:{location:{hash:''}},panel:(k,n,h)=>{html=h;return {querySelector:s=>s==='.body'?body:{}}},esc:String,fmt:String,selected:null,lat:1,lon:2,place:'Port',crypto:require('node:crypto'),$:()=>null,toast:t=>msg=t,FormData:class{constructor(e){return Object.entries(e.fields)}}}
+ vm.runInNewContext(fs.readFileSync('public/atlas/coordination.js','utf8'),ctx)
+ const click=action=>body.onclick({target:{closest:()=>({dataset:{action}})}})
+ const post=(form,fields)=>body.onsubmit({preventDefault(){},target:{dataset:{form},fields}})
+ nav.children[0].onclick()
+ post('mission',{budget:'500',title:'Sortie',owner:'A',due:'2027-01-02'})
+ post('resource',{cost:'550',name:'Bateau',provider:'B'})
+ assert.match(msg,/Plafond/)
+ post('resource',{cost:'450',name:'Bateau',provider:'B'})
+ assert.doesNotMatch(html,/Clôturer/)
+ click('confirm-0');assert.match(html,/Clôturer/)
+ click('task');post('task',{role:'Port',human:'A',goal:'Place',stop:'Fermé',date:'2027-01-01'})
+ click('missions');assert.doesNotMatch(html,/Clôturer/)
+ click('task');click('start-0');post('proof-0',{proof:'ref1'})
+ click('missions');post('finish',{proof:'ref2'});assert.equal(saved.missions[0].proof,'ref2')
+ nav.children[1].onclick();post('study',{question:'Q',author:'A',method:'M',limits:'L'})
+ ctx.window.newStudy({date:Date.now()+1,origin:{name:'Port'},c:{kind:'business'}});click('attach-0')
+ post('review-0',{reviewer:'a',decision:'Validée',review:'OK'});assert.match(msg,/autre/)
+ post('review-0',{reviewer:'B',decision:'Validée',review:'OK'});assert.equal(saved.studies[0].review,'OK')
+ nav.children[4].onclick();assert.match(html,/0 missions ouvertes/)
+})

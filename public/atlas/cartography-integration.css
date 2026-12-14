@@ -1,0 +1,21 @@
+/* Preserve the spatial shell; improve readable foreground measurements. */
+.carto-metric-unit{font-size:12px;color:var(--muted);letter-spacing:0}
+.carto-value-metric{min-width:170px;max-width:240px}
+.carto-value-metric .n{font-size:20px;white-space:nowrap;letter-spacing:-.025em}
+#overlay:focus-visible{outline:1px solid #81e6bf;outline-offset:-5px}
+#tooltip{font-size:14px;max-width:246px;line-height:1.5}
+#tooltip strong{font-size:14px}
+#panel-cartographic-feature .body{font-size:14px}
+#panel-cartographic-feature .line{gap:12px}
+#panel-cartographic-feature .line b{white-space:nowrap}
+@media(max-width:750px){
+ .carto-value-metric{min-width:0;max-width:190px}
+ .carto-value-metric .n{font-size:15px}
+ .carto-metric-unit{font-size:10px}
+ .metrics{pointer-events:none}
+}
+
+.carto-map-scale{position:fixed;right:26px;bottom:145px;z-index:5;display:flex;align-items:flex-end;flex-direction:column;gap:4px;color:#abc4bb;font:11px ui-monospace,monospace;pointer-events:none;text-shadow:0 1px 3px #000}
+.carto-map-scale i{display:block;height:5px;border:1px solid #9bbfb3;border-top:0;box-sizing:border-box}
+.carto-map-scale small{font-size:10px;color:#78958d}
+@media(max-width:750px){.carto-map-scale{right:12px;bottom:167px;font-size:10px}.carto-map-scale small{font-size:9px}.carto-panel-open .carto-map-scale{visibility:hidden}}

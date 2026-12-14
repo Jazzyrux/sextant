@@ -1,0 +1,22 @@
+@font-face{font-family:Atlas;src:url(assets/fonts/SpaceGrotesk_400Regular.ttf)}
+body{font:14px/1.45 Atlas,system-ui;color:#eef6ff;--mint:#8fe4de;--lime:#c9f98c;--line:#33465b;--panel:#0c1625f5}
+body :is(.searchbox,.edge .trigger,.timeline,.panel,.edge .tray,.mini button,.metric,.floatcard){background:#0b1524ee;border-color:#34485d;box-shadow:0 6px 24px #0003;backdrop-filter:blur(18px)}
+body :is(.edge .trigger,.searchbox,.timeline){border-radius:22px;opacity:1!important}
+body .edge .trigger{font-size:12px;padding:10px 15px;color:#d0e0eb}
+body .searchbox input{font-size:14px;background:transparent}
+body .searchbox button{border-radius:18px;font-size:13px}
+body .hud .place{font:25px Atlas}
+body .panel .body :is(button,small),body .mini button{font-size:13px}
+body .panel .body .tile{background:#152234;border-color:#314157}
+body #studioLaunch{background:#c9f98c;color:#132312;font-weight:700;padding:7px 12px}
+#studioMap{position:fixed;inset:0;pointer-events:none;z-index:2}
+#panel-studio .body{font-size:14px}
+#panel-studio nav{display:flex;gap:4px;margin-bottom:15px}
+#panel-studio nav button{flex:1}
+#panel-studio label{display:block;margin:10px 0;color:#adbfce}
+#panel-studio input,#panel-studio select{margin-top:4px}
+#panel-studio .run{background:#c9f98c;color:#132312;width:100%;font-weight:700}
+#panel-studio .rank{display:flex;width:100%;justify-content:space-between;gap:10px;text-align:left;background:linear-gradient(90deg,#204149 var(--pct),transparent var(--pct));margin:5px 0}
+#panel-studio b{color:#c9f98c}
+#panel-studio .report{border-top:1px solid var(--line);padding:12px 0}
+@media(max-width:750px){body .edge .trigger{font-size:10px;padding:7px 9px}body .searchbox{width:95vw}body .searchbox input{width:0}body .hud .place{font-size:19px}}
