@@ -31,7 +31,7 @@
   ];
   const byId = Object.fromEntries(definitions.map(item => [item.id,item]));
   const presets = [
-    {id:'global',name:'Lecture globale',description:'Chaleur · flux · frontières',enabled:['borders','heatmap','flows'],indicator:'activity',focus:{lat:28,lon:7,zoom:1,place:'Europe · Atlantique'}},
+    {id:'global',name:'Lecture globale',description:'Chaleur · flux · frontières',enabled:['borders','heatmap','flows'],indicator:'risk',focus:{lat:28,lon:7,zoom:1,place:'Europe · Atlantique'}},
     {id:'flows',name:'Le monde en mouvement',description:'Flux · itinéraires · trajectoires',enabled:['borders','flows','routes','trajectories'],indicator:'activity',focus:{lat:25,lon:15,zoom:1,place:'Réseaux & déplacements'}},
     {id:'density',name:'Concentrations',description:'Mailles · chaleur · isolignes',enabled:['borders','heatmap','hexbin','contours'],indicator:'density',focus:{lat:33,lon:12,zoom:1.2,place:'Densités & intensités'}},
     {id:'atmosphere',name:'Atmosphère',description:'Vents · isolignes',enabled:['borders','wind','contours'],indicator:'wind',focus:{lat:24,lon:-24,zoom:1,place:'Champs atmosphériques'}},
@@ -44,7 +44,7 @@
   function mount(options = {}) {
     const old = document.getElementById('cartography-panel');
     if (old) return old._atlasControls;
-    const supplied = global.ATLAS_CARTO_DATA?.indicators;
+    const supplied = (global.ATLAS_CARTO_DATA?.indicators || []).filter((i) => i && i.id !== 'activity');
     const indicators = Array.isArray(supplied) ? supplied : supplied ? Object.entries(supplied).map(([id,rest]) => ({id,...rest})) : fallbackIndicators;
     const reduced = global.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let state = {enabled:['borders','heatmap','flows'],indicator:'activity',opacity:.65,motion:!reduced,speed:1,preset:'global'};
