@@ -20,7 +20,8 @@
     loading: new Map(),
     caches: new Map(), // id -> { key, canvas }
     legend: null,
-    banIndex: null
+    banIndex: null,
+    external: new Map() // id -> { points:[{lat,lon}], color, label } : points du catalogue de sources
   };
 
   /* ---------- projection : même contrat que app.js ---------- */
@@ -319,7 +320,7 @@
   }
 
   function drawLayers(ctx) {
-    if (!state.enabled.size) return;
+    if (!state.enabled.size && !state.external.size) return;
     const cam = camera();
     const project = projection(cam);
     let pending = false;
@@ -337,6 +338,18 @@
         if (!job.done) pending = true;
       }
       ctx.drawImage(job.canvas, 0, 0, job.canvas.width, job.canvas.height, 0, 0, cam.W, cam.H);
+    }
+    // Points posés depuis le catalogue de sources (ils ne viennent pas des relevés).
+    for (const item of state.external.values()) {
+      const color = item.color || '#8ff0d0';
+      ctx.fillStyle = color;
+      for (const p of item.points) {
+        const [x, y, z] = project(Number(p.lat), Number(p.lon));
+        if (z <= 0.02) continue;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     state.ticking = pending;
     if (pending) setTimeout(() => window.render?.(), 16);
@@ -530,7 +543,15 @@
     toggle,
     open: openCatalog,
     isOn: (id) => state.enabled.has(id),
-    hasReal: () => state.enabled.size > 0,
+    hasReal: () => state.enabled.size > 0 || state.external.size > 0,
+    setExternal(id, points, options = {}) {
+      const list = (points || []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+      if (!list.length) state.external.delete(id);
+      else state.external.set(id, { points: list, color: options.color, label: options.label || id });
+      window.render?.();
+      return list.length;
+    },
+    externalCount: () => [...state.external.values()].reduce((s, e) => s + e.points.length, 0),
     aggregatedFrom: () => state.cartoFrom || 0,
     cartoPoints() {
       const ids = [...state.enabled];
