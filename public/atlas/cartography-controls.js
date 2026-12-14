@@ -152,6 +152,7 @@
     function refreshLegend() {
       const live = window.ATLAS_LIVE?.legend?.();
       if (live) {
+        q('#carto-indicator-description').textContent = 'Valeur réelle du relevé : le nombre d\u2019objets de chaque point, ou son prix au m\u00b2 quand le relevé le donne.';
         legend.querySelector('#carto-legend-title').textContent = live.title;
         legend.querySelector('#carto-legend-gradient').hidden = false;
         legend.querySelector('.carto-legend-range').hidden = false;
