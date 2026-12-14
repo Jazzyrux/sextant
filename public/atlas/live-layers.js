@@ -182,80 +182,124 @@
     return [cam.lat.toFixed(4), cam.lon.toFixed(4), cam.zoom.toFixed(4), cam.lens, cam.W, cam.H].join('|');
   }
 
-  function layerCanvas(entry, cam, project) {
-    const key = cacheKey(cam);
-    let cache = state.caches.get(entry.id);
-    if (cache && cache.key === key) return cache.canvas;
+  const SLICE_MS = 11;
+
+  function newJob(entry, cam, project) {
     const dpr = Math.min(2, devicePixelRatio || 1);
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(cam.W * dpr);
     canvas.height = Math.ceil(cam.H * dpr);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const flat = cam.lens === 'Carte';
-
+    const job = { key: cacheKey(cam), canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
     if (entry.kind === 'points') {
-      const range = entry.id === 'fr-dvf-sales' ? priceRange(entry.records) : null;
       const counts = entry.records.map((p) => Number(p.count) || 0);
-      const maxCount = counts.reduce((m, v) => Math.max(m, v), 1);
-      const cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
-      for (const p of entry.records) {
+      job.maxCount = counts.reduce((m, v) => Math.max(m, v), 1);
+      if (entry.id === 'fr-dvf-sales') job.range = priceRange(entry.records);
+      job.cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
+    } else {
+      job.color = entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
+        : entry.id === 'lakes' ? 'rgba(90,170,220,.55)'
+        : entry.id === 'trajets' ? 'rgba(176,160,245,.62)'
+        : entry.id === 'france-rail' ? 'rgba(234,200,132,.70)'
+        : 'rgba(126,224,200,.68)';
+      ctx.strokeStyle = entry.kind === 'polygons' ? 'rgba(240,160,140,.35)' : job.color;
+      ctx.lineWidth = entry.id === 'rivers' || entry.id === 'canals' ? 1.05 : 0.9;
+      ctx.lineJoin = 'round';
+    }
+    return job;
+  }
+
+  // Dessine une tranche de la couche. Aucun objet n'est écarté : la couche
+  // avance d'image en image jusqu'au dernier objet chargé.
+  function step(job, budget) {
+    const { entry, project, ctx } = job;
+    const start = performance.now();
+    if (entry.kind === 'points') {
+      while (job.index < entry.records.length) {
+        const p = entry.records[job.index++];
         const la = Number(p.lat), lo = Number(p.lon);
         if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
         const [x, y, z] = project(la, lo);
         if (z <= 0.02) continue;
         let color, size;
-        if (entry.id === 'fr-dvf-sales') {
+        if (job.range) {
           const v = dvfValue(p);
-          color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, range.p05)) / Math.log(range.p95) * 0.85);
-          const [x2] = project(la, lo + cell);
+          color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, job.range.p05)) / Math.log(job.range.p95) * 0.85);
+          const [x2] = project(la, lo + job.cell);
           size = Math.max(1.4, Math.abs(x2 - x));
-        } else if (cell) {
-          color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / maxCount);
-          const [x2] = project(la, lo + cell);
+        } else if (job.cell) {
+          color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / job.maxCount);
+          const [x2] = project(la, lo + job.cell);
           size = Math.max(1.2, Math.abs(x2 - x));
         } else {
-          color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / maxCount);
+          color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / job.maxCount);
           size = 2.2;
         }
         ctx.fillStyle = color;
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        job.drawn++;
+        if ((job.index & 8191) === 0 && performance.now() - start > budget) return;
       }
-    } else {
-      const color = entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
-        : entry.id === 'lakes' ? 'rgba(90,170,220,.55)'
-        : entry.id === 'trajets' ? 'rgba(176,160,245,.62)'
-        : entry.id === 'france-rail' ? 'rgba(234,200,132,.70)'
-        : 'rgba(126,224,200,.68)';
-      const stroke = entry.kind === 'polygons' ? 'rgba(240,160,140,.35)' : color;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = entry.id === 'rivers' || entry.id === 'canals' ? 1.05 : 0.9;
-      ctx.lineJoin = 'round';
+      job.done = true;
+      return;
+    }
+    const cam = job.cam, RAD = Math.PI / 180;
+    const R = Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
+    const flat = cam.lens === 'Carte';
+    const cx = cam.CX, cy = cam.CY, centerLat = cam.lat * RAD, centerLon = cam.lon, sinL = Math.sin(centerLat), cosL = Math.cos(centerLat);
+    job.fi = job.fi || 0; job.pi = job.pi || 0; job.qi = job.qi || 0;
+    while (job.fi < entry.records.length) {
       ctx.beginPath();
-      for (const f of entry.records) {
-        const parts = f.parts || f.coordinates || f.geometry?.coordinates || [];
-        for (const part of parts) {
-          if (!Array.isArray(part) || !part.length) continue;
-          let started = false;
-          for (const q of part) {
-            const la = Number(q[1] ?? q.lat), lo = Number(q[0] ?? q.lon);
-            if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
-            const [x, y, z] = project(la, lo);
-            if (z <= 0.02) { started = false; continue; }
-            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      const f = entry.records[job.fi];
+      const parts = f.parts || f.coordinates || f.geometry?.coordinates || [];
+      if (job.last && job.qi > 0) ctx.moveTo(job.last[0], job.last[1]);
+      let count = 0;
+      for (; job.pi < parts.length; job.pi++) {
+        const part = parts[job.pi];
+        if (!Array.isArray(part) || !part.length) { job.qi = 0; continue; }
+        let started = !!job.last;
+        for (; job.qi < part.length; job.qi++) {
+          const q = part[job.qi];
+          const la = Number(q[1] ?? q.lat), lo = Number(q[0] ?? q.lon);
+          if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+          let x, y, z;
+          if (flat) {
+            let d = ((lo - centerLon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
+            x = cx + (d / Math.PI) * R * 1.85;
+            y = cy - (la * RAD / Math.PI) * R * 1.92;
+            z = 1;
+          } else {
+            const LA = la * RAD, LO = (lo - centerLon) * RAD;
+            z = Math.sin(LA) * sinL + Math.cos(LA) * Math.cos(LO) * cosL;
+            x = cx + R * Math.cos(LA) * Math.sin(LO);
+            y = cy - R * (Math.sin(LA) * cosL - Math.cos(LA) * Math.cos(LO) * sinL);
+          }
+          if (z <= 0.02) { started = false; job.last = null; continue; }
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+          job.last = [x, y];
+          if ((++count & 4095) === 0 && performance.now() - start > budget) {
+            ctx.stroke();
+            return;
           }
         }
+        job.qi = 0;
+        started = false;
+        job.last = null;
       }
+      job.pi = 0;
+      job.fi++;
+      job.drawn++;
       ctx.stroke();
       if (entry.kind === 'polygons') {
-        ctx.fillStyle = color;
+        ctx.fillStyle = job.color;
         ctx.globalAlpha = 0.55;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
+      if (performance.now() - start > budget) return;
     }
-    state.caches.set(entry.id, { key, canvas });
-    return canvas;
+    job.done = true;
   }
 
   function updateMetricsLive() {
@@ -276,12 +320,24 @@
     if (!state.enabled.size) return;
     const cam = camera();
     const project = projection(cam);
+    let pending = false;
+    const key = cacheKey(cam);
     for (const id of state.enabled) {
       const entry = state.layers.get(id);
       if (!entry || entry.status !== 'chargée') continue;
-      const canvas = layerCanvas(entry, cam, project);
-      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, cam.W, cam.H);
+      let job = state.caches.get(id);
+      if (!job || job.key !== key) {
+        job = newJob(entry, cam, project);
+        state.caches.set(id, job);
+      }
+      if (!job.done) {
+        step(job, SLICE_MS);
+        if (!job.done) pending = true;
+      }
+      ctx.drawImage(job.canvas, 0, 0, job.canvas.width, job.canvas.height, 0, 0, cam.W, cam.H);
     }
+    state.ticking = pending;
+    if (pending) setTimeout(() => window.render?.(), 16);
     updateMetricsLive();
   }
 
@@ -376,7 +432,7 @@
       state.enabled.delete(id);
       refreshTray();
       setStatus();
-      if (typeof dirty !== 'undefined') window.dirty = true;
+      window.render?.();
       return;
     }
     state.enabled.add(id);
@@ -389,7 +445,7 @@
     }
     setStatus();
     refreshTray();
-    window.dirty = true;
+    window.render?.();
   }
 
   /* ---------- recherche BAN officielle ---------- */
@@ -459,6 +515,13 @@
     count(id) {
       const e = state.layers.get(id);
       return e ? e.count : 0;
+    },
+    wantsFrame: () => state.ticking,
+    progress(id) {
+      const job = state.caches.get(id);
+      const entry = state.layers.get(id);
+      if (!job) return null;
+      return { drawn: job.drawn, total: entry ? entry.records.length : 0, done: job.done };
     }
   };
 
@@ -479,7 +542,7 @@
     await load('fr-dvf-sales');
     setStatus();
     refreshTray();
-    window.dirty = true;
+    window.render?.();
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
