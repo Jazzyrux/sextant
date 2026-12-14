@@ -130,10 +130,12 @@
         }
       }
       const { kind, records } = normalize(desc, payloads);
+      const derived = payloads.find((p) => p && p.derived)?.derived || null;
       const entry = {
         id,
         desc,
         kind,
+        derived,
         records,
         count: desc.count ?? records.length,
         loadedAt: Date.now(),
@@ -347,11 +349,23 @@
     const hasDvf = state.enabled.has('fr-dvf-sales');
     const live = $('statusMetier');
     if (live) live.textContent = hasDvf ? 'METIER · DVF RÉELLE' : 'METIER · DONNÉES RÉELLES';
+    const base = $('timeBase');
+    if (base) base.textContent = state.enabled.size ? '2026 / RÉEL' : '2026 / DEMO';
   }
 
   function legendFor(id) {
     const entry = state.layers.get(id);
     if (!entry) return null;
+    if (entry.derived) {
+      return {
+        title: `${entry.desc.label || id} · point dérivé`,
+        unit: entry.desc.unit || '',
+        min: 1,
+        max: Math.max(...entry.records.map((p) => Number(p.count) || 0), 1),
+        note: `${nf.format(entry.derived.placed || entry.records.length)} ${entry.desc.unit || 'objets'} sur ${nf.format(entry.derived.total || entry.count)} · ${entry.records.length} points dérivés · ${entry.derived.method}`,
+        status: `${nf.format(entry.records.length)} points dérivés`
+      };
+    }
     if (id === 'fr-dvf-sales') {
       const range = priceRange(entry.records);
       if (!range) return null;
@@ -496,6 +510,12 @@
     toggle,
     open: openCatalog,
     isOn: (id) => state.enabled.has(id),
+    hasReal: () => state.enabled.size > 0,
+    label() {
+      let total = 0;
+      for (const id of state.enabled) total += (state.layers.get(id)?.count || 0);
+      return `${nf.format(state.enabled.size)} couche${state.enabled.size > 1 ? 's' : ''} réelle${state.enabled.size > 1 ? 's' : ''} · ${nf.format(total)} objets`;
+    },
     entry: (id) => state.layers.get(id) || null,
     catalog: () => state.catalog.slice(),
     legend: () => {
