@@ -401,7 +401,9 @@
   /* ---------- catalogue cliquable (les 126 relevés) ---------- */
   function row(entry) {
     const on = state.enabled.has(entry.id);
-    return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small></div>`;
+    const loaded = state.layers.get(entry.id);
+    const derived = loaded && loaded.derived;
+    return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small>${derived ? `<small class="muted">${esc(derived.note || derived.method)}</small>` : ''}</div>`;
   }
 
   function openCatalog() {
