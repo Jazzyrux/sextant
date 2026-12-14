@@ -60,12 +60,22 @@ jobs:
         run: |
           start=$(date +%s)
           i=0
+          stalled=0
           while :; do
             i=$((i+1))
             # Un portail peut accepter la connexion et ne jamais répondre :
             # la tranche est tuée au bout de cinq minutes. Rien n'est perdu,
             # chaque jeu examiné est déjà écrit et le curseur reprend au suivant.
-            timeout --signal=TERM 300 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true
+            out=$(timeout --signal=TERM 300 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true)
+            echo "$out" | tail -1
+            case "$out" in
+              *'"stalled":true'*) stalled=$((stalled+1)) ;;
+              *) stalled=0 ;;
+            esac
+            if [ "$stalled" -ge 2 ]; then
+              echo "deux tranches sans travail : le passage s'arrête"
+              break
+            fi
             if grep -q '"done": true' .gev/pipeline/ckan/progress.json 2>/dev/null; then
               echo "recensement fini à la tranche $i"
               break

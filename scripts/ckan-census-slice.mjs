@@ -85,10 +85,14 @@ async function main() {
 
   const pendingScan = portalsToScan();
   const pendingDatasets = before.byStatus.pending || 0;
+  // Base neuve : la table des portails est vide, donc rien ne dit qu'il reste
+  // des pages à lire. C'est le premier passage, et il commence par le scan.
+  const portalsInDb = Number(db.prepare('SELECT COUNT(*) AS n FROM census_portals').get()?.n) || 0;
+  const firstRun = portalsInDb === 0;
   // Les portails qui répondent encore ont la priorité ; ceux qui tombent en
   // panne (504, 429, 502) sont réessayés à chaque tranche, sans bloquer la
   // lecture des jeux déjà découverts.
-  if (pendingScan.length && pendingDatasets === 0) {
+  if ((pendingScan.length || firstRun) && pendingDatasets === 0) {
     phase = 'scan';
     const survey = readSurvey(surveyFile);
     const result = await scanCensus({
@@ -167,6 +171,9 @@ async function main() {
     after.datasets > 0 && (after.byStatus.pending || 0) === 0 && after.online.remaining === 0;
   // Le débit de la tranche règle la concurrence de la suivante : on monte tant
   // que les portails suivent, on redescend quand le réseau sature.
+  // Une tranche qui n'a rien pu faire le dit : la boucle du workflow s'arrête
+  // au lieu de tourner à vide.
+  const stalled = worked === 0 && !done;
   const elapsedSeconds = Math.max(1, (Date.now() - startedAt) / 1000);
   const rate = worked / elapsedSeconds;
   if (phase.includes('examine')) {
@@ -202,6 +209,7 @@ async function main() {
       phase,
       worked,
       done,
+      stalled,
       datasets: after.datasets,
       pending: after.byStatus.pending || 0,
       points: after.points,
