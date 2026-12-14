@@ -345,6 +345,7 @@
   globalThis.ATLAS_TERRAIN = {
     update, canvas, state, amount, reset, setExaggeration,
     exaggeration: () => state.exaggeration,
+    viewMode: (m) => { window.__terrainDbg = m === 'shade'; window.render?.(); return window.__terrainDbg ? 'shade' : 'normal'; },
     /** Sonde lisible : ce que la fenêtre courante a réellement lu. */
     debug: () => ({
       ...state.debug,
