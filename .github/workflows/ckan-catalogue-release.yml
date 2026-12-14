@@ -66,7 +66,7 @@ jobs:
             # Un portail peut accepter la connexion et ne jamais répondre :
             # la tranche est tuée au bout de cinq minutes. Rien n'est perdu,
             # chaque jeu examiné est déjà écrit et le curseur reprend au suivant.
-            out=$(timeout --signal=TERM 300 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true)
+            out=$(timeout -k 15 240 node scripts/ckan-census-slice.mjs --seconds 200 --timeout 8000 --chunk 300 || true)
             echo "$out" | tail -1
             case "$out" in
               *'"stalled":true'*) stalled=$((stalled+1)) ;;
@@ -81,12 +81,12 @@ jobs:
               break
             fi
             now=$(date +%s)
-            if [ $((now-start)) -gt 900 ]; then
+            if [ $((now-start)) -gt 780 ]; then
               echo "passage terminé après $i tranches : le suivant reprend au cache"
               break
             fi
           done
-          timeout --signal=TERM 90 node scripts/ckan-census-slice.mjs --seconds 20 2>/dev/null | tail -1 || true
+          timeout -k 15 90 node scripts/ckan-census-slice.mjs --seconds 20 2>/dev/null | tail -1 || true
 
       - name: Garder la base pour le passage suivant
         if: always()
