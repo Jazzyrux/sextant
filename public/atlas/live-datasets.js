@@ -16,8 +16,13 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = new Intl.NumberFormat('fr-FR');
-  const MANIFEST_URL = '/data/catalogue/ckan.json';
   const RELAY = '/api/catalogue/asset?url=';
+  // Le manifeste est publié en Release sous un tag fixe : l'URL ne change pas
+  // quand le recensement avance. Le fichier local sert de secours.
+  const RELEASE_MANIFEST =
+    'https://github.com/Jazzyrux/sextant/releases/download/ckan-catalogue/ckan.json';
+  const MANIFEST_URL = RELAY + encodeURIComponent(RELEASE_MANIFEST);
+  const LOCAL_MANIFEST = '/data/catalogue/ckan.json';
   const PAGE = 200;
   const COLOR = '#7ed6ff';
 
@@ -60,11 +65,12 @@
 
   async function loadManifest() {
     if (state.manifest) return state.manifest;
-    state.manifest = await readJson(MANIFEST_URL);
+    state.manifest = await readJson(MANIFEST_URL).catch(() => readJson(LOCAL_MANIFEST));
     state.partsTotal = Number(state.manifest.parts) || 0;
     for (const info of state.manifest.layers || []) {
       state.layers.set(info.layer, {
         info,
+        entries: [],
         parts: (info.parts || []).map((part) => ({ ...part, loaded: false }))
       });
     }
@@ -89,7 +95,7 @@
       group.entries.push(entry);
       added += 1;
     }
-    if (state.partsRead % 5 === 0) refreshCounter();
+    refreshCounter();
     return added;
   }
 
@@ -273,8 +279,20 @@
 
   function open() {
     panelHost();
+    // Tout charger à l'ouverture fige l'onglet quand il y a beaucoup de
+    // morceaux : le panneau ouvre sur la couche la plus fournie, et le bouton
+    // « Charger tous les morceaux » lit le reste en tâche de fond.
     loadManifest()
-      .then(() => { refreshCounter(); renderRows(); loadAll().catch(() => {}); })
+      .then(() => {
+        refreshCounter();
+        renderRows();
+        const biggest = [...state.layers.values()].sort((a, b) => (b.info.count || 0) - (a.info.count || 0))[0];
+        // Les deux premiers morceaux suffisent pour afficher une liste tout de
+        // suite ; la couche entière et le reste se chargent à la demande.
+        if (biggest)
+          for (const part of biggest.parts.slice(0, 2))
+            loadPart(biggest.info.layer, part).then(renderRows).catch(() => {});
+      })
       .catch(() => {
         const line = $('liveDstStats');
         if (line) line.textContent = 'Catalogue non publié pour le moment : les morceaux sont en cours de recensement.';

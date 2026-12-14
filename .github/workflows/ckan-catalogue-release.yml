@@ -68,18 +68,18 @@ jobs:
       - name: Morceaux du catalogue
         if: always()
         env:
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG"
       - name: Publier les morceaux
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: node scripts/ckan-catalogue-release.mjs "$TAG"
       - name: Versionner le manifeste
         if: always()
         env:
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name || 'ckan-catalogue' }}
         run: |
           git config user.name "sextant-release"
           git config user.email "sextant-release@users.noreply.github.com"

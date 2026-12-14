@@ -100,6 +100,9 @@ const manifest = {
   layers,
 };
 fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));
+// Le manifeste est aussi un asset de Release : l'écran le lit par le relais,
+// sans redéploiement à chaque nouveau recensement.
+fs.writeFileSync(path.join(partsDir, 'ckan.json'), JSON.stringify(manifest, null, 1));
 
 const bytes = layers.reduce((sum, layer) => sum + layer.parts.reduce((s, part) => s + part.bytes, 0), 0);
 console.log(
