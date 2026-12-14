@@ -38,7 +38,7 @@
     ready: false,
     error: null,
     source: 'tuiles terrain-data (Terrarium)',
-    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0, ecartees: 0 },
+    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0, repliDemandees: 0, ecartees: 0 },
   };
 
   const canvas = document.createElement('canvas');
@@ -50,6 +50,9 @@
   const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };
   /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
   const PLAFOND = 700;
+  /** En dessous, la case n'a pas de hauteur : pixel vide (-32768) de Terrarium.
+   *  La mer profonde descend vers -11 000 m : c'est une hauteur réelle, pas un trou. */
+  const PLANCHER = -12000;
 
   const cache = new Map(); // url -> ImageData | null
   const enCours = new Map();
@@ -185,8 +188,9 @@
       const lat = view.latMax - ((py + 0.5) / N) * (view.latMax - view.latMin);
       for (let px = 0; px < N; px++) {
         const lon = view.lon - view.lonSpan / 2 + ((px + 0.5) / N) * view.lonSpan;
-        let v = null;
-        for (const niveau of niveaux) {
+        let v = null, rang = -1;
+        for (let k = 0; k < niveaux.length; k++) {
+          const niveau = niveaux[k];
           const max = 2 ** niveau.z;
           const tx = Math.floor((lon + 180) / 360 * max);
           const ty = Math.floor(merY(lat) * max);
@@ -195,12 +199,14 @@
           const ax = ((lon + 180) / 360 * max - tx) * data.width;
           const ay = (merY(lat) * max - ty) * data.height;
           const i = (clamp(Math.floor(ay), 0, data.height - 1) * data.width + clamp(Math.floor(ax), 0, data.width - 1)) * 4;
-          v = (data.data[i] * 256 + data.data[i + 1] + data.data[i + 2] / 256) - 32768;
-          if (niveau !== niveaux[0]) repli++;
+          const brut = (data.data[i] * 256 + data.data[i + 1] + data.data[i + 2] / 256) - 32768;
+          // Une case sans hauteur au niveau fin passe au niveau de repli.
+          if (!Number.isFinite(brut) || brut <= PLANCHER) continue;
+          v = brut; rang = k;
           break;
         }
-        if (v === null || !Number.isFinite(v) || v < -1000) { v = 0; manquantes++; }
-        else { if (v < min) min = v; if (v > max) max = v; }
+        if (v === null) { v = 0; manquantes++; }
+        else { if (rang > 0) repli++; if (v < min) min = v; if (v > max) max = v; }
         heights[py * N + px] = v;
       }
     }
@@ -270,12 +276,13 @@
     const lx = Math.cos(el) * Math.sin(az), ly = Math.cos(el) * Math.cos(az), lz = Math.sin(el);
     const dirX = Math.sin(az), dirY = Math.cos(az);
     const seuil = Math.tan(el) * 0.9;
+    // La mer garde un sol plat : seule la terre porte des pentes.
+    const sol = (v) => (v > 0 ? v : 0);
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
         const i = y * N + x;
-        const hl = h[i];
-        const hx = h[y * N + Math.min(N - 1, x + 1)] - h[y * N + Math.max(0, x - 1)];
-        const hy = h[Math.min(N - 1, y + 1) * N + x] - h[Math.max(0, y - 1) * N + x];
+        const hx = sol(h[y * N + Math.min(N - 1, x + 1)]) - sol(h[y * N + Math.max(0, x - 1)]);
+        const hy = sol(h[Math.min(N - 1, y + 1) * N + x]) - sol(h[Math.max(0, y - 1) * N + x]);
         const sx = (hx / (2 * mX)) * k;
         const sy = (hy / (2 * mY)) * k;
         const len = Math.sqrt(sx * sx + sy * sy + 1);
@@ -309,6 +316,7 @@
       const demandees = plafonner(tuilesDe(view, z));
       const repliDemande = zr === z ? [] : plafonner(tuilesDe(view, zr));
       const tout = [...demandees, ...repliDemande];
+      state.debug.repliDemandees = repliDemande.length;
       state.debug.demandees = new Set(tout.map((t) => `${t.z}/${t.x}/${t.y}`)).size;
       const images = await Promise.all(tout.map(async (t) => ({ ...t, data: await chargerTuile(t.z, t.x, t.y) })));
       if (key !== state.key) return;
