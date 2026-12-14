@@ -250,7 +250,7 @@
     tmp.getContext('2d').putImageData(img, 0, 0);
     c.save();
     c.globalCompositeOperation = 'multiply';
-    c.globalAlpha = 0.55;
+    c.globalAlpha = 0.75;
     c.drawImage(tmp, 0, 0, W, H);
     c.restore();
     return true;
@@ -285,7 +285,7 @@
         // Contraste autour du plat : le sol plat vaut 0,75 (facteur 1,0 dans le shader),
         // un versant au soleil monte, un versant à l'ombre descend.
         // Gradient de pente seul : plat à 0,5, pente au soleil claire, pente opposée sombre.
-        let l = 0.5 + 4 * (-sx * lx - sy * ly);
+        let l = 0.5 + 9 * (-sx * lx - sy * ly);
         // Fondu sur 5 % du bord : le contour de la fenêtre ne se voit plus.
         const bord = Math.min(1, Math.min(x, N - 1 - x, y, N - 1 - y) / (N * 0.05));
         l = 0.75 + (l - 0.75) * bord;
