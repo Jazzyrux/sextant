@@ -21,7 +21,8 @@
     caches: new Map(), // id -> { key, canvas }
     legend: null,
     banIndex: null,
-    external: new Map() // id -> { points:[{lat,lon}], color, label } : points du catalogue de sources
+    external: new Map(), // id -> { points:[{lat,lon}], color, label } : points du catalogue de sources
+    dvfAsked: false // l'utilisateur a rallumé la chaleur à la main : on ne la retire plus
   };
 
   /* ---------- projection : même contrat que app.js ---------- */
@@ -321,15 +322,58 @@
     if (metrics.innerHTML !== html) metrics.innerHTML = html;
   }
 
+  /* ---------- la chaleur s'efface sous le niveau ville ----------
+   * « Prix au m² DVF » est un fond de contexte : au zoom ville et rue, ses
+   * mailles recouvrent l'imagerie, la rue et les parcelles. Elle garde son
+   * rendu sur le globe et sur la France, s'efface progressivement en
+   * descendant, puis se retire au zoom rue. Elle ne revient pas quand on
+   * remonte : la case « Couches réelles » la rallume à la demande.
+   */
+  const HEAT_LAYER_ID = 'fr-dvf-sales';
+  /** Chaleur pleine jusqu'à ce zoom (globe, France). */
+  const HEAT_FADE_START = 90;
+  /** Plus de chaleur automatique à partir de ce zoom (quartier, rue). */
+  const HEAT_FADE_END = 300;
+  /** Opacité gardée quand l'utilisateur a rallumé la couche lui-même. */
+  const HEAT_ASKED_ALPHA = 0.25;
+
+  function heatOpacity(zoom) {
+    if (!(zoom > HEAT_FADE_START)) return 1;
+    if (zoom >= HEAT_FADE_END) return 0;
+    return (HEAT_FADE_END - zoom) / (HEAT_FADE_END - HEAT_FADE_START);
+  }
+
+  /** Retire la chaleur une fois, et laisse la case pour la rallumer. */
+  function retireHeat() {
+    if (!state.enabled.has(HEAT_LAYER_ID)) return;
+    state.enabled.delete(HEAT_LAYER_ID);
+    state.heatRetired = true;
+    refreshTray();
+    setStatus();
+    if (typeof toast === 'function') {
+      toast('Prix au m² DVF masqué au zoom rue · rallumer dans Couches réelles');
+    }
+  }
+
   function drawLayers(ctx) {
     if (!state.enabled.size && !state.external.size) return;
     const cam = camera();
     const project = projection(cam);
     let pending = false;
     const key = cacheKey(cam);
-    for (const id of state.enabled) {
+    // Copie : la chaleur peut se retirer pendant la boucle.
+    for (const id of [...state.enabled]) {
       const entry = state.layers.get(id);
       if (!entry || entry.status !== 'chargée') continue;
+      const heat = id === HEAT_LAYER_ID;
+      const fade = heat ? heatOpacity(cam.zoom) : 1;
+      if (heat && fade <= 0 && !state.dvfAsked) {
+        retireHeat();
+        continue;
+      }
+      // Rallumée à la main, elle reste : on garde une opacité faible pour que
+      // la rue et les parcelles restent lisibles sous la chaleur.
+      const alpha = heat && state.dvfAsked ? Math.max(HEAT_ASKED_ALPHA, fade) : fade;
       let job = state.caches.get(id);
       if (!job || job.key !== key) {
         job = newJob(entry, cam, project);
@@ -339,7 +383,9 @@
         step(job, SLICE_MS);
         if (!job.done) pending = true;
       }
+      ctx.globalAlpha = alpha;
       ctx.drawImage(job.canvas, 0, 0, job.canvas.width, job.canvas.height, 0, 0, cam.W, cam.H);
+      ctx.globalAlpha = 1;
     }
     // Points posés depuis le catalogue de sources (ils ne viennent pas des relevés).
     for (const item of state.external.values()) {
@@ -467,6 +513,8 @@
       return;
     }
     state.enabled.add(id);
+    // Rallumée à la main : elle reste, même au zoom rue.
+    if (id === HEAT_LAYER_ID) state.dvfAsked = true;
     refreshTray();
     try {
       await load(id);
@@ -545,6 +593,10 @@
     toggle,
     open: openCatalog,
     isOn: (id) => state.enabled.has(id),
+    /** Opacité de la chaleur DVF à un zoom donné (1 = rendu d'origine). */
+    heatOpacity: (zoom) => heatOpacity(zoom),
+    heatRetired: () => state.heatRetired === true,
+    heatAsked: () => state.dvfAsked === true,
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {
       const list = (points || []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
