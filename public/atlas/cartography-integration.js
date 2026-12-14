@@ -70,7 +70,10 @@
   function draw(context) {
     const start = performance.now();
     const live = liveSamples();
-    const enabled = new Set(live ? [...settings.enabled].filter(id => realRenderers.has(id)) : settings.enabled);
+    // À l'échelle de la rue, un rendu de surface couvre l'écran entier : seules
+    // les frontières restent, le détail vient des couches réelles (cadastre, BAN).
+    const street = zoom > 40;
+    const enabled = new Set(live ? [...settings.enabled].filter(id => street ? id === 'borders' : realRenderers.has(id)) : settings.enabled);
     engine.render(context, {
       project: projection, year: 2026, month, time: clock, motion: settings.motion,
       zoom, enabled, indicator: settings.indicator,

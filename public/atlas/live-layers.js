@@ -230,11 +230,13 @@
           const v = dvfValue(p);
           color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, job.range.p05)) / Math.log(job.range.p95) * 0.85);
           const [x2] = project(la, lo + job.cell);
-          size = Math.max(1.4, Math.abs(x2 - x));
+          // À l'échelle de la rue, une maille de 0,05° couvre des milliers de pixels :
+          // on borne le carré pour ne pas peindre l'écran en bandes.
+          size = Math.min(26, Math.max(1.4, Math.abs(x2 - x)));
         } else if (job.cell) {
           color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / job.maxCount);
           const [x2] = project(la, lo + job.cell);
-          size = Math.max(1.2, Math.abs(x2 - x));
+          size = Math.min(26, Math.max(1.2, Math.abs(x2 - x)));
         } else {
           color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / job.maxCount);
           size = 2.2;
