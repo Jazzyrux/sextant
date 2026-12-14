@@ -23,7 +23,8 @@
     banIndex: null,
     external: new Map(), // id -> { points:[{lat,lon}], color, label } : points du catalogue de sources
     dvfAsked: false, // l'utilisateur a rallumé la chaleur à la main : on ne la retire plus
-    cadastreAsked: false // idem pour les points cadastraux
+    retiredPoints: new Set(), // couches de points retirées au zoom
+    askedPoints: new Set() // couches de points rallumées à la main
   };
 
   /* ---------- projection : même contrat que app.js ---------- */
@@ -353,6 +354,9 @@
    * remontant : sa case la rallume, et elle passe alors sous les parcelles.
    */
   const CADASTRE_LAYER_ID = 'fr-cadastre-parcels';
+  /** Couches de points dessinées en carrés : au zoom rue, elles doublonnent
+   * l'imagerie et les vraies parcelles. */
+  const POINT_LAYERS = new Set([CADASTRE_LAYER_ID, 'fr-ban-adresses']);
   /** Rendu d'origine jusqu'à ce zoom (globe, France). */
   const CADASTRE_FADE_START = 60;
   /** Opacité nulle ici, juste avant que l'IGN ne dessine ses parcelles. */
@@ -375,15 +379,16 @@
     return p && Number.isFinite(Number(p.drawn)) && p.drawn > 0 ? Number(p.drawn) : 0;
   }
 
-  /** Retire les points cadastraux une fois, et laisse la case pour les rallumer. */
-  function retireCadastrePoints() {
-    if (!state.enabled.has(CADASTRE_LAYER_ID)) return;
-    state.enabled.delete(CADASTRE_LAYER_ID);
-    state.cadastreRetired = true;
+  /** Retire une couche de points une fois, et laisse sa case pour la rallumer. */
+  function retirePoints(id) {
+    if (!state.enabled.has(id)) return;
+    state.enabled.delete(id);
+    state.retiredPoints.add(id);
     refreshTray();
     setStatus();
     if (typeof toast === 'function') {
-      toast('Points cadastraux masqués · les parcelles IGN prennent le relais');
+      const nom = id === CADASTRE_LAYER_ID ? 'Points cadastraux' : 'Adresses';
+      toast(`${nom} masqués · les parcelles IGN prennent le relais`);
     }
   }
 
@@ -420,16 +425,16 @@
         // Rallumée à la main, elle reste : on garde une opacité faible pour
         // que la rue et les parcelles restent lisibles sous la chaleur.
         alpha = state.dvfAsked ? Math.max(HEAT_ASKED_ALPHA, fade) : fade;
-      } else if (id === CADASTRE_LAYER_ID) {
+      } else if (POINT_LAYERS.has(id)) {
         const fade = cadastreOpacity(cam.zoom);
         const vraies = realParcelsDrawn();
         // Les vraies parcelles IGN de la fenêtre sont dessinées : les points
         // ne servent plus, la couche se retire au lieu d'être atténuée.
-        if (fade <= 0 && vraies && !state.cadastreAsked) {
-          retireCadastrePoints();
+        if (fade <= 0 && vraies && !state.askedPoints.has(id)) {
+          retirePoints(id);
           continue;
         }
-        alpha = state.cadastreAsked ? Math.max(CADASTRE_ASKED_ALPHA, fade) : fade;
+        alpha = state.askedPoints.has(id) ? Math.max(CADASTRE_ASKED_ALPHA, fade) : fade;
         if (alpha <= 0) continue;
         // Rallumée à la main sous les vraies parcelles : on les redessine
         // par-dessus pour qu'elles restent lisibles.
@@ -585,7 +590,7 @@
     state.enabled.add(id);
     // Rallumée à la main : elle reste, même au zoom rue.
     if (fromUser && id === HEAT_LAYER_ID) state.dvfAsked = true;
-    if (fromUser && id === CADASTRE_LAYER_ID) state.cadastreAsked = true;
+    if (fromUser && POINT_LAYERS.has(id)) state.askedPoints.add(id);
     refreshTray();
     try {
       await load(id);
@@ -670,8 +675,10 @@
     heatAsked: () => state.dvfAsked === true,
     /** Opacité des points cadastraux à un zoom donné (1 = rendu d'origine). */
     cadastreOpacity: (zoom) => cadastreOpacity(zoom),
-    cadastreRetired: () => state.cadastreRetired === true,
-    cadastreAsked: () => state.cadastreAsked === true,
+    pointsRetired: (id) => state.retiredPoints.has(id),
+    pointsAsked: (id) => state.askedPoints.has(id),
+    cadastreRetired: () => state.retiredPoints.has(CADASTRE_LAYER_ID),
+    cadastreAsked: () => state.askedPoints.has(CADASTRE_LAYER_ID),
     realParcelsDrawn,
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {

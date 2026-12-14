@@ -80,6 +80,12 @@ test('une activation automatique ne compte pas comme une demande', () => {
   live.toggle('fr-cadastre-parcels', true); // la case la rallume
   assert.equal(live.isOn('fr-cadastre-parcels'), true);
   assert.equal(live.cadastreAsked(), true);
+  // La couche des adresses suit la même règle.
+  live.toggle('fr-ban-adresses'); // automatique
+  assert.equal(live.pointsAsked('fr-ban-adresses'), false);
+  live.toggle('fr-ban-adresses', true);
+  live.toggle('fr-ban-adresses', true);
+  assert.equal(live.pointsAsked('fr-ban-adresses'), true);
 });
 
 test('la chaleur retirée ne revient pas, et la case la rallume', () => {
