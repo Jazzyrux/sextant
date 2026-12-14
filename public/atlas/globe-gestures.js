@@ -135,6 +135,9 @@
     let panStart = null; // {x, y, lat, lon, at}
     let pinchStart = null; // {distance, zoom, lat, lon, midX, midY}
     let lastTap = null; // {x, y, at}
+    // Un pincement ne finit jamais en « tap » : sinon le dernier doigt levé
+    // épinglerait un point au hasard.
+    let pinched = false;
 
     const pointOf = (touch) => ({ x: touch.clientX, y: touch.clientY });
 
@@ -150,6 +153,7 @@
       const [a, b] = Array.from(event.touches).slice(0, 2).map(pointOf);
       const geometry = pinchGeometry(a, b);
       mode = 'pinch';
+      pinched = true;
       pinchStart = {
         distance: geometry.distance,
         zoom: cam.zoom,
@@ -175,7 +179,7 @@
 
       if (type === 'touchstart') {
         if (touches.length >= 2) { beginPinch({ touches }); lastTap = null; }
-        else if (touches.length === 1) beginPan(touches[0]);
+        else if (touches.length === 1) { if (mode === 'idle') pinched = false; beginPan(touches[0]); }
         return;
       }
 
@@ -229,8 +233,11 @@
 
       // touchend / touchcancel
       const remaining = touches.length;
-      if (type === 'touchend' && mode === 'pan' && panStart && !panStart.moved) {
-        const at = now();
+      // L'horodatage de l'événement, pas celui du gestionnaire : un rendu
+      // lourd peut retarder le second tap de plusieurs centaines de ms.
+      const stamp = Number.isFinite(event?.timeStamp) ? event.timeStamp : now();
+      if (type === 'touchend' && mode === 'pan' && panStart && !panStart.moved && !pinched) {
+        const at = stamp;
         const x = panStart.x;
         const y = panStart.y;
         if (lastTap && at - lastTap.at < DOUBLE_TAP_MS &&

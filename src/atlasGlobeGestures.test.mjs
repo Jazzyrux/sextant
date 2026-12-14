@@ -128,6 +128,28 @@ test('deux doigts pincent : le zoom monte et le geste est compté', () => {
   assert.ok(state.zoom < cam.zoom);
 });
 
+test('un pincement ne finit pas en tap', () => {
+  const cam = camera();
+  let state = { lat: cam.lat, lon: cam.lon, zoom: cam.zoom };
+  const taps = [];
+  const surface = fakeSurface();
+  const gestures = install({
+    surface,
+    camera: () => ({ ...cam, ...state, R: cam.baseR * state.zoom }),
+    unproject,
+    set: (next) => { state = { ...state, ...next }; },
+    onTap: () => taps.push('tap'),
+  });
+  surface.fire('touchstart', event([[170, 420], [220, 420]]));
+  surface.fire('touchmove', event([[120, 420], [270, 420]]));
+  // Le navigateur lève les doigts un par un.
+  surface.fire('touchend', event([[270, 420]]));
+  surface.fire('touchend', event([]));
+  assert.deepEqual(taps, []);
+  assert.equal(gestures.stats.tap, 0);
+  assert.equal(gestures.stats.pinch, 1);
+});
+
 test('double tap zoome autour du point touché', () => {
   const cam = camera();
   let state = { lat: cam.lat, lon: cam.lon, zoom: cam.zoom };
