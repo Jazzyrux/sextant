@@ -280,13 +280,6 @@
         const sy = (hy / (2 * mY)) * k;
         const len = Math.sqrt(sx * sx + sy * sy + 1);
         let lit = (-sx * lx - sy * ly + lz) / len;
-        const ombre = 0;
-        for (let s = 1; s <= 6; s++) {
-          const t = s * 1.6;
-          const pxx = Math.round(x + dirX * t), pyy = Math.round(y + dirY * t);
-          if (pxx < 0 || pyy < 0 || pxx >= N || pyy >= N) break;
-          if (h[pyy * N + pxx] > hl + t * Math.max(mX, mY) * seuil) { ombre = 1; break; }
-        }
         if (lit < 0) lit = 0;
         // Lumière centrée sur 1 : 0,72 au plat, 1,27 au plein soleil, 0,55 dans l'ombre.
         // Contraste autour du plat : le sol plat vaut 0,75 (facteur 1,0 dans le shader),
