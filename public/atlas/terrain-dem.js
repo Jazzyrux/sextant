@@ -15,7 +15,12 @@
   // Miroir jsDelivr : sert le PNG avec le bon type et l'en-tête CORS, sans
   // étrangler les requêtes en rafale (contrairement à raw.githubusercontent).
   const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@terrain-data';
-  const DELAI = 3000; // ms par tuile : aucune requête lente ne gèle le globe
+  // Le CDN met une tuile en cache à la première demande : le premier appel
+  // peut prendre plus de 3 s. Un abandon ne doit jamais rendre la tuile
+  // définitivement nulle, sinon le relief reste vide jusqu'au rechargement.
+  const DELAI = 12000; // ms par tuile
+  const ESSAIS = 2;
+  const ATTENTE = 400; // ms entre deux essais
   const N = 256;
   const RAD = Math.PI / 180;
   const SUN = { az: 215, el: 38 };
@@ -81,35 +86,44 @@
     if (cache.has(url)) return cache.get(url);
     if (enCours.has(url)) return enCours.get(url);
     const job = (async () => {
-      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      const minuteur = ctrl ? setTimeout(() => ctrl.abort(), DELAI) : 0;
-      try {
-        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-        if (!res.ok) {
-          if (res.status === 404) console.warn('ATLAS_TERRAIN tuile absente :', url);
-          cache.set(url, null);
-          return null;
+      for (let essai = 1; essai <= ESSAIS; essai++) {
+        const debut = Date.now();
+        console.info(`ATLAS_TERRAIN lecture ${url} (essai ${essai})`);
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const minuteur = ctrl ? setTimeout(() => ctrl.abort(), DELAI) : 0;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (res.status === 404) {
+            console.warn('ATLAS_TERRAIN tuile absente :', url);
+            cache.set(url, null); // un 404 est définitif
+            return null;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          console.info(`ATLAS_TERRAIN ${url} réponse ${res.status} en ${Date.now() - debut} ms`);
+          const buf = await res.arrayBuffer();
+          const blob = new Blob([buf], { type: 'image/png' });
+          const bitmap = await createImageBitmap(blob);
+          console.info(`ATLAS_TERRAIN ${url} image ${bitmap.width}×${bitmap.height} en ${Date.now() - debut} ms`);
+          const c = document.createElement('canvas');
+          c.width = bitmap.width;
+          c.height = bitmap.height;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(bitmap, 0, 0);
+          const data = g.getImageData(0, 0, bitmap.width, bitmap.height);
+          cache.set(url, data);
+          return data;
+        } catch (error) {
+          const abandon = error && error.name === 'AbortError';
+          console.warn(`ATLAS_TERRAIN ${url} ${abandon ? 'abandon après ' + DELAI + ' ms' : 'échec'} (essai ${essai})`);
+          // Un abandon ne met rien en cache : la tuile reste réessayable.
+          if (!abandon) cache.set(url, null);
+          if (essai < ESSAIS) await new Promise((r) => setTimeout(r, ATTENTE));
+        } finally {
+          if (minuteur) clearTimeout(minuteur);
         }
-        const buf = await res.arrayBuffer();
-        const blob = new Blob([buf], { type: 'image/png' });
-        let bitmap;
-        try { bitmap = await createImageBitmap(blob); } catch (e) { bitmap = null; }
-        if (!bitmap) { cache.set(url, null); return null; }
-        const c = document.createElement('canvas');
-        c.width = bitmap.width;
-        c.height = bitmap.height;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(bitmap, 0, 0);
-        const data = g.getImageData(0, 0, bitmap.width, bitmap.height);
-        cache.set(url, data);
-        return data;
-      } catch (error) {
-        cache.set(url, null);
-        return null;
-      } finally {
-        if (minuteur) clearTimeout(minuteur);
-        enCours.delete(url);
       }
+      enCours.delete(url);
+      return null;
     })();
     enCours.set(url, job);
     return job;
