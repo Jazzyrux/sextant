@@ -4,7 +4,6 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number = value => new Intl.NumberFormat('fr-FR', {maximumFractionDigits: Math.abs(value) < 10 ? 1 : 0}).format(value);
   const fallbackIndicators = [
-    {id:'activity',label:'Activité',unit:'indice',min:0,max:100},
     {id:'risk',label:'Risque',unit:'indice',min:0,max:100},
     {id:'temperature',label:'Température',unit:'°C',min:-10,max:45},
     {id:'wind',label:'Vitesse du vent',unit:'km/h',min:0,max:120},
@@ -172,7 +171,7 @@
       const colors = palette.map(item => typeof item === 'string' ? item : item.color).filter(item => typeof item === 'string' && /^(#[a-f\d]{3,8}|rgba?\([\d.,%\s]+\)|hsla?\([\d.,%\s]+\))$/i.test(item));
       legend.querySelector('#carto-legend-gradient').style.background = `linear-gradient(90deg,${(colors.length >= 2 ? colors : ['#477bb5','#a9edab','#f3bd72']).join(',')})`;
       const thematic = lastSummary.thematic !== false;
-      legend.querySelector('#carto-legend-title').textContent = thematic ? `${indicator.label}${state.indicator === 'sales' && /importées/.test(lastSummary.note||'') ? ' · import local' : ' · démo'}` : 'Couleurs par représentation';
+      legend.querySelector('#carto-legend-title').textContent = thematic ? `${indicator.label}${state.indicator === 'sales' && /importées/.test(lastSummary.note||'') ? ' · import local' : ''}` : 'Couleurs par représentation';
       legend.querySelector('#carto-legend-gradient').hidden = !thematic;
       legend.querySelector('.carto-legend-range').hidden = !thematic;
       legend.querySelector('#carto-min').textContent = number(range[0]);
