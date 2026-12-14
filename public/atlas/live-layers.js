@@ -72,7 +72,7 @@
   }
 
   async function readJson(file) {
-    const res = await fetch(FILES + file, { cache: 'force-cache' });
+    const res = await fetch(FILES + file, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status} sur ${file}`);
     return res.json();
   }
@@ -567,7 +567,7 @@
 
   const boot = async () => {
     try {
-      const res = await fetch(CATALOG_URL, { cache: 'force-cache' });
+      const res = await fetch(CATALOG_URL, { cache: 'no-cache' });
       const data = await res.json();
       state.catalog = data.layers || [];
     } catch (error) {
