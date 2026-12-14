@@ -1,13 +1,15 @@
-/* ATLAS — catalogue des sources live.
+/* ATLAS — catalogue des sources live, dans la liste unique des couches.
  *
  * Lit /data/live-sources/index.json puis ses 70 morceaux : 13 848 sources
- * (1 136 flux sans coordonnée, 12 712 capteurs citoyens avec position).
+ * (1 135 flux sans coordonnée, 12 713 capteurs citoyens avec position).
  * Aucun plafond de lecture : tous les morceaux sont lus, toutes les entrées
- * restent en mémoire. Seul l'affichage est paginé (200 lignes par page) pour
- * garder une page légère.
+ * restent en mémoire. Seul l'affichage est paginé (200 lignes par page).
  *
+ * Une source n'est pas un menu à part : elle apparaît dans le tiroir `Couches`,
+ * au même niveau que les autres couches, avec le même interrupteur, la même
+ * recherche et le même compteur d'objets. Elle se range par thème (`family`).
  * Poser une source appelle window.ATLAS_LIVE.setExternal(id, points, options) :
- * le point est dessiné sur le globe, à côté des 126 relevés.
+ * le point est dessiné sur le globe, à côté des relevés réels.
  */
 (function () {
   'use strict';
@@ -81,7 +83,9 @@
       });
       await Promise.all(workers);
       state.shardsRead = state.shardsTotal;
+      state.sorted = null;
       refreshCounter();
+      renderRows();
       return state.entries;
     })().catch((error) => {
       state.error = String(error.message || error);
@@ -97,30 +101,70 @@
     return { total: state.entries.length, withCoords, without: state.entries.length - withCoords };
   }
 
+  /**
+   * Ordre de la liste : les thèmes les plus fournis d'abord, puis les sources
+   * qui portent une position, puis le nom. Une source posable se trouve donc
+   * sans faire défiler des flux sans coordonnée.
+   */
+  function sortedEntries() {
+    if (state.sorted) return state.sorted;
+    const counts = new Map();
+    for (const entry of state.entries) {
+      const key = entry.family || 'Autres';
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    state.sorted = state.entries.slice().sort((a, b) => {
+      const fa = a.family || 'Autres', fb = b.family || 'Autres';
+      const byFamily = (counts.get(fb) || 0) - (counts.get(fa) || 0) || fa.localeCompare(fb);
+      if (byFamily) return byFamily;
+      const pa = coordinatesOf(a).length ? 0 : 1, pb = coordinatesOf(b).length ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return String(a.name || a.id).localeCompare(String(b.name || b.id), 'fr');
+    });
+    return state.sorted;
+  }
+
   function filtered() {
     const q = norm(state.query);
-    if (!q) return state.entries;
+    if (!q) return sortedEntries();
     return state.entries.filter((entry) => norm(`${entry.id} ${entry.name} ${entry.family} ${entry.region} ${entry.protocol} ${entry.url}`).includes(q));
   }
 
+  /** Une ligne de couche, identique aux autres : interrupteur, nom, compteur. */
   function row(entry) {
-    const coords = coordinatesOf(entry);
-    const placed = state.placed.get(entry.id);
-    const action = coords.length
-      ? `<button data-src="${esc(entry.id)}">${placed ? 'Retirer' : 'Poser'}</button>`
-      : '<span class="muted" style="font-size:11px">aucune coordonnée dans la source</span>';
-    return `<div class="item"><div class="t"><span>${esc(entry.name || entry.id)}</span>${action}</div>
-      <small>${esc(entry.family || '')}${entry.region ? ' · ' + esc(entry.region) : ''}${entry.protocol ? ' · ' + esc(entry.protocol) : ''} · ${esc(entry.id)}</small></div>`;
+    const count = coordinatesOf(entry).length;
+    const placed = state.placed.has(entry.id);
+    const name = entry.name || entry.id;
+    const detail = count ? `${nf.format(count)} obj` : 'sans coordonnée';
+    return `<div class="layer live-src-row"><input type="checkbox" data-src="${esc(entry.id)}" ${placed ? 'checked' : ''} ${count ? '' : 'disabled'} aria-label="Afficher ${esc(name)}"><i class="swatch" style="background:${COLOR}"></i><button type="button" class="live-src-name" data-src-card="${esc(entry.id)}">${esc(name)}</button><small>${detail}</small></div>`;
   }
 
   function renderRows() {
-    const rows = $('liveSrcRows');
+    const rows = $('liveSrcList');
     if (!rows) return;
     const list = filtered();
     const slice = list.slice(0, state.shown);
-    rows.innerHTML = slice.map(row).join('') || '<p class="muted">Aucune source ne correspond.</p>';
-    rows.querySelectorAll('[data-src]').forEach((button) => {
-      button.onclick = () => toggleSource(button.dataset.src, button);
+    const totals = new Map();
+    for (const entry of list) {
+      const key = entry.family || 'Autres';
+      totals.set(key, (totals.get(key) || 0) + 1);
+    }
+    const parts = [];
+    let family = null;
+    for (const entry of slice) {
+      const key = entry.family || 'Autres';
+      if (key !== family) {
+        family = key;
+        parts.push(`<div class="live-src-group">${esc(key)} · ${nf.format(totals.get(key) || 0)}</div>`);
+      }
+      parts.push(row(entry));
+    }
+    rows.innerHTML = parts.join('') || '<p class="muted">Aucune source ne correspond.</p>';
+    rows.querySelectorAll('[data-src]').forEach((input) => {
+      input.onchange = () => toggleSource(input.dataset.src, input.checked);
+    });
+    rows.querySelectorAll('[data-src-card]').forEach((button) => {
+      button.onclick = () => openCard(button.dataset.srcCard);
     });
     const more = $('liveSrcMore');
     if (more) {
@@ -129,28 +173,62 @@
     }
     const count = $('liveSrcCount');
     if (count) count.textContent = `${nf.format(list.length)} sources affichables${state.query ? ' pour « ' + state.query + ' »' : ''}`;
+    window.ATLAS_LAYERS_SEARCH?.apply?.();
   }
 
-  function toggleSource(id, button) {
+  function toggleSource(id, on) {
     const entry = state.byId.get(id);
     if (!entry) return;
-    if (state.placed.has(id)) {
+    const coords = coordinatesOf(entry);
+    if (!on || !coords.length) {
       state.placed.delete(id);
       window.ATLAS_LIVE?.setExternal(id, []);
-      if (button) button.textContent = 'Poser';
       refreshCounter();
-      return;
-    }
-    const coords = coordinatesOf(entry);
-    if (!coords.length) {
-      if (typeof window.toast === 'function') window.toast(`${entry.name || id} : aucune coordonnée dans la source`);
+      renderRows();
       return;
     }
     window.ATLAS_LIVE?.setExternal(id, coords, { color: COLOR, label: entry.name || id });
-    state.placed.set(id, coords.length);
-    if (button) button.textContent = 'Retirer';
+    state.placed.set(id, { count: coords.length, alpha: 1 });
     if (typeof window.toast === 'function') window.toast(`${entry.name || id} · ${nf.format(coords.length)} point(s) posé(s)`);
     refreshCounter();
+    renderRows();
+  }
+
+  /** La fiche d'une source : ce qu'elle est, ce qu'elle pose, son opacité. */
+  function openCard(id) {
+    const entry = state.byId.get(id);
+    if (!entry) return;
+    const coords = coordinatesOf(entry);
+    const placed = state.placed.get(id);
+    const make = window.panel;
+    if (typeof make !== 'function') return;
+    const el = make('live-source-' + id, entry.name || id, `
+      <span class="chip demo">Source live</span>
+      <h2>${esc(entry.name || id)}</h2>
+      <p class="muted">${esc(entry.family || 'Thème non renseigné')}${entry.region ? ' · ' + esc(entry.region) : ''}${entry.protocol ? ' · ' + esc(entry.protocol) : ''}</p>
+      <div class="tile"><small>Objets posables</small><div class="big">${nf.format(coords.length)}</div><small>${coords.length ? 'coordonnées lues dans la source' : 'aucune coordonnée dans la source'}</small></div>
+      ${entry.url ? `<p class="muted" style="word-break:break-all">${esc(entry.url)}</p>` : ''}
+      <label class="line"><span>Opacité</span><input type="range" id="srcAlpha" min="0.1" max="1" step="0.05" value="${placed ? placed.alpha : 1}" ${coords.length ? '' : 'disabled'}></label>
+      <div class="row"><button id="srcToggle">${placed ? 'Retirer du globe' : 'Poser sur le globe'}</button></div>
+      <small>Identifiant : ${esc(entry.id)}</small>`);
+    const body = el.querySelector('.body');
+    const alpha = body.querySelector('#srcAlpha');
+    if (alpha) {
+      alpha.oninput = () => {
+        const value = Number(alpha.value);
+        const current = state.placed.get(id);
+        if (!current) return;
+        current.alpha = value;
+        window.ATLAS_LIVE?.setExternal(id, coords, { color: COLOR, label: entry.name || id, alpha: value });
+      };
+    }
+    const toggle = body.querySelector('#srcToggle');
+    if (toggle) {
+      toggle.onclick = () => {
+        toggleSource(id, !state.placed.has(id));
+        openCard(id);
+      };
+    }
   }
 
   function refreshCounter() {
@@ -159,56 +237,40 @@
     if (line) {
       line.textContent = state.error
         ? `Échec de lecture : ${state.error}`
-        : `${nf.format(stats_.total)} sources lues · ${nf.format(stats_.withCoords)} avec position · ${nf.format(stats_.without)} sans coordonnée · ${state.shardsRead} / ${state.shardsTotal} morceaux · ${nf.format(window.ATLAS_LIVE?.externalCount?.() || 0)} points posés`;
+        : `${nf.format(stats_.total)} sources · ${nf.format(stats_.withCoords)} avec position · ${nf.format(stats_.without)} sans coordonnée · ${state.shardsRead} / ${state.shardsTotal} morceaux · ${nf.format(window.ATLAS_LIVE?.externalCount?.() || 0)} points posés`;
     }
-    const button = $('liveSrcOpen');
-    if (button) button.textContent = `${state.entries.length ? nf.format(stats_.total) : '…'} sources live`;
     const count = $('liveSrcCount');
     if (count && !state.query) count.textContent = `${nf.format(stats_.total)} sources`;
   }
 
-  function panelHost() {
-    const make = window.panel;
-    const html = `<h2 id="liveSrcTotal">Sources live</h2>
-      <p class="muted" id="liveSrcStats">Chargement des morceaux…</p>
-      <input id="liveSrcSearch" placeholder="Filtrer par nom, famille, région, protocole">
-      <p class="muted" id="liveSrcCount" style="margin:6px 0"></p>
-      <div id="liveSrcRows" class="scroll"></div>
-      <button id="liveSrcMore" hidden>Afficher plus</button>`;
-    const el = typeof make === 'function' ? make('live-sources-catalog', 'Sources live', html) : null;
-    if (!el) return null;
-    const search = $('liveSrcSearch');
-    if (search) {
-      search.oninput = () => {
-        state.query = search.value;
-        state.shown = PAGE;
-        renderRows();
-      };
-    }
+  /** Le bloc de la liste unique : aucun panneau, aucun tiroir de plus. */
+  function mountList() {
+    const tray = document.querySelector('#edgeLayers .tray');
+    if (!tray || $('liveSrcList')) return;
+    const style = document.createElement('style');
+    style.textContent = '.live-src-group{margin:10px 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8fb0b2}.live-src-row .live-src-name{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live-src-row .live-src-name:hover{color:#ddff93;background:none}.live-src-row small{white-space:nowrap}';
+    document.head.append(style);
+    const block = document.createElement('div');
+    block.innerHTML = '<h3 style="margin-top:10px">Sources live</h3><p class="muted" id="liveSrcStats" style="margin:4px 0">Chargement des morceaux…</p><p class="muted" id="liveSrcCount" style="margin:4px 0"></p><div id="liveSrcList"></div><button id="liveSrcMore" hidden>Afficher plus</button>';
+    tray.append(block);
     const more = $('liveSrcMore');
     if (more) more.onclick = () => { state.shown += PAGE; renderRows(); };
-    state.shown = PAGE;
+    window.ATLAS_LAYERS_SEARCH?.onChange?.((query) => {
+      state.query = query;
+      state.shown = PAGE;
+      renderRows();
+    });
     refreshCounter();
     renderRows();
-    return el;
   }
 
   function open() {
-    panelHost();
+    mountList();
+    window.ATLAS_LAYERS_SEARCH?.focus?.();
     loadAll().then(() => {
       refreshCounter();
       renderRows();
     }).catch(() => {});
-  }
-
-  function mountLauncher() {
-    const tray = document.querySelector('#edgeLayers .tray');
-    if (!tray || $('liveSrcOpen')) return;
-    const block = document.createElement('div');
-    block.innerHTML = '<h3 style="margin-top:10px">Catalogue de sources</h3><button id="liveSrcOpen" style="width:100%">… sources live</button>';
-    tray.append(block);
-    $('liveSrcOpen').onclick = open;
-    refreshCounter();
   }
 
   window.ATLAS_LIVE_SOURCES = {
@@ -217,13 +279,14 @@
     count: () => state.entries.length,
     entries: () => state.entries.slice(),
     stats,
-    toggle: (id) => toggleSource(id)
+    toggle: (id) => toggleSource(id, !state.placed.has(id)),
+    card: openCard,
   };
 
   const boot = () => {
-    mountLauncher();
+    mountList();
     // Les morceaux sont lus une fois au démarrage : le compteur est réel avant
-    // même d'ouvrir le panneau.
+    // même d'ouvrir la liste.
     loadAll().then(refreshCounter).catch(refreshCounter);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

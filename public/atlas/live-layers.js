@@ -467,6 +467,7 @@
     // Points posés depuis le catalogue de sources (ils ne viennent pas des relevés).
     for (const item of state.external.values()) {
       const color = item.color || '#8ff0d0';
+      ctx.globalAlpha = Number.isFinite(item.alpha) ? item.alpha : 1;
       ctx.fillStyle = color;
       for (const p of item.points) {
         const [x, y, z] = project(Number(p.lat), Number(p.lon));
@@ -476,6 +477,7 @@
         ctx.fill();
       }
     }
+    ctx.globalAlpha = 1;
     state.ticking = pending;
     if (pending) setTimeout(() => window.render?.(), 16);
     updateMetricsLive();
@@ -563,22 +565,26 @@
     return el;
   }
 
+  // Tous les relevés sont des lignes de la liste unique : aucun catalogue
+  // intermédiaire. Les neuf couches principales passent en tête.
   function refreshTray() {
     const rows = $('liveTray');
     if (!rows) return;
     const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail'];
-    rows.innerHTML = main.map((id) => {
+    const known = new Set(state.catalog.map((d) => d.id));
+    const ordered = [...main.filter((id) => !known.size || known.has(id)), ...state.catalog.map((d) => d.id).filter((id) => !main.includes(id))];
+    const ids = ordered.length ? ordered : main;
+    rows.innerHTML = ids.map((id) => {
       const d = state.catalog.find((x) => x.id === id) || { id, label: id };
       const e = state.layers.get(id);
       const on = state.enabled.has(id);
       const stateText = e ? (e.status === 'chargée' ? nf.format(e.count) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
       return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
-    }).join('') + `<button id="liveOpenCatalog" style="width:100%;margin-top:6px">Catalogue réel · ${state.catalog.length} relevés</button>`;
+    }).join('');
     rows.querySelectorAll('[data-live]').forEach((input) => {
       input.onchange = () => toggle(input.dataset.live, true).then(refreshTray);
     });
-    const open = $('liveOpenCatalog');
-    if (open) open.onclick = openCatalog;
+    window.ATLAS_LAYERS_SEARCH?.apply?.();
   }
 
   // `fromUser` : la case ou le catalogue. Une activation automatique (app.js au
@@ -687,8 +693,9 @@
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {
       const list = (points || []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+      const alpha = Number.isFinite(Number(options.alpha)) ? Math.max(0.05, Math.min(1, Number(options.alpha))) : 1;
       if (!list.length) state.external.delete(id);
-      else state.external.set(id, { points: list, color: options.color, label: options.label || id });
+      else state.external.set(id, { points: list, color: options.color, label: options.label || id, alpha });
       window.render?.();
       return list.length;
     },

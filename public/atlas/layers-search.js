@@ -1,0 +1,84 @@
+/* ATLAS — une seule recherche pour la liste des couches.
+ *
+ * Le tiroir `Couches` porte trois blocs : les familles de démonstration, les
+ * relevés réels et les sources live. Une seule barre les filtre tous, pour
+ * qu'une couche se cherche au même endroit quelle que soit son origine.
+ *
+ * Les blocs se redessinent quand leur état change : un observateur du tiroir
+ * réapplique le filtre après chaque rendu, sans que chaque module ait à le
+ * connaître.
+ */
+(function () {
+  'use strict';
+
+  const tray = document.querySelector('#edgeLayers .tray');
+  if (!tray || document.getElementById('layersSearch')) return;
+
+  const box = document.createElement('input');
+  box.id = 'layersSearch';
+  box.type = 'search';
+  box.placeholder = 'Rechercher une couche ou une source';
+  box.setAttribute('aria-label', 'Rechercher dans les couches');
+  box.autocomplete = 'off';
+  tray.prepend(box);
+
+  let query = '';
+  const listeners = [];
+
+  /** Masque les lignes qui ne correspondent pas, et les titres vides. */
+  function apply() {
+    const q = query;
+    for (const row of tray.querySelectorAll('.layer')) {
+      const text = (row.textContent || '').toLowerCase();
+      row.style.display = !q || text.includes(q) ? '' : 'none';
+    }
+    for (const group of tray.querySelectorAll('.live-src-group')) {
+      let any = false;
+      for (let node = group.nextElementSibling; node; node = node.nextElementSibling) {
+        if (node.classList.contains('live-src-group')) break;
+        if (node.classList.contains('layer') && node.style.display !== 'none') {
+          any = true;
+          break;
+        }
+      }
+      group.style.display = any ? '' : 'none';
+    }
+  }
+
+  function setQuery(next) {
+    query = String(next || '').trim().toLowerCase();
+    for (const listener of listeners) {
+      try {
+        listener(query);
+      } catch (error) {
+        console.warn('ATLAS couches recherche', error);
+      }
+    }
+    apply();
+  }
+
+  box.addEventListener('input', () => setQuery(box.value));
+
+  // Un bloc qui se redessine perd le filtre : on le réapplique.
+  let pending = 0;
+  const observer = new MutationObserver(() => {
+    if (pending) return;
+    pending = requestAnimationFrame(() => {
+      pending = 0;
+      apply();
+    });
+  });
+  observer.observe(tray, { childList: true, subtree: true });
+
+  window.ATLAS_LAYERS_SEARCH = {
+    query: () => query,
+    apply,
+    onChange(listener) {
+      if (typeof listener === 'function') listeners.push(listener);
+    },
+    focus() {
+      box.focus();
+      box.scrollIntoView({ block: 'nearest' });
+    },
+  };
+})();
