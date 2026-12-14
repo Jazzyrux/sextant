@@ -46,7 +46,10 @@
     const supplied = (global.ATLAS_CARTO_DATA?.indicators || []).filter((i) => i && i.id !== 'activity');
     const indicators = Array.isArray(supplied) ? supplied : supplied ? Object.entries(supplied).map(([id,rest]) => ({id,...rest})) : fallbackIndicators;
     const reduced = global.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let state = {enabled:['borders','heatmap','flows'],indicator:'activity',opacity:.65,motion:!reduced,speed:1,preset:'global'};
+    // L'indicateur courant se résout dans la liste filtrée : un identifiant retiré
+    // de l'interface n'est jamais repris, on prend le premier élément.
+    const premier = indicators[0]?.id || fallbackIndicators[0].id;
+    let state = {enabled:['borders','heatmap','flows'],indicator:premier,opacity:.65,motion:!reduced,speed:1,preset:'global'};
     let lastSummary = {};
     let returnFocus = null;
     const root = document.createElement('section');
@@ -98,10 +101,11 @@
     quick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5"/></svg>';
     document.querySelector('.mini')?.prepend(quick);
     const q = selector => root.querySelector(selector);
-    function descriptor() { return indicators.find(i => i.id === state.indicator) || fallbackIndicators[0]; }
+    function descriptor() { return indicators.find(i => i.id === state.indicator) || indicators[0] || fallbackIndicators[0]; }
     function normalize(next) {
       const enabled = next.enabled instanceof Set ? [...next.enabled] : Array.isArray(next.enabled) ? next.enabled : state.enabled;
-      return {...state,...next, enabled:[...new Set(enabled.filter(id => byId[id]))],indicator:indicators.some(i => i.id === next.indicator) ? next.indicator : state.indicator,opacity:Math.max(.1,Math.min(1,Number(next.opacity ?? state.opacity) || .65)),speed:[.5,1,2,4].includes(Number(next.speed)) ? Number(next.speed) : state.speed,motion:typeof next.motion === 'boolean' ? next.motion : state.motion};
+      const demande = next.indicator ?? state.indicator;
+      return {...state,...next, enabled:[...new Set(enabled.filter(id => byId[id]))],indicator:indicators.some(i => i.id === demande) ? demande : premier,opacity:Math.max(.1,Math.min(1,Number(next.opacity ?? state.opacity) || .65)),speed:[.5,1,2,4].includes(Number(next.speed)) ? Number(next.speed) : state.speed,motion:typeof next.motion === 'boolean' ? next.motion : state.motion};
     }
     function change(next = {}, {silent = false} = {}) {
       state = normalize(next || {});
