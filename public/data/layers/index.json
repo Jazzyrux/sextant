@@ -971,12 +971,12 @@
    "id": "fr-cadastre-parcels",
    "label": "Parcelles cadastrales (Plan cadastral informatisé)",
    "unit": "points",
-   "count": 72303208,
+   "count": 84536221,
    "points": 17537,
    "records": 0,
    "readAt": 1797127941918,
-   "bytes": 18791450,
-   "updatedAt": "2026-12-14T00:25:10.343Z"
+   "bytes": 22163798,
+   "updatedAt": "2026-12-14T00:35:03.079Z"
   },
   {
    "id": "fr-georisques-risks",
