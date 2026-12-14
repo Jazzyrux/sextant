@@ -15,11 +15,11 @@
    "id": "satellites",
    "label": "Orbital Surveillance",
    "unit": "objets",
-   "count": 18,
-   "points": 0,
+   "count": 11,
+   "points": 11,
    "records": 0,
    "readAt": 1797035080093,
-   "bytes": 439
+   "bytes": 2748
   },
   {
    "id": "military",
@@ -96,10 +96,10 @@
    "label": "Navigation Interference",
    "unit": "cellules",
    "count": 648,
-   "points": 0,
+   "points": 49039,
    "records": 0,
    "readAt": 1797035091728,
-   "bytes": 565
+   "bytes": 7666856
   },
   {
    "id": "renewable-installations",
@@ -119,10 +119,10 @@
    "label": "Disease Outbreaks",
    "unit": "avis",
    "count": 3211,
-   "points": 0,
+   "points": 165,
    "records": 0,
    "readAt": 1797035093081,
-   "bytes": 636
+   "bytes": 64221
   },
   {
    "id": "spaceports",
@@ -159,10 +159,10 @@
    "label": "UK Sanctions List",
    "unit": "fiches",
    "count": 6475,
-   "points": 0,
+   "points": 23,
    "records": 6475,
    "readAt": 1797035103499,
-   "bytes": 1841076
+   "bytes": 1846204
   },
   {
    "id": "nuclear",
@@ -189,10 +189,10 @@
    "label": "Displacement Flows",
    "unit": "fiches",
    "count": 6198,
-   "points": 201,
+   "points": 297,
    "records": 6198,
    "readAt": 1797035105377,
-   "bytes": 1611125
+   "bytes": 1614691
   },
   {
    "id": "minerals",
@@ -212,10 +212,10 @@
    "label": "EU consolidated sanctions list",
    "unit": "fiches",
    "count": 6443,
-   "points": 0,
+   "points": 25,
    "records": 6443,
    "readAt": 1797035130726,
-   "bytes": 1357374
+   "bytes": 1366687
   },
   {
    "id": "bases",
@@ -234,7 +234,7 @@
    "count": 373,
    "points": 373,
    "records": 0,
-   "features": 373,
+   "features": 0,
    "vertices": 0,
    "geometry": "point",
    "readAt": 1797176557018,
@@ -288,10 +288,10 @@
    "label": "Sanctions",
    "unit": "fiches",
    "count": 19635,
-   "points": 0,
+   "points": 15,
    "records": 19635,
    "readAt": 1797114205525,
-   "bytes": 4821902
+   "bytes": 3373154
   },
   {
    "id": "world-ports",
@@ -957,7 +957,8 @@
     "cellules": 1242127
    },
    "readAt": 1797180902415,
-   "bytes": 29677
+   "bytes": 91071632,
+   "parts": 5
   },
   {
    "id": "fr-dvf-sales",
@@ -978,9 +979,9 @@
    "label": "Parcelles cadastrales (Plan cadastral informatisé)",
    "unit": "points",
    "count": 94796585,
-   "points": 17537,
+   "points": 165844,
    "records": 0,
-   "readAt": 1797127941918,
+   "readAt": 1797210018376,
    "bytes": 24580492,
    "updatedAt": "2026-12-14T01:00:18.376Z"
   },
@@ -1057,7 +1058,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 859841
+   "bytes": 649658
   },
   {
    "id": "ckan-ca",
@@ -1067,7 +1068,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 773713
+   "bytes": 563530
   },
   {
    "id": "ckan-uk",
@@ -1077,7 +1078,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 787813
+   "bytes": 577630
   },
   {
    "id": "ckan-ua",
@@ -1127,7 +1128,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 786639
+   "bytes": 576456
   },
   {
    "id": "ckan-boston",
@@ -1137,7 +1138,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 790989
+   "bytes": 580806
   },
   {
    "id": "ckan-stavanger",
@@ -1147,7 +1148,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 759743
+   "bytes": 549560
   },
   {
    "id": "ckan-rs",
@@ -1167,7 +1168,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 779294
+   "bytes": 569111
   },
   {
    "id": "ckan-pk",
@@ -1217,7 +1218,7 @@
    "points": 5000,
    "records": 0,
    "readAt": 1797126788290,
-   "bytes": 782350
+   "bytes": 572167
   },
   {
    "id": "rivers",
@@ -1256,7 +1257,7 @@
    "vertices": 444075,
    "geometry": "line",
    "readAt": 1797141930731,
-   "bytes": 11198312
+   "bytes": 11198325
   },
   {
    "id": "france-rail",
@@ -1291,10 +1292,10 @@
    "label": "Observations statistiques localisées",
    "unit": "objets",
    "count": 127591,
-   "points": 0,
+   "points": 15,
    "records": 0,
    "readAt": 1797120000000,
-   "bytes": 1549
+   "bytes": 3498
   },
   {
    "id": "france-georisques",
