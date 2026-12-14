@@ -30,13 +30,18 @@
     ready: false,
     error: null,
     source: 'tuiles terrain-data (Terrarium)',
-    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0 },
+    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0, ecartees: 0 },
   };
 
   const canvas = document.createElement('canvas');
   canvas.width = N;
   canvas.height = N;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  /** Emprise réellement livrée sur la branche terrain-data. */
+  const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };
+  /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
+  const PLAFOND = 30;
 
   const cache = new Map(); // url -> ImageData | null
   const enCours = new Map();
@@ -108,6 +113,24 @@
     const y1 = Math.floor(merY(view.latMin) * max);
     const out = [];
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push({ z, x, y });
+    return out;
+  }
+
+  /** Ramène la fenêtre dans ce qui est livré, puis plafonne le nombre de tuiles. */
+  function borner(view) {
+    const lonMin = Math.max(view.lon - view.lonSpan / 2, LIVRE.lonMin);
+    const lonMax = Math.min(view.lon + view.lonSpan / 2, LIVRE.lonMax);
+    const latMin = Math.max(view.latMin, LIVRE.latMin);
+    const latMax = Math.min(view.latMax, LIVRE.latMax);
+    if (lonMax - lonMin < 0.01 || latMax - latMin < 0.01) return view;
+    return { lon: (lonMin + lonMax) / 2, lonSpan: lonMax - lonMin, latMin, latMax };
+  }
+
+  function plafonner(liste) {
+    if (liste.length <= PLAFOND) return liste;
+    const pas = Math.ceil(liste.length / PLAFOND);
+    const out = liste.filter((_, i) => i % pas === 0);
+    state.debug.ecartees = liste.length - out.length;
     return out;
   }
 
@@ -212,8 +235,8 @@
     try {
       const z = niveauPour(view.lonSpan);
       const zr = niveauRepli(view.lonSpan);
-      const demandees = tuilesDe(view, z);
-      const repliDemande = zr === z ? [] : tuilesDe(view, zr);
+      const demandees = plafonner(tuilesDe(view, z));
+      const repliDemande = zr === z ? [] : plafonner(tuilesDe(view, zr));
       const tout = [...demandees, ...repliDemande];
       state.debug.demandees = new Set(tout.map((t) => `${t.z}/${t.x}/${t.y}`)).size;
       const images = await Promise.all(tout.map(async (t) => ({ ...t, data: await chargerTuile(t.z, t.x, t.y) })));
@@ -250,7 +273,7 @@
   function update(cam) {
     if (!cam || cam.lens === 'Carte') return;
     if (cam.zoom < MIN_ZOOM || cam.zoom > MAX_ZOOM) return;
-    const view = windowFor(cam);
+    const view = borner(windowFor(cam));
     const key = [Math.round(view.lon * 1000), Math.round(view.lonSpan * 1000),
       Math.round(view.latMin * 1000), Math.round(view.latMax * 1000)].join('|');
     if (key === state.key || state.loading || state.pending) return;
