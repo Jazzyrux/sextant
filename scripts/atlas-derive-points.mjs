@@ -86,7 +86,17 @@ async function centroids() {
     ['SB', 'SLB', 'Solomon Islands', -9.64, 160.16],
     ['PS', 'PSE', 'Palestine', 31.95, 35.23, 'Occupied Palestinian Territory', 'West Bank', 'Gaza Strip'],
     ['TW', 'TWN', 'Taiwan', 23.70, 120.96, 'Chinese Taipei'],
-    ['XK', 'XKX', 'Kosovo', 42.60, 20.90]
+    ['XK', 'XKX', 'Kosovo', 42.60, 20.90],
+    ['AG', 'ATG', 'Antigua and Barbuda', 17.08, -61.80],
+    ['BB', 'BRB', 'Barbados', 13.19, -59.54],
+    ['DM', 'DMA', 'Dominica', 15.41, -61.37],
+    ['LC', 'LCA', 'Saint Lucia', 13.91, -60.98],
+    ['VC', 'VCT', 'Saint Vincent and the Grenadines', 13.25, -61.20],
+    ['GD', 'GRD', 'Grenada', 12.11, -61.68],
+    ['KN', 'KNA', 'Saint Kitts and Nevis', 17.36, -62.78],
+    ['TT', 'TTO', 'Trinidad and Tobago', 10.66, -61.50],
+    ['BS', 'BHS', 'Bahamas', 25.03, -77.40],
+    ['BZ', 'BLZ', 'Belize', 17.19, -88.50]
   ]) {
     rows.push({ iso2, iso3, name, official: name, fr: name, lat, lon, alt });
   }
@@ -216,7 +226,20 @@ const NAME_ALIAS = {
   'turkey': 'TUR', 'türkiye': 'TUR', 'turkiye': 'TUR', 'holy see': 'VAT',
   'vatican city': 'VAT', 'sao tome and principe': 'STP', 'timor leste': 'TLS',
   'eswatini': 'SWZ', 'north macedonia': 'MKD', 'cabo verde': 'CPV',
-  'zaire': 'COD', 'gaza': 'PSE', 'balearic isles': 'ESP', 'balearic islands': 'ESP'
+  'zaire': 'COD', 'gaza': 'PSE', 'balearic isles': 'ESP', 'balearic islands': 'ESP',
+  'united kingdom of great britain and northern ireland': 'GBR',
+  'netherlands kingdom of the': 'NLD', 'kingdom of the netherlands': 'NLD',
+  'the netherlands': 'NLD', 'holland': 'NLD', 'antigua and barbuda': 'ATG',
+  'barbados': 'BRB', 'dominica': 'DMA', 'saint lucia': 'LCA',
+  'saint vincent and the grenadines': 'VCT', 'grenada': 'GRD',
+  'saint kitts and nevis': 'KNA', 'trinidad and tobago': 'TTO', 'bahamas': 'BHS',
+  'rep of korea': 'KOR', 'republic of korea south': 'KOR', 'rep of moldova': 'MDA',
+  'republic of moldova': 'MDA', 'syrian arab rep': 'SYR',
+  'serbia and kosovo s res 1244 1999': 'SRB', 'serbia and kosovo': 'SRB',
+  'bolivia plurinational state of': 'BOL', 'venezuela bolivarian republic of': 'VEN',
+  'tanzania united republic of': 'TZA', 'united rep of tanzania': 'TZA',
+  'iran islamic republic of': 'IRN',
+  'micronesia federated states of': 'FSM', 'lao people s democratic republic': 'LAO'
 };
 
 // Villes citées par un titre, quand aucun pays n'y figure.
@@ -335,6 +358,57 @@ async function deriveDisease(index) {
   };
 }
 
+/* ---------- displacement : fiche -> pays d'origine, sinon pays d'asile ---------- */
+async function deriveDisplacement(index) {
+  const payload = read('displacement');
+  const records = payload.records || [];
+  const groups = new Map();
+  const unplaced = [];
+  for (const r of records) {
+    const lookup = (...keys) => {
+      for (const key of keys) {
+        if (!key) continue;
+        const hit = nameToCountry(String(key), index);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const origin = lookup(r.originIso, r.origin);
+    const asylum = origin ? null : lookup(r.asylumIso, r.asylum);
+    const place = origin || asylum;
+    if (!place) { unplaced.push(`${r.year || '?'} · ${r.origin || 'origine inconnue'} → ${r.asylum || 'asile inconnu'}`); continue; }
+    const method = origin ? "pays d'origine" : "pays d'asile";
+    const key = (place.iso2 || place.iso3 || place.name) + '|' + method;
+    const g = groups.get(key) || { place, method, count: 0 };
+    g.count += 1;
+    groups.set(key, g);
+  }
+  payload.points = [...groups.values()].map((g) => ({
+    lat: g.place.lat,
+    lon: g.place.lon,
+    count: g.count,
+    label: g.place.name,
+    iso2: g.place.iso2,
+    iso3: g.place.iso3,
+    method: g.method
+  }));
+  payload.drawn = payload.points.reduce((s, p) => s + p.count, 0);
+  payload.derived = {
+    at: NOW,
+    method: "centre du pays d'origine de la fiche ; à défaut, centre du pays d'asile",
+    total: records.length,
+    placed: payload.drawn,
+    unmatched: unplaced.length,
+    points: payload.points.length,
+    unplacedTitles: unplaced,
+    note: unplaced.length
+      ? `${payload.drawn} fiches sur ${records.length} posées en ${payload.points.length} points ; ${unplaced.length} fiches sans pays déductible : ${unplaced.slice(0, 12).join(' · ')}${unplaced.length > 12 ? ' · …' : ''}`
+      : `${payload.drawn} fiches sur ${records.length} posées en ${payload.points.length} points ; chaque fiche a un pays.`
+  };
+  write('displacement', payload);
+  report.push(['displacement', payload.drawn, payload.points.length]);
+}
+
 /* ---------- gps-jamming : cellules H3 ---------- */
 async function deriveJamming() {
   const manifest = await fetch('https://gpsjam.org/data/manifest.csv');
@@ -435,6 +509,8 @@ async function main() {
     write('disease-outbreaks', payload);
     report.push(['disease-outbreaks', payload.drawn, disease.points.length]);
   }
+
+  await deriveDisplacement(index);
 
   const jam = await deriveJamming();
   {
