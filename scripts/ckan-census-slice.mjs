@@ -35,7 +35,9 @@ function option(name, fallback) {
 }
 
 const seconds = Math.max(30, Math.min(280, Number(option('--seconds', 200)) || 200));
-const concurrency = Math.max(1, Number(option('--concurrency', 24)) || 24);
+// La tranche démarre à 32 jeux en vol et monte tant que le débit suit : elle
+// garde la concurrence qui a tenu, dans progress.json.
+const concurrencyStart = Math.max(1, Number(option('--concurrency', 32)) || 32);
 const timeoutMs = Math.max(2000, Number(option('--timeout', 8000)) || 8000);
 const chunk = Math.max(20, Number(option('--chunk', 400)) || 400);
 const workDir = path.resolve(option('--dir', '.gev/pipeline/ckan'));
@@ -72,6 +74,7 @@ function portalsToScan() {
 async function main() {
   const before = censusStatus({ db });
   const state = readProgress();
+  const concurrency = Math.max(concurrencyStart, Math.min(128, Number(state.concurrency) || concurrencyStart));
   state.slices = (Number(state.slices) || 0) + 1;
   state.lastStartedAt = new Date(startedAt).toISOString();
   state.seconds = seconds;
@@ -160,9 +163,20 @@ async function main() {
   // plus aucun jeu en attente et plus aucun jeu sans lieu à sonder.
   const done =
     after.datasets > 0 && (after.byStatus.pending || 0) === 0 && after.online.remaining === 0;
+  // Le débit de la tranche règle la concurrence de la suivante : on monte tant
+  // que les portails suivent, on redescend quand le réseau sature.
+  const elapsedSeconds = Math.max(1, (Date.now() - startedAt) / 1000);
+  const rate = worked / elapsedSeconds;
+  if (phase.includes('examine')) {
+    if (rate >= 5 && concurrency < 128) state.concurrency = Math.min(128, concurrency * 2);
+    else if (rate < 2 && concurrency > 32) state.concurrency = Math.max(32, Math.round(concurrency / 2));
+    else state.concurrency = concurrency;
+  }
   Object.assign(state, {
     phase,
     worked,
+    rate: Math.round(rate * 100) / 100,
+    concurrency: state.concurrency || concurrency,
     done,
     lastEndedAt: new Date().toISOString(),
     elapsedMs: Date.now() - startedAt,

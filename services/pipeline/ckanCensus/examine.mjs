@@ -523,7 +523,9 @@ export async function examineCensus({
     }
   }
   await Promise.all(
-    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 32)) }, () => worker()),
+    // La lecture est en réseau : plusieurs jeux en vol à la fois. Le plafond
+    // monte haut, la tranche règle le débit qu'elle tient.
+    Array.from({ length: Math.max(1, Math.min(Number(concurrency) || 3, 192)) }, () => worker()),
   );
   // Aucune passe ne s'arrête sur un plafond de jeux. La seule limite est la
   // durée du tour, et chaque jeu écrit son état : la passe suivante reprend au
