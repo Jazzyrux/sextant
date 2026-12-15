@@ -1,0 +1,32 @@
+name: culture-restore
+
+# Lot transitoire : remet les quatre fichiers de f2700115 que le versement de
+# 5cefcdde avait repris dans leur version antérieure, puis se retire.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restaurer:
+    name: restaurer les fichiers de f2700115
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Restaurer depuis f2700115
+        run: |
+          git fetch --depth=1 origin f270011535dfad66a726ed952ddff8b2211176c5
+          git checkout f270011535dfad66a726ed952ddff8b2211176c5 -- index.html public/atlas/experience-integration.js public/atlas/infocards.css scripts/i18n/extract.mjs
+      - name: Verser le rétablissement
+        run: |
+          git config user.name 'Freebuff'
+          git config user.email 'cloud@freebuff.local'
+          git rm -q .github/workflows/culture-restore.yml
+          git add index.html public/atlas/experience-integration.js public/atlas/infocards.css scripts/i18n/extract.mjs
+          MSG=$'Culture — rétablir les fichiers de f2700115 dans la tête\n\nLe versement de 5cefcdde avait repris les versions antérieures de index.html, experience-integration.js, infocards.css et scripts/i18n/extract.mjs ; ce commit remet les versions de f2700115 sans toucher aux couches Culture.\n\n🤖 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>'
+          git commit -m "$MSG"
+          git push origin HEAD:main
