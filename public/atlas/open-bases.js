@@ -514,6 +514,14 @@
       { cache: 'force-cache' },
     );
     const rows = (payload && payload.results) || [];
+    // Le group_by rend le nombre de groupes comme total : le nombre d'avis du
+    // jeu se lit sur une requête simple, pas sur la somme par département (un
+    // avis peut viser plusieurs départements).
+    const head = await readJson(
+      'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?limit=1&select=idweb',
+      { cache: 'force-cache' },
+    );
+    const datasetTotal = Number(head && head.total_count) || 0;
     const table = await readCommunesCentre();
     const sums = new Map();
     for (const point of table.records) {
@@ -539,12 +547,12 @@
     return {
       kind: 'points',
       records,
-      count: Number(payload && payload.total_count) || total,
+      count: datasetTotal || total,
       derived: {
         method: 'barycentre des centres communaux du département (l’avis BOAMP ne porte que le code département)',
         placed: records.length,
-        total: Number(payload && payload.total_count) || total,
-        note: `${records.length} départements posés · ${total} avis comptés par département, un avis pouvant viser plusieurs départements`,
+        total: datasetTotal || total,
+        note: `${records.length} départements posés · ${datasetTotal} avis dans le jeu · ${total} avis comptés par département (un avis peut en viser plusieurs)`,
       },
     };
   }

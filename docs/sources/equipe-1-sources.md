@@ -254,7 +254,7 @@ page chargée et le nombre de records lus est celui rendu par la base en direct 
 | `ouv-fr-ecoles` | 68 549 | |
 | `ouv-fr-seismes-renass` | 20 000 | plafond du service FDSN |
 | `ouv-fr-reserves-naturelles` | 189 | `polygons`, anneaux fermés |
-| `ouv-fr-marches-publics` | 106 points · 2 492 554 avis comptés par département | `total_count` du jeu : 1 736 403 |
+| `ouv-fr-marches-publics` | 106 points · 2 492 554 avis comptés par département | `total_count` du jeu : 1 736 403 · le compteur de la couche lit une requête simple, pas la somme des groupes |
 | `ouv-fr-parc-production` | 104 départements · 143 665 installations | la base bouge entre deux lectures (143 712 à 00:47) |
 | `ouv-monde-evenements-eonet` | 1 000 | |
 
