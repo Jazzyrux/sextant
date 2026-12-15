@@ -36,3 +36,12 @@ DOMContentLoaded par `layers-search.js`.
   795 386 sommets) et **26 parcs nationaux** (202 polygones, 434 anneaux,
   459 995 sommets), lus en entier.
 - Méthode : polygones publiés en WGS 84 ; aucun point dérivé.
+
+## 4. Cartes communales — `ouv-fr-cartes-communales`
+
+- Source : WFS Géoplateforme du Géoportail de l’urbanisme, couche
+  `wfs_du:secteur_cc`.
+- Volume : **25 637 secteurs de carte communale** (28 453 polygones,
+  47 545 anneaux, 5 746 890 sommets) lus en entier.
+- Méthode : polygones publiés en WGS 84, tous anneaux et sommets ; aucun
+  point dérivé.
