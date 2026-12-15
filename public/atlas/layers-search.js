@@ -126,7 +126,22 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v3-ree-data-08.js',
     'open-bases-v3-reemploi-helpers.js',
     'open-bases-v3-reemploi.js',
+    'open-bases-v4.js',
+    'open-bases-v4-pprn-data-01.js',
+    'open-bases-v4-pprn-data-02.js',
+    'open-bases-v4-pprn-data-03.js',
+    'open-bases-v4-pprn-data-04.js',
+    'open-bases-v4-pprn-data-05.js',
+    'open-bases-v4-pprn-data-06.js',
+    'open-bases-v4-pprn-data-07.js',
+    'open-bases-v4-pprn-data-08.js',
+    'open-bases-v4-pprn-data-09.js',
+    'open-bases-v4-pprn-data-10.js',
+    'open-bases-v4-pprn-data-11.js',
+    'open-bases-v4-pprn.js',
+    'open-bases-v4-plu.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215o"><\/script>');  }
+    document.write('<script src="/atlas/' + file + '?v=20261215p"><\/script>');
+  }
 })();
