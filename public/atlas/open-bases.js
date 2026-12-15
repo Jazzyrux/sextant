@@ -771,6 +771,32 @@
     };
   }
 
+  /**
+   * ZNIEFF 1, ZNIEFF 2, Natura 2000 SIC et ZPS (INPN / PatriNat) : chaque
+   * objet du WFS Géoplateforme est posé, en anneaux fermés, avec sa géométrie
+   * simplifiée par Douglas-Peucker côté dépôt. Aucun objet n'est retiré.
+   */
+  async function readZoneProtegee(file) {
+    const payload = await readReferentiel(file);
+    const records = (payload.features || []).map((feature) => ({
+      parts: feature.parts,
+      label: feature.label,
+      code: feature.code,
+      surface: feature.surface,
+    }));
+    return {
+      kind: 'polygons',
+      records,
+      count: records.length,
+      derived: {
+        method: `géométrie officielle simplifiée Douglas-Peucker (seuil ${payload.tolerance}°)`,
+        placed: records.length,
+        total: payload.matched,
+        note: `${payload.objects} objets sur ${payload.matched} annoncés · ${payload.rawVertices} sommets → ${payload.vertices} · ${(payload.rawBytes / 1048576).toFixed(1)} Mo bruts`.replace(' · 0 Mo bruts', ''),
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -940,6 +966,50 @@
       read: readFiness,
     },
     {
+      id: 'ouv-fr-znieff1',
+      label: 'ZNIEFF type 1 · espaces naturels d’intérêt écologique',
+      unit: 'zones',
+      source: 'WFS Géoplateforme patrinat_znieff1:znieff1, tous les objets, géométrie simplifiée au dépôt',
+      license: 'Licence Ouverte 2.0 (Etalab) — INPN / PatriNat (MNHN)',
+      count: 17626,
+      bytes: 8849285,
+      readAt: '2026-12-15T00:00:00Z',
+      read: () => readZoneProtegee('znieff1.json'),
+    },
+    {
+      id: 'ouv-fr-znieff2',
+      label: 'ZNIEFF type 2 · grands ensembles écologiques',
+      unit: 'zones',
+      source: 'WFS Géoplateforme patrinat_znieff2:znieff2, tous les objets, géométrie simplifiée au dépôt',
+      license: 'Licence Ouverte 2.0 (Etalab) — INPN / PatriNat (MNHN)',
+      count: 2271,
+      bytes: 3436283,
+      readAt: '2026-12-15T00:00:00Z',
+      read: () => readZoneProtegee('znieff2.json'),
+    },
+    {
+      id: 'ouv-fr-natura2000-sic',
+      label: 'Natura 2000 · SIC (sites d’intérêt communautaire)',
+      unit: 'sites',
+      source: 'WFS Géoplateforme patrinat_sic:sic, tous les objets, géométrie simplifiée au dépôt',
+      license: 'Licence Ouverte 2.0 (Etalab) — INPN / PatriNat (MNHN)',
+      count: 1355,
+      bytes: 3410370,
+      readAt: '2026-12-15T00:00:00Z',
+      read: () => readZoneProtegee('natura2000-sic.json'),
+    },
+    {
+      id: 'ouv-fr-natura2000-zps',
+      label: 'Natura 2000 · ZPS (zones de protection spéciale)',
+      unit: 'sites',
+      source: 'WFS Géoplateforme patrinat_zps:zps, tous les objets, géométrie simplifiée au dépôt',
+      license: 'Licence Ouverte 2.0 (Etalab) — INPN / PatriNat (MNHN)',
+      count: 407,
+      bytes: 1027224,
+      readAt: '2026-12-15T00:00:00Z',
+      read: () => readZoneProtegee('natura2000-zps.json'),
+    },
+    {
       id: 'ouv-monde-centrales-wri',
       label: 'Centrales électriques du monde · WRI',
       unit: 'centrales',
@@ -1026,6 +1096,14 @@
               ? 'rgba(246,180,110,.38)'
               : id === 'ouv-fr-reserves-naturelles'
                 ? 'rgba(150,230,170,.34)'
+                : id === 'ouv-fr-znieff1'
+                  ? 'rgba(170,235,140,.30)'
+                  : id === 'ouv-fr-znieff2'
+                    ? 'rgba(110,210,170,.26)'
+                    : id === 'ouv-fr-natura2000-sic'
+                      ? 'rgba(120,190,240,.30)'
+                      : id === 'ouv-fr-natura2000-zps'
+                        ? 'rgba(170,150,240,.30)'
                 : id === 'ouv-monde-traces-eonet'
                   ? 'rgba(240,150,190,.55)'
                   : null,
