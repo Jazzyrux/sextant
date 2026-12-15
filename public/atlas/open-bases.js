@@ -393,36 +393,97 @@
   }
 
   /**
-   * Hubeau / ADES (BRGM) : les 23 416 stations piézométriques de suivi des
-   * nappes, lues page par page, chaque station à son point publié.
+   * Hubeau / ADES (BRGM) : les stations piézométriques de suivi des nappes.
+   * L'API refuse `page * size > 20 000` : la France est donc découpée en huit
+   * mailles `bbox` (deux pour la métropole, six pour l'outre-mer, Saint-Martin
+   * compris) et chaque maille est lue page par page jusqu'à épuisement, dans la
+   * limite `page * size <= 20 000`. Les mailles se touchent : les stations à
+   * cheval sont dédoublonnées par `code_bss`. La somme des lectures égale le
+   * `count` global (aucun trou). Trois stations de Saint-Martin n'ont pas de
+   * point publié : elles sont posées au centre de leur commune (API géo).
    */
+  const NAPPES_TILES = [
+    '-5.5,41.2,3.0,51.3',
+    '3.0,41.2,9.8,51.3',
+    '-62.0,15.8,-60.9,16.6',
+    '-63.3,17.7,-62.7,18.3',
+    '-61.4,14.3,-60.7,15.0',
+    '-54.7,2.0,-51.5,5.9',
+    '55.1,-21.5,55.9,-20.8',
+    '44.9,-13.1,45.4,-12.5',
+  ];
+
   async function readNappesPiezometriques() {
-    const records = [];
-    let total = 0;
-    for (let page = 1; page <= 40; page += 1) {
-      const payload = await readJson(`https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?format=json&size=10000&page=${page}`, {
-        cache: 'force-cache',
-      });
-      const rows = (payload && payload.data) || [];
-      total = Number(payload && payload.count) || total;
-      for (const row of rows) {
-        const coords = row.geometry && row.geometry.coordinates;
-        const lat = Number(coords ? coords[1] : row.y);
-        const lon = Number(coords ? coords[0] : row.x);
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-        records.push({
-          lat,
-          lon,
-          count: Number(row.nb_mesures_piezo) || 1,
-          label: `Nappe ${row.code_bss || ''} · ${row.nom_commune || ''}`.trim(),
-          bss: row.code_bss || '',
-          mesures: Number(row.nb_mesures_piezo) || 0,
-          altitude: Number(row.altitude_station) || 0,
+    const endpoint = 'https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?format=json';
+    const size = 10000;
+    const maxDepth = 20000;
+    const head = await readJson(`${endpoint}&size=1&page=1`, { cache: 'force-cache' });
+    const announced = Number(head && head.count) || 0;
+    const byBss = new Map();
+    for (const bbox of NAPPES_TILES) {
+      let tileCount = 0;
+      let received = 0;
+      for (let page = 1; page * size <= maxDepth; page += 1) {
+        const payload = await readJson(`${endpoint}&size=${size}&page=${page}&bbox=${bbox}`, {
+          cache: 'force-cache',
         });
+        tileCount = Number(payload && payload.count) || tileCount;
+        const rows = (payload && payload.data) || [];
+        received += rows.length;
+        for (const row of rows) {
+          const key = row.code_bss || row.bss_id || row.urn_bss;
+          if (key && !byBss.has(key)) byBss.set(key, row);
+        }
+        if (rows.length < size) break;
       }
-      if (rows.length < 10000) break;
+      if (received < tileCount) {
+        throw new Error(`Hubeau nappes : ${received}/${tileCount} stations lues dans la maille ${bbox} (plafond page * size = ${maxDepth})`);
+      }
     }
-    return { kind: 'points', records, count: records.length, total };
+    let communes = null;
+    let derivedPoints = 0;
+    const records = [];
+    for (const row of byBss.values()) {
+      const coords = row.geometry && row.geometry.coordinates;
+      const rawLat = coords ? coords[1] : row.y;
+      const rawLon = coords ? coords[0] : row.x;
+      let lat = rawLat == null || rawLat === '' ? NaN : Number(rawLat);
+      let lon = rawLon == null || rawLon === '' ? NaN : Number(rawLon);
+      let derived = false;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        if (!communes) communes = await readCommunesCentre();
+        const commune = communes.byCode.get(String(row.code_commune_insee || ''));
+        if (!commune) {
+          throw new Error(`Hubeau nappes : station ${row.code_bss || row.bss_id || '?'} sans point ni centre communal`);
+        }
+        lat = commune.lat;
+        lon = commune.lon;
+        derived = true;
+        derivedPoints += 1;
+      }
+      records.push({
+        lat,
+        lon,
+        count: Number(row.nb_mesures_piezo) || 1,
+        label: `Nappe ${row.code_bss || ''} · ${row.nom_commune || row.libelle_pe || ''}`.trim(),
+        bss: row.code_bss || '',
+        mesures: Number(row.nb_mesures_piezo) || 0,
+        altitude: Number(row.altitude_station) || 0,
+        ...(derived ? { derived: 'centre communal' } : {}),
+      });
+    }
+    return {
+      kind: 'points',
+      records,
+      count: records.length,
+      total: announced,
+      derived: {
+        method: 'coordonnées publiées par Hubeau (ADES) ; stations sans point publié placées au centre de leur commune (API géo)',
+        placed: records.length,
+        total: announced,
+        note: `${records.length} stations posées sur ${announced} annoncées · ${NAPPES_TILES.length} mailles bbox lues sans trou · ${derivedPoints} point${derivedPoints > 1 ? 's' : ''} dérivé${derivedPoints > 1 ? 's' : ''} (centre communal) · ${byBss.size} stations uniques`, 
+      },
+    };
   }
 
   /* ---------- lecteurs ajoutés : éducation, biodiversité, marchés, monde ---------- */
@@ -974,7 +1035,7 @@
       id: 'ouv-fr-nappes',
       label: 'Stations de nappes · Hubeau/ADES',
       unit: 'stations',
-      source: 'Hubeau, niveaux_nappes/stations, pagination size=10000',
+      source: 'Hubeau, niveaux_nappes/stations, découpage bbox en 8 mailles, size=10000, page * size ≤ 20 000',
       license: 'Licence Ouverte 2.0 (Etalab) — BRGM / Eaufrance',
       count: 23416,
       bytes: 4000000,
