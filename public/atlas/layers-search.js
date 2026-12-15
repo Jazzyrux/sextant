@@ -82,3 +82,22 @@
     },
   };
 })();
+
+/* ATLAS — couches des serveurs MCP publics : chargées ici, pendant l'analyse
+de la page et avant DOMContentLoaded, pour que live-layers.js les voie dans
+la liste unique Couches sans modifier index.html à chaque serveur. */
+(function () {
+  if (window.ATLAS_MCP_BASES) return;
+  const files = [
+    'mcp-bases.js',
+    'mcp-data-gouv.js',
+    'mcp-open-meteo.js',
+    'mcp-eurostat.js',
+    'mcp-worldbank.js',
+    'mcp-openstreetmap.js',
+    'mcp-nws.js',
+  ];
+  for (const file of files) {
+    document.write('<script src="/atlas/' + file + '?v=20261215a"><\/script>');
+  }
+})();
