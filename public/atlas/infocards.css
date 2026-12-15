@@ -84,6 +84,55 @@
   #panel-infocard.panel.ex-managed { max-height:calc(100dvh - 24px); top:12px!important; bottom:auto!important; }
 }
 
+/* Fiche augmentée du lieu : pivot, couches, flux live, chronologie. */
+.atlas-infocard .ic-place { margin-top:14px; border-top:1px solid #37545a; padding-top:4px; }
+.pl-section { margin:14px 0 0; }
+.pl-section h4 { margin:0 0 6px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--ic-link); }
+.pl-muted, .pl-detail, .pl-schema, .pl-note, .pl-layer-meta { color:var(--ic-muted); font-size:12px; line-height:1.45; }
+.pl-empty { border-left:2px solid #ffda98; padding:4px 10px; color:#ffda98; font-size:12px; }
+.pl-note { margin:6px 0; }
+.pl-keys { list-style:none; margin:6px 0; padding:0; display:flex; flex-wrap:wrap; gap:5px; }
+.pl-keys li { border:1px solid #456b70; border-radius:8px; padding:4px 7px; display:flex; flex-direction:column; gap:1px; }
+.pl-keys b { font:600 12px ui-monospace,monospace; }
+.pl-keys span { color:var(--ic-muted); font-size:10px; }
+.pl-pill { display:inline-block; border-radius:10px; padding:1px 7px; font-size:10px; font-weight:650; border:1px solid currentColor; }
+.pl-pill.pl-ok { color:#81e6bf; }
+.pl-pill.pl-empty { color:#ffda98; }
+.pl-pill.pl-off { color:#ff9d8a; }
+.pl-search { margin:12px 0 6px; display:block; }
+.pl-search label { display:block; font-size:12px; color:var(--ic-muted); margin-bottom:5px; }
+.pl-search-row { display:flex; gap:6px; flex-wrap:wrap; }
+.pl-search input { flex:1 1 160px; min-width:0; min-height:44px; border-radius:8px; border:1px solid #456b70; background:#0b2028; color:inherit; padding:8px 10px; font:inherit; font-size:13px; }
+.pl-search button, .pl-open { min-height:44px; border-radius:8px; border:1px solid #508678; background:#123b3b; color:var(--ic-link); font:inherit; font-size:12px; font-weight:650; padding:8px 12px; cursor:pointer; }
+.pl-search button:hover, .pl-open:hover { background:#1a5050; }
+.pl-query { margin-top:8px; }
+.pl-steps ul, .pl-services, .pl-candidates, .pl-matches, .pl-live, .pl-live-items, .pl-attempts, .pl-service-steps { list-style:none; margin:6px 0; padding:0; }
+.pl-service-steps li, .pl-services li, .pl-attempts li { font-size:11px; color:var(--ic-muted); padding:4px 0; border-top:1px solid #2b474d; }
+.pl-candidates > li { border:1px solid #37545a; border-radius:9px; padding:9px; margin:7px 0; }
+.pl-candidates .pl-open { width:100%; margin-top:6px; }
+.pl-match-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; }
+.pl-mode { color:var(--ic-link); font-size:11px; }
+.pl-conf, .pl-date { color:var(--ic-muted); font-size:11px; }
+.pl-layer { border-top:1px solid #37545a; padding:4px 0; }
+.pl-layer > summary { min-height:44px; display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--ic-link); cursor:pointer; font-weight:600; }
+.pl-badge { color:var(--ic-muted); font-size:11px; font-weight:500; }
+.pl-schema { font-size:11px; margin:4px 0 6px; }
+.pl-matches .pl-match { border-top:1px solid #2b474d; padding:8px 0; }
+.pl-detail { margin:3px 0; }
+.pl-fields { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.pl-field { font-size:10px; border:1px solid #3a595f; border-radius:6px; padding:2px 5px; color:var(--ic-muted); }
+.pl-link a, .pl-section a { padding:4px 0; }
+.pl-layer-group, .pl-more { border-top:1px solid #37545a; margin-top:6px; }
+.pl-layer-group > summary, .pl-more > summary { min-height:44px; display:flex; align-items:center; color:var(--ic-link); cursor:pointer; font-size:12px; }
+.pl-layer-row { border-top:1px solid #2b474d; padding:7px 0; font-size:12px; }
+.pl-live-row { border-top:1px solid #2b474d; padding:8px 0; }
+.pl-live-items li { padding:4px 0 4px 10px; border-left:2px solid #456b70; font-size:12px; margin:4px 0; }
+.pl-timeline { list-style:none; margin:6px 0; padding:0; }
+.pl-timeline li { display:flex; gap:9px; padding:7px 0; border-top:1px solid #2b474d; font-size:12px; }
+.pl-date-badge { flex:0 0 auto; align-self:flex-start; font:600 11px ui-monospace,monospace; color:var(--ic-link); border:1px solid #508678; border-radius:6px; padding:2px 6px; }
+.pl-more-note { font-size:11px; color:var(--ic-muted); }
+#panel-infocard .ic-place :focus-visible { outline:2px solid var(--ic-link,#81e6bf); outline-offset:2px; }
+
 /* Reserve both columns of 44px map controls, including their gap. */
 @media(max-width:750px) {
   #experience-context.ex-contextbar {

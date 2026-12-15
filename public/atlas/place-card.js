@@ -1,0 +1,309 @@
+/* ATLAS — fiche du lieu augmentée.
+ *
+ * Au clic sur un lieu (ou via une recherche par nom / adresse / fait), la fiche
+ * affiche quatre blocs : pivot et clés, couches jointes (source, date, chemin
+ * d'association, confiance), flux live du point avec heure de lecture, et
+ * chronologie tirée des seules dates présentes dans les données.
+ */
+(function (root) {
+  'use strict';
+  const place = root.ATLAS_PLACE;
+  if (!place) return;
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = raw => {
+    try {
+      const url = new URL(String(raw));
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+      if (url.username || url.password) return '';
+      return url.href;
+    } catch { return ''; }
+  };
+  const link = (raw, label) => {
+    const href = safeUrl(raw);
+    if (!href) return '';
+    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(label || 'Source lue')} ↗</a>`;
+  };
+  const time = value => {
+    if (!value) return 'date inconnue';
+    if (typeof value === 'string' && /^\d{4}(-\d\d){0,2}$/.test(value)) return value;
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(date) + ' UTC';
+  };
+  const pct = value => Number.isFinite(Number(value)) ? Math.round(Number(value) * 100) + ' %' : '—';
+  const MODES = {
+    'cle': 'clé normalisée',
+    'geometrie': 'géométrie',
+    'geocodage': 'géocodage direct',
+    'adresse-rattachee': 'adresse rattachée (sans géocodage)',
+    'adresse-croisee': 'adresse croisée',
+    'nom': 'résolution par nom',
+    'nom-web': 'recherche web (page lue)',
+    'nom-croise': 'nom croisé avec une couche chargée',
+    'ia': 'associé par analyse IA',
+  };
+  const OP_LABEL = { contenance: 'point dans la géométrie', proximite: 'proximité déclarée', egalite: 'égalité normalisée' };
+  const modeLabel = match => (MODES[match.mode] || match.mode) +
+    (match.op && OP_LABEL[match.op] ? ' · ' + OP_LABEL[match.op] : '');
+  const STATUS_LABEL = {
+    ok: 'lu', empty: 'vide', outside: 'hors emprise', unavailable: 'indisponible',
+    joined: 'associée', unjoinable: 'non joignable',
+  };
+
+  function currentLayers() {
+    const live = root.ATLAS_LIVE;
+    const catalog = live?.catalog?.() || [];
+    const layers = [];
+    const unloadedLabels = [];
+    let unloadedCount = 0;
+    for (const desc of catalog) {
+      const entry = live?.entry?.(desc.id);
+      if (entry?.status === 'chargée' && Array.isArray(entry.records)) {
+        layers.push({
+          id: desc.id,
+          label: entry.desc?.label || desc.label || desc.id,
+          records: entry.records,
+          readAt: entry.readAt || desc.readAt || null,
+          provider: entry.provider || desc.provider || desc.source || null,
+          license: entry.license || desc.license || null,
+          sourceUrl: entry.sourceUrl || desc.sourceUrl || null,
+          desc: entry.desc || desc,
+          kind: entry.kind,
+        });
+      } else {
+        unloadedCount += 1;
+        if (unloadedLabels.length < 10) unloadedLabels.push(desc.label || desc.id);
+      }
+    }
+    return { layers, unloaded: { count: unloadedCount, sample: unloadedLabels } };
+  }
+
+  function renderPivot(pivot) {
+    const keys = pivot.keys || [];
+    const keyHtml = keys.length
+      ? `<ul class="pl-keys">${keys.map(key => `<li><b>${esc(key.value)}</b><span>${esc(key.type)}${key.shape ? ' · forme ' + esc(key.shape) : ''}${key.label && key.label !== key.value ? ' · ' + esc(key.label) : ''}</span></li>`).join('')}</ul>`
+      : '<p class="pl-empty">Aucun identifiant de pivot renvoyé par les services pour ce point ; les jointures se rabattent sur la géométrie, les adresses et les noms.</p>';
+    const services = (pivot.services || []).map(service =>
+      `<li><b>${esc(service.label)}</b> <span class="pl-pill pl-${esc(service.status === 'ok' ? 'ok' : service.status === 'empty' ? 'empty' : 'off')}">${esc(STATUS_LABEL[service.status] || service.status)}</span> — ${esc(time(service.readAt))}${service.reason ? ' · ' + esc(service.reason) : ''}${service.sourceUrl ? ' · ' + link(service.sourceUrl, 'service') : ''}</li>`
+    ).join('');
+    return `<section class="pl-section" data-pl-section="pivot">
+      <h4>Pivot du lieu</h4>
+      <p class="pl-muted">Clés lues par les services de géocodage inverse (${esc(time(pivot.readAt))}).</p>
+      ${keyHtml}
+      <details class="pl-more"><summary>Services de pivot (${(pivot.services || []).length})</summary><ul class="pl-services">${services}</ul></details>
+      <form class="pl-search" autocomplete="off">
+        <label for="pl-query">Associer un nom, une adresse ou un fait d'actualité</label>
+        <div class="pl-search-row">
+          <input id="pl-query" name="q" type="search" placeholder="Ex. nom de lieu, adresse, titre d'actualité" maxlength="200">
+          <button type="submit">Associer</button>
+        </div>
+      </form>
+      <div class="pl-query" role="status" aria-live="polite"></div>
+    </section>`;
+  }
+
+  function renderMatch(match) {
+    const fields = (match.fields || []).slice(0, 6).map(f => `<span class="pl-field">${esc(f.key)} : ${esc(f.value)}</span>`).join('');
+    return `<li class="pl-match">
+      <div class="pl-match-head"><b>${esc(match.label)}</b><span class="pl-mode">${esc(modeLabel(match))}</span><span class="pl-conf">confiance ${esc(pct(match.confidence))}</span></div>
+      <div class="pl-detail">${esc(match.detail || '')}</div>
+      ${match.url ? `<div class="pl-link">${link(match.url, 'Page / service lu')}</div>` : ''}
+      ${match.aiModel ? `<div class="pl-muted">Modèle ${esc(match.aiModel)} · proposition datée ${esc(time(match.aiReadAt))}</div>` : ''}
+      ${fields ? `<div class="pl-fields">${fields}</div>` : ''}
+    </li>`;
+  }
+
+  function renderLayers(summary) {
+    const joined = summary.layers.filter(layer => layer.status === 'joined');
+    const empty = summary.layers.filter(layer => layer.status !== 'joined');
+    const joinedHtml = joined.length ? joined.map(layer => `<details class="pl-layer" open>
+      <summary><span>${esc(layer.label)}</span><span class="pl-badge">${esc(layer.matched)} associé(s)</span></summary>
+      <div class="pl-layer-meta">${esc(layer.provider || 'source non renseignée')}${layer.readAt ? ' · lecture ' + esc(time(layer.readAt)) : ''}${layer.license ? ' · ' + esc(layer.license) : ''}${layer.sourceUrl ? ' · ' + link(layer.sourceUrl, 'source') : ''}</div>
+      <div class="pl-schema">schéma lu dans les données : ${esc(layer.schema.fields)} champs sur ${esc(layer.schema.inspected)}/${esc(layer.schema.total)} lignes${layer.schema.complete ? '' : ' (échantillon)'} · clés : ${esc(layer.schema.keys.map(k => k.field + ' (' + k.type + ')').join(', ') || 'aucune')} · géométrie : ${esc(layer.schema.spatial || 'aucune')} · rayon ${esc(layer.schema.proximityM)} m</div>
+      ${(layer.notes || []).map(note => `<div class="pl-note">${esc(note)}</div>`).join('')}
+      <ul class="pl-matches">${layer.matches.map(renderMatch).join('')}</ul>
+      ${layer.attempts?.length ? `<details class="pl-more"><summary>Tentatives non abouties (${layer.attempts.length})</summary><ul class="pl-attempts">${layer.attempts.map(a => `<li>${esc(a.step)} · ${esc(a.service || 'service')} · ${esc(a.status)}${a.query ? ' · « ' + esc(a.query) + ' »' : ''}${a.reason ? ' — ' + esc(a.reason) : ''}</li>`).join('')}</ul></details>` : ''}
+    </details>`).join('')
+      : '<p class="pl-empty">Aucune couche chargée n’a d’enregistrement associé à ce point. Le détail des couches vides et non joignables est ci-dessous.</p>';
+    const emptyHtml = empty.length ? `<details class="pl-layer-group"><summary>Couches sans association ou non joignables (${empty.length})</summary>${empty.map(layer => `<div class="pl-layer-row">
+      <b>${esc(layer.label)}</b> ${layer.status === 'unjoinable' ? '<span class="pl-pill pl-off">non joignable</span>' : '<span class="pl-pill pl-empty">vide</span>'}
+      <div class="pl-detail">${esc(layer.reason || 'aucune correspondance')}</div>
+      ${layer.attempts?.length ? `<ul class="pl-attempts">${layer.attempts.map(a => `<li>${esc(a.step)} · ${esc(a.service || 'service')} · ${esc(a.status)}${a.query ? ' · « ' + esc(a.query) + ' »' : ''}${a.reason ? ' — ' + esc(a.reason) : ''}</li>`).join('')}</ul>` : ''}
+      <div class="pl-schema">schéma : ${esc(layer.schema.fields)} champs · clés : ${esc(layer.schema.keys.map(k => k.field).join(', ') || 'aucune')} · géométrie : ${esc(layer.schema.spatial || 'aucune')}</div>
+    </div>`).join('')}</details>` : '';
+    return `<section class="pl-section" data-pl-section="layers">
+      <h4>Ce que disent les couches (${summary.counts.joined} jointe(s) / ${summary.counts.loaded} chargée(s))</h4>
+      <p class="pl-muted">${summary.layers.length ? `Schéma lu dans les données de chaque couche ; ${summary.counts.joined} jointe(s), ${summary.counts.empty} vide(s), ${summary.counts.unjoinable} non joignable(s).` : 'Aucune couche chargée dans le catalogue.'}${summary.unloaded?.count ? ` ${summary.unloaded.count} couche(s) du catalogue non chargée(s) ne sont pas jointes.` : ''}</p>
+      ${summary.unloaded?.count ? `<details class="pl-more"><summary>Couches du catalogue non chargées (${summary.unloaded.count})</summary><div class="pl-detail">${esc((summary.unloaded.sample || []).join(', '))}${summary.unloaded.count > (summary.unloaded.sample || []).length ? ' …' : ''}</div></details>` : ''}
+      ${joinedHtml}
+      ${emptyHtml}
+    </section>`;
+  }
+
+  function renderLive(live) {
+    if (!live?.length) return '<section class="pl-section" data-pl-section="live"><h4>Flux live du lieu</h4><p class="pl-empty">Aucun fournisseur de flux live enregistré.</p></section>';
+    const lines = live.map(provider => {
+      const items = (provider.items || []).map(item => `<li>
+        <b>${esc(item.title || '')}</b>${item.detail ? ' — ' + esc(item.detail) : ''}
+        ${item.date ? `<span class="pl-date">${esc(time(item.date))}</span>` : ''}
+        ${item.url ? ' ' + link(item.url, 'source') : ''}
+      </li>`).join('');
+      const coverage = provider.coverage?.kind === 'bbox' && Array.isArray(provider.coverage.bbox)
+        ? `emprise ${provider.coverage.label || 'bbox'} [${provider.coverage.bbox.map(v => Number(v).toFixed(2)).join(', ')}]`
+        : provider.coverage?.kind === 'world' ? 'emprise mondiale' : 'emprise non déclarée';
+      const pulse = provider.status === 'ok' ? 'ok' : provider.status === 'empty' || provider.status === 'outside' ? 'empty' : 'off';
+      return `<li class="pl-live-row">
+        <div class="pl-match-head"><b>${esc(provider.label)}</b><span class="pl-pill pl-${pulse}">${esc(STATUS_LABEL[provider.status] || provider.status)}</span><span class="pl-date">lu ${esc(time(provider.readAt))}</span></div>
+        <div class="pl-detail">${esc(provider.summary || '')}${provider.reason ? (provider.summary ? ' · ' : '') + esc(provider.reason) : ''}</div>
+        <div class="pl-schema">${esc(coverage)}${provider.sourceUrl ? ' · ' + link(provider.sourceUrl, 'flux') : ''}</div>
+        ${items ? `<ul class="pl-live-items">${items}</ul>` : ''}
+      </li>`;
+    }).join('');
+    return `<section class="pl-section" data-pl-section="live">
+      <h4>Flux live du lieu</h4>
+      <p class="pl-muted">Chaque flux est interrogé pour le point ; heure de lecture et emprise sont affichées, un flux indisponible reste écrit.</p>
+      <ul class="pl-live">${lines}</ul>
+    </section>`;
+  }
+
+  function renderTimeline(timeline) {
+    if (!timeline?.length) {
+      return `<section class="pl-section" data-pl-section="timeline"><h4>Chronologie du lieu</h4><p class="pl-empty">Aucune date présente dans les enregistrements associés ; aucune date n’est inventée.</p></section>`;
+    }
+    const items = timeline.map(entry => `<li>
+      <span class="pl-date-badge">${esc(entry.date)}</span>
+      <div><b>${esc(entry.label)}</b><div class="pl-muted">${esc(entry.layerLabel)} · source ${esc(entry.source || 'non renseignée')}${entry.readAt ? ' · lecture ' + esc(time(entry.readAt)) : ''} · chemin ${esc(MODES[entry.mode] || entry.mode)}</div></div>
+    </li>`).join('');
+    return `<section class="pl-section" data-pl-section="timeline">
+      <h4>Chronologie du lieu (${timeline.length})</h4>
+      <p class="pl-muted">Dates lues telles quelles dans les enregistrements associés, dans l’ordre.</p>
+      <ol class="pl-timeline">${items}</ol>
+    </section>`;
+  }
+
+  function renderSummary(summary) {
+    return `<div class="pl-summary">
+      <p class="pl-muted">Lecture du ${esc(time(summary.readAt))} · ${esc(summary.notes[0] || '')}</p>
+      ${summary.notes.slice(1).map(note => `<p class="pl-note">${esc(note)}</p>`).join('')}
+      ${renderPivot(summary.pivot)}
+      ${renderLayers(summary)}
+      ${renderLive(summary.live)}
+      ${renderTimeline(summary.timeline)}
+    </div>`;
+  }
+
+  function renderQueryResult(result) {
+    const steps = result.steps.map(step => `<li>
+      <b>${esc(step.service)}</b> <span class="pl-pill pl-${step.status === 'ok' ? 'ok' : step.status === 'vide' ? 'empty' : 'off'}">${esc(step.status === 'vide' ? 'vide' : step.status === 'indisponible' ? 'indisponible' : step.status === 'rejet' ? 'rejeté' : step.status === 'ok' ? 'lu' : step.status)}</span>
+      ${step.count != null ? ' · ' + esc(step.count) + ' résultat(s)' : ''}${step.at ? ' · ' + esc(time(step.at)) : ''}${step.reason ? ' · ' + esc(step.reason) : ''}${step.url ? ' · ' + link(step.url, 'appel lu') : ''}
+    </li>`).join('');
+    const ai = result.ai
+      ? `<p class="pl-note">${result.ai.available
+        ? `Analyse IA : disponible${result.ai.model ? ' (modèle ' + esc(result.ai.model) + ')' : ''} — ${result.ai.proposals.length ? esc(result.ai.proposals.length) + ' proposition(s) datée(s) le ' + esc(time(result.ai.readAt)) : 'aucune proposition pour cette requête'}${result.ai.sourceUrl ? ' · ' + link(result.ai.sourceUrl, 'source lue') : ''}`
+        : `Analyse IA : indisponible — ${esc(result.ai.reason || 'aucune clé')}. La résolution par nom reste active par géocodage, recherche web et croisement des couches chargées.`}</p>`
+      : '';
+    const candidates = result.candidates.length
+      ? `<ul class="pl-candidates">${result.candidates.slice(0, 10).map(candidate => `<li>
+          <div class="pl-match-head"><b>${esc(candidate.label)}</b><span class="pl-mode">${esc(MODES[candidate.step === 'recherche-web' ? (candidate.source?.includes('IA') ? 'ia' : 'nom-web') : candidate.step === 'croisement' ? 'nom-croise' : candidate.step === 'ia' ? 'ia' : 'geocodage'] || candidate.step)}</span><span class="pl-conf">confiance ${esc(pct(candidate.confidence))}</span></div>
+          <div class="pl-detail">${esc(candidate.source || '')}${candidate.distanceM != null ? ' · à ' + Math.round(candidate.distanceM) + ' m du pivot' : ''} · ${esc(candidate.lat.toFixed(5) + ', ' + candidate.lon.toFixed(5))}${candidate.url ? ' · ' + link(candidate.url, 'page lue') : ''}</div>
+          ${candidate.extract ? `<div class="pl-detail">${esc(candidate.extract)}</div>` : ''}
+          <button type="button" class="pl-open" data-pl-open data-lat="${esc(candidate.lat)}" data-lon="${esc(candidate.lon)}" data-name="${esc(candidate.label)}">Afficher la fiche de ce lieu</button>
+        </li>`).join('')}</ul>${result.candidates.length > 10 ? `<p class="pl-more-note">${result.candidates.length} candidat(s) trouvés, 10 affichés (plafond d’affichage déclaré).</p>` : ''}`
+      : `<p class="pl-empty">Aucun lieu associé à « ${esc(result.query)} ». Les services interrogés et leurs raisons sont listés ci-dessous ; ${result.ai?.available ? 'l’IA n’a rendu aucune proposition géolocalisée' : 'l’analyse IA est indisponible (' + esc(result.ai?.reason || 'non branchée') + ')'}.</p>`;
+    return `<div class="pl-steps">${ai}<details class="pl-more" open><summary>Services interrogés et sources lues (${result.steps.length})</summary><ul class="pl-service-steps">${steps}</ul></details></div>${candidates}`;
+  }
+
+  function openPlace({ lat, lon, name } = {}) {
+    const nlat = Number(lat), nlon = Number(lon);
+    if (!Number.isFinite(nlat) || !Number.isFinite(nlon)) return false;
+    if (typeof root.atlasInfoCard !== 'function') return false;
+    return root.atlasInfoCard({
+      kind: 'place',
+      nature: 'real',
+      name: name || 'Lieu cliqué',
+      id: 'place:' + nlat.toFixed(5) + ',' + nlon.toFixed(5),
+      lat: nlat,
+      lon: nlon,
+      geometry: 'point',
+      source: 'Pivot du lieu',
+      readAt: new Date().toISOString(),
+    });
+  }
+
+  async function attach(cardEl, targetPlace) {
+    if (!cardEl || !targetPlace) return;
+    const host = cardEl.querySelector?.('[data-ic-place]') || cardEl.querySelector?.('.atlas-infocard');
+    if (!host) return;
+    if (!host.dataset.plBound) {
+      host.dataset.plBound = '1';
+      host.addEventListener('click', event => {
+        const button = event.target.closest?.('[data-pl-open]');
+        if (!button) return;
+        event.preventDefault();
+        const lat = Number(button.dataset.lat), lon = Number(button.dataset.lon);
+        const name = button.dataset.name || 'Lieu associé';
+        if (Number.isFinite(lat) && Number.isFinite(lon)) openPlace({ lat, lon, name });
+      });
+      host.addEventListener('submit', async event => {
+        const form = event.target.closest?.('form.pl-search');
+        if (!form) return;
+        event.preventDefault();
+        const input = form.querySelector('input[name="q"]');
+        const query = String(input?.value || '').trim();
+        const out = host.querySelector('.pl-query');
+        if (!query) { if (out) out.innerHTML = '<p class="pl-empty">Saisissez un nom, une adresse ou un fait à associer.</p>'; return; }
+        if (out) out.innerHTML = `<p class="pl-muted">Recherche de « ${esc(query)} » par géocodage, pages web, couches chargées et analyse IA…</p>`;
+        try {
+          const result = await place.resolveQuery(query, {
+            pivot: host._plPivot || null,
+            crossLookup: host._plCross?.lookup || null,
+          });
+          if (out) out.innerHTML = renderQueryResult(result);
+        } catch (error) {
+          if (out) out.innerHTML = `<p class="pl-empty">Résolution impossible : ${esc(String(error?.message || error).slice(0, 180))}</p>`;
+        }
+      });
+    }
+    host._plToken = (host._plToken || 0) + 1;
+    const token = host._plToken;
+    host.innerHTML = `<section class="pl-section"><h4>Pivot du lieu</h4><p class="pl-muted">Lecture du géocodage inverse et des couches chargées…</p></section>`;
+    try {
+      const pivot = await place.resolvePivot(targetPlace.lat, targetPlace.lon);
+      host._plPivot = pivot;
+      if (token !== host._plToken) return;
+      const snapshot = currentLayers();
+      host.innerHTML = renderPivot(pivot) + `<section class="pl-section"><h4>Ce que disent les couches</h4><p class="pl-muted">Rapprochement générique sur ${snapshot.layers.length} couche(s) chargée(s) et flux live…</p></section>`;
+      const layersWithSchema = snapshot.layers.map(layer => ({ ...layer, schema: place.schemaFor(layer.records, layer) }));
+      host._plCross = place.buildCrossIndex(layersWithSchema);
+      const summary = await place.summarize({
+        pivot,
+        layers: snapshot.layers,
+        unloaded: snapshot.unloaded,
+      });
+      if (token !== host._plToken) return;
+      host.innerHTML = renderSummary(summary);
+      host._plSummary = summary;
+    } catch (error) {
+      if (token !== host._plToken) return;
+      host.innerHTML = `<section class="pl-section"><h4>Lecture du lieu</h4><p class="pl-empty">Lecture impossible : ${esc(String(error?.message || error).slice(0, 200))}</p></section>`;
+    }
+  }
+
+  async function openByName(text, options = {}) {
+    const result = await place.resolveQuery(text, {
+      pivot: options.pivot || null,
+      crossLookup: options.crossLookup || null,
+    });
+    const candidate = result.candidates[0];
+    if (!candidate) return result;
+    openPlace({ lat: candidate.lat, lon: candidate.lon, name: candidate.title || candidate.label });
+    return result;
+  }
+
+  place.attach = attach;
+  place.open = openPlace;
+  place.openByName = openByName;
+  root.atlasPlaceAt = (lat, lon, name) => openPlace({ lat, lon, name });
+})(typeof window !== 'undefined' ? window : globalThis);

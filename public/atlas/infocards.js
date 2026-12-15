@@ -62,7 +62,7 @@
     const local = p.imported || p.nature==='local';
     const live = p.nature==='real';
     const city = p.kind==='city';
-    const nature = local?'Import local':live?'Source publiée':p.nature==='demo'?'Démo synthétique':city?'Référentiel géographique':
+    const nature = p.kind==='place'?'Pivot du lieu':local?'Import local':live?'Source publiée':p.nature==='demo'?'Démo synthétique':city?'Référentiel géographique':
       p.kind==='live'?'Origine à vérifier':'Démo synthétique';
     const geometry = ({point:'Point',line:'Ligne',polygon:'Surface'})[p.geometry] || '';
     const name = text(p.name) || text(p.id) || 'Lieu sans nom';
@@ -120,6 +120,7 @@
         ${pair('Observation',timestamp(p.date ?? p.year)||'Non datée')}${pair('Lecture source',timestamp(p.readAt,true)||'Date inconnue')}
         ${pair('Chargement',timestamp(p.loadedAt))}${pair('Licence',label(p.license))}${pair('Crédit',p.attribution)}</dl>
       ${sourceLink(p.sourceUrl)}${fields(p)}
+      ${hasPosition?'<div class="ic-place" data-ic-place></div>':''}
     </article>`;
     const el = panel('infocard','Fiche du lieu',html);
     const card = el.querySelector('.atlas-infocard');
@@ -143,6 +144,9 @@
       } finally { button.disabled=false; }
     };
     card.querySelector('h2').focus({preventScroll:true});
+    if (hasPosition && typeof window.ATLAS_PLACE?.attach==='function') {
+      Promise.resolve(window.ATLAS_PLACE.attach(card,{lat:origin.lat,lon:origin.lon,name})).catch(()=>{});
+    }
     return el;
   };
 })();

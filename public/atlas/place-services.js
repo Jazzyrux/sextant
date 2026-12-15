@@ -1,0 +1,758 @@
+/* ATLAS — adaptateurs de services du lieu augmenté.
+ *
+ * Le noyau ne nomme aucun service. Ici sont enregistrés :
+ * - pivots : géocodage inverse (geo.api.gouv.fr, Nominatim) ;
+ * - géocodeurs directs : BAN, geo.api.gouv.fr, Nominatim ;
+ * - recherche web : Wikipédia (recherche + lecture de page + coordonnées) ;
+ * - analyse IA : routes existantes du dépôt `/api/ai/status` et `/api/ai/insight`
+ *   (la clé reste côté serveur ; sans clé, l'indisponibilité est rendue et dite) ;
+ * - flux live : Open-Meteo (météo + altitude), Vigicrues (via le relais du
+ *   worker), USGS (séismes), FIRMS (route existante `/api/firms`), AIS.
+ */
+(function (root) {
+  'use strict';
+  const place = root.ATLAS_PLACE;
+  if (!place) return;
+
+  const nowIso = () => new Date().toISOString();
+  const lang = () => {
+    const raw = (root.document?.documentElement?.lang || root.navigator?.language || 'fr').split('-')[0].toLowerCase();
+    return /^[a-z]{2,3}$/.test(raw) ? raw : 'fr';
+  };
+
+  async function fetchJsonWith(url, options = {}, timeoutMs = 9000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: { Accept: 'application/json', ...(options.headers || {}) },
+        signal: options.signal || controller.signal,
+      });
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('json')) {
+        throw Error(`réponse non JSON (HTTP ${response.status}, ${contentType || 'sans type'})`);
+      }
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data?.error || data?.reason || data?.message || `HTTP ${response.status}`;
+        throw Error(typeof detail === 'string' ? detail.slice(0, 200) : `HTTP ${response.status}`);
+      }
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function textValue(value) {
+    return value == null ? '' : String(value).trim();
+  }
+
+  /* ---------- clés génériques lues dans les réponses de services ---------- */
+
+  function nominatimKeys(data, serviceLabel, sourceUrl) {
+    const keys = [];
+    const address = data?.address && typeof data.address === 'object' ? data.address : {};
+    const push = (type, value, label) => {
+      const clean = textValue(value);
+      if (clean) keys.push({ type, value: clean, label: label || clean, service: serviceLabel, sourceUrl });
+    };
+    const named = Object.entries(address);
+    for (const [field, rawValue] of named) {
+      if (Array.isArray(rawValue) || rawValue == null || typeof rawValue === 'object') continue;
+      const value = textValue(rawValue);
+      if (!value) continue;
+      const lower = field.toLowerCase();
+      const type = lower === 'postcode' ? 'postal-code'
+        : lower === 'citycode' || lower === 'city_code' ? 'commune-code'
+          : lower === 'country_code' ? 'country-code'
+            : lower.includes('country') ? 'country-name'
+              : lower === 'state' ? 'state-name'
+                : lower === 'county' ? 'county-name'
+                  : lower === 'city' || lower === 'town' || lower === 'village' || lower === 'municipality' ? 'place-name'
+                    : `osm-${lower}`;
+      push(type, value, `${field} ${value}`);
+    }
+    if (data?.display_name) push('place-name', data.display_name, data.display_name);
+    if (data?.osm_type && data?.osm_id) push('osm-id', `${data.osm_type}/${data.osm_id}`, `${data.osm_type}/${data.osm_id}`);
+    return keys;
+  }
+
+  function geoCommuneKeys(commune, serviceLabel, sourceUrl) {
+    const keys = [];
+    const push = (type, value, label) => {
+      const clean = textValue(value);
+      if (clean) keys.push({ type, value: clean, label: label || clean, service: serviceLabel, sourceUrl });
+    };
+    if (!commune || typeof commune !== 'object') return keys;
+    push('commune-code', commune.code, `commune ${commune.nom || ''} · code ${commune.code || ''}`);
+    push('place-name', commune.nom, `commune ${commune.nom || ''}`);
+    for (const postal of commune.codesPostaux || []) push('postal-code', postal, `code postal ${postal}`);
+    if (typeof commune.codePostal === 'string') push('postal-code', commune.codePostal, `code postal ${commune.codePostal}`);
+    push('department-code', commune.codeDepartement, `département ${commune.departement?.nom || commune.codeDepartement || ''}`);
+    push('department-name', commune.departement?.nom, `département ${commune.departement?.nom || ''}`);
+    push('region-code', commune.codeRegion, `région ${commune.region?.nom || commune.codeRegion || ''}`);
+    push('region-name', commune.region?.nom, `région ${commune.region?.nom || ''}`);
+    return keys;
+  }
+
+  function geoCentre(commune) {
+    const centre = commune?.centre;
+    const coords = Array.isArray(centre) ? centre : centre?.coordinates;
+    if (!Array.isArray(coords) || coords.length < 2) return null;
+    const lon = Number(coords[0]), lat = Number(coords[1]);
+    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  }
+
+  function queryOverlap(query, label) {
+    const qTokens = String(query).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || [];
+    const lTokens = new Set(String(label || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []);
+    if (!qTokens.length || !lTokens.size) return 0;
+    return qTokens.filter(token => lTokens.has(token)).length / qTokens.length;
+  }
+
+  /* ---------- pivots (géocodage inverse) ---------- */
+
+  place.addPivotService({
+    id: 'geo-api-gouv',
+    label: 'geo.api.gouv.fr (communes)',
+    sourceUrl: 'https://geo.api.gouv.fr/communes',
+    async reverse({ lat, lon, signal }) {
+      const url = `https://geo.api.gouv.fr/communes?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&fields=nom,code,codeDepartement,codeRegion,codesPostaux,departement,region,centre&format=json`;
+      const data = await fetchJsonWith(url, { signal });
+      const readAt = nowIso();
+      if (!Array.isArray(data) || !data.length) {
+        return { status: 'empty', keys: [], extents: [], sourceUrl: url, readAt, reason: 'aucune commune renvoyée pour ce point (hors couverture du service)' };
+      }
+      const keys = geoCommuneKeys(data[0], 'geo.api.gouv.fr', url).map(key => ({ ...key, readAt }));
+      return { status: 'ok', keys, extents: [], sourceUrl: url, readAt };
+    },
+  });
+
+  place.addPivotService({
+    id: 'nominatim-reverse',
+    label: 'Nominatim (OpenStreetMap)',
+    sourceUrl: 'https://nominatim.openstreetmap.org/reverse',
+    async reverse({ lat, lon, signal }) {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1&accept-language=${lang()}`;
+      const data = await fetchJsonWith(url, { signal });
+      const readAt = nowIso();
+      if (data?.error || !data?.address) {
+        return { status: 'empty', keys: [], extents: [], sourceUrl: url, readAt, reason: data?.error || 'aucune adresse renvoyée pour ce point' };
+      }
+      const keys = nominatimKeys(data, 'Nominatim', url).map(key => ({ ...key, readAt }));
+      return { status: 'ok', keys, extents: [], sourceUrl: url, readAt };
+    },
+  });
+
+  /* ---------- géocodeurs directs (adresse ou nom) ---------- */
+
+  place.addGeocoder({
+    id: 'ban',
+    label: 'BAN (api-adresse.data.gouv.fr)',
+    url: 'https://api-adresse.data.gouv.fr/search/',
+    async search(query, { signal } = {}) {
+      const url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
+      const data = await fetchJsonWith(url, { signal });
+      const readAt = nowIso();
+      const results = [];
+      for (const feature of data?.features || []) {
+        const coords = feature?.geometry?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) continue;
+        const props = feature.properties || {};
+        const keys = [];
+        if (props.postcode) keys.push({ type: 'postal-code', value: String(props.postcode) });
+        if (props.citycode) keys.push({ type: 'commune-code', value: String(props.citycode) });
+        if (props.city) keys.push({ type: 'place-name', value: String(props.city) });
+        results.push({
+          lat: Number(coords[1]),
+          lon: Number(coords[0]),
+          label: props.label || query,
+          title: props.label || query,
+          keys,
+          source: 'BAN',
+          readAt,
+          url,
+          confidence: 0.86,
+        });
+      }
+      return { status: results.length ? 'ok' : 'vide', results, url, readAt, reason: results.length ? null : 'adresse non trouvée par la BAN (hors couverture ou requête non adresse)' };
+    },
+  });
+
+  place.addGeocoder({
+    id: 'geo-api-gouv-search',
+    label: 'geo.api.gouv.fr (communes par nom)',
+    url: 'https://geo.api.gouv.fr/communes',
+    async search(query, { signal } = {}) {
+      const url = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(query)}&fields=nom,code,codeDepartement,codeRegion,codesPostaux,departement,region,centre,population&limit=5&format=json`;
+      const data = await fetchJsonWith(url, { signal });
+      const readAt = nowIso();
+      const results = [];
+      for (const commune of Array.isArray(data) ? data : []) {
+        const point = geoCentre(commune);
+        if (!point) continue;
+        const overlap = queryOverlap(query, commune.nom);
+        results.push({
+          lat: point.lat,
+          lon: point.lon,
+          label: `${commune.nom} · ${commune.departement?.nom || ''} (${commune.code || ''})`,
+          title: commune.nom,
+          keys: geoCommuneKeys(commune, 'geo.api.gouv.fr', url),
+          source: 'geo.api.gouv.fr',
+          readAt,
+          url,
+          confidence: overlap >= 0.6 ? 0.82 : 0.68,
+        });
+      }
+      return { status: results.length ? 'ok' : 'vide', results, url, readAt, reason: results.length ? null : 'aucune commune du service ne porte ce nom' };
+    },
+  });
+
+  place.addGeocoder({
+    id: 'nominatim-search',
+    label: 'Nominatim (recherche)',
+    url: 'https://nominatim.openstreetmap.org/search',
+    async search(query, { signal } = {}) {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=5&addressdetails=1&accept-language=${lang()}`;
+      const data = await fetchJsonWith(url, { signal });
+      const readAt = nowIso();
+      const results = [];
+      for (const item of Array.isArray(data) ? data : []) {
+        const lat = Number(item.lat), lon = Number(item.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        const keys = nominatimKeys(item, 'Nominatim', url);
+        const overlap = queryOverlap(query, item.name || item.display_name);
+        results.push({
+          lat,
+          lon,
+          label: item.display_name || query,
+          title: item.name || query,
+          keys,
+          source: 'Nominatim',
+          readAt,
+          url,
+          confidence: overlap >= 0.6 ? 0.76 : 0.62,
+        });
+      }
+      return { status: results.length ? 'ok' : 'vide', results, url, readAt, reason: results.length ? null : 'aucun résultat Nominatim' };
+    },
+  });
+
+  /* ---------- recherche web : pages Wikipédia lues, URL citée ---------- */
+
+  function wikiLangList() {
+    const primary = lang();
+    return primary === 'en' ? ['en'] : [primary, 'en'];
+  }
+
+  async function wikipediaSearch(query, { signal } = {}) {
+    const readAt = nowIso();
+    let lastUrl = null;
+    let lastReason = null;
+    for (const code of wikiLangList()) {
+      const apiUrl = `https://${code}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=coordinates|extracts&exintro=1&explaintext=1&exchars=420&format=json&origin=*`;
+      lastUrl = apiUrl;
+      let data;
+      try {
+        data = await fetchJsonWith(apiUrl, { signal });
+      } catch (error) {
+        lastReason = String(error?.message || error).slice(0, 180);
+        continue;
+      }
+      const pages = data?.query?.pages;
+      const list = Array.isArray(pages) ? pages : pages && typeof pages === 'object' ? Object.values(pages) : [];
+      const results = [];
+      for (const page of list) {
+        const coord = Array.isArray(page?.coordinates) ? page.coordinates[0] : null;
+        if (!coord || !Number.isFinite(Number(coord.lat)) || !Number.isFinite(Number(coord.lon))) continue;
+        const title = String(page.title || query);
+        const overlap = queryOverlap(query, title);
+        const normQuery = place.normalizeKey(query), normTitle = place.normalizeKey(title);
+        const strong = (normTitle && (normQuery.includes(normTitle) || normTitle.includes(normQuery))) || overlap >= 0.6;
+        results.push({
+          lat: Number(coord.lat),
+          lon: Number(coord.lon),
+          label: title,
+          title,
+          extract: String(page.extract || '').replace(/\s+/g, ' ').slice(0, 420),
+          url: `https://${code}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+          apiUrl,
+          source: `Wikipédia (${code})`,
+          readAt,
+          confidence: strong ? 0.78 : 0.56,
+        });
+      }
+      if (results.length) {
+        results.sort((a, b) => (b.confidence - a.confidence));
+        return { status: 'ok', results, url: apiUrl, readAt, reason: null };
+      }
+      lastReason = 'aucune page géolocalisée trouvée';
+    }
+    return { status: 'vide', results: [], url: lastUrl, readAt, reason: lastReason || 'aucune page Wikipédia géolocalisée' };
+  }
+
+  place.addNameWebSearch({
+    id: 'wikipedia',
+    label: 'Wikipédia (recherche et lecture de page)',
+    url: 'https://www.wikipedia.org/',
+    search: (query, options) => wikipediaSearch(query, options),
+  });
+
+  /* ---------- analyse par IA : routes existantes du dépôt ---------- */
+
+  const AI_STATUS = '/api/ai/status';
+  const AI_INSIGHT = '/api/ai/insight';
+
+  async function aiStatus(signal) {
+    const readAt = nowIso();
+    let response;
+    try {
+      response = await fetch(AI_STATUS, { headers: { Accept: 'application/json' }, signal });
+    } catch (error) {
+      return {
+        available: false,
+        reason: `route ${AI_STATUS} injoignable (${String(error?.message || error).slice(0, 120)})`,
+        endpoint: AI_STATUS, readAt,
+      };
+    }
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('json')) {
+      return {
+        available: false,
+        reason: `route ${AI_STATUS} non servie (HTTP ${response.status}, ${contentType || 'sans JSON'}) : aucune clé IA accessible depuis ce site`,
+        endpoint: AI_STATUS, readAt,
+      };
+    }
+    let data = null;
+    try { data = await response.json(); } catch { /* corps illisible */ }
+    if (!response.ok) {
+      return { available: false, reason: `route ${AI_STATUS} en échec (HTTP ${response.status})`, endpoint: AI_STATUS, readAt };
+    }
+    if (!data?.configured) {
+      const missing = Array.isArray(data?.missing) && data.missing.length ? ` — clés manquantes : ${data.missing.join(', ')}` : '';
+      return {
+        available: false,
+        reason: `aucune clé IA configurée côté serveur (${data?.note || 'fournisseur non configuré'})${missing}`,
+        endpoint: AI_STATUS, readAt, model: data?.model || null,
+      };
+    }
+    return {
+      available: true,
+      model: data?.model || 'inconnu',
+      provider: data?.provider || null,
+      reachable: data?.reachable,
+      note: data?.hint || null,
+      endpoint: AI_INSIGHT, readAt,
+    };
+  }
+
+  function parseAiProposals(text, fallbackSource) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    const candidates = [raw];
+    const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced) candidates.unshift(fenced[1]);
+    const braced = raw.match(/\{[\s\S]*\}/);
+    if (braced) candidates.push(braced[0]);
+    for (const candidate of candidates) {
+      try {
+        const parsed = JSON.parse(candidate);
+        const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.proposals) ? parsed.proposals : parsed?.lat != null ? [parsed] : [];
+        if (list.length) {
+          return list.map(item => ({
+            name: item.name || item.label || item.title || null,
+            lat: Number(item.lat ?? item.latitude),
+            lon: Number(item.lon ?? item.longitude ?? item.lng),
+            justification: item.justification || item.reason || item.why || '',
+            confidence: item.confidence ?? item.confiance ?? 0.5,
+            sourceUrl: item.sourceUrl || item.source || fallbackSource || null,
+            keys: Array.isArray(item.keys) ? item.keys : [],
+          }));
+        }
+      } catch { /* essaye la forme suivante */ }
+    }
+    const pair = raw.match(/(-?\d{1,2}\.\d{2,})\s*[,;]\s*(-?\d{1,3}\.\d{2,})/);
+    if (pair) {
+      const lat = Number(pair[1]), lon = Number(pair[2]);
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+        return [{ name: null, lat, lon, justification: raw.slice(0, 300), confidence: 0.45, sourceUrl: fallbackSource || null, keys: [] }];
+      }
+    }
+    return [];
+  }
+
+  async function aiResolve(text, context = {}) {
+    const signal = context.signal;
+    const status = await aiStatus(signal);
+    if (!status.available) {
+      return { available: false, reason: status.reason, endpoint: status.endpoint, readAt: status.readAt, proposals: [] };
+    }
+    const contextForModel = {
+      texte: String(text).slice(0, 300),
+      clesDuPivot: (context.candidates || context.pivot?.keys || []).slice(0, 12),
+      contexte: (context.pivot?.keys || []).slice(0, 8).map(k => `${k.type}: ${k.value}`),
+      extrait: context.record ? undefined : undefined,
+    };
+    const prompt = [
+      'Associe le texte fourni à un lieu ou une entité géographique.',
+      'Réponds uniquement par un JSON strict :',
+      '{"proposals":[{"name":"nom du lieu","lat":nombre,"lon":nombre,"justification":"courte justification","confidence":0.0,"sourceUrl":"URL lue si connue"}]}',
+      'Si tu ne sais pas, rends {"proposals":[]}. N’invente pas de coordonnées.',
+    ].join(' ');
+    const started = Date.now();
+    let response;
+    try {
+      response = await fetch(AI_INSIGHT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ prompt, context: contextForModel }),
+        signal,
+      });
+    } catch (error) {
+      return {
+        available: false,
+        reason: `route IA ${AI_INSIGHT} injoignable (${String(error?.message || error).slice(0, 120)})`,
+        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+      };
+    }
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('json')) {
+      return {
+        available: false,
+        reason: `route IA ${AI_INSIGHT} non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`,
+        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+      };
+    }
+    let data = null;
+    try { data = await response.json(); } catch { /* corps illisible */ }
+    if (!response.ok) {
+      const reason = data?.error || `HTTP ${response.status}`;
+      return {
+        available: false,
+        reason: `${reason}${data?.code ? ' (' + data.code + ')' : ''}`,
+        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+      };
+    }
+    const sourceUrl = (context.candidates || []).find(c => c?.url)?.url || null;
+    const proposals = parseAiProposals(data?.text, sourceUrl);
+    return {
+      available: true,
+      model: data?.model || status.model,
+      endpoint: AI_INSIGHT,
+      sourceUrl,
+      readAt: nowIso(),
+      ms: Date.now() - started,
+      rawText: String(data?.text || '').slice(0, 600),
+      proposals,
+    };
+  }
+
+  place.addAiService({
+    id: 'serveur-ai',
+    label: 'analyse IA (route /api/ai du serveur)',
+    endpoint: AI_INSIGHT,
+    resolve: aiResolve,
+  });
+
+  /* ---------- flux live du point ---------- */
+
+  const WEATHER_CODES = {
+    0: 'ciel dégagé', 1: 'éclaircies', 2: 'partiellement nuageux', 3: 'couvert',
+    45: 'brouillard', 48: 'brouillard givrant', 51: 'bruine légère', 53: 'bruine', 55: 'bruine dense',
+    56: 'bruine verglaçante', 57: 'bruine verglaçante dense', 61: 'pluie faible', 63: 'pluie', 65: 'pluie forte',
+    66: 'pluie verglaçante', 67: 'pluie verglaçante forte', 71: 'neige faible', 73: 'neige', 75: 'neige forte',
+    77: 'grains de neige', 80: 'averses faibles', 81: 'averses', 82: 'averses violentes',
+    85: 'averses de neige', 86: 'averses de neige fortes', 95: 'orage', 96: 'orage avec grêle', 99: 'orage avec grêle forte',
+  };
+
+  place.addFluxProvider({
+    id: 'open-meteo',
+    label: 'Météo et altitude (Open-Meteo)',
+    sourceUrl: 'https://open-meteo.com/',
+    async fetch({ lat, lon, signal }) {
+      const readAt = nowIso();
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m,precipitation&timezone=auto`;
+      const elevationUrl = `https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`;
+      const [weather, elevation] = await Promise.all([
+        fetchJsonWith(weatherUrl, { signal }),
+        fetchJsonWith(elevationUrl, { signal }).catch(error => ({ _error: String(error?.message || error).slice(0, 120) })),
+      ]);
+      const current = weather?.current || {};
+      const items = [];
+      if (current.temperature_2m != null) items.push({ title: 'Température', detail: `${current.temperature_2m} °C` });
+      if (current.weather_code != null) items.push({ title: 'Temps', detail: `${WEATHER_CODES[current.weather_code] || 'code'} (${current.weather_code})` });
+      if (current.wind_speed_10m != null) items.push({ title: 'Vent', detail: `${current.wind_speed_10m} km/h` });
+      if (current.precipitation != null) items.push({ title: 'Précipitations', detail: `${current.precipitation} mm` });
+      const elevationM = Array.isArray(elevation?.elevation) ? elevation.elevation[0] : null;
+      if (elevationM != null && Number.isFinite(Number(elevationM))) {
+        items.push({ title: 'Altitude', detail: `${Math.round(Number(elevationM))} m` });
+      } else if (elevation?._error) {
+        items.push({ title: 'Altitude', detail: `indisponible (${elevation._error})` });
+      }
+      const summary = items.map(item => `${item.title} ${item.detail}`).join(' · ');
+      return {
+        status: items.length ? 'ok' : 'empty',
+        readAt: current.time || readAt,
+        sourceUrl: weatherUrl,
+        coverage: { kind: 'world' },
+        summary: `relevé à ${readAt} · ${summary || 'aucune mesure renvoyée'}`,
+        items: items.map(item => ({ ...item, date: current.time || readAt, url: null })),
+        reason: items.length ? null : 'aucune mesure météo renvoyée par Open-Meteo',
+      };
+    },
+  });
+
+  function geojsonRings(geometry) {
+    if (!geometry || !geometry.coordinates) return null;
+    const type = geometry.type;
+    if (type === 'Polygon' || type === 'MultiPolygon') return place.shapeRings({ geometry });
+    return null;
+  }
+
+  function geometryBBox(geometry) {
+    const rings = place.shapeRings({ geometry });
+    if (rings) {
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      for (const ring of rings) for (const [lon, lat] of ring) {
+        minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+        minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+      }
+      return [minLon, minLat, maxLon, maxLat];
+    }
+    // Lignes ou points : parcours générique des coordonnées.
+    let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+    const walk = value => {
+      if (!Array.isArray(value)) return;
+      if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+        minLon = Math.min(minLon, value[0]); maxLon = Math.max(maxLon, value[0]);
+        minLat = Math.min(minLat, value[1]); maxLat = Math.max(maxLat, value[1]);
+        return;
+      }
+      for (const item of value) walk(item);
+    };
+    walk(geometry.coordinates);
+    return Number.isFinite(minLon) ? [minLon, minLat, maxLon, maxLat] : null;
+  }
+
+  place.addFluxProvider({
+    id: 'vigicrues',
+    label: 'Vigilance crues (Vigicrues, via relais)',
+    sourceUrl: 'https://www.vigicrues.gouv.fr/',
+    async fetch({ lat, lon, signal }) {
+      const readAt = nowIso();
+      const target = 'https://www.vigicrues.gouv.fr/services/InfoVigiCru.geojson';
+      const relay = `/api/atlas/wfs?url=${encodeURIComponent(target)}`;
+      let data;
+      try {
+        data = await fetchJsonWith(relay, { signal }, 12000);
+      } catch (error) {
+        return {
+          status: 'unavailable', readAt, sourceUrl: relay, coverage: null,
+          reason: `relais ${relay} en échec (${String(error?.message || error).slice(0, 140)})`,
+          items: [],
+        };
+      }
+      const features = Array.isArray(data?.features) ? data.features : [];
+      if (!features.length) {
+        return { status: 'empty', readAt, sourceUrl: relay, coverage: null, summary: 'aucun tronçon renvoyé par Vigicrues', items: [], reason: 'service vide' };
+      }
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      const boxes = [];
+      for (const feature of features) {
+        const box = geometryBBox(feature.geometry);
+        if (!box) { boxes.push(null); continue; }
+        boxes.push(box);
+        minLon = Math.min(minLon, box[0]); minLat = Math.min(minLat, box[1]);
+        maxLon = Math.max(maxLon, box[2]); maxLat = Math.max(maxLat, box[3]);
+      }
+      const coverage = Number.isFinite(minLon) ? { kind: 'bbox', bbox: [minLon, minLat, maxLon, maxLat], label: 'emprise des tronçons Vigicrues' } : { kind: 'world' };
+      if (coverage.kind === 'bbox' && (lon < minLon || lon > maxLon || lat < minLat || lat > maxLat)) {
+        return {
+          status: 'outside', readAt, sourceUrl: relay, coverage,
+          reason: `point hors de l’emprise des tronçons Vigicrues ([${minLon.toFixed(2)}, ${minLat.toFixed(2)}] – [${maxLon.toFixed(2)}, ${maxLat.toFixed(2)}])`,
+          items: [],
+        };
+      }
+      const near = [];
+      features.forEach((feature, index) => {
+        const box = boxes[index];
+        if (!box) return;
+        const insideBox = lon >= box[0] && lon <= box[2] && lat >= box[1] && lat <= box[3];
+        const rings = geojsonRings(feature.geometry);
+        let inside = false;
+        if (rings) inside = place.pointInRings(rings, lon, lat);
+        const centerLon = (box[0] + box[2]) / 2, centerLat = (box[1] + box[3]) / 2;
+        const distanceKm = Math.hypot((centerLon - lon) * Math.cos(lat * Math.PI / 180), centerLat - lat) * 111.32;
+        if (!inside && !insideBox && distanceKm > 30) return;
+        const props = feature.properties || {};
+        const label = props.lbentcru || props.LbEntCru || props.nom || props.name || props.troncon || `tronçon ${index + 1}`;
+        const level = props.NivInfViCr ?? props.niveau ?? props.level ?? props.NivViCr ?? null;
+        near.push({
+          title: String(label),
+          detail: level != null ? `niveau ${level}` : 'tronçon surveillé',
+          date: readAt,
+          distanceKm: Math.round(distanceKm * 10) / 10,
+          inside,
+        });
+      });
+      near.sort((a, b) => Number(b.inside) - Number(a.inside) || a.distanceKm - b.distanceKm);
+      const items = near.slice(0, 6).map(item => ({
+        title: item.title,
+        detail: `${item.detail}${item.inside ? ' · point dans l’emprise' : ' · à ' + item.distanceKm + ' km (emprise la plus proche)'}`,
+        date: item.date,
+        url: target,
+      }));
+      if (!items.length) {
+        return {
+          status: 'empty', readAt, sourceUrl: relay, coverage,
+          summary: `aucun tronçon Vigicrues dans l’emprise autour du point (${features.length} tronçons lus)`,
+          reason: 'aucun tronçon dans l’emprise du point', items: [],
+        };
+      }
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) tronçon(s) dans l’emprise (affichage limité à ${items.length})`, date: readAt, url: null });
+      return {
+        status: 'ok', readAt, sourceUrl: relay, coverage,
+        summary: `${near.length} tronçon(s) dans l’emprise du point sur ${features.length} lus`,
+        items,
+      };
+    },
+  });
+
+  place.addFluxProvider({
+    id: 'usgs-earthquakes',
+    label: 'Séismes des dernières 24 h (USGS)',
+    sourceUrl: 'https://earthquake.usgs.gov/',
+    async fetch({ lat, lon, signal }) {
+      const readAt = nowIso();
+      const url = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson';
+      let data;
+      try {
+        data = await fetchJsonWith(url, { signal }, 10000);
+      } catch (error) {
+        return { status: 'unavailable', readAt, sourceUrl: url, coverage: { kind: 'world' }, reason: String(error?.message || error).slice(0, 160), items: [] };
+      }
+      const radiusKm = 500;
+      const features = Array.isArray(data?.features) ? data.features : [];
+      const near = [];
+      for (const feature of features) {
+        const coords = feature?.geometry?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) continue;
+        const evLon = Number(coords[0]), evLat = Number(coords[1]);
+        if (!Number.isFinite(evLat) || !Number.isFinite(evLon)) continue;
+        const q = Math.sin((evLat - lat) * Math.PI / 360) ** 2 +
+          Math.cos(lat * Math.PI / 180) * Math.cos(evLat * Math.PI / 180) * Math.sin((evLon - lon) * Math.PI / 360) ** 2;
+        const distanceKm = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+        if (distanceKm > radiusKm) continue;
+        const props = feature.properties || {};
+        near.push({
+          title: `Séisme M ${props.mag != null ? props.mag : '?'} · ${props.place || 'lieu non nommé'}`,
+          detail: `à ${Math.round(distanceKm)} km · ${props.mag != null ? 'magnitude ' + props.mag : 'magnitude inconnue'}${props.tsunami ? ' · alerte tsunami' : ''}`,
+          date: props.time ? new Date(props.time).toISOString() : readAt,
+          url: props.url || url,
+          magnitude: Number(props.mag) || 0,
+        });
+      }
+      near.sort((a, b) => b.magnitude - a.magnitude);
+      const readFeedAt = data?.metadata?.generated ? new Date(data.metadata.generated).toISOString() : readAt;
+      if (!near.length) {
+        return {
+          status: 'empty', readAt: readFeedAt, sourceUrl: url, coverage: { kind: 'world' },
+          summary: `aucun séisme dans ${radiusKm} km (${features.length} événements mondiaux sur 24 h lus)`,
+          reason: `aucun événement dans ${radiusKm} km`,
+          items: [],
+        };
+      }
+      const items = near.slice(0, 6).map(({ magnitude, ...rest }) => rest);
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) séisme(s) dans ${radiusKm} km (affichage limité à ${items.length})`, date: readFeedAt, url: url });
+      return {
+        status: 'ok', readAt: readFeedAt, sourceUrl: url, coverage: { kind: 'world' },
+        summary: `${near.length} séisme(s) dans ${radiusKm} km · flux mondial ${features.length} événements sur 24 h`,
+        items,
+      };
+    },
+  });
+
+  place.addFluxProvider({
+    id: 'firms',
+    label: 'Feux actifs (FIRMS, route existante /api/firms)',
+    sourceUrl: 'https://firms.modaps.eosdis.nasa.gov/',
+    async fetch({ lat, lon, signal }) {
+      const readAt = nowIso();
+      let response;
+      try {
+        response = await fetch('/api/firms', { headers: { Accept: 'application/json' }, signal });
+      } catch (error) {
+        return { status: 'unavailable', readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' }, reason: `route /api/firms injoignable (${String(error?.message || error).slice(0, 120)})`, items: [] };
+      }
+      const contentType = response.headers.get('content-type') || '';
+      let data = null;
+      if (contentType.includes('json')) {
+        try { data = await response.json(); } catch { /* corps illisible */ }
+      }
+      if (!response.ok || !data) {
+        const reason = data?.error || (contentType.includes('json') ? `HTTP ${response.status}` : `route /api/firms non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`);
+        return {
+          status: 'unavailable', readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
+          reason: `route existante /api/firms : ${reason} — clé FIRMS_MAP_KEY ou route serveur absente sur ce site`,
+          items: [],
+        };
+      }
+      const fires = Array.isArray(data.fires) ? data.fires : [];
+      const radiusKm = 150;
+      const near = [];
+      for (const fire of fires) {
+        const fLat = Number(fire.latitude ?? fire.lat);
+        const fLon = Number(fire.longitude ?? fire.lon);
+        if (!Number.isFinite(fLat) || !Number.isFinite(fLon)) continue;
+        const q = Math.sin((fLat - lat) * Math.PI / 360) ** 2 +
+          Math.cos(lat * Math.PI / 180) * Math.cos(fLat * Math.PI / 180) * Math.sin((fLon - lon) * Math.PI / 360) ** 2;
+        const distanceKm = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+        if (distanceKm > radiusKm) continue;
+        near.push({
+          title: fire.satellite || 'Feu actif',
+          detail: `à ${Math.round(distanceKm)} km${fire.confidence ? ' · confiance ' + fire.confidence : ''}${fire.acq_date ? ' · ' + fire.acq_date + (fire.acq_time ? ' ' + fire.acq_time : '') : ''}`,
+          date: fire.acq_date || readAt,
+          url: 'https://firms.modaps.eosdis.nasa.gov/',
+          distanceKm,
+        });
+      }
+      near.sort((a, b) => a.distanceKm - b.distanceKm);
+      if (!near.length) {
+        return {
+          status: 'empty', readAt: data.fetchedAt || readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
+          summary: `aucun feu actif dans ${radiusKm} km (${fires.length} foyers lus sur 24 h)`,
+          reason: `aucun foyer dans ${radiusKm} km`,
+          items: [],
+        };
+      }
+      const items = near.slice(0, 6).map(({ distanceKm, ...rest }) => rest);
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) foyer(s) dans ${radiusKm} km (affichage limité à ${items.length})`, date: readAt, url: null });
+      return {
+        status: 'ok', readAt: data.fetchedAt || readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
+        summary: `${near.length} feu(x) actif(s) dans ${radiusKm} km sur ${fires.length} foyers lus`,
+        items,
+      };
+    },
+  });
+
+  place.addFluxProvider({
+    id: 'ais',
+    label: 'Navires AIS (temps réel)',
+    sourceUrl: 'https://aisstream.io/',
+    async fetch() {
+      return {
+        status: 'unavailable',
+        readAt: nowIso(),
+        sourceUrl: 'https://aisstream.io/',
+        coverage: { kind: 'world' },
+        reason: 'flux AIS temps réel non branché sur ce site statique : connexion WebSocket et clé AISSTREAM_API_KEY servies par le serveur d’application, pas par le worker',
+        items: [],
+      };
+    },
+  });
+
+  root.ATLAS_PLACE_SERVICES = {
+    services: () => place.counts(),
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
