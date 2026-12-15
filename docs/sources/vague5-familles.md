@@ -19,3 +19,11 @@ DOMContentLoaded par `layers-search.js`.
 - Volume : **7 476 points** lus en entier.
 - Méthode : un point par gare, coordonnées WGS 84 publiées ; aucun point
   dérivé.
+
+## 2. Forêts publiques ONF — `ouv-fr-forets-publiques`
+
+- Source : WFS Géoplateforme, couche
+  `ONF.FORETS_PUBLIQUES:ONF_FORETS_PUBLIQUES` (ONF, régime forestier).
+- Volume : **17 445 forêts publiques** (62 634 polygones, 78 871 anneaux,
+  11 404 107 sommets) lues en entier.
+- Méthode : polygones publiés en WGS 84 ; aucun point dérivé.

@@ -177,8 +177,8 @@
     const note =
       `${vus.toLocaleString('fr-FR')} entité(s) lue(s) en ${pages.toLocaleString('fr-FR')} page(s)` +
       `${total != null ? ` sur ${total.toLocaleString('fr-FR')} annoncée(s)` : ''} · ` +
-      `${parties.toLocaleString('fr-FR')} ${kind === 'points' ? 'point(s)' : kind === 'lines' ? 'ligne(s)' : 'polygone(s)'}` +
-      `${kind === 'polygons' ? ` · ${polygones.toLocaleString('fr-FR')} polygone(s) géométrique(s)` : ''}` +
+      `${parties.toLocaleString('fr-FR')} ${kind === 'points' ? 'point(s)' : kind === 'lines' ? 'ligne(s)' : 'anneau(x)'}` +
+      `${kind === 'polygons' ? ` · ${polygones.toLocaleString('fr-FR')} polygone(s)` : ''}` +
       `${sansGeometrie ? ` · ${sansGeometrie.toLocaleString('fr-FR')} sans géométrie` : ''}`;
 
     return {
