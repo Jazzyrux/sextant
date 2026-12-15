@@ -69,7 +69,7 @@
         try {
           source = await lireSource(entry);
           if (source.kind === 'wfs') {
-            const { features } = await lireWfs(source.endpoint, entry.l, { page: 2000 });
+            const { features } = await lireWfs(source.endpoint, entry.l, { page: entry.t === 'g' ? 5000 : 2000 });
             let lues = 0;
             for (const feature of features) {
               const polygons = feature.polygons || [];

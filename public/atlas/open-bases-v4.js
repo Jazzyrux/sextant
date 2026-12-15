@@ -162,18 +162,18 @@
         try {
           const url = wfsUrl(endpoint, layer, taille, start);
           let brut = null;
-          for (let essai = 0; essai < 2; essai += 1) {
+          for (let essai = 0; essai < 6; essai += 1) {
             brut = await fetchTexte(url, options.signal ? { signal: options.signal } : {});
             if (brut && brut.trim()) break;
             const doitRetenter =
               (totalAttendu != null && lus < totalAttendu) ||
               start > 0 ||
               essai < 2;
-            if (!doitRetenter || essai >= 1) {
+            if (!doitRetenter || essai >= 5) {
               brut = null;
               break;
             }
-            await pause(600 * (essai + 1));
+            await pause(500 * (essai + 1));
             brut = null;
           }
           if (!brut || !brut.trim()) {
