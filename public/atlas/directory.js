@@ -8,6 +8,11 @@ const busy=new Set()
 const label=['Relevé','Source','CKAN','Local']
 const number=n=>n.toLocaleString('fr-FR')
 const date=d=>d&&Number.isFinite(+new Date(d))?new Date(d).toLocaleDateString('fr-FR'):'Date inconnue'
+function probeInfo(item){
+ const p=item.probe
+ const status=p?.ok===false?'Sonde en échec':p?.method==='group-sample'?'Échantillon collectif':p?.ok?'Sonde réussie':'Sonde non documentée'
+ return status+' · '+date(p?.checked_at)
+}
 function build(apis){
  const rows=[],seen=new Set()
  function add(k,item){
@@ -46,7 +51,7 @@ window.atlasDirectory=root=>{
     case 'on':return on(r)
     case 'star':return stars.has(r.uid)
     case 'point':return r.k===0?meta(r).type==='points'||r.item.points>0:r.k!==3&&pos(r)
-    case 'issue':return !!(meta(r).error||meta(r).missing)
+    case 'issue':return !!(meta(r).error||meta(r).missing||r.item.probe?.ok===false)
     default:return true
    }
   })
@@ -58,12 +63,14 @@ window.atlasDirectory=root=>{
   q('.quantity').textContent=number(filtered.length)+' résultats dans les catalogues chargés'
   q('.catalogRows').innerHTML=filtered.slice(page*size,(page+1)*size).map((r,i)=>{
    const m=meta(r),isOn=on(r),star=stars.has(r.uid),issue=m.error||m.missing
-   const desc=r.k===0?number(m.size??r.item.points??r.item.count??0)+' éléments · '+date(r.item.readAt):r.k===3?'Démonstration et imports':pos(r)?'Position disponible':'Sans coordonnées'
+   const desc=r.k===0?number(m.size??(r.item.features||r.item.points||r.item.count||0))+' éléments · '+date(r.item.readAt):r.k===3?'Démonstration et imports':pos(r)?'Position disponible':'Sans coordonnées'
    return `<article data-row="${page*size+i}" class="${isOn?'shown':''}"><div><small>${label[r.k]} · ${esc(r.detail||r.id)}</small><strong>${esc(r.name)}</strong></div>
    <button data-do="star" aria-label="Favori" aria-pressed="${star}">${star?'★':'☆'}</button>
    <small>${esc(desc)}${issue?' · '+(m.missing?m.missing+' morceaux manquants':'Échec de lecture'):''}</small>
+   <small>${esc([r.k===1?probeInfo(r.item):'',m.provider||r.item.provider,m.license||r.item.license].filter(Boolean).join(' · '))}</small>
    <footer>${pos(r)?`<button data-do="toggle" aria-pressed="${isOn}" ${busy.has(r.uid)||m.loading?'disabled':''}>${m.loading?'Chargement…':isOn?'Masquer':'Afficher'}</button>`:''}
    ${r.k===1?'<button data-do="card">Fiche</button>':''}
+   ${r.k===0&&isOn&&m.type==='points'&&m.size&&!issue?`<button data-do="theme" aria-pressed="${apis[0].thematicId()===r.id}">${apis[0].thematicId()===r.id?'Indicateur actif':'Utiliser comme indicateur'}</button>`:''}
    ${issue?'<button data-do="retry">Réessayer</button>':''}
    ${m.size&&m.type==='points'&&!issue?'<button data-do="study">Étudier</button>':''}</footer></article>`
   }).join('')||'<p>Aucun résultat. Modifie les filtres ou ouvre le catalogue CKAN.</p>'
@@ -95,12 +102,13 @@ window.atlasDirectory=root=>{
   if(a==='prev'||a==='next'){page+=a==='next'?1:-1;render();q('input').scrollIntoView({block:'nearest'});return}
   if(a==='ckan')return apis[2].open()
   if(a==='export'){
-   const data=filtered.map(r=>({origin:label[r.k],id:r.id,name:r.name,active:on(r),favorite:stars.has(r.uid),readAt:r.item.readAt}))
+   const data=filtered.map(r=>({origin:label[r.k],id:r.id,name:r.name,active:on(r),favorite:stars.has(r.uid),readAt:r.item.readAt,provider:meta(r).provider||r.item.provider,license:meta(r).license||r.item.license,probe:r.item.probe?.checked_at,method:r.item.probe?.method}))
    const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='atlas-couches.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return
   }
   if(a.startsWith('recover')){b.disabled=true;try{await apis[a==='recover'?1:2].load()}catch{toast('Lecture encore indisponible')}health();return}
   if(!r||busy.has(r.uid))return
   if(a==='card')return apis[1].card(r.id)
+  if(a==='theme'){apis[0].setThematic(r.id);filter();return}
   if(a==='study')return window.atlasLab(r.id)
   if(a==='star'){
    stars.has(r.uid)?stars.delete(r.uid):stars.add(r.uid)
@@ -117,7 +125,7 @@ window.atlasDirectory=root=>{
  }
  sync()
  fetch('/api/atlas/inventory',{signal:AbortSignal.timeout(8000)}).then(r=>r.json()).then(x=>{
-  if(x.version===1)summary=(x.complete?'Index cohérents':'Index partiels')+' · Audit des flux '+date(x.feeds?.at)
+  if(x.version===1)summary=(x.consistent?'Index cohérents':'Index partiels')+' · Fichiers sondés '+(x.sample?.ok??0)+'/'+(x.sample?.tested??0)+' · Audit des flux '+date(x.feeds?.at)
  }).catch(()=>{summary='Inventaire serveur indisponible · lecture locale'}).finally(health)
 }
 })()

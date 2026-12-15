@@ -39,7 +39,7 @@
     return function project(la, lo) {
       if (flat) {
         let d = ((lo - lon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
-        return [CX + (d / Math.PI) * R * 1.85, CY - (la * RAD / Math.PI) * R * 1.92, 1];
+        return [CX + (d / Math.PI) * R * 1.85, CY - ((la - lat) * RAD / Math.PI) * R * 1.92, 1];
       }
       const LA = la * RAD, LO = (lo - lon) * RAD, L = lat * RAD;
       const z = Math.sin(LA) * Math.sin(L) + Math.cos(LA) * Math.cos(LO) * Math.cos(L);
@@ -157,7 +157,10 @@
       if (missing && !payloads.length) throw Error("Aucun morceau disponible");
       const { kind, records } = normalize(desc, payloads);
       const derived = payloads.find((p) => p && p.derived)?.derived || null;
+      const origin = payloads.find(p=>p?.provider||p?.sourceUrl||p?.license)||{};
       const entry = {
+        provider:origin.provider||desc.provider, sourceUrl:origin.sourceUrl,
+        license:origin.license||desc.license, attribution:origin.attribution||desc.attribution,
         id,
         desc,
         kind,
@@ -169,7 +172,7 @@
         error: null
       };
       state.layers.set(id, entry);
-      state.caches.delete(id);
+      release(id);
       return entry;
     })().catch((error) => {
       if (state.layers.get(id)?.status !== "chargée") state.layers.set(id, {
@@ -212,10 +215,27 @@
     return [cam.lat, cam.lon, cam.zoom, cam.lens, cam.W, cam.H].join('|');
   }
 
-  const SLICE_MS = 11;
+  const SLICE_MS = 8;
+  function release(id) {
+    const cached = state.caches.get(id);
+    if (cached) cached.canvas.width = cached.canvas.height = 0;
+    state.caches.delete(id);
+    state.carto = null;
+  }
+  function validPoint(p) {
+    return p && p.lat != null && p.lon != null && String(p.lat).trim() !== '' &&
+      String(p.lon).trim() !== '' && Math.abs(p.lat)<=90 && Math.abs(p.lon)<=180;
+  }
+  function themed() {
+    const candidates = [state.theme,...state.enabled];
+    for(const id of candidates) {
+      const e = state.layers.get(id);
+      if(state.enabled.has(id) && e?.kind==='points' && e.records.length && !e.missing) return e;
+    }
+    return null;
+  }
 
-  function newJob(entry, cam, project) {
-    const dpr = Math.min(2, devicePixelRatio || 1);
+  function newJob(entry, cam, project, dpr) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(cam.W * dpr);
     canvas.height = Math.ceil(cam.H * dpr);
@@ -223,9 +243,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const job = { key: cacheKey(cam), canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
     if (entry.kind === 'points') {
-      const counts = entry.records.map((p) => Number(p.count) || 0);
-      job.maxCount = counts.reduce((m, v) => Math.max(m, v), 1);
-      if (entry.id === 'fr-dvf-sales') job.range = priceRange(entry.records);
+      job.maxCount = entry.maxCount ??= entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1);
+      if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
       job.cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
     } else {
       const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
@@ -251,7 +270,9 @@
     const start = performance.now();
     if (entry.kind === 'points') {
       while (job.index < entry.records.length) {
+        if ((job.index & 511) === 0 && performance.now()-start >= budget) return;
         const p = entry.records[job.index++];
+        if(!validPoint(p)) continue;
         const la = Number(p.lat), lo = Number(p.lon);
         if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
         const [x, y, z] = project(la, lo);
@@ -275,7 +296,7 @@
         ctx.fillStyle = color;
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
         job.drawn++;
-        if ((job.index & 8191) === 0 && performance.now() - start > budget) return;
+
       }
       job.done = true;
       return;
@@ -296,6 +317,10 @@
         if (!Array.isArray(part) || !part.length) { job.qi = 0; continue; }
         let started = !!job.last;
         for (; job.qi < part.length; job.qi++) {
+          if ((++count & 511) === 0 && performance.now() - start > budget) {
+            ctx.stroke();
+            return;
+          }
           const q = part[job.qi];
           const la = Number(q[1] ?? q.lat), lo = Number(q[0] ?? q.lon);
           if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
@@ -303,7 +328,7 @@
           if (flat) {
             let d = ((lo - centerLon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
             x = cx + (d / Math.PI) * R * 1.85;
-            y = cy - (la * RAD / Math.PI) * R * 1.92;
+            y = cy - ((la - cam.lat) * RAD / Math.PI) * R * 1.92;
             z = 1;
           } else {
             const LA = la * RAD, LO = (lo - centerLon) * RAD;
@@ -314,10 +339,7 @@
           if (z <= 0.02) { started = false; job.last = null; continue; }
           if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
           job.last = [x, y];
-          if ((++count & 4095) === 0 && performance.now() - start > budget) {
-            ctx.stroke();
-            return;
-          }
+
         }
         job.qi = 0;
         started = false;
@@ -343,8 +365,8 @@
     if (!metrics) return;
     const ids = [...state.enabled].filter((id) => state.layers.get(id)?.status === 'chargée');
     if (!ids.length) return;
-    const first = state.layers.get(ids[0]);
-    const legend = legendFor(ids[0]);
+    const first = themed() || state.layers.get(ids[0]);
+    const legend = api.legend() || legendFor(first.id);
     const rangeText = legend ? `${nf.format(legend.min)} – ${nf.format(legend.max)}` : nf.format(first.records.length);
     const html = `<div class="metric carto-value-metric"><small>Échelle · ${esc(legend?.title || first.desc.label || ids[0])} ${esc(legend?.unit || '')}</small><div class="n">${esc(rangeText)}</div></div>` +
       `<div class="metric"><small>Éléments réels dessinés</small><div class="n">${nf.format(first.records.length)}</div></div>` +
@@ -410,7 +432,7 @@
   /** Retire une couche de points une fois, et laisse sa case pour la rallumer. */
   function retirePoints(id) {
     if (!state.enabled.has(id)) return;
-    state.enabled.delete(id);
+    state.enabled.delete(id); release(id);
     state.retiredPoints.add(id);
     refreshTray();
     setStatus();
@@ -423,7 +445,7 @@
   /** Retire la chaleur une fois, et laisse la case pour la rallumer. */
   function retireHeat() {
     if (!state.enabled.has(HEAT_LAYER_ID)) return;
-    state.enabled.delete(HEAT_LAYER_ID);
+    state.enabled.delete(HEAT_LAYER_ID); release(HEAT_LAYER_ID);
     state.heatRetired = true;
     refreshTray();
     setStatus();
@@ -433,11 +455,18 @@
   }
 
   function drawLayers(ctx) {
-    if (!state.enabled.size && !state.external.size) return;
+    if (!state.enabled.size && !state.external.size) {state.ticking=false;return;}
     const cam = camera();
     const project = projection(cam);
     let pending = false;
-    const key = cacheKey(cam);
+    const deadline = performance.now()+SLICE_MS;
+    // Share a 64 MiB backing-store target across active layer canvases.
+    const dpr = Math.min(2,globalThis.devicePixelRatio || 1,Math.sqrt(16777216/Math.max(1,cam.W*cam.H*state.enabled.size)));
+    const key = cacheKey(cam)+'|'+dpr;
+    for (const [id,job] of state.caches) if (job.key!==key || !state.enabled.has(id)) {
+      job.canvas.width=job.canvas.height=0;
+      state.caches.delete(id);
+    }
     let underParcels = false;
     // Copie : une couche peut se retirer pendant la boucle.
     for (const id of [...state.enabled]) {
@@ -472,11 +501,13 @@
       }
       let job = state.caches.get(id);
       if (!job || job.key !== key) {
-        job = newJob(entry, cam, project);
+        if(performance.now()>=deadline){pending=true;continue}
+        job = newJob(entry, cam, project,dpr);
+        job.key=key;
         state.caches.set(id, job);
       }
       if (!job.done) {
-        step(job, SLICE_MS);
+        const left=deadline-performance.now(); if(left>0)step(job,left);
         if (!job.done) pending = true;
       }
       ctx.globalAlpha = alpha;
@@ -528,14 +559,14 @@
     }
     ctx.globalAlpha = 1;
     state.ticking = pending;
-    if (pending) setTimeout(() => window.render?.(), 16);
+    if(pending && !state.redraw) state.redraw=setTimeout(()=>{state.redraw=null;window.render?.()},16);
     updateMetricsLive();
   }
 
   /* ---------- état affiché ---------- */
   function setStatus() {
     try { window.ATLAS_CARTO_UI?.refresh?.(); } catch (error) { /* panneau non monté */ }
-    const hasDvf = state.enabled.has('fr-dvf-sales');
+    const hasDvf = themed()?.id==='fr-dvf-sales';
     const live = $('statusMetier');
     if (live) live.textContent = hasDvf ? 'METIER · DVF RÉELLE' : 'METIER · DONNÉES RÉELLES';
     const base = $('timeBase');
@@ -556,7 +587,7 @@
       };
     }
     if (id === 'fr-dvf-sales') {
-      const range = priceRange(entry.records);
+      const range = (entry.range ??= priceRange(entry.records));
       if (!range) return null;
       return {
         title: 'Prix au m² · DVF · réel',
@@ -627,7 +658,7 @@
       const d = state.catalog.find((x) => x.id === id) || { id, label: id };
       const e = state.layers.get(id);
       const on = state.enabled.has(id);
-      const stateText = e ? (e.status === 'chargée' ? nf.format(e.count) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
+      const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':nf.format(e.count)) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
       return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
     }).join('');
     rows.querySelectorAll('[data-live]').forEach((input) => {
@@ -640,7 +671,7 @@
   // zoom rue) ne compte pas comme une demande, sinon rien ne se retirerait.
   async function toggle(id, fromUser = false) {
     if (state.enabled.has(id)) {
-      state.enabled.delete(id);
+      state.enabled.delete(id); release(id);
       refreshTray();
       setStatus();
       window.render?.();
@@ -656,7 +687,7 @@
       if(result.missing) window.toast?.('Couche partielle · '+result.missing+' morceaux manquants');
       else if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
     } catch (error) {
-      if (state.layers.get(id)?.status === 'échec') state.enabled.delete(id);
+      if (state.layers.get(id)?.status === 'échec') { state.enabled.delete(id); release(id); }
       if (typeof toast === 'function') toast(`Échec ${id} : ${error.message}`);
     }
     setStatus();
@@ -729,6 +760,16 @@
     load,
     toggle,
     open: openCatalog,
+    enabledIds: () => [...state.enabled],
+    thematicId: () => themed()?.id || null,
+    setThematic(id) {
+      if (id!=null && (!state.enabled.has(id)||!api.samples(id)?.length)) return false;
+      state.theme=id;
+      state.carto=null;
+      setStatus();
+      window.render?.();
+      return true;
+    },
     isOn: (id) => state.enabled.has(id),
     /** Opacité de la chaleur DVF à un zoom donné (1 = rendu d'origine). */
     heatOpacity: (zoom) => heatOpacity(zoom),
@@ -743,7 +784,7 @@
     realParcelsDrawn,
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {
-      const list = (points || []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+      const list = (points || []).filter(validPoint);
       const lines = (Array.isArray(options.lines) ? options.lines : [])
         .map((line) => (Array.isArray(line) ? line : [])
           .map((q) => (Array.isArray(q) ? { lon: Number(q[0]), lat: Number(q[1]) } : { lon: Number(q?.lon), lat: Number(q?.lat) }))
@@ -758,56 +799,53 @@
     externalCount: () => [...state.external.values()].reduce((s, e) => s + e.points.length + (e.lines?.length || 0), 0),
     aggregatedFrom: () => state.cartoFrom || 0,
     cartoPoints() {
-      const ids = [...state.enabled];
-      const key = ids.map((id) => `${id}:${state.layers.get(id)?.loadedAt || 0}`).join('|');
-      if (state.carto && state.carto.key === key) return state.carto.points;
-      state.cartoFrom = 0;
-      const out = [];
-      for (const id of ids) {
-        const entry = state.layers.get(id);
-        if (!entry || entry.kind !== 'points' || !entry.records.length) continue;
-        const label = entry.desc.label || id;
-        const unit = entry.desc.unit || '';
-        for (const p of entry.records) {
-          const lat = Number(p.lat), lon = Number(p.lon);
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-          const raw = Number(p.prixM2 ?? p.count ?? p.value ?? 1);
-          out.push({
-            id: `${id}:${lat.toFixed(3)}:${lon.toFixed(3)}`,
-            name: p.title || p.label || label,
-            lat, lon,
-            value: Number.isFinite(raw) ? raw : 1,
-            kind: 'live', nature: 'real', source: label, unit
-          });
-        }
+      // Public multi-series export. The renderer requests a single named surface.
+      const primary=themed();
+      const rows=api.surfacePoints();
+      if(!primary||state.enabled.size<2)return rows;
+      const out=rows.slice();
+      for(const id of state.enabled){
+        const e=state.layers.get(id);
+        if(!e||e===primary||e.kind!=='points'||e.missing)continue;
+        for(const p of api.surfacePoints(e))out.push(p);
       }
-      // Le rendu cartographique agrège les très gros volumes par maille de
-      // 0,25° : chaque maille porte la moyenne et le nombre de points réels.
-      // La couche elle-même continue de dessiner chaque point.
-      if (out.length > 60000) {
-        const step = 0.25;
-        const bins = new Map();
-        for (const p of out) {
-          const key2 = `${Math.round(p.lat / step)}:${Math.round(p.lon / step)}`;
-          const bin = bins.get(key2) || { lat: 0, lon: 0, sum: 0, n: 0, lat0: 0, lon0: 0, source: p.source, unit: p.unit };
-          bin.lat += p.lat; bin.lon += p.lon; bin.sum += p.value; bin.n += 1;
-          bins.set(key2, bin);
+      return out;
+    },
+    surfacePoints(independent) {
+      // A thematic surface has exactly one source, timestamp and metric.
+      // Other enabled layers keep their separate point/line canvases.
+      const entry=independent||themed();
+      if(!entry){state.cartoFrom=0;return []}
+      if(state.carto?.entry===entry)return state.carto.points;
+      const {id,records,desc}=entry;
+      const prices=id==='fr-dvf-sales'||(desc.unit==='€/m²'&&records.some(p=>p.prixM2!=null));
+      const source=desc.label||id,unit=prices?'€/m²':desc.unit||'objets';
+      const measurements=!prices && records.some(p=>p?.count==null && p?.value!=null);
+      const out=[], bins=records.length>60000 && !measurements ? new Map() : null;
+      let n=0;
+      for(const p of records){
+        if(!validPoint(p)) continue;
+        const lat=+p.lat,lon=+p.lon;
+        const value=prices?dvfValue(p):Number(p.count??p.value??1);
+        if(!Number.isFinite(value))continue;
+        n++;
+        if(!bins) {
+          out.push({id:id+':'+n,name:p.title||p.label||source,lat,lon,value,kind:'live',nature:'real',source,unit});
+          continue;
         }
-        const cells = [];
-        for (const bin of bins.values()) {
-          cells.push({
-            id: `cell:${bin.lat.toFixed(2)}:${bin.lon.toFixed(2)}`,
-            name: `${bin.n} points agrégés`,
-            lat: bin.lat / bin.n, lon: bin.lon / bin.n,
-            value: bin.sum / bin.n, kind: 'live', nature: 'real',
-            source: bin.source, unit: bin.unit, aggregated: bin.n
-          });
-        }
-        state.cartoFrom = out.length;
-        state.carto = { key, points: cells };
-        return cells;
+        const key=Math.round(lat*4)+':'+Math.round(lon*4);
+        let b=bins.get(key);
+        if(!b){b={lat:0,lon:0,v:0,n:0};bins.set(key,b)}
+        b.lat+=lat;b.lon+=lon;b.v+=value;b.n++;
       }
-      state.carto = { key, points: out };
+      if(bins)for(const [key,b] of bins)out.push({
+        id:id+':cell:'+key,name:nf.format(b.n)+' points agrégés',
+        lat:b.lat/b.n,lon:b.lon/b.n,value:prices?b.v/b.n:b.v,
+        kind:'live',nature:'real',source,unit,aggregated:b.n
+      });
+      if(independent)return out;
+      state.cartoFrom=bins?n:0;
+      state.carto={entry,points:out};
       return out;
     },
     label() {
@@ -831,7 +869,7 @@
     catalog: () => state.catalog.slice(),
     inspect(id) {
       const e = state.layers.get(id);
-      return {loading:state.loading.has(id), status:e?.status, error:e?.error, missing:e?.missing||0,
+      return {provider:e?.provider,license:e?.license,attribution:e?.attribution,sourceUrl:e?.sourceUrl,loading:state.loading.has(id), status:e?.status, error:e?.error, missing:e?.missing||0,
         size:e?.records.length, type:e?.kind, derived:Boolean(e?.derived), at:e?.desc.readAt};
     },
     samples(id) {
@@ -839,11 +877,20 @@
       return e?.status==='chargée' && e.kind==='points' && !e.missing ? e.records : null;
     },
     legend: () => {
-      for (const id of state.enabled) {
-        const l = legendFor(id);
-        if (l) return l;
+      const e=themed();
+      if(!e)return null;
+      const points=api.surfacePoints();
+      if(!points.length)return null;
+      if(state.carto.legend)return state.carto.legend;
+      const legend=legendFor(e.id);
+      if(!legend)return null;
+      if(e.id!=='fr-dvf-sales'){
+        let min=Infinity,max=-Infinity;
+        for(const p of points){min=Math.min(min,p.value);max=Math.max(max,p.value)}
+        legend.min=min;legend.max=max;
       }
-      return null;
+      if(state.cartoFrom)legend.note+=' · 0,25° · '+(e.id==='fr-dvf-sales'?'moyenne des prix des mailles':'somme des effectifs');
+      return state.carto.legend=legend;
     },
     draw(ctx) {
       try {

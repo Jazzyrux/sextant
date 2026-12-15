@@ -77,6 +77,8 @@ export function classifyCompanyName(name, { model = loadSectorModel() } = {}) {
   const tokens = tokenizeCompanyName(name);
   if (!tokens.length) return null;
   const index = new Map(model.vocabulary.map((token, at) => [token, at]));
+  // Unknown names contain no evidence beyond the class priors.
+  if (!tokens.some((token) => index.has(token))) return null;
   const scores = model.labels.map((label, classIndex) => {
     let score = model.logPrior[classIndex] || 0;
     for (const token of tokens) {

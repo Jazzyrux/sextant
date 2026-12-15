@@ -85,8 +85,7 @@ jobs:
           code=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:4173/)
           echo "status=$code"
           test "$code" = "200"
-          # La page construite monte ses vues sur `gev-view`, pas sur #app.
-          grep -q 'data-gev-view="business-chat"' /tmp/index.html
+          node scripts/check-atlas-entry.mjs http://127.0.0.1:4173/
 
       # Rien n'est envoyé avant cette ligne : les trois contrôles ci-dessus sont
       # la condition de publication.

@@ -56,7 +56,9 @@ export function goalStatus({
 } = {}) {
   const goal = ensureGoal({ root, targetUsd });
   const target = Number(goal.targetUsd) || STARNET_TARGET_USD;
-  const measured = revenue?.available === true && Number.isFinite(Number(revenue.grossUsd));
+  const measured = revenue?.available === true && revenue.complete !== false &&
+    !revenue.otherCurrencies && (revenue.currency ?? 'usd')==='usd' &&
+    Number.isFinite(revenue.grossUsd) && revenue.grossUsd>=0;
   const observed = measured ? Number(revenue.grossUsd) : null;
   const remaining = measured ? Math.max(0, target - observed) : null;
   const progress = measured ? Math.min(1, observed / target) : null;
@@ -75,12 +77,12 @@ export function goalStatus({
     source: revenue?.source || goal.measurement,
     reason:
       status === 'unmeasured'
-        ? revenue?.reason || 'Aucune mesure de revenu disponible.'
+        ? revenue?.reason || (revenue?.otherCurrencies ? 'Devises non consolidées.' : 'Aucune mesure de revenu disponible.')
         : reached
           ? 'La cible est atteinte : StarNet peut s’arrêter.'
           : 'La cible n’est pas atteinte : StarNet continue.',
     note:
-      '10 000 000 USD est l’objectif fixé par le propriétaire. Le chiffre affiché à côté est le revenu réellement observé, avec sa source et sa date.',
+      `Cible configurée : ${target} USD. Progression indisponible si la lecture est partielle ou multidevise.`,
   };
 }
 

@@ -59,7 +59,7 @@
   function coordinatesOf(entry) {
     const point = entry?.geography?.point;
     const lat = Number(point?.lat), lon = Number(point?.lon);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) return [{ lat, lon }];
+    if (String(point?.lat??"").trim() && String(point?.lon??"").trim() && Math.abs(lat)<=90 && Math.abs(lon)<=180) return [{ lat, lon }];
     return [];
   }
 
@@ -237,7 +237,7 @@
     if (!entry) return;
     if (state.placed.has(id)) {
       state.placed.delete(id);
-      window.ATLAS_LIVE?.setExternal(id, []);
+      window.ATLAS_LIVE?.setExternal('ckan:'+id, []);
       if (button) button.textContent = 'Poser';
       refreshCounter();
       return;
@@ -247,7 +247,7 @@
       if (typeof window.toast === 'function') window.toast(`${entry.title || id} : aucun point lu dans ce jeu`);
       return;
     }
-    window.ATLAS_LIVE?.setExternal(id, coords, { color: COLOR, label: entry.title || id });
+    window.ATLAS_LIVE?.setExternal('ckan:'+id, coords, { color: COLOR, label: entry.title || id });
     state.placed.set(id, coords.length);
     if (button) button.textContent = 'Retirer';
     if (typeof window.toast === 'function') window.toast(`${entry.title || id} · 1 point posé`);
@@ -352,6 +352,7 @@
     manifest: () => state.manifest,
     count: () => state.entries.length,
     entries: () => state.entries.slice(),
+    placedIds: ()=>[...state.placed.keys()],
     isOn: id=>state.placed.has(id),
     located: entry=>coordinatesOf(entry).length>0,
     health: ()=>({read:state.partsRead,total:state.partsTotal,error:state.error}),

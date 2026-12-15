@@ -102,7 +102,7 @@
     return function project(la, lo) {
       if (flat) {
         const d = ((lo - lon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
-        return [CX + (d / Math.PI) * R * 1.85, CY - (la * RAD / Math.PI) * R * 1.92, 1];
+        return [CX + (d / Math.PI) * R * 1.85, CY - ((la-lat) * RAD / Math.PI) * R * 1.92, 1];
       }
       const LA = la * RAD, LO = (lo - lon) * RAD, L = lat * RAD;
       const z = Math.sin(LA) * Math.sin(L) + Math.cos(LA) * Math.cos(LO) * Math.cos(L);

@@ -8,7 +8,7 @@
  * Une source n'est pas un menu à part : elle apparaît dans le tiroir `Couches`,
  * au même niveau que les autres couches, avec le même interrupteur, la même
  * recherche et le même compteur d'objets. Elle se range par thème (`family`).
- * Poser une source appelle window.ATLAS_LIVE.setExternal(id, points, options) :
+ * Poser une source appelle window.ATLAS_LIVE.setExternal('source:'+id, points, options) :
  * le point est dessiné sur le globe, à côté des relevés réels.
  */
 (function () {
@@ -45,14 +45,14 @@
 
   function coordinatesOf(entry) {
     const out = [];
-    if (Number.isFinite(Number(entry.lat)) && Number.isFinite(Number(entry.lon))) {
+    if (String(entry.lat??"").trim() && String(entry.lon??"").trim() && Math.abs(entry.lat)<=90 && Math.abs(entry.lon)<=180) {
       out.push({ lat: Number(entry.lat), lon: Number(entry.lon) });
     }
     if (Array.isArray(entry.points)) {
       for (const p of entry.points) {
         const lat = Number(p?.lat ?? p?.[0]);
         const lon = Number(p?.lon ?? p?.lng ?? p?.[1]);
-        if (Number.isFinite(lat) && Number.isFinite(lon)) out.push({ lat, lon });
+        if (String(p?.lat??p?.[0]??"").trim() && String(p?.lon??p?.lng??p?.[1]??"").trim() && Math.abs(lat)<=90 && Math.abs(lon)<=180) out.push({ lat, lon });
       }
     }
     return out;
@@ -189,12 +189,12 @@
     const coords = coordinatesOf(entry);
     if (!on || !coords.length) {
       state.placed.delete(id);
-      window.ATLAS_LIVE?.setExternal(id, []);
+      window.ATLAS_LIVE?.setExternal('source:'+id, []);
       refreshCounter();
       renderRows();
       return;
     }
-    window.ATLAS_LIVE?.setExternal(id, coords, { color: COLOR, label: entry.name || id });
+    window.ATLAS_LIVE?.setExternal('source:'+id, coords, { color: COLOR, label: entry.name || id });
     state.placed.set(id, { count: coords.length, alpha: 1 });
     if (typeof window.toast === 'function') window.toast(`${entry.name || id} · ${nf.format(coords.length)} point(s) posé(s)`);
     refreshCounter();
@@ -210,13 +210,15 @@
     const make = window.panel;
     if (typeof make !== 'function') return;
     const el = make('live-source-' + id, entry.name || id, `
-      <span class="chip demo">Source live</span>
+      <span class="chip demo">Source référencée</span>
       <h2>${esc(entry.name || id)}</h2>
       <p class="muted">${esc(entry.family || 'Thème non renseigné')}${entry.region ? ' · ' + esc(entry.region) : ''}${entry.protocol ? ' · ' + esc(entry.protocol) : ''}</p>
       <div class="tile"><small>Objets posables</small><div class="big">${nf.format(coords.length)}</div><small>${coords.length ? 'coordonnées lues dans la source' : 'aucune coordonnée dans la source'}</small></div>
       ${entry.url ? `<p class="muted" style="word-break:break-all">${esc(entry.url)}</p>` : ''}
       <label class="line"><span>Opacité</span><input type="range" id="srcAlpha" min="0.1" max="1" step="0.05" value="${placed ? placed.alpha : 1}" ${coords.length ? '' : 'disabled'}></label>
       <div class="row"><button id="srcToggle">${placed ? 'Retirer du globe' : 'Poser sur le globe'}</button></div>
+      <p>Sonde ${entry.probe?.method==='group-sample'?'sur échantillon':entry.probe?.ok===false?'en échec':entry.probe?.ok?'réussie':'non documentée'} · ${esc(entry.probe?.checked_at||'date inconnue')}</p>
+      <p>Licence · ${esc(entry.license||'non renseignée')}</p>
       <small>Identifiant : ${esc(entry.id)}</small>`);
     const body = el.querySelector('.body');
     const alpha = body.querySelector('#srcAlpha');
@@ -226,7 +228,7 @@
         const current = state.placed.get(id);
         if (!current) return;
         current.alpha = value;
-        window.ATLAS_LIVE?.setExternal(id, coords, { color: COLOR, label: entry.name || id, alpha: value });
+        window.ATLAS_LIVE?.setExternal('source:'+id, coords, { color: COLOR, label: entry.name || id, alpha: value });
       };
     }
     const toggle = body.querySelector('#srcToggle');
@@ -285,6 +287,15 @@
     load: loadAll,
     count: () => state.entries.length,
     entries: () => state.entries.slice(),
+    opacity: id=>state.placed.get(id)?.alpha ?? 1,
+    setOpacity(id, alpha) {
+      const placed=state.placed.get(id), entry=state.byId.get(id);
+      if (!placed || !entry || !Number.isFinite(alpha)) return false;
+      placed.alpha=Math.min(1,Math.max(0.1,alpha));
+      window.ATLAS_LIVE?.setExternal('source:'+id, coordinatesOf(entry), {color:COLOR,label:entry.name||id,alpha:placed.alpha});
+      return true;
+    },
+    placedIds: ()=>[...state.placed.keys()],
     isOn: id=>state.placed.has(id),
     located: entry=>coordinatesOf(entry).length>0,
     health: ()=>({read:state.shardsRead,total:state.shardsTotal,error:state.error}),

@@ -13,6 +13,7 @@ try {
   // No `.env` is a valid configuration: keys may come from the environment.
 }
 
+import { atlasPlugin } from './scripts/atlas-http.mjs';
 import standalone from './server/standalone/vite.config.js';
 import { worldCatalogueSnapshotPlugin } from './server/standalone/worldCatalogueSnapshot.js';
 import { offreSnapshotPlugin } from './server/standalone/offreSnapshot.js';
@@ -30,7 +31,7 @@ export default function rootConfig(env, options) {
   // serveur du site les relaie sous /api/cadastre/asset, même origine. Le
   // relais se pose avant le refus des routes /api inconnues.
   const refusApi = plugins.findIndex((plugin) => plugin?.name === 'api-not-found');
-  plugins.splice(refusApi >= 0 ? refusApi : plugins.length, 0, cadastreAssetsPlugin());
+  plugins.splice(refusApi >= 0 ? refusApi : plugins.length, 0, atlasPlugin(), cadastreAssetsPlugin());
   if (env?.command === 'build') {
     plugins.push(
       worldCatalogueSnapshotPlugin(),

@@ -3,6 +3,7 @@
  * collecter. Aucune décision : le service juge ce que ces faits valent.
  */
 
+import { randomUUID, createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,22 +39,21 @@ export function readAgentEpoch() {
   }
 }
 
-export function latestDeliverable(agentId, since) {
+export function receiptForRun(ticket,agentId,mandate) {
   try {
-    const file = path.join(ROOT, '.gev', 'starnet', 'city-runs', 'index.json');
-    const index = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const rows = (Array.isArray(index?.deliverables) ? index.deliverables : [])
-      .filter((row) => String(row?.agentId || '') === agentId)
-      .map((row) => ({ ...row, atMs: Date.parse(String(row?.at || '')) || 0 }))
-      .filter((row) => !since || row.atMs >= since)
-      .sort((left, right) => right.atMs - left.atMs);
-    return rows[0] || null;
-  } catch {
-    return null;
-  }
+    if (!/^[0-9a-f-]{36}$/.test(ticket)) return null;
+    const file = path.join(ROOT,'.gev','starnet','city-runs',ticket+'.receipt.json');
+    const entry = JSON.parse(fs.readFileSync(file,'utf8'));
+    if (!entry.runId || entry.ticket!==ticket || entry.agentId!==agentId ||
+        entry.taskId!==mandate?.taskId || entry.missionId!==mandate?.missionId ||
+        !/^\.gev\/starnet\/city-runs\/[a-z0-9_.-]+\.md$/i.test(entry.file)) return null;
+    const data = fs.readFileSync(path.resolve(ROOT,entry.file));
+    return createHash('sha256').update(data).digest('hex')===entry.sha256 ? entry : null;
+  } catch { return null; }
 }
 
-export function runProductionAgent({ agentId, model }) {
+export function runProductionAgent({ agentId, model, mandate }) {
+  const ticket = randomUUID();
   return new Promise((resolve) => {
     const script = path.join(
       ROOT,
@@ -73,6 +73,9 @@ export function runProductionAgent({ agentId, model }) {
         cwd: ROOT,
         env: {
           ...process.env,
+          ATLAS_RUN_TICKET: ticket,
+          ATLAS_IDENTITIES: '',
+          ATLAS_JOB: mandate ? JSON.stringify(mandate) : '',
           STARNET_WORKSPACE: workspaceRoot(),
           STARNET_HARNESS:
             process.env.STARNET_HARNESS || 'http://127.0.0.1:8787',
@@ -94,7 +97,7 @@ export function runProductionAgent({ agentId, model }) {
     });
     const finish = (payload) => {
       clearTimeout(timer);
-      resolve({ ...payload, stdout, stderr, startedAt, timedOut });
+      resolve({ ...payload, ticket, stdout, stderr, startedAt, timedOut });
     };
     child.on('error', (error) => {
       finish({ ok: false, code: null, error: String(error?.message || error) });

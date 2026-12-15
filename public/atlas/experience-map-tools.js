@@ -89,8 +89,8 @@
     if(!camera||!(camera.radius>0))return null;
     const qx=(x-camera.cx)/camera.radius,qy=(camera.cy-y)/camera.radius;
     if(camera.flat) {
-      if(Math.abs(qx)>1.85||Math.abs(qy)>.96)return null;
-      return {lat:qy*Math.PI/1.92*DEG,lon:wrap(qx*Math.PI/1.85*DEG+camera.lon)};
+      if(Math.abs(qx)>1.85||Math.abs(camera.lat+qy*180/1.92)>90)return null;
+      return {lat:camera.lat+qy*Math.PI/1.92*DEG,lon:wrap(qx*Math.PI/1.85*DEG+camera.lon)};
     }
     const rr=qx*qx+qy*qy;if(rr>1)return null;
     const z=Math.sqrt(Math.max(0,1-rr)),l=camera.lat*RAD;
@@ -266,7 +266,7 @@
       }ctx.stroke();ctx.restore();
     }
     function surfaceClip(ctx) {
-      ctx.beginPath();if(env.flat)ctx.rect(env.cx-env.radius*1.85,env.cy-env.radius*.96,env.radius*3.7,env.radius*1.92);else ctx.arc(env.cx,env.cy,env.radius,0,Math.PI*2);ctx.clip();
+      ctx.beginPath();if(env.flat)ctx.rect(env.cx-env.radius*1.85,env.cy-env.radius*(.96-(env.lat||0)*1.92/180),env.radius*3.7,env.radius*1.92);else ctx.arc(env.cx,env.cy,env.radius,0,Math.PI*2);ctx.clip();
     }
     function fillZone(ctx,zone,color,preview=false) {
       const ring=boundary(zone),projected=ring.map(project),center=project(centerOf(zone));

@@ -70,7 +70,7 @@
     const ratioH = Math.min(1, (H * 0.5 * m) / Math.max(1, R));
     let halfLon, halfLat;
     if (lens === 'Carte') {
-      halfLon = (ratioW * Math.PI / 1.85) * DEG;
+      halfLon = W * .5 * m / R * 180 / 1.85;
       halfLat = (ratioH * Math.PI / 1.92) * DEG;
     } else {
       // La projection orthographique comprime l'est-ouest par cos(latitude) :
@@ -281,7 +281,7 @@
     let d = (lo - cam.lon) * RAD;
     if (cam.lens === 'Carte') {
       d = ((d + Math.PI * 3) % (2 * Math.PI)) - Math.PI;
-      return [cam.CX + (d / Math.PI) * cam.R * 1.85, cam.CY - (la * RAD / Math.PI) * cam.R * 1.92, 1];
+      return [cam.CX + (d / Math.PI) * cam.R * 1.85, cam.CY - ((la-cam.lat) * RAD / Math.PI) * cam.R * 1.92, 1];
     }
     const z = Math.sin(la * RAD) * Math.sin(l) + Math.cos(la * RAD) * Math.cos(d) * Math.cos(l);
     return [cam.CX + cam.R * Math.cos(la * RAD) * Math.sin(d), cam.CY - cam.R * (Math.sin(la * RAD) * Math.cos(l) - Math.cos(la * RAD) * Math.cos(d) * Math.sin(l)), z];

@@ -15,40 +15,124 @@ const form=(id,content,label)=>`<form data-form="${id}">${content}<button class=
 const tile=html=>`<div class="tile">${html}</div>`
 const when=ts=>new Date(ts).toLocaleString('fr-FR')
 const total=m=>Math.round(m.items.reduce((s,p)=>s+Number(p.cost),0)*100)/100
-const ready=m=>m.items.length>0&&m.items.every(p=>p.ok)&&total(m)<=Number(m.budget)&&db.tasks.filter(t=>t.mid===m.id).every(t=>t.proof)
+const uid=()=>crypto.randomUUID()
+const aud=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' AUD'
 const location=()=>{const p=selected||{name:place,lat,lon};return {name:p.name,lat:p.lat,lon:p.lon}}
+const row=(title,value)=>`<p><small>${esc(title)}</small><br>${esc(value)}</p>`
+const section=(title,html)=>`<details><summary>${title}</summary>${html}</details>`
+const proof=()=>field('proof','Preuve · URL HTTPS ou sha256:…')
+const validProof=p=>/^sha256:[a-f0-9]{64}$/i.test(p)||validUrl(p)
+function validUrl(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}}
+const accounts=['ATLAS','STN-VENTURES']
+const accountSelect='<label>Compte économique<select name="account">'+accounts.map(a=>'<option>'+a+'</option>').join('')+'</select></label>'
+const findTasks=m=>db.tasks.filter(t=>t.mid===m.id)
+const capacity=m=>m.items.reduce((a,p)=>a+(p.kind==='vessel'?Number(p.capacity):0),0)
+const isDraft=m=>!m.remote&&!m.proof
+const reasons=m=>{
+ const r=[]
+ if(!m.start||!m.end||!m.pax||!m.account)r.push('Ancienne fiche à recréer avec créneau et capacité')
+ if(capacity(m)<m.pax)r.push('Capacité insuffisante')
+ if(!m.items.some(p=>p.kind==='crew'))r.push('Équipage manquant')
+ if(total(m)>m.budget)r.push('Plafond dépassé')
+ if(m.items.some(p=>!p.providerId||!p.assetId||!validUrl(p.source)))r.push('Justificatif ou identifiant manquant')
+ return r
+}
+const ready=m=>m.remote&&!m.proof&&!reasons(m).length&&m.items.every(p=>p.ok&&p.proof)&&findTasks(m).every(t=>t.proof)
+let waiting=false
 function save(event){
  db.events.unshift({date:Date.now(),event});db.events.length=Math.min(db.events.length,200)
  try{localStorage.setItem(key,JSON.stringify(db))}catch{toast('Stockage saturé · exporte le dossier')}
  show(view)
 }
+const session=()=>btn('signin','Identité serveur')
+const retrieve=name=>section('Ouvrir par identifiant',form(name,field('id','Identifiant du dossier'),'Charger'))
+const newMission=()=>form('mission',field('title','Résultat attendu','text','placeholder="Ex. Sortie au départ de Melbourne"')+field('owner','Identifiant du mandant')+accountSelect+
+ field('pax','Passagers','number','min="1" step="1"')+field('start','Début · heure locale','datetime-local')+field('end','Fin · heure locale','datetime-local')+field('due','Échéance','date')+
+ field('budget','Plafond en AUD','number','min="0" step="0.01"')+row('Lieu sélectionné',location().name),'Créer un brouillon')
+function resourceForm(){
+ return form('resource','<label>Type<select name="kind"><option value="vessel">Navire</option><option value="crew">Équipage</option><option value="other">Autre</option></select></label>'+
+ field('name','Ressource')+field('assetId','Identifiant unique de la ressource')+field('provider','Fournisseur')+field('providerId','Identifiant du fournisseur sur le serveur')+
+ field('capacity','Places passagers · 0 hors navire','number','min="0" value="0" step="1"')+field('cost','Prix proposé en AUD','number','min="0" step="0.01"')+
+ field('source','Offre ou justificatif HTTPS','url'),'Ajouter une offre')
+}
 function missions(m){
- const newForm=form('mission',field('title','Résultat attendu','text','placeholder="Ex. Sortie de 12 passagers"')+field('owner','Responsable')+field('due','Échéance','date')+field('budget','Plafond en AUD','number','min="0" step="0.01"')+`<small>Lieu · ${esc(location().name)}</small>`,'Créer la mission')
- if(!m)return '<h2>Nouvelle mission</h2>'+newForm
- const count=m.items.filter(p=>p.ok).length
- return `<select aria-label="Mission active" id="missionPick">${db.missions.map((x,i)=>`<option value="${i}" ${i===current?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
- <h2>${esc(m.title)}</h2><small>${esc(m.owner)} · ${esc(m.due)}</small><p>${btn('locate',esc(m.loc.name))} ${btn('task','Mandats Starnet')}</p>
- ${tile(`<div class="amount">${fmt(total(m))} / ${fmt(m.budget)} AUD</div><div class="progress"><i style="width:${100*count/(m.items.length||1)}%"></i></div>${count} / ${m.items.length} engagements confirmés · ${m.proof?'Clôturée':ready(m)?'Prête à clôturer':'En préparation'}`)}
- ${m.items.map((p,j)=>tile(`<strong>${esc(p.name)}</strong> · ${esc(p.provider)}<p>${esc(p.cost)} AUD</p>${m.proof?'Confirmé':btn('confirm-'+j,p.ok?'Retirer la confirmation':'Confirmer')+' '+btn('remove-'+j,'Retirer')}`)).join('')}
- ${m.proof?tile('Preuve déclarée · '+esc(m.proof)):`<details open><summary>Ajouter une ressource</summary>${form('resource',field('name','Ressource','text','placeholder="Navire, équipage, transport…"')+field('provider','Fournisseur')+field('cost','Coût en AUD','number','min="0" step="0.01"'),'Ajouter')}</details>
- ${ready(m)?form('finish',field('proof','Référence de la preuve de réalisation'),'Clôturer'):'<p>Pour clôturer, confirme les ressources, respecte le plafond et documente les mandats.</p>'}`}
- <details><summary>Nouvelle mission</summary>${newForm}</details>`
+ const bar=session()+retrieve('fetchMission')
+ if(!m)return '<h2>Mission nautique</h2>'+bar+newMission()
+ const issues=reasons(m),count=m.items.filter(p=>p.ok&&p.proof).length
+ const header=`<select aria-label="Mission active" id="missionPick">${db.missions.map((x,i)=>`<option value="${i}" ${i===current?'selected':''}>${esc(x.title)}</option>`).join('')}</select>`
+ const offers=m.items.map((p,j)=>tile(`<strong>${esc(p.name)} · ${aud(p.cost)}</strong>
+ <p>${esc(p.provider)} · ${esc(p.providerId)} · ${esc(p.assetId)}</p>
+ ${p.kind==='vessel'?esc(p.capacity)+' places · ':''}${validUrl(p.source)?`<a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">Offre source</a>`:''}
+ <p>${m.remote&&p.ok?row('Accord du fournisseur',p.proof):isDraft(m)?btn('remove-'+j,'Retirer'):m.remote&&!m.proof?section('Accepter comme fournisseur',form('confirm-'+j,proof(),'Signer cet engagement')):'Archive locale'}</p>`)).join('')
+ return header+`<h2>${esc(m.title)}</h2><small>${esc(m.account||'Non affecté')} · ${esc(m.owner)} · ${esc(m.due)}</small>
+ ${m.start?row('Créneau local',when(m.start)+' — '+when(m.end)):''}
+ ${btn('locate',esc(m.loc?.name||'Carte'))} ${btn('task','Mandats Starnet')}
+ ${tile(`<div class="amount">${aud(total(m))}</div><small>Plafond ${aud(m.budget)} · ${capacity(m)} places pour ${esc(m.pax??'—')} passagers</small>
+ <div class="progress"><i style="width:${100*count/(m.items.length||1)}%"></i></div>
+ ${m.remote?count+' / '+m.items.length+' accords enregistrés · '+(m.proof?'Clôturée':'Serveur · dernière synchronisation '+when(m.synced)):m.proof?'Archive déclarative locale':'Brouillon local · aucun engagement'}
+ ${issues.length&&!m.proof?row('À compléter',issues.join(' · ')):''}
+ ${row('Identifiant',m.id)}${m.remote?btn('refresh','Actualiser'):''}`)}
+ ${offers}
+ ${m.proof?row('Preuve de réalisation',m.proof):isDraft(m)?section('Ajouter une ressource',resourceForm())+(!issues.length?'<p>Enregistrer fige les offres et mandats. Les fournisseurs doivent ensuite accepter avec leur propre identité.</p>'+btn('publish','Enregistrer sur le serveur'):''):ready(m)?form('finish',proof(),'Clôturer comme mandant'):'<p>En attente des accords et des livrables. Actualise après chaque intervention externe.</p>'}
+ ${section('Nouvelle mission',newMission())}${bar}`
 }
 function studies(){
- return '<h2>Protocole et revue</h2>'+form('study',field('question','Question de recherche')+field('author','Auteur')+field('method','Méthode et critère de décision')+field('limits','Limites et biais attendus'),'Enregistrer le protocole')+
- db.studies.map((s,i)=>tile(`<strong>${esc(s.question)}</strong><p>${esc(s.author)} · ${when(s.at)}</p><p>${esc(s.method)}</p><small>Limites · ${esc(s.limits)}</small>
- ${s.run?`<p>${esc(s.run.origin.name)} · ${esc(s.run.c.kind)} · ${s.run.total} points</p>A · ${s.run.c.radius} km / ${s.run.a} points<br>B · ${s.run.c.other} km / ${s.run.b} points<p>${when(s.run.date)}</p>${btn('studyMap-'+i,'Localiser')}`:btn('lab','Calculer sur le globe')}
- ${s.review?`<p>${esc(s.decision)} · ${esc(s.reviewer)}</p>${esc(s.review)}`:s.run?form('review-'+i,field('reviewer','Relecteur distinct')+'<select name="decision" aria-label="Décision"><option>À réviser</option><option>Validée</option><option>Rejetée</option></select>'+field('review','Justification'),'Consigner la revue'):experiment&&experiment.date>=s.at?btn('attach-'+i,'Joindre le dernier calcul'):''}`)).join('')
+ const protocol=form('study',field('question','Question de recherche')+field('author','Auteur')+field('method','Méthode et critère de décision')+field('limits','Limites et biais attendus'),'Préparer le protocole')
+ return '<h2>Protocole et revue</h2>'+session()+retrieve('fetchStudy')+section('Nouvelle étude',protocol)+
+ db.studies.map((s,i)=>{
+ const r=s.run,matched=experiment&&experiment.protocolId===s.id&&experiment.date>=s.at
+ return tile(`<strong>${esc(s.question)}</strong><p>${esc(s.author)} · ${when(s.at)}</p>${row('Méthode',s.method)}${row('Limites',s.limits)}
+ ${row(s.remote?'Protocole enregistré':'Brouillon local',s.id||'Archive')}${s.remote?btn('reloadStudy-'+i,'Actualiser')+row('Empreinte du protocole',s.hash):s.id&&!r?btn('register-'+i,'Préenregistrer sur le serveur'):''}
+ ${r?`<p>${esc(r.origin?.name)} · ${esc(r.c?.label||r.c?.kind)} · ${esc(r.total)} positions</p>A · ${esc(r.c?.radius)} km / ${esc(r.a)} positions<br>B · ${esc(r.c?.other)} km / ${esc(r.b)} positions<p>${when(r.date)}</p>${row('Calcul',r.algorithm||'Historique')}${row('Empreinte des données',r.fingerprint||'Indisponible')}${row('Exclusions',JSON.stringify(r.excluded??'Non renseigné'))}${btn('studyMap-'+i,'Localiser')}`:btn('lab-'+i,'Calculer sur le globe')}
+ ${s.review?row((s.remote?'Revue serveur':'Revue locale')+' · '+s.decision+' · '+s.reviewer,s.review):r&&s.remote?form('review-'+i,'<select name="decision" aria-label="Décision"><option>À réviser</option><option>Validée</option><option>Rejetée</option></select>'+field('review','Justification'),'Signer comme relecteur'):!r&&matched&&s.remote?btn('attach-'+i,'Joindre le calcul associé au protocole'):!s.remote?'<small>Pour une revue indépendante, préenregistre avant le calcul.</small>':''}`)
+ }).join('')
 }
 function tasks(m){
- return '<h2>Mandats Starnet</h2><p>Registre local. Les affectations et les preuves sont déclaratives.</p>'+
- (!m||m.proof?btn('missions','Choisir une mission ouverte'):'<strong>'+esc(m.title)+'</strong>'+form('task',field('role','Agent ou équipe')+field('human','Responsable humain')+field('goal','Livrable attendu')+field('stop','Condition d’arrêt')+field('date','Échéance','date'),'Créer le mandat'))+
- db.tasks.map((t,i)=>tile(`<small>${esc(t.mission)} · ${esc(t.date)}</small><h3>${esc(t.role)} · ${esc(t.human)}</h3><p>${esc(t.goal)}</p>Arrêt · ${esc(t.stop)}
- ${t.proof?'<p>Preuve · '+esc(t.proof)+'</p>':t.state==='En cours'?form('proof-'+i,field('proof','Référence du livrable'),'Terminer')+btn('pause-'+i,'Suspendre'):btn('start-'+i,t.state==='Suspendu'?'Reprendre':'Démarrer')}`)).join('')
+ if(!m)return btn('missions','Ouvrir une mission')
+ return '<h2>Mandats Starnet</h2>'+btn('missions',esc(m.title))+
+ (isDraft(m)?form('task',field('role','Agent ou équipe')+field('human','Responsable humain')+field('goal','Livrable attendu')+field('stop','Condition d’arrêt')+field('date','Échéance','date'),'Ajouter au brouillon'):'<p>Les mandats sont figés après enregistrement.</p>')+
+ findTasks(m).map((t,i)=>tile(`<small>${esc(t.date)}</small><h3>${esc(t.role)} · ${esc(t.human)}</h3><p>${esc(t.goal)}</p>Arrêt · ${esc(t.stop)}
+ ${t.proof?row(m.remote?'Livrable enregistré':'Archive locale',t.proof):m.proof?'':(m.remote||t.state==='En cours')?`<div id="agentSlot${i}"></div>${t.proposal?row('Proposition locale',t.proposal):''}${m.remote?form('deliver-'+i,proof(),'Déposer comme fournisseur confirmé'):form('proposal-'+i,field('proposal','Référence provisoire'),'Conserver localement')}${m.remote?'':btn('pause-'+i,'Suspendre')}`:btn('start-'+i,t.state==='Suspendu'?'Reprendre':'Démarrer')}`)).join('')
 }
 function cockpit(){
  const open=db.missions.filter(m=>!m.proof)
- return '<h2>Pilotage</h2>'+tile(`<div class="amount">${open.length} missions ouvertes</div>${fmt(open.reduce((s,m)=>s+total(m),0))} AUD de ressources prévues<p>${db.tasks.filter(t=>!t.proof).length} mandats en attente · ${db.studies.filter(s=>s.run&&!s.review).length} études à relire</p>`)+open.map(m=>tile(esc(m.title)+' · '+(ready(m)?'Prête':m.items.length?'Engagements à vérifier':'Ressources manquantes'))).join('')+btn('export','Exporter le dossier JSON')+'<h3>Activité locale</h3>'+db.events.slice(0,30).map(e=>`<p><small>${when(e.date)}</small><br>${esc(e.event)}</p>`).join('')
+ return '<h2>Pilotage</h2>'+tile(`<div class="amount">${open.length} missions ouvertes</div>${db.tasks.filter(t=>!t.proof).length} mandats en attente · ${db.studies.filter(s=>s.run&&!s.review).length} études à relire`)+
+ accounts.map(account=>{
+ const list=open.filter(m=>m.account===account)
+ const pending=list.reduce((n,m)=>n+total(m),0)
+ const accepted=list.filter(m=>m.remote).reduce((n,m)=>n+total({items:m.items.filter(p=>p.ok&&p.proof)}),0)
+ return tile(`<strong>${account}</strong>${row('Offres prévues, brouillons inclus',aud(pending))}${row('Dont engagements synchronisés',aud(accepted))}`)
+ }).join('')+'<small>Montants des dossiers ouverts sur cet appareil. Aucun revenu comptabilisé.</small>'+
+ open.map(m=>tile(btn('pick-'+db.missions.indexOf(m),esc(m.title))+' · '+(ready(m)?'Prête':m.remote?'Accords et livrables':'Brouillon'))).join('')+btn('export','Exporter le dossier JSON')+'<h3>Activité locale</h3>'+db.events.slice(0,30).map(e=>`<p><small>${when(e.date)}</small><br>${esc(e.event)}</p>`).join('')
+}
+async function sync(type,id,body){
+ if(waiting)return toast('Synchronisation en cours')
+ if(!window.atlasRequest)return toast('Serveur indisponible. Brouillon conservé.')
+ waiting=true
+ try{
+ const result=await window.atlasRequest('/api/atlas/'+type+(body?'':'?id='+encodeURIComponent(id)),body)
+ if(type==='missions'){
+  const m=result.mission
+  if(!m||m.id!==id||!Array.isArray(m.items))throw Error('Réponse mission invalide')
+  const old=db.missions.findIndex(x=>x.id===id)
+  const previous=findTasks(m)
+  db.tasks=db.tasks.filter(t=>t.mid!==id)
+  for(const task of m.tasks||[]){
+   const local=previous.find(t=>t.id===task.id)
+   db.tasks.push({...local,...task,proof:task.proof||null,mid:id,mission:m.title,state:local?.state||'À faire'})
+  }
+  const record={...m,remote:true,synced:Date.now()}
+  if(old<0){db.missions.unshift(record);current=0}else{db.missions[old]=record;current=old}
+ }else{
+  const s=result.study
+  if(!s||s.id!==id||!s.protocol)throw Error('Réponse étude invalide')
+  const record={question:s.protocol.question,method:s.protocol.method,limits:s.protocol.limits,...s,at:s.registeredAt,remote:true}
+  const old=db.studies.findIndex(x=>x.id===id)
+  if(old<0)db.studies.unshift(record);else db.studies[old]=record
+ }
+ save('Synchronisation · '+(body?.action||'lecture')+' · '+id)
+ }catch(error){toast(String(error.message||'Connexion impossible'))}
+ finally{waiting=false}
 }
 function show(i){
  view=i
@@ -59,38 +143,86 @@ function show(i){
  const body=el.querySelector('.body');body.hidden=false;body.scrollTop=0
  if($('missionPick'))$('missionPick').onchange=e=>{current=+e.target.value;show(0)}
  if(i===3)window.atlasDirectory?.($('atlasDirectory'))
+ if(i===2&&m?.remote)findTasks(m).forEach((t,index)=>{
+  const node=$('agentSlot'+index)
+  if(node)window.ATLAS_STARNET?.mount(node,m,t,receipt=>{
+   const live=db.tasks.find(x=>x.mid===m.id&&x.id===t.id)
+   if(!live||live.proof)return
+   live.runId=receipt.runId;live.deliverable=receipt.deliverable
+   live.proposal=JSON.stringify(receipt.deliverable)
+   save('Production Starnet · '+receipt.runId)
+  })
+ })
  body.onsubmit=e=>{
+ if(!e.target.dataset.form)return
  e.preventDefault()
+ if(waiting)return toast('Synchronisation en cours')
  const [action,j]=e.target.dataset.form.split('-'),v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()]))
  if(Object.values(v).some(x=>!x))return toast('Champ vide')
- if(action==='mission'){db.missions.unshift({...v,id:crypto.randomUUID(),items:[],loc:location()});current=0}
- if(action==='resource'){if(m.proof||!Number.isFinite(+v.cost)||+v.cost<0)return;if(total(m)+Number(v.cost)>Number(m.budget)+1e-8)return toast('Plafond dépassé');m.items.push({...v,ok:false})}
- if(action==='finish'&&ready(m))m.proof=v.proof
- if(action==='study')db.studies.unshift({...v,at:Date.now()})
- if(action==='review'){const s=db.studies[j];if(s.author.toLowerCase()===v.reviewer.toLowerCase())return toast('Choisis un autre relecteur');Object.assign(s,v)}
- if(action==='task')db.tasks.unshift({...v,mid:m.id,mission:m.title,state:'À faire'})
- if(action==='proof')db.tasks[j].proof=v.proof
- save(names[i]+' · '+(v.title||v.name||v.question||v.goal||v.decision||'Preuve enregistrée'))
+ if(action==='fetchMission'||action==='fetchStudy')return sync(action==='fetchMission'?'missions':'studies',v.id)
+ if(action==='mission'){
+  if(!accounts.includes(v.account)||!Number.isInteger(+v.pax)||+v.pax<1||!Number.isFinite(+v.budget)||+v.budget<0||!(Date.parse(v.start)<Date.parse(v.end)))return toast('Vérifie le compte, le créneau, les passagers et le budget')
+  db.missions.unshift({...v,pax:+v.pax,budget:+v.budget,start:new Date(v.start).toISOString(),end:new Date(v.end).toISOString(),id:uid(),items:[],loc:location()});current=0
+ }
+ if(action==='resource'){
+  if(!isDraft(m)||!Number.isFinite(+v.cost)||+v.cost<0)return
+  if(total(m)+Number(v.cost)>Number(m.budget)+1e-8)return toast('Plafond dépassé')
+  if(!validUrl(v.source)||!v.providerId||!v.assetId||v.providerId===m.owner)return toast('Fournisseur distinct, ressource et source HTTPS requis')
+  if(!Number.isInteger(+v.capacity)||+v.capacity<0||(v.kind==='vessel'&&!+v.capacity))return toast('Capacité invalide')
+  if(db.missions.some(x=>(x===m||x.remote)&&x.start<m.end&&x.end>m.start&&x.items.some(p=>(x===m||p.ok)&&p.providerId===v.providerId&&p.assetId===v.assetId)))return toast('Ressource déjà affectée sur ce créneau')
+  m.items.push({...v,id:uid(),cost:+v.cost,capacity:+v.capacity,ok:false})
+ }
+ if(['finish','confirm','deliver'].includes(action)){
+  if(!m.remote||m.proof||!validProof(v.proof))return toast('Preuve HTTPS ou empreinte SHA-256 requise')
+  if(action==='finish'&&!ready(m))return toast('Engagements ou livrables manquants')
+  const payload={action,id:m.id,proof:v.proof}
+  if(action==='confirm')payload.itemId=m.items[j].id
+  if(action==='deliver')payload.taskId=findTasks(m)[j].id
+  return sync('missions',m.id,payload)
+ }
+ if(action==='study')db.studies.unshift({...v,id:uid(),at:Date.now()})
+ if(action==='review'){
+  const s=db.studies[j]
+  if(!s.remote||!s.run||s.review)return
+  return sync('studies',s.id,{action,id:s.id,decision:v.decision,review:v.review})
+ }
+ if(action==='task'&&isDraft(m))db.tasks.unshift({...v,id:uid(),mid:m.id,mission:m.title,state:'À faire'})
+ if(action==='proposal'&&isDraft(m))findTasks(m)[j].proposal=v.proposal
+ save(names[i]+' · '+(v.title||v.name||v.question||v.goal||v.proposal||'Brouillon'))
  }
  body.onclick=e=>{
  const id=e.target.closest('[data-action]')?.dataset.action;if(!id)return
  const [a,j]=id.split('-')
  if(a==='missions')return show(0)
+ if(a==='pick'){current=+j;return show(0)}
  if(a==='task')return show(2)
  if(a==='locate')return focus(m.loc,4)
  if(a==='studyMap')return focus(db.studies[j].run.origin,3)
- if(a==='lab')return window.atlasLab()
- if(a==='layer'){active.has(j)?active.delete(j):active.add(j);updateLayers();updateMetrics();dirty=true;return show(3)}
- if(a==='confirm')m.items[j].ok=!m.items[j].ok
- if(a==='remove')m.items.splice(+j,1)
- if(a==='attach')db.studies[j].run=experiment
- if(a==='start'||a==='pause')db.tasks[j].state=a==='start'?'En cours':'Suspendu'
+ if(a==='lab')return window.atlasLab(undefined,db.studies[j].id)
+ if(a==='signin')return window.atlasSignIn?.()
+ if(a==='refresh')return sync('missions',m.id)
+ if(a==='publish'&&isDraft(m)&&!reasons(m).length){
+  const tasks=findTasks(m).map(({id,goal,role,human,stop,date})=>({id,goal,role,human,stop,date}))
+  return sync('missions',m.id,{action:'create',mission:{...m,tasks}})
+ }
+ if(a==='register'){
+  const {id,question,method,limits,author}=db.studies[j]
+  return sync('studies',id,{action:'register',id,protocol:{question,method,limits,author}})
+ }
+ if(a==='reloadStudy')return sync('studies',db.studies[j].id)
+ if(a==='attach'){
+  const s=db.studies[j]
+  if(!s.remote||!experiment||experiment.protocolId!==s.id||experiment.date<s.at)return toast('Calcul incompatible avec le protocole')
+  return sync('studies',s.id,{action:'attach',id:s.id,run:experiment})
+ }
+ if(waiting)return toast('Synchronisation en cours')
+ if(a==='remove'&&isDraft(m))m.items.splice(+j,1)
+ if(a==='start'||a==='pause')findTasks(m)[j].state=a==='start'?'En cours':'Suspendu'
  if(a==='export'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));link.download='ATLAS-coordination.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return}
- save(({attach:'Résultat joint',start:'Mandat démarré',pause:'Mandat suspendu',remove:'Ressource retirée',confirm:'Confirmation modifiée'})[a])
+ if(['remove','start','pause'].includes(a))save(({start:'Mandat démarré',pause:'Mandat suspendu',remove:'Ressource retirée'})[a])
  }
 }
-window.newStudy=({rows,...r})=>{experiment=r;show(1);toast('Joins ce calcul à un protocole enregistré avant son exécution')}
-const start=names.findIndex(n=>encodeURIComponent(n)===locationHash())
-function locationHash(){return window.location.hash.slice(1)}
+window.newStudy=({rows,...r})=>{experiment=r;show(1);toast('Joins le calcul au protocole correspondant')}
+const start=names.findIndex(n=>encodeURIComponent(n)===window.location.hash.slice(1))
 if(start>=0)show(start)
 })()
