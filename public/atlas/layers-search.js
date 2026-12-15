@@ -98,8 +98,10 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'mcp-nws.js',
     'open-bases-v2.js',
     'open-bases-v2-irve.js',
+    'open-bases-v2-covoiturage.js',
+    'open-bases-v2-icpe.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215h"><\/script>');
+    document.write('<script src="/atlas/' + file + '?v=20261215i"><\/script>');
   }
 })();
