@@ -66,6 +66,12 @@ async function relay(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (['/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(url.pathname)) {
+      if (!env.ATLAS_SERVICE?.fetch) return json(503,{error:'Service ATLAS non relié. Brouillon local conservé.'});
+      const headers = new Headers();
+      for(const key of ['authorization','content-type']) if(request.headers.has(key))headers.set(key,request.headers.get(key));
+      return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
+    }
     if (url.pathname === "/api/atlas/inventory") return request.method === "GET" ? inventory(request,env) : json(405,{ok:false});
     if (url.pathname === ROUTE || url.pathname === ROUTE_CATALOGUE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -76,7 +82,7 @@ export default {
   },
 };
 
-// Lecture indépendante des deux index publiés. Aucun téléchargement de paquet.
+// Audit borné des index et de quatre en-têtes de fichiers au maximum.
 async function inventory(request, env) {
   const read = async path => {
     const res = await env.ASSETS.fetch(new Request(new URL(path,request.url)));
@@ -88,20 +94,40 @@ async function inventory(request, env) {
   ]);
   const list = layers.value?.layers;
   const live = sources.value;
-  const ids = new Set();
-  const groups = {};
-  let dated=0;
-  if (Array.isArray(list)) for(const row of list){
-    if(!row?.id || ids.has(row.id)) continue;
+  const ids = new Set(), groups=Object.create(null), paths=[], names=new Set();
+  let dated=0,duplicates=0,invalid=0, licensed=0;
+  for(const row of Array.isArray(list)?list:[]){
+    if(typeof row?.id!=='string'||!/^[a-zA-Z0-9._-]+$/.test(row.id)){invalid++;continue}
+    if(ids.has(row.id)){duplicates++;continue}
     ids.add(row.id);
-    if(row.readAt) dated++;
+    if(row.readAt && Number.isFinite(+new Date(row.readAt))) dated++;
+    if(row.license)licensed++;
     const unit=String(row.unit||'inconnue');
-    if(!Object.hasOwn(groups,unit)) Object.defineProperty(groups,unit,{value:0,writable:true,enumerable:true});
-    groups[unit]++;
+    groups[unit]=(groups[unit]||0)+1;
+    paths.push('/data/layers/'+row.id+(row.parts>1?'.part-01':'')+'.json');
   }
-  const chunks=Array.isArray(live?.shards)?live.shards:null;
-  const reports=ids.size?{count:ids.size,dated,groups,at:layers.value.writtenAt}:null;
-  const feeds=chunks?.length?{count:live.count,parts:chunks.length,at:live.auditDate,
-    consistent:chunks.reduce((n,p)=>n+Number(p?.entrees||0),0)===live.count}:null;
-  return json(reports||feeds?200:503,{version:1,reports,feeds,complete:Boolean(reports&&feeds?.consistent)});
+  const chunks=Array.isArray(live?.shards)?live.shards:[];
+  let declared=0;
+  for(const c of chunks){
+    if(!/^live-sources\/[a-zA-Z0-9_-]+$/.test(c?.nom)||!Number.isSafeInteger(c.entrees)||c.entrees<0)continue;
+    names.add(c.nom);declared+=c.entrees;
+  }
+  const reports=ids.size?{count:ids.size,dated,duplicates,invalid,licensed,groups,at:layers.value.writtenAt}:null;
+  const feeds=chunks.length?{count:live.count,parts:chunks.length,at:live.auditDate,
+    consistent:names.size===chunks.length&&declared===live.count}:null;
+  const toCheck=new Set();
+  for(const files of [paths,Array.from(names,n=>'/data/'+n+'.json')]){
+    if(files.length){toCheck.add(files[0]);toCheck.add(files.at(-1))}
+  }
+  const checks=await Promise.all([...toCheck].map(async path=>{
+    try{
+      const res=await env.ASSETS.fetch(new Request(new URL(path,request.url),{method:'HEAD'}));
+      return res.ok && /json/i.test(res.headers.get('content-type')||'');
+    }catch{return false}
+  }));
+  const sample={tested:checks.length,ok:checks.filter(Boolean).length};
+  const consistent=Boolean(reports&&feeds?.consistent&&!duplicates&&!invalid&&dated===ids.size);
+  // Aucun certificat de disponibilité globale sur un simple échantillon.
+  const complete=consistent&&sample.ok===sample.tested&&sample.tested===paths.length+names.size&&!list.some(row=>row?.parts>1);
+  return json(reports||feeds?200:503,{version:1,reports,feeds,consistent,sample,complete});
 }

@@ -15,7 +15,7 @@ import {
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
 
-/** Every `*.test.mjs` a contributor could add, found without consulting the runner. */
+/** Every `*.test.{mjs,cjs}` a contributor could add, found without consulting the runner. */
 function testFilesOnDisk(root) {
   // Build outputs and dependencies are not places a contributor writes a test,
   // and walking them would be slow enough to matter. Everything else counts.
@@ -26,7 +26,7 @@ function testFilesOnDisk(root) {
       if (entry.name.startsWith('.') || skip.has(entry.name)) continue;
       const absolute = path.join(directory, entry.name);
       if (entry.isDirectory()) visit(absolute);
-      else if (entry.isFile() && entry.name.endsWith('.test.mjs')) {
+      else if (entry.isFile() && /\.test\.[cm]js$/.test(entry.name)) {
         found.push(path.relative(root, absolute).split(path.sep).join('/'));
       }
     }
@@ -65,7 +65,7 @@ test('unit runner serializes only GC-bracketed allocation microbenchmarks', () =
 
 test('the runner discovers every test file in the repository', () => {
   // CI's unit-test job runs `npm test`, which runs exactly what this function
-  // returns. A `*.test.mjs` outside the searched roots therefore never runs
+  // returns. A `*.test.{mjs,cjs}` outside the searched roots therefore never runs
   // there, while still reading — in review and to its author — like covered
   // code. Compare the two sets rather than their sizes, so the failure names the
   // files instead of only disagreeing about a count. The final equality also

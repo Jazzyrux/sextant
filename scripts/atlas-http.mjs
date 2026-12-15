@@ -1,0 +1,70 @@
+import {createHash} from 'node:crypto';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {Readable} from 'node:stream';
+import site from './site-worker.mjs';
+
+function reply(res,code,value){
+  res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(JSON.stringify(value));
+}
+function identify(req){
+  const key=/^Bearer (\S+)$/i.exec(req.headers.authorization||'')?.[1];
+  if(!key)return null;
+  const id=createHash('sha256').update(key).digest('hex');
+  const actor=JSON.parse(process.env.ATLAS_IDENTITIES||'{}')[id];
+  return actor&&actor.id&&['provider','owner','reviewer'].includes(actor.role)?actor:null;
+}
+async function asset(req){
+  const path=new URL(req.url).pathname;
+  if(!/^\/data\/(layers|live-sources)\/[a-zA-Z0-9_.-]+\.json$/.test(path))return Response.error();
+  try{
+    const file=resolve('public'+path);
+    const info=await stat(file);
+    if(!info.isFile())return Response.error();
+    return new Response(req.method==='HEAD'?null:await readFile(file),{headers:{'Content-Type':'application/json'}});
+  }catch{return Response.error()}
+}
+export async function atlasHttp(req,res,next){
+  const url=new URL(req.url,'http://localhost');
+  const path=url.pathname;
+  if(!['/api/atlas/inventory','/api/catalogue/asset','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
+  try{
+    if(path==='/api/atlas/inventory'||path==='/api/catalogue/asset'){
+      if(!['GET','HEAD'].includes(req.method))return reply(res,405,{error:'Lecture uniquement'});
+      const result=await site.fetch(new Request(url,{method:req.method}),{ASSETS:{fetch:asset}});
+      res.writeHead(result.status,Object.fromEntries(result.headers));
+      if(result.body)return Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res);
+      return res.end();
+    }
+    if(!process.env.ATLAS_IDENTITIES)return reply(res,503,{error:'Identités serveur non configurées. Les brouillons restent locaux.'});
+    const actor=identify(req);
+    if(!actor)return reply(res,401,{error:'Identité inconnue'});
+    if(path==='/api/starnet/mandate'){
+      const {mandateController}=await import('../services/starnet/api/controllers/mandates.mjs');
+      return await mandateController(req,res,next);
+    }
+    let body;
+    if(req.method==='GET')body={action:'get',id:url.searchParams.get('id')};
+    else if(req.method==='POST'){
+      if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(res,415,{error:'JSON requis'});
+      let size=0;const chunks=[];
+      for await(const chunk of req){
+        size+=chunk.length;
+        if(size>131072)return reply(res,413,{error:'Dossier trop volumineux'});
+        chunks.push(chunk);
+      }
+      try{body=JSON.parse(Buffer.concat(chunks).toString())}catch{return reply(res,400,{error:'JSON invalide'})}
+    }else return reply(res,405,{error:'Méthode refusée'});
+    const {transact}=await import('./atlas-store.mjs');
+    return reply(res,200,transact(path.endsWith('studies')?'study':'mission',body,actor));
+  }catch(e){
+    if(res.headersSent)return res.destroy();
+    if([403,404,409,422].includes(e.status))return reply(res,e.status,{error:e.message});
+    return reply(res,503,{error:'Service indisponible. Aucune confirmation reçue.'});
+  }
+}
+export function atlasPlugin(){
+  function mount(server){server.middlewares.use(atlasHttp)}
+  return {name:'atlas-ledger',configureServer:mount,configurePreviewServer:mount};
+}

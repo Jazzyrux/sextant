@@ -44,11 +44,13 @@
   // demandent un champ synthétique (vent, courants, parcelles) ne sont plus dessinés.
   const realRenderers = new Set(['borders', 'heatmap', 'hexbin', 'contours', 'bubbles', 'columns']);
   function liveSamples() {
-    try { const list = window.ATLAS_LIVE?.cartoPoints?.(); return list && list.length ? list : null; } catch (error) { return null; }
+    if(settings.indicator==='sales' && active.has('private') && window.atlasSalesRows?.().length)return null;
+    try { const list = window.ATLAS_LIVE?.surfacePoints?.(); return list && list.length ? list : null; } catch (error) { return null; }
   }
   function getSamples() {
     const live = liveSamples();
     if (live) return live;
+    if(settings.indicator==='sales' && active.has('private')){const imports=window.atlasSalesRows?.();if(imports?.length)return imports;}
     // Typed observations keep their own units; do not turn them into a generic activity index.
     return points.filter(p => !p._atlasTyped && (p.kind === 'city' || active.has(p.kind)) && (settings.indicator !== 'sales' || p.kind === 'private'));
   }
@@ -83,7 +85,7 @@
         ? { min: liveLegend.min, max: liveLegend.max, unit: liveLegend.unit } : undefined,
       opacity: Number(settings.opacity), density, width: W, height: H,
       cx: CX, cy: CY, radius: R, flat: lens === 'Carte', lat, lon,
-      camera: {lat,lon,zoom}, points: getSamples(),
+      camera: {lat,lon,zoom}, points: live||getSamples(),
       valueForPoint: (p,key,m) => p.nature==='real' ? (Number.isFinite(p.value) ? p.value : null) : p.kind==='private' && key==='sales' ? value(p) : dataset.metric(p,key,m),
     });
     const currentViewKey=[month,lat,lon,zoom,settings.indicator,settings.enabled.join(','),settings.motion,settings.opacity,points.length,[...active].join(','),selected?.id||''].join('|');
@@ -102,7 +104,7 @@
       controls.updateSummary(summary);
       updateCartographyMetrics(summary);
       for(const p of pins){if(p.kind==='private'){const cell=document.getElementById('card-'+p.id)?.querySelector('.kv b');if(cell)cell.textContent=money(value(p));}}
-      const kmPerPixel=6371/Math.max(1,R)*(lens==='Carte'?Math.PI/1.85:1);const target=100*kmPerPixel;const power=Math.pow(10,Math.floor(Math.log10(target)));const km=[1,2,5].map(v=>v*power).filter(v=>v<=target).at(-1)||power;const pixels=km/kmPerPixel;scale.innerHTML='<span>'+formatValue(km>=1?km:km*1000,km>=1?'km':'m')+'</span><i style="width:'+pixels.toFixed(1)+'px"></i><small>au centre</small>';
+      const kmPerPixel=6371/Math.max(1,R)*(lens==='Carte'?Math.PI/1.85*Math.cos(lat*Math.PI/180):1);const target=100*kmPerPixel;const power=Math.pow(10,Math.floor(Math.log10(target)));const km=[1,2,5].map(v=>v*power).filter(v=>v<=target).at(-1)||power;const pixels=km/kmPerPixel;scale.innerHTML='<span>'+formatValue(km>=1?km:km*1000,km>=1?'km':'m')+'</span><i style="width:'+pixels.toFixed(1)+'px"></i><small>au centre</small>';
       document.getElementById('overlay').setAttribute('aria-description', settings.enabled.map(id=>typeNames[id]).join(', ') + '. Flèches pour déplacer la carte, plus ou moins pour zoomer.');
       if(lastFeature && panels.has('cartographic-feature') && lastFeatureKey!==settings.indicator+':'+month) {
         const refreshed=lastFeature.screen?engine.pick(lastFeature.screen.x,lastFeature.screen.y):null;

@@ -42,7 +42,7 @@
     const color=v=>ramp(normalized(v),def.palette||def.colors);
     function project(p,alt=1){const v=env.project(p[0],p[1],alt);return Array.isArray(v)?{x:v[0],y:v[1],z:v[2]}:v;}
     function inView(p,margin=30){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.z>0&&p.x>-margin&&p.y>-margin&&p.x<env.width+margin&&p.y<env.height+margin;}
-    function surfaceClip(){context.beginPath();if(env.flat)context.rect(env.cx-env.radius*1.85,env.cy-env.radius*.96,env.radius*3.7,env.radius*1.92);else context.arc(env.cx,env.cy,env.radius,0,TAU);context.clip();}
+    function surfaceClip(){context.beginPath();if(env.flat)context.rect(env.cx-env.radius*1.85,env.cy-env.radius*(.96-(env.lat||0)*1.92/180),env.radius*3.7,env.radius*1.92);else context.arc(env.cx,env.cy,env.radius,0,TAU);context.clip();}
     function info(f,type,value=metric(f),center=coord(f),screen){return{id:f.id||`${type}-${seed(f.name)}`,name:f.name||f.label||type,type,value,unit:type==='borders'?'':def.unit||'',indicator,nature:type==='borders'?'public-geography':f.imported?'personal':f.nature==='geography'?'synthetic':f.nature||'synthetic',source:type==='borders'?(f.source||'Natural Earth'):(f.metricSource||f.source||'Jeu de démonstration ATLAS'),description:f.description||'',lat:center[0],lon:center[1],metrics:f.metrics||{},screen:screen?{x:screen.x,y:screen.y}:undefined,imported:!!f.imported,feature:f};}
     function addHit(entry){if(hits.length<2000)hits.push(entry);}
     function count(type,n=1){counts[type]=(counts[type]||0)+n;}

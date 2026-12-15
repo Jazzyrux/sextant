@@ -194,18 +194,18 @@
           // Le milieu du pincement tient le zoom ; son déplacement tient le
           // glissement, donc on corrige aussi lat/lon du mouvement médian.
           const zoomed = zoomAbout(
-            { ...cam, lat: pinchStart.lat, lon: pinchStart.lon, zoom: pinchStart.zoom },
-            geometry.midX,
-            geometry.midY,
+            { ...cam, lat: pinchStart.lat, lon: pinchStart.lon, zoom: pinchStart.zoom, R: cam.baseR * pinchStart.zoom },
+            pinchStart.midX,
+            pinchStart.midY,
             target,
             { unproject, min: minZoom, max: maxZoom },
           );
-          const reference = cam.baseR * pinchStart.zoom;
+          const reference = cam.baseR * zoomed.zoom;
           const dx = geometry.midX - pinchStart.midX;
           const dy = geometry.midY - pinchStart.midY;
           set({
-            lat: clamp(zoomed.lat + (dy / Math.max(1, reference)) * DEG, -80, 80),
-            lon: normalizeLon(zoomed.lon + (dx / Math.max(1, reference)) * DEG),
+            lat: clamp(zoomed.lat + (dy / Math.max(1, reference)) * (cam.lens==='Carte'?180/1.92:DEG), -80, 80),
+            lon: normalizeLon(zoomed.lon - (dx / Math.max(1, reference)) * (cam.lens==='Carte'?180/1.85:DEG)),
             zoom: zoomed.zoom,
           });
           stats.pinch += 1;
@@ -220,8 +220,8 @@
           const radius = Math.max(1, cam.baseR * cam.zoom);
           // 1:1 avec le doigt : un pixel de doigt = un pixel de globe.
           set({
-            lat: clamp(panStart.lat + (dy / radius) * DEG, -80, 80),
-            lon: normalizeLon(panStart.lon - (dx / radius) * DEG),
+            lat: clamp(panStart.lat + (dy / radius) * (cam.lens==='Carte'?180/1.92:DEG), -80, 80),
+            lon: normalizeLon(panStart.lon - (dx / radius) * (cam.lens==='Carte'?180/1.85:DEG)),
           });
           if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP_PX) { panStart.moved = true; lastTap = null; }
           stats.pan += 1;

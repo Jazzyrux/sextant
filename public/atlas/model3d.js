@@ -56,7 +56,7 @@
       p(la, lo) {
         if (flat) {
           const d = (((lo - lon) * RAD + Math.PI * 3) % (2 * Math.PI)) - Math.PI;
-          return { x: CX + (d / Math.PI) * R * 1.85, y: CY - ((la * RAD) / Math.PI) * R * 1.92, z: 1 };
+          return { x: CX + (d / Math.PI) * R * 1.85, y: CY - (((la-lat) * RAD) / Math.PI) * R * 1.92, z: 1 };
         }
         const LA = la * RAD, LO = (lo - lon) * RAD;
         const z = Math.sin(LA) * sinL + Math.cos(LA) * Math.cos(LO) * cosL;

@@ -12,14 +12,37 @@ let history=[],tab=0,current,shown=false,watch=false,signature='',timer
 try{history=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 const config={kind:'business',radius:1500,other:3000,threshold:5,scope:'center'}
 const dist=(a,b)=>12742*Math.asin(Math.sqrt(Math.min(1,Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2)))
-window.atlasLab=id=>{if(typeof id==='string') config.kind='obs:'+id;open(0)}
+let protocolId=null
+window.atlasLab=(id,studyId)=>{
+ if(typeof id==='string')config.kind='obs:'+id
+ protocolId=studyId||null
+ if(current?.protocolId!==protocolId){display(false);current=null}
+ open(0)
+}
+const algorithm='atlas-haversine-r6371-v2'
+// Non-cryptographic checksum of the effective ordered input, not a signature.
+function checksum(){
+ let h=2166136261,g=5381
+ return {
+  add(value){
+   const str=JSON.stringify(value)
+   for(let i=0;i<str.length;i++){
+    const b=str.charCodeAt(i)
+    h=Math.imul(h^b,16777619)
+    g=Math.imul(g,33)^b
+   }
+  },
+  hex:()=>[h,g].map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')
+ }
+}
+let replay=null
 const real=k=>k.startsWith('obs:')
 const liveOptions=()=> (window.ATLAS_LIVE?.catalog()||[]).filter(d=>window.ATLAS_LIVE.samples?.(d.id)?.length)
 const originLabel=c=>real(c.kind)?esc(c.type||'Relevé'):c.kind==='private'?'Import local':'Démo'
 function analyze(){
- const start=performance.now(),c={...config}
+ const start=performance.now(),c={...(replay?.c||config)}
  delete c.label;delete c.type;delete c.readAt
- const origin=c.scope==='selection'&&selected?{name:selected.name,lat:selected.lat,lon:selected.lon}:{name:lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',lat,lon}
+ const origin=replay?.origin||(c.scope==='selection'&&selected?{name:selected.name,lat:selected.lat,lon:selected.lon}:{name:lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',lat,lon})
  let source
  if(real(c.kind)){
   const id=c.kind.slice(4),api=window.ATLAS_LIVE,records=api.samples(id)
@@ -29,20 +52,38 @@ function analyze(){
   c.type=meta.derived?'Positions dérivées':/dvf|ban-|cadastre/.test(id)?'Centres de mailles':'Positions du relevé'
   c.readAt=meta.at
   source=records
- }else source=points.filter(p=>p.kind===c.kind&&(c.kind!=='private'||p.imported))
+ }else if(c.kind==='private'){
+  c.country=replay?c.country:selected?.country||''
+  source=(window.atlasSalesRows?.()||points.filter(p=>p.kind==='private'&&p.imported)).filter(p=>!c.country||p.country===c.country)
+  if(!source.length){toast('Aucun import dans ce périmètre');return null}
+  c.label='Ventes importées · '+(c.country||'tous pays')
+ }else source=points.filter(p=>p.kind===c.kind)
+ const digest=checksum()
+ digest.add([algorithm,c.kind,c.country,c.readAt,source.length])
+ const sales=c.kind==='private'
+ let weight=sales||real(c.kind)?{a:0,b:0,total:0,unit:sales?'€':'objets agrégés'}:null
  const rows=[],limit=Math.max(c.radius,c.other)
  let total=0,a=0,b=0
  for(const p of source){
   if(p.lat==null||p.lon==null||p.lat===''||p.lon===''||!(Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180))continue
   total++
+  const n=sales?p.sales:p.count
+  const id=real(c.kind)?c.kind+':'+(p.id??(p.lat+','+p.lon+':'+(p.name||p.label||''))):p.id
+  digest.add([id,+p.lat,+p.lon,n])
+  if(weight){
+   if(!Number.isFinite(n)||(!sales&&(!Number.isSafeInteger(n)||n<0)))weight=null
+   else weight.total+=n
+  }
   const km=dist(origin,p)
   if(km>limit)continue
-  if(km<=c.radius)a++
-  if(km<=c.other)b++
-  rows.push({id:real(c.kind)?c.kind+':'+total:p.id,name:p.name||p.label||c.label+' '+total,lat:+p.lat,lon:+p.lon,km,country:p.country||'Non renseigné'})
+  if(km<=c.radius){a++;if(weight)weight.a+=n}
+  if(km<=c.other){b++;if(weight)weight.b+=n}
+  rows.push({id,amount:Number.isFinite(n)?n:undefined,name:p.name||p.label||c.label+' '+total,lat:+p.lat,lon:+p.lon,km,country:p.country||'Non renseigné'})
  }
  rows.sort((x,y)=>x.km-y.km)
- return {origin,c,rows,a,b,total,elapsed:+(performance.now()-start).toFixed(2),date:Date.now()}
+ return {origin,c,rows,a,b,total,weight,algorithm,protocolId:replay?.protocolId||protocolId,
+  coverage:source.length?100*total/source.length:0,excluded:source.length-total,
+  fingerprint:digest.hex(),elapsed:+(performance.now()-start).toFixed(2),date:Date.now()}
 }
 function paint(){
  if(!shown)return
@@ -76,13 +117,19 @@ function run(background=false){
  history=[summary,...history].slice(0,30);save();if(!background){display(true);open(tab)}else{signature='';if(panels.has('studio')&&tab===1)open(1)}
 }
 const title=r=>esc(r.c.label||cat[r.c.kind]?.[1]||r.c.kind)+' · '+esc(r.origin.name)
-const stats=r=>`<div class="two"><div><small style="color:#87f5ff">A · ${r.c.radius} km</small><div class="big">${r.a}</div></div><div><small style="color:#d5ff83">B · ${r.c.other} km</small><div class="big">${r.b}</div></div></div><p>Écart de couverture <b>${r.b-r.a>0?'+':''}${r.b-r.a} points</b></p>`
+function evidence(r){
+ if(!r.fingerprint)return ''
+ const w=r.weight
+ const volumes=w?`<p>${esc(w.unit)} · A <b>${fmt(w.a)}</b> · B <b>${fmt(w.b)}</b> · Total ${fmt(w.total)}</p>`:''
+ return volumes+`<small>Coordonnées exploitables · ${r.coverage.toFixed(1)} % · ${r.excluded} lignes exclues<br>${esc(r.algorithm)} · ${esc(r.fingerprint)}</small>`
+}
+const stats=r=>`<div class="two"><div><small style="color:#87f5ff">A · ${r.c.radius} km</small><div class="big">${r.a}</div></div><div><small style="color:#d5ff83">B · ${r.c.other} km</small><div class="big">${r.b}</div></div></div><p>Écart de couverture <b>${r.b-r.a>0?'+':''}${r.b-r.a} positions</b></p>${evidence(r)}`
 function open(i){
  tab=i
  const r=current
  let html='<nav>'+['Laboratoires','Veille','Journal'].map((s,j)=>`<button data-tab="${j}" class="${j===i?'active':''}">${s}</button>`).join('')+'</nav>'
- if(i===0)html+=`<h2>Comparer deux périmètres</h2><small>Comptage à vol d’oiseau sur la couche entière, y compris les points masqués.</small>
- <form><label>Origine<select name="scope"><option value="center">Centre du globe</option><option value="selection" ${selected?'':'disabled'}>${esc(selected?.name||'Sélectionner un point sur la carte')}</option></select></label>
+ if(i===0)html+=`<h2>Comparer deux périmètres</h2><small>Distances à vol d’oiseau. Les ventes portent sur les imports du pays sélectionné. Les mailles sont comptées par leur centre, les volumes séparément.</small>
+ ${protocolId?`<p>Protocole · ${esc(protocolId)} <button id="leaveStudy">Quitter</button></p>`:""}<form><label>Origine<select name="scope"><option value="center">Centre du globe</option><option value="selection" ${selected?'':'disabled'}>${esc(selected?.name||'Sélectionner un point sur la carte')}</option></select></label>
  <label>Source<select name="kind">${liveOptions().map(d=>`<option value="obs:${esc(d.id)}">${esc(d.label||d.id)} · relevé</option>`).join("")}${D.categories.map(([k,n])=>`<option value="${k}">${k==='private'?'Mes imports locaux':n+' · démo'}</option>`).join('')}</select></label>
  <div class="two">${['radius','other'].map((k,j)=>`<label>Rayon ${j?'B':'A'} en km<input name="${k}" type="number" required min="1" max="20000" value="${config[k]}"></label>`).join('')}</div>
  <button class="run">Calculer sur le globe</button></form>`
@@ -93,7 +140,7 @@ function open(i){
  <div class="row"><button id="toggleB">${shown?'Masquer':'Afficher'} les zones</button><button id="exportB">Exporter GeoJSON</button></div></section>
  ${r.rows.length?'<h3>Points les plus proches</h3>':'<p>Aucun point. Élargis les rayons ou change de source.</p>'}
  ${r.rows.slice(0,8).map((p,j)=>`<button class="rank" data-point="${j}" style="--pct:${100*p.km/Math.max(r.c.radius,r.c.other)}%"><span>${esc(p.name)}</span><b>${fmt(p.km)} km</b></button>`).join('')}`
- if(i===2)html+=`<h2>Journal des études</h2><p>${history.length} / 30 calculs locaux · Veille ${watch?'active':'arrêtée'}</p>${history.length?'<button id="clearB">Effacer le journal</button>':'Lance un calcul dans Laboratoires pour enregistrer une étude.'}${history.map((h,j)=>`<div class="report"><small>${new Date(h.date).toLocaleString('fr-FR')} · ${h.elapsed} ms · ${originLabel(h.c)}</small><p>${title(h)}</p>${stats(h)}<button data-replay="${j}">Revoir la zone</button></div>`).join('')}`
+ if(i===2)html+=`<h2>Journal des études</h2><p>${history.length} / 30 calculs locaux · Veille ${watch?'active':'arrêtée'}</p>${history.length?'<button id="clearB">Effacer le journal</button>':'Lance un calcul dans Laboratoires pour enregistrer une étude.'}${history.map((h,j)=>`<div class="report"><small>${new Date(h.date).toLocaleString('fr-FR')} · ${h.elapsed} ms · ${originLabel(h.c)}</small><p>${title(h)}</p>${stats(h)}<button data-replay="${j}">Revoir la zone</button>${h.fingerprint?`<button data-verify="${j}">Vérifier le calcul</button>`:""}</div>`).join('')}`
  const el=panel('studio','ATLAS Studio',html),body=el.querySelector('.body')
  body.hidden=false
  const form=body.querySelector('form')
@@ -106,6 +153,17 @@ function open(i){
  const t=b.dataset
  if(t.tab!=null)open(+t.tab)
  if(t.point!=null){const p=points.find(p=>p.id===r.rows[t.point].id);if(p){focus(p,4);pin(p)}else if(real(r.c.kind))focus(r.rows[t.point],4)}
+ if(b.id==='leaveStudy'){protocolId=null;display(false);current=null;open(0);return}
+ if(t.verify!=null){
+  const h=history[t.verify]
+  let checked
+  replay=h
+  try{checked=analyze()}finally{replay=null}
+  if(!checked)return
+  const ok=checked.fingerprint===h.fingerprint&&checked.algorithm===h.algorithm&&checked.a===h.a&&checked.b===h.b&&JSON.stringify(h.weight)===JSON.stringify(checked.weight)
+  toast(ok?'Rejeu identique · données et résultats concordants':'Rejeu différent · données ou méthode modifiées')
+  return
+ }
  if(t.replay!=null){const h=history[t.replay];Object.assign(config,h.c,{scope:'center'});focus(h.origin,Math.min(10,Math.max(1,4000/Math.max(config.radius,config.other))));display(false);current=null;open(0)}
  if(b.id==='studySave')window.newStudy(r)
  if(b.id==='toggleB'){display(!shown);open(i)}
@@ -120,7 +178,7 @@ function open(i){
  }
  if(b.id==='exportB'){
  const features=r.rows.map(({lat,lon,...p})=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{...p,A:p.km<=r.c.radius,B:p.km<=r.c.other}}))
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',origin:r.origin,parameters:r.c,features})],{type:'application/geo+json'}));a.download='atlas-etude.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',origin:r.origin,parameters:r.c,algorithm:r.algorithm,fingerprint:r.fingerprint,protocolId:r.protocolId,excluded:r.excluded,coverage:r.coverage,weight:r.weight,features})],{type:'application/geo+json'}));a.download='atlas-etude.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
  }
 }

@@ -27,12 +27,12 @@ export function assertCalibratedAllocationRuntime(
 }
 
 /**
- * Directories this runner searches for `*.test.mjs`, in stable order.
+ * Directories this runner searches for `*.test.{mjs,cjs}`, in stable order.
  *
  * `server/` belongs here because provider modules own tests of their own: a
  * suite placed beside the module it covers must run, and CI's unit-test job runs
  * `npm test`, so a directory missing from this list is a suite that never runs
- * there. `unitTestRunner.test.mjs` asserts the list covers every `*.test.mjs`
+ * there. `unitTestRunner.test.mjs` asserts the list covers every `*.test.{mjs,cjs}`
  * outside dependencies, build output and dot-directories, so adding a tree
  * without adding it here fails.
  */
@@ -41,6 +41,7 @@ export const UNIT_TEST_ROOTS = Object.freeze([
   'server',
   'services',
   'mcp',
+  'tests',
 ]);
 
 /** Discover repository unit tests in stable path order. */
@@ -54,7 +55,7 @@ export function discoverUnitTestFiles(root = process.cwd()) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
       if (entry.isDirectory()) visit(absolute);
-      else if (entry.isFile() && entry.name.endsWith('.test.mjs')) {
+      else if (entry.isFile() && /\.test\.[cm]js$/.test(entry.name)) {
         files.push(path.relative(root, absolute).split(path.sep).join('/'));
       }
     }

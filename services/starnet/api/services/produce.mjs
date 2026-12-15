@@ -5,7 +5,7 @@
  */
 
 import {
-  latestDeliverable,
+  receiptForRun,
   readRoster,
   runProductionAgent,
 } from '../repositories/production.mjs';
@@ -62,7 +62,7 @@ function resolveModel(body) {
   ).trim();
 }
 
-export async function produceCell(body) {
+export async function produceCell(body, mandate = null) {
   const agentId = String(body?.agentId || '').trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(agentId))
     throw new ProduceInvalidAgent();
@@ -79,8 +79,8 @@ export async function produceCell(body) {
   produceInFlight.add(agentId);
   const startedAt = Date.now();
   try {
-    const result = await runProductionAgent({ agentId, model });
-    const deliverable = latestDeliverable(agentId, startedAt - 1_000);
+    const result = await runProductionAgent({ agentId, model, mandate });
+    const deliverable = receiptForRun(result.ticket,agentId,mandate);
     if (!result.ok || !deliverable)
       throw new ProduceFailed({
         ...result,

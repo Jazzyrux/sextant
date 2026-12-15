@@ -8,7 +8,7 @@ const inventory=fetch=>worker.fetch(req('/api/atlas/inventory'),{ASSETS:{fetch}}
 test('inventory counts ids once and verifies shard totals',async()=>{
  const r=await inventory(r=>Response.json(r.url.includes('live-sources')?{count:3,shards:[{entrees:1},{entrees:2}]}:{layers:[{id:'a'},{id:'a'},{id:'b'}]}))
  const data=await r.json()
- assert.equal(data.complete,true);assert.equal(data.reports.count,2)
+ assert.equal(data.complete,false);assert.equal(data.consistent,false);assert.equal(data.reports.duplicates,1);assert.equal(data.reports.count,2)
 })
 test('one missing index does not remove the other',async()=>{
  const r=await inventory(r=>r.url.includes('live-sources')?Response.error():Response.json({layers:[{id:'a'}]}))
@@ -77,4 +77,39 @@ test('lab counts valid positions across date line with correct source and radius
  vm.runInNewContext(code,{window,document,$:()=>({after(){}}),performance,lat:0,lon:179.9,rad:Math.PI/180})
  const r=window.analyze()
  assert.deepEqual([r.total,r.a,r.b,r.c.label,r.c.readAt],[3,1,1,'Rain',123])
+})
+test('inventory reports an unavailable JSON shard even when its totals agree',async()=>{
+ const response=await inventory(r=>r.method==='HEAD'?(r.url.includes('live-sources')?Response.error():Response.json({})):
+ Response.json(r.url.includes('live-sources')?{count:3,shards:[{nom:'live-sources/example',entrees:3}]}:{layers:[{id:'a',readAt:123}]}))
+ const data=await response.json()
+ assert.equal(data.consistent,true)
+ assert.deepEqual(data.sample,{tested:2,ok:1})
+ assert.equal(data.complete,false)
+})
+test('switching thematic layers never mixes prices and counts in a spatial bin',async()=>{
+ const window=client('live-layers',async url=>Response.json({points:url.includes('dvf')?Array(60001).fill({lat:48,lon:2,prixM2:10000}):[{lat:48,lon:2,count:100}]}))
+ const api=window.ATLAS_LIVE
+ await api.load('fr-dvf-sales')
+ await api.toggle('fr-ban-adresses')
+ assert.equal(api.cartoPoints()[0].value,10000)
+ assert.equal(api.legend().unit,'€/m²')
+ assert.equal(api.setThematic('fr-ban-adresses'),true)
+ assert.equal(api.cartoPoints()[0].value,100)
+ assert.equal(api.legend().unit,'adresses')
+ assert.equal(api.enabledIds().length,2)
+})
+test('a source and a CKAN dataset with identical ids can be removed independently',async()=>{
+ const globe=client('live-layers',()=>Response.error()).ATLAS_LIVE
+ const src=client('live-catalogue',async url=>Response.json(url.endsWith('index.json')?{shards:[{nom:'a'}]}:{sources:[{id:'shared',lat:1,lon:2}]}))
+ const ckan=client('live-datasets',async url=>Response.json(url.includes('ckan.json')?{total:1,parts:1,layers:[{layer:'test',parts:[{url:'test.json'}]}]}:{entries:[{id:'shared',geography:{point:{lat:2,lon:3}}}]}))
+ src.ATLAS_LIVE=ckan.ATLAS_LIVE=globe
+ const a=src.ATLAS_LIVE_SOURCES,b=ckan.ATLAS_LIVE_DATASETS
+ await Promise.all([a.load(),b.load()])
+ a.toggle('shared');b.toggle('shared')
+ assert.equal(globe.externalCount(),2)
+ assert.equal(a.setOpacity('shared',.4),true)
+ assert.equal(a.opacity('shared'),.4)
+ a.toggle('shared')
+ assert.equal(globe.externalCount(),1)
+ assert.equal(b.placedIds()[0],'shared')
 })

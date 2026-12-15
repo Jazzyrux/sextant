@@ -45,3 +45,27 @@
 #atlasDirectory button:disabled{opacity:.55}
 #atlasDirectory .catalogHealth{padding:12px;background:#172b3e;border-radius:10px;margin:12px 0}
 #atlasDirectory [data-do=star]{font-size:20px;background:transparent;border:0}
+
+#atlasIdentity{background:#102535;border:1px solid #456577;color:#edfafa;border-radius:16px;width:min(400px,94vw);padding:22px}
+#atlasIdentity::backdrop{background:#041119b8}
+#atlasIdentity input{width:100%;margin-bottom:14px}
+#atlasIdentity form div{display:flex;gap:8px;flex-wrap:wrap}
+#panel-coord .body :is(p,label,summary,small,strong){overflow-wrap:anywhere}
+#panel-coord .body input:not([type=checkbox]),#panel-coord .body select{max-width:100%}
+#panel-coord .body summary{display:flex;align-items:center;gap:8px}
+#panel-coord .body summary::before{content:'+';color:var(--accent)}
+#panel-coord .body details[open]>summary::before{content:'−'}
+/* Leave a dedicated column for the panel, clear of the globe tools and dock. */
+@media(min-width:751px) and (max-width:1179px){
+ body:has(#panel-coord[data-ex-state="visible"]) .ex-shell-dock{left:110px;right:auto;transform:none;max-width:calc(100vw - 600px);bottom:142px}
+ body:has(#panel-coord[data-ex-state="visible"]) .mini{right:8px;max-width:50px}
+ body:has(#panel-coord[data-ex-state="visible"]) .mini button{box-sizing:border-box;width:46px;padding-inline:2px}
+ body:has(#panel-coord[data-ex-state="visible"]) #panel-coord:not(.ex-dragging){max-height:calc(100dvh - 255px)}
+ body:has(#panel-coord[data-ex-state="visible"]) #atlasNav{left:8px}
+}
+@media(pointer:coarse) and (min-width:751px) and (max-width:1179px){
+ body:has(#panel-coord[data-ex-state="visible"]) .searchbox{top:10px;width:42vw}
+ body:has(#panel-coord[data-ex-state="visible"]) .hud{top:78px;left:28%}
+ body:has(#panel-coord[data-ex-state="visible"]) .ex-shell-dock{bottom:144px;left:102px;max-width:calc(100vw - 590px)}
+ body #panel-coord .body :is(button,select,input,summary){min-height:44px}
+}
