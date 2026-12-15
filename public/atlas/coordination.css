@@ -64,3 +64,13 @@
 @media(min-width:751px) and (max-width:1179px){
  body #panel-coord.ex-managed[data-ex-state="visible"]{width:min(540px,95vw)!important;margin-inline:auto}
 }
+/* Keep globe controls clear of the workspace strip and timeline. */
+@media(max-width:750px){
+ body .mini{grid-template-columns:repeat(2,44px);gap:4px;top:132px;right:8px}
+ body .mini button{width:44px;min-height:44px;padding-inline:3px}
+ body .carto-legend{bottom:196px;max-width:calc(100vw - 126px)}
+ body #atlasNav{bottom:126px}
+}
+@media(min-width:751px) and (max-width:1050px){
+ body .carto-legend{left:112px;bottom:140px}
+}
