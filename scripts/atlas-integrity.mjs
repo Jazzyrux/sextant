@@ -23,7 +23,7 @@ export async function inventoryReceipt(root){
   const series=Object.create(null);
   for(const layer of layers){
     if(!/^[a-zA-Z0-9_.-]+$/.test(layer.id)||series[layer.id])throw Error('Invalid layer id');
-    const count=layer.parts??1;
+    const count=layer.parts===0?1:(layer.parts??1);
     if(!Number.isSafeInteger(count)||count<1||count>10000)throw Error('Invalid part count '+layer.id);
     const paths=[];
     for(let i=1;i<=count;i++){

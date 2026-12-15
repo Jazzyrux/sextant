@@ -107,7 +107,7 @@ test('Build receipt • missing and modified assets are detected',async t=>{
  const root=sandbox(t);
  for(const p of ['layers','live-sources'])await mkdir(join(root,'data',p),{recursive:true});
  const write=(p,d)=>writeFile(join(root,'data',p+'.json'),JSON.stringify(d));
- await write('layers/index',{layers:[{id:'a',bytes:3}]});
+ await write('layers/index',{layers:[{id:'a',bytes:3,parts:0}]});
  await write('live-sources/index',{count:1,shards:[{nom:'live-sources/part-01',entrees:1}]});
  await write('live-sources/part-01',{sources:[{id:'p'}]});
  await assert.rejects(inventoryReceipt(root),{code:'ENOENT'});
