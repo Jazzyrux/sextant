@@ -34,3 +34,14 @@
  body #panel-coord .body{padding:12px}
  body #panel-coord header strong{overflow-wrap:anywhere}
 }
+#atlasDirectory .controls,#atlasDirectory .catalogActions,#atlasDirectory footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+#atlasDirectory .controls select{flex:1;min-width:110px}
+#atlasDirectory .catalogActions{justify-content:space-between}
+#atlasDirectory article{display:grid;grid-template-columns:1fr 44px;align-items:center;border-bottom:1px solid #314354;padding:10px 6px;overflow-wrap:anywhere}
+#atlasDirectory :is(article, .catalogHealth) :is(small,strong){display:block}
+#atlasDirectory article>small,#atlasDirectory footer{grid-column:1/-1}
+#atlasDirectory article.shown{border-left:3px solid var(--accent);background:#122b30}
+#atlasDirectory button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#atlasDirectory button:disabled{opacity:.55}
+#atlasDirectory .catalogHealth{padding:12px;background:#172b3e;border-radius:10px;margin:12px 0}
+#atlasDirectory [data-do=star]{font-size:20px;background:transparent;border:0}

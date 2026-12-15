@@ -66,6 +66,7 @@ async function relay(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/atlas/inventory") return request.method === "GET" ? inventory(request,env) : json(405,{ok:false});
     if (url.pathname === ROUTE || url.pathname === ROUTE_CATALOGUE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
@@ -74,3 +75,33 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+// Lecture indépendante des deux index publiés. Aucun téléchargement de paquet.
+async function inventory(request, env) {
+  const read = async path => {
+    const res = await env.ASSETS.fetch(new Request(new URL(path,request.url)));
+    if (!res.ok) throw Error(String(res.status));
+    return res.json();
+  };
+  const [layers,sources] = await Promise.allSettled([
+    read('/data/layers/index.json'), read('/data/live-sources/index.json')
+  ]);
+  const list = layers.value?.layers;
+  const live = sources.value;
+  const ids = new Set();
+  const groups = {};
+  let dated=0;
+  if (Array.isArray(list)) for(const row of list){
+    if(!row?.id || ids.has(row.id)) continue;
+    ids.add(row.id);
+    if(row.readAt) dated++;
+    const unit=String(row.unit||'inconnue');
+    if(!Object.hasOwn(groups,unit)) Object.defineProperty(groups,unit,{value:0,writable:true,enumerable:true});
+    groups[unit]++;
+  }
+  const chunks=Array.isArray(live?.shards)?live.shards:null;
+  const reports=ids.size?{count:ids.size,dated,groups,at:layers.value.writtenAt}:null;
+  const feeds=chunks?.length?{count:live.count,parts:chunks.length,at:live.auditDate,
+    consistent:chunks.reduce((n,p)=>n+Number(p?.entrees||0),0)===live.count}:null;
+  return json(reports||feeds?200:503,{version:1,reports,feeds,complete:Boolean(reports&&feeds?.consistent)});
+}

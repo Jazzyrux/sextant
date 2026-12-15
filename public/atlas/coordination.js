@@ -1,6 +1,6 @@
 (()=>{
 const key='atlas.coordination.1'
-let db={missions:[],studies:[],tasks:[],events:[]},current=0,view=0,experiment=null,remote=[],status='Catalogue local'
+let db={missions:[],studies:[],tasks:[],events:[]},current=0,view=0,experiment=null
 try{db=JSON.parse(localStorage.getItem(key))||db}catch{}
 const names=['Missions','Études','Starnet','Sources','Cockpit']
 const icons=['M4 21V4L12 2L20 5V15L12 12L4 14','M9 3H15M10 3V10L4 20H20L14 10V3M8 14H16','M12 2L22 19H2ZM12 2V13L2 19M12 13L22 19','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17','M3 20V10H7V20ZM10 20V3H14V20ZM17 20V7H21V20Z']
@@ -53,16 +53,12 @@ function cockpit(){
 function show(i){
  view=i
  const m=db.missions[current]
- const html=[()=>missions(m),studies,()=>tasks(m),()=>'<h2>Catalogue des sources</h2><small>'+esc(status)+'</small><input id="sourceQuery" placeholder="Filtrer par nom ou identifiant" aria-label="Filtrer les sources"><div id="sourceRows"></div>',cockpit][i]()
+ const html=[()=>missions(m),studies,()=>tasks(m),()=>'<div id=atlasDirectory></div>',cockpit][i]()
  const el=panel('coord',names[i],html)
  el.querySelector('header strong').textContent=names[i]
  const body=el.querySelector('.body');body.hidden=false;body.scrollTop=0
  if($('missionPick'))$('missionPick').onchange=e=>{current=+e.target.value;show(0)}
- if(i===3){
- const filter=()=>{const q=$('sourceQuery').value.toLowerCase()
- $('sourceRows').innerHTML=D.categories.filter(c=>c[1].toLowerCase().includes(q)).map(c=>tile(esc(c[1])+' · '+points.filter(p=>p.kind===c[0]).length+' points<p>'+btn('layer-'+c[0],active.has(c[0])?'Masquer':'Afficher')+' '+(c[0]==='private'?'Imports et démo':'Démo')+'</p>')).join('')+remote.filter(x=>JSON.stringify(x).toLowerCase().includes(q)).slice(0,50).map(x=>tile(esc(x.id)+'<p>'+esc(x.label||x.nom||'')+'</p><small>'+esc(x.readAt||'Horodatage indisponible')+' · '+esc(x.points??'—')+' points</small>')).join('')}
- $('sourceQuery').oninput=filter;filter()
- }
+ if(i===3)window.atlasDirectory?.($('atlasDirectory'))
  body.onsubmit=e=>{
  e.preventDefault()
  const [action,j]=e.target.dataset.form.split('-'),v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()]))
@@ -94,7 +90,6 @@ function show(i){
  }
 }
 window.newStudy=({rows,...r})=>{experiment=r;show(1);toast('Joins ce calcul à un protocole enregistré avant son exécution')}
-if(document.documentElement.hasAttribute('data-sextant'))fetch('/data/layers/index.json').then(r=>r.json()).then(d=>{remote=d.layers||[];status=remote.length+' relevés Sextant · métadonnées';if(view===3&&$('sourceRows'))show(3)}).catch(()=>{status='Relevés Sextant indisponibles'})
 const start=names.findIndex(n=>encodeURIComponent(n)===locationHash())
 function locationHash(){return window.location.hash.slice(1)}
 if(start>=0)show(start)

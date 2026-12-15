@@ -58,10 +58,12 @@
     return out;
   }
 
+  const completed = new Set();
   async function loadAll() {
     if (state.loading) return state.loading;
     state.loading = (async () => {
-      state.index = await readJson(INDEX_URL);
+      state.error = null;
+      state.index ||= await readJson(INDEX_URL);
       const shards = Array.isArray(state.index.shards) ? state.index.shards : [];
       state.shardsTotal = shards.length;
       const queue = shards.slice();
@@ -70,24 +72,29 @@
           const shard = queue.shift();
           if (!shard) return;
           const name = String(shard.nom || '').split('/').pop();
-          if (!name) continue;
+          if (!name || completed.has(name)) continue;
+          try {
           const payload = await readJson(`${SHARD_DIR}${name}.json`);
-          for (const entry of payload.sources || []) {
+          if(!Array.isArray(payload.sources)) throw Error('Paquet invalide');
+          for (const entry of payload.sources) {
             if (state.byId.has(entry.id)) continue;
             state.byId.set(entry.id, entry);
             state.entries.push(entry);
           }
+          completed.add(name);
           state.shardsRead += 1;
+          } catch (err) { state.error = String(err.message); continue; }
           if (state.shardsRead % 10 === 0) refreshCounter();
         }
       });
       await Promise.all(workers);
-      state.shardsRead = state.shardsTotal;
+      if (state.shardsRead !== state.shardsTotal) state.loading = null;
       state.sorted = null;
       refreshCounter();
       renderRows();
       return state.entries;
     })().catch((error) => {
+      state.loading = null;
       state.error = String(error.message || error);
       refreshCounter();
       throw error;
@@ -278,6 +285,9 @@
     load: loadAll,
     count: () => state.entries.length,
     entries: () => state.entries.slice(),
+    isOn: id=>state.placed.has(id),
+    located: entry=>coordinatesOf(entry).length>0,
+    health: ()=>({read:state.shardsRead,total:state.shardsTotal,error:state.error}),
     stats,
     toggle: (id) => toggleSource(id, !state.placed.has(id)),
     card: openCard,

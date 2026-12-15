@@ -63,7 +63,11 @@
     return [];
   }
 
-  async function loadManifest() {
+  let manifestJob;
+  function loadManifest(){
+    return manifestJob ||= readManifest().catch(error=>{manifestJob=null;state.error=error.message;throw error});
+  }
+  async function readManifest() {
     if (state.manifest) return state.manifest;
     // Deux manifestes possibles : celui de la Release et celui du site. On
     // garde celui qui recense le plus de jeux, jamais un manifeste vide.
@@ -86,12 +90,18 @@
     return state.manifest;
   }
 
-  async function loadPart(layerKey, part) {
+  const inflight = new WeakMap();
+  function loadPart(layerKey, part) {
+    if (!inflight.has(part)) inflight.set(part, readPart(layerKey, part).finally(()=>inflight.delete(part)));
+    return inflight.get(part);
+  }
+  async function readPart(layerKey, part) {
     const group = state.layers.get(layerKey);
     if (!group || part.loaded) return 0;
     const url = partUrl(part);
     if (!url) return 0;
     const payload = await readJson(url);
+    if (!Array.isArray(payload.entries)) throw Error('Paquet CKAN invalide');
     part.loaded = true;
     state.partsRead += 1;
     let added = 0;
@@ -126,6 +136,7 @@
 
   function loadAll() {
     if (state.loadingAll) return state.loadingAll;
+    state.error = null;
     state.loadingAll = (async () => {
       await loadManifest();
       const queue = [];
@@ -140,8 +151,10 @@
       await Promise.all(workers);
       refreshCounter();
       renderRows();
+      if(state.partsRead < state.partsTotal) state.loadingAll=null;
       return state.entries;
     })().catch((error) => {
+      state.loadingAll=null;
       state.error = String(error.message || error);
       refreshCounter();
       throw error;
@@ -282,7 +295,7 @@
     const more = $('liveDstMore');
     if (more) more.onclick = () => { state.shown += PAGE; renderRows(); };
     const all = $('liveDstAll');
-    if (all) all.onclick = () => { all.textContent = 'Chargement…'; loadAll().then(() => { all.textContent = 'Tous les morceaux sont chargés'; }).catch(() => { all.textContent = 'Charger tous les morceaux'; }); };
+    if (all) all.onclick = () => { all.textContent = 'Chargement…'; loadAll().then(() => { all.textContent = state.partsRead===state.partsTotal?'Tous les morceaux sont chargés':'Reprendre les morceaux manquants'; }).catch(() => { all.textContent = 'Charger tous les morceaux'; }); };
     state.shown = PAGE;
     refreshCounter();
     renderRows();
@@ -339,6 +352,9 @@
     manifest: () => state.manifest,
     count: () => state.entries.length,
     entries: () => state.entries.slice(),
+    isOn: id=>state.placed.has(id),
+    located: entry=>coordinatesOf(entry).length>0,
+    health: ()=>({read:state.partsRead,total:state.partsTotal,error:state.error}),
     stats,
     toggle: (id) => toggleDataset(id)
   };

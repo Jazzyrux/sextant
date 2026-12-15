@@ -12,14 +12,37 @@ let history=[],tab=0,current,shown=false,watch=false,signature='',timer
 try{history=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 const config={kind:'business',radius:1500,other:3000,threshold:5,scope:'center'}
 const dist=(a,b)=>12742*Math.asin(Math.sqrt(Math.min(1,Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2)))
-window.atlasLab=()=>open(0)
+window.atlasLab=id=>{if(typeof id==='string') config.kind='obs:'+id;open(0)}
+const real=k=>k.startsWith('obs:')
+const liveOptions=()=> (window.ATLAS_LIVE?.catalog()||[]).filter(d=>window.ATLAS_LIVE.samples?.(d.id)?.length)
+const originLabel=c=>real(c.kind)?esc(c.type||'Relevé'):c.kind==='private'?'Import local':'Démo'
 function analyze(){
  const start=performance.now(),c={...config}
+ delete c.label;delete c.type;delete c.readAt
  const origin=c.scope==='selection'&&selected?{name:selected.name,lat:selected.lat,lon:selected.lon}:{name:lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',lat,lon}
- const source=points.filter(p=>p.kind===c.kind&&(c.kind!=='private'||p.imported))
- const rows=source.map(p=>({id:p.id,name:p.name,lat:p.lat,lon:p.lon,km:dist(origin,p),country:p.country||'Non renseigné'})).filter(p=>p.km<=Math.max(c.radius,c.other)).sort((a,b)=>a.km-b.km)
- const a=rows.filter(p=>p.km<=c.radius).length,b=rows.filter(p=>p.km<=c.other).length
- return {origin,c,rows,a,b,total:source.length,elapsed:+(performance.now()-start).toFixed(2),date:Date.now()}
+ let source
+ if(real(c.kind)){
+  const id=c.kind.slice(4),api=window.ATLAS_LIVE,records=api.samples(id)
+  if(!records?.length){toast('Recharge ce relevé dans Sources');return null}
+  const meta=api.inspect(id)
+  c.label=api.catalog().find(d=>d.id===id)?.label||id
+  c.type=meta.derived?'Positions dérivées':/dvf|ban-|cadastre/.test(id)?'Centres de mailles':'Positions du relevé'
+  c.readAt=meta.at
+  source=records
+ }else source=points.filter(p=>p.kind===c.kind&&(c.kind!=='private'||p.imported))
+ const rows=[],limit=Math.max(c.radius,c.other)
+ let total=0,a=0,b=0
+ for(const p of source){
+  if(p.lat==null||p.lon==null||p.lat===''||p.lon===''||!(Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180))continue
+  total++
+  const km=dist(origin,p)
+  if(km>limit)continue
+  if(km<=c.radius)a++
+  if(km<=c.other)b++
+  rows.push({id:real(c.kind)?c.kind+':'+total:p.id,name:p.name||p.label||c.label+' '+total,lat:+p.lat,lon:+p.lon,km,country:p.country||'Non renseigné'})
+ }
+ rows.sort((x,y)=>x.km-y.km)
+ return {origin,c,rows,a,b,total,elapsed:+(performance.now()-start).toFixed(2),date:Date.now()}
 }
 function paint(){
  if(!shown)return
@@ -48,11 +71,11 @@ function paint(){
 function display(on){signature='';map.hidden=!on;if(on&&!shown){shown=true;paint()}else shown=on}
 function save(){try{localStorage.setItem(key,JSON.stringify(history))}catch{toast('Stockage local indisponible')}}
 function run(background=false){
- current=analyze()
+ const next=analyze();if(!next)return false;current=next
  const {rows,...summary}=current
  history=[summary,...history].slice(0,30);save();if(!background){display(true);open(tab)}else{signature='';if(panels.has('studio')&&tab===1)open(1)}
 }
-const title=r=>esc(cat[r.c.kind][1])+' · '+esc(r.origin.name)
+const title=r=>esc(r.c.label||cat[r.c.kind]?.[1]||r.c.kind)+' · '+esc(r.origin.name)
 const stats=r=>`<div class="two"><div><small style="color:#87f5ff">A · ${r.c.radius} km</small><div class="big">${r.a}</div></div><div><small style="color:#d5ff83">B · ${r.c.other} km</small><div class="big">${r.b}</div></div></div><p>Écart de couverture <b>${r.b-r.a>0?'+':''}${r.b-r.a} points</b></p>`
 function open(i){
  tab=i
@@ -60,29 +83,29 @@ function open(i){
  let html='<nav>'+['Laboratoires','Veille','Journal'].map((s,j)=>`<button data-tab="${j}" class="${j===i?'active':''}">${s}</button>`).join('')+'</nav>'
  if(i===0)html+=`<h2>Comparer deux périmètres</h2><small>Comptage à vol d’oiseau sur la couche entière, y compris les points masqués.</small>
  <form><label>Origine<select name="scope"><option value="center">Centre du globe</option><option value="selection" ${selected?'':'disabled'}>${esc(selected?.name||'Sélectionner un point sur la carte')}</option></select></label>
- <label>Source<select name="kind">${D.categories.map(([k,n])=>`<option value="${k}">${k==='private'?'Mes imports locaux':n+' · démo'}</option>`).join('')}</select></label>
+ <label>Source<select name="kind">${liveOptions().map(d=>`<option value="obs:${esc(d.id)}">${esc(d.label||d.id)} · relevé</option>`).join("")}${D.categories.map(([k,n])=>`<option value="${k}">${k==='private'?'Mes imports locaux':n+' · démo'}</option>`).join('')}</select></label>
  <div class="two">${['radius','other'].map((k,j)=>`<label>Rayon ${j?'B':'A'} en km<input name="${k}" type="number" required min="1" max="20000" value="${config[k]}"></label>`).join('')}</div>
  <button class="run">Calculer sur le globe</button></form>`
  if(i===1)html+=`<h2>Veille locale</h2><p>Surveillance locale de la zone B. Le contrôle reprend les paramètres du laboratoire et suit le centre ou la sélection.</p><label>Seuil de points dans B<input type="number" id="limitB" min="1" value="${config.threshold}"></label><button class="run" id="watchB">${watch?'Arrêter la surveillance':'Surveiller toutes les 30 s'}</button><p><small>Actif dans cet onglet uniquement. Les données de démonstration restent statiques.</small></p>`
  if(i===0&&r)html+='<button id="studySave">Joindre à une étude</button>'
- if(i!==2&&r)html+=`<section class="tile"><strong>${title(r)}</strong><p><small>${r.c.kind==='private'?'Import local':'Démonstration'} · ${r.total} points analysés</small></p>${stats(r)}
+ if(i!==2&&r)html+=`<section class="tile"><strong>${title(r)}</strong><p><small>${originLabel(r.c)} · ${r.total} positions analysées${r.c.readAt?" · "+new Date(r.c.readAt).toLocaleDateString("fr-FR"):""}</small></p>${stats(r)}
  ${i===1?`<p>Collecte locale · ${r.total} points<br>Filtrage spatial · ${r.rows.length} retenus<br>Contrôle · ${r.b>=r.c.threshold?'Seuil atteint':'Sous le seuil'} (${r.c.threshold})</p>`:''}
  <div class="row"><button id="toggleB">${shown?'Masquer':'Afficher'} les zones</button><button id="exportB">Exporter GeoJSON</button></div></section>
  ${r.rows.length?'<h3>Points les plus proches</h3>':'<p>Aucun point. Élargis les rayons ou change de source.</p>'}
  ${r.rows.slice(0,8).map((p,j)=>`<button class="rank" data-point="${j}" style="--pct:${100*p.km/Math.max(r.c.radius,r.c.other)}%"><span>${esc(p.name)}</span><b>${fmt(p.km)} km</b></button>`).join('')}`
- if(i===2)html+=`<h2>Journal des études</h2><p>${history.length} / 30 calculs locaux · Veille ${watch?'active':'arrêtée'}</p>${history.length?'<button id="clearB">Effacer le journal</button>':'Lance un calcul dans Laboratoires pour enregistrer une étude.'}${history.map((h,j)=>`<div class="report"><small>${new Date(h.date).toLocaleString('fr-FR')} · ${h.elapsed} ms · ${h.c.kind==='private'?'Import':'Démo'}</small><p>${title(h)}</p>${stats(h)}<button data-replay="${j}">Revoir la zone</button></div>`).join('')}`
+ if(i===2)html+=`<h2>Journal des études</h2><p>${history.length} / 30 calculs locaux · Veille ${watch?'active':'arrêtée'}</p>${history.length?'<button id="clearB">Effacer le journal</button>':'Lance un calcul dans Laboratoires pour enregistrer une étude.'}${history.map((h,j)=>`<div class="report"><small>${new Date(h.date).toLocaleString('fr-FR')} · ${h.elapsed} ms · ${originLabel(h.c)}</small><p>${title(h)}</p>${stats(h)}<button data-replay="${j}">Revoir la zone</button></div>`).join('')}`
  const el=panel('studio','ATLAS Studio',html),body=el.querySelector('.body')
  body.hidden=false
  const form=body.querySelector('form')
  if(form){
- form.elements.kind.value=config.kind;form.elements.scope.value=selected?config.scope:'center'
- form.onsubmit=e=>{e.preventDefault();for(const [k,v] of new FormData(form))config[k]=['radius','other'].includes(k)?+v:v;run();body.querySelector('.tile').scrollIntoView({block:'nearest'})}
+ if([...form.elements.kind.options].some(o=>o.value===config.kind))form.elements.kind.value=config.kind;form.elements.scope.value=selected?config.scope:'center'
+ form.onsubmit=e=>{e.preventDefault();for(const [k,v] of new FormData(form))config[k]=['radius','other'].includes(k)?+v:v;if(run()===false)return;body.querySelector('.tile')?.scrollIntoView({block:'nearest'})}
  }
  body.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  const t=b.dataset
  if(t.tab!=null)open(+t.tab)
- if(t.point!=null){const p=points.find(p=>p.id===r.rows[t.point].id);if(p){focus(p,4);pin(p)}}
+ if(t.point!=null){const p=points.find(p=>p.id===r.rows[t.point].id);if(p){focus(p,4);pin(p)}else if(real(r.c.kind))focus(r.rows[t.point],4)}
  if(t.replay!=null){const h=history[t.replay];Object.assign(config,h.c,{scope:'center'});focus(h.origin,Math.min(10,Math.max(1,4000/Math.max(config.radius,config.other))));display(false);current=null;open(0)}
  if(b.id==='studySave')window.newStudy(r)
  if(b.id==='toggleB'){display(!shown);open(i)}
@@ -91,7 +114,7 @@ function open(i){
  clearInterval(timer);watch=!watch
  if(watch){
  config.threshold=Math.max(1,Math.floor(+$('limitB').value)||1)
- const check=(background=true)=>{const prev=current;run(background);if(current.b>=config.threshold&&(!prev||prev.b<config.threshold||prev.b!==current.b))toast('Veille · '+current.b+' points dans B')}
+ const check=(background=true)=>{const prev=current;if(run(background)===false)return;if(current.b>=config.threshold&&(!prev||prev.b<config.threshold||prev.b!==current.b))toast('Veille · '+current.b+' points dans B')}
  check(false);timer=setInterval(check,30000)
  }else open(i)
  }

@@ -113,11 +113,12 @@
     const job = (async () => {
       const files = fileList(desc);
       const payloads = [];
+      let missing = 0;
       for (const file of files) {
         try {
           payloads.push(await readJson(file));
         } catch (error) {
-          if (files.length > 1) break; // fin des morceaux
+          if (files.length > 1) { missing++; continue; }
           throw error;
         }
       }
@@ -128,11 +129,12 @@
             try {
               payloads.push(await readJson(part.file));
             } catch (error) {
-              break;
+              missing++;
             }
           }
         }
       }
+      if (missing && !payloads.length) throw Error("Aucun morceau disponible");
       const { kind, records } = normalize(desc, payloads);
       const derived = payloads.find((p) => p && p.derived)?.derived || null;
       const entry = {
@@ -143,14 +145,14 @@
         records,
         count: desc.count ?? records.length,
         loadedAt: Date.now(),
-        status: 'chargée',
+        missing, status: 'chargée',
         error: null
       };
       state.layers.set(id, entry);
       state.caches.delete(id);
       return entry;
     })().catch((error) => {
-      state.layers.set(id, {
+      if (state.layers.get(id)?.status !== "chargée") state.layers.set(id, {
         id,
         desc,
         kind: 'points',
@@ -501,7 +503,7 @@
         title: `${entry.desc.label || id} · point dérivé`,
         unit: entry.desc.unit || '',
         min: 1,
-        max: Math.max(...entry.records.map((p) => Number(p.count) || 0), 1),
+        max: entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1),
         note: entry.derived.note || `${nf.format(entry.derived.placed || entry.records.length)} ${entry.desc.unit || 'objets'} sur ${nf.format(entry.derived.total || entry.count)} · ${entry.records.length} points dérivés · ${entry.derived.method}`,
         status: `${nf.format(entry.records.length)} points dérivés`
       };
@@ -523,7 +525,7 @@
         title: 'Adresses BAN · mailles réel',
         unit: 'adresses',
         min: 1,
-        max: Math.max(...entry.records.map((p) => Number(p.count) || 0)),
+        max: entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),0),
         note: `BAN réelle · ${nf.format(entry.records.length)} mailles · ${nf.format(entry.count)} adresses`,
         status: `${nf.format(entry.records.length)} mailles · statique`
       };
@@ -603,9 +605,11 @@
     if (fromUser && POINT_LAYERS.has(id)) state.askedPoints.add(id);
     refreshTray();
     try {
-      await load(id);
-      if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
+      const result = await load(id);
+      if(result.missing) window.toast?.('Couche partielle · '+result.missing+' morceaux manquants');
+      else if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
     } catch (error) {
+      if (state.layers.get(id)?.status === 'échec') state.enabled.delete(id);
       if (typeof toast === 'function') toast(`Échec ${id} : ${error.message}`);
     }
     setStatus();
@@ -773,6 +777,15 @@
     },
     entry: (id) => state.layers.get(id) || null,
     catalog: () => state.catalog.slice(),
+    inspect(id) {
+      const e = state.layers.get(id);
+      return {loading:state.loading.has(id), status:e?.status, error:e?.error, missing:e?.missing||0,
+        size:e?.records.length, type:e?.kind, derived:Boolean(e?.derived), at:e?.desc.readAt};
+    },
+    samples(id) {
+      const e=state.layers.get(id);
+      return e?.status==='chargée' && e.kind==='points' && !e.missing ? e.records : null;
+    },
     legend: () => {
       for (const id of state.enabled) {
         const l = legendFor(id);
@@ -814,7 +827,7 @@
     mountTray();
     wireSearch();
     setStatus();
-    await load('fr-dvf-sales');
+    try { await load('fr-dvf-sales'); } catch { state.enabled.delete('fr-dvf-sales'); }
     setStatus();
     refreshTray();
     window.render?.();
