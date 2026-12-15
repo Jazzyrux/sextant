@@ -1,0 +1,21 @@
+#atlasHubLaunch{color:var(--mint);font-weight:650;min-width:46px}
+#atlasHub{width:min(660px,96vw);max-width:96vw;max-height:92dvh;margin:auto;padding:22px;border:1px solid #3f5c68;border-radius:22px;background:#0c1926;color:#eff8fe;box-shadow:0 22px 70px #0008;overscroll-behavior:contain}
+#atlasHub::backdrop{background:#020910ae;backdrop-filter:blur(5px)}
+#atlasHub header{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#atlasHub h2{font-size:24px;letter-spacing:-.035em;margin:4px 0;overflow-wrap:anywhere}
+#atlasHub header small{font-size:11px;letter-spacing:.14em;color:var(--accent)}
+#atlasHub header button{font-size:20px;width:46px;height:46px;flex:none}
+#atlasHub p{color:#b3cbd6;font-size:13px;margin:4px 0 18px;font-variant-numeric:tabular-nums}
+.hubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#atlasHub .hubGrid button{min-height:86px;display:flex;gap:12px;align-items:center;text-align:left;background:#142739;border:1px solid #284353;border-radius:14px;padding:13px}
+#atlasHub .hubGrid :is(button:hover,button:focus-visible){background:#193642;border-color:var(--mint)}
+#atlasHub svg{width:22px;height:22px;flex:none;stroke:var(--mint);fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#atlasHub strong{display:block;font-size:15px;color:#f6fcff}
+#atlasHub .hubGrid small{display:block;font-size:12px;line-height:1.4;color:#b3cbd6;margin-top:3px}
+:is(#panel-insights,#panel-explore,#panel-geofiles,#panel-workqueue) .body{overflow-wrap:anywhere}
+:is(#panel-insights,#panel-explore,#panel-geofiles,#panel-workqueue) :is(button,input,select){max-width:100%;min-height:44px;min-width:44px}
+@media(max-width:600px){
+ #atlasHub{padding:14px}
+ .hubGrid{grid-template-columns:minmax(0,1fr);gap:6px}
+ #atlasHub .hubGrid button{min-height:66px;padding:10px}
+}

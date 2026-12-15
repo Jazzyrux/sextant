@@ -14,9 +14,10 @@ const btn=(id,label)=>`<button type="button" data-action="${id}">${label}</butto
 const form=(id,content,label)=>`<form data-form="${id}">${content}<button class="submit">${label}</button></form>`
 const tile=html=>`<div class="tile">${html}</div>`
 const when=ts=>new Date(ts).toLocaleString('fr-FR')
+const knownPrice=n=>(typeof n==='number'||(typeof n==='string'&&/^\d+(?:\.\d{1,2})?$/.test(n)))&&Number.isFinite(+n)&&+n>=0&&Number.isSafeInteger(Math.round(+n*100))&&Math.abs(+n*100-Math.round(+n*100))<1e-4
 const total=m=>Math.round(m.items.reduce((s,p)=>s+Number(p.cost),0)*100)/100
 const uid=()=>crypto.randomUUID()
-const aud=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' AUD'
+const aud=n=>!knownPrice(n)?'Montant inconnu':Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' AUD'
 // Pin the place when the form opens. The map may move before submission.
 function missionContext(point,study=null){
  const valid=(v,limit)=>v!==null&&v!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=limit
@@ -56,11 +57,12 @@ const reasons=m=>{
  if(!m.start||!m.end||!m.pax||!m.account)r.push('Ancienne fiche à recréer avec créneau et capacité')
  if(capacity(m)<m.pax)r.push('Capacité insuffisante')
  if(!m.items.some(p=>p.kind==='crew'))r.push('Équipage manquant')
+ if(!knownPrice(m.budget)||m.items.some(p=>!knownPrice(p.cost)))r.push('Montant incomplet')
  if(total(m)>m.budget)r.push('Plafond dépassé')
  if(m.items.some(p=>!p.providerId||!p.assetId||!validUrl(p.source)))r.push('Justificatif ou identifiant manquant')
  return r
 }
-const ready=m=>m.remote&&!m.proof&&!reasons(m).length&&m.items.every(p=>p.ok&&p.proof)&&findTasks(m).every(t=>t.proof)
+const ready=m=>m.remote&&!m.proof&&!reasons(m).length&&m.items.every(p=>p.ok&&validProof(p.proof))&&findTasks(m).every(t=>validProof(t.proof))
 let waiting=false
 function save(event){
  db.events.unshift({date:Date.now(),event});db.events.length=Math.min(db.events.length,200)
@@ -92,7 +94,7 @@ function missions(m,context,explicit){
  ${m.start?row('Créneau local',when(m.start)+' — '+when(m.end)):''}
  ${placeCard(m.loc,m.analysis)}
  ${btn('locate','Localiser')} ${btn('task','Mandats Starnet')}
- ${tile(`<div class="amount">${aud(total(m))}</div><small>Plafond ${aud(m.budget)} · ${capacity(m)} places pour ${esc(m.pax??'—')} passagers</small>
+ ${tile(`<div class="amount">${amountOf(m.items)}</div><small>Plafond ${aud(m.budget)} · ${capacity(m)} places pour ${esc(m.pax??'—')} passagers</small>
  <div class="progress"><i style="width:${100*count/(m.items.length||1)}%"></i></div>
  ${m.remote?count+' / '+m.items.length+' accords enregistrés · '+(m.proof?'Clôturée':'Serveur · dernière synchronisation '+when(m.synced)):m.proof?'Archive déclarative locale':'Brouillon local · aucun engagement'}
  ${issues.length&&!m.proof?row('À compléter',issues.join(' · ')):''}
@@ -120,19 +122,122 @@ function tasks(m){
  ${m.remote&&t.receipt?.verified===true&&t.receipt?.runId?row('Fiche Starnet vérifiée sur le serveur',t.receipt.runId):''}
  ${t.proof?row(m.remote?'Livrable enregistré':'Archive locale',t.proof):m.proof?'':(m.remote||t.state==='En cours')?`<div id="agentSlot${i}"></div>${!m.remote&&t.proposal?row('Proposition locale',t.proposal):''}${m.remote?form('deliver-'+i,proof(),'Déposer comme fournisseur confirmé'):form('proposal-'+i,field('proposal','Référence provisoire'),'Conserver localement')}${m.remote?'':btn('pause-'+i,'Suspendre')}`:btn('start-'+i,t.state==='Suspendu'?'Reprendre':'Démarrer')}`)).join('')
 }
+const operationFilter={query:'',state:'open'}
+const operationStates={open:'En cours',blocked:'Bloquées',late:'En retard',agreements:'Accords à obtenir',deliveries:'Livrables attendus',ready:'À clôturer',draft:'Brouillons',closed:'Clôturées et archives'}
+const normalizeSearch=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const verifiedReceipt=t=>t.receipt?.verified===true&&Boolean(t.receipt.runId)
+const amountOf=items=>{
+ if(!items.length)return 'Aucune offre'
+ if(items.some(p=>!knownPrice(p.cost)))return 'Montant incomplet'
+ const cents=items.reduce((n,p)=>n+Math.round(Number(p.cost)*100),0)
+ return Number.isSafeInteger(cents)?aud(cents/100):'Montant hors plage'
+}
+function operations(){
+ const now=Date.now()
+ const dayEnd=d=>dateOrLast(d?d+'T23:59:59.999':'')
+ const dateOrLast=d=>Number.isFinite(Date.parse(d))?Date.parse(d):Infinity
+ const byMission=new Map()
+ for(const t of db.tasks){
+  if(!byMission.has(t.mid))byMission.set(t.mid,[])
+  byMission.get(t.mid).push(t)
+ }
+ return db.missions.map((m,index)=>{
+  const tasks=byMission.get(m.id)||[]
+  const closed=Boolean(m.proof)
+  const issues=closed?[]:reasons(m)
+  const approvals=closed||!m.remote?[]:m.items.filter(p=>!p.ok||!validProof(p.proof))
+  const pending=closed?[]:tasks.filter(t=>!m.remote||!validProof(t.proof)).sort((a,b)=>dayEnd(a.date)-dayEnd(b.date))
+  if(!closed&&(!m.remote||approvals.length)&&dateOrLast(m.end)<=now)issues.unshift('Créneau expiré')
+  const next=Math.min(dayEnd(m.due),...pending.map(t=>dayEnd(t.date)),!m.remote||approvals.length?dateOrLast(m.start):Infinity)
+  const late=!closed&&next<now
+  const state=closed?'closed':issues.length?'blocked':!m.remote?'draft':approvals.length?'agreements':pending.length?'deliveries':'ready'
+  const priority=closed?4:late?0:issues.length?1:state==='ready'?3:2
+  const query=normalizeSearch([m.title,m.id,m.owner,m.loc?.name,m.account,...issues,...m.items.flatMap(p=>[p.name,p.provider,p.providerId,p.assetId]),...tasks.flatMap(t=>[t.human,t.goal,t.role])].join(' '))
+  return {m,index,closed,issues,approvals,pending,next,late,state,priority,query}
+ }).sort((x,y)=>x.priority-y.priority||x.next-y.next||x.index-y.index)
+}
+function operationRows(list){
+ const {state,query}=operationFilter
+ const words=normalizeSearch(query).trim().split(/\s+/)
+ const matches=list.filter(r=>{
+  if(!words.every(word=>r.query.includes(word)))return false
+  if(state==='open')return !r.closed
+  if(state==='late')return r.late
+  if(state==='draft')return isDraft(r.m)
+  if(state==='deliveries')return r.m.remote&&r.pending.length>0
+  if(state==='agreements')return r.approvals.length>0
+  return r.state===state
+ })
+ const actions={closed:'Voir le dossier',blocked:'Examiner le blocage',draft:'Vérifier avant enregistrement',agreements:'Voir les accords',deliveries:'Ouvrir les mandats',ready:'Préparer la clôture'}
+ return '<small>'+matches.length+' résultat(s) · retards, blocages puis échéances</small>'+
+ matches.map(({m,index,issues,approvals,pending,next,late,state,closed})=>{
+  const due=Number.isFinite(next)&&!closed?' · '+new Date(next).toLocaleDateString('fr-FR'):''
+  const pendingNames=arr=>arr.map(x=>x||'Non renseigné').join(' · ')
+  return tile(`<small>${late?'En retard · ':''}${operationStates[state]}${due}</small>
+   <h3>${esc(m.title)}</h3><small>${esc([m.account,m.loc?.name,m.owner].filter(Boolean).join(' · '))}</small>
+   ${issues.length?row('Blocages',issues.join(' · ')):''}
+   ${approvals.length?row('Accords attendus',pendingNames(approvals.map(p=>p.provider||p.providerId))):''}
+   ${pending.length?row(m.remote?'Livrables à déposer':'Mandats prévus',pendingNames(pending.map(t=>t.goal))):''}
+   ${!closed?row('Offres',amountOf(m.items)):row(m.remote?'Preuve de clôture':'Archive déclarative',m.proof)}
+   ${btn('nextMission-'+index,actions[state])} ${state!=='deliveries'&&pending.length?btn('pendingTasks-'+index,'Voir les mandats'):''}`)
+ }).join('')
+}
 function cockpit(){
- const open=db.missions.filter(m=>!m.proof)
+ const list=operations(),open=list.filter(x=>!x.closed)
  const remoteIds=new Set(db.missions.filter(m=>m.remote).map(m=>m.id))
  const linked=db.tasks.filter(t=>remoteIds.has(t.mid))
- return '<h2>Pilotage</h2>'+tile(`<div class="amount">${open.length} missions ouvertes</div>${db.tasks.filter(t=>!t.proof).length} mandats en attente · ${db.studies.filter(s=>s.run&&!s.review).length} études à relire`)+
- tile(row('Fiches Starnet vérifiées',linked.filter(t=>t.receipt?.verified===true&&t.receipt?.runId).length)+row('Livrables déposés par les fournisseurs',linked.filter(t=>t.proof).length)+'<small>Une fiche préparatoire ne vaut pas livraison.</small>')+
- accounts.map(account=>{
- const list=open.filter(m=>m.account===account)
- const pending=list.reduce((n,m)=>n+total(m),0)
- const accepted=list.filter(m=>m.remote).reduce((n,m)=>n+total({items:m.items.filter(p=>p.ok&&p.proof)}),0)
- return tile(`<strong>${account}</strong>${row('Offres prévues, brouillons inclus',aud(pending))}${row('Dont engagements synchronisés',aud(accepted))}`)
- }).join('')+'<small>Montants des dossiers ouverts sur cet appareil. Aucun revenu comptabilisé.</small>'+
- open.map(m=>tile(btn('pick-'+db.missions.indexOf(m),esc(m.title))+' · '+(ready(m)?'Prête':m.remote?'Accords et livrables':'Brouillon'))).join('')+btn('export','Exporter le dossier JSON')+'<h3>Activité locale</h3>'+db.events.slice(0,30).map(e=>`<p><small>${when(e.date)}</small><br>${esc(e.event)}</p>`).join('')
+ const reviews=db.studies.filter(s=>s.run&&!s.review)
+ const pending=open.reduce((n,x)=>n+x.pending.length,0)
+ return '<h2>Pilotage</h2>'+tile(`<div class="amount">${open.length} missions ouvertes</div>
+ ${open.filter(x=>x.late).length} en retard · ${open.filter(x=>x.issues.length).length} bloquées<br>
+ ${pending} mandats en attente · ${reviews.length} études à relire`)+
+ '<label>Rechercher<input id="opsSearch" type="search" placeholder="Mission, lieu, équipe, fournisseur" value="'+esc(operationFilter.query)+'"></label>'+
+ '<label>File de travail<select id="opsState">'+Object.entries(operationStates).map(([k,label])=>`<option value="${k}" ${k===operationFilter.state?'selected':''}>${label}</option>`).join('')+'</select></label>'+
+ '<div id="opsQueue" aria-live="polite">'+operationRows(list)+'</div>'+
+ (reviews.length?section('Études à relire',reviews.map(s=>row(s.question,s.author)).join('')+btn('openStudies','Ouvrir les études')):'')+
+ (window.atlasWorkQueue?btn('openQueue','File Starnet'):'')+'<h3>Preuves synchronisées</h3>'+
+ tile(row('Fiches Starnet vérifiées',linked.filter(verifiedReceipt).length)+row('Livrables déposés par les fournisseurs',linked.filter(t=>validProof(t.proof)).length)+row('Missions clôturées sur le serveur',list.filter(r=>r.m.remote&&validProof(r.m.proof)).length)+'<small>Une fiche préparatoire ne vaut pas livraison.</small>')+
+ '<h3>Comptes des missions ouvertes</h3>'+accounts.map(account=>{
+ const grouped=open.filter(r=>r.m.account===account)
+ const offers=grouped.flatMap(r=>r.m.items)
+ const accepted=grouped.filter(r=>r.m.remote).flatMap(r=>r.m.items.filter(p=>p.ok&&validProof(p.proof)))
+ return tile(`<strong>${account}</strong>${row('Offres prévues, brouillons inclus',amountOf(offers))}${row('Dont engagements synchronisés',accepted.length?amountOf(accepted):'Aucun accord')}`)
+ }).join('')+'<small>Dernier état connu sur cet appareil. Les offres sont déclaratives. Aucun revenu ni coût d’exécution déduit.</small>'+
+ btn('export','Exporter le dossier JSON')+section('Activité locale',db.events.slice(0,30).map(e=>`<p><small>${when(e.date)}</small><br>${esc(e.event)}</p>`).join(''))
+}
+function mountOperations(){
+ const search=$('opsSearch'),state=$('opsState'),queue=$('opsQueue')
+ if(!search||!state||!queue)return
+ const list=operations()
+ search.oninput=state.onchange=()=>{
+  operationFilter.query=search.value
+  operationFilter.state=state.value
+  queue.innerHTML=operationRows(list)
+ }
+}
+function nextMission(index,mandatesOnly){
+ const entry=operations().find(r=>r.index===index)
+ if(!entry)return
+ current=index
+ const mandates=mandatesOnly||entry.state==='deliveries'
+ show(mandates?2:0)
+ const body=$('panel-coord')?.querySelector('.body')
+ if(!body)return
+ const selector=mandates?'form[data-form^="deliver-"]':({blocked:'form[data-form="resource"]',draft:'[data-action="publish"]',agreements:'form[data-form^="confirm-"]',ready:'form[data-form="finish"]'})[entry.state]
+ if(!selector)return
+ const target=body.querySelector(selector)
+ if(!target)return
+ const details=target.closest('details')
+ if(details)details.open=true
+ target.scrollIntoView({block:'nearest'})
+}
+window.atlasOperations=()=>show(4)
+window.atlasOpenMission=id=>{
+ const found=db.missions.findIndex(m=>m.id===id)
+ if(found<0){toast('Mission absente du registre local');return false}
+ current=found
+ show(0)
+ return true
 }
 async function sync(type,id,body){
  if(waiting)return toast('Synchronisation en cours')
@@ -170,6 +275,7 @@ function show(i,explicit=null){
  el.querySelector('header strong').textContent=names[i]
  const body=el.querySelector('.body');body.hidden=false;body.scrollTop=0
  if($('missionPick'))$('missionPick').onchange=e=>{current=+e.target.value;show(0)}
+ if(i===4)mountOperations()
  if(i===3)window.atlasDirectory?.($('atlasDirectory'))
  if(i===2&&m?.remote)findTasks(m).forEach((t,index)=>{
   const node=$('agentSlot'+index)
@@ -188,12 +294,12 @@ function show(i,explicit=null){
  if(Object.values(v).some(x=>!x))return toast('Champ vide')
  if(action==='fetchMission'||action==='fetchStudy')return sync(action==='fetchMission'?'missions':'studies',v.id)
  if(action==='mission'){
-  if(!accounts.includes(v.account)||!Number.isInteger(+v.pax)||+v.pax<1||!Number.isFinite(+v.budget)||+v.budget<0||!(Date.parse(v.start)<Date.parse(v.end)))return toast('Vérifie le compte, le créneau, les passagers et le budget')
+  if(!accounts.includes(v.account)||!Number.isInteger(+v.pax)||+v.pax<1||!knownPrice(v.budget)||!(Date.parse(v.start)<Date.parse(v.end)))return toast('Vérifie le compte, le créneau, les passagers et le budget')
   if(!context)return toast('Lieu indisponible')
   db.missions.unshift({...v,pax:+v.pax,budget:+v.budget,start:new Date(v.start).toISOString(),end:new Date(v.end).toISOString(),id:uid(),items:[],loc:context.loc,analysis:context.analysis});current=0
  }
  if(action==='resource'){
-  if(!isDraft(m)||!Number.isFinite(+v.cost)||+v.cost<0)return
+  if(!isDraft(m)||!knownPrice(v.cost))return toast('Montant invalide')
   if(total(m)+Number(v.cost)>Number(m.budget)+1e-8)return toast('Plafond dépassé')
   if(!validUrl(v.source)||!v.providerId||!v.assetId||v.providerId===m.owner)return toast('Fournisseur distinct, ressource et source HTTPS requis')
   if(!Number.isInteger(+v.capacity)||+v.capacity<0||(v.kind==='vessel'&&!+v.capacity))return toast('Capacité invalide')
@@ -222,6 +328,9 @@ function show(i,explicit=null){
  const id=e.target.closest('[data-action]')?.dataset.action;if(!id)return
  const [a,j]=id.split('-')
  if(a==='missions')return show(0)
+ if(a==='openQueue')return window.atlasWorkQueue?.()
+ if(a==='openStudies')return show(1)
+ if(a==='nextMission'||a==='pendingTasks')return nextMission(+j,a==='pendingTasks')
  if(a==='pick'){current=+j;return show(0)}
  if(a==='task')return show(2)
  if(a==='locate'&&m.loc)return focus({...m.loc},4)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Géométrie des deux pages React + Tailwind + shadcn/ui : `/nautique.html` et
+ * Géométrie des anciens liens vers ATLAS : `/nautique.html` et
  * `/statut/`, sur 8 vues × 2 thèmes, mesurées sur le build réel.
  *
  * `scripts/qa-front-geometry.mjs` garde sa mesure du globe, inchangée. Ce
@@ -113,11 +113,107 @@ function probe(page) {
   });
 }
 
+// Use actual pointer/touch input so a painted but covered control fails.
+// A separate origin store per viewport keeps test data out of existing sessions.
+async function exerciseHub(browser, vp) {
+  const context = await browser.createBrowserContext();
+  const errors = [];
+  let step = 'navigation';
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12_000);
+    page.on('pageerror', error => errors.push(String(error?.message || error)));
+    await page.setViewport({
+      width: vp.width, height: vp.height, isMobile: vp.touch,
+      hasTouch: vp.touch, deviceScaleFactor: 1,
+    });
+    async function activate(selector) {
+      await page.waitForSelector(selector, { visible: true });
+      await page.$eval(selector, el =>
+        el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'}));
+      await page.waitForFunction(sel => {
+        const el = document.querySelector(sel);
+        if (!el || el.disabled || el.closest('[inert]')) return false;
+        const {left, top, width, height} = el.getBoundingClientRect();
+        const target = document.elementFromPoint(left + width / 2, top + height / 2);
+        return el.contains(target) && el.getAnimations({subtree:false}).every(a => a.playState !== 'running' || !Number.isFinite(a.effect?.getTiming().iterations));
+      }, {}, selector);
+      if (vp.touch) await page.tap(selector);
+      else await page.click(selector);
+    }
+    try {
+      const response = await page.goto(base+'/?welcome=0', {waitUntil:'domcontentloaded', timeout:60_000});
+      if (!response?.ok()) throw Error('HTTP '+response?.status());
+      for (const tool of ['insights','geofiles','explore','workqueue','operations']) {
+        const panel = '#panel-' + (tool === 'operations' ? 'coord' : tool);
+        step = tool+' / lanceur';
+        await activate('#atlasHubLaunch');
+        await page.waitForSelector('#atlasHub', {visible:true});
+        step = tool+' / ouverture';
+        await activate('[data-atlas-tool="'+tool+'"]');
+        step = tool+' / contenu';
+        await page.waitForFunction(sel => {
+          const body = document.querySelector(sel+' .body');
+          if (!body || !body.innerText.trim() || !body.checkVisibility({opacityProperty:true,visibilityProperty:true})) return false;
+          const b = body.getBoundingClientRect();
+          const x = (Math.max(b.left,0)+Math.min(b.right,innerWidth))/2;
+          const y = (Math.max(b.top,0)+Math.min(b.bottom,innerHeight))/2;
+          return b.width>0 && b.height>0 && body.contains(document.elementFromPoint(x,y));
+        }, {}, panel);
+        if (tool === 'geofiles') {
+          step = 'GeoJSON / lecture';
+          const fixture = path.join(outDir, 'melbourne-'+vp.name+'.geojson');
+          fs.writeFileSync(fixture, JSON.stringify({
+            type: 'FeatureCollection',
+            features: [
+              {type:'Feature',properties:{},geometry:{type:'Point',coordinates:[144.94,-37.815]}},
+              {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[144.94,-37.815],[144.95,-37.82]]}},
+            ],
+          }));
+          const file = await page.waitForSelector(panel+' input[type=file]');
+          await file.uploadFile(fixture);
+          await page.waitForFunction(name => {
+            const row = document.querySelector('#panel-geofiles article[data-geo]');
+            return row?.innerText.includes(name) && /1 point/.test(row.innerText)
+              && /1 tracé/.test(row.innerText)
+              && document.querySelector('#panel-geofiles [role=status]').textContent.includes('1 / 1')
+              && !document.querySelector('#panel-geofiles [role=alert]').textContent;
+          }, {}, path.basename(fixture));
+          step = 'GeoJSON / masquer';
+          await activate(panel+' [data-op=toggle]');
+          await page.waitForSelector(panel+' [data-op=toggle][aria-pressed=false]');
+          step = 'GeoJSON / recentrer et réafficher';
+          await activate(panel+' [data-op=center]');
+          await page.waitForSelector(panel+' [data-op=toggle][aria-pressed=true]');
+        }
+        await page.screenshot({path:path.join(outDir,'hub-'+vp.name+'-'+tool+'.png'), captureBeyondViewport:false});
+        if (tool === 'geofiles') {
+          step = 'GeoJSON / retirer';
+          await activate(panel+' [data-op=remove]');
+          await page.waitForFunction(() => !document.querySelector('#panel-geofiles article[data-geo]') &&
+            document.querySelector('#panel-geofiles [role=status]')?.textContent.includes('Aucun fichier'));
+        }
+        step = tool+' / fermeture';
+        await activate(panel+' > header .x');
+        await page.waitForFunction(sel => !document.querySelector(sel), {}, panel);
+        if (errors.length) throw Error(errors.join(' | '));
+        console.log('ATLAS hub OK',vp.name,tool);
+      }
+    } catch (error) {
+      await page.screenshot({path:path.join(outDir,'hub-'+vp.name+'-failure.png'), captureBeyondViewport:false}).catch(()=>{});
+      throw Error(vp.name+' · '+step+' · '+error.message+' '+errors.join(' | '),{cause:error});
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 const browser = await puppeteer.launch({
   headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const cells = [];
+const hubFailures = [];
 try {
   for (const pageDef of PAGES) {
     for (const theme of THEMES) {
@@ -158,6 +254,10 @@ try {
         cells.push(cell);
       }
     }
+  }
+  for (const vp of VIEWPORTS.filter(v => v.width === 390 || v.width === 1440)) {
+    try { await exerciseHub(browser, vp); }
+    catch (error) { hubFailures.push(error.message); console.error(error); }
   }
   // Run on a clean origin in an isolated page, without a provider or any
   // production account. Use the actual packaged point layer and UI forms.
@@ -269,7 +369,7 @@ const bad = rows.filter(
 );
 
 const md = [];
-md.push('# Géométrie du front React — nautique et statut');
+md.push('# Géométrie ATLAS — nautique et statut');
 md.push('');
 md.push(`- URL : ${base}`);
 md.push(`- Passage : ${new Date().toISOString()}`);
@@ -299,15 +399,18 @@ for (const r of rows) {
     );
   if (r.error) md.push(`- ${r.page} · ${r.vp} / ${r.theme} · non mesurable : ${r.error}`);
 }
+md.push('', '## Parcours ATLAS');
+md.push(...(hubFailures.length ? hubFailures : ['Les cinq espaces ont été ouverts et fermés sur mobile et ordinateur.']));
 const markdown = md.join('\n');
-fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ themeApplied, cells: rows }, null, 2));
+fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ themeApplied, cells: rows, hubFailures }, null, 2));
 fs.writeFileSync(path.join(outDir, 'report.md'), markdown);
 console.log(markdown);
 if (!rows.some((r) => !r.error)) {
   console.error('Aucune cellule mesurée : les pages ne se chargent pas.');
   process.exit(1);
 }
+if (hubFailures.length) process.exitCode = 1;
 if (bad.length) {
-  console.error('Géométrie des pages React : échec.');
+  console.error('Échec de la géométrie ATLAS.');
   process.exit(1);
 }
