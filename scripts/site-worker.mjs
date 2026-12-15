@@ -21,6 +21,7 @@ const HOTES_WFS = new Set([
   'datacarto.open-datara.fr',
   'atom.geo-ide.developpement-durable.gouv.fr',
   'data.grandlyon.com',
+  'ministere-culture.s3.sbg.io.cloud.ovh.net',
 ]);
 const HOTE = 'github.com';
 const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
@@ -55,6 +56,8 @@ export function donneesUrl(value) {
   if (url.hostname === 'datacarto.open-datara.fr' && !/^\/(?:wfs(?:\/[0-9a-f-]{36})?|cgi-bin\/mapservwfs)$/.test(url.pathname))
     return null;
   if (url.hostname === 'ogc.geo-ide.developpement-durable.gouv.fr' && !/^\/wxs$/.test(url.pathname)) return null;
+  if (url.hostname === 'ministere-culture.s3.sbg.io.cloud.ovh.net' && !/^\/POP\/merimee\.csv$/.test(url.pathname))
+    return null;
   return url;
 }
 
