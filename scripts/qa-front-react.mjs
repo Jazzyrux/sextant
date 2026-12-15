@@ -193,6 +193,31 @@ try {
       });
       if (!result) throw Error('Mission and layer context diverged');
       console.log('ATLAS layer → studio → mission OK',width);
+      await page.evaluate(async () => {
+        // Deterministic geometry, independent of live suppliers.
+        const live=window.ATLAS_LIVE;
+        const square=(label,x)=>({label,parts:[[[x,0],[x+1,0],[x+1,1],[x,1],[x,0]]]});
+        const entries={
+          positions:{kind:'points',status:'chargée',records:[{lat:0.5,lon:0.5},{lat:0.5,lon:1.5},{lat:0.6,lon:1.6}]},
+          districts:{kind:'polygons',status:'chargée',records:[square('Ouest',0),square('Est',1)]},
+        };
+        const root=document.createElement('div');
+        document.body.append(root);
+        try {
+          window.ATLAS_LIVE={...live,catalog:()=>Object.keys(entries).map(id=>({id,label:id})),
+            isOn:id=>!!entries[id],entry:id=>entries[id],inspect:id=>({type:entries[id].kind})};
+          window.atlasDirectory(root);
+          const box=root.querySelector('.intersection');
+          const [a,b]=box.querySelectorAll('input');
+          a.value='Ouest #1';
+          b.value='Est #2';
+          await box.querySelector('button').onclick();
+          const values=[...box.querySelectorAll('.amount')].map(el=>el.textContent);
+          if(values.join(',')!=='1,2')throw Error('Wrong territorial split: '+box.textContent);
+        } finally {root.remove();window.ATLAS_LIVE=live}
+      });
+      console.log('ATLAS two-zone comparison OK',width);
+
     } finally {await context.close()}
   }
 } finally {

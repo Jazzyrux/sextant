@@ -44,7 +44,7 @@ window.atlasDirectory=root=>{
  <small class="quantity" aria-live="polite"></small><div class="catalogRows"></div><div class="catalogActions"><button data-do="prev">Précédent</button><span></span><button data-do="next">Suivant</button></div>`
  const q=s=>root.querySelector(s),[origin,mode]=root.querySelectorAll('select')
  function filter(){
-  const terms=neutral(q('input').value).split(/\s+/).filter(Boolean)
+  const terms=neutral(q('input[type=search]').value).split(/\s+/).filter(Boolean)
   filtered=rows.filter(r=>{
    if(origin.value!==''&&r.k!==Number(origin.value)||!terms.every(t=>r.match.includes(t)))return false
    switch(mode.value){
@@ -90,12 +90,45 @@ window.atlasDirectory=root=>{
   operation?.abort()
   const choices=kind=>layers.filter(([,e])=>e.kind===kind).map(([d])=>'<option value="'+esc(d.id)+'">'+esc(d.label||d.id)+' · '+date(d.readAt)+'</option>').join('')
   const pts=choices('points'),areas=choices('polygons')
-  box.innerHTML='<summary>Croiser deux couches</summary>'+(!pts||!areas?
+  box.innerHTML='<summary>Comparer des territoires</summary>'+(!pts||!areas?
    '<p>Active un relevé de points et une couche de polygones. Seules les couches complètes sont proposées.</p>':
-   '<label>Positions<select>'+pts+'</select></label><label>Périmètres<select>'+areas+'</select></label><button type="button">Calculer la couverture</button><output aria-live="polite"></output>')
+   '<label>Positions<select>'+pts+'</select></label><label>Périmètres<select>'+areas+'</select></label><label>Zone A<input list="atlasAreas" placeholder="Tous les périmètres"></label><label>Zone B<input list="atlasAreas" placeholder="Comparaison facultative"></label><datalist id="atlasAreas"></datalist><button type="button">Calculer la couverture</button><output aria-live="polite"></output>')
   if(!pts||!areas)return
   const [p,z]=box.querySelectorAll('select'),go=box.querySelector('button'),output=box.querySelector('output')
-  box.onchange=e=>{e.stopPropagation();operation?.abort();output.textContent='';go.textContent='Calculer la couverture'}
+  const [left,right]=box.querySelectorAll('input')
+  function zoneName(f,i){return String(f.label||f.name||f.properties?.name||f.id||'Zone')+(f.nuts?' · '+f.nuts:'')+' #'+(i+1)}
+  const list=box.querySelector('datalist')
+  const cancel=()=>{operation?.abort();output.textContent='';go.textContent='Calculer la couverture'}
+  function suggestions(field){
+   const term=neutral(field.value),records=live.entry(z.value)?.records||[]
+   const names=[]
+   for(let i=0;i<records.length&&names.length<40;i++){
+    const name=zoneName(records[i],i)
+    if(neutral(name).includes(term))names.push(name)
+   }
+   list.replaceChildren(...names.map(name=>new Option(name,name)))
+  }
+  for(const field of [left,right]){
+   field.onfocus=()=>suggestions(field)
+   field.oninput=e=>{e.stopPropagation();cancel();suggestions(field)}
+  }
+  box.onchange=e=>{
+   e.stopPropagation()
+   if(e.target===z){left.value=right.value='';list.replaceChildren()}
+   cancel()
+  }
+  function zones(records){
+   if(!left.value&&!right.value)return [{name:'Ensemble des périmètres',features:records}]
+   if(!left.value||left.value===right.value)return []
+   const selected=[]
+   for(const field of [left,right]){
+    if(!field.value)continue
+    const index=Number(field.value.match(/#(\d+)$/)?.[1])-1
+    if(!records[index]||zoneName(records[index],index)!==field.value)return []
+    selected.push({name:field.value,features:[records[index]]})
+   }
+   return selected
+  }
   go.onclick=async()=>{
    if(operation&&!operation.signal.aborted){operation.abort();go.textContent='Calculer la couverture';output.textContent='Calcul annulé';return}
    const job=operation=new AbortController()
@@ -103,13 +136,22 @@ window.atlasDirectory=root=>{
    output.textContent='Calcul local en cours…'
    go.textContent='Annuler'
    try{
-    const r=await window.atlasSpatialJoin.async(x.records,y.records,{signal:job.signal})
-    if(job.signal.aborted||!root.isConnected)return
+    const targets=zones(y.records)
+    if(!targets.length){output.textContent='Choisis une zone A dans la liste et, si besoin, une zone B différente.';return}
+    const results=[]
+    for(const target of targets){
+     const r=await window.atlasSpatialJoin.async(x.records,target.features,{signal:job.signal})
+     if(job.signal.aborted||!root.isConnected)return
+     results.push({...r,name:target.name,count:target.features.length})
+    }
     if(!live.isOn(p.value)||!live.isOn(z.value)||x!==live.entry(p.value)||y!==live.entry(z.value)){output.textContent='Les couches ont changé. Relance le calcul.';return}
-    const n=r.inside+r.outside
     const caption=x.derived?'Positions dérivées':/dvf|ban-|cadastre/.test(p.value)?'Centres de mailles':'Positions'
-    output.innerHTML='<p>'+caption+' dans au moins un périmètre</p><strong class="amount">'+(n&&r.invalidPolygons<y.records.length?(100*r.inside/n).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'Indéterminé')+'</strong>'+
-      '<p>'+number(r.inside)+' dedans · '+number(r.outside)+' dehors</p><small>'+number(r.invalid)+' positions écartées · '+number(r.invalidPolygons)+' périmètres invalides'+(r.invalidPolygons?' · couverture partielle':'')+'<br>Bords inclus. Chaque position compte une fois, indépendamment du volume représenté.</small>'
+    output.innerHTML='<p>'+caption+' du relevé dans chaque territoire</p>'+results.map(r=>{
+     const n=r.inside+r.outside
+     if(!n||r.invalidPolygons>=r.count)return '<p>'+esc(r.name)+' · couverture indéterminée</p>'
+     return '<div class="tile"><strong>'+esc(r.name)+'</strong><br><b class="amount">'+number(r.inside)+'</b> sur '+number(n)+' · '+(100*r.inside/n).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'+
+       '<br><small>'+number(r.outside)+' dehors · '+number(r.invalid)+' positions écartées · '+number(r.invalidPolygons)+' périmètres invalides'+(r.invalidPolygons?' · couverture partielle':'')+'</small></div>'
+    }).join('')+'<small>Part de toutes les positions valides du relevé. Une position sur la limite est incluse. Les zones peuvent se chevaucher. Les volumes ne sont pas additionnés.</small>'
    }catch{if(!job.signal.aborted)output.textContent='Calcul indisponible. Vérifie les deux couches.'}
    finally{if(operation===job){operation=null;go.textContent='Calculer la couverture'}}
   }
@@ -137,7 +179,7 @@ window.atlasDirectory=root=>{
  root.onclick=async e=>{
   const b=e.target.closest('[data-do]');if(!b)return
   const a=b.dataset.do,r=filtered[b.closest('article')?.dataset.row]
-  if(a==='prev'||a==='next'){page+=a==='next'?1:-1;render();q('input').scrollIntoView({block:'nearest'});return}
+  if(a==='prev'||a==='next'){page+=a==='next'?1:-1;render();q('input[type=search]').scrollIntoView({block:'nearest'});return}
   if(a==='ckan')return apis[2].open()
   if(a==='export'){
    const data=filtered.map(r=>({origin:label[r.k],id:r.id,name:r.name,active:on(r),favorite:stars.has(r.uid),readAt:r.item.readAt,provider:meta(r).provider||r.item.provider,license:meta(r).license||r.item.license,probe:r.item.probe?.checked_at,method:r.item.probe?.method}))

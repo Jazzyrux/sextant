@@ -1,5 +1,17 @@
 # ATLAS — parité des parcours après migration
 
+## Plan de réalisation et critères de passage
+
+Le scénario de référence part d’un objet géographique et aboutit à un dossier qu’une autre personne peut vérifier. Chaque étape garde un résultat consultable si le service suivant est indisponible.
+
+1. **Carte et identité.** Sélectionner A, ouvrir la fiche B et lancer une mission. Vérifier que la mission conserve B après déplacement de la caméra, changement de sélection et réouverture. Refuser les coordonnées absentes. Distinguer géométrie réelle, position dérivée et démonstration.
+2. **Laboratoire et mission.** Depuis B, calculer deux rayons sur un relevé chargé. Joindre le résumé, la méthode, les paramètres et l’empreinte. Refuser le mélange de deux origines. La revue indépendante et la conservation d’une version historique des données demandent un contrôle distinct.
+3. **Exécution et preuves.** Retrouver le reçu vérifié sur une autre session propriétaire. Invalider la preuve si le fichier change. Tester séparément la livraison fournisseur et la clôture du mandant. Une exécution payante nécessite un environnement configuré et un budget autorisé.
+4. **Comparaison de territoires.** Dans Sources, activer un relevé ponctuel et des polygones. Ouvrir Comparer des territoires, sélectionner un ou deux noms dans les suggestions et calculer la part des positions dans chaque zone. Un point commun est compté dans chaque zone individuelle, une seule fois dans l’union. Un centre de maille ne permet pas de déduire la répartition exacte des ventes. Prochain calcul à ajouter après validation des unités et des géométries, comparer les observations hors risque sur deux territoires.
+5. **Parité fonctionnelle.** Migrer en premier la recherche et la sélection, les imports géographiques et les raccourcis clavier. Poursuivre avec le suivi temporel et le cockpit, puis les médias autorisés. Pour chaque ligne ci-dessous, consigner l’usage conservé, le nouveau chemin, le test équivalent et son résultat. Retirer une assertion spécifique à un ancien composant seulement après validation de sa remplaçante ou décision explicite de retrait du parcours.
+
+Les tests de navigateur dans `scripts/qa-front-react.mjs` démarrent au point d’entrée du laboratoire avec un relevé embarqué. Ils vérifient la création locale du brouillon et la comparaison de deux polygones synthétiques. La fiche cartographique, le serveur et les reçus sont testés séparément. Une recette sur deux appareils physiques et une mesure de fluidité sur cinq couches restent à effectuer.
+
 ## Ce que mesure le dernier rapport examiné
 
 Le [job GitHub 152176552746](https://github.com/Jazzyrux/sextant/actions/runs/49436194954/job/152176552746) a testé le commit [f6041989](https://github.com/Jazzyrux/sextant/commit/f6041989cf31424e48e95eb95d86ce6a4893f7b5). Le lanceur rapporte **14 549 tests, 14 347 réussites, 198 échecs, 4 ignorés et 13 lots en échec sur 34**. Le comptage des lignes `test at` donne 49 fichiers distincts. Certains fichiers échouent au chargement. Un échec de balisage ancien ne démontre pas à lui seul une panne du globe actuel.
