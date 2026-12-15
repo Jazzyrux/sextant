@@ -27,7 +27,7 @@
  body #atlasNav{bottom:126px}
  body .panel.ex-managed>header>div{display:flex;flex-wrap:nowrap}
 }
-@media(max-width:750px){
+@media(max-width:1179px){
  body:has(#panel-coord[data-ex-state="visible"]:not([hidden])) :is(.mini,.ex-shell-dock,.carto-legend,.legend,.metrics,.timeline,.edge,.searchbox,.hud,#atlasNav,.ex-contextbar){display:none!important}
  body #panel-coord.ex-managed[data-ex-state="visible"]{top:calc(8px + env(safe-area-inset-top))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;max-height:none;left:8px!important;right:8px!important}
  body #panel-coord header{cursor:default}
@@ -55,17 +55,12 @@
 #panel-coord .body summary{display:flex;align-items:center;gap:8px}
 #panel-coord .body summary::before{content:'+';color:var(--accent)}
 #panel-coord .body details[open]>summary::before{content:'−'}
-/* Leave a dedicated column for the panel, clear of the globe tools and dock. */
+#panel-coord.panel.ex-managed header :is(.min,.x,.ex-window-focus),
+#panel-coord .body :is(input,select,button,summary){min-height:44px;min-width:44px}
+#panel-coord details:not([open])>:not(summary){display:none}
+#panel-coord .body label{display:grid;grid-template-columns:minmax(0,1fr)}
+#panel-coord header{flex-shrink:0}
+#panel-coord .body{min-height:0;scroll-padding:10px}
 @media(min-width:751px) and (max-width:1179px){
- body:has(#panel-coord[data-ex-state="visible"]) .ex-shell-dock{left:110px;right:auto;transform:none;max-width:calc(100vw - 600px);bottom:142px}
- body:has(#panel-coord[data-ex-state="visible"]) .mini{right:8px;max-width:50px}
- body:has(#panel-coord[data-ex-state="visible"]) .mini button{box-sizing:border-box;width:46px;padding-inline:2px}
- body:has(#panel-coord[data-ex-state="visible"]) #panel-coord:not(.ex-dragging){max-height:calc(100dvh - 255px)}
- body:has(#panel-coord[data-ex-state="visible"]) #atlasNav{left:8px}
-}
-@media(pointer:coarse) and (min-width:751px) and (max-width:1179px){
- body:has(#panel-coord[data-ex-state="visible"]) .searchbox{top:10px;width:42vw}
- body:has(#panel-coord[data-ex-state="visible"]) .hud{top:78px;left:28%}
- body:has(#panel-coord[data-ex-state="visible"]) .ex-shell-dock{bottom:144px;left:102px;max-width:calc(100vw - 590px)}
- body #panel-coord .body :is(button,select,input,summary){min-height:44px}
+ body #panel-coord.ex-managed[data-ex-state="visible"]{width:min(540px,95vw)!important;margin-inline:auto}
 }

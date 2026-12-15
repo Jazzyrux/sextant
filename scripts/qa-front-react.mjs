@@ -66,6 +66,11 @@ function probe(page) {
     const occluded = [];
     const small = [];
     for (const el of controls) {
+      // Exercise every control in the scrollable panel, including those below the fold.
+      const pane = el.closest('#panel-coord .body');
+      if (pane && pane.scrollHeight > pane.clientHeight) {
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      }
       const b = el.getBoundingClientRect();
       const x = b.left + b.width / 2;
       const y = b.top + b.height / 2;
@@ -76,6 +81,9 @@ function probe(page) {
       if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
       occluded.push({ el: name(el), by: name(hit) });
     }
+
+    const panelBody = document.querySelector('#panel-coord .body');
+    if (panelBody) panelBody.scrollTop = 0;
 
     const clipped = [];
     for (const el of document.querySelectorAll('body *')) {

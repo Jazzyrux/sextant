@@ -54,7 +54,7 @@ function analyze(){
   source=records
  }else if(c.kind==='private'){
   c.country=replay?c.country:selected?.country||''
-  source=(window.atlasSalesRows?.()||points.filter(p=>p.kind==='private'&&p.imported)).filter(p=>!c.country||p.country===c.country)
+  source=(window.atlasSalesRows?.(c.country)||points.filter(p=>p.kind==='private'&&p.imported)).filter(p=>!c.country||p.country===c.country)
   if(!source.length){toast('Aucun import dans ce périmètre');return null}
   c.label='Ventes importées · '+(c.country||'tous pays')
  }else source=points.filter(p=>p.kind===c.kind)

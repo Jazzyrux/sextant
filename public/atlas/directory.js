@@ -63,7 +63,7 @@ window.atlasDirectory=root=>{
   q('.quantity').textContent=number(filtered.length)+' résultats dans les catalogues chargés'
   q('.catalogRows').innerHTML=filtered.slice(page*size,(page+1)*size).map((r,i)=>{
    const m=meta(r),isOn=on(r),star=stars.has(r.uid),issue=m.error||m.missing
-   const desc=r.k===0?number(m.size??r.item.features??r.item.points??r.item.count??0)+' éléments · '+date(r.item.readAt):r.k===3?'Démonstration et imports':pos(r)?'Position disponible':'Sans coordonnées'
+   const desc=r.k===0?number(m.size??(r.item.features||r.item.points||r.item.count||0))+' éléments · '+date(r.item.readAt):r.k===3?'Démonstration et imports':pos(r)?'Position disponible':'Sans coordonnées'
    return `<article data-row="${page*size+i}" class="${isOn?'shown':''}"><div><small>${label[r.k]} · ${esc(r.detail||r.id)}</small><strong>${esc(r.name)}</strong></div>
    <button data-do="star" aria-label="Favori" aria-pressed="${star}">${star?'★':'☆'}</button>
    <small>${esc(desc)}${issue?' · '+(m.missing?m.missing+' morceaux manquants':'Échec de lecture'):''}</small>

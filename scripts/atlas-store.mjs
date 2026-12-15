@@ -43,7 +43,7 @@ function createMission(m,actor){
   let sum=0,capacity=0,crew=false;
   const items=m.items.map(x=>{
     check(x&&[x.id,x.name,x.providerId,x.assetId].every(text)&&link(x.source)&&['vessel','crew','other'].includes(x.kind),'Identifiant, source ou type invalide');
-    check(actor.id!==x.providerId,'Le responsable ne confirme pas ses ressources');
+    check(actor.id!==x.providerId.trim(),'Le responsable ne confirme pas ses ressources');
     const asset=JSON.stringify([x.providerId.trim(),x.assetId.trim()]);
     check(!ids.has(x.id)&&!assets.has(asset),'Ressource en double');
     ids.add(x.id); assets.add(asset);
@@ -114,7 +114,7 @@ export function transact(kind,b,actor){
       check(!doc,'Mission existante',409);doc=createMission(b.mission,actor);
     }else if(kind==='study'&&b.action==='register'){
       check(actor.role==='owner','Auteur requis',403);
-      check(!doc&&b.protocol&&typeof b.protocol==='object'&&Object.keys(b.protocol).length,'Protocole absent ou existant',409);
+      check(!doc&&b.protocol&&typeof b.protocol==='object'&&text(b.protocol.question),'Protocole absent ou existant',409);
       doc={id,author:actor.id,protocol:b.protocol,registeredAt:Date.now(),hash:digest(b.protocol)};
     }else{
       check(doc,'Dossier introuvable',404);

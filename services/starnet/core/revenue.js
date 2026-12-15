@@ -57,6 +57,9 @@ export async function readStripeRevenue({
   const limit = Math.max(1, Math.min(Number(pageSize) || 100, 100));
   const pages = Math.max(1, Math.min(Number(maxPages) || 20, 100));
   let startingAfter = null;
+  let receipts=0, refunds=0;
+  const seen = new Set();
+  const accounts = Object.create(null);
   let grossCents = 0;
   let charges = 0;
   let otherCurrencies = 0;
@@ -86,13 +89,23 @@ export async function readStripeRevenue({
           reason: `Stripe a répondu HTTP ${response.status} — revenu non mesuré.`,
         };
       }
-      const rows = Array.isArray(payload?.data) ? payload.data : [];
+      if (!Array.isArray(payload?.data) || typeof payload.has_more !== 'boolean') throw Error('Invalid page');
+      const rows = payload.data;
       for (const row of rows) {
         if (String(row?.currency || '').toLowerCase() !== currency) {
           otherCurrencies += 1;
           continue;
         }
         if (row?.paid !== true || row?.status !== 'succeeded') continue;
+        if (!row.id || seen.has(row.id)) throw Error('Duplicate or missing charge');
+        seen.add(row.id);
+        const received=money(row.amount), refunded=money(row.amount_refunded??0);
+        if(!Number.isSafeInteger(received)||!Number.isSafeInteger(refunded)||received<0||refunded<0||refunded>received) throw Error('Invalid amount');
+        const account=['ATLAS','STN-VENTURES'].includes(row.metadata?.atlas_account)?row.metadata.atlas_account:'unallocated';
+        const period=Number.isSafeInteger(row.created)?new Date(row.created*1000).toISOString().slice(0,7):'unknown';
+        const bucket=accounts[account+':'+period] ||= {account,period,currency,receivedCents:0,refundedCents:0,netCents:0};
+        receipts+=received;refunds+=refunded;
+        bucket.receivedCents+=received;bucket.refundedCents+=refunded;bucket.netCents+=received-refunded;
         const amount = Math.max(
           0,
           (money(row.amount) || 0) - (money(row.amount_refunded) || 0),
@@ -107,7 +120,9 @@ export async function readStripeRevenue({
     return {
       available: true,
       currency,
-      grossUsd: Math.round(grossCents) / 100,
+      grossUsd: currency==='usd' ? Math.round(grossCents) / 100 : null,
+      receivedCents: receipts, refundedCents: refunds, netCents:grossCents,
+      breakdown:Object.values(accounts),
       charges,
       otherCurrencies,
       complete: !hasMore,
