@@ -972,6 +972,153 @@
     };
   }
 
+  /**
+   * Maillage IRIS partagé par les couches population, profils et revenus :
+   * contours 2024 IGN/INSEE (France métropolitaine + quatre DROM), lus en
+   * morceaux, avec les valeurs INSEE RP 2022 et FiLoSoFi 2021 fusionnées.
+   */
+  let irisPromise = null;
+  function readIrisBase() {
+    if (!irisPromise) {
+      irisPromise = (async () => {
+        const man = await readReferentiel('iris/index.json');
+        const records = [];
+        const missing = await readParts(
+          (man.parts || []).map((part) => part.file),
+          (payload) => {
+            for (const r of payload.features || []) {
+              const csp = r.s || [];
+              records.push({
+                code: r.i,
+                label: r.l,
+                type: r.t,
+                commune: r.m,
+                departement: r.d,
+                parts: r.p,
+                count: r.n,
+                population: r.n,
+                age65: r.a,
+                age75: r.b,
+                csp: {
+                  agriculteurs: csp[0],
+                  artisansComm: csp[1],
+                  cadres: csp[2],
+                  profInterm: csp[3],
+                  employes: csp[4],
+                  ouvriers: csp[5],
+                  retraites: csp[6],
+                  autres: csp[7],
+                },
+                familles: r.f,
+                menages: r.h,
+                filoRow: Boolean(r.o),
+                revenuMedian: r.r,
+                q1: r.q,
+                q3: r.Q,
+                tauxPauvrete: r.z,
+              });
+            }
+          },
+        );
+        return { man, records, missing };
+      })();
+    }
+    return irisPromise;
+  }
+
+  async function readIrisPopulation() {
+    const base = await readIrisBase();
+    const records = base.records.map((r) => ({
+      parts: r.parts,
+      label: r.label,
+      code: r.code,
+      type: r.type,
+      commune: r.commune,
+      departement: r.departement,
+      count: r.population,
+      population: r.population,
+    }));
+    return {
+      kind: 'polygons',
+      records,
+      count: records.length,
+      missing: base.missing,
+      derived: {
+        method: 'contours IRIS 2024 IGN/INSEE (géographie 01/01/2024) ; population RP 2022 INSEE',
+        placed: records.length,
+        total: base.man.populationRows,
+        note: `${base.man.populationRows} mailles RP 2022 lues · ${records.length} polygones IRIS posés · ${base.man.vertices} sommets · ${base.man.parts.length} morceaux`,
+      },
+    };
+  }
+
+  async function readIrisProfils() {
+    const base = await readIrisBase();
+    const records = base.records.map((r) => ({
+      parts: r.parts,
+      label: r.label,
+      code: r.code,
+      type: r.type,
+      commune: r.commune,
+      departement: r.departement,
+      count: r.population,
+      population: r.population,
+      age65: r.age65,
+      age75: r.age75,
+      csp: r.csp,
+      familles: r.familles,
+      menages: r.menages,
+      revenuMedian: r.revenuMedian,
+      q1: r.q1,
+      q3: r.q3,
+      tauxPauvrete: r.tauxPauvrete,
+    }));
+    return {
+      kind: 'polygons',
+      records,
+      count: records.length,
+      missing: base.missing,
+      derived: {
+        method: 'contours IRIS 2024 IGN/INSEE ; âge, CSP et familles RP 2022 INSEE ; revenu médian disponible FiLoSoFi 2021',
+        placed: records.length,
+        total: base.man.populationRows,
+        note: `${base.man.populationRows} mailles RP 2022 lues · ${records.length} profils IRIS posés · ${base.man.famillesRows} lignes familles · ${base.man.filoAttached} mailles avec FiLoSoFi 2021`,
+      },
+    };
+  }
+
+  async function readIrisRevenus() {
+    const base = await readIrisBase();
+    const records = base.records
+      .filter((r) => r.filoRow)
+      .map((r) => ({
+        parts: r.parts,
+        label: r.label,
+        code: r.code,
+        type: r.type,
+        commune: r.commune,
+        departement: r.departement,
+        count: r.revenuMedian == null ? 0 : r.revenuMedian,
+        population: r.population,
+        revenuMedian: r.revenuMedian,
+        q1: r.q1,
+        q3: r.q3,
+        tauxPauvrete: r.tauxPauvrete,
+      }));
+    return {
+      kind: 'polygons',
+      records,
+      count: records.length,
+      missing: base.missing,
+      derived: {
+        method: 'contours IRIS 2024 IGN/INSEE ; revenu médian disponible, quartiles et taux de pauvreté FiLoSoFi 2021 (INSEE)',
+        placed: records.length,
+        total: base.man.revenueRows,
+        note: `${base.man.filoRows} lignes FiLoSoFi 2021 lues · ${records.length} mailles posées sur ${base.man.revenueRows} (${base.man.filoUnmatched} codes de géographie antérieure sans contour 2024) · ${records.length} polygones`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1230,6 +1377,42 @@
       read: readCentresSante,
     },
     {
+      id: 'ouv-fr-iris-population',
+      label: 'Population par IRIS · Recensement INSEE 2022',
+      unit: 'mailles IRIS',
+      source: 'INSEE RP 2022 base infracommunale Population (IRIS, géographie 01/01/2024) + contours IRIS 2024 IGN/INSEE',
+      license: 'Licence Ouverte 2.0 (Etalab) — INSEE / IGN',
+      count: 49276,
+      bytes: 29122974,
+      readAt: '2026-12-15T00:00:00Z',
+      geometry: 'polygon',
+      read: readIrisPopulation,
+    },
+    {
+      id: 'ouv-fr-iris-profils',
+      label: 'Profils IRIS · âge, CSP, familles, revenu (INSEE)',
+      unit: 'mailles IRIS',
+      source: 'INSEE RP 2022 (âge, CSP, familles) et FiLoSoFi 2021 (revenu) au maillage IRIS, géographie 01/01/2024',
+      license: 'Licence Ouverte 2.0 (Etalab) — INSEE / IGN',
+      count: 49276,
+      bytes: 29122974,
+      readAt: '2026-12-15T00:00:00Z',
+      geometry: 'polygon',
+      read: readIrisProfils,
+    },
+    {
+      id: 'ouv-fr-iris-revenus',
+      label: 'Revenu médian par IRIS · FiLoSoFi 2021 (INSEE)',
+      unit: 'mailles IRIS',
+      source: 'INSEE FiLoSoFi 2021 revenus disponibles au maillage IRIS (médiane, quartiles, taux de pauvreté) + contours IRIS 2024',
+      license: 'Licence Ouverte 2.0 (Etalab) — INSEE / IGN',
+      count: 16014,
+      bytes: 29122974,
+      readAt: '2026-12-15T00:00:00Z',
+      geometry: 'polygon',
+      read: readIrisRevenus,
+    },
+    {
       id: 'ouv-monde-centrales-wri',
       label: 'Centrales électriques du monde · WRI',
       unit: 'centrales',
@@ -1324,6 +1507,12 @@
                       ? 'rgba(120,190,240,.30)'
                       : id === 'ouv-fr-natura2000-zps'
                         ? 'rgba(170,150,240,.30)'
+                : id === 'ouv-fr-iris-population'
+                  ? 'rgba(120,200,255,.30)'
+                  : id === 'ouv-fr-iris-profils'
+                    ? 'rgba(255,190,120,.30)'
+                    : id === 'ouv-fr-iris-revenus'
+                      ? 'rgba(140,235,170,.32)'
                 : id === 'ouv-fr-vigicrues'
                 ? 'rgba(110,180,245,.85)'
                 : id === 'ouv-monde-traces-eonet'
