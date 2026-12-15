@@ -20,6 +20,7 @@
     'open-bases-v8-gtfs-arrets-centre-val-de-loire.js',
     'open-bases-v8-gtfs-arrets-normandie.js',
     'open-bases-v8-gtfs-arrets-ile-de-france.js',
+    'open-bases-v8-gtfs-arrets-synthese.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261216a"><' + '/script>');
