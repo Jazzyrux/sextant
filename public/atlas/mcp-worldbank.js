@@ -1,10 +1,13 @@
 /* ATLAS — couches MCP worldbank (serveur https://worldbank.caseyjhand.com/mcp).
  *
  * Le MCP expose 9 outils sans clé (dont worldbank_get_data, worldbank_search_indicators).
- * Deux indicateurs complets de la Banque mondiale sont branchés en plus de la
+ * Cinq indicateurs complets de la Banque mondiale sont branchés en plus de la
  * population déjà présente dans open-bases.js :
  * - PIB par habitant (NY.GDP.PCAP.CD, dollars courants) ;
- * - espérance de vie à la naissance (SP.DYN.LE00.IN, années).
+ * - espérance de vie à la naissance (SP.DYN.LE00.IN, années) ;
+ * - taux de chômage (SL.UEM.TOTL.ZS, % de la population active) ;
+ * - inflation des prix à la consommation (FP.CPI.TOTL.ZG, % annuel) ;
+ * - dépenses courantes de santé (SH.XPD.CHEX.GD.ZS, % du PIB).
  * Chaque couche lit toutes les pages de l'indicateur (per_page=20000), garde
  * la dernière valeur non nulle de chaque pays et pose le point du pays publié
  * par l'API pays de la Banque mondiale.
@@ -141,6 +144,60 @@
         readWorldBankSeries('SP.DYN.LE00.IN', {
           title: 'espérance de vie à la naissance en années',
           unit: 'ans',
+          format: fmtOne,
+        }),
+    },
+    {
+      id: 'ouv-monde-chomage',
+      label: 'Taux de chômage · pays du monde (Banque mondiale)',
+      unit: 'pays',
+      source:
+        'MCP worldbank (worldbank_get_data), API ouverte WDI de la Banque mondiale, indicateur SL.UEM.TOTL.ZS (chômage, % de la population active, estimation OIT), toutes les pages ; points de l’API pays',
+      license: 'Banque mondiale — données ouvertes CC BY 4.0',
+      count: 185,
+      bytes: 33798,
+      readAt: '2026-12-15T13:20:00Z',
+      color: 'rgba(240,170,150,.82)',
+      read: () =>
+        readWorldBankSeries('SL.UEM.TOTL.ZS', {
+          title: 'taux de chômage en % de la population active',
+          unit: '%',
+          format: fmtOne,
+        }),
+    },
+    {
+      id: 'ouv-monde-inflation',
+      label: 'Inflation des prix à la consommation · pays du monde (Banque mondiale)',
+      unit: 'pays',
+      source:
+        'MCP worldbank (worldbank_get_data), API ouverte WDI de la Banque mondiale, indicateur FP.CPI.TOTL.ZG (inflation des prix à la consommation, % annuel), toutes les pages ; points de l’API pays',
+      license: 'Banque mondiale — données ouvertes CC BY 4.0',
+      count: 190,
+      bytes: 38918,
+      readAt: '2026-12-15T13:20:00Z',
+      color: 'rgba(245,205,140,.82)',
+      read: () =>
+        readWorldBankSeries('FP.CPI.TOTL.ZG', {
+          title: 'inflation des prix à la consommation en % annuel',
+          unit: '%',
+          format: fmtOne,
+        }),
+    },
+    {
+      id: 'ouv-monde-depenses-sante',
+      label: 'Dépenses de santé · pays du monde (Banque mondiale)',
+      unit: 'pays',
+      source:
+        'MCP worldbank (worldbank_get_data), API ouverte WDI de la Banque mondiale, indicateur SH.XPD.CHEX.GD.ZS (dépenses courantes de santé, % du PIB), toutes les pages ; points de l’API pays',
+      license: 'Banque mondiale — données ouvertes CC BY 4.0',
+      count: 192,
+      bytes: 38296,
+      readAt: '2026-12-15T13:20:00Z',
+      color: 'rgba(190,190,245,.82)',
+      read: () =>
+        readWorldBankSeries('SH.XPD.CHEX.GD.ZS', {
+          title: 'dépenses courantes de santé en % du PIB',
+          unit: '% du PIB',
           format: fmtOne,
         }),
     },
