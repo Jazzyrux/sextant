@@ -81,7 +81,7 @@ export function markedTemplate(file, source) {
   return found;
 }
 
-// The standalone ATLAS shell and its four navigation links ship in French.
+// The standalone ATLAS shell and its navigation links ship in French.
 // Approve exact copy per file, once per occurrence. New text and attributes
 // still go through the same review as the translated application.
 const atlasCopy = new Map([
@@ -89,6 +89,11 @@ const atlasCopy = new Map([
   ['src/ui/views/BusinessChatView.vue', ['Ouvrir les missions ATLAS']],
   ['src/ui/views/SceneChromeView.vue', ['Ouvrir le globe ATLAS']],
   ['src/ui/views/CommandDockView.vue', ['Ouvrir le cockpit ATLAS']],
+  ['src/ui/views/panels/CctvPanel.vue', ['Consulter les sources ATLAS']],
+  ['src/ui/views/panels/GeoImport.vue', ['Ouvrir le globe ATLAS']],
+  ['src/ui/views/panels/OfferPanel.vue', ['Ouvrir les missions ATLAS']],
+  ['src/ui/views/panels/StreetLevelPanel.vue', ['Ouvrir le globe ATLAS']],
+  ['src/ui/views/panels/WorldFeedsPanel.vue', ['Consulter les sources ATLAS']],
   ['index.html', [
     'aria-label="Globe interactif : glisser pour tourner, molette pour zoomer, sélectionner les points"',
     'ATLAS',
