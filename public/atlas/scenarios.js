@@ -2,7 +2,7 @@
  * or inferred history from map points. Each validation fold refits on its past. */
 (()=>{
   'use strict';
-  const version='atlas-scenario-ridge-1';
+  const version='atlas-scenario-2';
   const maxRows=10000;
   const fmt=x=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:4}).format(x);
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -32,19 +32,20 @@
     const sep=lines[0].includes(';')?';':lines[0].includes('\t')?'\t':',';
     const [first,target,...factors]=cells(lines.shift(),sep);
     const labels=[first,target,...factors];
-    if(first.toLowerCase()!=='date'||!target||!factors.length||factors.length>4||
+    if(first.toLowerCase()!=='date'||!target||factors.length>4||
        labels.some(s=>!s||s.length>80)||new Set(labels.map(s=>s.toLowerCase())).size!==labels.length)
-      throw Error('En-tête attendu « date, cible, facteur » avec 1 à 4 facteurs de noms distincts.');
+      throw Error('En-tête attendu « date, cible » puis jusqu’à 4 facteurs de noms distincts.');
     if(lines.length<24||lines.length>maxRows)throw Error('Utilise entre 24 et 10 000 périodes consécutives.');
-    let monthly,previous,step;
+    let monthly,instant,previous,step;
     const rows=lines.map((line,i)=>{
       const [date,...values]=cells(line,sep);
-      if(i===0)monthly=date.length===7;
-      const iso=monthly?date+'-01':date;
-      const ms=Date.parse(iso+'T00:00:00Z');
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==iso)
-        throw Error('Date invalide à la ligne '+(i+2)+'. Utilise AAAA-MM ou AAAA-MM-JJ.');
-      const index=monthly?Number(date.slice(0,4))*12+Number(date.slice(5)):ms/86400000;
+      if(i===0){monthly=date.length===7;instant=date.includes('T')}
+      const iso=instant?date:(monthly?date+'-01':date)+'T00:00:00Z';
+      const ms=Date.parse(iso);
+      if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(iso)||!Number.isFinite(ms)||
+         new Date(ms).toISOString()!==iso.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z'))
+        throw Error('Date invalide à la ligne '+(i+2)+'. Utilise AAAA-MM, AAAA-MM-JJ ou un horodatage UTC ISO terminé par Z.');
+      const index=monthly?Number(date.slice(0,4))*12+Number(date.slice(5)):ms;
       if(i===1)step=index-previous;
       if(i&&(index-previous!==step||step<1||(monthly&&step!==1)))
         throw Error('Dates irrégulières, dupliquées ou non croissantes à la ligne '+(i+2)+'.');
@@ -53,10 +54,11 @@
       try{return {date,y:numeric(values[0]),x:values.slice(1).map(numeric)}}
       catch(error){throw Error('Ligne '+(i+2)+' · '+error.message)}
     });
-    const next=new Date(rows.at(-1).date+(monthly?'-01':'')+'T00:00:00Z');
+    const next=monthly?new Date(rows.at(-1).date+'-01T00:00:00Z'):new Date(previous+step);
     if(monthly)next.setUTCMonth(next.getUTCMonth()+1);
-    else next.setUTCDate(next.getUTCDate()+step);
-    return {target,factors,rows,next:next.toISOString().slice(0,monthly?7:10),cadence:monthly?'mensuelle':step+' jour(s)'};
+    if(next.getUTCFullYear()>9999)throw Error('Période suivante hors limites.');
+    const cadence=monthly?'mensuelle':step%86400000===0?(step/86400000)+' jour(s)':(step/1000)+' s';
+    return {target,factors,rows,next:instant?next.toISOString():next.toISOString().slice(0,monthly?7:10),cadence};
   }
 
   // Standardize inside the training fold. Ridge penalty 1 only on slopes.
@@ -95,13 +97,25 @@
     if(!Number.isFinite(result))throw Error('Calcul instable. Vérifie les échelles numériques.');
     return result;
   }
+  // OLS on the observed period index, without external predictors.
+  function trend(rows,n){
+    const midpoint=(n-1)/2;
+    let mean=0,numerator=0,denominator=0;
+    for(let i=0;i<n;i++)mean+=(rows[i].y-mean)/(i+1);
+    for(let i=0;i<n;i++){
+      numerator+=(i-midpoint)*(rows[i].y-mean);
+      denominator+=(i-midpoint)**2;
+    }
+    const slope=numerator/denominator;
+    return {mean,slope,midpoint,forecast:mean+slope*(n-midpoint)};
+  }
   function evaluate(series){
     const {rows,factors}=series,n=rows.length;
     const holdout=Math.max(8,Math.min(24,Math.ceil(n/4)));
     const folds=[];
     for(let i=n-holdout;i<n;i++){
       // At t-1 neither the next response nor the next factors are known.
-      const forecast=estimate(fit(rows,i),rows[i-1].x);
+      const forecast=factors.length?estimate(fit(rows,i),rows[i-1].x):trend(rows,i).forecast;
       const actual=rows[i].y,baseline=rows[i-1].y;
       folds.push({date:rows[i].date,trainedThrough:rows[i-1].date,actual,baseline,forecast,
         error:Math.abs(actual-forecast),baselineError:Math.abs(actual-baseline)});
@@ -110,11 +124,18 @@
     const mae=mean('error'),baselineMAE=mean('baselineError');
     const p90=folds.map(f=>f.error).sort((a,b)=>a-b)[Math.ceil(holdout*0.9)-1];
     const ranges=factors.map((_,j)=>rows.reduce(([low,high],r)=>[Math.min(low,r.x[j]),Math.max(high,r.x[j])],[Infinity,-Infinity]));
-    return {model:fit(rows,n),ranges,folds,mae,baselineMAE,p90,preferred:mae<baselineMAE?'ridge':'persistence'};
+    const method=factors.length?'ridge':'trend';
+    return {method,model:factors.length?fit(rows,n):trend(rows,n),ranges,folds,mae,baselineMAE,p90,
+      preferred:mae<baselineMAE?method:'persistence'};
   }
-  function project(series,validation,values){
+  function project(series,validation,values=[]){
     if(values.length!==series.factors.length)throw Error('Hypothèse manquante.');
     const last=series.rows.at(-1),x=values.map(numeric),outside=[];
+    if(validation.method==='trend'){
+      const forecast=validation.model.forecast;
+      return {date:series.next,forecast,baseline:last.y,assumptions:[],effects:[],outside:[],
+        historicalErrorBand:[forecast-validation.p90,forecast+validation.p90]};
+    }
     const effects=x.map((v,j)=>{
       const [low,high]=validation.ranges[j];
       if(low===high&&v!==low)throw Error(series.factors[j]+' est constant. Effet inconnu hors de cette valeur.');
@@ -127,25 +148,30 @@
       historicalErrorBand:outside.length?null:[forecast-validation.p90,forecast+validation.p90]};
   }
   function render(series,validation,scenario){
-    const comparison=validation.preferred==='ridge'?'Le modèle a mieux anticipé ces périodes.':'La dernière valeur fait aussi bien ou mieux. Privilégie cette référence.';
+    const single=validation.method==='trend';
+    const comparison=validation.preferred!=='persistence'?'Le modèle a mieux anticipé ces périodes.':
+      validation.mae>validation.baselineMAE?'Modèle moins précis que la dernière valeur. Privilégie cette référence.':
+      'Précisions identiques. Privilégie la dernière valeur.';
     const range=scenario.historicalErrorBand;
     const effects=series.factors.map((name,j)=>`<p>${esc(name)} · ${fmt(scenario.assumptions[j])} <b>${scenario.effects[j]>0?'+':''}${fmt(scenario.effects[j])}</b> sur la cible</p>`).join('');
-    return `<section class="tile"><small>${esc(series.target)} · ${esc(scenario.date)} · scénario conditionnel</small>
+    return `<section class="tile"><small>${esc(series.target)} · ${esc(scenario.date)} · ${single?'tendance linéaire':'scénario conditionnel'}</small>
       <div class="big">${fmt(scenario.forecast)}</div>
-      <p>Facteurs inchangés · ${fmt(scenario.unchanged)}<br>Dernière valeur observée · ${fmt(scenario.baseline)}</p>
-      ${range?`<p>Repère d’erreur historique · ${fmt(range[0])} à ${fmt(range[1])}</p><small>± 90ᵉ percentile des erreurs absolues à facteurs inchangés. Cette plage ne garantit aucune probabilité de couverture du scénario.</small>`:
+      <p>${single?'Pente par période · '+fmt(validation.model.slope):'Facteurs inchangés · '+fmt(scenario.unchanged)}<br>Dernière valeur observée · ${fmt(scenario.baseline)}</p>
+      ${range?`<p>Repère d’erreur historique · ${fmt(range[0])} à ${fmt(range[1])}</p><small>± 90ᵉ percentile des erreurs absolues${single?'':' à facteurs inchangés'}. Cette plage ne garantit aucune probabilité de couverture du scénario.</small>`:
       `<p>Extrapolation hors historique pour ${esc(scenario.outside.join(', '))}. Plage d’erreur non publiée.</p>`}
-      <details><summary>Contributions face aux facteurs inchangés</summary>${effects}<small>Associations statistiques. Les effets ne démontrent aucune causalité.</small></details></section>
+      ${single?'<small>Projection de la tendance passée, sans correction saisonnière ni prise en compte des ruptures.</small>':`<details><summary>Contributions face aux facteurs inchangés</summary>${effects}<small>Associations statistiques. Les effets ne démontrent aucune causalité.</small></details>`}</section>
       <h3>Validation chronologique · ${validation.folds.length} périodes</h3>
       <p>Erreur absolue moyenne · modèle ${fmt(validation.mae)} / dernière valeur ${fmt(validation.baselineMAE)}</p>
       <p>${comparison}</p>
       <details><summary>Vérifier les prévisions passées</summary>
-      <p>Régression linéaire régularisée, pénalité 1. À chaque date, standardisation et ajustement sur le passé seul. Les facteurs sont maintenus à leur dernière valeur connue. Les hypothèses personnalisées ne sont pas validées par ce test.</p>
+      <p>${single?'Droite ajustée par moindres carrés sur les périodes précédentes, puis extrapolée d’un pas.':'Régression linéaire régularisée, pénalité 1. À chaque date, standardisation et ajustement sur le passé seul. Les facteurs sont maintenus à leur dernière valeur connue. Les hypothèses personnalisées ne sont pas validées par ce test.'}</p>
       <div style="overflow:auto"><table><thead><tr><th>Date</th><th>Observé</th><th>Modèle</th><th>Réf.</th></tr></thead><tbody>
       ${validation.folds.map(f=>`<tr><td>${esc(f.date)}</td><td>${fmt(f.actual)}</td><td>${fmt(f.forecast)}</td><td>${fmt(f.baseline)}</td></tr>`).join('')}
       </tbody></table></div></details>`;
   }
-  window.atlasScenarios=()=>{
+  window.atlasScenarios=()=>open();
+  window.atlasScenariosFromHistory=csv=>open(csv);
+  function open(history){
     const p=selected||{name:'Centre de la carte',lat,lon};
     const context={name:String(p.name||'Sélection'),lat:p.lat,lon:p.lon,layerId:p.layerId??null};
     const host=panel('scenarios','Scénarios locaux',`<section style="overflow-wrap:anywhere">
@@ -153,7 +179,7 @@
       <small>${esc(context.name)} · repère cartographique uniquement. Vérifie que ta série couvre ce lieu. Aucun envoi au serveur.</small>
       <label style="display:block;margin-top:12px">Importer un CSV<input type="file" accept=".csv,.tsv,text/csv" data-series-file></label>
       <label>Ou coller une série<textarea data-series-text rows="5" maxlength="2000000" placeholder="date,ventes,prix,visiteurs" style="display:block;width:100%;box-sizing:border-box;resize:vertical;color:inherit;background:var(--panel);padding:8px;border:1px solid var(--line)"></textarea></label>
-      <small>24 à 10 000 périodes régulières et croissantes. Première colonne date (AAAA-MM ou AAAA-MM-JJ), deuxième colonne cible, puis 1 à 4 facteurs numériques. Séparer par virgule, point-virgule ou tabulation.</small>
+      <small>24 à 10 000 périodes régulières et croissantes. Première colonne date (AAAA-MM, AAAA-MM-JJ ou UTC ISO Z), deuxième colonne cible, puis jusqu’à 4 facteurs numériques. Sans facteur, tendance linéaire. Séparer par virgule, point-virgule ou tabulation.</small>
       <div class="row"><button data-fit style="min-height:44px">Valider la série</button><button data-clear style="min-height:44px">Effacer</button></div>
       <p role="status" data-info></p><div data-controls></div><div data-result></div>
       <button data-export hidden style="min-height:44px">Exporter le dossier JSON avec les observations</button>
@@ -186,8 +212,8 @@
     function update(){
       save.hidden=true;result.innerHTML='';scenario=null;
       try{
-        scenario=project(series,validation,Array.from(controls.querySelectorAll('input'),el=>el.value));
-        info.textContent=series.rows.length+' périodes · '+series.rows[0].date+' à '+series.rows.at(-1).date;
+        scenario=project(series,validation,series.factors.length?Array.from(controls.querySelectorAll('input'),el=>el.value):[]);
+        info.textContent=source+' · '+series.rows.length+' périodes · '+series.cadence+' · '+series.rows[0].date+' à '+series.rows.at(-1).date;
         result.innerHTML=render(series,validation,scenario);
         save.hidden=false;
       }catch(e){info.textContent=e.message}
@@ -197,6 +223,11 @@
       try{
         series=parse(input.value);
         validation=evaluate(series);
+        if(!series.factors.length){
+          controls.oninput=null;
+          update();
+          return;
+        }
         controls.innerHTML='<h3>Hypothèses pour '+esc(series.next)+'</h3>'+series.factors.map((name,j)=>{
           const [min,max]=validation.ranges[j];
           return `<label style="display:block">${esc(name)} <small>Observé · ${fmt(min)} à ${fmt(max)}</small><input type="text" inputmode="decimal" value="${series.rows.at(-1).x[j]}" style="min-height:44px"></label>`;
@@ -212,11 +243,22 @@
     save.onclick=()=>{
       if(!series||!validation||!scenario)return;
       const data={version,source,context,series,validation,scenario,createdAt:new Date().toISOString(),
-        method:'Ridge, penalty 1. Expanding one-step folds with lagged factors. Historical absolute errors, not a confidence interval.'};
+        method:validation.method==='trend'?'OLS trend on period index. Expanding one-step folds. Historical absolute errors, not a confidence interval.':'Ridge, penalty 1. Expanding one-step folds with lagged factors. Historical absolute errors, not a confidence interval.'};
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-      link.download='atlas-scenario-'+series.next+'.json';link.click();
+      link.download='atlas-scenario-'+series.next.replaceAll(':','-')+'.json';link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),2000);
     };
-  };
+    if(history!==undefined){
+      reset();
+      if(typeof history!=='string'||history.length>2000000){
+        info.textContent='Historique invalide ou supérieur à 2 Mo.';
+        return false;
+      }
+      source='Historique territorial';
+      input.value=history;
+      get('fit').onclick();
+      return !!scenario;
+    }
+  }
 })();

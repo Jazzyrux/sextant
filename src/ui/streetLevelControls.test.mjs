@@ -29,19 +29,28 @@ import {
  * Fullscreen API unless `fullscreen` is false, and the Popover API if
  * `popover` is true (iPhone Safari: popovers, no element fullscreen).
  */
-function panelDom({ fullscreen = true, popover = false } = {}) {
+function panelDom({ fullscreen = true, popover = false, native = false } = {}) {
   document.body.replaceChildren();
   document.body.className = '';
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
   const app = createApp(StreetLevelPanel).use(pinia);
-  app.mount(host);
+  let controls;
+  if (native) {
+    const trigger = host.appendChild(document.createElement('button'));
+    trigger.id = 'sl-status';
+    controls = window.atlasStreetViewer(host, trigger);
+  } else {
+    app.mount(host);
+  }
   const store = useStreetLevelStore(pinia);
-  const root = document.getElementById('street-level-panel');
+  const root = native ? host : document.getElementById('street-level-panel');
   const wrap = document.getElementById('sl-viewer-wrap');
   // happy-dom lays nothing out: the viewer has a size, as on a page.
   sized(document.getElementById('sl-viewer'), 640, 400);
   // The browser reports a change after the request settles.
+  const enabled = Object.getOwnPropertyDescriptor(document, 'fullscreenEnabled');
+  Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: fullscreen });
   let fullscreenElement = null;
   Object.defineProperty(document, 'fullscreenElement', {
     configurable: true,
@@ -90,11 +99,15 @@ function panelDom({ fullscreen = true, popover = false } = {}) {
     document,
     root,
     wrap,
+    controls,
     store,
     writes: () => observer.takeRecords().length,
     unmount() {
       observer.disconnect();
-      app.unmount();
+      if (native) controls.destroy();
+      else app.unmount();
+      if (enabled) Object.defineProperty(document, 'fullscreenEnabled', enabled);
+      else delete document.fullscreenEnabled;
       delete document.fullscreenElement;
     },
   };
@@ -124,6 +137,19 @@ async function withDom(fn, options) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+const photo = Object.freeze({
+  name: 'Paris',
+  credit: 'Panoramax',
+  image: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+});
+
+async function withAtlas(fn, options) {
+  await import('../../public/atlas/imagery.js');
+  return withDom(async (dom) => {
+    dom.controls.show(photo);
+    return fn(dom);
+  }, { ...options, native: true });
+}
 /* ── A Street Level layer over a stand-in Mapillary source ─────────────── */
 
 /** Every other registered layer, as a module with no options. */
@@ -422,10 +448,10 @@ test('the viewer is resized once when it opens, not on every render', () =>
   }));
 
 test('closing the image from its × button leaves focus on the panel, not <body>', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
+  withAtlas(async (dom) => {
+    const { controls } = dom;
     dom.root.querySelector('#sl-viewer-close').focus();
-    await layer.publish(uiState({ open: false }));
+    dom.root.querySelector('#sl-viewer-close').click();
     assert.equal(dom.wrap.hidden, true);
     assertSameNode(
       dom.document.activeElement,
@@ -445,29 +471,42 @@ const expandLabel = (dom) => {
 };
 
 test('EXPAND puts the viewer full screen in place, and the button shrinks it again', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
+  withAtlas(async (dom) => {
+    const { controls } = dom;
     await settle();
-    const resizes = layer.calls.resize;
+    const frame = dom.wrap.querySelector('#sl-viewer');
+    const originalHeight = frame.style.height;
+    assert.equal(originalHeight, '380px');
+    let measures = 0;
+    Object.defineProperty(frame, 'clientWidth', {
+      configurable: true,
+      get() { measures++; return 640; },
+    });
     const expand = dom.root.querySelector('#sl-viewer-expand');
     expand.click();
     await settle();
     await settle();
     assertSameNode(dom.document.fullscreenElement, dom.wrap);
     assert.equal(dom.root.contains(dom.wrap), true, 'never leaves the panel');
-    assert.deepEqual(expandLabel(dom), ['SHRINK', 'true']);
-    assert.equal(layer.calls.resize, resizes + 1, 'the viewer refits');
+    assert.deepEqual(expandLabel(dom), ['Réduire', 'true']);
+    assert.equal(measures, 1, 'one refit for the request and fullscreenchange');
+    assert.equal(
+      frame.style.height,
+      Math.max(160, window.innerHeight - 160) + 'px',
+      'the viewer refits',
+    );
     expand.click();
     await settle();
     await settle();
     assertSameNode(dom.document.fullscreenElement, null);
-    assert.deepEqual(expandLabel(dom), ['EXPAND', 'false']);
+    assert.deepEqual(expandLabel(dom), ['Agrandir', 'false']);
+    assert.equal(frame.style.height, originalHeight);
     controls.destroy();
   }));
 
 test('Esc in full screen shrinks the photo; the panel never sees it', () =>
-  withDom(async (dom) => {
-    const { controls } = await stubPanel(dom, uiState({ open: true }));
+  withAtlas(async (dom) => {
+    const { controls } = dom;
     const expand = dom.root.querySelector('#sl-viewer-expand');
     expand.click();
     await settle();
@@ -482,7 +521,7 @@ test('Esc in full screen shrinks the photo; the panel never sees it', () =>
     await settle();
     assertSameNode(dom.document.fullscreenElement, null);
     assert.equal(panelEsc, 0, 'the panel stays open');
-    assert.deepEqual(expandLabel(dom), ['EXPAND', 'false']);
+    assert.deepEqual(expandLabel(dom), ['Agrandir', 'false']);
     // Not expanded, Esc is the panel's again.
     expand.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
@@ -492,22 +531,22 @@ test('Esc in full screen shrinks the photo; the panel never sees it', () =>
   }));
 
 test('an image closed while full screen leaves full screen', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
+  withAtlas(async (dom) => {
+    const { controls } = dom;
     dom.root.querySelector('#sl-viewer-expand').click();
     await settle();
-    await layer.publish(uiState({ open: false }));
+    controls.close();
     await settle();
     assertSameNode(dom.document.fullscreenElement, null);
     assert.equal(dom.wrap.hidden, true);
-    assert.deepEqual(expandLabel(dom), ['EXPAND', 'false']);
+    assert.deepEqual(expandLabel(dom), ['Agrandir', 'false']);
     controls.destroy();
   }));
 
 test('without the Fullscreen or Popover API there is no EXPAND button', () =>
-  withDom(
+  withAtlas(
     async (dom) => {
-      const { controls } = await stubPanel(dom, uiState({ open: true }));
+      const { controls } = dom;
       assert.equal(dom.root.querySelector('#sl-viewer-expand').hidden, true);
       controls.destroy();
     },
@@ -515,9 +554,9 @@ test('without the Fullscreen or Popover API there is no EXPAND button', () =>
   ));
 
 test('on iPhone (no element fullscreen) EXPAND opens the viewer as a popover over the page', () =>
-  withDom(
+  withAtlas(
     async (dom) => {
-      const { controls } = await stubPanel(dom, uiState({ open: true }));
+      const { controls } = dom;
       const expand = dom.root.querySelector('#sl-viewer-expand');
       assert.equal(expand.hidden, false, 'offered');
       expand.click();
@@ -525,7 +564,7 @@ test('on iPhone (no element fullscreen) EXPAND opens the viewer as a popover ove
       await settle();
       assert.equal(dom.wrap.popoverOpen, true);
       assert.equal(dom.root.contains(dom.wrap), true, 'never leaves the panel');
-      assert.deepEqual(expandLabel(dom), ['SHRINK', 'true']);
+      assert.deepEqual(expandLabel(dom), ['Réduire', 'true']);
       // Esc shrinks the photo; the panel's own Esc (collapse) never sees it.
       let panelEsc = 0;
       dom.root.addEventListener('keydown', () => panelEsc++);
@@ -536,7 +575,7 @@ test('on iPhone (no element fullscreen) EXPAND opens the viewer as a popover ove
       await settle();
       assert.equal(dom.wrap.popoverOpen, false);
       assert.equal(panelEsc, 0, 'the panel stays open');
-      assert.deepEqual(expandLabel(dom), ['EXPAND', 'false']);
+      assert.deepEqual(expandLabel(dom), ['Agrandir', 'false']);
       expand.click();
       await settle();
       await settle();
@@ -550,16 +589,16 @@ test('on iPhone (no element fullscreen) EXPAND opens the viewer as a popover ove
         null,
         'a closed popover would be hidden inside the panel',
       );
-      assert.deepEqual(expandLabel(dom), ['EXPAND', 'false']);
+      assert.deepEqual(expandLabel(dom), ['Agrandir', 'false']);
       controls.destroy();
     },
     { fullscreen: false, popover: true },
   ));
 
 test('destroying the panel while the iPhone popover is open leaves no popover behind', () =>
-  withDom(
+  withAtlas(
     async (dom) => {
-      const { controls } = await stubPanel(dom, uiState({ open: true }));
+      const { controls } = dom;
       dom.root.querySelector('#sl-viewer-expand').click();
       await settle();
       await settle();
@@ -674,13 +713,18 @@ test('only an explicit switch-on opens the panel, unstored; a restore never does
   }));
 
 test('FIT / FILL show the selected render mode (P3)', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
-    await layer.publish(uiState({ open: true, renderMode: 'fill' }));
-    const [fit, fill] = dom.wrap.querySelectorAll('[data-sl-render]');
+  withAtlas(async (dom) => {
+    const { controls } = dom;
+    const [fit, fill] = dom.wrap.querySelectorAll('[data-sl-render]'); 
+    fill.click();
+    assert.equal(dom.wrap.querySelector('img').style.objectFit, 'cover');
     assert.equal(fill.getAttribute('aria-checked'), 'true');
     assert.equal(fit.getAttribute('aria-checked'), 'false');
     assert.equal(fill.classList.contains('is-active'), true);
+    fill.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assertSameNode(document.activeElement, fit);
+    assert.deepEqual([fit.tabIndex, fill.tabIndex], [0, -1]);
+    assert.equal(dom.wrap.querySelector('img').style.objectFit, 'contain');
     controls.destroy();
   }));
 
@@ -715,12 +759,12 @@ test('a hidden (0×0) viewer is not resized, so no z=NaN tile request (P3)', () 
   }));
 
 test('identical renders write nothing to the DOM (P3: rail MutationObserver)', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
-    await layer.publish(uiState({ open: true }));
+  withAtlas(async (dom) => {
+    const { controls } = dom;
+    controls.show(photo);
     await settle();
     dom.writes();
-    for (let i = 0; i < 10; i++) await layer.publish(uiState({ open: true }));
+    for (let i = 0; i < 10; i++) controls.show(photo);
     await settle();
     assert.equal(dom.writes(), 0);
     controls.destroy();
@@ -990,10 +1034,11 @@ test('in embed mode an open photo leaves the hidden rail for an overlay on the g
   }));
 
 test('outside embed mode a photo stays in the panel', () =>
-  withDom(async (dom) => {
+  withAtlas(async (dom) => {
     const home = dom.wrap.parentNode;
-    const { layer, controls } = await stubPanel(dom, uiState({ open: false }));
-    await layer.publish(uiState({ open: true }));
+    const { controls } = dom;
+    controls.close();
+    controls.show(photo);
     assert.equal(overGlobe(dom), false);
     assertSameNode(dom.wrap.parentNode, home);
     controls.destroy();
@@ -1051,12 +1096,10 @@ test('in embed mode Esc in full screen leaves full screen and keeps the photo', 
   }));
 
 test('outside embed mode Esc does not close a photo in the panel', () =>
-  withDom(async (dom) => {
-    const { layer, controls } = await stubPanel(dom, uiState({ open: true }));
-    let closed = 0;
-    layer.closeViewer = () => closed++;
+  withAtlas(async (dom) => {
+    const { controls } = dom;
     escape();
-    assert.equal(closed, 0);
+    assert.equal(dom.wrap.hidden, false);
     controls.destroy();
   }));
 
@@ -1093,13 +1136,32 @@ test('an embedded photo failure is shown inside the overlay, and only there', ()
   }));
 
 test('outside embed mode a photo failure stays in the panel error region', () =>
-  withDom(async (dom) => {
-    const failed = uiState({ open: true });
-    failed.street.error = 'Image could not be opened';
-    const { controls } = await stubPanel(dom, failed);
+  withAtlas(async (dom) => {
+    const { controls } = dom; 
+    dom.wrap.querySelector('img').dispatchEvent(new Event('error'));
     const error = dom.wrap.querySelector('#sl-viewer-error');
     assert.ok(error);
     assert.equal(error.hidden, true, 'no duplicate error inside the photo');
     assert.equal(dom.root.querySelector('#sl-error').hidden, false);
     controls.destroy();
+  }));
+
+test('ATLAS routes preview failures to the visible region and ignores stale images', () =>
+  withAtlas(async (dom) => {
+    const first = dom.wrap.querySelector('img');
+    dom.root.querySelector('#sl-viewer-expand').click();
+    await settle();
+    first.dispatchEvent(new Event('error'));
+    const inside = dom.wrap.querySelector('#sl-viewer-error');
+    const outside = dom.root.querySelector('#sl-error');
+    assert.equal(inside.hidden, false);
+    assert.equal(outside.hidden, true);
+    escape();
+    await settle();
+    assert.equal(inside.hidden, true);
+    assert.equal(outside.hidden, false);
+    dom.controls.show({ ...photo, name: 'Lyon' });
+    first.dispatchEvent(new Event('error'));
+    assert.equal(outside.hidden, true);
+    assert.equal(dom.wrap.querySelector('img').alt, 'Lyon');
   }));

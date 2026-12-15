@@ -75,8 +75,9 @@
     return [`${id}.json`];
   }
 
-  async function readJson(file) {
-    const res = await fetch(FILES + file, { cache: 'no-cache' });
+  async function readJson(file,signal) {
+    signal?.throwIfAborted();
+    const res = await fetch(FILES + file, { cache: 'no-cache', signal });
     if (!res.ok) throw new Error(`HTTP ${res.status} sur ${file}`);
     return res.json();
   }
@@ -107,9 +108,36 @@
     return { kind, records };
   }
 
-  async function load(id) {
-    if (state.loading.has(id)) return state.loading.get(id);
-    const desc = state.catalog.find((d) => d.id === id) || { id, label: id };
+  async function load(id,{descriptor,signal}={}) {
+    signal?.throwIfAborted();
+    if (state.loading.has(id)) {
+      if(descriptor)throw Error('Chargement déjà en cours. Nouvelle tentative au prochain cycle.');
+      return state.loading.get(id);
+    }
+    const known=state.catalog.find(d=>d.id===id);
+    if(descriptor){
+      const parts=descriptor.parts??0;
+      const date=Number(new Date(descriptor.readAt));
+      if(descriptor.id!==id||!known||descriptor._files||!Number.isInteger(parts)||parts<0||parts>10000||
+         !descriptor.readAt||!Number.isFinite(date)||date<Number(new Date(known.readAt??0)))
+        throw Error('Version du relevé invalide ou antérieure.');
+    }
+    const desc=descriptor||known||{id,label:id};
+    const previous=state.layers.get(id);
+    function commit(entry){
+      signal?.throwIfAborted();
+      if(descriptor){
+        if(entry.missing||!entry.records?.length||entry.kind!=='points'||
+          (Number.isInteger(desc.points)&&entry.records.length!==desc.points))
+          throw Error('Version incomplète. Dernier relevé conservé.');
+        state.catalog=state.catalog.map(d=>d.id===id?desc:d);
+      }
+      if(previous?.status==='chargée'&&!previous.missing&&previous.records.length&&
+         (entry.missing||!entry.records?.length))throw Error('Relevé incomplet. Dernière version conservée.');
+      state.layers.set(id,entry);
+      release(id);
+      return entry;
+    }
     const job = (async () => {
       // Une base ouverte ne vient pas d'un fichier du dépôt : elle est lue chez
       // elle, en entier, par son propre lecteur.
@@ -127,17 +155,16 @@
           status: 'chargée',
           error: null
         };
-        state.layers.set(id, entry);
-        state.caches.delete(id);
-        return entry;
+        return commit(entry);
       }
       const files = fileList(desc);
       const payloads = [];
       let missing = 0;
       for (const file of files) {
         try {
-          payloads.push(await readJson(file));
+          payloads.push(await readJson(file,signal));
         } catch (error) {
+          signal?.throwIfAborted();
           if (files.length > 1) { missing++; continue; }
           throw error;
         }
@@ -147,7 +174,7 @@
         if (Array.isArray(payload.parts) && payload.parts[0]?.file) {
           for (const part of payload.parts) {
             try {
-              payloads.push(await readJson(part.file));
+              payloads.push(await readJson(part.file,signal));
             } catch (error) {
               missing++;
             }
@@ -155,6 +182,10 @@
         }
       }
       if (missing && !payloads.length) throw Error("Aucun morceau disponible");
+      signal?.throwIfAborted();
+      if(descriptor&&payloads.some(p=>!p||p.ok===false||p.id!=null&&p.id!==id||
+         p.readAt!=null&&Number(new Date(p.readAt))!==Number(new Date(desc.readAt))))
+        throw Error('Paquets de versions différentes. Dernier relevé conservé.');
       const { kind, records } = normalize(desc, payloads);
       const derived = payloads.find((p) => p && p.derived)?.derived || null;
       const origin = payloads.find(p=>p?.provider||p?.sourceUrl||p?.license)||{};
@@ -171,10 +202,10 @@
         missing, status: 'chargée',
         error: null
       };
-      state.layers.set(id, entry);
-      release(id);
-      return entry;
+      return commit(entry);
     })().catch((error) => {
+      if(signal?.aborted)throw error;
+      if(previous?.status==='chargée')previous.error=String(error.message||error);
       if (state.layers.get(id)?.status !== "chargée") state.layers.set(id, {
         id,
         desc,

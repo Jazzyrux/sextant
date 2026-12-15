@@ -233,17 +233,27 @@ function nextMission(index,mandatesOnly){
  if(details)details.open=true
  target.scrollIntoView({block:'nearest'})
 }
-window.atlasAddOffer=(o,id)=>{
+function addOffers(offers,id,bundle){
  const i=db.missions.findIndex(m=>m.id===id),m=db.missions[i]
  if(waiting||!m||!isDraft(m))throw Error('Brouillon indisponible')
- if(!o||o.withdrawnAt||!(Date.parse(o.start)<=Date.parse(m.start)&&Date.parse(o.end)>=Date.parse(m.end)&&Date.parse(m.end)>Date.now()))throw Error('Créneau non couvert')
- if(!knownPrice(o.cost)||total(m)+o.cost>m.budget+1e-8)throw Error('Prix inconnu ou plafond dépassé')
- if(m.owner===o.providerId||m.items.some(x=>x.providerId===o.providerId&&x.assetId===o.assetId))throw Error('Fournisseur identique au mandant ou ressource déjà ajoutée')
- const {assetId,provider,providerId,name,kind,capacity,cost,source}=o
- m.items.push({id:uid(),offerId:o.id,assetId,provider,providerId,name,kind,capacity,cost,source,ok:false})
- current=i;view=0;save('Offre ajoutée au brouillon · '+name)
+ if(!Array.isArray(offers)||!offers.length)throw Error('Sélection vide')
+ const next={...m,items:[...m.items]}
+ for(const o of offers){
+  if(!o?.id||o.withdrawnAt||!(Date.parse(o.start)<=Date.parse(m.start)&&Date.parse(o.end)>=Date.parse(m.end)&&Date.parse(m.end)>Date.now()))throw Error('Créneau non couvert')
+  if(!knownPrice(o.cost)||!knownPrice(m.budget)||total(next)+Number(o.cost)>m.budget+1e-8)throw Error('Prix inconnu ou plafond dépassé')
+  if(m.owner===o.providerId||next.items.some(x=>x.offerId===o.id||x.providerId===o.providerId&&x.assetId===o.assetId))throw Error('Fournisseur identique au mandant ou ressource déjà ajoutée')
+  const {assetId,provider,providerId,name,kind,capacity,source,zone}=o
+  if(!assetId||!providerId||!validUrl(source)||!['vessel','crew','other'].includes(kind)||kind==='vessel'&&(!Number.isSafeInteger(capacity)||capacity<1))throw Error('Ressource incomplète')
+  next.items.push({id:uid(),offerId:o.id,assetId,provider,providerId,name,kind,capacity,cost:Number(o.cost),source,zone,ok:false})
+ }
+ if(bundle&&reasons(next).length)throw Error(reasons(next).join(' · '))
+ const changed={...db,missions:db.missions.map((item,j)=>j===i?next:item),events:[{date:Date.now(),event:'Offres ajoutées · '+offers.length},...db.events].slice(0,200)}
+ try{localStorage.setItem(key,JSON.stringify(changed))}catch{throw Error('Stockage local saturé. Aucune offre ajoutée.')}
+ db=changed;current=i;show(0)
  return true
 }
+window.atlasAddBundle=(offers,id)=>addOffers(offers,id,true)
+window.atlasAddOffer=(offer,id)=>addOffers([offer],id,false)
 window.atlasOperations=()=>show(4)
 window.atlasOpenMission=id=>{
  const found=db.missions.findIndex(m=>m.id===id)

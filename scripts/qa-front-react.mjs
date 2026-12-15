@@ -170,6 +170,41 @@ async function exerciseHub(browser, vp) {
           await activate(panel+' [data-fit]');
           await page.waitForSelector(panel+' [data-export]:not([hidden])');
         }
+        if(tool==='twin'){
+          step='Capture et rejeu du territoire';
+          await page.evaluate(async()=>{
+            const api=window.ATLAS_LIVE;
+            if(!api.isOn('disease-outbreaks'))await api.toggle('disease-outbreaks',true);
+            window.atlasTwin();
+          });
+          await page.select('#twinLayer','disease-outbreaks');
+          await activate(panel+' [data-save]');
+          await page.waitForSelector(panel+' [data-play="0"]');
+          await activate(panel+' [data-play="0"]');
+          await page.waitForFunction(()=>document.querySelector('#panel-twin [data-play="0"]')?.textContent==='Arrêter');
+          await activate(panel+' [data-play="0"]');
+        }
+        if(tool==='imagery'){
+          step='Visionneuse de rue · réponse de test';
+          // Browser fixture. No real coordinates are sent to a photo service.
+          await page.setRequestInterception(true);
+          page.on('request', req=>{
+            if(req.isInterceptResolutionHandled())return;
+            if(req.url()==='https://example.invalid/qa.png')
+              return req.respond({status:200,contentType:'image/png',body:fs.readFileSync('public/icons/icon-192.png')});
+            if(req.url().startsWith('https://api.panoramax.xyz/api/search?'))
+              return req.respond({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+                body:JSON.stringify({features:[{id:'qa',geometry:{coordinates:[2,48]},
+                  properties:{datetime:'2026-01-01',license:'QA'},assets:{thumb:{href:'https://example.invalid/qa.png'}}}]})});
+            return req.continue();
+          });
+          await activate(panel+' [data-view=photo]');
+          await page.waitForFunction(()=>document.querySelector('#sl-viewer img')?.naturalWidth===192);
+          await activate('[data-sl-render="fill"]');
+          await page.waitForSelector('[data-sl-render="fill"][aria-checked=true]');
+          await activate('#sl-viewer-close');
+          await page.waitForSelector('#sl-viewer-wrap',{hidden:true});
+        }
         if(tool==='compute'){
           step='Comparaison des comptages sur le relevé embarqué';
           await page.evaluate(async()=>{

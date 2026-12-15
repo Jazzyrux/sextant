@@ -29,7 +29,7 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
-  if(!['/api/atlas/inventory','/api/catalogue/asset','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
+  if(!['/api/atlas/inventory','/api/catalogue/asset','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
   try{
     if(path==='/api/atlas/inventory'||path==='/api/catalogue/asset'){
       if(!['GET','HEAD'].includes(req.method))return reply(res,405,{error:'Lecture uniquement'});
@@ -57,10 +57,12 @@ export async function atlasHttp(req,res,next){
       }
       try{body=JSON.parse(Buffer.concat(chunks).toString())}catch{return reply(res,400,{error:'JSON invalide'})}
     }else return reply(res,405,{error:'Méthode refusée'});
-    if(path==='/api/atlas/market'||path==='/api/atlas/collab'){
+    if(['/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab'].includes(path)){
       if(req.method!=='POST')return reply(res,405,{error:'POST requis'});
       if(!body||typeof body!=='object'||Array.isArray(body))return reply(res,400,{error:'Objet requis'});
-      const handle=path.endsWith('/market')?(await import('./atlas-market.mjs')).market:(await import('./atlas-collab.mjs')).collaborate;
+      const handle=path.endsWith('/plans')?(await import('./atlas-plans.mjs')).plans:
+        path.endsWith('/shards')?(await import('./atlas-shards.mjs')).shards:
+        path.endsWith('/market')?(await import('./atlas-market.mjs')).market:(await import('./atlas-collab.mjs')).collaborate;
       return reply(res,200,await handle(body,actor));
     }
     const {transact}=await import('./atlas-store.mjs');

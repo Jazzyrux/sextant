@@ -113,3 +113,26 @@ test('a source and a CKAN dataset with identical ids can be removed independentl
  assert.equal(globe.externalCount(),1)
  assert.equal(b.placedIds()[0],'shared')
 })
+test('Actualisation atomique avec annulation, changement de date et dernier lot manquant',async()=>{
+ let mode='ok'
+ const window={},document={readyState:'loading',addEventListener(){}}
+ const script=readFileSync('public/atlas/live-layers.js','utf8').replace('catalog: [],',"catalog: [{id:'port',readAt:1}],")
+ vm.runInNewContext(script,{window,document,console,Intl,URL,performance,fetch:async url=>{
+   if(mode==='missing'&&url.includes('02.json'))return Response.error()
+   return Response.json({id:'port',readAt:mode==='old'?1:2,points:[{lat:1,lon:2}]})
+ }})
+ const api=window.ATLAS_LIVE
+ const first=await api.load('port')
+ const descriptor={id:'port',readAt:2,points:2,parts:2}
+ for(mode of ['old','missing']){
+  await assert.rejects(api.load('port',{descriptor}))
+  assert.equal(api.entry('port'),first)
+  assert.equal(api.inspect('port').at,1)
+ }
+ await assert.rejects(api.load('port',{descriptor,signal:AbortSignal.abort()}))
+ mode='ok'
+ await api.load('port',{descriptor})
+ assert.equal(api.samples('port').length,2)
+ assert.equal(api.catalog()[0].readAt,2)
+ assert.equal(api.inspect('port').at,2)
+})

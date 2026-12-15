@@ -55,6 +55,13 @@ test('HTTP • separate accounts, capacity, unique reservation, supplier evidenc
   mission.items[0].capacity=12;
   const saved=await send('owner',request);
   assert.equal(saved.mission.items[0].ok,false);
+  const plan={action:'save',version:0,missionId:id,steps:[{id:'task',agent:'A',priority:1,cost:10,deps:[]}]};
+  await send('provider',plan,403,'/api/atlas/plans');
+  const synced=await send('owner',plan,200,'/api/atlas/plans');
+  assert.equal(synced.plan.version,1);
+  await send('owner',plan,409,'/api/atlas/plans');
+  await send('provider',{id:'port'},403,'/api/atlas/shards');
+  await send('owner',{id:'port'},422,'/api/atlas/shards');
   assert.equal(saved.mission.tasks[0].proof,undefined);
   await send('owner',request,409);
   await send('reviewer',null,403,'/api/atlas/missions?id='+id);

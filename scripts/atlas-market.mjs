@@ -69,6 +69,7 @@ function search(db,b,actor,now){
 function apply(db,b,actor){
   const now=Date.now();
   if(b.action==='search')return search(db,b,actor,now);
+  if(b.action==='compose')return compose(db,b,actor,now);
   if(b.action!=='get')check(actor.role==='provider','Accès fournisseur requis',403);
   if(b.action==='publish'){
     const offer=validate(b.offer,actor,now);
@@ -107,7 +108,7 @@ export function market(body,actor){
         withdrawn INTEGER,terms TEXT NOT NULL,body TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS atlas_market_asset ON atlas_market(provider,asset,starts,ends) WHERE withdrawn IS NULL;
       CREATE INDEX IF NOT EXISTS atlas_market_dates ON atlas_market(starts,id);`);
-    db.exec(['get','search'].includes(body.action)?'BEGIN':'BEGIN IMMEDIATE');
+    db.exec(['get','search','compose'].includes(body.action)?'BEGIN':'BEGIN IMMEDIATE');
     const result=apply(db,body,actor);
     db.exec('COMMIT');
     return result;
@@ -125,4 +126,88 @@ export function validateOffer(db,item,mission){
   const start=instant(mission.start),end=instant(mission.end);
   check(start<end&&Date.parse(offer.start)<=start&&Date.parse(offer.end)>=end,'Créneau non couvert par l’offre',409);
   return offer;
+}
+
+// Composition is advisory. Only a supplier's later, transactional confirmation reserves an asset.
+function compose(db,body,actor,now){
+  const m=body.mission;
+  check(actor.role==='owner'&&m?.owner===actor.id,'Compte du mandant requis',403);
+  check(validId(m.id)&&!m.remote&&!m.proof&&Array.isArray(m.items),'Brouillon invalide');
+  const zone=fold(text(body.zone));
+  const start=instant(m.start),end=instant(m.end);
+  check(start<end&&end>now,'Créneau expiré ou inversé');
+  check(Number.isSafeInteger(m.pax)&&m.pax>0,'Passagers invalides');
+  const cents=n=>Math.round(n*100);
+  check(Number.isFinite(m.budget)&&m.budget>=0&&m.budget<=1e10&&Math.abs(m.budget*100-cents(m.budget))<1e-4,'Plafond AUD invalide');
+  const budget=cents(m.budget);
+  const key=o=>JSON.stringify([o.providerId,o.assetId]);
+  const reserved=new Set(),used=new Set();
+  if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='atlas_docs'").get()){
+    const missions=db.prepare("SELECT body FROM atlas_docs WHERE kind='mission'");
+    for(const row of missions.iterate()){
+      const other=JSON.parse(row.body);
+      check(other.id!==m.id,'Cette mission est déjà enregistrée',409);
+      if(Date.parse(other.start)<end&&Date.parse(other.end)>start){
+        for(const item of other.items)if(item.ok)reserved.add(key(item));
+      }
+    }
+  }
+  let existing=0,places=0,staffed=false;
+  for(const item of m.items){
+    check(validId(item?.offerId),'Une ressource manuelle empêche de vérifier la zone et la disponibilité. Utilise des offres du marché.');
+    const o=validateOffer(db,item,m),k=key(o);
+    check(!used.has(k)&&o.providerId!==actor.id,'Ressource en double ou fournisseur invalide');
+    check(!reserved.has(k),'Ressource du brouillon déjà réservée',409);
+    check(fold(o.zone)===zone,'Une offre du brouillon ne couvre pas la zone choisie',409);
+    used.add(k);existing+=cents(o.cost);
+    if(o.kind==='vessel')places+=o.capacity;
+    if(o.kind==='crew')staffed=true;
+  }
+  const rejected={zone:0,schedule:0,conflict:0,duplicate:0,budget:0};
+  const result={missionId:m.id,existing:existing/100,bundles:[],rejected,reasons:[],partial:false};
+  if(existing>budget){result.reasons.push('Les offres du brouillon dépassent déjà le plafond.');return result}
+  if(places>=m.pax&&staffed){result.reasons.push('Le brouillon couvre déjà les places et l’équipage.');return result}
+  const boats=[],crews=[];
+  const rows=db.prepare("SELECT body,zone,starts,ends FROM atlas_market WHERE withdrawn IS NULL AND ends>? AND kind IN ('vessel','crew') ORDER BY id");
+  for(const row of rows.iterate(now)){
+    if(row.zone!==zone){rejected.zone++;continue}
+    if(row.starts>start||row.ends<end){rejected.schedule++;continue}
+    const o=JSON.parse(row.body),k=key(o);
+    if(o.providerId===actor.id||used.has(k)){rejected.duplicate++;continue}
+    if(reserved.has(k)){rejected.conflict++;continue}
+    if(existing+cents(o.cost)>budget){rejected.budget++;continue}
+    used.add(k);
+    (o.kind==='crew'?crews:boats).push(o);
+  }
+  const need=Math.max(0,m.pax-places);
+  if(!staffed&&!crews.length)result.reasons.push('Aucune offre d’équipage compatible.');
+  if(boats.reduce((n,o)=>n+o.capacity,0)<need)result.reasons.push('Nombre de places disponibles insuffisant.');
+  if(result.reasons.length)return result;
+  const order=(a,b)=>a.price-b.price||a.offers.length-b.offers.length||a.seats-b.seats;
+  const costOrder=(a,b)=>a.cost-b.cost||b.capacity-a.capacity;
+  const base=(staffed?[null]:crews.sort(costOrder).slice(0,3)).map(o=>({
+    offers:o?[o]:[],price:existing+(o?cents(o.cost):0),seats:places
+  }));
+  // 0/1 knapsack. Snapshot per boat prevents reuse. Saturate at passenger demand.
+  const states=new Map([[Math.min(m.pax,places),base]]);
+  let iterations=0;
+  if(need)outer:for(const boat of boats.sort(costOrder)){
+    for(const [capacity,plans] of [...states]){
+      if(capacity>=m.pax)continue;
+      for(const plan of plans){
+        if(++iterations>100000){result.partial=true;break outer}
+        const price=plan.price+cents(boat.cost);
+        if(price>budget)continue;
+        const seats=plan.seats+boat.capacity,slot=Math.min(m.pax,seats);
+        if(seats>=m.pax&&plan.offers.some(o=>o.kind==='vessel'&&seats-o.capacity>=m.pax))continue;
+        const next={price,seats,offers:[...plan.offers,boat]};
+        states.set(slot,[...(states.get(slot)||[]),next].sort(order).slice(0,3));
+      }
+    }
+  }
+  result.bundles=(states.get(m.pax)||[]).map(plan=>({
+    offers:plan.offers,seats:plan.seats,cost:plan.price/100,remaining:(budget-plan.price)/100
+  }));
+  if(!result.bundles.length)result.reasons.push(result.partial?'Recherche partielle. Précise le créneau.':'Le cumul des offres compatibles dépasse le plafond.');
+  return result;
 }

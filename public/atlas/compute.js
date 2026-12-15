@@ -107,6 +107,31 @@
     return {counts:(serial||parallel).counts,workers:parallel?poolSize:0,parallelMs:parallel?.ms,serialMs:serial?.ms};
   }
 
+  async function remote(id,points,origin,limits,meta,signal,counts){
+    if(!window.atlasRequest || !Number.isSafeInteger(meta.at))
+      return 'Relevé embarqué daté et connexion au serveur requis. Résultat local conservé.';
+    const controller=new AbortController();
+    const cancel=()=>controller.abort();
+    signal.addEventListener('abort',cancel,{once:true});
+    const timer=setTimeout(cancel,20000);
+    try{
+      const body={id,origin:{lat:+origin.lat,lon:+origin.lon},limits,readAt:meta.at};
+      const r=await window.atlasRequest('/api/atlas/shards',body,{signal:controller.signal});
+      if(controller.signal.aborted)throw abort();
+      const modes={distributed:'Répartition confirmée',mixed:'Répartition partielle',fallback:'Repli sur le serveur principal',local:'Serveur principal seul'};
+      verify(r.counts,points.length);
+      if(r.id!==id||r.readAt!==meta.at||r.total!==points.length||!Object.hasOwn(modes,r.mode)||
+        ![r.remoteParts,r.localParts,r.fallbackParts,r.peers].every(n=>Number.isSafeInteger(n)&&n>=0)||
+        !Number.isFinite(r.ms)||r.ms<0)throw Error();
+      if(!counts.every((v,k)=>r.counts[k]===v))
+        return 'Divergence avec le serveur. Seuls les chiffres locaux sont présentés. Vérifie les versions du relevé.';
+      return modes[r.mode]+' · '+r.peers+' instances distantes · '+r.localParts+' lots sur le serveur principal · '+r.remoteParts+' lots distants · '+r.fallbackParts+' reprises · '+number(r.ms)+' ms hors transport navigateur. Comptages identiques.';
+    }catch{
+      if(signal.aborted)throw abort();
+      return 'Contrôle serveur indisponible ou interrompu. Le calcul reste local.';
+    }finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
+  }
+
   let task;
   const number=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:4});
   const control='style="min-height:44px"';
@@ -114,7 +139,7 @@
     task?.abort();
     const live=window.ATLAS_LIVE;
     const layers=(live?.catalog()||[]).filter(d=>live.isOn(d.id)&&!live.inspect(d.id).loading&&live.samples(d.id)?.length);
-    const panelEl=panel('compute','Calcul spatial local',`
+    const panelEl=panel('compute','Calcul spatial',`
       <h2>Répartition par distance</h2>
       <p>Chaque position du relevé compte une fois. Les distances sont calculées à vol d’oiseau.</p>
       <button data-refresh ${control}>Actualiser les couches</button>
@@ -123,6 +148,8 @@
         <label>Origine<select name="place" ${control}><option value="map">Centre de la carte</option><option value="selection">Sélection actuelle</option></select></label>
         <div class="row">${[5,25,100].map((value,i)=>`<label style="flex:1;min-width:60px">Rayon ${i+1} (km)<input ${control} required type="number" min="0.001" max="20016" step="any" name="r${i}" value="${value}"></label>`).join('')}</div>
         <label><input name="compare" type="checkbox" checked> Vérifier en mode séquentiel et comparer les durées</label>
+        <p><label><input name="server" type="checkbox"> Comparer avec les serveurs ATLAS</label></p>
+        <small>Sur demande, le centre, les rayons et la référence du relevé public sont transmis au serveur et à ses instances configurées. Les positions du fichier restent ici.</small>
         <p><button class="submit" ${control}>Calculer</button> <button type="button" data-stop hidden ${control}>Annuler</button></p>
       </form>`:'<p>Active un relevé ponctuel dans Sources. Une couche partielle ou encore en chargement est exclue.</p>'}
       <progress style="width:100%" hidden></progress>
@@ -153,6 +180,12 @@
       status.textContent='Préparation du calcul…';bar.value=0;
       try{
         const result=await run(points,origin,limits,{progress,signal:controller.signal,compare:fields.compare.checked});
+        let remoteNote='';
+        if(task!==controller||controller.signal.aborted)return;
+        if(fields.server.checked){
+          status.textContent='Vérification auprès du serveur…';
+          remoteNote=await remote(id,points,origin,limits,meta,controller.signal,result.counts);
+        }
         if(task!==controller||controller.signal.aborted)return;
         if(!live.isOn(id)||live.samples(id)!==points||live.inspect(id).loading)throw Error('Le relevé a changé. Relance le calcul.');
         const {counts,workers,parallelMs,serialMs}=result;
@@ -166,6 +199,7 @@
           </div><div class="tile">${workers?'Calcul parallèle · '+workers+' tâches locales · '+duration(parallelMs):'Calcul parallèle indisponible. Repli séquentiel.'}
           ${serialMs!=null?'<p>Calcul séquentiel · '+duration(serialMs)+'</p>':''}
           ${workers&&serialMs!=null?'<b>Comptages identiques</b> · '+(parallelMs<serialMs?'parallèle':'séquentiel')+' plus rapide de '+duration(Math.abs(parallelMs-serialMs)):''}</div>
+          ${remoteNote?'<div class="tile" data-remote>'+remoteNote+'</div>':''}
           <small>Mesure sur cet appareil, démarrage et transfert inclus. Les comptages portent sur des positions, indépendamment des volumes associés.</small>`;
       }catch(error){if(task===controller)status.textContent=controller.signal.aborted?'Calcul annulé.':error.message}
       finally{clearInterval(monitor);if(task===controller){bar.hidden=stop.hidden=true;form.querySelector('.submit').disabled=false}}

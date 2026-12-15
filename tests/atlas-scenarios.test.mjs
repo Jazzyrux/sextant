@@ -84,3 +84,54 @@ test('local UI exports only after explicit calculation and clears stale results 
  assert.equal(get('series-text').value,'')
  assert.equal(get('result').innerHTML,'')
 })
+
+function historyData(count=24,fn=i=>8+3*i){
+ return ['date,positions',...Array.from({length:count},(_,i)=>
+  new Date(Date.UTC(2026,11,31,0,i*60)).toISOString()+','+fn(i))].join('\n')
+}
+test('territorial UTC data uses a one-step trend, with no external factors',()=>{
+ const series=parse(historyData()),v=evaluate(series),r=project(series,v)
+ assert.equal(series.next,'2027-01-01T00:00:00.000Z')
+ assert.equal(series.cadence,'3600 s')
+ assert.equal(v.method,'trend')
+ assert.equal(v.preferred,'trend')
+ assert.equal(v.mae,0)
+ assert.equal(v.baselineMAE,3)
+ assert.equal(r.forecast,80)
+ assert.equal(r.baseline,77)
+ assert.equal(v.model.slope,3)
+ assert.equal(r.assumptions.length,0)
+ assert.doesNotMatch(render(series,v,r),/Facteurs inchangés|undefined|NaN/)
+})
+test('territorial trend training never includes the tested point and flags weaker accuracy',()=>{
+ const series=parse(historyData(24,i=>i<14?0:100)),v=evaluate(series)
+ assert.equal(v.preferred,'persistence')
+ assert.equal(v.baselineMAE,0)
+ assert.ok(v.mae>0)
+ assert.match(render(series,v,project(series,v)),/moins précis/)
+ series.rows[19].y=1000
+ const changed=evaluate(series)
+ for(let i=0;i<=3;i++)assert.equal(changed.folds[i].forecast,v.folds[i].forecast)
+ assert.notEqual(changed.folds[4].forecast,v.folds[4].forecast)
+})
+test('irregular or incomplete history and invalid UTC timestamps are rejected',()=>{
+ const csv=historyData()
+ for(const text of [historyData(23),csv.replace('T06:00','T06:01'),csv.replace('T06:00','T05:00'),
+  csv.replace('T06:00','T24:00'),csv.replace('T06:00:00.000Z',''),csv.replace('T06:00:00.000Z','T06:00:00+02:00')])
+   assert.throws(()=>parse(text))
+})
+test('map history bridge computes directly and blocks invalid input without a stale export',()=>{
+ const elements={},window={}
+ const get=name=>elements[name]??={}
+ const body={querySelector:s=>get(s.slice(6,-1))}
+ vm.runInNewContext(src,{window,selected:{name:'Melbourne',lat:-37,lon:144},
+  panel:()=>({querySelector:()=>body})})
+ assert.equal(window.atlasScenariosFromHistory(historyData()),true)
+ assert.match(get('info').textContent,/Historique territorial/)
+ assert.match(get('result').innerHTML,/tendance linéaire/)
+ assert.equal(get('export').hidden,false)
+ assert.equal(window.atlasScenariosFromHistory(historyData(4)),false)
+ assert.equal(get('export').hidden,true)
+ assert.equal(get('result').innerHTML,'')
+ assert.match(get('info').textContent,/24/)
+})

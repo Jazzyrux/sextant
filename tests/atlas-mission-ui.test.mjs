@@ -59,3 +59,16 @@ test('Marché vers brouillon ciblé, contrôle du créneau, des doublons et du p
  assert.throws(()=>ui.window.atlasAddOffer({...offer,assetId:'v2'},id))
  assert.equal(ui.data.missions[0].items.length,1)
 })
+test('Composition : aucun ajout partiel si le dernier article dépasse le plafond',()=>{
+ const ui=page()
+ ui.show(0);ui.post('mission',fields)
+ const id=ui.data.missions[0].id
+ const boat={id:'a',name:'Navire',capacity:12,kind:'vessel',source:'https://example.org',providerId:'vendor',assetId:'v1',provider:'Port',cost:400,start:'2096-01-01T00:00:00Z',end:'2098-01-01T00:00:00Z'}
+ const crew={...boat,id:'b',name:'Équipe',kind:'crew',capacity:0,assetId:'c1',cost:101}
+ assert.throws(()=>ui.window.atlasAddBundle([boat,crew],id))
+ assert.throws(()=>ui.window.atlasAddBundle([boat],id))
+ assert.equal(ui.data.missions[0].items.length,0)
+ assert.ok(ui.window.atlasAddBundle([boat,{...crew,cost:100}],id))
+ assert.equal(ui.data.missions[0].items.length,2)
+ assert.ok(ui.data.missions[0].items.every(o=>!o.ok))
+})
