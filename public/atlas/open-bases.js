@@ -539,12 +539,12 @@
     return {
       kind: 'points',
       records,
-      count: total,
+      count: Number(payload && payload.total_count) || total,
       derived: {
         method: 'barycentre des centres communaux du département (l’avis BOAMP ne porte que le code département)',
         placed: records.length,
-        total,
-        note: `${total} avis comptés, ${records.length} départements posés`,
+        total: Number(payload && payload.total_count) || total,
+        note: `${records.length} départements posés · ${total} avis comptés par département, un avis pouvant viser plusieurs départements`,
       },
     };
   }
@@ -618,24 +618,29 @@
   }
 
   /**
-   * MAGOSM (OpenStreetMap France, Magellium) : 2 488 hôpitaux, chacun à son
-   * point publié, en EPSG:4326. Le service rend jusqu'à 500 000 objets.
+   * Établissements de santé de France (OpenStreetMap, diffusé par Opendatasoft) :
+   * 49 286 fiches géolocalisées, lues d'un seul export, sans plafond.
    */
-  async function readHopitaux() {
-    const payload = await readJson(
-      'https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000' +
-        '&outputFormat=application/json&typeName=magosm:hospitals_point&srsName=EPSG:4326',
+  async function readEtablissementsSante() {
+    const rows = await readJson(
+      'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/osm-france-healthcare/exports/json' +
+        '?select=name%2Ctype%2Coperator%2Cmeta_name_dep%2Cmeta_geo_point',
       { cache: 'force-cache' },
     );
     const records = [];
-    for (const feature of (payload && payload.features) || []) {
-      const coords = feature.geometry && feature.geometry.coordinates;
-      if (!Array.isArray(coords)) continue;
-      const lon = Number(coords[0]);
-      const lat = Number(coords[1]);
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const point = row.meta_geo_point || {};
+      const lat = Number(point.lat);
+      const lon = Number(point.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-      const p = feature.properties || {};
-      records.push({ lat, lon, count: 1, label: p.name || p.official_name || 'Hôpital', osm: p.osm_id || '' });
+      records.push({
+        lat,
+        lon,
+        count: 1,
+        label: `${row.type || 'Établissement'} · ${row.name || ''}`.trim(),
+        type: row.type || '',
+        departement: row.meta_name_dep || '',
+      });
     }
     return { kind: 'points', records, count: records.length };
   }
@@ -847,14 +852,14 @@
     },
     {
       id: 'ouv-fr-hopitaux',
-      label: 'Hôpitaux de France · OpenStreetMap (MAGOSM)',
-      unit: 'hôpitaux',
-      source: 'MAGOSM (Magellium), WFS magosm:hospitals_point, EPSG:4326, sans plafond',
-      license: 'ODbL 1.0 — OpenStreetMap, extraction MAGOSM',
-      count: 2488,
-      bytes: 5426748,
+      label: 'Établissements de santé · OpenStreetMap France',
+      unit: 'établissements',
+      source: 'Opendatasoft public, osm-france-healthcare, export JSON complet (49 286 fiches)',
+      license: 'ODbL 1.0 — OpenStreetMap',
+      count: 49286,
+      bytes: 8802472,
       readAt: '2026-12-15T00:00:00Z',
-      read: readHopitaux,
+      read: readEtablissementsSante,
     },
     {
       id: 'ouv-monde-centrales-wri',

@@ -27,8 +27,8 @@ liste unique de `public/atlas/live-layers.js`, sans menu séparé.
 | `ouv-fr-communes` | `https://geo.api.gouv.fr/communes?fields=nom,code,codeDepartement,population,centre&format=json` | 200 · 4 727 698 o · **34 969 communes** | un point par commune, population dans la fiche |
 | `ouv-fr-ecoles` | `https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/json?select=nom_etablissement%2Ctype_etablissement%2Cstatut_public_prive%2Clatitude%2Clongitude` | 200 · 13 304 726 o · **68 549 établissements** | un point par établissement |
 | `ouv-fr-reserves-naturelles` | WFS Géoplateforme, `TYPENAMES=patrinat_rnn:rnn` | 200 · 2 148 725 o pour 100 · **189 réserves** · ~4,1 Mo | anneaux complets, remplis |
-| `ouv-fr-marches-publics` | `https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200&order_by=code_departement` | 200 · 4 395 o · 110 groupes · **1 736 403 avis** comptés | 110 points départementaux dérivés, nombre d'avis dans la fiche |
-| `ouv-fr-hopitaux` | `https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000&outputFormat=application/json&typeName=magosm:hospitals_point&srsName=EPSG:4326` | 200 · 5 426 748 o · **2 488 hôpitaux** · CORS `*` | un point par hôpital (OSM ODbL) |
+| `ouv-fr-marches-publics` | `https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200&order_by=code_departement` | 200 · 4 395 o · 110 groupes · **1 736 403 avis** (`total_count` du jeu) | 106 points départementaux dérivés, nombre d'avis dans la fiche |
+| `ouv-fr-hopitaux` | `https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/osm-france-healthcare/exports/json?select=name%2Ctype%2Coperator%2Cmeta_name_dep%2Cmeta_geo_point` | 200 · 8 802 472 o · **49 286 établissements de santé** · CORS `*` | un point par établissement (OSM ODbL) |
 | `ouv-monde-centrales-wri` | `https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv` | 200 · 11 973 385 o · **34 936 centrales** | un point par centrale, puissance installée |
 | `ouv-monde-aeroports` | `https://davidmegginson.github.io/ourairports-data/airports.csv` | 200 · 12 781 953 o · **86 529 aéroports et héliports** | un point par aérodrome |
 | `ouv-monde-evenements-eonet` | `https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=1000` | 200 · 705 645 o · **1 000 événements** (plafond du service) | la position la plus récente de chaque événement |
@@ -125,7 +125,8 @@ Aucune de ces lectures n'a de plafond côté site : la pagination WFS reprend à
 
 | Source | Adresse testée | HTTP | Mesure | Verdict |
 | --- | --- | --- | --- | --- |
-| MAGOSM hôpitaux | `https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000&outputFormat=application/json&typeName=magosm:hospitals_point&srsName=EPSG:4326` | 200 | 5 426 748 o, 2 488 hôpitaux, CORS `*` | **branché** |
+| OpenStreetMap France — établissements de santé (Opendatasoft) | `https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/osm-france-healthcare/exports/json?select=name%2Ctype%2Coperator%2Cmeta_name_dep%2Cmeta_geo_point` | 200 | 8 802 472 o, 49 286 fiches, CORS `*` | **branché** |
+| MAGOSM hôpitaux | `https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000&outputFormat=application/json&typeName=magosm:hospitals_point&srsName=EPSG:4326` | 200 | 5 426 748 o, 2 488 hôpitaux | refusé : **CORS annoncé puis absent** — le navigateur bloque (`No 'Access-Control-Allow-Origin' header`), vu dans la console du site publié |
 | MAGOSM établissements de santé | même WFS, `typeName=magosm:health_facilities_point` | 400 | 549 o, `ExceptionReport` | refusé : type inexistant |
 | data.esante.gouv.fr (FINESS) | `https://data.esante.gouv.fr/api/explore/v2.1/catalog/datasets?limit=20` | 302 | 62 635 o, page de déréférencement ANS | refusé : portail retiré |
 | Open FINESS (data.gouv) | `https://static.data.gouv.fr/resources/open-finess/20250327-210757/finess-enrichi.csv` | 206 | 39 674 772 o annoncés, colonnes `longitude`,`latitude` présentes | refusé : 39,67 Mo pour une couche |
@@ -153,7 +154,7 @@ Aucune de ces lectures n'a de plafond côté site : la pagination WFS reprend à
 | Source | Adresse testée | HTTP | Mesure | Verdict |
 | --- | --- | --- | --- | --- |
 | BOAMP (DILA) | `https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?limit=20` | 200 | 204 377 o, `total_count` **1 736 403**, champ `code_departement` | **branché** (comptage par département) |
-| BOAMP groupé | `…/boamp/records?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200` | 200 | 4 395 o, 110 groupes | **branché** |
+| BOAMP groupé | `…/boamp/records?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200` | 200 | 4 395 o, 110 groupes, somme 2 492 554 lignes « avis × département » | **branché** : un avis peut viser plusieurs départements, le total affiché reste `total_count` = 1 736 403 |
 | TED (UE) | `https://api.ted.europa.eu/v3/notices/search` | 405 | 64 o, « Request method 'GET' is not supported » | puis **POST** accepté : 200, 22 008 o | refusé comme couche : pays/NUTS seulement, aucune coordonnée |
 | data.economie.gouv.fr | `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets?limit=1` | 200 | 5 444 o, 637 jeux | portail ouvert, pas de couche retenue |
 
@@ -185,7 +186,9 @@ Aucune de ces lectures n'a de plafond côté site : la pagination WFS reprend à
   voyageurs (2 792), TED (pays/NUTS), éCO2mix (séries).
 - **CORS absent** : Vigicrues (`InfoVigiCru.geojson`, 337 tronçons) — mesuré
   deux fois, avec et sans en-tête `Origin` ; la couche ne serait pas lisible
-  depuis le navigateur, elle n'est donc pas branchée.
+  depuis le navigateur, elle n'est donc pas branchée. MAGOSM (hôpitaux OSM)
+  répond `Access-Control-Allow-Origin: *` à la sonde mais le navigateur bloque
+  la même requête : la couche a été retirée après l'essai en ligne.
 - **Service en panne ou fermé** : Enedis (404, portail retiré), GRDF et Vélib
   (DNS), OpenSky (`fetch failed`), EEA Natura 2000 (503), Copernicus EMS (404),
   ReliefWeb v1 (410), Hubeau hydrométrie (403), Naiades (pas d'API).
@@ -226,15 +229,34 @@ npm run build                             → dist/atlas/open-bases.js, 35 070 o
 
 ## 5. Ce qui reste ouvert
 
-- **Santé** : FINESS (le référentiel officiel) n'est lisible qu'en 39,67 Mo de
-  CSV ou 52,01 Mo de JSON compressé ; la couche branchée vient d'OpenStreetMap
-  (2 488 hôpitaux). Un extrait FINESS découpé par région serait la vraie
-  réponse, il demande un découpage côté serveur.
+- **Santé** : le référentiel officiel FINESS n'est lisible qu'en 39,67 Mo de
+  CSV ou 52,01 Mo de JSON compressé. La couche branchée vient d'OpenStreetMap
+  (49 286 établissements, 8,8 Mo). Un extrait FINESS découpé par région serait
+  la vraie réponse, il demande un découpage côté serveur.
 - **Biodiversité** : ZNIEFF et Natura 2000 sont trop lourds en géométrie brute
   (21 à 245 Mo). Une version simplifiée de la Géoplateforme, ou un découpage
   par région, réglerait le volume.
 - **Entreprises** : aucune base ouverte ne publie à la fois la liste complète et
   les coordonnées ; l'API de recherche plafonne le décalage.
 - **Non vérifié à l'écran** : le dessin des quatorze couches dans un navigateur
-  réel. Le build passe et les fichiers sont en ligne ; le rendu n'a pas été
-  regardé image par image.
+  réel. Sept d'entre elles ont été lues depuis la page publiée (voir §6) ; le
+  rendu n'a pas été regardé image par image.
+
+## 6. Vérification en ligne
+
+Une seule visite sur `https://sextant-application-wgbp6l.freebuff.site`, dans le
+navigateur complet, après republication. Les lecteurs ont été appelés depuis la
+page chargée et le nombre de records lus est celui rendu par la base en direct :
+
+| Couche | Records lus à l'écran | Remarque |
+| --- | --- | --- |
+| `ouv-fr-communes` | 34 969 | population dans la fiche |
+| `ouv-fr-ecoles` | 68 549 | |
+| `ouv-fr-seismes-renass` | 20 000 | plafond du service FDSN |
+| `ouv-fr-reserves-naturelles` | 189 | `polygons`, anneaux fermés |
+| `ouv-fr-marches-publics` | 106 points · 2 492 554 avis comptés par département | `total_count` du jeu : 1 736 403 |
+| `ouv-fr-parc-production` | 104 départements · 143 665 installations | la base bouge entre deux lectures (143 712 à 00:47) |
+| `ouv-monde-evenements-eonet` | 1 000 | |
+
+Deux couches ont été refusées par cette visite et corrigées : MAGOSM hôpitaux
+(CORS) et le compteur BOAMP (somme par département au lieu du total du jeu).
