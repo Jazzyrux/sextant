@@ -342,22 +342,16 @@ test('the application composition wires the import and owns its teardown', () =>
     tools.slice(importAt, importAt + 400),
     /publish: \(view\) => displayStore\.publishGeoImport\(view\),\s*connect: connectDisplay,/,
   );
-  // The group is an island now: its markup lives in the React component, and
-  // the Vue view only mounts it.
-  const markup = fs.readFileSync(
-    new URL('../front/organisms/rails/import-geo.tsx', import.meta.url),
-    'utf8',
-  );
-  for (const id of [
-    'geo-import-button',
-    'geo-import-input',
-    'geo-import-list',
-    'geo-import-hint',
-  ])
-    assert.ok(
-      markup.includes(`id="${id}"`),
-      `${id} missing from the Import template`,
-    );
+});
+
+test('the ATLAS tools menu loads the geographic importer independently of sales', () => {
+  const read = (file) => fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+  const page = read('index.html');
+  const importer = page.indexOf('/atlas/geo-files.js');
+  assert.ok(importer >= 0 && page.indexOf('/atlas/hub.js') > importer);
+  const hub = read('public/atlas/hub.js');
+  assert.match(hub, /\['geofiles'.*window\.atlasGeoFiles\(\)/);
+  assert.match(hub, /\['sales'.*openImport\(\)/);
 });
 
 test('two imports at once never pass the file cap: batches run one after another', async () => {

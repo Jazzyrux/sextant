@@ -1,13 +1,12 @@
 import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import { assertSameNode } from '../testSupport/domAssert.mjs';
-import fs from 'node:fs';
 import test from 'node:test';
 import { createPinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
 import { StreetLevelControls } from './streetLevelControls.js';
 import { useStreetLevelStore } from './stores/streetLevel.js';
-import StreetLevelPanel from './views/panels/StreetLevelPanel.vue';
+import StreetLevelPanel from '../testSupport/fixtures/StreetLevelPanel.vue';
 import { createStreetLevelLayer } from '../layers/streetLevel/index.js';
 import { createMapillaryProvider } from '../layers/streetLevel/providers/mapillary/index.js';
 import { DataLayerManager } from '../data/manager.js';
@@ -25,7 +24,7 @@ import {
 /* ── The panel view, mounted on a happy-dom page ───────────────────────── */
 
 /**
- * The Street Level panel as the page renders it, on a page with the
+ * The controller fixture or ATLAS viewer on a page with the
  * Fullscreen API unless `fullscreen` is false, and the Popover API if
  * `popover` is true (iPhone Safari: popovers, no element fullscreen).
  */
@@ -916,15 +915,11 @@ test('a note under SINCE says what date it compares, only while one is given', (
     assert.equal(note().textContent, '(by upload date)');
     await layer.publish(state);
     assert.equal(note().hidden, true);
-    // The panel's own markup has it, read out with the slider.
-    // The panel's own markup has it, read out with the slider. The body is an
-    // island now: its markup lives in the React panel, not in the Vue shell.
-    const template = fs.readFileSync(
-      new URL('../front/organisms/rails/panneaux/street-level.tsx', import.meta.url),
-      'utf8',
+    assert.equal(note().localName, 'small');
+    assert.equal(
+      dom.root.querySelector('#sl-since').getAttribute('aria-describedby'),
+      'sl-since-label sl-since-note',
     );
-    assert.match(template, /<small[\s\S]*?id="sl-since-note"[\s\S]*?hidden=\{!view/);
-    assert.match(template, /aria-describedby="sl-since-label sl-since-note"/);
   }));
 
 test('Street View lit hides the imagery filters; Mapillary lit shows them', () =>

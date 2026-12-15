@@ -46,7 +46,9 @@ import { ShareLinkManager } from './sharelink.js';
 // Follow the UI wiring and its extracted preset definitions.
 const uiSource = readShellSource()
   + '\n' + fs.readFileSync(new URL('./ui/visualPresets.js', import.meta.url), 'utf8');
-const indexHtml = await renderApplicationHtml(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+const displayHtml = await renderApplicationHtml(
+    '<div class="gev-view" data-gev-view="display-controls"></div>',
+  );
 const shareSource = fs.readFileSync(new URL('./sharelink.js', import.meta.url), 'utf8');
 
 /** Slice ui.js between two literal anchors, so a pin reads one method, not the file. */
@@ -87,12 +89,12 @@ test('first run opens with Scope ON and 100% feather at every default surface', 
   // The slider and its readout are the same default rendered as markup — a
   // fresh boot applies no restore, so a stale value here would show one number
   // over a mask drawn at another.
-  assert.match(indexHtml, /id="scope-feather-slider"[^>]*\svalue="100"/,
-    'index.html: the feather slider ships at 100');
-  assert.match(indexHtml, /id="scope-feather-value"[^>]*>100%</,
-    'index.html: and its readout agrees with the handle');
+  assert.match(displayHtml, /id="scope-feather-slider"[^>]*\svalue="100"/,
+    'DisplayPanel: the feather slider ships at 100');
+  assert.match(displayHtml, /id="scope-feather-value"[^>]*>100%</,
+    'DisplayPanel: and its readout agrees with the handle');
 
-  assert.match(indexHtml, /<input type="checkbox" id="scope-toggle"[^>]*\schecked\s*\/?>/,
+  assert.match(displayHtml, /<input type="checkbox" id="scope-toggle"[^>]*\schecked\s*\/?>/,
     'the native Scope checkbox starts checked');
 
   // The link this session generates must describe the mask this session draws,
@@ -131,7 +133,7 @@ test('the 100% default retains the expanded feather range and hard edge', () => 
   // The cheap way to move a default would be to nerf the control. Prove the
   // slider still spans its full range and the geometry is still DERIVED from
   // the ratio — a check that would pass vacuously if it only ever saw one value.
-  assert.match(indexHtml, /id="scope-feather-slider"[^>]*\smin="0"[^>]*\smax="200"/,
+  assert.match(displayHtml, /id="scope-feather-slider"[^>]*\smin="0"[^>]*\smax="200"/,
     'the slider still offers the whole range');
   const previous = getScopeMaskFeather();
   try {
@@ -168,10 +170,10 @@ test('first run opens at 7% detection fade, at every surface that decides it', (
     'celestialRing.js: the engine fade band opens at 7%');
   assert.match(uiSource, /detectionFadePct: 7,/,
     'ui.js: the global post defaults apply the same value on first load');
-  assert.match(indexHtml, /id="detection-fade-slider"[^>]*\svalue="7"/,
-    'index.html: the fade slider ships at 7');
-  assert.match(indexHtml, /id="detection-fade-value"[^>]*>7%</,
-    'index.html: the fade readout agrees with the slider');
+  assert.match(displayHtml, /id="detection-fade-slider"[^>]*\svalue="7"/,
+    'DisplayPanel: the fade slider ships at 7');
+  assert.match(displayHtml, /id="detection-fade-value"[^>]*>7%</,
+    'DisplayPanel: the fade readout agrees with the slider');
   assert.match(shareSource, /this\._detectionFadePct = 7;/,
     'sharelink.js: the generator starts from the same value the overlay draws');
 });
@@ -187,10 +189,10 @@ test('first run opens at 1% OUTSIDE opacity, at every surface that decides it', 
   // above, the markup and its readout, ui.js's global post defaults, and the
   // share generator's starting state. Changing one alone ships a UI that
   // disagrees with its own engine.
-  assert.match(indexHtml, /id="detection-opacity-slider"[^>]*\svalue="1"/,
-    'index.html: the OUTSIDE slider ships at 1');
-  assert.match(indexHtml, /id="detection-opacity-value"[^>]*>1%</,
-    'index.html: and its readout agrees with the handle');
+  assert.match(displayHtml, /id="detection-opacity-slider"[^>]*\svalue="1"/,
+    'DisplayPanel: the OUTSIDE slider ships at 1');
+  assert.match(displayHtml, /id="detection-opacity-value"[^>]*>1%</,
+    'DisplayPanel: and its readout agrees with the handle');
   assert.match(uiSource, /detectionOutsideOpacityPct: 1,/,
     'ui.js: the global post defaults apply the same value on first load');
   assert.match(shareSource, /this\._detectionOutsideOpacityPct = 1;/,
@@ -203,8 +205,8 @@ test('first run opens at 1% OUTSIDE opacity, at every surface that decides it', 
 
   // Reachability: the mapping was always continuous, but at the previous step
   // of 5 the whole sub-default range was one stop wide.
-  assert.match(indexHtml, /id="detection-opacity-slider"[^>]*\sstep="1"/,
-    'index.html: every integer percent is reachable from the handle');
+  assert.match(displayHtml, /id="detection-opacity-slider"[^>]*\sstep="1"/,
+    'DisplayPanel: every integer percent is reachable from the handle');
 });
 
 test('an explicit OUTSIDE opacity still wins over the new default', () => {

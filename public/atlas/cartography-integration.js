@@ -6,6 +6,9 @@
   const engine = window.AtlasCartography.create({ dataset });
   let settings, controls, lastFrame = 0, clock = 0, lastPaint = 0, lastSummary = 0;
   let lastLens = lens, restoreInProgress = false, lastFeature = null, lastFeatureKey = '', summaryViewKey = '';
+  let previousLive = null, surfaceRevision = 0, drawnView = '';
+  const viewKey = () => [lens,lat,lon,zoom,W,H,CX,CY,R,month,density].join('|');
+  const viewChanged = () => drawnView && drawnView !== viewKey();
   const presetNames={global:'LECTURE GLOBALE',flows:'MOUVEMENTS',density:'CONCENTRATIONS',atmosphere:'ATMOSPHÈRE',ocean:'OCÉANS',territories:'TERRITOIRES',parcels:'PARCELLES',sales:'MON ACTIVITÉ',custom:'COMPOSITION'};
   const scale=document.createElement('div'); scale.id='cartography-scale';scale.className='carto-map-scale';scale.setAttribute('aria-label','Échelle approximative au centre de la carte');document.body.append(scale);
   const movingTypes = new Set(['flows', 'routes', 'trajectories', 'wind', 'ocean']);
@@ -48,8 +51,6 @@
     try { const list = window.ATLAS_LIVE?.surfacePoints?.(); return list && list.length ? list : null; } catch (error) { return null; }
   }
   function getSamples() {
-    const live = liveSamples();
-    if (live) return live;
     if(settings.indicator==='sales' && active.has('private')){const imports=window.atlasSalesRows?.();if(imports?.length)return imports;}
     // Typed observations keep their own units; do not turn them into a generic activity index.
     return points.filter(p => !p._atlasTyped && (p.kind === 'city' || active.has(p.kind)) && (settings.indicator !== 'sales' || p.kind === 'private'));
@@ -63,6 +64,8 @@
     return {x:p[0], y:p[1], z:p[2]};
   }
   function tick(t) {
+    // The app owns the single draw loop. Catch camera changes from extensions too.
+    if (viewChanged()) dirty = true;
     const delta = lastFrame ? Math.min(80,t-lastFrame) : 0;
     lastFrame=t;
     const moving = settings.motion && settings.enabled.some(x=>movingTypes.has(x)) && !document.hidden;
@@ -78,7 +81,12 @@
     // les frontières restent, le détail vient des couches réelles (cadastre, BAN).
     const street = zoom > 40;
     const enabled = new Set(live ? [...settings.enabled].filter(id => street ? id === 'borders' : realRenderers.has(id)) : settings.enabled);
-    engine.render(context, {
+    if (live !== previousLive) {
+      previousLive = live;
+      surfaceRevision++;
+    }
+    const rendered = engine.render(context, {
+      surfaceRevision: live ? surfaceRevision : undefined,
       project: projection, year: 2026, month, time: clock, motion: settings.motion,
       zoom, enabled, indicator: settings.indicator,
       range: liveLegend && Number.isFinite(liveLegend.min) && Number.isFinite(liveLegend.max)
@@ -88,7 +96,9 @@
       camera: {lat,lon,zoom}, points: live||getSamples(),
       valueForPoint: (p,key,m) => p.nature==='real' ? (Number.isFinite(p.value) ? p.value : null) : p.kind==='private' && key==='sales' ? value(p) : dataset.metric(p,key,m),
     });
-    const currentViewKey=[month,lat,lon,zoom,settings.indicator,settings.enabled.join(','),settings.motion,settings.opacity,points.length,[...active].join(','),selected?.id||''].join('|');
+    if (viewChanged()) $('tooltip').style.display='none';
+    drawnView=viewKey();
+    const currentViewKey=[drawnView,rendered?.surfaceKey,surfaceRevision,settings.indicator,settings.enabled.join(','),settings.motion,settings.opacity,points.length,[...active].join(','),selected?.id||''].join('|');
     if (start-lastSummary > 250 || !lastSummary || (!anim && summaryViewKey!==currentViewKey)) {
       lastSummary=start;
       summaryViewKey=currentViewKey;
@@ -102,25 +112,24 @@
         summary.thematic = enabled.size > 0;
       }
       controls.updateSummary(summary);
-      updateCartographyMetrics(summary);
+      if (!live) updateCartographyMetrics(summary);
       for(const p of pins){if(p.kind==='private'){const cell=document.getElementById('card-'+p.id)?.querySelector('.kv b');if(cell)cell.textContent=money(value(p));}}
       const kmPerPixel=6371/Math.max(1,R)*(lens==='Carte'?Math.PI/1.85*Math.cos(lat*Math.PI/180):1);const target=100*kmPerPixel;const power=Math.pow(10,Math.floor(Math.log10(target)));const km=[1,2,5].map(v=>v*power).filter(v=>v<=target).at(-1)||power;const pixels=km/kmPerPixel;scale.innerHTML='<span>'+formatValue(km>=1?km:km*1000,km>=1?'km':'m')+'</span><i style="width:'+pixels.toFixed(1)+'px"></i><small>au centre</small>';
       document.getElementById('overlay').setAttribute('aria-description', settings.enabled.map(id=>typeNames[id]).join(', ') + '. Flèches pour déplacer la carte, plus ou moins pour zoomer.');
       if(lastFeature && panels.has('cartographic-feature') && lastFeatureKey!==settings.indicator+':'+month) {
         const refreshed=lastFeature.screen?engine.pick(lastFeature.screen.x,lastFeature.screen.y):null;
-        if(refreshed?.id===lastFeature.id)showFeature(refreshed);
+        if(refreshed?.id===lastFeature.id)showFeature(refreshed,true);
         else if(lastFeature.type!=='hexbin') {
           const f=lastFeature.feature||lastFeature;
           const fixed=['wind','ocean','coverage'].includes(lastFeature.type);
           const nextValue=lastFeature.type==='borders'?null:fixed||f.nature==='real'?lastFeature.value:(f.kind==='private'&&settings.indicator==='sales'?value(f):dataset.metric(f,settings.indicator,month));
-          showFeature({...lastFeature,value:nextValue,unit:fixed?lastFeature.unit:indicator()?.unit});
+          showFeature({...lastFeature,value:nextValue,unit:fixed?lastFeature.unit:indicator()?.unit},true);
         }
       }
     }
   }
   function updateCartographyMetrics(summary) {
     // Avec des couches réelles, le bandeau de mesures reste celui des relevés.
-    if (liveSamples()) return;
     if (settings.indicator==='sales' || selected?.kind==='private') {
       const rows=active.has('private')?privateRows():[];
       $('metrics').innerHTML=`<div class="metric"><small>CA · ${rows.some(p=>p.imported)?'import local':'démonstration'}</small><div class="n lime">${money(sum(rows,value))}</div></div><div class="metric"><small>Points de vente</small><div class="n">${fmt(rows.length)}</div></div><div class="metric"><small>Représentations</small><div class="n">${settings.enabled.length} <span class="carto-metric-unit">/ 15</span></div></div>`;
@@ -152,6 +161,7 @@
     return {f,type,name,unit,metric,sourceText};
   }
   function hoverAt(event) {
+    if (viewChanged()) return false;
     const hit=engine.pick(event.clientX,event.clientY);
     if(!canPick(hit,event.clientX,event.clientY,event.altKey))return false;
     const {type,name,unit,metric}=explain(hit);
@@ -161,13 +171,12 @@
     return true;
   }
   function selectAt(x,y,force) {
+    if (viewChanged()) return false;
     const hit=engine.pick(x,y);
     if(!canPick(hit,x,y,force))return false;
     return showFeature(hit);
   }
-  function showFeature(hit) {
-    lastFeature=hit;
-    lastFeatureKey=settings.indicator+':'+month;
+  function showFeature(hit,details=false) {
     const {f,type,name,unit,metric,sourceText}=explain(hit);
     const prop=f.properties||{};
     // Freeze the clicked feature; the camera and earlier selections may move independently.
@@ -189,6 +198,34 @@
       name,lat:direct?f.lat:hit.lat,lon:direct?f.lon:hit.lon,id,source:origin,readAt,layerId
     }:null;
     const approximation=!!(f.aggregated||f.derived||meta?.derived||!direct||type==='hexbin');
+    if (location && !details && typeof window.atlasInfoCard === 'function') {
+      const geometry = ['flows','routes','trajectories','wind','ocean'].includes(type) ? 'line'
+        : ['parcels','zones','hexbin','borders','choropleth','coverage'].includes(type) ? 'polygon' : 'point';
+      const point = {
+        ...location, kind:'live', geometry, derived:approximation,
+        nature:f.imported || hit.nature==='personal' ? 'local' : real || type==='borders' ? 'real' : 'demo',
+        value:metric, unit:f.unit || unit, attributes:f.attributes || prop,
+        description:hit.description || f.description,
+      };
+      for (const key of ['sourceUrl','provider','license','attribution','loadedAt','date','missing','error']) {
+        point[key]=f[key] ?? hit[key] ?? prop[key] ?? source?.[key] ?? meta?.[key];
+      }
+      const card=window.atlasInfoCard(point);
+      if (card !== false) {
+        const actions=card?.querySelector?.('.ic-actions');
+        if (actions) {
+          const more=document.createElement('button');
+          more.type='button';
+          more.textContent='Détails cartographiques';
+          more.onclick=()=>showFeature(hit,true);
+          actions.append(more);
+        }
+        $('tooltip').style.display='none';
+        return true;
+      }
+    }
+    lastFeature=hit;
+    lastFeatureKey=settings.indicator+':'+month;
     const positionText=!location?'Coordonnées absentes ou invalides. Actions de localisation indisponibles.':
       (approximation?'Position indicative · centre ou point dérivé':real||f.imported?'Coordonnées de la fiche':'Position illustrative à vérifier')+
       ' · '+location.lat.toFixed(5)+', '+location.lon.toFixed(5);
@@ -244,12 +281,12 @@
   window.ATLAS_CARTOGRAPHY={draw,tick,hoverAt,selectAt,onLens,restore,home:resetHome,getState:()=>copy(settings),pointOpacity:()=>settings.enabled.length?.34:.8};
   over.addEventListener('keydown',event=>{
     const step=12/Math.max(1,zoom);
-    if(event.key==='ArrowLeft')lon-=step;
-    else if(event.key==='ArrowRight')lon+=step;
-    else if(event.key==='ArrowUp')lat=Math.min(80,lat+step);
-    else if(event.key==='ArrowDown')lat=Math.max(-80,lat-step);
-    else if(event.key==='+'||event.key==='=')zoom=Math.min(20000,zoom*1.6);
-    else if(event.key==='-')zoom=Math.max(.65,zoom/1.6);
+    if(event.key==='ArrowLeft')window.ATLAS_SET_CAMERA({lon:lon-step});
+    else if(event.key==='ArrowRight')window.ATLAS_SET_CAMERA({lon:lon+step});
+    else if(event.key==='ArrowUp')window.ATLAS_SET_CAMERA({lat:lat+step});
+    else if(event.key==='ArrowDown')window.ATLAS_SET_CAMERA({lat:lat-step});
+    else if(event.key==='+'||event.key==='=')window.ATLAS_ZOOM_BY(1.6);
+    else if(event.key==='-')window.ATLAS_ZOOM_BY(1/1.6);
     else return;
     event.preventDefault();dirty=true;
   });

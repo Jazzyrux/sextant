@@ -267,12 +267,12 @@ test('expanded left panels integrate their headers with the container shell', ()
   );
 });
 
-test('Map Source uses five compact tiles in the bottom Visual Presets tray', async () => {
-  const html = await renderApplicationHtml(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+test('ATLAS exposes the layer tray and the source selector stylesheet keeps five tiles', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = readStylesheet(new URL('../style.css', import.meta.url));
 
   assert.doesNotMatch(html, /id="stack-panel"/);
-  assert.match(html, /id="control-panel"[\s\S]*?class="map-source-section"[\s\S]*?id="map-stack-chips"/);
+  assert.match(html, /id="edgeLayers"[\s\S]*?<button class="trigger" aria-expanded="false"[\s\S]*?id="layers"/);
   assert.match(
     css,
     /\.map-stack-chip-row\s*\{[\s\S]*?grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);/,
@@ -281,7 +281,7 @@ test('Map Source uses five compact tiles in the bottom Visual Presets tray', asy
 });
 
 test('expanded right panels highlight the title divider without changing collapsed launchers', async () => {
-  const html = await renderApplicationHtml(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+  const html = await renderApplicationHtml('<div class="gev-view" data-gev-view="display-controls"></div>');
   const css = readStylesheet(new URL('../style.css', import.meta.url));
 
   assert.match(

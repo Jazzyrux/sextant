@@ -15,7 +15,7 @@ import { ContextControls } from './contextControls.js';
 import { _handleContextLayerChange } from './contextLayerChanges.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import { useHudStore } from './stores/hud.js';
-import ContextView from './views/ContextView.vue';
+import CockpitEntryFixture from '../testSupport/cockpitEntryFixture.mjs';
 import IntelHudView from './views/IntelHudView.vue';
 
 const CIVIL = Object.freeze({
@@ -61,7 +61,7 @@ function fixture(
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
   const app = createApp(
-    defineComponent(() => () => [h(ContextView), h(IntelHudView)]),
+    defineComponent(() => () => [h(CockpitEntryFixture), h(IntelHudView)]),
   ).use(pinia);
   app.mount(host);
   const store = useCockpitStore(pinia);

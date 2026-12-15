@@ -4,18 +4,11 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// The islands resolve React from `src/front`: mount from the same copy.
-import { createElement } from '../front/node_modules/react/index.js';
-import { flushSync } from '../front/node_modules/react-dom/index.js';
-import { createRoot } from '../front/node_modules/react-dom/client.js';
 import { createPinia } from 'pinia';
+import { createApp, h, nextTick } from 'vue';
 import { useContextStore } from './stores/context.js';
-import { DetailMissions } from '../front/organisms/rails/panneaux/mission-detail.tsx';
-import { RosterMissions } from '../front/organisms/rails/panneaux/mission-roster.tsx';
-
-// React renders a store write on a later task, so the panels' own turn is a
-// macrotask.
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+import MissionDetail from './views/panels/MissionDetail.vue';
+import MissionRoster from './views/panels/MissionRoster.vue';
 
 function fixture(t) {
   document.body.replaceChildren();
@@ -23,18 +16,11 @@ function fixture(t) {
   scroller.className = 'global-context-panel-inner';
   const host = scroller.appendChild(document.createElement('div'));
   const pinia = createPinia();
-  const root = createRoot(host);
-  flushSync(() =>
-    root.render(
-      createElement(
-        'div',
-        null,
-        createElement(RosterMissions, { pinia }),
-        createElement(DetailMissions, { pinia }),
-      ),
-    ),
-  );
-  t.after(() => root.unmount());
+  const app = createApp({
+    render: () => [h(MissionRoster), h(MissionDetail)],
+  }).use(pinia);
+  app.mount(host);
+  t.after(() => app.unmount());
   const store = useContextStore(pinia);
   const calls = [];
   const record =
@@ -59,8 +45,8 @@ function fixture(t) {
   const $ = (selector) => document.querySelector(selector);
   const publish = async (view) => {
     store.publishMissions(view);
-    await flush();
-    await flush();
+    await nextTick();
+    await nextTick();
   };
   return { $, publish, calls, scroller };
 }

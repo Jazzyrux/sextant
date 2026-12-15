@@ -144,8 +144,18 @@ async function exerciseHub(browser, vp) {
     try {
       const response = await page.goto(base+'/?welcome=0', {waitUntil:'domcontentloaded', timeout:60_000});
       if (!response?.ok()) throw Error('HTTP '+response?.status());
-      for (const tool of ['insights','geofiles','explore','workqueue','operations','scenarios','twin','orchestrator','collab','compute','market','imagery']) {
-        const panel = '#panel-' + (tool === 'operations' ? 'coord' : tool);
+      step = 'Raccourci et retour du focus';
+      await page.waitForSelector('#atlasHubLaunch', {visible:true});
+      await page.focus('#atlasHubLaunch');
+      await page.keyboard.down('Alt');
+      await page.keyboard.press('KeyJ');
+      await page.keyboard.up('Alt');
+      await page.waitForFunction(() => document.querySelector('#atlasHub[open]')?.contains(document.activeElement));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#atlasHub[open]') && document.activeElement.id === 'atlasHubLaunch');
+      const panelIds = {operations:'coord', territories:'coord', assistant:'ai', sales:'import'};
+      for (const tool of ['insights','geofiles','explore','workqueue','operations','scenarios','twin','orchestrator','collab','compute','market','territories','assistant','sales','imagery']) {
+        const panel = '#panel-' + (panelIds[tool] || tool);
         step = tool+' / lanceur';
         await activate('#atlasHubLaunch');
         await page.waitForSelector('#atlasHub', {visible:true});
@@ -160,6 +170,9 @@ async function exerciseHub(browser, vp) {
           const y = (Math.max(b.top,0)+Math.min(b.bottom,innerHeight))/2;
           return b.width>0 && b.height>0 && body.contains(document.elementFromPoint(x,y));
         }, {}, panel);
+        if (tool==='territories') {
+          await page.waitForSelector('#atlasDirectory details.intersection[open] summary', {visible:true});
+        }
         if (tool==='scenarios') {
           step='Prévision chronologique';
           await page.$eval(panel+' textarea',field=>{
@@ -255,6 +268,67 @@ async function exerciseHub(browser, vp) {
         if (errors.length) throw Error(errors.join(' | '));
         console.log('ATLAS hub OK',vp.name,tool);
       }
+      // Use an observation from the same packaged survey as the compute test.
+      // Offset the camera so zooming must actually move its screen position.
+      step = 'Carte / cadrage du relevé';
+      const origin = await page.evaluate(async () => {
+        const live = window.ATLAS_LIVE;
+        const id = 'disease-outbreaks';
+        if (!live.isOn(id)) await live.toggle(id, true);
+        const row = live.entry(id)?.records.find(p => p && String(p.lat ?? '').trim()
+          && String(p.lon ?? '').trim() && Math.abs(p.lat) < 75 && Math.abs(p.lon) <= 180);
+        if (!row) throw Error('Relevé sans observation géolocalisée');
+        focus({name:'Zone du relevé', lat:Number(row.lat) + 3, lon:Number(row.lon)}, 3);
+        return {lat:Number(row.lat), lon:Number(row.lon), layerId:id};
+      });
+      async function observation(before, direction) {
+        // Wait for the rendered camera AND the layer's hit index. A changed
+        // zoom value alone would still pass with a stale overlay.
+        const handle = await page.waitForFunction((origin, before, direction) => {
+          const cam = window.__atlasCam;
+          if (!cam || cam.moving || anim || window.ATLAS_LIVE_CAMERA().zoom !== cam.zoom) return false;
+          if (before && (cam.zoom - before.zoom) * direction <= 0) return false;
+          const [px, py, depth] = project(origin.lat, origin.lon);
+          const x = Math.round(px), y = Math.round(py);
+          if (depth <= 0 || document.elementFromPoint(x,y)?.id !== 'overlay') return false;
+          if (before && Math.hypot(x-before.x,y-before.y) < 2) return false;
+          const point = window.ATLAS_LIVE.pick(x,y,6);
+          if (!point?.name || point.layerId !== origin.layerId
+              || Math.abs(point.lat-origin.lat) > 1e-5 || Math.abs(point.lon-origin.lon) > 1e-5) return false;
+          return {x, y, zoom:cam.zoom, name:point.name};
+        }, {}, origin, before, direction);
+        try { return await handle.jsonValue(); } finally { await handle.dispose(); }
+      }
+      const initial = await observation(null, 0);
+      step = 'Carte / zoom et rafraîchissement';
+      await activate('#plus');
+      const closer = await observation(initial, 1);
+      step = 'Carte / dézoom et rafraîchissement';
+      await activate('#minus');
+      const point = await observation(closer, -1);
+      if (Math.abs(point.zoom-initial.zoom) > 1e-6 || Math.hypot(point.x-initial.x,point.y-initial.y) > 1)
+        throw Error('Le zoom inverse a déplacé le relevé');
+      step = 'Carte / sélection du point et fiche du relevé';
+      if (vp.touch) await page.touchscreen.tap(point.x,point.y);
+      else await page.mouse.click(point.x,point.y);
+      await page.waitForFunction(({name,lat,lon}) => {
+        const card = document.querySelector('.atlas-infocard');
+        return card?.getClientRects().length && card.querySelector('#ic-name')?.textContent === name.trim()
+          && card.querySelector('.ic-tags')?.textContent.includes('Source publiée')
+          && card.querySelector('.ic-position bdi')?.textContent === lat.toFixed(5)+', '+lon.toFixed(5);
+      }, {}, {...origin, name:point.name});
+      await page.screenshot({path:path.join(outDir,'infocard-'+vp.name+'.png'),captureBeyondViewport:false});
+      step = 'Carte / transmission du point au laboratoire';
+      await activate('.atlas-infocard [data-ic-action="analyze"]');
+      await page.waitForFunction(({name, lat, lon, layerId}) => {
+        const studio = document.querySelector('#panel-studio');
+        const scope = studio?.querySelector('select[name=scope]');
+        return scope?.disabled && scope.value === 'fixed' && studio.getClientRects().length
+          && studio.querySelector('select[name=kind]')?.value === 'obs:'+layerId
+          && studio.innerText.includes(name) && studio.innerText.includes(lat.toFixed(5)+'°, '+lon.toFixed(5)+'°');
+      }, {}, {...origin, name:point.name});
+      if (errors.length) throw Error(errors.join(' | '));
+      console.log('ATLAS carte, fiche et laboratoire OK', vp.name);
     } catch (error) {
       await page.screenshot({path:path.join(outDir,'hub-'+vp.name+'-failure.png'), captureBeyondViewport:false}).catch(()=>{});
       throw Error(vp.name+' · '+step+' · '+error.message+' '+errors.join(' | '),{cause:error});

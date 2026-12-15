@@ -3,17 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = await renderApplicationHtml(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+const html = await renderApplicationHtml('<div class="gev-view" data-gev-view="display-controls"></div><div class="gev-view" data-gev-view="welcome"></div>');
 const parameters = readFileSync(new URL('./ui/styleParameters.js', import.meta.url), 'utf8');
 
 // Focused markup guards; actual computed names are checked in Chromium.
 // Native labels and hidden inputs must not be treated as missing aria-labels.
-test('HUD sliders and location search have descriptive explicit names', () => {
+test('Display sliders have descriptive explicit names', () => {
   for (const [id, name] of [
     ['scope-feather-slider', 'Scope edge feather'],
     ['bloom-intensity-slider', 'Bloom intensity'],
     ['sharpen-intensity-slider', 'Sharpen intensity'],
-    ['location-search', 'Search location by name or coordinates'],
   ]) {
     const input = html.match(new RegExp(`<input\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
     assert.ok(input, `${id} exists`);
@@ -31,4 +30,10 @@ test('generated style sliders use the visible parameter label as their name', ()
   assert.match(parameters, /label:\s*t\(metadata\.label\),/);
   assert.match(parameters, /h\('span', \{ class: 'param-label' \}, row\.label\)/);
   assert.match(parameters, /'aria-label': row\.label,/);
+});
+
+test('ATLAS search and timeline have explicit names', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /<input id="search"[^>]*aria-label="Recherche globale"/);
+  assert.match(page, /<input id="time"[^>]*aria-label="Mois de référence"[^>]*type="range"/);
 });

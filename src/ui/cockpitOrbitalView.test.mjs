@@ -12,7 +12,7 @@ import { CockpitViewController } from './cockpitController.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import { useHudStore } from './stores/hud.js';
 import CockpitView from './views/CockpitView.vue';
-import ContextView from './views/ContextView.vue';
+import CockpitEntryFixture from '../testSupport/cockpitEntryFixture.mjs';
 import IntelHudView from './views/IntelHudView.vue';
 import {
   ORBITAL_PREFETCH_INTERVAL_MS,
@@ -117,7 +117,7 @@ function fixture(
   const pinia = createPinia();
   const app = createApp(
     defineComponent(() => () => [
-      h(ContextView),
+      h(CockpitEntryFixture),
       h(IntelHudView),
       h(CockpitView),
     ]),

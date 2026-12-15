@@ -785,12 +785,12 @@ test('a fresh boot starts 3D aircraft ON in proximity — codec, both layers, an
     'ui.js: and believes the mode is proximity',
   );
   const html = await renderApplicationHtml(
-    await readFile(new URL('../../index.html', import.meta.url), 'utf8'),
+    '<div class="gev-view" data-gev-view="display-controls"></div>',
   );
   assert.match(
     html,
     /<button(?=[^>]*\sid="models3d-toggle")(?=[^>]*\sclass="(?=[^"]*\bpp-toggle-btn\b)(?=[^"]*\bactive\b))(?=[^>]*\saria-pressed="true")/,
-    'index.html: the 3D button paints lit on first paint, before ui.js runs — and says so',
+    'DisplayPanel: the 3D button paints lit on first paint, before ui.js runs — and says so',
   );
   assert.match(
     ui,
@@ -809,12 +809,12 @@ test('a fresh boot starts 3D aircraft ON in proximity — codec, both layers, an
   assert.match(
     html,
     /class="pp-slider-row visible" id="models3d-mode-row"/,
-    'index.html: and the Proximity/All row paints open with it',
+    'DisplayPanel: and the Proximity/All row paints open with it',
   );
   assert.match(
     html,
     /id="models3d-mode-proximity"[^>]*aria-checked="true"/,
-    'index.html: Proximity is the selected mode in the markup',
+    'DisplayPanel: Proximity is the selected mode in the markup',
   );
 });
 

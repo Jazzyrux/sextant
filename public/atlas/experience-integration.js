@@ -198,11 +198,11 @@
     const kv=el.querySelector('.kv');if(kv&&p.measure)kv.innerHTML=`<span>${esc(p.measure.label)}</span><b>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</b>`;
     el.querySelector('.spark')?.remove();const caption=el.querySelector(':scope > small:last-child');if(caption)caption.textContent=p.atlasObservation?`${p.year||year} · ${p.year>2026?'Scénario':'Série'} synthétique`:p.legacyId?'Organisation fictive · dossier documenté dans le jeu':'Événement fictif · '+(p.rawSpatial.date||'');
     if(!el.querySelector('[data-exi-card-keep]')){const keep=document.createElement('button');keep.type='button';keep.dataset.exiCardKeep='';keep.textContent='Garder';keep.onclick=()=>collect(p.id);el.querySelector('.actions')?.append(keep);}
-    const dossier=el.querySelector('[data-act=detail]');if(dossier)dossier.onclick=()=>workspaces.open('detail',p.id);
+    const dossier=el.querySelector('[data-act=detail]');if(dossier)dossier.onclick=()=>window.atlasInfoCard(p);
   }
   const originalPin=pin,originalDetail=detail;
-  pin=function(p){originalPin(p);enhanceCard(p);};
-  detail=function(p){if(p?._atlasAdded||p?.imported)return workspaces.open('detail',p.id);return originalDetail(p);};
+  pin=function(p){originalPin(p);enhanceCard(p);if(selected?.id===p.id)window.atlasInfoCard?.(p);};
+  detail=function(p){if(window.atlasInfoCard)return window.atlasInfoCard(p);if(p?._atlasAdded||p?.imported)return workspaces.open('detail',p.id);return originalDetail(p);};
   aiPanel=function(pref=''){return openAssistant(pref);};
   refreshData();
   shell=window.AtlasExperienceShell.create({getContext:()=>({selected,pins,camera:camera(),place,lens,month,animating:!!anim,dragging:!!drag}),onAction:action,restoreCamera});

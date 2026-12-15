@@ -2,7 +2,7 @@ import { readRealtimeSource } from './testSupport/readRealtimeSource.mjs';
 import { GEV_REALTIME_TOOLS } from '../server/providers/openai/tools.js';
 import { realtimeInstructions } from '../server/providers/openai/instructions.js';
 import { readShellSource } from './testSupport/readShellSource.mjs';
-import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
+import { renderRadioPanels } from './testSupport/renderRadioPanels.mjs';
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
 import { readFileSync as readRadioSource } from 'node:fs';
 const radioBindings = readRadioSource(
@@ -22,9 +22,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const html = await renderApplicationHtml(
-  readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
-);
+const html = await renderRadioPanels();
 const ui = readShellSource();
 const radio = ['playback', 'interaction']
   .map((name) =>
@@ -435,8 +433,7 @@ test('Radio volume and mission speed share the Sharpen slider visual language', 
 test('Radio is nested inside Context with its own disclosure and power controls', () => {
   const contextStart = html.indexOf('id="global-context-panel"');
   const radioStart = html.indexOf('id="radio-panel"');
-  // The Context view ends with the right rail, before the scene runtime.
-  const contextEnd = html.indexOf('id="scene-runtime"');
+  const contextEnd = html.indexOf('</aside>');
   assert.ok(
     contextStart >= 0 && radioStart > contextStart && radioStart < contextEnd,
   );

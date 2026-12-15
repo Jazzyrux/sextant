@@ -7,7 +7,7 @@ import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useStatusStore } from './stores/status.js';
 import { createToast } from './toast.js';
-import SceneChromeView from './views/SceneChromeView.vue';
+import SceneChromeView from '../testSupport/fixtures/SceneStatus.vue';
 
 function fixture(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });

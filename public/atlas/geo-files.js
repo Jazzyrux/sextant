@@ -115,11 +115,19 @@
   const count=(n,label)=>n+' '+label+(n===1?'':'s');
   function draw(){
     if(!body?.isConnected)return;
-    body.querySelector('input').disabled=reading;
+    const list=body.querySelector('.geo-list');
+    const picker=body.querySelector('input');
+    const active=body.ownerDocument?.activeElement;
+    const row=active && list.contains(active) && active.closest('[data-geo]');
+    // The entire list is redrawn, even when only one file changes.
+    // Prefer the same row, then its next neighbour, then its previous one.
+    const target=row && (files.has(row.dataset.geo) ? row : row.nextElementSibling || row.previousElementSibling);
+    const operation=active?.dataset?.op;
+    picker.disabled=reading;
     body.querySelector('[role=status]').textContent=reading?'Lecture des fichiers…':
       files.size ? [...files.values()].filter(f=>f.shown).length+' / '+files.size+' visibles' : 'Aucun fichier chargé.';
     body.querySelector('[role=alert]').textContent=errors.join(' · ');
-    body.querySelector('.geo-list').innerHTML=[...files.values()].map(f=>
+    list.innerHTML=[...files.values()].map(f=>
       `<article class="tile" data-geo="${f.id}">
         <strong style="color:${f.color};overflow-wrap:anywhere">${esc(f.name)}</strong>
         <p>${count(f.points.length,'point')} · ${count(f.lines.length-f.contours,'tracé')} · ${count(f.contours,'contour')}</p>
@@ -130,6 +138,12 @@
           <button data-op="remove">Retirer</button>
         </div>
       </article>`).join('');
+    if(row){
+      const next=target && list.querySelector(`[data-geo="${target.dataset.geo}"]`);
+      const fallback=picker.disabled ? body.querySelector('[role=status]') : picker;
+      const button=next?.querySelector(`[data-op="${operation}"]`) || next?.querySelector('button');
+      (button || fallback).focus();
+    }
   }
   async function read(batch){
     if(reading||!batch.length)return;
@@ -157,7 +171,7 @@
         <input type="file" multiple accept=".geojson,.json,.gpx">
       </label>
       <p class="muted">Les fichiers restent dans cet onglet jusqu’au rechargement. Retirer une couche conserve le fichier d’origine.</p>
-      <p role="status"></p><p role="alert" class="amber" style="overflow-wrap:anywhere"></p>
+      <p role="status" tabindex="-1"></p><p role="alert" class="amber" style="overflow-wrap:anywhere"></p>
       <section class="geo-list"></section>`);
     body=el.querySelector('.body');
     body.hidden=false;

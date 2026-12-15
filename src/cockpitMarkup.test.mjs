@@ -45,6 +45,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,9 +104,14 @@ function planeValue(name) {
   return value;
 }
 
+// The shipped page no longer mounts the optional Vue cockpit. Exercise the
+// real retained components in isolation and check ATLAS navigation separately.
 const html = await renderApplicationHtml(
-  fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'),
+  '<div class="gev-view" data-gev-view="cockpit"></div>' +
+    '<div class="gev-view" data-gev-view="display-controls"></div>',
 );
+const atlas = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const globe = fs.readFileSync(path.join(ROOT, 'public/atlas/app.js'), 'utf8');
 const ui = readShellSource();
 const css = readStylesheet(path.join(ROOT, 'style.css'));
 const sceneDirector = fs.readFileSync(
@@ -132,24 +138,10 @@ test('Cockpit has one reset action beside its bottom exit path', () => {
     html,
     /id="map-view-switch"[^>]*aria-label="Exit cockpit view"[^>]*aria-keyshortcuts="Escape"[\s\S]*?close_fullscreen[\s\S]*?EXIT COCKPIT/,
   );
-  const topCenterActions = html.match(
-    /<nav id="top-center-actions"[\s\S]*?<\/nav>/,
-  );
-  assert.ok(topCenterActions, 'Top-center globe actions are missing');
-  assert.match(
-    topCenterActions[0],
-    /id="clear-selected-layers"[\s\S]*?id="share-btn"[\s\S]*?id="tilt-map-view"[\s\S]*?id="north-up-view"[\s\S]*?id="reset-globe-view"/,
-  );
-  assert.equal(
-    (html.match(/id="clear-selected-layers"/g) || []).length,
-    1,
-    'Clear Layers must have one DOM owner',
-  );
-  assert.equal(
-    (html.match(/id="reset-globe-view"/g) || []).length,
-    1,
-    'Reset Globe must have one DOM owner',
-  );
+  assert.equal((atlas.match(/id="home"/g) || []).length, 1);
+  assert.match(atlas, /<button id="home" title="Retour au globe">/);
+  assert.match(globe, /\$\('home'\)\.onclick=home\b/);
+  assert.doesNotMatch(atlas, /id="(?:cockpit-reset-globe|map-view-switch)"/);
   assert.equal(
     (html.match(/id="cockpit-reset-globe"/g) || []).length,
     1,
@@ -167,15 +159,6 @@ test('Cockpit has one reset action beside its bottom exit path', () => {
     /id="cockpit-reset-globe"[^>]*type="button"[^>]*aria-label="Reset cockpit to full globe view"[^>]*hidden[\s\S]*?public[\s\S]*?RESET[\s\S]*?id="map-view-switch"/,
   );
 
-  const actions = html.match(
-    /<div class="global-context-actions"[\s\S]*?<\/div>/,
-  );
-  assert.ok(actions, 'Contact Context actions are missing');
-  assert.ok(
-    actions[0].indexOf('id="cockpit-entry"') <
-      actions[0].indexOf('id="installations-search-btn"'),
-    'Cockpit must precede Search Nearby Sites',
-  );
   assert.match(
     css,
     /body\.cockpit-mode #view-switcher \{[\s\S]*?bottom: max\(clamp\(128px, 15vh, 150px\), env\(safe-area-inset-bottom\)\);[\s\S]*?margin-bottom: -95px;/,
@@ -246,15 +229,26 @@ test('Cockpit vision cycle exposes every map preset exactly once', () => {
   assert.match(ui, /setStyle\([\s\S]*?this\._syncCockpitInheritedStyle\(\);/);
 });
 
-test('Contacts uses the approved radar icon', () => {
-  const button = html.match(
-    /<button id="global-context-flights-btn"[\s\S]*?<\/button>/,
-  );
-  assert.ok(button, 'Contacts button is missing');
-  assert.match(
-    button[0],
-    /material-symbols-outlined" aria-hidden="true">radar<\/span>/,
-  );
+test('ATLAS offers a named global search and keyboard access to results', () => {
+  assert.match(atlas, /<input id="search"[^>]+aria-label="Recherche globale"/);
+  assert.match(atlas, /<div id="results" class="search-results">/);
+  const binding = globe.match(/\$\('search'\)\.onkeydown=[\s\S]+?(?=\$\('searchAI'\)\.onclick)/);
+  assert.ok(binding, 'Keyboard handler is missing');
+  const search = { value: 'Melbourne' };
+  const actions = [];
+  let result = { click: () => actions.push('focus') };
+  const results = { querySelector: (selector) => selector === 'button' ? result : null };
+  vm.runInNewContext(binding[0], {
+    $: (id) => ({ search, results })[id],
+    aiPanel: (query) => actions.push(query),
+  });
+  search.onkeydown({ key: 'Tab' });
+  assert.deepEqual(actions, []);
+  search.onkeydown({ key: 'Enter' });
+  assert.deepEqual(actions, ['focus']);
+  result = null;
+  search.onkeydown({ key: 'Enter' });
+  assert.deepEqual(actions, ['focus', 'Melbourne']);
 });
 
 test('Cockpit Escape handling precedes form-control shortcut suppression and focus is restored', () => {
@@ -421,16 +415,10 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
     /data-cockpit-display-slot="detection"[\s\S]*?data-cockpit-display-slot="parameters"[\s\S]*?data-cockpit-display-slot="models3d"/,
   );
   assert.doesNotMatch(html, /data-cockpit-display-slot="presets"/);
-  // UiButton emits its own props before v-bind="$attrs", so `aria-label` can
-  // precede `id` on the same element; both must still be on it.
-  assert.match(
-    html,
-    /<button(?=[^>]*\bid="clear-selected-layers")(?=[^>]*\baria-label="Clear selected data layers")[^>]*>/,
-  );
-  assert.match(
-    html,
-    /<button(?=[^>]*\bid="reset-globe-view")(?=[^>]*\baria-label="Reset to full globe view")[^>]*>/,
-  );
+  for (const [id, title] of [['plus', 'Zoom avant'], ['minus', 'Zoom arrière'], ['full', 'Plein écran']]) {
+    assert.ok(atlas.includes('<button id="' + id + '" title="' + title + '">'));
+    assert.ok(globe.includes("$('" + id + "').onclick="));
+  }
   assert.match(
     css,
     /#top-center-actions\s*\{[\s\S]*?left:\s*50%;[\s\S]*?display:\s*flex;[\s\S]*?transform:\s*translateX\(-50%\)/,
@@ -1144,7 +1132,7 @@ test('Cockpit Display portals shared HUD, Detection, Parameters, and 3D controls
     ui,
     /_cycleCockpitHud|_cockpitModels3dToggle|_cockpitDetectionToggle/,
   );
-  assert.equal((html.match(/id="style-buttons"/g) || []).length, 1);
+  assert.equal((html.match(/id="cockpit-vision-current-label"/g) || []).length, 1);
   assert.equal((html.match(/id="param-slider-panel"/g) || []).length, 1);
   assert.match(
     html,
@@ -1289,21 +1277,16 @@ test('Cockpit Contact navigation omits the redundant Focus camera action', () =>
   assert.doesNotMatch(ui, /contextFocus|militaryAwarenessLayer\.focusCurrent/);
 });
 
-test('Global Context names its mixed contact cycle without changing the stable mode id', () => {
-  const match = html.match(
-    /<button id="global-context-flights-btn"[\s\S]*?<\/button>/,
-  );
-  assert.ok(match, 'Global Context contacts button is missing');
-  assert.match(match[0], />CONTACTS</);
-  assert.match(match[0], /aria-label="CONTACTS"/);
-  assert.match(
-    match[0],
-    /title="Cycles the nearest contacts of whatever type you select — planes, vessels, installations\. Satellites track independently\."/,
-  );
-  assert.doesNotMatch(match[0], />FLIGHTS</);
+test('ATLAS exposes nearby contacts and comparison from the action tray', () => {
+  const tray = atlas.match(/id="edgeAction"[\s\S]+?<div class="searchbox/);
+  assert.ok(tray);
+  assert.match(tray[0], /onclick="nearbyPanel\(\)">Dans le champ<\/button>/);
+  assert.match(tray[0], /onclick="comparePanel\(\)">Comparer<\/button>/);
+  assert.match(globe, /function nearbyPanel\(\)[^\n]+?visible\.filter[^\n]+?pin\(p\);detail\(p\)/);
+  assert.match(globe, /function comparePanel\(\)[^\n]+?panel\('compare'/);
 });
 
-test('Global Context uses its dedicated right rail without a duplicate Data Layers row', () => {
+test('ATLAS has a single layer chooser and the context layer stays out of the toggle list', () => {
   assert.match(
     contextLayer,
     /id:\s*'military-awareness'[\s\S]*?showInTogglePanel:\s*false/,
@@ -1320,16 +1303,19 @@ test('Global Context uses its dedicated right rail without a duplicate Data Laye
     ),
     /getLayers: \(\) => this\.manager\.getAll\(\)/,
   );
-  assert.match(html, /id="global-context-panel"/);
-  assert.match(html, /id="global-context-flights-btn"/);
-  assert.match(html, /id="global-context-missions-btn"/);
+  assert.equal((atlas.match(/id="layers"/g) || []).length, 1);
+  assert.match(atlas, /id="edgeLayers"[\s\S]*?id="layers"[\s\S]*?onclick="openCatalog\(\)">Catalogue complet/);
+  assert.doesNotMatch(atlas, /id="global-context-panel"/);
 });
 
-test('Global Context standby describes both chooser modes', () => {
-  const match = html.match(/<div id="context-mode-standby"[\s\S]*?<\/div>/);
-  assert.ok(match, 'Global Context standby is missing');
-  assert.match(match[0], /CONTACTS — nearest planes · vessels · sites/);
-  assert.match(match[0], /SPACE MISSIONS — launches &amp; orbital assets/);
+test('ATLAS exposes the globe gestures and the keyboard shortcuts for search and exit', () => {
+  assert.match(atlas, /<canvas id="overlay" tabindex="0" role="img" aria-label="Globe interactif [^"]*sélectionner les points"/);
+  const help = atlas.match(/<div class="help" id="help" hidden>[\s\S]+?<\/div>/);
+  assert.ok(help);
+  assert.match(help[0], /<b>K<\/b> ouvre la recherche/);
+  assert.match(help[0], /<b>Échap<\/b> ferme le dernier atelier/);
+  assert.match(globe, /\$\('search'\)\.focus\(\)/);
+  assert.match(globe, /key==='Escape'/);
 });
 
 test('cockpit briefing cycle control keeps its state as the accessible name', () => {

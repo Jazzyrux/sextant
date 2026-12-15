@@ -9,7 +9,7 @@ import { createApp, defineComponent, h, nextTick } from 'vue';
 import { CockpitViewController } from './cockpitController.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import CockpitView from './views/CockpitView.vue';
-import ContextView from './views/ContextView.vue';
+import CockpitEntryFixture from '../testSupport/cockpitEntryFixture.mjs';
 
 const INFO = Object.freeze({
   icao24: 'abc123',
@@ -23,7 +23,7 @@ function fixture(t) {
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
   const app = createApp(
-    defineComponent(() => () => [h(ContextView), h(CockpitView)]),
+    defineComponent(() => () => [h(CockpitEntryFixture), h(CockpitView)]),
   ).use(pinia);
   app.mount(host);
   const store = useCockpitStore(pinia);

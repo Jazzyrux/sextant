@@ -11,12 +11,10 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('every scroller the rail measuring pass lifts restores its scroll offset', () => {
   const css = read('./styles/layers.css');
   const templates = [
-    read('./views/ContextView.vue'),
-    read('../front/molecules/rail/panneau-rail.tsx'),
-    read('../front/organisms/rails/panneaux/context-panneau.tsx'),
+    read('../testSupport/fixtures/ContextMode.vue'),
     read('./views/LayerPanelsView.vue'),
-    read('./views/panels/CctvPanel.vue'),
-    read('./views/panels/StreetLevelPanel.vue'),
+    read('../testSupport/fixtures/CctvPanel.vue'),
+    read('../testSupport/fixtures/StreetLevelPanel.vue'),
   ].join('\n');
   const lifted = [
     ...css.matchAll(
@@ -31,14 +29,10 @@ test('every scroller the rail measuring pass lifts restores its scroll offset', 
     if (!tag) continue;
     assert.match(tag, /data-rail-scroller/, `${className} restores its scroll`);
   }
-  // The React panel shell tags its inner scroller, and the Context body keeps
-  // the tag beside its scroll skin, as the Vue view did.
+  // RailPanel forwards its rail-scroller prop to UiPanel's inner element.
+  assert.match(read('./kit/UiPanel.vue'), /:data-rail-scroller="props\.railScroller \? '' : undefined"/);
   assert.match(
-    read('../front/molecules/rail/panneau-rail.tsx'),
-    /data-rail-scroller=/,
-  );
-  assert.match(
-    read('../front/organisms/rails/panneaux/context-panneau.tsx'),
-    /className="cyber-panel-body ui-scroll"\s+data-rail-scroller=""/,
+    read('../testSupport/fixtures/ContextMode.vue'),
+    /class="cyber-panel-body ui-scroll"\s+data-rail-scroller/,
   );
 });

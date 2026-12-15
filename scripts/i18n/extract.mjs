@@ -81,6 +81,87 @@ export function markedTemplate(file, source) {
   return found;
 }
 
+// The standalone ATLAS shell and its four navigation links ship in French.
+// Approve exact copy per file, once per occurrence. New text and attributes
+// still go through the same review as the translated application.
+const atlasCopy = new Map([
+  ['src/ui/views/ContextView.vue', ['Consulter les sources ATLAS']],
+  ['src/ui/views/BusinessChatView.vue', ['Ouvrir les missions ATLAS']],
+  ['src/ui/views/SceneChromeView.vue', ['Ouvrir le globe ATLAS']],
+  ['src/ui/views/CommandDockView.vue', ['Ouvrir le cockpit ATLAS']],
+  ['index.html', [
+    'aria-label="Globe interactif : glisser pour tourner, molette pour zoomer, sélectionner les points"',
+    'ATLAS',
+    'COUCHES',
+    'Composer mon monde',
+    'Tout activer',
+    'Catalogue complet ↗',
+    'Densité',
+    'Essentiel',
+    'Dense',
+    'Max',
+    'Géographie réelle simplifiée · signaux illustratifs.',
+    'MON MONDE',
+    'Votre espace privé',
+    'Combinez les données publiques et vos propres informations.',
+    'Distribution & ventes ↗',
+    'Importer CSV / GeoJSON',
+    'Afficher / masquer',
+    'Enregistrer cette scène',
+    'Démo locale, sans envoi de fichiers à un serveur.',
+    'PERSPECTIVES',
+    'Changer de regard, pas de page',
+    '180 concepts de vues ↗',
+    'Les couches, le temps et les fiches restent en place.',
+    'ATLAS IA',
+    'Questionner le monde',
+    'Assistant contextuel ↗',
+    'Opportunités',
+    'Dans le champ',
+    'Comparer',
+    'Exporter la scène',
+    'Aide & gestes',
+    'placeholder="Rechercher un lieu, une entreprise, une couche…"',
+    'aria-label="Recherche globale"',
+    'title="Assistant"',
+    '✦ IA',
+    'OBSERVATOIRE MONDIAL',
+    'Europe · Atlantique',
+    'Chargement de la scène…',
+    'title="Zoom avant"',
+    'title="Zoom arrière"',
+    'title="Retour au globe"',
+    'title="Rotation automatique"',
+    'title="Plein écran"',
+    'GEOGRAPHIE · NATURAL EARTH',
+    'METIER · DEMONSTRATION',
+    'title="Lire la chronologie"',
+    'aria-label="Mois de référence"',
+    '2026 / DEMO',
+    'Le monde est l’interface.',
+    'Survolez les coins pour faire apparaître les commandes. Glissez le globe, zoomez, survolez un point pour lire son aperçu et cliquez pour épingler sa fiche. Ouvrez plusieurs ateliers sans quitter la scène.',
+    'Sur écran tactile, touchez les boutons de coin et les points.',
+    'ouvre la recherche,',
+    'Échap',
+    'ferme le dernier atelier. Les données importées sont conservées en mémoire pendant la session.',
+    'Explorer',
+  ]],
+]);
+
+export function unreviewedMarkup(file, html) {
+  const issues = unmarkedMarkup(file, html);
+  if (file === 'index.html' && !/<html\b[^>]*\slang="fr"/i.test(html)) {
+    return [{ where: 'index.html:1', text: 'ATLAS requires lang="fr"' }, ...issues];
+  }
+  const reviewed = [...(atlasCopy.get(file) ?? [])];
+  return issues.filter(({ text }) => {
+    const index = reviewed.indexOf(text);
+    if (index < 0) return true;
+    reviewed.splice(index, 1);
+    return false;
+  });
+}
+
 /**
  * UI text that is not marked for translation: markup without data-i18n* and
  * string literals that reach the page without t(), tn() or msg().
@@ -90,7 +171,7 @@ export function markedTemplate(file, source) {
 export function findUnmarked() {
   const found = [];
   for (const file of markupFiles()) {
-    found.push(...unmarkedMarkup(file, readMarkup(file)));
+    found.push(...unreviewedMarkup(file, readMarkup(file)));
   }
   for (const file of trackedFiles('src/**/*.vue'))
     found.push(...markedTemplate(file, readSource(file)));

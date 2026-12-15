@@ -1,13 +1,11 @@
-// src/data/bhoteKoshiPanelView.test.mjs — the context rail renders the Bhote
-// Koshi reconstruction panel the event layer presents and sends its clicks
-// and slider moves back.
+// Mount the retained reconstruction controls independently of the ATLAS shell.
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useBhoteKoshiPanelStore } from '../ui/stores/bhoteKoshiPanel.js';
-import ContextView from '../ui/views/ContextView.vue';
+import BhoteKoshiPanel from '../ui/views/panels/BhoteKoshiPanel.vue';
 
 const record = (initial = {}) => ({
   textContent: '',
@@ -66,8 +64,9 @@ function presentation(patch = {}) {
 function fixture(t) {
   document.body.replaceChildren();
   const pinia = createPinia();
-  const app = createApp(ContextView).use(pinia);
-  app.mount(document.body.appendChild(document.createElement('div')));
+  const app = createApp(BhoteKoshiPanel).use(pinia);
+  const host = document.body.appendChild(document.createElement('div'));
+  app.mount(host);
   t.after(() => app.unmount());
   const store = useBhoteKoshiPanelStore(pinia);
   const calls = [];
@@ -82,22 +81,18 @@ function fixture(t) {
       },
     ),
   );
-  const rail = document.getElementById('right-context-rail');
-  const $ = (selector) => rail.querySelector(selector);
-  return { store, calls, rail, $ };
+  const $ = (selector) => host.querySelector(selector);
+  return { store, calls, host, $ };
 }
 
-test('the panel renders last in the context rail and marks the rail while on', async (t) => {
-  const { store, rail, $ } = fixture(t);
+test('the panel renders only while the layer publishes a presentation', async (t) => {
+  const { store, host, $ } = fixture(t);
   assert.equal($('#bhote-koshi-event-panel'), null);
-  assert.equal(rail.classList.contains('bhote-event-active'), false);
   store.publish(presentation());
   await nextTick();
   const panel = $('#bhote-koshi-event-panel');
   assert.equal(panel.tagName, 'ASIDE');
-  assert.ok(rail.lastElementChild === panel);
-  assert.ok(rail.classList.contains('ui-scroll'));
-  assert.ok(rail.classList.contains('bhote-event-active'));
+  assert.deepEqual([...host.children], [panel]);
   assert.equal(
     panel.getAttribute('aria-label'),
     'Bhote Koshi flood reconstruction controls',
@@ -141,8 +136,6 @@ test('the panel renders last in the context rail and marks the rail while on', a
   store.publish(null);
   await nextTick();
   assert.equal($('#bhote-koshi-event-panel'), null);
-  assert.equal(rail.classList.contains('bhote-event-active'), false);
-  assert.ok(rail.classList.contains('ui-scroll'));
 });
 
 test('a later presentation updates the controls in place', async (t) => {

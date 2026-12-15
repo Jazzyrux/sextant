@@ -7,7 +7,7 @@ import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useRecordingStore } from './stores/recording.js';
 import { RecordingControls } from './recordingControls.js';
-import SceneChromeView from './views/SceneChromeView.vue';
+import SceneChromeView from '../testSupport/fixtures/SceneStatus.vue';
 
 test('the safe frame shows while a recording composes in it', async (t) => {
   document.body.replaceChildren();

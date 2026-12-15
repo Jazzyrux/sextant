@@ -3,7 +3,6 @@ import {
   readShellSource,
   shellMethod,
 } from './testSupport/readShellSource.mjs';
-import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -381,11 +380,9 @@ test('replacement, repetition, and hidden-tab elapsed time use the newest fixed 
   );
 });
 
-test('universal notice lifecycle clears on dispose and uses the one top-center live region', async () => {
+test('dispose clears notices and the ATLAS directory announces result counts', async () => {
   const ui = readShellSource();
-  const html = await renderApplicationHtml(
-    readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
-  );
+  const directory = readFileSync(new URL('../public/atlas/directory.js', import.meta.url), 'utf8');
   const disposeStart = ui.indexOf('  async dispose() {');
   const disposeEnd = ui.indexOf('\n  }\n', disposeStart);
   const dispose = ui.slice(disposeStart, disposeEnd);
@@ -396,10 +393,8 @@ test('universal notice lifecycle clears on dispose and uses the one top-center l
     ShareRestoration.prototype.destroy.toString(),
     /this\._shareTrackingNoticeGeneration \+= 1;/,
   );
-  assert.match(
-    html,
-    /<div id="global-loading-status" role="status" aria-live="polite" aria-atomic="true" hidden>/,
-  );
+  assert.match(directory, /<small class="quantity" aria-live="polite">/);
+  assert.match(directory, /q\('\.quantity'\)\.textContent\s*=\s*number\(filtered\.length\)/);
 });
 
 test('normalizes lifecycle and refresh loading without owning manager state', () => {

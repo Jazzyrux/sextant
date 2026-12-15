@@ -3,25 +3,18 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// The islands resolve React from `src/front`: mount from the same copy.
-import { createElement } from '../front/node_modules/react/index.js';
-import { flushSync } from '../front/node_modules/react-dom/index.js';
-import { createRoot } from '../front/node_modules/react-dom/client.js';
 import { createPinia } from 'pinia';
+import { createApp, nextTick } from 'vue';
 import { useContextStore } from './stores/context.js';
-import { PanneauAwareness } from '../front/organisms/rails/panneaux/awareness.tsx';
-
-// React renders a store write on a later task, so the panel's own turn is a
-// macrotask.
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+import AwarenessPanel from './views/panels/AwarenessPanel.vue';
 
 function fixture(t) {
   document.body.replaceChildren();
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
-  const root = createRoot(host);
-  flushSync(() => root.render(createElement(PanneauAwareness, { pinia })));
-  t.after(() => root.unmount());
+  const app = createApp(AwarenessPanel).use(pinia);
+  app.mount(host);
+  t.after(() => app.unmount());
   const store = useContextStore(pinia);
   const calls = [];
   store.connectAwareness({
@@ -34,7 +27,7 @@ function fixture(t) {
   const panel = () => document.getElementById('military-awareness-panel');
   const publish = async (view) => {
     store.publishAwareness(view);
-    await flush();
+    await nextTick();
   };
   return { panel, publish, calls };
 }
@@ -296,7 +289,7 @@ test('a photo whose image fails to load is hidden until another arrives', async 
   panel()
     .querySelector('.military-awareness-photo img')
     .dispatchEvent(new Event('error'));
-  await flush();
+  await nextTick();
   assert.equal(panel().querySelector('.military-awareness-photo'), null);
   // A repaint with the same photo keeps it hidden.
   await publish({ ...results({ previousDisabled: false }), photo: photo() });
@@ -319,6 +312,6 @@ test('a late error from a previous photo’s image does not hide the current one
   const img = panel().querySelector('.military-awareness-photo img');
   img.setAttribute('src', previous.src);
   img.dispatchEvent(new Event('error'));
-  await flush();
+  await nextTick();
   assert.ok(panel().querySelector('.military-awareness-photo'));
 });

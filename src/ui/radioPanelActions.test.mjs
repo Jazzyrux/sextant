@@ -4,27 +4,15 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// The islands resolve React from `src/front`: mount from the same copy.
-import { createElement } from '../front/node_modules/react/index.js';
-import { flushSync } from '../front/node_modules/react-dom/index.js';
-import { createRoot } from '../front/node_modules/react-dom/client.js';
+import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useRadioStore } from './stores/radio.js';
-import { PanneauRadio } from '../front/organisms/rails/panneaux/radio.tsx';
+import RadioPanel from './views/panels/RadioPanel.vue';
 import { renderRadioState } from './radioPresentation.js';
 
-// React renders a store write on a later task, so the panel's own turn is a
-// macrotask.
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const $ = (id) => document.getElementById(id);
-// React tracks an input's value on the node: set it through the native setter
-// so the input event is seen as a change, as a person's typing is.
 const setInputValue = (input, value) => {
-  const setter = Object.getOwnPropertyDescriptor(
-    input.ownerDocument.defaultView.HTMLInputElement.prototype,
-    'value',
-  ).set;
-  setter.call(input, value);
+  input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
@@ -51,12 +39,9 @@ function mount(t, { filter = (tag) => tag, present = true } = {}) {
     ),
   );
   const host = document.body.appendChild(document.createElement('div'));
-  const root = createRoot(host);
-  flushSync(() => root.render(createElement(PanneauRadio, { pinia })));
-  t.after(() => root.unmount());
-  // The owner presents an enabled panel, so its transport and volume controls
-  // are clickable: React does not dispatch a click on a button its props
-  // disabled, even when a test clears the DOM property.
+  const app = createApp(RadioPanel).use(pinia);
+  app.mount(host);
+  t.after(() => app.unmount());
   if (present) {
     renderRadioState.call(
       {
@@ -95,7 +80,7 @@ function mount(t, { filter = (tag) => tag, present = true } = {}) {
       },
     );
   }
-  return { calls, present: () => flush() };
+  return { calls, present: () => nextTick() };
 }
 const pickTag = (tag) => {
   const select = $('radio-filter');

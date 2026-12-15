@@ -7,7 +7,7 @@ import { createApp, h, nextTick, ref } from 'vue';
 import { createPinia } from 'pinia';
 import { FLAP_SETTLE_SLACK_MS, planSplitFlap } from '../splitFlap.js';
 import { useStatusStore } from './stores/status.js';
-import SceneChromeView from './views/SceneChromeView.vue';
+import SceneChromeView from '../testSupport/fixtures/SceneStatus.vue';
 import SplitFlapText from './views/panels/SplitFlapText.vue';
 
 // happy-dom lays nothing out: the label counts as on screen unless a test

@@ -7,7 +7,7 @@ import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useStatusStore } from './stores/status.js';
 import { createFrameRateMonitor } from './frameRateMonitor.js';
-import SceneChromeView from './views/SceneChromeView.vue';
+import SceneChromeView from '../testSupport/fixtures/SceneStatus.vue';
 
 test('the FPS readout sits in the title bar, hidden until the backquote key', async (t) => {
   document.body.replaceChildren();

@@ -2,13 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { renderApplicationHtml } from '../testSupport/applicationHtml.mjs';
+import { renderRadioPanels } from '../testSupport/renderRadioPanels.mjs';
 import { createBrowserViteConfig } from '../../build/vite.js';
 import { R820T_GAIN_STEPS_DB } from '../sdr/gain.js';
 
-const html = await renderApplicationHtml(
-  readFileSync(new URL('../../index.html', import.meta.url), 'utf8'),
-);
+const html = await renderRadioPanels();
 const css = readFileSync(
   new URL('./styles/radio.css', import.meta.url),
   'utf8',

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createPinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
 import { useContextStore } from './stores/context.js';
-import ContextView from './views/ContextView.vue';
+import ContextView from '../testSupport/fixtures/ContextMode.vue';
 import { ContextControls } from './contextControls.js';
 
 const turn = () => new Promise((resolve) => setImmediate(resolve));

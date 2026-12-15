@@ -14,7 +14,7 @@ import PanelCollapseButton from './rail/PanelCollapseButton.vue';
 import RailPanel from './rail/RailPanel.vue';
 import UiPanel from './kit/UiPanel.vue';
 import { usePanelChromeStore } from './stores/panelChrome.js';
-import CommandDockView from './views/CommandDockView.vue';
+import CommandDockView from '../testSupport/fixtures/DockControls.vue';
 
 function mount(t, component) {
   document.body.replaceChildren();

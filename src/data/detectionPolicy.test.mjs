@@ -1,7 +1,6 @@
 import { renderApplicationHtml } from '../testSupport/applicationHtml.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import {
   AIRCRAFT_BRACKET_ALPHA_FLOOR,
   AIRCRAFT_BRACKET_FLOOR_ANCHOR,
@@ -19,7 +18,9 @@ import {
 } from './detectionPolicy.js';
 import { KEYHOLE_OUTSIDE_OPACITY_DEFAULT } from '../celestialRing.js';
 
-const indexHtml = await renderApplicationHtml(fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'));
+const displayHtml = await renderApplicationHtml(
+    '<div class="gev-view" data-gev-view="display-controls"></div>',
+  );
 
 test('side aircraft brackets stay readable without changing zero-opacity intent', () => {
   assert.equal(detectionBracketAlpha('AIR', 0), 0);
@@ -100,9 +101,9 @@ test('the range around the default is REACHABLE from the handle', () => {
   // stops were not settings anyone could choose. The control has to be able to
   // express what the policy can render, and the default itself now lives at 1 %.
   assert.match(
-    indexHtml,
+    displayHtml,
     /id="detection-opacity-slider"[^>]*\smin="0"[^>]*\smax="100"[^>]*\sstep="1"/,
-    'index.html: the OUTSIDE slider steps by 1 so every integer percent is reachable',
+    'DisplayPanel: the OUTSIDE slider steps by 1 so every integer percent is reachable',
   );
 
   // Each newly reachable stop is a distinct, ordered picture — otherwise

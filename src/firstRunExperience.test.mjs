@@ -789,7 +789,7 @@ test('the decision table is written down where the next editor will read it', ()
 
 test('markup, startup ordering and accessibility remain pinned', async () => {
   const html = await renderApplicationHtml(
-    fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
+    '<div class="gev-view" data-gev-view="welcome"></div>',
   );
   const startup = fs.readFileSync(
     new URL('./app/startupChrome.js', import.meta.url),
@@ -908,7 +908,7 @@ test('markup, startup ordering and accessibility remain pinned', async () => {
 
 test('the card closes without a keyboard: the ESC hint is a button, kept on phones', async () => {
   const html = await renderApplicationHtml(
-    fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
+    '<div class="gev-view" data-gev-view="welcome"></div>',
   );
   // The whole stylesheet, so a hide rule added in any other file is caught too.
   const css = readStylesheet(new URL('../style.css', import.meta.url));

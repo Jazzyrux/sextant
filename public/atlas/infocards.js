@@ -1,0 +1,148 @@
+// Fiche de sélection ATLAS. Les actions conservent le lieu affiché même si la carte bouge.
+(() => {
+  'use strict';
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const scalar = v => ['string','number','boolean'].includes(typeof v) &&
+    String(v).trim() !== '' && (typeof v !== 'number' || Number.isFinite(v));
+  const text = value => scalar(value) ? String(value).trim() : '';
+  const label = v => text(v) || text(v?.name) || text(v?.label) || text(v?.title);
+  const number = new Intl.NumberFormat('fr-FR',{maximumSignificantDigits:9});
+  const display = v => typeof v === 'number' ? number.format(v) : typeof v === 'boolean' ? (v?'Oui':'Non') : text(v);
+  const coord = (v,n) => scalar(v) && typeof v !== 'boolean' && Math.abs(Number(v)) <= n;
+  const pair = (k,v) => scalar(v) ? '<div><dt>'+escape(k)+'</dt><dd>'+escape(display(v))+'</dd></div>' : '';
+  const time = new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium', timeStyle:'short',timeZone:'UTC'});
+  function timestamp(v, age = false) {
+    if (!scalar(v) || typeof v==='boolean') return '';
+    if (typeof v==='string' && /^\d{4}(-\d\d)?$/.test(v)) return v;
+    if (!age && Number.isInteger(v) && v>=1000 && v<=9999) return String(v);
+    const d = new Date(v);
+    if (!Number.isFinite(d.getTime())) return '';
+    const elapsed = Date.now()-d.getTime();
+    const days = Math.floor(elapsed/86400000);
+    const suffix = !age?'':elapsed<0?' · date future':days>0?' · il y a '+days+' j':' · moins de 24 h';
+    if (typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v))
+      return d.toISOString().startsWith(v) ? d.toLocaleDateString('fr-FR',{timeZone:'UTC'})+suffix : '';
+    return time.format(d)+' UTC'+suffix;
+  }
+  function sourceLink(raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol!=='https:' || url.username || url.password) return '';
+      return '<a href="'+escape(url.href)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Consulter '+escape(url.hostname)+' ↗</a>';
+    } catch { return ''; }
+  }
+  function fields(p) {
+    const entries = [];
+    const seen = new Set();
+    const append = (k,v) => {
+      if (!scalar(v) || !text(k) || seen.has(k)) return;
+      seen.add(k);
+      entries.push(pair(k,v));
+    };
+    if (p.kind==='private') {
+      append('Stock',p.stock);
+      append('Unités',p.units);
+      if (typeof p.margin==='number') append('Marge',number.format(p.margin*100)+' %');
+    }
+    append('Identifiant',p.id);
+    append('Année',text(p.year));
+    append('Catégorie',p.category);
+    append('Secteur',p.sector);
+    append('Description',p.description);
+    const props = p.attributes ?? p.properties;
+    if (props && typeof props === 'object') {
+      for (const key of Object.keys(props)) append(key,props[key]);
+    }
+    return entries.length ? '<details class="ic-more"><summary>Attributs ('+entries.length+')</summary><dl>'+entries.join('')+'</dl></details>' : '';
+  }
+
+  window.atlasInfoCard = function(p) {
+    if (!p || typeof p!=='object') return false;
+    const local = p.imported || p.nature==='local';
+    const live = p.nature==='real';
+    const city = p.kind==='city';
+    const nature = local?'Import local':live?'Source publiée':p.nature==='demo'?'Démo synthétique':city?'Référentiel géographique':
+      p.kind==='live'?'Origine à vérifier':'Démo synthétique';
+    const geometry = ({point:'Point',line:'Ligne',polygon:'Surface'})[p.geometry] || '';
+    const name = text(p.name) || text(p.id) || 'Lieu sans nom';
+    const source = label(p.source) || label(p.provider) || text(p.sourceId) || (live?'Non renseignée':nature);
+    const layer = text(p.layerId);
+    const layerLabel = text(p.layerName) || (layer && window.ATLAS_LIVE?.catalog?.().find(d=>d.id===p.layerId)?.label) || layer;
+    const sales = p.kind==='private';
+    const metric = p.measure || {};
+    const value = metric.value ?? (sales ? p.sales : city ? null : p.value);
+    const unit = text(metric.unit ?? p.unit) || (sales?'€':'');
+    const caption = text(metric.label) || (sales?(local?'Ventes importées':'Ventes simulées'):live||local?'Valeur':'Indice illustratif');
+    const hasPosition = coord(p.lat,90) && coord(p.lon,180);
+    const origin = {name,source,lat:Number(p.lat),lon:Number(p.lon)};
+    for (const key of ['id','layerId','readAt']) if (scalar(p[key])) origin[key]=p[key];
+    const coords = hasPosition ? origin.lat.toFixed(5)+', '+origin.lon.toFixed(5) : '';
+    const actions = new Map();
+    function add(key,label,callback) {
+      actions.set(key,callback);
+      return '<button type="button" data-ic-action="'+key+'">'+label+'</button>';
+    }
+    const buttons = [];
+    if (hasPosition) {
+      if (typeof window.atlasAnalyzeAt==='function')
+        buttons.push(add('analyze','Analyser ici',()=>window.atlasAnalyzeAt({...origin})));
+      if (typeof window.atlasMissionAt==='function')
+        buttons.push(add('mission','Créer une mission',()=>window.atlasMissionAt({...origin})));
+      if (typeof focus==='function' && typeof zoom==='number')
+        buttons.push(add('focus','Recentrer',()=>focus({...p,lat:origin.lat,lon:origin.lon,name},Math.max(zoom,2.7))));
+      if (window.navigator?.clipboard?.writeText)
+        buttons.push(add('copy','Copier la position',async()=>{await window.navigator.clipboard.writeText(coords);return 'Coordonnées copiées.';}));
+    }
+    if (layer.startsWith('source:') && window.ATLAS_LIVE_SOURCES?.card)
+      buttons.push(add('source','Voir le catalogue',()=>window.ATLAS_LIVE_SOURCES.card(layer.slice(7))));
+    if (p.legacyId && window.ATLAS_EXPERIENCE?.action)
+      buttons.push(add('relations','Voir les relations',()=>window.ATLAS_EXPERIENCE.action('relations',{id:p.id})));
+    const issues = [
+      p.derived && 'Position représentative calculée. Les outils utilisent ce point.',
+      Number(p.missing)>0 && 'Données incomplètes · '+number.format(Number(p.missing))+' éléments manquants.',
+      p.error && 'Dernière actualisation en échec. Vérifiez la date de lecture.',
+    ].filter(Boolean);
+    const place = [...new Set([text(p.city),text(p.country)].filter(s=>s && s!==name))].join(' · ');
+    const html = `<article class="atlas-infocard" aria-labelledby="ic-name">
+      <div class="ic-hero">
+        <div class="ic-tags"><span>${escape(nature)}</span>${escape([geometry,layerLabel].filter(Boolean).join(' · '))}</div>
+        <h2 id="ic-name" tabindex="-1">${escape(name)}</h2>
+        ${place?'<div>'+escape(place)+'</div>':''}
+        ${scalar(value)?'<div class="ic-metric"><span>'+escape(caption)+'</span><strong>'+escape(display(value))+' <small>'+escape(unit)+'</small></strong></div>':''}
+        <div class="ic-position">${coords?'<span>Latitude · longitude</span><bdi>'+coords+'</bdi>':'Localisation indisponible'}</div>
+      </div>
+      ${issues.length?'<p class="ic-warning">'+issues.map(escape).join('<br>')+'</p>':''}
+      <div class="ic-actions">${buttons.join('')}</div>
+      <div class="ic-status" role="status" aria-live="polite"></div>
+      <h3>Source et fraîcheur</h3>
+      <dl>${pair('Source',source)}${label(p.provider)!==source?pair('Producteur',label(p.provider)):''}
+        ${pair('Observation',timestamp(p.date ?? p.year)||'Non datée')}${pair('Lecture source',timestamp(p.readAt,true)||'Date inconnue')}
+        ${pair('Chargement',timestamp(p.loadedAt))}${pair('Licence',label(p.license))}${pair('Crédit',p.attribution)}</dl>
+      ${sourceLink(p.sourceUrl)}${fields(p)}
+    </article>`;
+    const el = panel('infocard','Fiche du lieu',html);
+    const card = el.querySelector('.atlas-infocard');
+    const body = el.querySelector('.body');
+    body.hidden=false;
+    body.scrollTop=0;
+    card.onclick=async event=>{
+      const button = event.target.closest('[data-ic-action]');
+      if (!button || button.disabled) return;
+      const fn = actions.get(button.dataset.icAction);
+      if (!fn) return;
+      const status = card.querySelector('.ic-status');
+      status.textContent='';
+      button.disabled=true;
+      try {
+        const result = await fn();
+        if (result===false) status.textContent='Action indisponible pour ce lieu.';
+        if (typeof result==='string') status.textContent=result;
+      } catch {
+        status.textContent=button.dataset.icAction==='copy'?'Copie impossible. Sélectionnez les coordonnées.':'Action indisponible. Réessayez.';
+      } finally { button.disabled=false; }
+    };
+    card.querySelector('h2').focus({preventScroll:true});
+    return el;
+  };
+})();

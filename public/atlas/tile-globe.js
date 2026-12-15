@@ -8,13 +8,13 @@
  *   1. le niveau des tuiles se calcule sur la densité RÉELLE de l'écran
  *      (`innerWidth × devicePixelRatio`, plafonné à 3), pas sur une taille de
  *      canvas fixe : descendre sur une ville monte donc vraiment de niveau ;
- *   2. le canvas de mosaïque suit cette densité (environ 1,9 px de texture par
- *      pixel physique, plafonné à 4096) ;
+ *   2. le canvas de mosaïque suit cette densité (environ 1,5 px de texture par
+ *      pixel physique, plafonné à 3072) ;
  *   3. la fenêtre publiée au shader (`canvas.dataset.view`) est mise à jour
  *      EN MÊME TEMPS que les pixels qu'elle décrit. Avant, elle était publiée
  *      après le chargement des tuiles : une fenêtre périmée était étirée sur
  *      le globe, d'où l'image molle même en zoomant.
- * Aucun plafond de niveaux : la rue est à z19.
+ * Le niveau le plus fin atteint z19. Les zones absentes restent transparentes.
  */
 (function () {
   'use strict';
@@ -37,7 +37,7 @@
   };
 
   const canvas = document.createElement('canvas');
-  const g = canvas.getContext('2d', { alpha: false });
+  const g = canvas.getContext('2d', { alpha: true });
   const images = new Map();
 
   const state = {
@@ -61,7 +61,8 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const merc = (la) => Math.log(Math.tan(Math.PI / 4 + clamp(la, -85.05112878, 85.05112878) * RAD / 2));
-  const devicePixelRatioNow = () => clamp(globalThis.devicePixelRatio || 1, 1, 3);
+  const devicePixelRatioNow = (cam) => clamp(cam.dpr || globalThis.devicePixelRatio || 1, 1, 3);
+  const redraw = () => (globalThis.ATLAS_REDRAW || globalThis.render)?.();
 
   function window_(cam) {
     const { lat, lon, zoom, lens, W, H, R } = cam;
@@ -93,20 +94,20 @@
    * `Math.ceil` garantit au moins un texel de tuile par pixel de l'écran.
    */
   function targetTileZoom(win, cam) {
-    const dpr = devicePixelRatioNow();
-    const devicePxPerDegree = (Math.max(1, cam.W) * dpr) / Math.max(1e-9, win.lonSpan);
+    const dpr = devicePixelRatioNow(cam);
+    const devicePxPerDegree = Math.min(3072, Math.max(1, cam.W) * dpr) / Math.max(1e-9, win.lonSpan);
     const z = Math.ceil(Math.log2(Math.max(1e-9, devicePxPerDegree * 360 / TILE)));
-    return clamp(z, 1, TILE_MAX);
+    // La hauteur Mercator peut dépasser de loin la largeur aux hautes latitudes.
+    const maxY = Math.ceil(Math.log2(3072 * Math.PI * 2 / (win.mercSpan * TILE)));
+    return clamp(Math.min(z, maxY), 1, TILE_MAX);
   }
 
   /** Taille de la mosaïque : densité de l'écran, un peu de marge. */
   function sizeCanvas(win, cam) {
-    const dpr = devicePixelRatioNow();
+    const dpr = devicePixelRatioNow(cam);
     state.dpr = dpr;
     const w = clamp(Math.round((Math.max(1, cam.W) * 1.5 * dpr) / 256) * 256, 768, 3072);
     const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, 3072));
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
     return { w, h };
   }
 
@@ -121,12 +122,12 @@
     const yOf = (my) => ((1 - my / Math.PI) / 2) * n;
     const y0 = Math.floor(yOf(win.mercMin + win.mercSpan));
     const y1 = Math.ceil(yOf(win.mercMin));
-    for (let tx = x0; tx <= x1; tx++) {
+    for (let tx = x0; tx < x1; tx++) {
       const tileLon0 = (tx / n) * 360 - 180;
       const tileLon1 = ((tx + 1) / n) * 360 - 180;
       const dx = ((tileLon0 - lon0) / win.lonSpan) * size.w;
       const dw = ((tileLon1 - tileLon0) / win.lonSpan) * size.w;
-      for (let ty = Math.max(0, y0); ty <= Math.min(n - 1, y1); ty++) {
+      for (let ty = Math.max(0, y0); ty < Math.min(n, y1); ty++) {
         const tileMercTop = Math.PI - (ty / n) * 2 * Math.PI;
         const tileMercBot = Math.PI - ((ty + 1) / n) * 2 * Math.PI;
         const dy = ((win.mercMin + win.mercSpan - tileMercTop) / win.mercSpan) * size.h;
@@ -152,19 +153,34 @@
     }
   }
 
+  // Les requêtes communes à deux fenêtres sont partagées. Les autres sont
+  // interrompues avant de lancer les téléchargements du nouveau cadre.
+  const inflight = new Map();
   function getImage(url) {
-    const existing = images.get(url);
-    if (existing) return existing.__atlasPending || Promise.resolve(null);
+    if (inflight.has(url)) return inflight.get(url).promise;
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    images.set(url, img);
-    trimCache();
-    img.__atlasPending = new Promise((resolve) => {
-      img.addEventListener('load', () => resolve(img), { once: true });
-      img.addEventListener('error', () => resolve(null), { once: true });
-    });
+    state.requested++;
+    let resolve;
+    const promise = new Promise((done) => { resolve = done; });
+    const finish = (ok) => {
+      if (inflight.get(url)?.promise !== promise) return;
+      clearTimeout(timeout);
+      inflight.delete(url);
+      if (ok) {
+        images.set(url, img);
+        trimCache();
+      } else {
+        img.removeAttribute?.('src');
+      }
+      resolve(ok ? img : null);
+    };
+    const timeout = setTimeout(() => finish(false), 10000);
+    inflight.set(url, { promise, cancel: () => finish(false) });
+    img.addEventListener('load', () => finish(img.naturalWidth > 0), { once: true });
+    img.addEventListener('error', () => finish(false), { once: true });
     img.src = url;
-    return img.__atlasPending;
+    return promise;
   }
 
   function draw(img, tile) {
@@ -183,83 +199,110 @@
     canvas.dataset.view = [view.centerLon, view.mercMin, view.lonSpan, view.mercSpan].join(',');
     state.ready = true;
     state.version += 1;
-    globalThis.render?.();
+    redraw();
   }
 
-  async function paint(cam) {
+  let updateTimer, publishTimer, retryTimer;
+  function paint(cam, retry = false) {
+    clearTimeout(publishTimer);
+    publishTimer = null;
+    clearTimeout(retryTimer);
     const win = window_(cam);
     const gen = ++state.gen;
-    const z = targetTileZoom(win, cam);
-    state.zoomTile = z;
-    const provider = PROVIDERS[state.mode] || PROVIDERS.satellite;
+    const z = state.zoomTile = targetTileZoom(win, cam);
+    const provider = PROVIDERS[state.mode];
     const size = sizeCanvas(win, cam);
     state.pendingView = {
-      centerLon: win.lon,
-      mercMin: win.mercMin,
-      lonSpan: win.lonSpan,
-      mercSpan: win.mercSpan,
-      latMin: win.latMin,
-      latMax: win.latMax
+      centerLon: win.lon, mercMin: win.mercMin, lonSpan: win.lonSpan,
+      mercSpan: win.mercSpan, latMin: win.latMin, latMax: win.latMax
     };
-    g.fillStyle = '#0a1a22';
-    g.fillRect(0, 0, size.w, size.h);
-
-    // 1. Le fond : les tuiles plus larges déjà en cache, agrandies. La carte
-    //    reste lisible pendant que le niveau fin arrive, au lieu de montrer un
-    //    aplat ou une image étirée d'une autre fenêtre.
-    const coarseZ = Math.max(1, z - 2);
-    if (coarseZ !== z) {
-      for (const tile of planTiles(win, coarseZ, provider, size)) {
+    if (canvas.width !== size.w) canvas.width = size.w;
+    if (canvas.height !== size.h) canvas.height = size.h;
+    // L'alpha laisse apparaître le fond mondial du shader entre les arrivées.
+    g.clearRect(0, 0, size.w, size.h);
+    for (let level = Math.max(1, z - 3); level < z; level++) {
+      for (const tile of planTiles(win, level, provider, size)) {
         const img = cached(tile.url);
         if (img) draw(img, tile);
       }
     }
-    // 2. Le niveau fin déjà en cache, puis publication immédiate : la fenêtre
-    //    publiée décrit exactement ces pixels.
     const plan = planTiles(win, z, provider, size);
-    const missing = [];
-    let hit = 0;
+    const missing = new Map();
+    state.tiles = plan.length;
+    state.loaded = state.failed = 0;
     for (const tile of plan) {
       const img = cached(tile.url);
-      if (img) { draw(img, tile); hit += 1; } else missing.push(tile);
+      if (img) {
+        draw(img, tile);
+        state.loaded++;
+      } else {
+        if (!missing.has(tile.url)) missing.set(tile.url, []);
+        missing.get(tile.url).push(tile);
+      }
     }
-    state.tiles = plan.length;
-    state.loaded = hit;
-    state.failed = 0;
+    state.pending = state.tiles - state.loaded;
+    for (const [url, job] of inflight) if (!missing.has(url)) job.cancel();
     publish(gen);
-    if (!missing.length) return;
+    if (!state.pending) return;
 
-    // 3. Les manquantes arrivent tuile par tuile ; chaque lot redessine et
-    //    republie, donc la netteté monte sans jamais déplacer la géométrie.
-    state.pending = missing.length;
-    state.requested += missing.length;
-    const results = await Promise.all(
-      missing.map((tile) => getImage(tile.url).then((img) => ({ img, tile })))
+    // Priorité au centre. Une tuile lente ne bloque ni les autres images ni
+    // leur publication. Un lot au plus par 50 ms limite les transferts GPU.
+    const distance = ([, [t]]) => Math.hypot(t.dx + t.dw / 2 - size.w / 2, t.dy + t.dh / 2 - size.h / 2);
+    // Réutiliser d'abord les téléchargements encore pertinents, afin qu'ils
+    // occupent une des dix places même lorsque leur priorité a changé.
+    const queue = [...missing].sort((a, b) =>
+      Number(inflight.has(b[0])) - Number(inflight.has(a[0])) || distance(a) - distance(b)
     );
-    if (gen !== state.gen) return;
-    let arrived = 0;
-    let failed = 0;
-    for (const { img, tile } of results) {
-      if (!img) { failed += 1; continue; }
-      draw(img, tile);
-      arrived += 1;
+    let next = 0;
+    function pump() {
+      if (gen !== state.gen || next >= queue.length) return;
+      const [url, tiles] = queue[next++];
+      getImage(url).then((img) => {
+        if (gen !== state.gen) return;
+        state.pending -= tiles.length;
+        if (img) {
+          for (const tile of tiles) draw(img, tile);
+          state.loaded += tiles.length;
+          if (!publishTimer) publishTimer = setTimeout(() => {
+            publishTimer = null;
+            publish(gen);
+          }, 50);
+        } else state.failed += tiles.length;
+        if (!state.pending) {
+          clearTimeout(publishTimer);
+          publishTimer = null;
+          publish(gen);
+          if (state.failed && !retry && !cam.moving) {
+            retryTimer = setTimeout(() => {
+              if (gen === state.gen) paint(cam, true);
+            }, 1500);
+          }
+        } else pump();
+      });
     }
-    state.pending = 0;
-    state.loaded = hit + arrived;
-    state.failed = failed;
-    if (arrived) publish(gen);
+    for (let i = 0; i < 10; i++) pump();
   }
 
-  function update(cam) {
-    if (!cam || !cam.W) return;
-    state.lastCam = cam;
-    const key = [cam.lens, cam.lat.toFixed(5), cam.lon.toFixed(5), cam.zoom.toFixed(4), cam.W, cam.H, state.mode, devicePixelRatioNow()].join('|');
-    if (key === state.key) return;
+  function update(cam, immediate = false) {
+    if (!(cam?.W > 0 && cam.H > 0 && cam.R > 0) ||
+        ![cam.lat, cam.lon, cam.zoom, cam.W, cam.H, cam.R].every(Number.isFinite)) return;
+    const dpr = devicePixelRatioNow(cam);
+    const key = [cam.lens, cam.lat, cam.lon, cam.zoom, cam.R, cam.W, cam.H,
+      state.mode, dpr, Boolean(cam.moving)].join('|');
+    if (key === state.key && !immediate) return;
     state.key = key;
-    clearTimeout(update.timer);
-    update.timer = setTimeout(() => {
-      paint(cam).catch((error) => { state.error = String(error && error.message || error); });
-    }, state.ready ? 110 : 25);
+    state.lastCam = { ...cam, dpr };
+    clearTimeout(retryTimer);
+    // Une temporisation réarmée à chaque image ne s'exécute jamais pendant
+    // un glissement continu. Lire la dernière caméra au moment du rendu.
+    if (updateTimer && cam.moving && !immediate) return;
+    clearTimeout(updateTimer);
+    function refresh() {
+      updateTimer = null;
+      paint(state.lastCam);
+    }
+    if (immediate) refresh();
+    else updateTimer = setTimeout(refresh, cam.moving ? 125 : 20);
   }
 
   /* ---------- côtes Natural Earth 1:10m, détail progressif ---------- */
@@ -271,7 +314,7 @@
       .then((data) => {
         state.coast = { countries: data.countries || [], loadedAt: Date.now(), vertices: (data.countries || []).length };
         state.coasts = 'chargé';
-        globalThis.render?.();
+        redraw();
       })
       .catch((error) => { state.coasts = 'échec'; state.coastError = String(error.message || error); });
   }
@@ -347,7 +390,7 @@
         parcels.count = parcels.items.length;
         parcels.key = key; // la fenêtre à laquelle ces parcelles correspondent
         parcels.at = Date.now();
-        globalThis.render?.();
+        redraw();
       })
       .catch((error) => { parcels.error = String(error.message || error); parcels.items = null; })
       .finally(() => { parcels.loading = false; parcels.started = 0; });
@@ -393,7 +436,7 @@
     update,
     drawCoasts,
     setMode(mode) {
-      if (!PROVIDERS[mode]) return state.mode;
+      if (!Object.hasOwn(PROVIDERS, mode)) return state.mode;
       state.mode = mode;
       state.key = '';
       const cam = state.lastCam || {
@@ -402,7 +445,7 @@
         R: Math.min(innerWidth * 0.46, innerHeight * (innerWidth < 750 ? 0.32 : 0.43)),
         CX: innerWidth * 0.5, CY: innerHeight * 0.49
       };
-      paint(cam).catch(() => {});
+      update(cam, true);
       return state.mode;
     },
     modes: Object.keys(PROVIDERS),
@@ -424,6 +467,7 @@
           : null,
         tiles: state.tiles || 0,
         loaded: state.loaded || 0,
+        pending: state.pending || 0,
         failed: state.failed || 0,
         requested: state.requested || 0
       };

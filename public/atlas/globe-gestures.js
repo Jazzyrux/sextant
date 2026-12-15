@@ -39,8 +39,7 @@
 
   /**
    * Zoom autour d'un point de l'écran : le point géographique sous le doigt
-   * reste sous le doigt. On corrige la caméra par itérations, parce que la
-   * projection dépend de la latitude et du rayon (donc du zoom).
+   * reste sous le doigt, même si le milieu du pincement se déplace.
    * @param {{lat:number, lon:number, zoom:number, R:number, baseR:number,
    *   CX:number, CY:number}} cam
    * @param {number} x
@@ -51,25 +50,54 @@
    * @returns {{lat:number, lon:number, zoom:number}}
    */
   function zoomAbout(cam, x, y, targetZoom, opts) {
-    const min = opts?.min ?? 0.65;
-    const max = opts?.max ?? 20000;
-    const zoom = clamp(targetZoom, min, max);
-    const clampLat = (value) => clamp(value, -80, 80);
-    if (!opts?.unproject || !(zoom > 0) || zoom === cam.zoom)
-      return { lat: cam.lat, lon: cam.lon, zoom };
-    const before = opts.unproject(cam, x, y);
-    // Hors du globe (fond, bord) : on zoome sur le centre.
-    if (!before) return { lat: cam.lat, lon: cam.lon, zoom };
-    let lat = cam.lat;
-    let lon = cam.lon;
-    for (let i = 0; i < 3; i += 1) {
-      const probe = { ...cam, lat, lon, zoom, R: cam.baseR * zoom };
-      const after = opts.unproject(probe, x, y);
-      if (!after) break;
-      lat = clampLat(lat + (before.lat - after.lat));
-      lon = normalizeLon(lon + wrapDelta(after.lon, before.lon));
+    const zoom = Number.isFinite(targetZoom)
+      ? clamp(targetZoom, opts?.min ?? .65, opts?.max ?? 20000) : cam.zoom;
+    const tx = opts?.toX ?? x, ty = opts?.toY ?? y;
+    const centered = {lat: cam.lat, lon: cam.lon, zoom};
+    if (tx === x && ty === y && zoom === cam.zoom) return centered;
+    const radius = (cam.baseR || cam.R / cam.zoom) * zoom;
+    if (!(radius > 0) || ![x,y,tx,ty].every(Number.isFinite)) return centered;
+    const flat = cam.lens === 'Carte';
+    const anchor = opts?.unproject?.(cam, x, y);
+    const pan = () => ({
+      lat: clamp(cam.lat + (ty-y) / radius * (flat ? 180/1.92 : DEG), -90, 90),
+      lon: normalizeLon(cam.lon - (tx-x) / radius * (flat ? 180/1.85 : DEG)), zoom,
+    });
+    if (!anchor) return tx === x && ty === y ? centered : pan();
+    const qx = (tx-cam.CX)/radius, qy = (cam.CY-ty)/radius;
+    if (flat) return {
+      lat: clamp(anchor.lat - qy * 180/1.92, -90, 90),
+      lon: normalizeLon(anchor.lon - qx * 180/1.85), zoom,
+    };
+    // Inversion de la projection orthographique. Les deux branches sont
+    // possibles près d'un pôle. Retenir celle qui déplace le moins la caméra.
+    const z2 = 1-qx*qx-qy*qy;
+    const a = anchor.lat * RAD;
+    const d2 = Math.cos(a)**2 - qx*qx;
+    if (z2 < -1e-12 || d2 < -1e-12) return pan();
+    const theta = Math.atan2(qy, Math.sqrt(Math.max(0,z2)));
+    let best = null, distance = Infinity;
+    for (const sign of [1,-1]) {
+      const d = sign*Math.sqrt(Math.max(0,d2));
+      const lat = normalizeLon((Math.atan2(Math.sin(a),d)-theta)*DEG);
+      if (Math.abs(lat)>90+1e-8) continue;
+      const lon = normalizeLon(anchor.lon-Math.atan2(qx,d)*DEG);
+      const step = Math.hypot(lat-cam.lat,wrapDelta(cam.lon,lon));
+      if (step < distance) {
+        best = {lat:clamp(lat,-90,90),lon,zoom};
+        distance = step;
+      }
     }
-    return { lat: clampLat(lat), lon: normalizeLon(lon), zoom };
+    return best || pan();
+  }
+
+  // Les molettes remontent des pixels, des lignes ou des pages. Les trackpads
+  // encodent aussi le pincement en très petits deltas avec Ctrl.
+  function wheelFactor(event, height) {
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+    const delta = event.deltaY * unit;
+    if (!Number.isFinite(delta)) return 1;
+    return Math.exp(clamp(-delta * (event.ctrlKey ? .009 : .0025), -.5, .5));
   }
 
   /** Distance et milieu de deux doigts. */
@@ -105,6 +133,8 @@
     camera,
     unproject,
     set,
+    onStart = () => {},
+    anchorPan = false,
     onTap = () => {},
     onDoubleTap = () => {},
     minZoom = 0.65,
@@ -145,7 +175,7 @@
       const cam = camera();
       mode = 'pan';
       const p = pointOf(touch);
-      panStart = { x: p.x, y: p.y, lat: cam.lat, lon: cam.lon, at: now() };
+      panStart = { cam, x: p.x, y: p.y, lat: cam.lat, lon: cam.lon, at: now() };
     }
 
     function beginPinch(event) {
@@ -172,42 +202,42 @@
     function handleTouch(type, event) {
       let allowed = true;
       try { allowed = enabled() !== false; } catch { allowed = true; }
-      if (!allowed) { stats.ignored += 1; return; }
+      if (!allowed || type === 'touchcancel') {
+        mode = 'idle';
+        panStart = pinchStart = lastTap = null;
+        pinched = false;
+        if (!allowed) stats.ignored += 1;
+        else stats.touchcancel += 1;
+        return;
+      }
       event?.preventDefault?.();
       stats[type] = (stats[type] || 0) + 1;
       const touches = Array.from(event.touches || []);
 
       if (type === 'touchstart') {
+        if (mode === 'idle') onStart();
         if (touches.length >= 2) { beginPinch({ touches }); lastTap = null; }
         else if (touches.length === 1) { if (mode === 'idle') pinched = false; beginPan(touches[0]); }
         return;
       }
 
       if (type === 'touchmove') {
+        if (mode === 'idle') return;
         const cam = camera();
         if (touches.length >= 2) {
           if (mode !== 'pinch' || !pinchStart) beginPinch({ touches });
           const [a, b] = touches.slice(0, 2).map(pointOf);
           const geometry = pinchGeometry(a, b);
-          const factor = pinchScale(pinchStart.distance, geometry.distance);
-          const target = pinchStart.zoom * factor;
-          // Le milieu du pincement tient le zoom ; son déplacement tient le
-          // glissement, donc on corrige aussi lat/lon du mouvement médian.
+          if (pinchStart.distance < 1) { beginPinch({touches}); return; }
+          const target = pinchStart.zoom * pinchScale(pinchStart.distance, geometry.distance);
           const zoomed = zoomAbout(
             { ...cam, lat: pinchStart.lat, lon: pinchStart.lon, zoom: pinchStart.zoom, R: cam.baseR * pinchStart.zoom },
-            pinchStart.midX,
-            pinchStart.midY,
-            target,
-            { unproject, min: minZoom, max: maxZoom },
+            pinchStart.midX, pinchStart.midY, target,
+            { unproject, min: minZoom, max: maxZoom, toX: geometry.midX, toY: geometry.midY },
           );
-          const reference = cam.baseR * zoomed.zoom;
-          const dx = geometry.midX - pinchStart.midX;
-          const dy = geometry.midY - pinchStart.midY;
-          set({
-            lat: clamp(zoomed.lat + (dy / Math.max(1, reference)) * (cam.lens==='Carte'?180/1.92:DEG), -80, 80),
-            lon: normalizeLon(zoomed.lon - (dx / Math.max(1, reference)) * (cam.lens==='Carte'?180/1.85:DEG)),
-            zoom: zoomed.zoom,
-          });
+          set(zoomed);
+          // Inverser le geste à la butée doit agir dès le premier pixel.
+          if (target !== zoomed.zoom) beginPinch({touches});
           stats.pinch += 1;
           stats.zoom += 1;
           stats.lastZoom = zoomed.zoom;
@@ -219,7 +249,9 @@
           const dy = p.y - panStart.y;
           const radius = Math.max(1, cam.baseR * cam.zoom);
           // 1:1 avec le doigt : un pixel de doigt = un pixel de globe.
-          set({
+          if (anchorPan) set(zoomAbout(panStart.cam, panStart.x, panStart.y, cam.zoom,
+            {unproject, min:minZoom, max:maxZoom, toX:p.x, toY:p.y}));
+          else set({
             lat: clamp(panStart.lat + (dy / radius) * (cam.lens==='Carte'?180/1.92:DEG), -80, 80),
             lon: normalizeLon(panStart.lon - (dx / radius) * (cam.lens==='Carte'?180/1.85:DEG)),
           });
@@ -259,6 +291,7 @@
           onTap(x, y);
         }
       }
+      if (mode === 'idle') return;
       if (remaining >= 2) beginPinch({ touches });
       else if (remaining === 1) beginPan(touches[0]);
       else {
@@ -294,7 +327,7 @@
     };
   }
 
-  const api = { install, pinchScale, pinchGeometry, zoomAbout, wrapDelta, normalizeLon };
+  const api = { install, pinchScale, pinchGeometry, zoomAbout, wheelFactor, wrapDelta, normalizeLon };
   root.AtlasGlobeGestures = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

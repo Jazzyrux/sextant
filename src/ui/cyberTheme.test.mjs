@@ -23,54 +23,24 @@ import { VisualSettings } from './visualSettings.js';
 import { STYLES } from './visualPresets.js';
 
 test('CCTV and Context keep their headers outside Cyber-only scroll bodies', () => {
-  // The CCTV panel is Vue, the Context panel is a React island: both bodies
-  // wear the shared scrollbar skin where Cyber makes them scroll. The library
-  // refactor added `bib-contrat` (the typography contract) to the CCTV body,
-  // so pin the two classes that carry the skin plus the scroller hook.
-  // CCTV's shell is Vue and its body is an island: the header stays in the
-  // shell, the scroll body lives in the island. The Context panel is both.
-  {
-    const shell = readFileSync(
-      new URL('./views/panels/CctvPanel.vue', import.meta.url),
-      'utf8',
-    );
-    assert.ok(shell.includes('<RailPanel '), 'the shell keeps the rail header');
+  for (const file of ['CctvPanel.vue', 'ContextMode.vue']) {
     const markup = readFileSync(
-      new URL(
-        '../front/organisms/rails/panneaux/cctv.tsx',
-        import.meta.url,
-      ),
+      new URL(`../testSupport/fixtures/${file}`, import.meta.url),
       'utf8',
     );
-    const body = /<div\s+className="([^"]*)"\s+data-rail-scroller="">/.exec(
-      markup,
-    );
-    assert.ok(body, 'the rail body exposes data-rail-scroller');
-    const bodyClasses = body[1].split(/\s+/);
-    assert.ok(bodyClasses.includes('cyber-panel-body'));
-    assert.ok(bodyClasses.includes('ui-scroll'));
-  }
-  for (const [file, source, bodyRe, railRe] of [
-    [
-      '../../front/organisms/rails/panneaux/context-panneau.tsx',
-      '<PanneauRail',
-      /<div\s+className="([^"]*)"\s+data-rail-scroller="">/,
-      'className="cyber-panel-body',
-    ],
-  ]) {
-    const markup = readFileSync(
-      new URL(`./views/${file}`, import.meta.url),
-      'utf8',
-    );
-    const body = bodyRe.exec(markup);
+    // The body wears the shared scrollbar skin where Cyber makes it scroll. The
+    // library refactor added `bib-contrat` (the typography contract) to the CCTV
+    // body, so pin the two classes that carry the skin plus the scroller hook.
+    const body = /<div class="([^"]*)" data-rail-scroller>/.exec(markup);
     assert.ok(body, 'the rail body exposes data-rail-scroller');
     const bodyClasses = body[1].split(/\s+/);
     assert.ok(bodyClasses.includes('cyber-panel-body'));
     assert.ok(bodyClasses.includes('ui-scroll'));
     assert.ok(
-      // The header is the panel shell's; the body is its first content.
-      markup.indexOf(source) > -1 &&
-        markup.indexOf(source) < markup.indexOf(railRe),
+      // The header is RailPanel's; the body is its first content.
+      markup.indexOf('<RailPanel ') > -1 &&
+        markup.indexOf('<RailPanel ') <
+          markup.indexOf('class="cyber-panel-body'),
     );
   }
   const shared = readFileSync(

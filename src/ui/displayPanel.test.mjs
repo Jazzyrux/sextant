@@ -8,7 +8,7 @@ import { createApp, h, nextTick } from 'vue';
 import { useDisplayStore } from './stores/display.js';
 import DisplayPanel from './views/panels/DisplayPanel.vue';
 import DrawControls from './views/panels/DrawControls.vue';
-import GeoImport from './views/panels/GeoImport.vue';
+import GeoImport from '../testSupport/fixtures/GeoImport.vue';
 import { AircraftDisplay } from './aircraftDisplay.js';
 import { VisualSettings } from './visualSettings.js';
 import { initGeoFileImport } from './geoFileImport.js';

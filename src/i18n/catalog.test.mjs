@@ -12,6 +12,7 @@ import {
   unmarkedScript,
 } from '../../scripts/i18n.mjs';
 import { LOCALES } from './locale.js';
+import { unreviewedMarkup } from '../../scripts/i18n/extract.mjs';
 
 const messages = extractMessages();
 
@@ -332,4 +333,19 @@ test('unmarkedScript skips default values and ternary branches, not later assign
   assert.deepEqual(texts("let a = 1,\n  error = 'Feed closed';"), [
     'Feed closed',
   ]);
+});
+
+test('ATLAS French copy is approved only in its own document and language', () => {
+  const shell = '<html lang="fr"><body><button>Explorer</button></body></html>';
+  assert.deepEqual(unreviewedMarkup('index.html', shell), []);
+  assert.ok(unreviewedMarkup('index.html', shell.replace('"fr"', '"en"')).length);
+  assert.ok(unreviewedMarkup('src/ui/views/Other.vue', shell).length);
+  const changed = shell.replace('</body>', '<button title="New label">Explorer</button></body>');
+  assert.deepEqual(
+    unreviewedMarkup('index.html', changed).map(({ text }) => text),
+    ['title="New label"', 'Explorer'],
+  );
+  const link = '<a href="/">Ouvrir le globe ATLAS</a>';
+  assert.deepEqual(unreviewedMarkup('src/ui/views/SceneChromeView.vue', link), []);
+  assert.equal(unreviewedMarkup('src/ui/views/ContextView.vue', link).length, 1);
 });

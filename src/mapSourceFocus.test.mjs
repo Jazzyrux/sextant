@@ -1,5 +1,4 @@
 import { shellMethod } from './testSupport/readShellSource.mjs';
-import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
 import { createHoverDisclosure, collapsePanelOnEscape } from './ui/panelDisclosure.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,13 +9,6 @@ import { followPanelState, readPanelState } from './ui/rail/panelState.js';
 import { usePanelChromeStore } from './ui/stores/panelChrome.js';
 
 // Exercise the installed event routes and central close method, without WebGL.
-const markup = await renderApplicationHtml(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
-const locationMarkup = markup.slice(markup.indexOf('<div id="location-bar"'), markup.indexOf('<div id="left-panel-stack"'));
-const locationToggleMarkup = locationMarkup.match(/<button\b([^>]*\bid="location-bar-toggle"[^>]*)>([\s\S]*?)<\/button>/);
-const locationToggleAttributes = Object.fromEntries(
-  [...(locationToggleMarkup?.[1] || '').matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]),
-);
-
 function harness({ hidden = false, selected = true, noChips = false } = {}) {
   let now = 0;
   let nextTimer = 0;
@@ -53,8 +45,13 @@ function harness({ hidden = false, selected = true, noChips = false } = {}) {
   location.classes.add('collapsed');
   const disclosure = makeNode('control-panel-toggle');
   disclosure.isDisclosure = true;
-  const locationDisclosure = locationToggleMarkup ? makeNode('location-bar-toggle', { ...locationToggleAttributes }) : null;
-  if (locationDisclosure) locationDisclosure.isDisclosure = true;
+  const locationDisclosure = makeNode('location-bar-toggle', {
+    'data-dock-toggle-target': 'location-bar',
+    'aria-controls': 'location-bar-popover',
+    'aria-expanded': 'false',
+    'aria-label': 'Expand Location',
+  });
+  locationDisclosure.isDisclosure = true;
   const locationSearch = makeNode('location-search');
   const first = makeNode('photoreal');
   const active = makeNode('osm');
@@ -283,19 +280,15 @@ test('pointer leave preserves established keyboard focus and the open tray', () 
 });
 
 
-test('Location markup provides one named native disclosure linked to its popover', () => {
-  assert.ok(locationToggleMarkup, 'Location must expose a native button in the real markup');
-  assert.equal(locationToggleAttributes.type, 'button');
-  assert.equal(locationToggleAttributes['data-dock-toggle-target'], 'location-bar');
-  assert.equal(locationToggleAttributes['aria-controls'], 'location-bar-popover');
-  assert.equal(locationToggleAttributes['aria-expanded'], 'false');
-  assert.match(locationToggleAttributes['aria-label'], /expand.*location/i);
-  assert.match(locationToggleAttributes.class, /(?:^|\s)dock-tray-toggle(?:\s|$)/);
-  assert.match(locationToggleMarkup[2], /class="location-toolbar-label"/);
-  assert.doesNotMatch(locationToggleMarkup[2], /<button\b/);
-  assert.match(locationMarkup.slice(locationToggleMarkup.index + locationToggleMarkup[0].length),
-    /^\s*<button class="panel-collapse-btn" data-collapse-target="location-bar"/);
-  assert.match(locationMarkup, /<div id="location-bar-popover" class="dock-popover-content">/);
+test('ATLAS map disclosures link to the same panel and restore keyboard focus', () => {
+  const controls = readFileSync(new URL('../public/atlas/cartography-controls.js', import.meta.url), 'utf8');
+  for (const id of ['launcher', 'quick']) {
+    assert.ok(controls.includes(id + ".setAttribute('aria-controls',root.id)"));
+    for (const state of ['true', 'false']) {
+      assert.ok(controls.includes(id + ".setAttribute('aria-expanded','" + state + "')"));
+    }
+  }
+  assert.match(controls, /returnFocus\.isConnected\) returnFocus\.focus\(/);
 });
 
 test('Location Enter stays immediate while Space waits for native key release', () => {

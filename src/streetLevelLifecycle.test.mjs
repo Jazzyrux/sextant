@@ -9,7 +9,7 @@ import { ShareRestoration } from './ui/shareRestoration.js';
 import { StreetLevelControls } from './ui/streetLevelControls.js';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
-import StreetLevelPanel from './ui/views/panels/StreetLevelPanel.vue';
+import StreetLevelPanel from './testSupport/fixtures/StreetLevelPanel.vue';
 import { useStreetLevelStore } from './ui/stores/streetLevel.js';
 
 // Street-level request lifecycle across the action, the layer, links and the

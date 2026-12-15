@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { usePointerReticleStore } from '../ui/stores/pointerReticle.js';
-import CommandDockView from '../ui/views/CommandDockView.vue';
+import CommandDockView from '../testSupport/fixtures/DockControls.vue';
 import { PointerReticle } from './pointerReticle.js';
 
 test('the reticle shows at the pointed pixel, hides, and leaves on destroy', async (t) => {

@@ -3,19 +3,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
+import { createPinia } from 'pinia';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import StreetLevelShell from './ui/views/panels/StreetLevelPanel.vue';
+import StreetLevelFixture from './testSupport/fixtures/StreetLevelPanel.vue';
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-const html = await renderApplicationHtml(read('index.html'));
+// Render the retained rail directly. ATLAS no longer mounts Vue hosts in index.html.
+async function renderPanel(component) {
+  return (await renderToString(createSSRApp(component).use(createPinia())))
+    .replace(/<!--[\[\]]?-->/g, '')
+    .replace(/ ([\w:.-]+)=""/g, ' $1');
+}
+const shell = await renderPanel(StreetLevelShell);
+const html = await renderPanel(StreetLevelFixture);
 const css = readStylesheet(path.join(ROOT, 'style.css'));
 const panelCss = read('src/ui/styles/street-level.css');
 const panelChrome = read('src/ui/panelChrome.js');
 const layoutController = read('src/ui/panelLayoutController.js');
 
-test('Street Level is a collapsible right-rail panel that starts collapsed', () => {
+test('Street Level rail shell starts collapsed and links to ATLAS', () => {
+  const html = shell;
+  assert.match(html, /<a href="\/">Ouvrir le globe ATLAS<\/a>/);
   assert.match(
     html,
     /<div id="street-level-panel" class="ui-panel ui-panel--frame panel-collapsible collapsed" data-panel-id="street-level-panel">/,
@@ -58,7 +71,7 @@ test('the panel is registered with panel chrome, cockpit entry and the right rai
   assert.ok(css.includes('#right-context-rail > #street-level-panel'));
 });
 
-test('the key gate holds every filter, with the error line outside it', () => {
+test('controller fixture: the key gate holds every filter, with the error line outside it', () => {
   const start = html.indexOf('<fieldset id="sl-controls"');
   assert.ok(start > 0);
   const gate = html.slice(start, html.indexOf('</fieldset>', start));
@@ -71,7 +84,7 @@ test('the key gate holds every filter, with the error line outside it', () => {
   assert.match(html, /id="sl-error"[^>]*role="alert"/);
 });
 
-test('each radiogroup is one tab stop, on its checked button', () => {
+test('controller fixture: each radiogroup is one tab stop, on its checked button', () => {
   for (const [group, checked] of [
     ['data-sl-render', 'letterbox'],
     ['data-sl-pano', 'all'],

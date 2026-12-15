@@ -7,7 +7,7 @@ import { createPinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
 import { CctvControls } from './cctvControls.js';
 import { useCctvStore } from './stores/cctv.js';
-import CctvPanel from './views/panels/CctvPanel.vue';
+import CctvPanel from '../testSupport/fixtures/CctvPanel.vue';
 
 function fixture(t) {
   document.body.replaceChildren();

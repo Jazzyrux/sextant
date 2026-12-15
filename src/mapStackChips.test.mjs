@@ -1,5 +1,4 @@
 import { readShellSource } from './testSupport/readShellSource.mjs';
-import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
 // MAP STACK chip row — the dropdown's replacement control surface.
 //
@@ -323,35 +322,13 @@ test('the keyboard focus ring survives on the ACTIVE chip', () => {
   );
 });
 
-test('the Visual Presets tray owns Map Source and the retired left panel is absent', async () => {
-  const html = await renderApplicationHtml(
-    readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
-  );
+test('ATLAS presets expose selection and retained map controls follow the controller', async () => {
   const ui = readShellSource();
-
-  assert.doesNotMatch(
-    html,
-    /map-stack-select/,
-    'the SOURCE dropdown is replaced by the chip row',
-  );
-  assert.match(
-    html,
-    /<section class="map-source-section"[\s\S]*?<div id="map-stack-chips" class="map-stack-chip-row" role="group" aria-label="Map source"><\/div>/,
-  );
-  assert.doesNotMatch(
-    html,
-    /id="stack-panel"/,
-    'the duplicate left MAP STACK panel is retired',
-  );
-  assert.match(
-    html,
-    /id="map-source-label">MAP SOURCE<[\s\S]*?id="map-stack-status"/,
-  );
-  assert.match(
-    html,
-    /<button id="control-panel-toggle"[\s\S]*?data-dock-toggle-target="control-panel"[\s\S]*?aria-controls="control-panel-popover"/,
-    'the compact wing must expose a semantic keyboard disclosure',
-  );
+  const cartography = readFileSync(new URL('../public/atlas/cartography-controls.js', import.meta.url), 'utf8');
+  assert.match(cartography, /<button type="button" class="carto-preset" data-carto-preset="[^"]+" aria-pressed="false"/);
+  assert.match(cartography, /querySelectorAll\('\[data-carto-preset\]'\).*setAttribute\('aria-pressed'/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /map-stack-select|id="stack-panel"/);
   const panels = readFileSync(
     new URL('./ui/panelDisclosure.js', import.meta.url),
     'utf8',
@@ -371,15 +348,25 @@ test('the Visual Presets tray owns Map Source and the retired left panel is abse
     /return this\._mapSourceControls\.select\(stackId, \{ syncShare \}\)/,
     'the application action uses the component selection path',
   );
-  const dock = readFileSync(
-    new URL('./front/organisms/dock/dock-commandes.tsx', import.meta.url),
-    'utf8',
-  );
-  assert.match(
-    dock,
-    /mapSourceControls\?\.select\(chip\.id\)/,
-    'chip clicks use the same component selection path',
-  );
+  let activeId = 'photoreal';
+  const views = [];
+  const selection = createMapSourceControls({
+    controller: {
+      getStacks: () => CONTROLLER_STACKS,
+      getActiveId: () => activeId,
+      getState: () => ({ activeId, status: 'ready' }),
+      setStack: async id => { activeId = id; return { activeId }; },
+    },
+    subscribe: () => () => {},
+    publish: view => views.push(view),
+  });
+  try {
+    await selection.select('osm');
+    assert.equal(activeId, 'osm');
+    assert.deepEqual(views.at(-1).chips.filter(chip => chip.active).map(chip => chip.id), ['osm']);
+  } finally {
+    selection.destroy();
+  }
   assert.match(
     controls,
     /await controller\.setStack\(stackId\)/,

@@ -33,8 +33,9 @@
     if (typeof window.ATLAS_LIVE_CAMERA === 'function') return window.ATLAS_LIVE_CAMERA();
     return { lat: 28, lon: 7, zoom: 1, lens: 'Globe', CX: innerWidth / 2, CY: innerHeight * 0.49, W: innerWidth, H: innerHeight };
   }
+  const radius = cam => Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
   function projection(cam) {
-    const R = Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
+    const R = radius(cam);
     const lat = cam.lat, lon = cam.lon, CX = cam.CX, CY = cam.CY, flat = cam.lens === 'Carte';
     return function project(la, lo) {
       if (flat) {
@@ -89,7 +90,8 @@
       if (!payload) continue;
       if (Array.isArray(payload.features) && payload.features.length) {
         for (const f of payload.features) records.push(f);
-        kind = payload.features.some((f) => f.geometry === 'polygon') ? 'polygons' : 'lines';
+        kind = payload.features.some((f) => f.geometry === 'polygon' ||
+          ['Polygon','MultiPolygon'].includes(f.geometry?.type)) ? 'polygons' : 'lines';
       } else if (Array.isArray(payload.points) && payload.points.length) {
         for (const p of payload.points) records.push(p);
         kind = 'points';
@@ -132,6 +134,9 @@
           throw Error('Version incomplète. Dernier relevé conservé.');
         state.catalog=state.catalog.map(d=>d.id===id?desc:d);
       }
+      if(previous?.status==='chargée' && previous.readAt!=null && entry.readAt!=null &&
+        Number(new Date(entry.readAt))<Number(new Date(previous.readAt)))
+        throw Error('Relevé antérieur. Dernière version conservée.');
       if(previous?.status==='chargée'&&!previous.missing&&previous.records.length&&
          (entry.missing||!entry.records?.length))throw Error('Relevé incomplet. Dernière version conservée.');
       state.layers.set(id,entry);
@@ -148,6 +153,8 @@
           id,
           desc,
           kind: snapshot.kind,
+          readAt:snapshot.readAt??desc.readAt,provider:snapshot.provider||snapshot.desc?.source,
+          sourceUrl:snapshot.sourceUrl||snapshot.desc?.sourceUrl,license:snapshot.license||snapshot.desc?.license,
           derived: snapshot.derived || null,
           records: snapshot.records,
           count: snapshot.count ?? snapshot.records.length,
@@ -190,7 +197,8 @@
       const derived = payloads.find((p) => p && p.derived)?.derived || null;
       const origin = payloads.find(p=>p?.provider||p?.sourceUrl||p?.license)||{};
       const entry = {
-        provider:origin.provider||desc.provider, sourceUrl:origin.sourceUrl,
+        readAt:payloads.find(p=>p?.readAt)?.readAt??desc.readAt,
+        provider:origin.provider||desc.provider, sourceUrl:origin.sourceUrl||desc.sourceUrl,
         license:origin.license||desc.license, attribution:origin.attribution||desc.attribution,
         id,
         desc,
@@ -243,7 +251,7 @@
   // Clé exacte : aucune tolérance. Un canevas de couche n'est réutilisé que
   // pour la caméra qui l'a produit, sinon les objets glissent sur le sol.
   function cacheKey(cam) {
-    return [cam.lat, cam.lon, cam.zoom, cam.lens, cam.W, cam.H].join('|');
+    return [cam.lat, cam.lon, cam.zoom, cam.lens, cam.W, cam.H, cam.CX, cam.CY].join('|');
   }
 
   const SLICE_MS = 8;
@@ -266,13 +274,167 @@
     return null;
   }
 
+  // Index only the points actually painted. Cells contain record numbers, not
+  // copies of attributes or geometry. They expire with the render job.
+  const CELL = 32;
+  function indexPoint(job, index, x, y, radius) {
+    if(x+radius<0 || y+radius<0 || x-radius>job.cam.W || y-radius>job.cam.H)return;
+    const key=Math.floor(x/CELL)+':'+Math.floor(y/CELL);
+    let bucket=job.grid.get(key);
+    if(!bucket)job.grid.set(key,bucket=[]);
+    bucket.push(index);
+  }
+
+  function paths(feature) {
+    const coords=feature.parts || feature.coordinates || feature.geometry?.coordinates || [];
+    if(feature.geometry?.type==='MultiPolygon')return coords.flat();
+    if(typeof coords[0]?.[0]==='number'||coords[0]?.lat!=null)return [coords];
+    return coords;
+  }
+  function vertex(q,project){
+    const lat=q?.[1]??q?.lat, lon=q?.[0]??q?.lon;
+    if(lat==null||lon==null||!(Math.abs(lat)<=90 && Math.abs(lon)<=180))return null;
+    const v=project(+lat,+lon);
+    return v[2]>0.02?v:null;
+  }
+  // Keep the raster and hit test on the same side of the flat map seam.
+  function crossesSeam(cam,a,b){
+    return cam.lens==='Carte' && Math.abs(a[0]-b[0])>1.85*radius(cam);
+  }
+  function nearestPath(parts,polygon,closed,cam,project,x,y) {
+    let distance=Infinity,inside=false,px,py;
+    function segment(a,b,stroke){
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      if(polygon && (a[1]>y)!==(b[1]>y) && x<a[0]+(y-a[1])*dx/dy)inside=!inside;
+      if(!stroke)return;
+      const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+      const sx=a[0]+t*dx,sy=a[1]+t*dy,d=Math.hypot(x-sx,y-sy);
+      if(d<distance){distance=d;px=sx;py=sy}
+    }
+    for(const part of parts){
+      if(!Array.isArray(part))continue;
+      let first=null,last=null;
+      for(const q of part){
+        const p=vertex(q,project);
+        if(last && (!p || crossesSeam(cam,last,p))){
+          if(polygon)segment(last,first,false);
+          first=last=null;
+        }
+        if(!p)continue;
+        if(last)segment(last,p,true);
+        else first=p;
+        last=p;
+      }
+      if(first && last!==first && (polygon||closed))segment(last,first,closed);
+    }
+    return inside?{distance:0,px:x,py:y}:{distance,px,py};
+  }
+
+  function location(cam,x,y) {
+    const R=radius(cam), a=(x-cam.CX)/R, b=(cam.CY-y)/R;
+    const lat=cam.lat*RAD, z=Math.sqrt(Math.max(0,1-a*a-b*b));
+    const flat=cam.lens==='Carte';
+    const la=flat?cam.lat+b*180/1.92:Math.asin(Math.min(1,Math.max(-1,b*Math.cos(lat)+z*Math.sin(lat))))/RAD;
+    const lo=cam.lon+(flat?a*180/1.85:Math.atan2(a,z*Math.cos(lat)-b*Math.sin(lat))/RAD);
+    return {lat:la,lon:(lo+540)%360-180};
+  }
+  function selectedFeature({entry,record,index,geometry,coords}){
+    const layerId=entry.id;
+    const catalog=layerId.startsWith('source:')?window.ATLAS_LIVE_SOURCES:
+      layerId.startsWith('ckan:')?window.ATLAS_LIVE_DATASETS:null;
+    const key=layerId.slice(layerId.indexOf(':')+1);
+    const desc=catalog?.entries?.().find(d=>String(d.id)===key)||entry.desc||{};
+    const source=entry.label||desc.label||desc.title||desc.name||layerId;
+    const attributes=Object.create(null);
+    for(const data of [record,record.properties,record.attributes]){
+      if(!data||typeof data!=='object')continue;
+      for(const [k,v] of Object.entries(data)){
+        if(['lat','lon','geometry','coordinates','parts'].includes(k))continue;
+        if(['string','boolean','number'].includes(typeof v))attributes[k]=v;
+      }
+    }
+    const p=attributes;
+    const price=dvfValue(p);
+    const observedMeta=typeof p.meta==='string' && /^\d{4}-\d\d-\d\d(T|$)/.test(p.meta) &&
+      Number.isFinite(Date.parse(p.meta)) ? p.meta : null;
+    const url=p.sourceUrl||entry.sourceUrl||desc.sourceUrl||desc.url;
+    return {
+      id:'live:'+layerId+':'+geometry+':'+index,
+      name:p.name||p.title||p.label||p.nom||source,
+      ...coords,kind:'live',nature:layerId.startsWith('geofile:')?'local':'real',
+      geometry,layerId,source,attributes,
+      sourceUrl:typeof url==='string' && /^https?:\/\//i.test(url)?url:null,
+      provider:p.provider||entry.provider||desc.provider||desc.publisher||desc.source||null,
+      attribution:entry.attribution||desc.attribution||null,
+      license:entry.license||desc.license||desc.licence||null,
+      readAt:entry.readAt??desc.readAt??null,loadedAt:entry.loadedAt,
+      date:p.date??p.timestamp??p.observedAt??p.time??p.year??observedMeta,
+      unit:price!=null?'€/m²':p.unit||desc.unit||null,
+      value:price??p.value??p.count??null,
+      missing:entry.missing||0,error:entry.error||null,derived:Boolean(entry.derived)
+    };
+  }
+  function pick(x,y,tolerance=6){
+    const cam=camera(),key=cacheKey(cam);
+    if(![x,y,tolerance].every(Number.isFinite)||x<0||y<0||x>cam.W||y>cam.H)return null;
+    const limit=Math.min(40,Math.max(0,tolerance)), project=projection(cam);
+    let best=null;
+    function consider(distance,entry,record,index,geometry,coords){
+      if(distance<=limit && (!best||distance<=best.distance))
+        best={distance,entry,record,index,geometry,coords};
+    }
+    function points(job,entry,rows,external){
+      const reach=limit+13;
+      for(let i=Math.floor((x-reach)/CELL);i<=Math.floor((x+reach)/CELL);i++)
+        for(let j=Math.floor((y-reach)/CELL);j<=Math.floor((y+reach)/CELL);j++){
+          const bucket=job.grid.get(i+':'+j);
+          if(!bucket)continue;
+          for(const index of bucket){
+            const p=rows[index],lat=+p.lat,lon=+p.lon;
+            const [cx,cy]=project(lat,lon);
+            const half=external?2.2:pointSize(job,lat,lon,cx)/2;
+            const dx=Math.abs(cx-x),dy=Math.abs(cy-y);
+            const d=external?Math.max(0,Math.hypot(dx,dy)-half):Math.hypot(Math.max(0,dx-half),Math.max(0,dy-half));
+            if(d<=limit)consider(d,entry,p,index,'point',{lat,lon});
+          }
+        }
+    }
+    function path(entry,record,index,parts,polygon,closed){
+      const {distance,px,py}=nearestPath(parts,polygon,closed,cam,project,x,y);
+      if(distance<=limit)consider(distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py));
+    }
+    for(const id of state.enabled){
+      const job=state.caches.get(id);
+      if(!job||job.cameraKey!==key)continue;
+      const {entry}=job;
+      if(entry.kind==='points')points(job,entry,entry.records,false);
+      else for(let b=0;b<job.bounds.length;b+=5){
+        const box=job.bounds;
+        if(x+limit<box[b]||y+limit<box[b+1]||x-limit>box[b+2]||y-limit>box[b+3])continue;
+        const index=box[b+4],record=entry.records[index];
+        path(entry,record,index,paths(record),entry.kind==='polygons',false);
+      }
+    }
+    for(const item of state.external.values()){
+      if(item.job?.cameraKey!==key)continue;
+      points(item.job,item,item.points,true);
+      item.lines.forEach((line,index)=>path(item,{},index,[line],false,item.closed));
+    }
+    return best?selectedFeature(best):null;
+  }
+  function pointSize(job,lat,lon,x){
+    if(!job.cell)return 2.2;
+    const [x2]=job.project(lat,lon+job.cell);
+    return Math.min(job.cam.zoom>400?9:26,Math.max(job.range?1.4:1.2,Math.abs(x2-x)));
+  }
+
   function newJob(entry, cam, project, dpr) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(cam.W * dpr);
     canvas.height = Math.ceil(cam.H * dpr);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const job = { key: cacheKey(cam), canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
+    const job = { cameraKey: cacheKey(cam), grid:new Map(), bounds:[], canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
     if (entry.kind === 'points') {
       job.maxCount = entry.maxCount ??= entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1);
       if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
@@ -308,22 +470,18 @@
         if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
         const [x, y, z] = project(la, lo);
         if (z <= 0.02) continue;
-        let color, size;
+        let color;
         if (job.range) {
           const v = dvfValue(p);
           color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, job.range.p05)) / Math.log(job.range.p95) * 0.85);
-          const [x2] = project(la, lo + job.cell);
-          // À l'échelle de la rue, une maille de 0,05° couvre des milliers de pixels :
-          // on borne le carré pour ne pas peindre l'écran en bandes.
-          size = Math.min(job.cam?.zoom > 400 ? 9 : 26, Math.max(1.4, Math.abs(x2 - x)));
         } else if (job.cell) {
           color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / job.maxCount);
-          const [x2] = project(la, lo + job.cell);
-          size = Math.min(job.cam?.zoom > 400 ? 9 : 26, Math.max(1.2, Math.abs(x2 - x)));
         } else {
           color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / job.maxCount);
-          size = 2.2;
+
         }
+        const size=pointSize(job,la,lo,x);
+        indexPoint(job,job.index-1,x,y,size/2);
         ctx.fillStyle = color;
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
         job.drawn++;
@@ -332,58 +490,47 @@
       job.done = true;
       return;
     }
-    const cam = job.cam, RAD = Math.PI / 180;
-    const R = Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
-    const flat = cam.lens === 'Carte';
-    const cx = cam.CX, cy = cam.CY, centerLat = cam.lat * RAD, centerLon = cam.lon, sinL = Math.sin(centerLat), cosL = Math.cos(centerLat);
-    job.fi = job.fi || 0; job.pi = job.pi || 0; job.qi = job.qi || 0;
+    // Each job owns its canvas. Keep even a very large path across frames
+    // so the fill, holes and hit bounds are committed together.
+    job.fi ??= 0;
+    job.pi ??= 0;
+    job.qi ??= 0;
     while (job.fi < entry.records.length) {
-      ctx.beginPath();
-      const f = entry.records[job.fi];
-      const parts = f.parts || f.coordinates || f.geometry?.coordinates || [];
-      if (job.last && job.qi > 0) ctx.moveTo(job.last[0], job.last[1]);
-      let count = 0;
-      for (; job.pi < parts.length; job.pi++) {
-        const part = parts[job.pi];
-        if (!Array.isArray(part) || !part.length) { job.qi = 0; continue; }
-        let started = !!job.last;
-        for (; job.qi < part.length; job.qi++) {
-          if ((++count & 511) === 0 && performance.now() - start > budget) {
-            ctx.stroke();
-            return;
-          }
-          const q = part[job.qi];
-          const la = Number(q[1] ?? q.lat), lo = Number(q[0] ?? q.lon);
-          if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
-          let x, y, z;
-          if (flat) {
-            let d = ((lo - centerLon) * RAD + Math.PI * 3) % (2 * Math.PI) - Math.PI;
-            x = cx + (d / Math.PI) * R * 1.85;
-            y = cy - ((la - cam.lat) * RAD / Math.PI) * R * 1.92;
-            z = 1;
-          } else {
-            const LA = la * RAD, LO = (lo - centerLon) * RAD;
-            z = Math.sin(LA) * sinL + Math.cos(LA) * Math.cos(LO) * cosL;
-            x = cx + R * Math.cos(LA) * Math.sin(LO);
-            y = cy - R * (Math.sin(LA) * cosL - Math.cos(LA) * Math.cos(LO) * sinL);
-          }
-          if (z <= 0.02) { started = false; job.last = null; continue; }
-          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-          job.last = [x, y];
-
-        }
-        job.qi = 0;
-        started = false;
-        job.last = null;
+      if(!job.parts){
+        ctx.beginPath();
+        job.parts=paths(entry.records[job.fi]);
+        job.box=[Infinity,Infinity,-Infinity,-Infinity];
       }
-      job.pi = 0;
+      const box=job.box;
+      let count=0;
+      for (; job.pi<job.parts.length; job.pi++){
+        const part=job.parts[job.pi];
+        if(!Array.isArray(part))continue;
+        for(; job.qi<part.length; job.qi++){
+          if((++count&511)===0 && performance.now()-start>budget)return;
+          const v=vertex(part[job.qi],project);
+          if(!v){job.last=null;continue}
+          const [x,y]=v;
+          if(!job.last||crossesSeam(job.cam,job.last,v))ctx.moveTo(x,y);
+          else ctx.lineTo(x,y);
+          job.last=v;
+          box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);
+          box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);
+        }
+        job.qi=0;
+        job.last=null;
+      }
+      if(box[2]>=0 && box[3]>=0 && box[0]<=job.cam.W && box[1]<=job.cam.H)
+        job.bounds.push(...box,job.fi);
+      job.parts=null;
+      job.pi=0;
       job.fi++;
       job.drawn++;
       ctx.stroke();
       if (entry.kind === 'polygons') {
         ctx.fillStyle = job.color;
         ctx.globalAlpha = 0.55;
-        ctx.fill();
+        ctx.fill('evenodd');
         ctx.globalAlpha = 1;
       }
       if (performance.now() - start > budget) return;
@@ -557,10 +704,15 @@
       const color = item.color || '#8ff0d0';
       ctx.globalAlpha = Number.isFinite(item.alpha) ? item.alpha : 1;
       ctx.fillStyle = color;
-      for (const p of item.points) {
+      const cameraKey=cacheKey(cam);
+      const build=item.job?.cameraKey!==cameraKey;
+      if(build)item.job={cameraKey,cam,grid:new Map()};
+      for (let index=0;index<item.points.length;index++) {
+        const p=item.points[index];
         const [x, y, z] = project(Number(p.lat), Number(p.lon));
         if (z <= 0.02) continue;
         ctx.beginPath();
+        if(build)indexPoint(item.job,index,x,y,2.2);
         ctx.arc(x, y, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -574,16 +726,17 @@
         ctx.lineCap = 'round';
         for (const line of lines) {
           ctx.beginPath();
-          let open = false;
-          for (const p of line) {
-            const [x, y, z] = project(Number(p.lat), Number(p.lon));
-            if (z <= 0.02) { open = false; continue; }
-            if (!open) { ctx.moveTo(x, y); open = true; } else ctx.lineTo(x, y);
+          let first=null,last=null;
+          for(const p of line){
+            const v=vertex(p,project);
+            if(!v){first=last=null;continue}
+            if(!last||crossesSeam(cam,last,v)){
+              first=v;
+              ctx.moveTo(v[0],v[1]);
+            }else ctx.lineTo(v[0],v[1]);
+            last=v;
           }
-          if (item.closed && open && line.length) {
-            const [fx, fy, fz] = project(Number(line[0].lat), Number(line[0].lon));
-            if (fz > 0.02) ctx.lineTo(fx, fy);
-          }
+          if(item.closed && first && last!==first)ctx.lineTo(first[0],first[1]);
           ctx.stroke();
         }
       }
@@ -788,6 +941,7 @@
   }
 
   const api = {
+    pick,
     load,
     toggle,
     open: openCatalog,
@@ -823,7 +977,7 @@
         .filter((line) => line.length >= 2);
       const alpha = Number.isFinite(Number(options.alpha)) ? Math.max(0.05, Math.min(1, Number(options.alpha))) : 1;
       if (!list.length && !lines.length) state.external.delete(id);
-      else state.external.set(id, { points: list, lines, closed: Boolean(options.closed), color: options.color, label: options.label || id, alpha });
+      else state.external.set(id, { id,desc:options,loadedAt:Date.now(),points: list, lines, closed: Boolean(options.closed), color: options.color, label: options.label || id, alpha });
       window.render?.();
       return list.length + lines.length;
     },
@@ -901,7 +1055,7 @@
     inspect(id) {
       const e = state.layers.get(id);
       return {provider:e?.provider,license:e?.license,attribution:e?.attribution,sourceUrl:e?.sourceUrl,loading:state.loading.has(id), status:e?.status, error:e?.error, missing:e?.missing||0,
-        size:e?.records.length, type:e?.kind, derived:Boolean(e?.derived), at:e?.desc.readAt};
+        size:e?.records.length, type:e?.kind, derived:Boolean(e?.derived), at:e?.desc.readAt??e?.readAt};
     },
     samples(id) {
       const e=state.layers.get(id);

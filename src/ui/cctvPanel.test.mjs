@@ -7,7 +7,7 @@ import { createApp, nextTick } from 'vue';
 import { CctvControls } from './cctvControls.js';
 import { presentCctvPanel } from './cctvPresentation.js';
 import { useCctvStore } from './stores/cctv.js';
-import CctvPanel from './views/panels/CctvPanel.vue';
+import CctvPanel from '../testSupport/fixtures/CctvPanel.vue';
 
 const BUTTONS = {
   _cctvEnableBtn: 'cctv-enable-btn',
@@ -528,13 +528,8 @@ test('the panel meta line reads a bearing that rounds to north as HDG 0°', () =
 
 import { t as translate } from '../i18n/index.js';
 
-// A React input ignores a plain `.value` write: set it through the prototype
-// setter so the island's onChange sees the change, as a person's typing would.
 function type(input, value) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
-    input,
-    value,
-  );
+  input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 

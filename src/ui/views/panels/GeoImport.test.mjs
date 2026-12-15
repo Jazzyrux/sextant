@@ -3,12 +3,14 @@
 // and keeps keyboard focus on a row that stays when the focused one goes.
 import '../../../testSupport/registerDom.mjs';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { GEO_FILE_ACCEPT } from '../../../data/geoFileImport.js';
 import { useDisplayStore } from '../../stores/display.js';
-import GeoImport from './GeoImport.vue';
+import GeoImport from '../../../testSupport/fixtures/GeoImport.vue';
 
 function mount(t) {
   document.body.replaceChildren();
@@ -151,4 +153,57 @@ test('a row without the same button gives focus to its first one', async (t) => 
   store.publishGeoImport({ rows: [short], hint: '' });
   await nextTick();
   assert.equal(document.activeElement, button('b', 'fly'));
+});
+
+// Run the current ATLAS panel in the same DOM, without Vue or Pinia.
+const geoSource = readFileSync(
+  new URL('../../../../public/atlas/geo-files.js', import.meta.url),
+  'utf8',
+);
+async function openAtlasPanel() {
+  const host = document.createElement('div');
+  document.body.replaceChildren(host);
+  const api = { ATLAS_LIVE: { setExternal() {} } };
+  vm.runInNewContext(geoSource, {
+    window: api,
+    panel(id, title, html) {
+      host.innerHTML = '<div class="body">' + html + '</div>';
+      return host;
+    },
+    focus() {},
+    esc: String,
+  });
+  api.atlasGeoFiles();
+  const picker = host.querySelector('input');
+  const files = ['A', 'B', 'C'].map((name) => ({
+    name,
+    text: async () => '{"type":"Point","coordinates":[1,2]}',
+  }));
+  await picker.onchange({ target: { files } });
+  const action = (id, op) =>
+    host.querySelector(`[data-geo="geofile:${id}"] [data-op="${op}"]`);
+  return { picker, action };
+}
+
+test('ATLAS deletion moves focus to next, previous, then the file picker', async () => {
+  const { picker, action } = await openAtlasPanel();
+  action(2, 'remove').focus();
+  action(2, 'remove').click();
+  assert.equal(document.activeElement, action(3, 'remove'));
+  document.activeElement.click();
+  assert.equal(document.activeElement, action(1, 'remove'));
+  document.activeElement.click();
+  assert.equal(document.activeElement, picker);
+});
+
+test('ATLAS redraw restores the active action and leaves external focus alone', async () => {
+  const { picker, action } = await openAtlasPanel();
+  action(2, 'toggle').focus();
+  action(2, 'toggle').click();
+  assert.equal(document.activeElement, action(2, 'toggle'));
+  action(1, 'remove').click();
+  assert.equal(document.activeElement, action(2, 'toggle'));
+  picker.focus();
+  action(2, 'remove').click();
+  assert.equal(document.activeElement, picker);
 });

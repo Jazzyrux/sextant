@@ -106,7 +106,7 @@
 
     function staticLayers(){
       context.save();context.globalAlpha=1;context.lineCap='round';context.lineJoin='round';surfaceClip();countryLayer();
-      const samples=selectedSamples();
+      const samples=['heatmap','bubbles','columns'].some(id=>env.enabled.has(id)) ? selectedSamples() : [];
       if(env.enabled.has('heatmap'))heatmap(samples);if(env.enabled.has('hexbin'))hexbin(samples);if(env.enabled.has('contours'))contours();
       zones();if(env.enabled.has('parcels'))parcels();context.restore();
       context.save();glyphs(samples);context.restore();
@@ -129,11 +129,24 @@
         def.min=env.range.min;def.max=env.range.max;if(env.range.unit)def.unit=env.range.unit;
       }
       opacity=clamp(finite(env.opacity,.68),0,1);hits=[];counts={};pointCache=null;
-      let signature=2166136261;for(const p of sourcePoints()){const text=String(p.id)+':'+String(p.imported?p.sales:p.value??p.metrics?.[indicator]??'');for(let i=0;i<text.length;i++)signature=Math.imul(signature^text.charCodeAt(i),16777619);}pointSignature=String(signature>>>0);
+      // Live layers supply a revision for their immutable surface snapshot.
+      // Mutable imports and standalone callers also need positional invalidation.
+      if (env.surfaceRevision != null) {
+        pointSignature='live:'+env.surfaceRevision;
+      } else {
+        let signature=2166136261;
+        for(const p of sourcePoints()){
+          const [lat,lon]=coord(p);
+          const text=[p.id,lat,lon,metric(p),p.name,p.source,p.unit,p.readAt].join(':')+'|';
+          for(let i=0;i<text.length;i++)signature=Math.imul(signature^text.charCodeAt(i),16777619);
+        }
+        pointSignature='points:'+(signature>>>0);
+      }
+      pointSignature+=':'+def.min+':'+def.max+':'+def.unit;
       last={drawn:0,counts,active:[...env.enabled],indicator,range:[def.min,def.max],unit:def.unit||'',note:'Valeurs de démonstration · frontières géographiques de référence',thematic:[...env.enabled].some(id=>['heatmap','hexbin','contours','choropleth','bubbles','columns','parcels'].includes(id)),inactive:[],animated:env.motion&&[...env.enabled].some(id=>animatedIds.has(id))};
       const fixedIds=[...env.enabled].filter(id=>!animatedIds.has(id)&&id!=='routes').sort().join(','),basis=[[0,0],[45,90],[-45,-90]].map(c=>{const p=project(c);return[p.x,p.y,p.z].join(':');}).join('|');
       const pixelRatio=Math.min(2,Math.max(1,finite(ctx.getTransform?.()?.a,1))),cw=Math.ceil(env.width*pixelRatio),ch=Math.ceil(env.height*pixelRatio);
-      const key=[env.width,env.height,env.cx,env.cy,env.radius,env.flat,basis,fixedIds,indicator,month,opacity,pointSignature,pixelRatio].join('|');
+      const key=[env.width,env.height,env.cx,env.cy,env.radius,env.flat,env.lat,env.lon,env.zoom,env.density,basis,fixedIds,indicator,month,opacity,pointSignature,pixelRatio].join('|');
       if(!staticCanvas){try{staticCanvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(cw,ch):typeof document!=='undefined'?document.createElement('canvas'):null;staticCtx=staticCanvas?.getContext('2d');}catch{staticCanvas=null;}}
       if(staticCanvas&&staticCtx){
         if(key!==staticKey){
@@ -149,6 +162,7 @@
       if(!last.thematic)last.note='Couleurs par représentation · mouvements et quantités de démonstration';
       if(indicator==='sales'&&!sourcePoints().length&&[...env.enabled].some(id=>['heatmap','hexbin','bubbles','columns'].includes(id)))last.inactive.push({id:'sales',reason:'Activez vos données privées ou importez un fichier de ventes pour afficher ces symboles.'});
       if(indicator==='sales'&&sourcePoints().some(p=>p.imported))last.note='Ventes importées : montants locaux conservés ; autres objets de démonstration.';
+      last.surfaceKey=pointSignature;
       return last;
     }
     function pick(x,y){const p={x,y};for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(h.type==='circle'){if(Math.hypot(x-h.x,y-h.y)<=h.r+3)return h.info;continue;}const b=h.bounds;if(b&&(x<b.x||x>b.r||y<b.y||y>b.b))continue;if(h.type==='polygon'){let yes=false;for(const ring of h.rings)if(inside(p,ring))yes=!yes;if(yes)return h.info;}else if(h.type==='line'){for(const path of h.paths)for(let j=1;j<path.length;j++)if(segmentDistance(p,path[j-1],path[j])<6)return h.info;}}return null;}
