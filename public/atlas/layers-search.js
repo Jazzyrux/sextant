@@ -101,8 +101,9 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v2-covoiturage.js',
     'open-bases-v2-icpe.js',
     'open-bases-v2-bruit-tri.js',
+    'open-bases-v2-res.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215l"><\/script>');
+    document.write('<script src="/atlas/' + file + '?v=20261215m"><\/script>');
   }
 })();

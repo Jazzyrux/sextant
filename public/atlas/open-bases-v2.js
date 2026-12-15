@@ -148,38 +148,39 @@
     if (!res.ok) throw new Error(`HTTP ${res.status} sur ${url}`);
     const reader = res.body.getReader();
     const decoder = new TextDecoder(options.encoding || 'utf-8');
-    let pending = '';
+    let carry = '';
+    let record = '';
     let total = 0;
 
-    const consume = (line) => {
-      if (line.endsWith('\r')) line = line.slice(0, -1);
-      let text = line;
-      for (;;) {
-        const parsed = parseCsvLine(text, delimiter);
-        if (parsed.incomplete) {
-          pending = text;
-          return;
-        }
-        pending = '';
-        if (parsed.row.length === 1 && parsed.row[0] === '') return;
-        onRow(parsed.row, total);
-        total += 1;
-        return;
-      }
+    const consume = (raw) => {
+      const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+      record = record ? `${record}\n${line}` : line;
+      const parsed = parseCsvLine(record, delimiter);
+      if (parsed.incomplete) return;
+      record = '';
+      if (parsed.row.length === 1 && parsed.row[0] === '') return;
+      onRow(parsed.row, total);
+      total += 1;
     };
 
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       const chunk = decoder.decode(value, { stream: true });
-      const pieces = (pending + chunk).split('\n');
-      pending = '';
-      for (let i = 0; i < pieces.length - 1; i += 1) consume(pieces[i]);
-      pending = pieces[pieces.length - 1];
+      carry += chunk;
+      const pieces = carry.split('\n');
+      carry = pieces.pop() || '';
+      for (const piece of pieces) consume(piece);
     }
-    const tail = decoder.decode();
-    const last = pending + tail;
-    if (last.trim() !== '') consume(last);
+    carry += decoder.decode();
+    if (carry.trim() !== '') consume(carry);
+    if (record.trim() !== '') {
+      const parsed = parseCsvLine(record, delimiter);
+      if (parsed.row && !(parsed.row.length === 1 && parsed.row[0] === '')) {
+        onRow(parsed.row, total);
+        total += 1;
+      }
+    }
     return total;
   }
 
