@@ -461,7 +461,7 @@
     let pending = false;
     const deadline = performance.now()+SLICE_MS;
     // Share a 64 MiB backing-store target across active layer canvases.
-    const dpr = Math.min(2,devicePixelRatio || 1,Math.sqrt(16777216/Math.max(1,cam.W*cam.H*state.enabled.size)));
+    const dpr = Math.min(2,globalThis.devicePixelRatio || 1,Math.sqrt(16777216/Math.max(1,cam.W*cam.H*state.enabled.size)));
     const key = cacheKey(cam)+'|'+dpr;
     for (const [id,job] of state.caches) if (job.key!==key || !state.enabled.has(id)) {
       job.canvas.width=job.canvas.height=0;
@@ -532,6 +532,29 @@
         ctx.beginPath();
         ctx.arc(x, y, 2.2, 0, Math.PI * 2);
         ctx.fill();
+      }
+      // Tracés poussés (trace de cyclone, contour de périmètre) : la ligne
+      // entière est projetée, sommet par sommet, sans échantillonnage.
+      const lines = Array.isArray(item.lines) ? item.lines : [];
+      if (lines.length) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const line of lines) {
+          ctx.beginPath();
+          let open = false;
+          for (const p of line) {
+            const [x, y, z] = project(Number(p.lat), Number(p.lon));
+            if (z <= 0.02) { open = false; continue; }
+            if (!open) { ctx.moveTo(x, y); open = true; } else ctx.lineTo(x, y);
+          }
+          if (item.closed && open && line.length) {
+            const [fx, fy, fz] = project(Number(line[0].lat), Number(line[0].lon));
+            if (fz > 0.02) ctx.lineTo(fx, fy);
+          }
+          ctx.stroke();
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -762,13 +785,18 @@
     hasReal: () => state.enabled.size > 0 || state.external.size > 0,
     setExternal(id, points, options = {}) {
       const list = (points || []).filter(validPoint);
+      const lines = (Array.isArray(options.lines) ? options.lines : [])
+        .map((line) => (Array.isArray(line) ? line : [])
+          .map((q) => (Array.isArray(q) ? { lon: Number(q[0]), lat: Number(q[1]) } : { lon: Number(q?.lon), lat: Number(q?.lat) }))
+          .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)))
+        .filter((line) => line.length >= 2);
       const alpha = Number.isFinite(Number(options.alpha)) ? Math.max(0.05, Math.min(1, Number(options.alpha))) : 1;
-      if (!list.length) state.external.delete(id);
-      else state.external.set(id, { points: list, color: options.color, label: options.label || id, alpha });
+      if (!list.length && !lines.length) state.external.delete(id);
+      else state.external.set(id, { points: list, lines, closed: Boolean(options.closed), color: options.color, label: options.label || id, alpha });
       window.render?.();
-      return list.length;
+      return list.length + lines.length;
     },
-    externalCount: () => [...state.external.values()].reduce((s, e) => s + e.points.length, 0),
+    externalCount: () => [...state.external.values()].reduce((s, e) => s + e.points.length + (e.lines?.length || 0), 0),
     aggregatedFrom: () => state.cartoFrom || 0,
     cartoPoints() {
       // Public multi-series export. The renderer requests a single named surface.

@@ -56,7 +56,7 @@
 #panel-coord .body summary::before{content:'+';color:var(--accent)}
 #panel-coord .body details[open]>summary::before{content:'−'}
 #panel-coord.panel.ex-managed header :is(.min,.x,.ex-window-focus),
-#panel-coord .body :is(input,select,button,summary){min-height:44px;min-width:44px}
+#panel-coord .body :is(input,select,button,summary){min-height:46px;min-width:46px}
 #panel-coord details:not([open])>:not(summary){display:none}
 #panel-coord .body label{display:grid;grid-template-columns:minmax(0,1fr)}
 #panel-coord header{flex-shrink:0}
