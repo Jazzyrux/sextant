@@ -184,6 +184,15 @@ export async function runFrontGuards({ url, outDir }) {
           };
           try {
             await page.goto(`${base}${pageDef.path}`, { waitUntil: 'load', timeout: 45000 });
+            // Both legacy URLs redirect to a workspace on the globe. The first load
+            // event may belong to the redirect document, before the panel exists.
+            if (pageDef.name !== 'app') {
+              const label = pageDef.name === 'nautique' ? 'Missions' : 'Cockpit';
+              await page.waitForFunction(
+                (title) => document.querySelector('#panel-coord header strong')?.textContent === title,
+                { timeout: 20000 }, label,
+              );
+            }
             await page.evaluate((t) => document.documentElement.setAttribute('data-ui-theme', t), theme);
             await wait(pageDef.settle);
             const p = await page.evaluate(probe);

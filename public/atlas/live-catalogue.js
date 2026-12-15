@@ -257,7 +257,7 @@
     const tray = document.querySelector('#edgeLayers .tray');
     if (!tray || $('liveSrcList')) return;
     const style = document.createElement('style');
-    style.textContent = '.live-src-group{margin:10px 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8fb0b2}.live-src-row .live-src-name{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live-src-row .live-src-name:hover{color:#ddff93;background:none}.live-src-row small{white-space:nowrap}';
+    style.textContent = '.live-src-group{margin:10px 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8fb0b2}.live-src-row .live-src-name{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;white-space:normal;overflow-wrap:anywhere;line-height:1.4}.live-src-row .live-src-name:hover{color:#ddff93;background:none}.live-src-row small{white-space:nowrap}';
     document.head.append(style);
     const block = document.createElement('div');
     block.innerHTML = '<h3 style="margin-top:10px">Sources live</h3><p class="muted" id="liveSrcStats" style="margin:4px 0">Chargement des morceaux…</p><p class="muted" id="liveSrcCount" style="margin:4px 0"></p><div id="liveSrcList"></div><button id="liveSrcMore" hidden>Afficher plus</button>';
