@@ -16,6 +16,7 @@
     'open-bases-v8-gtfs-arrets-nouvelle-aquitaine.js',
     'open-bases-v8-gtfs-arrets-grand-est.js',
     'open-bases-v8-gtfs-arrets-pays-de-la-loire.js',
+    'open-bases-v8-gtfs-arrets-bretagne.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261216a"><' + '/script>');
