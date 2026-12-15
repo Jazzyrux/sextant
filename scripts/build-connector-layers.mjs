@@ -107,6 +107,31 @@ function polygonsOf(geometry) {
   return [];
 }
 
+/** Toutes les paires [lon,lat] d'une géométrie, même dans un anneau dégénéré. */
+function allCoords(geometry) {
+  const out = [];
+  const walk = (node) => {
+    if (!Array.isArray(node)) return;
+    if (node.length >= 2 && finite(node[0]) && finite(node[1]) && !Array.isArray(node[0])) {
+      out.push([Number(node[0]), Number(node[1])]);
+      return;
+    }
+    for (const child of node) walk(child);
+  };
+  walk(geometry?.coordinates);
+  return out;
+}
+
+function bboxCenter(points) {
+  if (!points.length) return null;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { lon: round((minX + maxX) / 2, 4), lat: round((minY + maxY) / 2, 4) };
+}
+
 function lineStringsOf(geometry) {
   const type = geometry?.type;
   const c = geometry?.coordinates;
@@ -363,7 +388,10 @@ const layers = [];
     const ringsRaw = polygonsOf(f.geometry).map(cleanRing).filter((r) => r.length >= 3);
     // Anneau principal : le plus grand en surface pour le point dérivé.
     const biggest = ringsRaw.slice().sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
-    const centroid = biggest ? ringCentroid(biggest) : null;
+    // Point dérivé : centroïde de l'anneau principal, ou centre de boîte des
+    // coordonnées publiées quand tous les anneaux sont dégénérés (2 incendies
+    // WFIGS du relevé) : aucune donnée localisable n'est laissée de côté.
+    const centroid = (biggest ? ringCentroid(biggest) : null) || bboxCenter(allCoords(f.geometry));
     const lat = centroid?.lat;
     const lon = centroid?.lon;
     if (finite(lat) && finite(lon)) {
@@ -375,7 +403,6 @@ const layers = [];
         status: p.poly_FeatureStatus || null,
         category: p.poly_FeatureCategory || null,
         updated: iso(p.poly_DateCurrent ?? p.poly_PolygonDateTime),
-        url: p.attr_IrwinID ? null : null,
       });
     }
     // Tous les anneaux extérieurs, fermés au tracé (closed:true), sans doublon.
@@ -401,7 +428,7 @@ const layers = [];
     live: { parser: 'wfigs', endpoint: 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&maxAllowableOffset=0.02&f=geojson&resultRecordCount=100', cors: true },
     measured: measurementFor(webhooks, (e) => e.id === 'wfigs-perimeters-geojson' || (e.theme === 'incendie' && String(e.url || '').includes('f=geojson'))),
     snapshot: { file: 'snapshots/incendie.json', at: snapMeta('incendie.json').fetchedAt || null, total: points.length, rings },
-    note: 'Chaque périmètre est tracé en anneaux fermés complets ; son point dérivé est le centroïde de l’anneau principal (centre de boîte si l’anneau est dégénéré). WFIGS exige outFields=* et se simplifie avec maxAllowableOffset=0.02.',
+    note: 'Chaque périmètre est tracé en anneaux fermés complets ; son point dérivé est le centroïde de l’anneau principal, ou le centre de boîte des coordonnées publiées quand l’anneau est dégénéré (2 feux du relevé) : les 32 incendies de l’instantané sont posés. WFIGS exige outFields=* et se simplifie avec maxAllowableOffset=0.02.',
     points,
     lines,
   });
@@ -509,7 +536,7 @@ for (const layer of layers) {
 }
 
 const index = {
-  writtenAt: new Date().toISOString(),
+  writtenAt: meta.testedAt || null,
   source: 'docs/sources/_equipe2 (mesures du 15 décembre 2026)',
   count: layers.length,
   layers: layers.map((l) => ({

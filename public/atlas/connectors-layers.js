@@ -103,6 +103,31 @@
     return [];
   }
 
+  /** Toutes les paires [lon,lat], même dans un anneau dégénéré. */
+  function allCoords(geometry) {
+    const out = [];
+    const walk = (node) => {
+      if (!Array.isArray(node)) return;
+      if (node.length >= 2 && Number.isFinite(Number(node[0])) && Number.isFinite(Number(node[1])) && !Array.isArray(node[0])) {
+        out.push([Number(node[0]), Number(node[1])]);
+        return;
+      }
+      for (const child of node) walk(child);
+    };
+    walk(geometry?.coordinates);
+    return out;
+  }
+
+  function bboxCenter(points) {
+    if (!points.length) return null;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of points) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    return { lon: round4((minX + maxX) / 2), lat: round4((minY + maxY) / 2) };
+  }
+
   /** Convertit un anneau [lon,lat] en liste de points projetables. */
   function ringToPoints(ring) {
     return ring.map(([lon, lat]) => ({ lon, lat }));
@@ -111,8 +136,9 @@
   /* ---------- lecteurs en direct (mêmes règles que le générateur) ---------- */
   const parsers = {
     usgs(raw) {
+      if (!Array.isArray(raw?.features)) throw new Error('GeoJSON inattendu');
       const points = [];
-      for (const f of raw?.features || []) {
+      for (const f of raw.features) {
         const c = f.geometry?.coordinates;
         if (!Array.isArray(c) || !Number.isFinite(Number(c[0])) || !Number.isFinite(Number(c[1]))) continue;
         const p = f.properties || {};
@@ -125,8 +151,9 @@
       return { points, lines: [], total: points.length };
     },
     ais(raw) {
+      if (!Array.isArray(raw?.features)) throw new Error('GeoJSON inattendu');
       const points = [];
-      for (const f of raw?.features || []) {
+      for (const f of raw.features) {
         const c = f.geometry?.coordinates;
         if (!Array.isArray(c) || !Number.isFinite(Number(c[0])) || !Number.isFinite(Number(c[1]))) continue;
         const p = f.properties || {};
@@ -140,12 +167,13 @@
       return { points, lines: [], total: points.length };
     },
     wfigs(raw) {
+      if (!Array.isArray(raw?.features)) throw new Error('GeoJSON inattendu');
       const points = [], lines = [];
-      for (const f of raw?.features || []) {
+      for (const f of raw.features) {
         const p = f.properties || {};
         const rings = polygonsOf(f.geometry).map(cleanRing).filter((r) => r.length >= 3);
         const biggest = rings.slice().sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
-        const centroid = biggest ? ringCentroid(biggest) : null;
+        const centroid = (biggest ? ringCentroid(biggest) : null) || bboxCenter(allCoords(f.geometry));
         if (centroid && Number.isFinite(centroid.lat) && Number.isFinite(centroid.lon)) {
           points.push({
             lat: centroid.lat, lon: centroid.lon,
@@ -160,9 +188,10 @@
       return { points, lines, total: (raw?.features || []).length };
     },
     nws(raw) {
+      if (!Array.isArray(raw?.features)) throw new Error('GeoJSON inattendu');
       const points = [], lines = [];
       let withoutGeometry = 0;
-      for (const f of raw?.features || []) {
+      for (const f of raw.features) {
         const p = f.properties || {};
         const rings = polygonsOf(f.geometry).map(cleanRing).filter((r) => r.length >= 3);
         if (!rings.length) { withoutGeometry += 1; continue; }
@@ -213,14 +242,12 @@
         const parser = parsers[file.live.parser];
         if (!parser) throw new Error(`lecteur inconnu : ${file.live.parser}`);
         const parsed = parser(raw);
-        if (parsed.points.length || parsed.lines.length) {
-          points = parsed.points;
-          lines = parsed.lines;
-          source = 'direct';
-          extra = { total: parsed.total, withoutGeometry: parsed.withoutGeometry };
-        } else {
-          liveError = 'réponse vide';
-        }
+        // Une réponse valide et vide est un vrai zéro : elle remplace
+        // l'instantané, qui sinon ferait croire à des événements périmés.
+        points = parsed.points;
+        lines = parsed.lines;
+        source = 'direct';
+        extra = { total: parsed.total, withoutGeometry: parsed.withoutGeometry };
       } catch (error) {
         liveError = String(error?.message || error);
       }
@@ -242,7 +269,7 @@
     const count = window.ATLAS_LIVE?.setExternal?.(id, result.points, {
       color: result.color,
       label: result.label,
-      lines: result.lines.map((line) => (Array.isArray(line) && line.length && !Array.isArray(line[0]) ? line : line.map((q) => (Array.isArray(q) ? q : [q.lon, q.lat])))),
+      lines: result.lines,
       closed: result.closed,
       alpha: 0.95
     }) ?? 0;

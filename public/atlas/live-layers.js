@@ -822,10 +822,10 @@
         layers += 1;
         loaded += Array.isArray(entry.records) ? entry.records.length : 0;
       }
-      const posed = [...state.external.values()].reduce((sum, item) => sum + item.points.length, 0);
+      const posed = [...state.external.values()].reduce((sum, item) => sum + item.points.length + (item.lines?.length || 0), 0);
       const catalogues = state.external.size;
       return `${nf.format(layers)} couche${layers > 1 ? 's' : ''} réelle${layers > 1 ? 's' : ''} · ${nf.format(loaded)} objets chargés` +
-        (posed ? ` · ${nf.format(posed)} point${posed > 1 ? 's' : ''} posé${posed > 1 ? 's' : ''} (${nf.format(catalogues)} entrée${catalogues > 1 ? 's' : ''} de catalogue)` : '');
+        (posed ? ` · ${nf.format(posed)} élément${posed > 1 ? 's' : ''} posé${posed > 1 ? 's' : ''} (${nf.format(catalogues)} entrée${catalogues > 1 ? 's' : ''} de catalogue)` : '');
     },
     entry: (id) => state.layers.get(id) || null,
     catalog: () => state.catalog.slice(),

@@ -46,10 +46,14 @@ test('incendie et alertes : polygones complets et point dérivé posé', () => {
     assert.ok(layer.points.length > 0, `${id} point dérivé`);
     assert.ok(layer.lines.length > 0, `${id} contours`);
   }
+  const incendie = JSON.parse(readFileSync('public/atlas/connectors/incendie.json', 'utf8'));
+  // Les 32 périmètres de l'instantané ont un point dérivé, même les 2 anneaux dégénérés.
+  assert.equal(incendie.points.length, 32);
 });
 
 test('branchement : points, lignes et repli sur instantané quand le direct échoue', async () => {
   let liveOk = false;
+  let fetchEmpty = false;
   const placed = new Map();
   const toasts = [];
   const tray = { children: [], append(el) { this.children.push(el); } };
@@ -76,6 +80,7 @@ test('branchement : points, lignes et repli sur instantané quand le direct éch
     }
     if (url === 'https://example.test/quakes') {
       if (!liveOk) throw new Error('réseau coupé');
+      if (fetchEmpty) return Response.json({ type: 'FeatureCollection', features: [] });
       return Response.json({ type: 'FeatureCollection', features: [
         { geometry: { coordinates: [11, 12, 5] }, properties: { mag: 4.2, place: 'Ici', time: 1 } },
         { geometry: { coordinates: [21, 22, 6] }, properties: { mag: 3.1, place: 'Là', time: 2 } }
@@ -116,6 +121,13 @@ test('branchement : points, lignes et repli sur instantané quand le direct éch
   assert.equal(direct.source, 'direct');
   assert.equal(placed.get('seisme').points.length, 2);
   assert.equal(placed.get('seisme').points[0].name, 'Ici');
+  // Réponse directe valide mais vide : vrai zéro, pas retour à l'instantané périmé.
+  fetchEmpty = true;
+  const empty = await api.refresh('seisme');
+  assert.equal(empty.source, 'direct');
+  assert.equal(empty.points, 0);
+  assert.equal(placed.get('seisme').points.length, 0);
+  fetchEmpty = false;
   // Cyclone : point + tracé complet transmis à la projection.
   const cyc = await api.toggle('cyclone', true);
   assert.equal(cyc.lines, 1);
@@ -156,6 +168,7 @@ test('live-layers : setExternal accepte les tracés et les dessine en entier', a
   });
   assert.equal(n, 2);
   assert.equal(api.externalCount(), 2);
+  assert.match(api.label(), /2 éléments posés/);
   api.draw(ctx);
   assert.equal(strokes.length, 1, 'une polyligne tracée');
   assert.ok(moves >= 1 && lines >= 3, `tous les sommets projetés (${moves} move, ${lines} lineTo)`);

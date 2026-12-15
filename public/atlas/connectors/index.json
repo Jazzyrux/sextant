@@ -1,5 +1,5 @@
 {
-  "writtenAt": "2026-12-15T00:36:42.710Z",
+  "writtenAt": "2026-12-15T00:12:00Z",
   "source": "docs/sources/_equipe2 (mesures du 15 décembre 2026)",
   "count": 6,
   "layers": [
@@ -91,7 +91,7 @@
       "color": "#ff8a4c",
       "geometry": "polygons",
       "closed": true,
-      "points": 30,
+      "points": 32,
       "lines": 433,
       "live": true,
       "endpoint": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&maxAllowableOffset=0.02&f=geojson&resultRecordCount=100",
@@ -109,7 +109,7 @@
         "latest": null
       },
       "snapshotAt": "2026-12-15T00:22:00Z",
-      "note": "Chaque périmètre est tracé en anneaux fermés complets ; son point dérivé est le centroïde de l’anneau principal (centre de boîte si l’anneau est dégénéré). WFIGS exige outFields=* et se simplifie avec maxAllowableOffset=0.02."
+      "note": "Chaque périmètre est tracé en anneaux fermés complets ; son point dérivé est le centroïde de l’anneau principal, ou le centre de boîte des coordonnées publiées quand l’anneau est dégénéré (2 feux du relevé) : les 32 incendies de l’instantané sont posés. WFIGS exige outFields=* et se simplifie avec maxAllowableOffset=0.02."
     },
     {
       "id": "maritime",
