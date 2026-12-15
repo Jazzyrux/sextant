@@ -102,8 +102,31 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v2-icpe.js',
     'open-bases-v2-bruit-tri.js',
     'open-bases-v2-res.js',
+    'open-bases-v3.js',
+    'open-bases-v3-bal-data-01.js',
+    'open-bases-v3-bal-data-02.js',
+    'open-bases-v3-bal-data-03.js',
+    'open-bases-v3-bal.js',
+    'open-bases-v3-rep-data-01.js',
+    'open-bases-v3-rep-data-02.js',
+    'open-bases-v3-rep-data-03.js',
+    'open-bases-v3-reparabilite.js',
+    'open-bases-v3-dur-data-01.js',
+    'open-bases-v3-dur-data-01-fix.js',
+    'open-bases-v3-dur-data-02.js',
+    'open-bases-v3-dur-data-03.js',
+    'open-bases-v3-durabilite.js',
+    'open-bases-v3-ree-data-01.js',
+    'open-bases-v3-ree-data-02.js',
+    'open-bases-v3-ree-data-03.js',
+    'open-bases-v3-ree-data-04.js',
+    'open-bases-v3-ree-data-05.js',
+    'open-bases-v3-ree-data-06.js',
+    'open-bases-v3-ree-data-07.js',
+    'open-bases-v3-ree-data-08.js',
+    'open-bases-v3-reemploi-helpers.js',
+    'open-bases-v3-reemploi.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215n"><\/script>');
-  }
+    document.write('<script src="/atlas/' + file + '?v=20261215o"><\/script>');  }
 })();
