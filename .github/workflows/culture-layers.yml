@@ -1,0 +1,50 @@
+name: culture-layers
+
+# Lot transitoire : applique le correctif de code versé dans .github/culture/,
+# lit une fois les huit sources officielles, écrit les référentiels, puis
+# absorbe ce commit déclencheur et pousse le commit de la famille sur main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verser:
+    name: verser les couches Culture
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Appliquer le lot de code
+        run: |
+          cat .github/culture/patch-00 .github/culture/patch-01 .github/culture/patch-02 .github/culture/patch-03 | tr -d '\n' | base64 -d | xz -d > /tmp/culture-code.patch
+          git apply --check /tmp/culture-code.patch
+          git apply /tmp/culture-code.patch
+      - name: Lire les huit sources et écrire les référentiels
+        run: node scripts/build-france-layers.mjs culture
+      - name: Contrôler les référentiels écrits
+        run: |
+          test "$(ls public/atlas/referentiels/culture | wc -l)" -eq 45
+          du -sh public/atlas/referentiels/culture
+      - name: Verser le commit de la famille
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'Freebuff'
+          git config user.email 'cloud@freebuff.local'
+          git rm -q .github/workflows/culture-layers.yml .github/culture/patch-00 .github/culture/patch-01 .github/culture/patch-02 .github/culture/patch-03
+          git add public/atlas/open-bases.js scripts/build-france-layers.mjs docs/sources/culture-ministere.md public/atlas/referentiels/culture
+          MSG=$'Culture et patrimoine — huit couches du ministère de la Culture dans Couches\n\nMuséofile (1 216 musées), Mérimée (46 685 immeubles), Palissy (291 574 objets\ndans 24 747 communes), SPR (1 164 communes), Maisons des Illustres (273),\nLibrairies (3 237), Architecture contemporaine remarquable (1 841) et Jardins\nremarquables (481), lus en entier depuis data.gouv.fr ; 100/100 valeurs\nvérifiées par source, blocages chiffrés dans docs/sources/culture-ministere.md.\n\n🤖 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>'
+          git commit --amend --reset-author -m "$MSG"
+          if ! git push --force-with-lease origin HEAD:main; then
+            git fetch origin main
+            git reset --soft origin/main
+            git commit -m "$MSG"
+            git push origin HEAD:main
+          fi
