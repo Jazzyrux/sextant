@@ -10,6 +10,7 @@
     'open-bases-v8-monuments-historiques.js',
     'open-bases-v8-georisques.js',
     'open-bases-v8-chaleur.js',
+    'open-bases-v8-eurovelo.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261215u"><' + '/script>');
