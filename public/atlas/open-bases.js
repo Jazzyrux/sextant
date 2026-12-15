@@ -1119,6 +1119,50 @@
     };
   }
 
+  /**
+   * RPPS / Annuaire Santé ANS : l'extraction complète PS Libre Accès
+   * (personne-activité) est lue ligne à ligne au dépôt. Le fichier officiel
+   * ne porte pas de coordonnée : le point vient du site FINESS géolocalisé
+   * quand il existe, sinon du centre de commune (API géo), sinon du
+   * géocodage BAN ; les lignes sans aucune adresse sont comptées.
+   */
+  let rppsPromise = null;
+  function readRppsBase() {
+    if (!rppsPromise) {
+      rppsPromise = (async () => {
+        const man = await readReferentiel('rpps/index.json');
+        const records = [];
+        const missing = await readParts(
+          (man.parts || []).map((part) => part.file),
+          (payload) => {
+            for (const point of payload.points || []) {
+              records.push({ lat: point[0], lon: point[1], count: 1 });
+            }
+          },
+        );
+        return { man, records, missing };
+      })();
+    }
+    return rppsPromise;
+  }
+
+  async function readRpps() {
+    const base = await readRppsBase();
+    const records = base.records;
+    return {
+      kind: 'points',
+      records,
+      count: records.length,
+      missing: base.missing,
+      derived: {
+        method: 'site FINESS géolocalisé quand il existe, sinon centre de commune (API géo), sinon géocodage BAN ; lignes sans adresse ni commune ni FINESS comptées à part',
+        placed: records.length,
+        total: base.man.lines,
+        note: `${base.man.lines} lignes RPPS lues · ${records.length} points posés (${base.man.derivedFiness} FINESS, ${base.man.derivedCommune} centre commune, ${base.man.derivedBan} BAN) · ${base.man.withoutLocation} lignes sans localisation · ${base.man.parts.length} morceaux`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1364,6 +1408,17 @@
       bytes: 16880000,
       readAt: '2026-12-15T00:00:00Z',
       read: readEntreprisesSirene,
+    },
+    {
+      id: 'ouv-fr-rpps',
+      label: 'Professionnels de santé · Annuaire Santé RPPS (ANS)',
+      unit: 'professionnels',
+      source: 'Annuaire Santé ANS, extraction PS Libre Accès Personne-Activité complète (data.gouv.fr), points dérivés FINESS / commune / BAN',
+      license: 'Licence Ouverte v2.0 — Annuaire Santé, Agence du Numérique en Santé (ANS)',
+      count: 1747269,
+      bytes: 31427559,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readRpps,
     },
     {
       id: 'ouv-fr-centres-sante',
