@@ -617,6 +617,29 @@
     return { kind: 'points', records, count: records.length, rows: rows.length - 1 };
   }
 
+  /**
+   * MAGOSM (OpenStreetMap France, Magellium) : 2 488 hôpitaux, chacun à son
+   * point publié, en EPSG:4326. Le service rend jusqu'à 500 000 objets.
+   */
+  async function readHopitaux() {
+    const payload = await readJson(
+      'https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000' +
+        '&outputFormat=application/json&typeName=magosm:hospitals_point&srsName=EPSG:4326',
+      { cache: 'force-cache' },
+    );
+    const records = [];
+    for (const feature of (payload && payload.features) || []) {
+      const coords = feature.geometry && feature.geometry.coordinates;
+      if (!Array.isArray(coords)) continue;
+      const lon = Number(coords[0]);
+      const lat = Number(coords[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const p = feature.properties || {};
+      records.push({ lat, lon, count: 1, label: p.name || p.official_name || 'Hôpital', osm: p.osm_id || '' });
+    }
+    return { kind: 'points', records, count: records.length };
+  }
+
   /** EONET (NASA) : les événements naturels ouverts, géométrie publiée. */
   let eonetPromise = null;
   function readEonetRaw() {
@@ -821,6 +844,17 @@
       bytes: 4395,
       readAt: '2026-12-15T00:00:00Z',
       read: readMarchesPublics,
+    },
+    {
+      id: 'ouv-fr-hopitaux',
+      label: 'Hôpitaux de France · OpenStreetMap (MAGOSM)',
+      unit: 'hôpitaux',
+      source: 'MAGOSM (Magellium), WFS magosm:hospitals_point, EPSG:4326, sans plafond',
+      license: 'ODbL 1.0 — OpenStreetMap, extraction MAGOSM',
+      count: 2488,
+      bytes: 5426748,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readHopitaux,
     },
     {
       id: 'ouv-monde-centrales-wri',
