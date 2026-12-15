@@ -1,6 +1,6 @@
 /* ATLAS — bases ouvertes, lues en entier et posées dans la liste unique.
  *
- * Quatre bases publiques, quatre lecteurs, aucun échantillon : la lecture va
+ * Bases publiques, un lecteur par base, aucun échantillon : la lecture va
  * jusqu'au dernier objet annoncé par la base, et le dessin projette tous les
  * sommets. Une donnée linéaire est une polyligne complète ; un point garde son
  * point dérivé quand la base ne publie qu'un centroïde.
@@ -208,6 +208,223 @@
     };
   }
 
+  /* ---------- lecteurs ajoutés : France d'abord, puis le monde ---------- */
+
+  const WFS = 'https://data.geopf.fr/wfs/ows';
+
+  /**
+   * WFS de la Géoplateforme (IGN), lu page par page jusqu'au dernier objet
+   * annoncé par `numberMatched`. Une géométrie linéaire rend ses polylignes
+   * complètes, une géométrie surfacique ses anneaux, un point ses coordonnées.
+   */
+  async function readWfsFeatures(typeName, options = {}) {
+    const page = options.page || 2000;
+    const records = [];
+    let matched = 0;
+    for (let start = 0; start < 200000; start += page) {
+      const url =
+        `${WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(typeName)}` +
+        `&COUNT=${page}&STARTINDEX=${start}&SRSNAME=CRS:84&OUTPUTFORMAT=application/json`;
+      const payload = await readJson(url, { cache: 'force-cache' });
+      const features = (payload && payload.features) || [];
+      matched = Number(payload && (payload.numberMatched ?? payload.totalFeatures)) || matched;
+      for (const feature of features) {
+        if (options.points) {
+          const coords = feature.geometry && feature.geometry.type === 'Point' ? feature.geometry.coordinates : null;
+          if (!coords || !Number.isFinite(Number(coords[1]))) continue;
+          records.push({ lat: Number(coords[1]), lon: Number(coords[0]), count: 1, label: options.label(feature.properties || {}) });
+          continue;
+        }
+        const parts = pathsOf(feature.geometry);
+        if (!parts.length) continue;
+        records.push({ parts, label: options.label(feature.properties || {}) });
+      }
+      if (features.length < page) break;
+      if (matched && start + page >= matched) break;
+    }
+    return { kind: options.points ? 'points' : options.kind || 'lines', records, count: records.length, matched };
+  }
+
+  /** Lignes électriques BD TOPO : 14 486 tracés, tous les sommets, jamais un point. */
+  function readLignesElectriques() {
+    return readWfsFeatures('BDTOPO_V3:ligne_electrique', {
+      kind: 'lines',
+      label: (p) => `Ligne ${p.nature || p.voltage || 'électrique'}${p.tension ? ` · ${p.tension}` : ''}`.trim(),
+    });
+  }
+
+  /** Postes de transformation BD TOPO : 4 133 emprises, anneaux fermés. */
+  function readPostesTransformation() {
+    return readWfsFeatures('BDTOPO_V3:poste_de_transformation', {
+      kind: 'polygons',
+      label: (p) => `Poste ${p.nature || ''}${p.tension ? ` · ${p.tension}` : ''}`.trim(),
+    });
+  }
+
+  /**
+   * Centres des communes publiés par l'API géo (Etalab) : 34 969 points, une
+   * population par commune. Sert aussi de table de points pour les bases qui
+   * ne publient qu'un code commune.
+   */
+  let communesPromise = null;
+  function readCommunesCentre() {
+    if (!communesPromise) {
+      communesPromise = readJson(
+        'https://geo.api.gouv.fr/communes?fields=nom,code,codeDepartement,population,centre&format=json',
+        { cache: 'force-cache' },
+      ).then((rows) => {
+        const byCode = new Map();
+        const records = [];
+        for (const row of Array.isArray(rows) ? rows : []) {
+          const centre = row.centre && row.centre.coordinates;
+          if (!centre || !Number.isFinite(Number(centre[1]))) continue;
+          const point = {
+            lat: Number(centre[1]),
+            lon: Number(centre[0]),
+            count: Number(row.population) || 0,
+            label: row.nom || row.code,
+            code: row.code,
+            departement: row.codeDepartement || '',
+            population: Number(row.population) || 0,
+          };
+          records.push(point);
+          byCode.set(row.code, point);
+        }
+        return { records, byCode, total: Array.isArray(rows) ? rows.length : 0 };
+      });
+    }
+    return communesPromise;
+  }
+
+  async function readCommunesPopulation() {
+    const table = await readCommunesCentre();
+    return {
+      kind: 'points',
+      records: table.records,
+      count: table.records.length,
+      derived: { method: 'centre communal publié par l’API géo', placed: table.records.length, total: table.total },
+    };
+  }
+
+  /**
+   * ODRE (RTE, Enedis, producteurs) : les 143 712 installations de production
+   * et de stockage, agrégées par département. La base ne publie aucune
+   * coordonnée : le point est le barycentre des centres communaux du
+   * département, et la fiche dit la méthode.
+   */
+  async function readParcProductionDepartements() {
+    const query =
+      'select=codedepartement%2Csum(puismaxinstallee)%20as%20kw%2Ccount(*)%20as%20n&group_by=codedepartement&limit=200';
+    const payload = await readJson(
+      `https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/registre-national-installation-production-stockage-electricite-agrege/records?${query}`,
+      { cache: 'force-cache' },
+    );
+    const rows = (payload && payload.results) || [];
+    const table = await readCommunesCentre();
+    const sums = new Map();
+    for (const point of table.records) {
+      const code = point.departement;
+      if (!code) continue;
+      const bin = sums.get(code) || { lat: 0, lon: 0, n: 0 };
+      bin.lat += point.lat;
+      bin.lon += point.lon;
+      bin.n += 1;
+      sums.set(code, bin);
+    }
+    const records = [];
+    let total = 0;
+    for (const row of rows) {
+      const code = String(row.codedepartement || '').trim();
+      const bin = sums.get(code.padStart(2, '0')) || sums.get(code);
+      if (!bin || !bin.n) continue;
+      const installations = Number(row.n) || 0;
+      total += installations;
+      records.push({
+        lat: bin.lat / bin.n,
+        lon: bin.lon / bin.n,
+        count: installations,
+        value: Math.round((Number(row.kw) || 0) / 100) / 10,
+        label: `Département ${code} · ${installations} installations`,
+        departement: code,
+      });
+    }
+    return {
+      kind: 'points',
+      records,
+      count: total,
+      derived: {
+        method: 'barycentre des centres communaux du département (la base ODRE ne publie que le code département)',
+        placed: records.length,
+        total,
+        note: `${total} installations agrégées en ${records.length} points départementaux · puissance en MW`,
+      },
+    };
+  }
+
+  /**
+   * RÉNaSS (EOST/CNRS) : le catalogue sismique français. Le service FDSN rend
+   * au plus 20 000 événements par requête ; c'est son plafond, pas celui du
+   * site, et le compteur affiché est le nombre réellement reçu.
+   */
+  async function readSeismesRenass() {
+    const payload = await readJson('https://api.franceseisme.fr/fdsnws/event/1/query?format=json&limit=20000&orderby=time', {
+      cache: 'force-cache',
+    });
+    const features = (payload && payload.features) || [];
+    const records = [];
+    for (const feature of features) {
+      const p = feature.properties || {};
+      const mag = Number(p.mag);
+      if (!Number.isFinite(mag)) continue;
+      const lat = Number(p.latitude ?? feature.geometry?.coordinates?.[1]);
+      const lon = Number(p.longitude ?? feature.geometry?.coordinates?.[0]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      records.push({
+        lat,
+        lon,
+        count: mag,
+        value: mag,
+        label: `${(p.description && (p.description.fr || p.description.en)) || 'Séisme'} · M${mag.toFixed(1)}`,
+        time: p.time || '',
+        depth: Number(p.depth) || 0,
+      });
+    }
+    return { kind: 'points', records, count: records.length, received: features.length };
+  }
+
+  /**
+   * Hubeau / ADES (BRGM) : les 23 416 stations piézométriques de suivi des
+   * nappes, lues page par page, chaque station à son point publié.
+   */
+  async function readNappesPiezometriques() {
+    const records = [];
+    let total = 0;
+    for (let page = 1; page <= 40; page += 1) {
+      const payload = await readJson(`https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?format=json&size=10000&page=${page}`, {
+        cache: 'force-cache',
+      });
+      const rows = (payload && payload.data) || [];
+      total = Number(payload && payload.count) || total;
+      for (const row of rows) {
+        const coords = row.geometry && row.geometry.coordinates;
+        const lat = Number(coords ? coords[1] : row.y);
+        const lon = Number(coords ? coords[0] : row.x);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        records.push({
+          lat,
+          lon,
+          count: Number(row.nb_mesures_piezo) || 1,
+          label: `Nappe ${row.code_bss || ''} · ${row.nom_commune || ''}`.trim(),
+          bss: row.code_bss || '',
+          mesures: Number(row.nb_mesures_piezo) || 0,
+          altitude: Number(row.altitude_station) || 0,
+        });
+      }
+      if (rows.length < 10000) break;
+    }
+    return { kind: 'points', records, count: records.length, total };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -255,6 +472,72 @@
       readAt: '2026-12-15T00:00:00Z',
       read: readWorldBankPopulation,
     },
+    {
+      id: 'ouv-fr-lignes-electriques',
+      label: 'Lignes électriques · BD TOPO IGN',
+      unit: 'tracés',
+      source: 'WFS Géoplateforme, BDTOPO_V3:ligne_electrique, CRS:84, pagination STARTINDEX',
+      license: 'Licence Ouverte 2.0 (Etalab) — IGN BD TOPO',
+      count: 14486,
+      bytes: 19500000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readLignesElectriques,
+    },
+    {
+      id: 'ouv-fr-postes-transformation',
+      label: 'Postes de transformation · BD TOPO IGN',
+      unit: 'postes',
+      source: 'WFS Géoplateforme, BDTOPO_V3:poste_de_transformation, emprises',
+      license: 'Licence Ouverte 2.0 (Etalab) — IGN BD TOPO',
+      count: 4133,
+      bytes: 3745000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readPostesTransformation,
+    },
+    {
+      id: 'ouv-fr-parc-production',
+      label: 'Parc de production électrique · ODRE',
+      unit: 'installations',
+      source: 'ODRE, registre national des installations de production et de stockage, agrégé par département',
+      license: 'Licence Ouverte 2.0 (Etalab) — ODRE / RTE',
+      count: 143712,
+      bytes: 4395,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readParcProductionDepartements,
+    },
+    {
+      id: 'ouv-fr-seismes-renass',
+      label: 'Séismes en France · RÉNaSS',
+      unit: 'séismes',
+      source: 'RÉNaSS, api.franceseisme.fr, FDSN event/query format=json, 20 000 derniers événements',
+      license: 'RÉNaSS (EOST/CNRS) — licence non affichée par le service',
+      count: 20000,
+      bytes: 11166008,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readSeismesRenass,
+    },
+    {
+      id: 'ouv-fr-nappes',
+      label: 'Stations de nappes · Hubeau/ADES',
+      unit: 'stations',
+      source: 'Hubeau, niveaux_nappes/stations, pagination size=10000',
+      license: 'Licence Ouverte 2.0 (Etalab) — BRGM / Eaufrance',
+      count: 23416,
+      bytes: 4000000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readNappesPiezometriques,
+    },
+    {
+      id: 'ouv-fr-communes',
+      label: 'Communes de France · population et centre',
+      unit: 'communes',
+      source: 'API géo (Etalab), /communes fields=nom,code,codeDepartement,population,centre',
+      license: 'Licence Ouverte 2.0 (Etalab) — API géo',
+      count: 34969,
+      bytes: 4727698,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCommunesPopulation,
+    },
   ];
 
   const byId = new Map(BASES.map((base) => [base.id, base]));
@@ -292,6 +575,10 @@
         ? 'rgba(234,200,132,.72)'
         : id === 'ouvert-gisco-nuts'
           ? 'rgba(126,224,200,.42)'
-          : null,
+          : id === 'ouv-fr-lignes-electriques'
+            ? 'rgba(240,206,120,.62)'
+            : id === 'ouv-fr-postes-transformation'
+              ? 'rgba(246,180,110,.38)'
+              : null,
   };
 })();

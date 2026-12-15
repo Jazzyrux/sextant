@@ -1,0 +1,20 @@
+[
+  { "id": "fr-znieff1-count", "family": "biodiversité", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=patrinat_znieff1:znieff1&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" },
+  { "id": "fr-znieff2-count", "family": "biodiversité", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=patrinat_znieff2:znieff2&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" },
+  { "id": "fr-zps-count", "family": "biodiversité", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=patrinat_zps:zps&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" },
+  { "id": "fr-renass-total", "family": "risques", "url": "https://api.franceseisme.fr/fdsnws/event/1/query?format=json&limit=20000&orderby=time", "timeout": 40000 },
+  { "id": "fr-ecoles-export", "family": "éducation", "url": "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/json?select=nom_etablissement%2Ctype_etablissement%2Cstatut_public_prive%2Cnom_commune%2Clatitude%2Clongitude&limit=2", "timeout": 40000 },
+  { "id": "fr-arbres-export", "family": "biodiversité", "url": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/les-arbres/exports/json?select=libellefrancais%2Cgenre%2Cadresse%2Carrondissement%2Cgeo_point_2d&limit=2", "timeout": 40000 },
+  { "id": "fr-odre-export", "family": "énergie", "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/registre-national-installation-production-stockage-electricite-agrege/exports/json?select=codeinseecommune%2Ccommune%2Cpuismaxinstallee%2Cfiliere&limit=2", "timeout": 40000 },
+  { "id": "fr-boamp-group-200", "family": "marchés publics", "url": "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200&order_by=code_departement" },
+  { "id": "fr-finess-csv-en-tete", "family": "santé", "url": "https://static.data.gouv.fr/resources/open-finess/20250327-210757/finess-enrichi.csv", "accept": "text/csv", "headers": { "accept": "text/csv", "range": "bytes=0-600" }, "timeout": 40000 },
+  { "id": "fr-sante-datagouv-recherche", "family": "santé", "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%A9tablissements%20de%20sant%C3%A9%20g%C3%A9olocalis%C3%A9s&page_size=5" },
+  { "id": "fr-pharmacies-datagouv", "family": "santé", "url": "https://www.data.gouv.fr/api/1/datasets/?q=pharmacies&page_size=3" },
+  { "id": "fr-geopf-foret-count", "family": "environnement", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:foret_publique&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" },
+  { "id": "fr-hubeau-piezo-total", "family": "eau", "url": "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?format=json&size=5" },
+  { "id": "fr-geopf-ligne-elec-1", "family": "énergie", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:ligne_electrique&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" },
+  { "id": "monde-ourairports-total", "family": "transport", "url": "https://davidmegginson.github.io/ourairports-data/airports.csv", "accept": "text/plain", "headers": { "accept": "text/plain", "range": "bytes=12000000-12000010" }, "timeout": 40000 },
+  { "id": "fr-communes-population-complet", "family": "démographie", "url": "https://geo.api.gouv.fr/communes?fields=nom,code,codeDepartement,population,centre&format=json" },
+  { "id": "monde-nasa-firms", "family": "risques", "url": "https://firms.modaps.eosdis.nasa.gov/api/area/csv/OPEN/VIIS/1/2,0,50,52/1", "timeout": 30000 },
+  { "id": "fr-geopf-canal-v2", "family": "eau", "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:troncon_hydrographique&COUNT=1&SRSNAME=CRS:84&OUTPUTFORMAT=application/json" }
+]
