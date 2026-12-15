@@ -104,6 +104,6 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v2-res.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215m"><\/script>');
+    document.write('<script src="/atlas/' + file + '?v=20261215n"><\/script>');
   }
 })();

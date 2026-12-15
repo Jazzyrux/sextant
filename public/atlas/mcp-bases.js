@@ -121,6 +121,27 @@
     return communesPromise;
   }
 
+  let chefsLieuxPromise = null;
+  /** Les 101 chefs-lieux de département, au centre communal publié par l'API géo. */
+  function chefsLieux() {
+    if (!chefsLieuxPromise) {
+      chefsLieuxPromise = Promise.all([
+        communes(),
+        json('https://geo.api.gouv.fr/departements?fields=nom,code,chefLieu&format=json', { cache: 'force-cache' }),
+      ]).then(([comm, rows]) => {
+        const byCode = new Map(comm.records.map((record) => [record.code, record]));
+        const out = [];
+        for (const row of Array.isArray(rows) ? rows : []) {
+          const record = byCode.get(row.chefLieu);
+          if (!record) continue;
+          out.push({ ...record, dep: row.code, nomDep: row.nom || '' });
+        }
+        return out;
+      });
+    }
+    return chefsLieuxPromise;
+  }
+
   const referentiel = (file) => json('/atlas/referentiels/' + file, { cache: 'force-cache' });
 
   function register(list) {
@@ -162,5 +183,5 @@
     };
   }
 
-  window.ATLAS_MCP_BASES = { register, has: (id) => byId.has(id), json, text, pathsOf, parseCsv, communes, referentiel };
+  window.ATLAS_MCP_BASES = { register, has: (id) => byId.has(id), json, text, pathsOf, parseCsv, communes, chefsLieux, referentiel };
 })();
