@@ -712,6 +712,65 @@
     return { kind: 'lines', records, count: records.length };
   }
 
+  /* ---------- référentiels officiels découpés côté dépôt ----------
+   * Un fichier trop gros pour un seul chargement navigateur (FINESS, ZNIEFF,
+   * Natura 2000, Vigicrues, SIRENE) est découpé par
+   * `scripts/build-terrain-layers.mjs` en morceaux servis statiquement sous
+   * `/atlas/referentiels/`. Le lecteur lit le manifeste, puis tous les
+   * morceaux, et pose chaque fiche : aucun échantillon, aucun plafond.
+   */
+  const REFERENTIELS = '/atlas/referentiels/';
+
+  async function readReferentiel(file) {
+    return readJson(REFERENTIELS + file, { cache: 'force-cache' });
+  }
+
+  /** Lit les morceaux d'un manifeste par groupes, sans en perdre un. */
+  async function readParts(files, onPart) {
+    let missing = 0;
+    for (let i = 0; i < files.length; i += 12) {
+      const group = files.slice(i, i + 12);
+      const payloads = await Promise.all(
+        group.map((file) => readReferentiel(file).catch(() => null)),
+      );
+      payloads.forEach((payload, index) => {
+        if (!payload) { missing += 1; return; }
+        onPart(payload, group[index]);
+      });
+    }
+    return missing;
+  }
+
+  /**
+   * FINESS (ANS, diffusé par data.gouv.fr) : le référentiel officiel des
+   * établissements de santé, lu en entier — 89 551 fiches, toutes
+   * géolocalisées par la source, réparties en 92 fichiers départementaux.
+   */
+  async function readFiness() {
+    const man = await readReferentiel('finess/index.json');
+    const records = [];
+    const missing = await readParts(
+      (man.parts || []).map((part) => part.file),
+      (payload) => {
+        for (const point of payload.points || []) {
+          records.push({ ...point, departement: payload.departement });
+        }
+      },
+    );
+    return {
+      kind: 'points',
+      records,
+      count: records.length,
+      missing,
+      derived: {
+        method: 'coordonnées publiées par FINESS (colonnes longitude et latitude du fichier open-finess)',
+        placed: records.length,
+        total: man.lines,
+        note: `${man.lines} lignes du fichier officiel lues · ${records.length} établissements géolocalisés et posés · ${(man.parts || []).length} fichiers départementaux · ${man.writtenAt}`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -868,6 +927,17 @@
       bytes: 8802472,
       readAt: '2026-12-15T00:00:00Z',
       read: readEtablissementsSante,
+    },
+    {
+      id: 'ouv-fr-finess',
+      label: 'Établissements de santé · FINESS (référentiel officiel)',
+      unit: 'établissements',
+      source: 'open-finess (data.gouv.fr / ANS), finess-enrichi.csv, 89 551 fiches géolocalisées, 92 fichiers départementaux',
+      license: 'Licence Ouverte 2.0 (Etalab) — FINESS, ministère de la Santé / ANS',
+      count: 89551,
+      bytes: 13998000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readFiness,
     },
     {
       id: 'ouv-monde-centrales-wri',
