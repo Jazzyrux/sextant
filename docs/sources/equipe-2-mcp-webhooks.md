@@ -18,8 +18,9 @@ chaque endpoint de flux en vrai, le branchement a été fait dans `public/atlas/
 | MCP joignables | 20 HTTP sans clé, 1 HTTP avec clé à l'appel, 1 HTTP avec compte, 5 stdio |
 | Appels de flux mesurés | **26** : 14 exploitables, 1 avec client MQTT, 2 vides ce jour, 5 non localisables, 4 refusés |
 | Couches branchées sur le globe | **6** (un fichier par couche logique dans `public/atlas/connectors/`) |
-| Points posés | 49 séismes · 39 inondations · 7 cyclones · 30 incendies · 786 navires · 35 alertes météo |
+| Points posés | 49 séismes · 39 inondations · 7 cyclones · **32 incendies** · 786 navires · 35 alertes météo |
 | Tracés complets | 15 polylignes de cyclone (83 sommets) · 433 anneaux de feux · 35 anneaux d'alertes |
+| Publication du site | **refusée par la garde Freebuff** : production et preview appartiennent à d'autres chats (voir §4) |
 
 ---
 
@@ -162,7 +163,7 @@ Fiches complètes (36 entrées : outils, latence, licence, verdict) :
 | Maritime push | Digitraffic MQTT over WSS `:443/mqtt` | 101 | ~0,5 s | 0 trame en 6 s | MQTT | 0 | n/a | CC BY 4.0 | exploitable avec client MQTT (non embarqué) |
 | Maritime | AISStream `wss://stream.aisstream.io/v0/stream` sans clé | **1006** | 6 005 ms | 0 | WS fermé | 0 | n/a | — | **refusé** : clé requise ; service ferme le 31/12/2026 |
 | NOTAM | FAA `external-api.faa.gov/notamapi/v1/notams` | **401** | 74 ms | 49 | JSON erreur | 0 | absent | compte requis | **refusé** : `client_id`/`client_secret` obligatoires ; aucun flux NOTAM ouvert testé |
-| Alertes météo | NWS `alerts/active?severity=Severe,Extreme` | 200 | 363 ms | 797 025 | GeoJSON | 155 (34 polygones, 121 sans géométrie) | `*` | domaine public US | **exploitable, direct** → couche `alertes-meteo` |
+| Alertes météo | NWS `alerts/active?severity=Severe,Extreme` | 200 | 363 ms | 797 025 | GeoJSON | 155 (35 polygones, 120 sans géométrie sur l'instantané retenu ; 34/121 au premier relevé) | `*` | domaine public US | **exploitable, direct** → couche `alertes-meteo` |
 | Alertes météo | NWS `alerts/active` complet | 200 | 440 ms | 3 291 752 | GeoJSON | 735 (46 polygones) | `*` | domaine public | exploitable mais lourd |
 | Alertes météo | MeteoAlarm Atom France | 200 | 328 ms | 4 031 | Atom + CAP | 2 | absent | ≃ CC BY 4.0 | exploitable via instantané, mais **non branché** : zones NUTS3 sans coordonnées (pas de table de centroïdes) |
 | Alertes météo | MeteoAlarm API JSON France | 200 | 862 ms | 177 850 | JSON | — | absent | ≃ CC BY 4.0 | idem |
@@ -222,7 +223,7 @@ n'est touché.
 | Séismes planétaires · USGS 24 h | `seisme.json` | 49 | — | direct si CORS, repli instantané | Domaine public · USGS |
 | Inondations · GDACS 30 jours | `inondation.json` | 39 | — | instantané (sans CORS) | CC BY 4.0 · GDACS / OCHA-UNOSAT & JRC-ECHO |
 | Cyclones · GDACS + trace complète | `cyclone.json` | 7 | 15 polylignes (83 sommets) | instantané (sans CORS) | CC BY 4.0 · GDACS / JTWC |
-| Incendies · périmètres WFIGS (NIFC) | `incendie.json` | 30 dérivés | 433 anneaux fermés | direct si CORS, repli instantané | Domaine public US · NIFC / WFIGS |
+| Incendies · périmètres WFIGS (NIFC) | `incendie.json` | 32 dérivés | 433 anneaux fermés | direct si CORS, repli instantané | Domaine public US · NIFC / WFIGS |
 | Trafic maritime · Digitraffic AIS | `maritime.json` | 786 | — | direct si CORS, repli instantané | CC BY 4.0 · Digitraffic / Fintraffic |
 | Alertes météo · NWS (États-Unis) | `alertes-meteo.json` | 35 dérivés | 35 anneaux fermés | direct si CORS, repli instantané | Domaine public US · NOAA / NWS |
 
@@ -230,10 +231,11 @@ Règles appliquées :
 
 - **Donnée localisable toujours posée** : un point par événement ou par navire ;
   pour les surfaces (incendies, alertes), un **point dérivé** = centroïde de
-  l'anneau principal (centre de boîte si l'anneau est dégénéré), en plus du
-  contour. Les 121 alertes NWS sans polygone ne sont pas localisables depuis la
-  réponse (zones UGC sans table) : elles ne sont pas inventées sur la carte et
-  la fiche le dit.
+  l'anneau principal, ou centre de boîte des coordonnées publiées quand tous les
+  anneaux sont dégénérés (2 incendies WFIGS du relevé) : les 32 incendies de
+  l'instantané sont posés. Les 120 alertes NWS sans polygone ne sont pas
+  localisables depuis la réponse (zones UGC sans table) : elles ne sont pas
+  inventées sur la carte et la fiche le dit.
 - **Donnée linéaire en ligne complète** : `ATLAS_LIVE.setExternal` accepte
   désormais `lines` et `closed` ; chaque polyligne est projetée sommet par
   sommet, sans échantillonnage. Pour un cyclone, les segments `Line_Line_*` sont
@@ -245,7 +247,9 @@ Règles appliquées :
   `.layer` (interrupteur, pastille, compteur), filtrées par la recherche unique
   `layers-search.js`. Le site reste statique : un flux CORS est relu à
   l'activation puis à la cadence de sa source (5 min USGS, 2 min AIS, 5 min
-  WFIGS/NWS) ; un refus réseau retombe sur l'instantané et l'état le dit.
+  WFIGS/NWS). Un refus réseau retombe sur l'instantané et l'état le dit ; une
+  réponse directe valide mais vide (0 événement) est un vrai zéro et remplace
+  l'instantané au lieu de faire croire à des événements périmés.
 - **Rien de cassé** : les gestes, le relief, le fondu DVF et les parcelles ne
   sont pas modifiés ; seule la boucle de dessin des points externes de
   `live-layers.js` gagne le tracé des lignes, après les points.
@@ -259,5 +263,39 @@ npm run build
 ```
 
 14 tests passent (9 existants + 5 nouveaux : fichiers par couche, trace de
-cyclone complète, polygones + points dérivés, repli instantané/direct, tracés
-dessinés en entier).
+cyclone complète, 32 incendies et polygones + points dérivés, repli
+instantané/direct avec réponse vide réelle, tracés dessinés en entier et
+compteur d'éléments posés).
+
+---
+
+## 4. Vérification en ligne, refus et tête de `main`
+
+- **`main` poussée** sur `ssh://git@github.com/Jazzyrux/sextant.git` :
+  `4a4c3786` (couches) après `60d86ae0` (sources), rebasés sur la tête
+  concurrente `12815f3a` de l'équipe 3 (`public/atlas/open-bases.js` conservé,
+  les deux blocs coexistent dans `index.html`). Le commit de cette note suit.
+- **Republication refusée par la plateforme Freebuff** : la production
+  `https://sextant-application-wgbp6l.freebuff.site` a été publiée pour la
+  dernière fois depuis un autre chat (« Équipe 3 — bases de données ouvertes »)
+  et la preview depuis encore un autre chat (« Toutes les sources — rebrancher
+  toutes les couches »). La garde exige un accord explicite de Jules pour
+  remplacer le site par la version de ce chat (`replaceChat`). Aucun déploiement
+  n'a donc été forcé.
+- **Une seule mesure en ligne** (sur la production existante, non republiée) :
+  `GET /atlas/connectors/index.json` → **HTTP 200, 17620 octets, 234 ms**, mais
+  le corps est `text/html` (la page de l'application, repli SPA) : la
+  production en ligne **ne sert pas encore** les six couches. Le build local
+  (`npm run build`, `dist/atlas/connectors/*`, `dist/atlas/connectors-layers.js`)
+  est prêt ; il faut soit confirmer le remplacement depuis ce chat, soit
+  republier depuis le chat qui détient le site.
+- **Vérificateur distinct** : un auditeur séparé a relu les fichiers et
+  contredit trois points, corrigés depuis — 2 incendies WFIGS dégénérés
+  avaient perdu leur point dérivé (32/32 désormais), un flux direct vide
+  retombait sur l'instantané (vrai zéro désormais), le compteur d'objets posés
+  oubliait les tracés (corrigé) ; les compteurs NWS sont alignés sur
+  l'instantané (35 polygones / 120 sans géométrie) et le générateur écrit un
+  index reproductible (sans horodatage variable).
+- **Non vérifié** : le rendu réel des six couches dans un navigateur sur le site
+  publié (la publication étant refusée). Les tests couvrent le moteur, les
+  fichiers et le repli en VM, pas le dessin à l'écran.
