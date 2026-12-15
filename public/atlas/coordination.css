@@ -74,3 +74,7 @@
 @media(min-width:751px) and (max-width:1050px){
  body .carto-legend{left:112px;bottom:140px}
 }
+@media(pointer:coarse){
+ body .carto-legend-layers{max-height:96px;align-items:start}
+ body .carto-legend-layers button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
