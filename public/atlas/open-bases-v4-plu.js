@@ -10,6 +10,10 @@
  * complète. Les 1 926 fiches data.gouv « PLU » sont les reprises
  * départementales du même flux GPU (WFS/WMS GeoIDE) : le flux national est
  * lu ici une seule fois, sans double comptage.
+ *
+ * Le mode `stream` rend chaque page WFS avant de demander la suivante :
+ * l'écran affiche les zones au fil de la lecture sans garder tous les
+ * sommets en mémoire, et la lecture continue jusqu'au total annoncé.
  */
 (function () {
   'use strict';
@@ -36,7 +40,8 @@
     return `${GPU}?${q.toString()}`;
   }
 
-  async function lireGpu(layer, kind, libelleDe) {
+  async function lireGpu(layer, kind, libelleDe, options = {}) {
+    const onBatch = typeof options.onBatch === 'function' ? options.onBatch : null;
     const records = [];
     let start = 0;
     let total = null;
@@ -46,7 +51,8 @@
     let sansGeometrie = 0;
     let vus = 0;
     for (;;) {
-      const res = await fetch(gpuUrl(layer, start, PAGE), { cache: 'no-store' });
+      if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+      const res = await fetch(gpuUrl(layer, start, PAGE), { cache: 'no-store', signal: options.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status} sur ${GPU} (${layer}, STARTINDEX=${start})`);
       const data = await res.json();
       const features = Array.isArray(data?.features) ? data.features : [];
@@ -54,6 +60,7 @@
       if (total == null && Number.isFinite(announced)) total = announced;
       if (!features.length) break;
       pages += 1;
+      const lot = onBatch ? [] : records;
       for (const feature of features) {
         vus += 1;
         const parts = pathsOf(feature.geometry, kind === 'lines');
@@ -66,7 +73,7 @@
         sommets += s;
         parties += parts.length;
         const p = feature.properties || {};
-        records.push({
+        lot.push({
           parts,
           label: libelleDe(p),
           properties: {
@@ -81,9 +88,14 @@
           },
         });
       }
+      if (onBatch && lot.length) {
+        await onBatch(lot);
+        if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+      }
       start += features.length;
       if (total != null && start >= total) break;
     }
+    const placed = vus - sansGeometrie;
     const note =
       `${vus.toLocaleString('fr-FR')} entité(s) lue(s) en ${pages.toLocaleString('fr-FR')} page(s)` +
       `${total != null ? ` sur ${total.toLocaleString('fr-FR')} annoncée(s)` : ''} · ` +
@@ -92,18 +104,34 @@
     return {
       kind,
       records,
-      count: records.length,
+      count: onBatch ? placed : records.length,
       derived: {
         method:
           kind === 'lines'
             ? 'lignes publiées par le WFS Géoplateforme du Géoportail de l’urbanisme (wfs_du:prescription_lin, GeoJSON, COUNT=5000, STARTINDEX croissant) ; chaque ligne garde tous ses sommets ; aucun point dérivé'
             : 'polygones publiés par le WFS Géoplateforme du Géoportail de l’urbanisme (wfs_du:zone_urba, GeoJSON, COUNT=5000, STARTINDEX croissant) ; chaque polygone garde tous ses anneaux et sommets ; aucun point dérivé',
-        placed: records.length,
+        placed,
         total: total != null ? total : vus,
         note,
       },
     };
   }
+
+  const LIBELLE_ZONAGE = (p) => {
+    const nom = p.libelle || p.libelong || p.typezone || 'Zone';
+    const u = p.insee || p.partition || '';
+    return u ? `${nom} · ${u}` : nom;
+  };
+  const LIBELLE_PRESCRIPTION = (p) => {
+    const nom = p.libelle || p.txt || p.typepsc || 'Prescription linéaire';
+    const u = p.insee || p.partition || '';
+    return u ? `${nom} · ${u}` : nom;
+  };
+
+  const lireZonage = (extra = {}) =>
+    lireGpu('wfs_du:zone_urba', 'polygons', LIBELLE_ZONAGE, extra);
+  const lirePrescriptions = (extra = {}) =>
+    lireGpu('wfs_du:prescription_lin', 'lines', LIBELLE_PRESCRIPTION, extra);
 
   v2.register({
     id: 'ouv-fr-plu-zonage',
@@ -119,12 +147,9 @@
     method:
       'lecture intégrale du WFS GPU par pages JSON COUNT=5000 et STARTINDEX croissant, jusqu’à la dernière entité annoncée ; polygones de zonage complets, tous anneaux et sommets ; aucun plafond',
     color: 'rgba(255,120,120,.5)',
-    read: () =>
-      lireGpu('wfs_du:zone_urba', 'polygons', (p) => {
-        const nom = p.libelle || p.libelong || p.typezone || 'Zone';
-        const u = p.insee || p.partition || '';
-        return u ? `${nom} · ${u}` : nom;
-      }),
+    read: () => lireZonage(),
+    streamKind: 'polygons',
+    stream: (handlers = {}) => lireZonage({ onBatch: handlers.onBatch, signal: handlers.signal }),
   });
 
   v2.register({
@@ -141,11 +166,8 @@
     method:
       'lecture intégrale du WFS GPU par pages JSON COUNT=5000 et STARTINDEX croissant, jusqu’à la dernière entité annoncée ; chaque prescription linéaire est une ligne complète, tous sommets conservés ; aucun plafond',
     color: 'rgba(120,160,255,.9)',
-    read: () =>
-      lireGpu('wfs_du:prescription_lin', 'lines', (p) => {
-        const nom = p.libelle || p.txt || p.typepsc || 'Prescription linéaire';
-        const u = p.insee || p.partition || '';
-        return u ? `${nom} · ${u}` : nom;
-      }),
+    read: () => lirePrescriptions(),
+    streamKind: 'lines',
+    stream: (handlers = {}) => lirePrescriptions({ onBatch: handlers.onBatch, signal: handlers.signal }),
   });
 })();

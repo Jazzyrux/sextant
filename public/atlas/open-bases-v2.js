@@ -60,6 +60,16 @@
         };
       },
       ids: () => [...(root.ids ? root.ids() : []), ...bases.map((base) => base.id)],
+      streamInfo: (id) => {
+        const base = byId.get(id);
+        return base && typeof base.stream === 'function'
+          ? { kind: base.streamKind || 'polygons', total: base.count || 0 }
+          : null;
+      },
+      stream: (id, handlers) => {
+        const base = byId.get(id);
+        return base && typeof base.stream === 'function' ? base.stream(handlers) : null;
+      },
       color: (id) => (byId.has(id) ? byId.get(id).color || null : root.color ? root.color(id) : null),
     };
   }

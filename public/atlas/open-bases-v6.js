@@ -50,6 +50,7 @@
   async function fetchJson(url, options = {}) {
     let derniereErreur = null;
     for (let essai = 0; essai < 6; essai += 1) {
+      if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError');
       try {
         const signal =
           typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
@@ -72,7 +73,7 @@
         }
         return json;
       } catch (error) {
-        if (error?.status === 401 || error?.status === 403) throw error;
+        if (error?.status === 401 || error?.status === 403 || error?.name === 'AbortError' || options.signal?.aborted) throw error;
         derniereErreur = error;
         await pause(800 * (essai + 1));
       }
@@ -100,6 +101,7 @@
       const suite = await lirePlage(layer, start + features.length, count - features.length, options);
       return features.concat(suite);
     } catch (error) {
+      if (error?.name === 'AbortError' || options.signal?.aborted) throw error;
       if (count > 1) {
         const moitie = Math.floor(count / 2);
         const a = await lirePlage(layer, start, moitie, options);
@@ -113,6 +115,7 @@
   async function lireWfsPolygones(layer, libelleDe, options = {}) {
     const page = options.page || 200;
     const workers = options.workers || 8;
+    const onBatch = typeof options.onBatch === 'function' ? options.onBatch : null;
     const premier = await fetchJson(wfsUrl(layer, 0, 1), options);
     const annonce = Number(premier.totalFeatures ?? premier.numberMatched);
     if (!Number.isFinite(annonce) || annonce <= 0) {
@@ -136,6 +139,10 @@
 
     async function travail() {
       while (!echec) {
+        if (options.signal?.aborted) {
+          echec = new DOMException('aborted', 'AbortError');
+          return;
+        }
         const i = prochaine;
         prochaine += 1;
         if (i >= plages.length) return;
@@ -146,6 +153,7 @@
             throw new Error(`lecture incomplète (${layer}, ${start}+${count} : ${features.length}/${count})`);
           }
           pagesLues += 1;
+          const lot = onBatch ? [] : records;
           for (const feature of features) {
             vus += 1;
             const parts = pathsOf(feature.geometry, false);
@@ -159,11 +167,15 @@
             anneaux += parts.length;
             polygones += compterPolygones(feature.geometry);
             const p = feature.properties || {};
-            records.push({
+            lot.push({
               parts,
               label: libelleDe(p),
               properties: options.proprietesDe ? options.proprietesDe(p) : {},
             });
+          }
+          if (onBatch && lot.length) {
+            await onBatch(lot);
+            if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError');
           }
         } catch (error) {
           echec = error;
@@ -188,15 +200,16 @@
       `${sommets.toLocaleString('fr-FR')} sommet(s)` +
       `${sansGeometrie ? ` · ${sansGeometrie.toLocaleString('fr-FR')} sans géométrie` : ''}`;
 
+    const placed = vus - sansGeometrie;
     return {
       kind: 'polygons',
       records,
-      count: records.length,
+      count: onBatch ? placed : records.length,
       derived: {
         method:
           `polygones publiés par le WFS Géoplateforme (GeoJSON, SRSNAME=EPSG:4326, COUNT=${page}, STARTINDEX croissant, ${workers} pages en parallèle) ; ` +
           'lecture intégrale jusqu’au total annoncé, sans plafond ; tous les anneaux et sommets conservés ; aucun point dérivé',
-        placed: records.length,
+        placed,
         total: annonce,
         note,
       },

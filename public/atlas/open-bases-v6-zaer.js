@@ -8,6 +8,38 @@
   const { lireWfsPolygones } = v6.helpers;
   const READ_AT = '2026-12-15T20:10:00Z';
 
+  const LIBELLE = (p) => {
+    const nom = p.nom || 'ZAER';
+    const filiere = p.filiere ? ` · ${p.filiere}` : '';
+    const detail = [p.detail_filiere1, p.detail_filiere2, p.detail_filiere3]
+      .filter(Boolean)
+      .join(' / ');
+    const commune = p.cog ? ` · commune ${p.cog}` : '';
+    const dep = p.dep ? ` · dép. ${p.dep}` : '';
+    return `${nom}${filiere}${detail ? ` · ${detail}` : ''}${commune}${dep}`;
+  };
+  const PROPS = (p) => ({
+    nom: p.nom || '',
+    filiere: p.filiere || '',
+    detail_filiere1: p.detail_filiere1 || '',
+    detail_filiere2: p.detail_filiere2 || '',
+    detail_filiere3: p.detail_filiere3 || '',
+    cog: p.cog || '',
+    dep: p.dep || '',
+    epci: p.epci || '',
+    usage_sol: p.usage_sol || '',
+    productible: p.productible ?? null,
+    puissance: p.puissance ?? null,
+  });
+
+  const lireZaer = (extra = {}) =>
+    lireWfsPolygones('zaer:zaer', LIBELLE, {
+      page: 5000,
+      workers: 8,
+      proprietesDe: PROPS,
+      ...extra,
+    });
+
   v2.register({
     id: 'ouv-fr-zaer',
     label: 'ZAER — zones d’accélération des énergies renouvelables (WFS Géoplateforme)',
@@ -22,36 +54,8 @@
     method:
       'lecture intégrale du WFS Géoplateforme par pages GeoJSON COUNT=5000 et STARTINDEX croissant, pages chargées à la demande à l’activation de la couche ; tous les polygones, anneaux et sommets conservés ; aucun point dérivé',
     color: 'rgba(255,190,70,.55)',
-    read: () =>
-      lireWfsPolygones(
-        'zaer:zaer',
-        (p) => {
-          const nom = p.nom || 'ZAER';
-          const filiere = p.filiere ? ` · ${p.filiere}` : '';
-          const detail = [p.detail_filiere1, p.detail_filiere2, p.detail_filiere3]
-            .filter(Boolean)
-            .join(' / ');
-          const commune = p.cog ? ` · commune ${p.cog}` : '';
-          const dep = p.dep ? ` · dép. ${p.dep}` : '';
-          return `${nom}${filiere}${detail ? ` · ${detail}` : ''}${commune}${dep}`;
-        },
-        {
-          page: 5000,
-          workers: 8,
-          proprietesDe: (p) => ({
-            nom: p.nom || '',
-            filiere: p.filiere || '',
-            detail_filiere1: p.detail_filiere1 || '',
-            detail_filiere2: p.detail_filiere2 || '',
-            detail_filiere3: p.detail_filiere3 || '',
-            cog: p.cog || '',
-            dep: p.dep || '',
-            epci: p.epci || '',
-            usage_sol: p.usage_sol || '',
-            productible: p.productible ?? null,
-            puissance: p.puissance ?? null,
-          }),
-        }
-      ),
+    read: () => lireZaer(),
+    streamKind: 'polygons',
+    stream: (handlers = {}) => lireZaer({ onBatch: handlers.onBatch, signal: handlers.signal }),
   });
 })();
