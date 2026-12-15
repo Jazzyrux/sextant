@@ -162,14 +162,15 @@
         try {
           const url = wfsUrl(endpoint, layer, taille, start);
           let brut = null;
-          for (let essai = 0; essai < 6; essai += 1) {
+          const maxEssais = totalAttendu != null ? 6 : 3;
+          for (let essai = 0; essai < maxEssais; essai += 1) {
             brut = await fetchTexte(url, options.signal ? { signal: options.signal } : {});
             if (brut && brut.trim()) break;
             const doitRetenter =
               (totalAttendu != null && lus < totalAttendu) ||
               start > 0 ||
               essai < 2;
-            if (!doitRetenter || essai >= 5) {
+            if (!doitRetenter || essai >= maxEssais - 1) {
               brut = null;
               break;
             }
@@ -231,7 +232,7 @@
       const nPage = returned || lotFeatures.length;
       lus += nPage;
       start += nPage;
-      if (totalAttendu == null && lus >= page) {
+      if (totalAttendu == null && (options.hits || lus >= page)) {
         totalAttendu = await wfsTotal(endpoint, layer, options);
       }
       if (totalAttendu != null) {
@@ -239,8 +240,35 @@
         continue;
       }
       const next = /next="[^"]+"/.test(texte);
-      if (lotFeatures.length < lot && !next) break;
-      if (returned && returned < lot && !next) break;
+      if (nPage < lot && !next) {
+        // Un serveur peut plafonner une page (DatARA : 1 000) sans annoncer
+        // `next`. Une sonde d'une entité dit s'il reste des données : si oui,
+        // on garde cette entité et on continue avec le lot réellement servi.
+        let sonde = null;
+        for (let essai = 0; essai < 2 && !sonde; essai += 1) {
+          try {
+            const brut = await fetchTexte(
+              wfsUrl(endpoint, layer, 1, start),
+              options.signal ? { signal: options.signal } : {}
+            );
+            if (!brut || !/<wfs:FeatureCollection/.test(brut)) break;
+            const trouve = parseGmlFeatures(brut);
+            if (trouve.length) sonde = trouve;
+            else break;
+          } catch {
+            if (essai === 1) break;
+            await pause(500);
+          }
+        }
+        if (sonde && sonde.length) {
+          for (const f of sonde) features.push(f);
+          lus += sonde.length;
+          start += sonde.length;
+          lot = Math.max(1, nPage);
+          continue;
+        }
+        break;
+      }
       // Continue tant qu'il reste des entités ou que `next` est annoncé.
     }
     return { features, lots, total: features.length, totalAttendu };
