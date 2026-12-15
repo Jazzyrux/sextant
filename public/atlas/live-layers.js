@@ -111,6 +111,26 @@
     if (state.loading.has(id)) return state.loading.get(id);
     const desc = state.catalog.find((d) => d.id === id) || { id, label: id };
     const job = (async () => {
+      // Une base ouverte ne vient pas d'un fichier du dépôt : elle est lue chez
+      // elle, en entier, par son propre lecteur.
+      const openBases = window.ATLAS_OPEN_BASES;
+      if (openBases && openBases.has(id)) {
+        const snapshot = await openBases.read(id);
+        const entry = {
+          id,
+          desc,
+          kind: snapshot.kind,
+          derived: snapshot.derived || null,
+          records: snapshot.records,
+          count: snapshot.count ?? snapshot.records.length,
+          loadedAt: Date.now(),
+          status: 'chargée',
+          error: null
+        };
+        state.layers.set(id, entry);
+        state.caches.delete(id);
+        return entry;
+      }
       const files = fileList(desc);
       const payloads = [];
       let missing = 0;
@@ -227,12 +247,16 @@
       if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
       job.cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
     } else {
-      job.color = entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
+      const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
+      job.color = openColor
+        || (entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
         : entry.id === 'lakes' ? 'rgba(90,170,220,.55)'
         : entry.id === 'trajets' ? 'rgba(176,160,245,.62)'
         : entry.id === 'france-rail' ? 'rgba(234,200,132,.70)'
-        : 'rgba(126,224,200,.68)';
-      ctx.strokeStyle = entry.kind === 'polygons' ? 'rgba(240,160,140,.35)' : job.color;
+        : 'rgba(126,224,200,.68)');
+      ctx.strokeStyle = entry.kind === 'polygons'
+        ? (openColor || 'rgba(240,160,140,.35)')
+        : job.color;
       ctx.lineWidth = entry.id === 'rivers' || entry.id === 'canals' ? 1.05 : 0.9;
       ctx.lineJoin = 'round';
     }
@@ -866,9 +890,12 @@
     try {
       const res = await fetch(CATALOG_URL, { cache: 'no-cache' });
       const data = await res.json();
-      state.catalog = data.layers || [];
+      // Une seule liste : les relevés du dépôt et les bases ouvertes lues en
+      // direct y figurent côte à côte, sous la même case.
+      state.catalog = [...(data.layers || []), ...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
     } catch (error) {
       console.warn('ATLAS_LIVE catalogue', error);
+      state.catalog = [...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
     }
     state.ready = true;
     mountTray();
