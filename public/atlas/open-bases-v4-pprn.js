@@ -30,6 +30,18 @@
     return configPromise;
   }
 
+  function compterPolygones(parts) {
+    let n = 0;
+    for (const ring of parts) {
+      let aire = 0;
+      for (let i = 0; i + 1 < ring.length; i += 1) {
+        aire += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+      }
+      if (aire < 0) n += 1;
+    }
+    return n || parts.length;
+  }
+
   function libelle(props, fallback) {
     const p = props || {};
     const nom =
@@ -57,6 +69,7 @@
     const records = [];
     const stats = {
       entites: 0,
+      polygones: 0,
       anneaux: 0,
       sommets: 0,
       couchesLues: 0,
@@ -69,7 +82,7 @@
         try {
           source = await lireSource(entry);
           if (source.kind === 'wfs') {
-            const { features } = await lireWfs(source.endpoint, entry.l, { page: entry.t === 'g' ? 5000 : 2000 });
+            const { features } = await lireWfs(source.endpoint, entry.l, { page: entry.t === 'g' ? 5000 : 2000, hits: entry.t === 'g' });
             let lues = 0;
             for (const feature of features) {
               const polygons = feature.polygons || [];
@@ -78,6 +91,7 @@
               let sommets = 0;
               for (const ring of parts) sommets += ring.length;
               stats.entites += 1;
+              stats.polygones += Math.max(1, polygons.length);
               stats.anneaux += parts.length;
               stats.sommets += sommets;
               lues += 1;
@@ -100,6 +114,7 @@
               let sommets = 0;
               for (const ring of r.parts) sommets += ring.length;
               stats.entites += 1;
+              stats.polygones += compterPolygones(r.parts);
               stats.anneaux += r.parts.length;
               stats.sommets += sommets;
               records.push({
@@ -118,6 +133,7 @@
               let sommets = 0;
               for (const ring of r.parts) sommets += ring.length;
               stats.entites += 1;
+              stats.polygones += compterPolygones(r.parts);
               stats.anneaux += r.parts.length;
               stats.sommets += sommets;
               records.push({
@@ -176,7 +192,8 @@
     const blocked = part.p.reduce((a, f) => a + (f.n || 1), 0);
     const note = [
       `${part.e.length} carte(s)/couche(s) lues`,
-      `${records.length.toLocaleString('fr-FR')} entité(s)`,
+      `${stats.polygones.toLocaleString('fr-FR')} polygone(s)`,
+      `${stats.entites.toLocaleString('fr-FR')} entité(s)`,
       `${stats.anneaux.toLocaleString('fr-FR')} anneau(x)`,
       `${stats.sommets.toLocaleString('fr-FR')} sommet(s)`,
       blocked ? `${blocked} fiche(s) sans géométrie lisible dans la couche de repères (point dérivé au centre de l'emprise data.gouv)` : '',
@@ -187,12 +204,12 @@
     return {
       kind: 'polygons',
       records,
-      count: records.length,
+      count: stats.polygones,
       derived: {
         method:
           'polygones publiés lus en entier (WFS GML 3.2 paginé par lots adaptatifs via le relais /api/atlas/wfs, Atom shapefile RGF93/Lambert-93 converti en WGS 84, GeoJSON Grand Lyon) ; tous les anneaux et sommets conservés ; aucun point dérivé dans cette couche',
-        placed: records.length,
-        total: records.length,
+        placed: stats.polygones,
+        total: stats.polygones,
         note,
       },
     };
@@ -246,7 +263,7 @@
     source:
       'data.gouv.fr — 177 fiches « zonages réglementaires PPRN » (DDT / DREAL, GeoIDE, DatARA, Atom) ; WFS GML 3.2 paginé par lots adaptatifs, Atom shapefile RGF93/Lambert-93, GeoJSON Grand Lyon',
     license: 'Licence Ouverte 2.0 — data.gouv.fr / GeoIDE / DatARA',
-    count: 98340,
+    count: 169071,
     bytes: 0,
     readAt: READ_AT,
     sourceUrl: 'https://www.data.gouv.fr/fr/datasets/?q=zonages%20r%C3%A9glementaires%20PPRN',
@@ -280,7 +297,7 @@
     source:
       'data.gouv.fr — 679 fiches « périmètre PPRN » (DDT / DREAL, GeoIDE, Atom, Grand Lyon) ; WFS GML 3.2 paginé par lots adaptatifs, Atom shapefile RGF93/Lambert-93, GeoJSON Grand Lyon',
     license: 'Licence Ouverte 2.0 — data.gouv.fr / GeoIDE',
-    count: 3113,
+    count: 11601,
     bytes: 0,
     readAt: READ_AT,
     sourceUrl: 'https://www.data.gouv.fr/fr/datasets/?q=p%C3%A9rim%C3%A8tre%20PPRN',

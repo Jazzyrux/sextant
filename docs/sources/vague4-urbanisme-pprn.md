@@ -32,9 +32,10 @@ lisent directement.
 - Source : data.gouv.fr, **177 fiches** « zonages réglementaires PPRN »
   (DDT / DREAL), rattachées à **49 cartes ou couches** (51 fiches) : WFS
   GeoIDE, WFS DatARA, archives Atom GeoIDE et GeoJSON Grand Lyon.
-- Volume : **98 340 polygones** lus en entier, tous anneaux et sommets
-  conservés. Les lots GeoIDE passent à 5 000 entités ; une page vide avant le
-  total annoncé est relancée, jamais comptée comme une fin de couche.
+- Volume : **169 071 polygones** (88 354 entités polygonales, 250 069 anneaux,
+  19 299 565 sommets) lus en entier. Les lots GeoIDE passent à 5 000 entités ;
+  une page vide avant le total annoncé est relancée, jamais comptée comme une
+  fin de couche.
 - **126 fiches** sans géométrie lisible sont posées dans
   `ouv-fr-pprn-zonage-reperes` : **126 points dérivés** au centre de l'emprise
   data.gouv, avec le serveur et l'erreur dans le libellé.
@@ -54,8 +55,8 @@ lisent directement.
 - Source : data.gouv.fr, **679 fiches** « périmètre PPRN », rattachées à
   **482 cartes ou couches** (499 fiches) : WFS GeoIDE, archives Atom et
   GeoJSON Grand Lyon.
-- Volume : **3 113 polygones** lus en entier, tous anneaux et sommets
-  conservés.
+- Volume : **11 601 polygones** (3 113 entités polygonales, 23 686 anneaux,
+  7 543 632 sommets) lus en entier.
 - **180 fiches** sans géométrie lisible sont posées dans
   `ouv-fr-pprn-perimetre-reperes` : **180 points dérivés** au centre de
   l'emprise data.gouv, avec le serveur et l'erreur dans le libellé.
