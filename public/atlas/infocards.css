@@ -83,3 +83,31 @@
 @media (max-height:530px) {
   #panel-infocard.panel.ex-managed { max-height:calc(100dvh - 24px); top:12px!important; bottom:auto!important; }
 }
+
+/* Reserve both columns of 44px map controls, including their gap. */
+@media(max-width:750px) {
+  #experience-context.ex-contextbar {
+    right:108px;
+    bottom:auto;
+    gap:4px;
+    padding:4px;
+    max-width:none;
+    min-width:0;
+  }
+  #experience-context .ex-context-name { display:none }
+  #experience-context .ex-context-actions {
+    min-width:0;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    gap:2px;
+  }
+  #experience-context .ex-context-actions>button,
+  #experience-context .ex-clear-selection {
+    flex:0 0 40px;
+    min-width:40px;
+    min-height:44px;
+    justify-content:center;
+  }
+  body.ex-has-windows #experience-context { visibility:hidden }
+}
