@@ -341,6 +341,45 @@ async function buildVigicrues() {
   return { objects: records.length, bytes: size, vertices };
 }
 
+/* ---------- 3 bis. MagOSM pharmacies (CORS incertain, 22 Mo bruts) ---------- */
+
+const MAGOSM_PHARMACIES =
+  'https://magosm.magellium.com/geoserver/wfs?request=GetFeature&version=2.0.0&count=500000&outputFormat=application/json&typeName=magosm:pharmacies_point&srsName=EPSG:4326';
+
+async function buildPharmacies() {
+  const res = await fetch(MAGOSM_PHARMACIES, { headers: { origin: ORIGIN, accept: 'application/json' }, redirect: 'follow' });
+  if (!res.ok) throw new Error(`HTTP ${res.status} sur MagOSM pharmacies`);
+  const body = await res.text();
+  const payload = JSON.parse(body);
+  const points = [];
+  for (const feature of payload.features || []) {
+    const c = feature.geometry && feature.geometry.coordinates;
+    if (!Array.isArray(c)) continue;
+    const lon = Number(c[0]);
+    const lat = Number(c[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const p = feature.properties || {};
+    points.push({
+      lat: round(lat, 5),
+      lon: round(lon, 5),
+      count: 1,
+      label: String(p.name || p.official_name || 'Pharmacie').trim(),
+      ville: String(p.addr_city || p.city || '').trim(),
+    });
+  }
+  const size = await writeJson(resolve(OUT, 'pharmacies.json'), {
+    provider: 'MagOSM / Magellium — OpenStreetMap (pharmacies)',
+    sourceUrl: MAGOSM_PHARMACIES,
+    license: 'ODbL 1.0 — OpenStreetMap, diffusé par MagOSM',
+    writtenAt: new Date().toISOString().slice(0, 10),
+    received: (payload.features || []).length,
+    objects: points.length,
+    points,
+  });
+  log(`MagOSM pharmacies — ${(payload.features || []).length} objets reçus, ${points.length} posés, ${mb(Buffer.byteLength(body))} bruts → ${mb(size)}`);
+  return { objects: points.length, bytes: size };
+}
+
 /* ---------- 4. Entreprises ---------- */
 
 /**
@@ -437,7 +476,7 @@ async function buildEntreprises() {
 
 /* ---------- commandes ---------- */
 
-const commandes = { finess: buildFiness, znieff: buildZnieff, vigicrues: buildVigicrues, entreprises: buildEntreprises };
+const commandes = { finess: buildFiness, znieff: buildZnieff, vigicrues: buildVigicrues, pharmacies: buildPharmacies, entreprises: buildEntreprises };
 
 const nom = process.argv[2];
 if (!nom || !commandes[nom]) {

@@ -797,6 +797,61 @@
     };
   }
 
+  /**
+   * Vigicrues (SCHAPI) : les 337 tronçons de vigilance, relevé versionné au
+   * dépôt. La source ne donne aucun en-tête CORS et le relais du site n'accepte
+   * que les URL de Release GitHub : la lecture directe est refusée par le
+   * navigateur, le relevé mesuré est donc servi statiquement. Donnée linéaire :
+   * chaque tronçon est une polyligne complète, jamais un point.
+   */
+  async function readVigicrues() {
+    const payload = await readReferentiel('vigicrues.json');
+    const records = (payload.features || []).map((feature) => ({
+      parts: feature.parts,
+      label: feature.label,
+      niveau: feature.niveau,
+      cours: feature.cours,
+    }));
+    return {
+      kind: 'lines',
+      records,
+      count: records.length,
+      derived: {
+        method: 'relevé versionné du GeoJSON Vigicrues (aucun en-tête CORS sur la source)',
+        placed: records.length,
+        total: payload.received,
+        note: `${payload.objects} tronçons sur ${payload.received} reçus · ${payload.vertices} sommets · ${payload.writtenAt}`,
+      },
+    };
+  }
+
+  /**
+   * MagOSM pharmacies (OpenStreetMap) : la source annonçait CORS mais le
+   * navigateur a bloqué la même réponse pour les hôpitaux du même WFS ; le
+   * relevé de 19 157 pharmacies est servi statiquement, un point par officine.
+   */
+  async function readPharmaciesMagosm() {
+    const payload = await readReferentiel('pharmacies.json');
+    const records = (payload.points || []).map((point) => ({
+      lat: point.lat,
+      lon: point.lon,
+      count: 1,
+      label: point.label,
+      ville: point.ville,
+    }));
+    return {
+      kind: 'points',
+      records,
+      count: records.length,
+      derived: {
+        method: 'relevé versionné du WFS MagOSM (CORS incertain pour ce service)',
+        placed: records.length,
+        total: payload.received,
+        note: `${payload.objects} pharmacies sur ${payload.received} reçues · ${payload.writtenAt}`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1010,6 +1065,29 @@
       read: () => readZoneProtegee('natura2000-zps.json'),
     },
     {
+      id: 'ouv-fr-vigicrues',
+      label: 'Vigilance crues · Vigicrues (337 tronçons)',
+      unit: 'tronçons',
+      source: 'Vigicrues / SCHAPI, InfoVigiCru.geojson, relevé versionné au dépôt (source sans CORS)',
+      license: 'Licence Ouverte 2.0 (Etalab) — SCHAPI / Vigicrues',
+      count: 337,
+      bytes: 1087000,
+      readAt: '2026-12-15T00:00:00Z',
+      geometry: 'line',
+      read: readVigicrues,
+    },
+    {
+      id: 'ouv-fr-pharmacies-magosm',
+      label: 'Pharmacies de France · MagOSM (OpenStreetMap)',
+      unit: 'officines',
+      source: 'MagOSM WFS magosm:pharmacies_point, relevé versionné au dépôt (CORS incertain)',
+      license: 'ODbL 1.0 — OpenStreetMap, diffusé par MagOSM / Magellium',
+      count: 19157,
+      bytes: 1590000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readPharmaciesMagosm,
+    },
+    {
       id: 'ouv-monde-centrales-wri',
       label: 'Centrales électriques du monde · WRI',
       unit: 'centrales',
@@ -1104,6 +1182,8 @@
                       ? 'rgba(120,190,240,.30)'
                       : id === 'ouv-fr-natura2000-zps'
                         ? 'rgba(170,150,240,.30)'
+                : id === 'ouv-fr-vigicrues'
+                ? 'rgba(110,180,245,.85)'
                 : id === 'ouv-monde-traces-eonet'
                   ? 'rgba(240,150,190,.55)'
                   : null,
