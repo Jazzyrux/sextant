@@ -140,8 +140,10 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v4-pprn-data-11.js',
     'open-bases-v4-pprn.js',
     'open-bases-v4-plu.js',
+    'open-bases-v5.js',
+    'open-bases-v5-gares.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215p"><\/script>');
+    document.write('<script src="/atlas/' + file + '?v=20261215q"><\/script>');
   }
 })();
