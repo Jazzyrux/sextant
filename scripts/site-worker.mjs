@@ -22,6 +22,14 @@ const HOTES_WFS = new Set([
   'atom.geo-ide.developpement-durable.gouv.fr',
   'data.grandlyon.com',
   'ministere-culture.s3.sbg.io.cloud.ovh.net',
+  'api.oura3.cityway.fr',
+  'www.pigma.org',
+  'tsi.grandest2.cityway.fr',
+  'mobi-iti-pdl.okina.fr',
+  'www.korrigo.bzh',
+  'fr.ftp.opendatasoft.com',
+  'static.data.gouv.fr',
+  'eu.ftp.opendatasoft.com',
 ]);
 const HOTE = 'github.com';
 const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
@@ -58,6 +66,17 @@ export function donneesUrl(value) {
   if (url.hostname === 'ogc.geo-ide.developpement-durable.gouv.fr' && !/^\/wxs$/.test(url.pathname)) return null;
   if (url.hostname === 'ministere-culture.s3.sbg.io.cloud.ovh.net' && !/^\/POP\/merimee\.csv$/.test(url.pathname))
     return null;
+  if (url.hostname === 'api.oura3.cityway.fr' && !/^\/dataflow\/offre-tc\/download$/.test(url.pathname)) return null;
+  if (url.hostname === 'www.pigma.org' && url.pathname !== '/public/opendata/nouvelle_aquitaine_mobilites/publication/naq-aggregated-gtfs.zip')
+    return null;
+  if (url.hostname === 'tsi.grandest2.cityway.fr' && url.pathname !== '/ftp/opendata/REGION_GRANDEST.gtfs.zip') return null;
+  if (url.hostname === 'mobi-iti-pdl.okina.fr' && url.pathname !== '/static/mobiiti_technique/gtfs_global.zip') return null;
+  if (url.hostname === 'www.korrigo.bzh' && url.pathname !== '/ftp/OPENDATA/KORRIGOBRET.gtfs.zip') return null;
+  if (url.hostname === 'fr.ftp.opendatasoft.com' && url.pathname !== '/centrevaldeloire/OKINAGTFS/GTFS_AGREGE/JVMALIN.zip')
+    return null;
+  if (url.hostname === 'static.data.gouv.fr' && !/^\/resources\/base-de-donnees-multimodale-des-reseaux-de-transport-public-normands\/.*\.zip$/.test(url.pathname))
+    return null;
+  if (url.hostname === 'eu.ftp.opendatasoft.com' && url.pathname !== '/stif/GTFS/IDFM-gtfs.zip') return null;
   return url;
 }
 
@@ -98,8 +117,11 @@ async function relaisDonnees(request, url) {
   const cible = donneesUrl(url.searchParams.get('url'));
   if (!cible) return json(400, { ok: false, reason: 'URL de données refusée' });
   let erreur = null;
+  const entetesAmont = { Accept: 'application/gml+xml, application/json, application/zip, */*' };
+  const range = request.headers.get('Range');
+  if (range) entetesAmont.Range = range;
   const amont = await fetch(cible, {
-    headers: { Accept: 'application/gml+xml, application/json, application/zip, */*' },
+    headers: entetesAmont,
     redirect: 'follow',
   }).catch((error) => {
     erreur = String(error?.message || error);
@@ -118,7 +140,11 @@ async function relaisDonnees(request, url) {
   });
   const taille = amont.headers.get('Content-Length');
   if (taille) entetes.set('Content-Length', taille);
-  return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
+  const contentRange = amont.headers.get('Content-Range');
+  if (contentRange) entetes.set('Content-Range', contentRange);
+  const acceptRanges = amont.headers.get('Accept-Ranges');
+  if (acceptRanges) entetes.set('Accept-Ranges', acceptRanges);
+  return new Response(request.method === 'HEAD' ? null : amont.body, { status: amont.status, headers: entetes });
 }
 
 export default {
