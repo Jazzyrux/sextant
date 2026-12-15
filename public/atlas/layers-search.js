@@ -98,6 +98,6 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'mcp-nws.js',
   ];
   for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215e"><\/script>');
+    document.write('<script src="/atlas/' + file + '?v=20261215f"><\/script>');
   }
 })();

@@ -1,12 +1,15 @@
 /* ATLAS — couches MCP eurostat (serveur https://eurostat.caseyjhand.com/mcp).
  *
  * Le MCP expose 8 outils sans clé (dont eurostat_search_datasets et
- * eurostat_get_dataset_info). Deux couches complètes sont lues dans l'API
+ * eurostat_get_dataset_info). Cinq couches complètes sont lues dans l'API
  * Eurostat (JSON-stat 2.0) et jointes aux contours NUTS 2024 de GISCO :
  * - France : population au 1er janvier 2024 des 101 régions NUTS 3
  *   (demo_r_pjanaggr3, sexe T, âge TOTAL) ;
- * - Europe : PIB 2024 des 299 régions NUTS 2 de GISCO, 276 avec valeur
- *   (nama_10r_2gdp, unité MIO_EUR, 23 sans valeur publiée).
+ * - Europe NUTS 2 : PIB 2024 total (nama_10r_2gdp, MIO_EUR), PIB par habitant
+ *   2024 (EUR_HAB), taux de chômage 2024 (lfst_r_lfu3rt, sexe T, âge 15-74,
+ *   niveau d'études TOTAL, %) et cheptel bovin 2024 (apro_mt_ls_r, bovins
+ *   vivants A2000, milliers de têtes). Les régions sans valeur publiée sont
+ *   comptées dans la fiche.
  * Le JSON-stat est décodé par indice de dimension ; aucun plafond.
  */
 (function () {
@@ -20,6 +23,15 @@
   const GDP_URL =
     'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10r_2gdp' +
     '?format=JSON&lang=EN&unit=MIO_EUR&time=2024';
+  const GDPH_URL =
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10r_2gdp' +
+    '?format=JSON&lang=EN&unit=EUR_HAB&time=2024';
+  const UNEMP_URL =
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfst_r_lfu3rt' +
+    '?format=JSON&lang=EN&sex=T&age=Y15-74&unit=PC&isced11=TOTAL&time=2024';
+  const BOVINE_URL =
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_mt_ls_r' +
+    '?format=JSON&lang=EN&animals=A2000&unit=THS_HD&time=2024';
   const NUTS3_URL =
     'https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2024_4326_LEVL_3.geojson';
   const NUTS2_URL =
@@ -165,6 +177,31 @@
     };
   }
 
+  /** Couche NUTS 2 Europe générique : un jeu Eurostat filtré + contours GISCO. */
+  async function readEurostatNuts2(url, options) {
+    const dataset = await fetchEurostat(url);
+    const { values } = geoValues(dataset);
+    const collection = await fetchEurostat(NUTS2_URL);
+    const { records, missing, totalFeatures } = polygonRecords(collection, values, {
+      filter: () => true,
+      record: ({ code, name, props, value, parts }) =>
+        options.record({ code, name, props, value, parts, fmtInt, fmtDec }),
+    });
+    return {
+      kind: 'polygons',
+      records,
+      count: records.length,
+      missing,
+      derived: {
+        method:
+          `contours NUTS 2 2024 GISCO 20M (NUTS_ID) joints au code géographique Eurostat ${options.dataset} (${options.method})`,
+        placed: records.length,
+        total: totalFeatures,
+        note: `${records.length} régions NUTS 2 avec valeur sur ${totalFeatures} contours · ${missing} sans valeur · ${options.title} (Eurostat, mise à jour ${dataset.updated || 'inconnue'}) · géométrie complète GISCO`,
+      },
+    };
+  }
+
   mcp.register([
     {
       id: 'ouv-fr-population-nuts3',
@@ -191,6 +228,96 @@
       readAt: '2026-12-15T12:50:00Z',
       color: 'rgba(242,191,117,.78)',
       read: readEurostatEuropeNuts2,
+    },
+    {
+      id: 'ouv-europe-pib-habitant-nuts2',
+      label: 'PIB par habitant 2024 par région NUTS 2 · Europe (Eurostat)',
+      unit: 'régions NUTS 2',
+      source:
+        'MCP eurostat (eurostat_search_datasets, eurostat_get_dataset_info), jeu nama_10r_2gdp (PIB par habitant aux prix courants 2024, unité EUR_HAB) ; contours GISCO NUTS 20M 2024 niveau 2',
+      license: 'Union européenne — Eurostat / GISCO, réutilisation CC BY 4.0 (attribution)',
+      count: 276,
+      bytes: 503007,
+      readAt: '2026-12-15T13:30:00Z',
+      color: 'rgba(250,210,120,.78)',
+      read: () =>
+        readEurostatNuts2(GDPH_URL, {
+          dataset: 'nama_10r_2gdp',
+          method: 'PIB par habitant 2024, EUR_HAB',
+          title: 'PIB par habitant 2024 en euros courants',
+          record: ({ code, name, props, value, parts, fmtInt }) => ({
+            parts,
+            code,
+            name,
+            label: `${name}${props.CNTR_CODE ? ` (${props.CNTR_CODE})` : ''} · ${fmtInt(value)} €/hab. (PIB 2024)`,
+            count: value,
+            value,
+            unit: '€/hab.',
+            level: 'NUTS 2',
+            country: props.CNTR_CODE || '',
+            year: 2024,
+          }),
+        }),
+    },
+    {
+      id: 'ouv-europe-chomage-nuts2',
+      label: 'Taux de chômage 2024 par région NUTS 2 · Europe (Eurostat)',
+      unit: 'régions NUTS 2',
+      source:
+        'MCP eurostat (eurostat_search_datasets, eurostat_get_dataset_info), jeu lfst_r_lfu3rt (taux de chômage 2024, sexe T, âge 15-74 ans, niveau d’études TOTAL, unité PC) ; contours GISCO NUTS 20M 2024 niveau 2',
+      license: 'Union européenne — Eurostat / GISCO, réutilisation CC BY 4.0 (attribution)',
+      count: 287,
+      bytes: 539794,
+      readAt: '2026-12-15T13:30:00Z',
+      color: 'rgba(235,145,130,.78)',
+      read: () =>
+        readEurostatNuts2(UNEMP_URL, {
+          dataset: 'lfst_r_lfu3rt',
+          method: 'taux de chômage 2024, sexe T, âge Y15-74, isced11 TOTAL, unité PC',
+          title: 'taux de chômage 2024 en % de la population active',
+          record: ({ code, name, props, value, parts, fmtDec }) => ({
+            parts,
+            code,
+            name,
+            label: `${name}${props.CNTR_CODE ? ` (${props.CNTR_CODE})` : ''} · ${fmtDec(value)} % de chômage 2024`,
+            count: value,
+            value,
+            unit: '%',
+            level: 'NUTS 2',
+            country: props.CNTR_CODE || '',
+            year: 2024,
+          }),
+        }),
+    },
+    {
+      id: 'ouv-europe-bovins-nuts2',
+      label: 'Cheptel bovin 2024 par région NUTS 2 · Europe (Eurostat)',
+      unit: 'régions NUTS 2',
+      source:
+        'MCP eurostat (eurostat_search_datasets, eurostat_get_dataset_info), jeu apro_mt_ls_r (animaux vivants bovins A2000, milliers de têtes THS_HD, 2024) ; contours GISCO NUTS 20M 2024 niveau 2',
+      license: 'Union européenne — Eurostat / GISCO, réutilisation CC BY 4.0 (attribution)',
+      count: 257,
+      bytes: 475353,
+      readAt: '2026-12-15T13:30:00Z',
+      color: 'rgba(160,215,165,.78)',
+      read: () =>
+        readEurostatNuts2(BOVINE_URL, {
+          dataset: 'apro_mt_ls_r',
+          method: 'cheptel bovin vivant 2024, animals A2000, unité THS_HD',
+          title: 'cheptel bovin 2024 en milliers de têtes',
+          record: ({ code, name, props, value, parts, fmtInt }) => ({
+            parts,
+            code,
+            name,
+            label: `${name}${props.CNTR_CODE ? ` (${props.CNTR_CODE})` : ''} · ${fmtInt(value)} milliers de bovins (2024)`,
+            count: value,
+            value,
+            unit: 'milliers de têtes',
+            level: 'NUTS 2',
+            country: props.CNTR_CODE || '',
+            year: 2024,
+          }),
+        }),
     },
   ]);
 })();
