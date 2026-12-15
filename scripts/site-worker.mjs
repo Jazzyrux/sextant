@@ -13,6 +13,15 @@ const ROUTE = '/api/cadastre/asset';
 // Le catalogue CKAN est publié de la même façon : des morceaux en Release,
 // lus par le même relais, sous une route propre.
 const ROUTE_CATALOGUE = '/api/catalogue/asset';
+// Les services WFS et les archives Atom des PPRN / PLU n'envoient aucun en-tête
+// CORS : même relais côté serveur, limité aux hôtes publics de ces services.
+const ROUTE_WFS = '/api/atlas/wfs';
+const HOTES_WFS = new Set([
+  'ogc.geo-ide.developpement-durable.gouv.fr',
+  'datacarto.open-datara.fr',
+  'atom.geo-ide.developpement-durable.gouv.fr',
+  'data.grandlyon.com',
+]);
 const HOTE = 'github.com';
 const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
 
@@ -27,6 +36,25 @@ export function releaseUrl(value) {
   if (url.protocol !== 'https:' || url.hostname !== HOTE) return null;
   if (!CHEMIN.test(url.pathname)) return null;
   if (url.search || url.hash) return null;
+  return url;
+}
+
+/** L'URL WFS, Atom ou GeoJSON publique acceptée, ou `null`. */
+export function donneesUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (!HOTES_WFS.has(url.hostname)) return null;
+  if (url.hostname === 'data.grandlyon.com' && !/^\/geoserver\//.test(url.pathname)) return null;
+  if (url.hostname === 'atom.geo-ide.developpement-durable.gouv.fr' && !/^\/atomArchive\/GetResource$/.test(url.pathname))
+    return null;
+  if (url.hostname === 'datacarto.open-datara.fr' && !/^\/(?:wfs(?:\/[0-9a-f-]{36})?|cgi-bin\/mapservwfs)$/.test(url.pathname))
+    return null;
+  if (url.hostname === 'ogc.geo-ide.developpement-durable.gouv.fr' && !/^\/wxs$/.test(url.pathname)) return null;
   return url;
 }
 
@@ -63,6 +91,33 @@ async function relay(request, url) {
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
+async function relaisDonnees(request, url) {
+  const cible = donneesUrl(url.searchParams.get('url'));
+  if (!cible) return json(400, { ok: false, reason: 'URL de données refusée' });
+  let erreur = null;
+  const amont = await fetch(cible, {
+    headers: { Accept: 'application/gml+xml, application/json, application/zip, */*' },
+    redirect: 'follow',
+  }).catch((error) => {
+    erreur = String(error?.message || error);
+    return null;
+  });
+  if (!amont?.ok || !amont.body)
+    return json(502, {
+      ok: false,
+      reason: 'Source de données illisible',
+      status: amont?.status ?? null,
+      erreur,
+    });
+  const entetes = new Headers({
+    'Content-Type': amont.headers.get('Content-Type') || 'application/octet-stream',
+    'Cache-Control': 'no-store',
+  });
+  const taille = amont.headers.get('Content-Length');
+  if (taille) entetes.set('Content-Length', taille);
+  return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -77,6 +132,11 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relay(request, url);
+    }
+    if (url.pathname === ROUTE_WFS) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return relaisDonnees(request, url);
     }
     return env.ASSETS.fetch(request);
   },
