@@ -149,7 +149,7 @@
     switch(name){
       case 'signals':return workspaces.open('signals');
       case 'directory':case 'entities':return workspaces.open('entities');
-      case 'detail':return p && window.atlasInfoCard ? window.atlasInfoCard(payload.point||p) : p?workspaces.open('detail',p.id):workspaces.open('entities');
+      case 'detail':return p?workspaces.open('detail',p.id):workspaces.open('entities');
       case 'relations':return workspaces.open('relations',p?.legacyId||p?.id);
       case 'map-relations':return drawRelations(p?.legacyId||p?.id);
       case 'sources':return workspaces.open('sources',payload);

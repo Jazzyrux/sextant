@@ -1163,6 +1163,63 @@
     };
   }
 
+  /**
+   * Ministère de la Culture — huit jeux data.gouv.fr lus au dépôt :
+   * Muséofile, Mérimée, Palissy, SPR, Maisons des Illustres, Librairies,
+   * Architecture contemporaine remarquable et Jardins remarquables.
+   * Chaque morceau porte des points [lat, lon, libellé, compteur] ; Palissy
+   * compte ses objets dans le centre de chaque commune, la base ne publiant
+   * aucune coordonnée. Aucun objet n'est retiré au chargement.
+   */
+  let culturePromise = null;
+  function readCultureBase() {
+    if (!culturePromise) {
+      culturePromise = (async () => {
+        const man = await readReferentiel('culture/index.json');
+        const layers = {};
+        let missing = 0;
+        for (const [key, layer] of Object.entries(man.layers || {})) {
+          const points = [];
+          missing += await readParts(
+            (layer.parts || []).map((part) => part.file),
+            (payload) => {
+              for (const row of payload.points || []) {
+                points.push({ lat: row[0], lon: row[1], label: row[2], count: row[3] ?? 1 });
+              }
+            },
+          );
+          layers[key] = { meta: layer, points };
+        }
+        return { man, layers, missing };
+      })();
+    }
+    return culturePromise;
+  }
+
+  function readCultureLayer(key) {
+    return async () => {
+      const base = await readCultureBase();
+      const layer = base.layers[key];
+      const meta = layer.meta;
+      const records = layer.points.map((point) => ({
+        lat: point.lat,
+        lon: point.lon,
+        count: point.count,
+        label: point.label,
+      }));
+      const snapshot = { kind: 'points', records, count: meta.placed, missing: base.missing };
+      if (meta.derived || meta.unmatched) {
+        snapshot.derived = {
+          method: meta.method,
+          placed: meta.placed,
+          total: meta.rows,
+          note: meta.note,
+        };
+      }
+      return snapshot;
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1468,6 +1525,94 @@
       read: readIrisRevenus,
     },
     {
+      id: 'ouv-fr-musees-france',
+      label: 'Musées de France · base Muséofile (ministère de la Culture)',
+      unit: 'musées',
+      source: 'data.gouv.fr, jeu « Répertoire des Musées de France : base Muséofile » (5d12ee8206e3e762c0c89a4c), CSV officiel POP muséofile.csv ; coordonnées publiées, 1 ligne sans coordonnée placée au centre de sa commune',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 1216,
+      bytes: 91749,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('museofile'),
+    },
+    {
+      id: 'ouv-fr-monuments-historiques',
+      label: 'Immeubles protégés au titre des Monuments historiques · Mérimée',
+      unit: 'immeubles',
+      source: 'data.gouv.fr, jeu « Immeubles protégés au titre des Monuments Historiques » (5af120e5b595087cfabcde81), CSV officiel POP merimee.csv ; coordonnées WGS84 publiées, notices sans coordonnée placées au centre de leur commune (première commune listée si plusieurs, API géo)',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 46685,
+      bytes: 2660423,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('merimee'),
+    },
+    {
+      id: 'ouv-fr-objets-mh',
+      label: 'Objets mobiliers protégés · base Palissy (ministère de la Culture)',
+      unit: 'objets mobiliers',
+      source: 'data.gouv.fr, jeu « Liste des objets protégés au titre des Monuments historiques » (615bcdd729be9185b3b0681a), CSV officiel POP palissy.csv ; aucune coordonnée publiée : chaque objet est compté dans sa commune (code INSEE ou nom), point = centre de la commune (API géo)',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 291574,
+      bytes: 1151492,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('palissy'),
+    },
+    {
+      id: 'ouv-fr-sites-patrimoniaux-remarquables',
+      label: 'Sites patrimoniaux remarquables · communes (ministère de la Culture)',
+      unit: 'communes',
+      source: 'data.gouv.fr, jeu « Liste des sites patrimoniaux remarquables (SPR) » (628da9ff836d8bf454c7fd48), CSV officiel ; coordonnées de la commune publiées par la source',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 1164,
+      bytes: 75246,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('spr'),
+    },
+    {
+      id: 'ouv-fr-maisons-illustres',
+      label: 'Maisons des Illustres · label du ministère de la Culture',
+      unit: 'maisons',
+      source: 'data.gouv.fr, jeu « Liste des Maisons des illustres » (5c90a51306e3e731ee4d34ca), CSV officiel ; latitude et longitude publiées par la source',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 273,
+      bytes: 20273,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('mdi'),
+    },
+    {
+      id: 'ouv-fr-librairies',
+      label: 'Librairies en France · base du ministère de la Culture',
+      unit: 'librairies',
+      source: 'data.gouv.fr, jeu « Base des librairies en France » (69e5fb301c888dce6cd521e9), CSV officiel ; aucune coordonnée publiée : point = centre de la commune INSEE (API géo)',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 3237,
+      bytes: 198401,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('librairies'),
+    },
+    {
+      id: 'ouv-fr-architecture-contemporaine',
+      label: 'Architecture contemporaine remarquable · édifices labellisés',
+      unit: 'édifices',
+      source: 'data.gouv.fr, jeu « Liste des édifices labellisés Architecture contemporaine remarquable (ACR) » (6042fe6ba3ef9e914a7ce5a3), CSV officiel POP merimee_acr.csv ; coordonnées publiées, notices sans coordonnée placées au centre de leur commune (API géo)',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 1841,
+      bytes: 151822,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('acr'),
+    },
+    {
+      id: 'ouv-fr-jardins-remarquables',
+      label: 'Jardins remarquables · label du ministère de la Culture',
+      unit: 'jardins',
+      source: 'data.gouv.fr, jeu « Liste des jardins remarquables » (5ee2fe1cba88d5c5a1179ef2), CSV officiel ; latitude et longitude publiées par la source',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture',
+      count: 481,
+      bytes: 34513,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCultureLayer('jardins'),
+    },
+    {
       id: 'ouv-monde-centrales-wri',
       label: 'Centrales électriques du monde · WRI',
       unit: 'centrales',
@@ -1570,6 +1715,22 @@
                       ? 'rgba(140,235,170,.32)'
                 : id === 'ouv-fr-vigicrues'
                 ? 'rgba(110,180,245,.85)'
+                : id === 'ouv-fr-musees-france'
+                  ? 'rgba(201,166,255,.85)'
+                  : id === 'ouv-fr-monuments-historiques'
+                    ? 'rgba(232,195,122,.85)'
+                    : id === 'ouv-fr-objets-mh'
+                      ? 'rgba(217,160,102,.80)'
+                      : id === 'ouv-fr-sites-patrimoniaux-remarquables'
+                        ? 'rgba(159,143,232,.85)'
+                        : id === 'ouv-fr-maisons-illustres'
+                          ? 'rgba(242,166,200,.85)'
+                          : id === 'ouv-fr-librairies'
+                            ? 'rgba(127,214,194,.85)'
+                            : id === 'ouv-fr-architecture-contemporaine'
+                              ? 'rgba(143,184,240,.85)'
+                              : id === 'ouv-fr-jardins-remarquables'
+                                ? 'rgba(134,217,143,.85)'
                 : id === 'ouv-monde-traces-eonet'
                   ? 'rgba(240,150,190,.55)'
                   : null,

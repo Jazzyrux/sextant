@@ -941,9 +941,771 @@ async function buildRpps() {
   );
 }
 
+/* ---------- 4. Culture et patrimoine (ministère de la Culture) ----------
+ *
+ * Huit jeux data.gouv.fr du ministère de la Culture, lus en entier :
+ * Muséofile, Mérimée (immeubles MH), Palissy (objets mobiliers MH), SPR,
+ * Maisons des Illustres, Librairies, Architecture contemporaine remarquable
+ * et Jardins remarquables. Chaque couche est un point par objet ou par
+ * commune quand la source ne publie aucune coordonnée ; les lignes sans
+ * commune sont comptées, jamais devinées.
+ */
+
+const CULTURE_SOURCES = {
+  museofile: {
+    datasetId: '5d12ee8206e3e762c0c89a4c',
+    title: 'Répertoire des Musées de France : base Muséofile',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/museofile.csv',
+    file: 'culture-museofile.csv',
+    sep: '|',
+  },
+  merimee: {
+    datasetId: '5af120e5b595087cfabcde81',
+    title: 'Immeubles protégés au titre des Monuments Historiques',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv',
+    file: 'culture-merimee.csv',
+    sep: '|',
+  },
+  palissy: {
+    datasetId: '615bcdd729be9185b3b0681a',
+    title: 'Liste des objets protégés au titre des Monuments historiques',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/palissy.csv',
+    file: 'culture-palissy.csv',
+    sep: '|',
+  },
+  spr: {
+    datasetId: '628da9ff836d8bf454c7fd48',
+    title: 'Liste des sites patrimoniaux remarquables (SPR)',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/SPR/liste_sites_patrimoniaux_remarquables.csv',
+    file: 'culture-spr.csv',
+    sep: ';',
+  },
+  mdi: {
+    datasetId: '5c90a51306e3e731ee4d34ca',
+    title: 'Liste des Maisons des illustres',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/BASE_DES_LIEUX/base_des_lieux_labels_maisons_des_illustres.csv',
+    file: 'culture-mdi.csv',
+    sep: ';',
+  },
+  librairies: {
+    datasetId: '69e5fb301c888dce6cd521e9',
+    title: 'Base des librairies en France',
+    url: 'https://static.data.gouv.fr/resources/base-des-librairies-en-france/20260420-100849/202603-base-librairies-acces-ouvert.csv',
+    file: 'culture-librairies.csv',
+    sep: ';',
+  },
+  acr: {
+    datasetId: '6042fe6ba3ef9e914a7ce5a3',
+    title: 'Liste des édifices labellisés « Architecture contemporaine remarquable » (ACR)',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee_acr.csv',
+    file: 'culture-acr.csv',
+    sep: '|',
+  },
+  jardins: {
+    datasetId: '5ee2fe1cba88d5c5a1179ef2',
+    title: 'Liste des jardins remarquables',
+    url: 'https://ministere-culture.s3.sbg.io.cloud.ovh.net/BASE_DES_LIEUX/base_des_lieux_labels_jardins_remarquables.csv',
+    file: 'culture-jardins.csv',
+    sep: ';',
+  },
+};
+
+/** Lecture CSV en flux, guillemets et champs multi-lignes compris. */
+async function* readCsvRows(file, sep) {
+  const stream = createReadStream(file, { encoding: 'utf8', highWaterMark: 1 << 20 });
+  const sepCode = sep.charCodeAt(0);
+  let cell = '';
+  let row = [];
+  let quoted = false;
+  let head = null;
+  let first = true;
+  let carry = '';
+  for await (const chunk of stream) {
+    const text = carry + chunk;
+    carry = '';
+    const len = text.length;
+    let i = 0;
+    while (i < len) {
+      const c = text.charCodeAt(i);
+      if (quoted) {
+        if (c === 34) {
+          if (i + 1 >= len) {
+            carry = '"';
+            i = len;
+          } else if (text.charCodeAt(i + 1) === 34) {
+            cell += '"';
+            i += 2;
+          } else {
+            quoted = false;
+            i += 1;
+          }
+        } else {
+          const j = text.indexOf('"', i);
+          if (j === -1) {
+            cell += text.slice(i);
+            i = len;
+          } else {
+            cell += text.slice(i, j);
+            i = j;
+          }
+        }
+      } else if (c === 34) {
+        quoted = true;
+        i += 1;
+      } else if (c === sepCode) {
+        row.push(cell);
+        cell = '';
+        i += 1;
+      } else if (c === 10) {
+        row.push(cell);
+        cell = '';
+        i += 1;
+        yield [row, head, first];
+        first = false;
+        if (!head) head = row.slice();
+        row = [];
+      } else if (c === 13) {
+        i += 1;
+      } else {
+        let j = i;
+        while (j < len) {
+          const cc = text.charCodeAt(j);
+          if (cc === 34 || cc === sepCode || cc === 10 || cc === 13) break;
+          j += 1;
+        }
+        cell += text.slice(i, j);
+        i = j;
+      }
+    }
+  }
+  if (cell || row.length) {
+    row.push(cell);
+    yield [row, head, first];
+  }
+}
+
+function cultureHeader(row) {
+  return row.map((name, index) => (index === 0 ? name.replace(/^\uFEFF/, '') : name).trim());
+}
+
+function parseLatLonPair(value) {
+  const match = String(value || '')
+    .replace(/\u00a0/g, ' ')
+    .trim()
+    .match(/^(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)/);
+  if (!match) return null;
+  return [Number(match[1].replace(',', '.')), Number(match[2].replace(',', '.'))];
+}
+
+function validGeo(lat, lon) {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180 &&
+    !(lat === 0 && lon === 0)
+  );
+}
+
+/** Point publié par la source, sinon centre de la commune (API géo). */
+function locateCulture(geo, spec) {
+  let lat;
+  let lon;
+  if (spec.pair) {
+    const pair = parseLatLonPair(spec.pair);
+    if (pair) [lat, lon] = pair;
+  } else {
+    lat = Number(String(spec.lat ?? '').replace(',', '.'));
+    lon = Number(String(spec.lon ?? '').replace(',', '.'));
+  }
+  if (validGeo(lat, lon)) return { lat, lon, derived: false };
+  const commune =
+    communeFrom(geo, spec.code, spec.cp, spec.ville) ||
+    communeByCodeOrName(geo, [spec.code], [spec.ville]);
+  if (commune) return { lat: commune.lat, lon: commune.lon, derived: true };
+  return null;
+}
+
+function communeByCodeOrName(geo, codes, names) {
+  for (const code of codes) {
+    const clean = String(code || '').trim();
+    if (clean && geo.byCode.has(clean)) return geo.byCode.get(clean);
+  }
+  for (const name of names) {
+    const norm = normalizeText(name);
+    if (norm && geo.byCity.has(norm)) return geo.byCity.get(norm);
+  }
+  return null;
+}
+
+function reservoir(size = 100, seed = 12345) {
+  const items = [];
+  let seen = 0;
+  let state = seed >>> 0;
+  const next = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  return {
+    add(item) {
+      seen += 1;
+      if (items.length < size) items.push(item);
+      else {
+        const j = Math.floor(next() * seen);
+        if (j < size) items[j] = item;
+      }
+    },
+    items,
+    count: () => seen,
+  };
+}
+
+async function writeCultureLayer(man, key, points, meta) {
+  const parts = [];
+  const CHUNK = 2000;
+  const dir = resolve(OUT, 'culture');
+  await mkdir(dir, { recursive: true });
+  for (let i = 0; i < points.length; i += CHUNK) {
+    const slice = points.slice(i, i + CHUNK);
+    const rel = `culture/${key}-${String(parts.length + 1).padStart(2, '0')}.json`;
+    const bytes = await writeJson(resolve(OUT, rel), { points: slice });
+    parts.push({ file: rel, count: slice.length, bytes });
+  }
+  const bytes = parts.reduce((sum, part) => sum + part.bytes, 0);
+  man.layers[key] = { ...meta, parts, bytes };
+  return bytes;
+}
+
+function verifyCulture(key, sample, checker) {
+  const missed = [];
+  let passed = 0;
+  for (const item of sample.items) {
+    if (checker(item)) passed += 1;
+    else if (missed.length < 5) missed.push(item);
+  }
+  log(
+    `CULTURE — ${key} : vérification ${passed}/${sample.items.length}` +
+      (missed.length ? ` · non retrouvés ${JSON.stringify(missed)}` : ''),
+  );
+  return { tested: sample.items.length, passed };
+}
+
+async function cultureInput(geo, key) {
+  const cfg = CULTURE_SOURCES[key];
+  const file = resolve(TMP, cfg.file);
+  await download(cfg.url, file);
+  return { cfg, file, geo };
+}
+
+const CULTURE_LICENSE = 'Licence Ouverte 2.0 (Etalab) — ministère de la Culture';
+const CULTURE_PROVIDER = 'Ministère de la Culture — base POP / data.gouv.fr';
+
+async function buildCulture() {
+  await ensure(TMP);
+  const geo = await geoCommunes();
+  const writtenAt = new Date().toISOString().slice(0, 10);
+  const man = {
+    id: 'ouv-fr-culture',
+    provider: CULTURE_PROVIDER,
+    license: CULTURE_LICENSE,
+    writtenAt,
+    layers: {},
+  };
+  const metaBase = (key) => {
+    const cfg = CULTURE_SOURCES[key];
+    return {
+      id: `ouv-fr-${key}`,
+      label: cfg.title,
+      datasetId: cfg.datasetId,
+      datasetUrl: `https://www.data.gouv.fr/fr/datasets/${cfg.datasetId}/`,
+      sourceUrl: cfg.url,
+      provider: CULTURE_PROVIDER,
+      license: CULTURE_LICENSE,
+      writtenAt,
+    };
+  };
+
+  /* 1. Musées de France — Muséofile */
+  {
+    const { cfg, file } = await cultureInput(geo, 'museofile');
+    const sample = reservoir(100, 101);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const id = String(r[at.Identifiant] || '').trim();
+      const nom = String(r[at.Nom_officiel] || '').trim();
+      const ville = String(r[at.Ville] || '').trim();
+      const dept = String(r[at.Departement] || '').trim();
+      const loc = locateCulture(geo, {
+        pair: r[at.Coordonnees],
+        code: '',
+        cp: r[at.Code_postal],
+        ville,
+      });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      const label = `${nom || id} · ${ville}${dept ? ` (${dept})` : ''}`.trim();
+      points.push([round(loc.lat, 4), round(loc.lon, 4), label]);
+      placedKeys.add(id);
+      sample.add(id);
+    }
+    const verified = verifyCulture('museofile', sample, (id) => placedKeys.has(id));
+    const meta = {
+      ...metaBase('museofile'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      method: 'coordonnées publiées par Muséofile (colonne Coordonnees) ; la ligne sans coordonnée est placée au centre de sa commune (API géo)',
+      note: `${rows} lignes lues · ${points.length} musées posés (${direct} coordonnées publiées, ${derived} centre commune${unmatched ? `, ${unmatched} sans point` : ''}) · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'museofile', points, meta);
+    log(`CULTURE — museofile : ${rows} lignes, ${points.length} posés (${direct} directs, ${derived} dérivés, ${unmatched} sans point), ${mb(size)}`);
+  }
+
+  /* 2. Immeubles protégés — Mérimée */
+  {
+    const { cfg, file } = await cultureInput(geo, 'merimee');
+    const sample = reservoir(100, 202);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    const unmatchedSamples = [];
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const ref = String(r[at.Reference] || '').trim();
+      const commune = String(r[at.Commune_forme_editoriale] || r[at.Commune_forme_index] || '').trim();
+      const dept = String(r[at.Departement_en_lettres] || '').trim();
+      const nom = String(
+        r[at.Denomination_de_l_edifice] || r[at.Titre_editorial_de_l_edifice] || 'Monument',
+      ).trim();
+      // Notice multi-communes (« 13058;13068 ») : repli sur la première commune listée.
+      const firstCode = String(r[at.COG_Insee_lors_de_la_protection] || '').split(';')[0].trim();
+      const firstCommune = commune.split(';')[0].trim();
+      const loc = locateCulture(geo, {
+        pair: r[at.coordonnees_au_format_WGS84],
+        code: firstCode,
+        cp: '',
+        ville: firstCommune,
+      });
+      if (!loc) {
+        unmatched += 1;
+        if (unmatchedSamples.length < 10) {
+          unmatchedSamples.push(
+            `${ref} · ${commune || 'commune vide'} · INSEE ${String(r[at.COG_Insee_lors_de_la_protection] || 'vide').trim()}`,
+          );
+        }
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      const label = `${nom} · ${commune}${dept ? ` (${dept})` : ''}`.trim();
+      points.push([round(loc.lat, 4), round(loc.lon, 4), label]);
+      placedKeys.add(ref);
+      sample.add(ref);
+    }
+    const verified = verifyCulture('merimee', sample, (ref) => placedKeys.has(ref));
+    const meta = {
+      ...metaBase('merimee'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      unmatchedSamples,
+      method: 'coordonnées WGS84 publiées par la base Mérimée (POP) ; les notices sans coordonnée sont placées au centre de leur commune (première commune listée pour un édifice multi-communes, API géo)',
+      note: `${rows} notices lues · ${points.length} immeubles posés (${direct} coordonnées publiées, ${derived} centre commune${unmatched ? `, ${unmatched} sans point` : ''}) · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'merimee', points, meta);
+    log(`CULTURE — merimee : ${rows} lignes, ${points.length} posés (${direct} directs, ${derived} dérivés, ${unmatched} sans point), ${mb(size)}`);
+  }
+
+  /* 3. Objets mobiliers protégés — Palissy (aucune coordonnée publiée) */
+  {
+    const { cfg, file } = await cultureInput(geo, 'palissy');
+    const sample = reservoir(100, 303);
+    const byCommune = new Map();
+    let rows = 0;
+    let placed = 0;
+    let unmatched = 0;
+    const unmatchedSamples = [];
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const commune = communeByCodeOrName(
+        geo,
+        [r[at.COG_Insee], r[at.Code_INSEE_commune_actuelle]],
+        [r[at.Commune_forme_index], r[at.Commune_forme_editoriale]],
+      );
+      if (!commune) {
+        unmatched += 1;
+        if (unmatchedSamples.length < 10) {
+          unmatchedSamples.push(
+            `${String(r[at.Reference] || '').trim()} dép. ${String(r[at.Departement_format_numerique] || '').trim()}`,
+          );
+        }
+        continue;
+      }
+      placed += 1;
+      const bin = byCommune.get(commune.code) || { commune, count: 0 };
+      bin.count += 1;
+      byCommune.set(commune.code, bin);
+      sample.add(commune.code);
+    }
+    const points = [];
+    for (const { commune, count } of byCommune.values()) {
+      points.push([
+        round(commune.lat, 4),
+        round(commune.lon, 4),
+        `${commune.nom} · ${count} objet${count > 1 ? 's' : ''}`,
+        count,
+      ]);
+    }
+    const verified = verifyCulture('palissy', sample, (code) => byCommune.has(code));
+    const meta = {
+      ...metaBase('palissy'),
+      rows,
+      placed,
+      communes: points.length,
+      unmatched,
+      unmatchedSamples,
+      method: 'la base Palissy ne publie aucune coordonnée : chaque objet est compté dans sa commune (code INSEE ou nom de commune), point = centre de la commune (API géo)',
+      note: `${rows} lignes Palissy lues · ${placed} objets localisés dans ${points.length} communes · ${unmatched} lignes sans code commune ni nom de commune, non posées · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'palissy', points, meta);
+    log(`CULTURE — palissy : ${rows} lignes, ${placed} objets dans ${points.length} communes, ${unmatched} sans commune, ${mb(size)}`);
+  }
+
+  /* 4. Sites patrimoniaux remarquables (SPR) */
+  {
+    const { cfg, file } = await cultureInput(geo, 'spr');
+    const sample = reservoir(100, 404);
+    const placedKeys = new Set();
+    const sprIds = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    let sansNumero = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const commune = String(r[at.commune] || '').trim();
+      const insee = String(r[at.code_insee] || '').trim();
+      const dept = String(r[at.departement] || '').trim();
+      const numero = String(r[at.numero_du_spr] || '').trim();
+      const typePlan = String(r[at.type_de_plan_en_vigueur] || '').trim();
+      const datePlan = String(r[at.date_du_plan_en_vigueur] || '').trim();
+      const nombre = Number(String(r[at.nombre_de_spr] || '').replace(',', '.')) || 1;
+      const loc = locateCulture(geo, {
+        lat: r[at.coordonnees_geo_lat_commune_spr],
+        lon: r[at.coordonnees_geo_long_commune_spr],
+        code: insee,
+        cp: r[at.code_postal],
+        ville: commune,
+      });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      const label = [commune, `${typePlan || 'SPR'}${datePlan ? ` (${datePlan})` : ''}`, numero]
+        .filter(Boolean)
+        .join(' · ');
+      points.push([round(loc.lat, 4), round(loc.lon, 4), label, nombre]);
+      const key = numero || `${insee}|${commune}`;
+      placedKeys.add(key);
+      if (numero) sprIds.add(numero);
+      else sansNumero += 1;
+      sample.add(key);
+    }
+    const verified = verifyCulture('spr', sample, (key) => placedKeys.has(key));
+    const meta = {
+      ...metaBase('spr'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      spr: sprIds.size,
+      method: 'coordonnées de la commune publiées par la liste des sites patrimoniaux remarquables (data.gouv.fr)',
+      sansNumero,
+      note: `${rows} lignes lues · ${points.length} communes avec SPR posées · ${sprIds.size} SPR numérotés distincts${sansNumero ? ` · ${sansNumero} lignes sans numéro de SPR` : ''} · ${direct} coordonnées publiées${derived ? `, ${derived} centre commune` : ''}${unmatched ? `, ${unmatched} sans point` : ''} · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'spr', points, meta);
+    log(`CULTURE — spr : ${rows} lignes, ${points.length} communes, ${sprIds.size} SPR, ${mb(size)}`);
+  }
+
+  /* 5. Maisons des Illustres */
+  {
+    const { cfg, file } = await cultureInput(geo, 'mdi');
+    const sample = reservoir(100, 505);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const id = String(r[at.id] || '').trim();
+      const nom = String(r[at.nom_mdi] || '').trim();
+      const commune = String(r[at.commune] || '').trim();
+      const dept = String(r[at.departement] || '').trim();
+      const loc = locateCulture(geo, {
+        lat: r[at.latitude],
+        lon: r[at.longitude],
+        code: r[at.code_commune],
+        cp: r[at.code_postal],
+        ville: commune,
+      });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      points.push([round(loc.lat, 4), round(loc.lon, 4), `${nom} · ${commune}${dept ? ` (${dept})` : ''}`.trim()]);
+      placedKeys.add(id);
+      sample.add(id);
+    }
+    const verified = verifyCulture('mdi', sample, (id) => placedKeys.has(id));
+    const meta = {
+      ...metaBase('mdi'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      method: 'coordonnées publiées par la base des Maisons des Illustres (latitude, longitude) ; la ligne sans coordonnée est placée au centre de sa commune (API géo)',
+      note: `${rows} lignes lues · ${points.length} Maisons des Illustres posées (${direct} coordonnées publiées${derived ? `, ${derived} centre commune` : ''}${unmatched ? `, ${unmatched} sans point` : ''}) · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'mdi', points, meta);
+    log(`CULTURE — mdi : ${rows} lignes, ${points.length} posés (${direct} directs, ${derived} dérivés, ${unmatched} sans point), ${mb(size)}`);
+  }
+
+  /* 6. Base des librairies en France (aucune coordonnée publiée) */
+  {
+    const { cfg, file } = await cultureInput(geo, 'librairies');
+    const sample = reservoir(100, 606);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let unmatched = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const nom = String(r[at.librairie] || '').trim();
+      const commune = String(r[at.Commune] || '').trim();
+      const dept = String(r[at.Departement] || '').trim();
+      const code = String(r[at.code_commune] || '').trim();
+      const cp = String(r[at.Code_postal] || '').trim();
+      const loc = locateCulture(geo, { lat: null, lon: null, code, cp, ville: commune });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      const label = `${nom} · ${commune}${dept ? ` (${dept})` : ''}`.trim();
+      points.push([round(loc.lat, 4), round(loc.lon, 4), label]);
+      const key = `${nom}|${code}|${cp}`;
+      placedKeys.add(key);
+      sample.add(key);
+    }
+    const verified = verifyCulture('librairies', sample, (key) => placedKeys.has(key));
+    const meta = {
+      ...metaBase('librairies'),
+      rows,
+      placed: points.length,
+      direct: 0,
+      derived: points.length,
+      unmatched,
+      method: 'la base des librairies ne publie aucune coordonnée : point = centre de la commune INSEE (API géo)',
+      note: `${rows} lignes lues · ${points.length} librairies posées au centre de leur commune${unmatched ? ` · ${unmatched} sans commune` : ''} · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'librairies', points, meta);
+    log(`CULTURE — librairies : ${rows} lignes, ${points.length} posés (${unmatched} sans point), ${mb(size)}`);
+  }
+
+  /* 7. Édifices labellisés Architecture contemporaine remarquable (ACR) */
+  {
+    const { cfg, file } = await cultureInput(geo, 'acr');
+    const sample = reservoir(100, 707);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const ref = String(r[at.Reference_de_la_notice] || '').trim();
+      const titre = String(r[at.Titre_courant] || r[at.Denominations] || 'Édifice').trim();
+      const commune = String(r[at.Commune] || '').trim();
+      const dept = String(r[at.Departement_en_lettres] || '').trim();
+      const loc = locateCulture(geo, {
+        pair: r[at.Coordonnees],
+        code: r[at.INSEE],
+        cp: '',
+        ville: commune,
+      });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      points.push([round(loc.lat, 4), round(loc.lon, 4), `${titre} · ${commune}${dept ? ` (${dept})` : ''}`.trim()]);
+      placedKeys.add(ref);
+      sample.add(ref);
+    }
+    const verified = verifyCulture('acr', sample, (ref) => placedKeys.has(ref));
+    const meta = {
+      ...metaBase('acr'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      method: 'coordonnées publiées par la base Mérimée / ACR (POP) ; les notices sans coordonnée sont placées au centre de leur commune (API géo)',
+      note: `${rows} notices lues · ${points.length} édifices ACR posés (${direct} coordonnées publiées, ${derived} centre commune${unmatched ? `, ${unmatched} sans point` : ''}) · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'acr', points, meta);
+    log(`CULTURE — acr : ${rows} lignes, ${points.length} posés (${direct} directs, ${derived} dérivés, ${unmatched} sans point), ${mb(size)}`);
+  }
+
+  /* 8. Jardins remarquables */
+  {
+    const { cfg, file } = await cultureInput(geo, 'jardins');
+    const sample = reservoir(100, 808);
+    const placedKeys = new Set();
+    const points = [];
+    let rows = 0;
+    let direct = 0;
+    let derived = 0;
+    let unmatched = 0;
+    let at = null;
+    for await (const [r, , isHead] of readCsvRows(file, cfg.sep)) {
+      if (isHead) {
+        at = Object.fromEntries(cultureHeader(r).map((name, i) => [name, i]));
+        continue;
+      }
+      if (!r.some((value) => String(value).trim())) continue;
+      rows += 1;
+      const id = String(r[at.id] || '').trim();
+      const nom = String(r[at.nom_du_jardin] || '').trim();
+      const commune = String(r[at.commune] || '').trim();
+      const dept = String(r[at.departement] || '').trim();
+      const loc = locateCulture(geo, {
+        lat: r[at.latitude],
+        lon: r[at.longitude],
+        code: r[at.code_commune],
+        cp: r[at.code_postal],
+        ville: commune,
+      });
+      if (!loc) {
+        unmatched += 1;
+        continue;
+      }
+      if (loc.derived) derived += 1;
+      else direct += 1;
+      points.push([round(loc.lat, 4), round(loc.lon, 4), `${nom} · ${commune}${dept ? ` (${dept})` : ''}`.trim()]);
+      placedKeys.add(id);
+      sample.add(id);
+    }
+    const verified = verifyCulture('jardins', sample, (id) => placedKeys.has(id));
+    const meta = {
+      ...metaBase('jardins'),
+      rows,
+      placed: points.length,
+      direct,
+      derived,
+      unmatched,
+      method: 'coordonnées publiées par la base des Jardins remarquables (latitude, longitude) ; la ligne sans coordonnée est placée au centre de sa commune (API géo)',
+      note: `${rows} lignes lues · ${points.length} Jardins remarquables posés (${direct} coordonnées publiées${derived ? `, ${derived} centre commune` : ''}${unmatched ? `, ${unmatched} sans point` : ''}) · ${writtenAt}`,
+      verified,
+    };
+    const size = await writeCultureLayer(man, 'jardins', points, meta);
+    log(`CULTURE — jardins : ${rows} lignes, ${points.length} posés (${direct} directs, ${derived} dérivés, ${unmatched} sans point), ${mb(size)}`);
+  }
+
+  const totalBytes = Object.values(man.layers).reduce((sum, layer) => sum + layer.bytes, 0);
+  const indexSize = await writeJson(resolve(OUT, 'culture/index.json'), man);
+  log(
+    `CULTURE — ${Object.keys(man.layers).length} couches, ` +
+      `${Object.values(man.layers).reduce((sum, layer) => sum + layer.placed, 0)} points/objets posés, ` +
+      `${mb(totalBytes)} de référentiels + index ${indexSize} o`,
+  );
+}
+
 /* ---------- commandes ---------- */
 
-const commandes = { 'centres-sante': buildCentresSante, iris: buildIris, rpps: buildRpps };
+const commandes = {
+  'centres-sante': buildCentresSante,
+  iris: buildIris,
+  rpps: buildRpps,
+  culture: buildCulture,
+};
 const nom = process.argv[2];
 if (!nom || !commandes[nom]) {
   console.error(`Commande attendue : ${Object.keys(commandes).join(' | ')}`);
