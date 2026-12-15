@@ -12,6 +12,7 @@
     'open-bases-v7-reserves-biologiques.js',
     'open-bases-v7-zones-humides.js',
     'open-bases-v7-labels-touristiques.js',
+    'open-bases-v7-prsf.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261215t"><' + '/script>');
