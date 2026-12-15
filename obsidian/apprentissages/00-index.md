@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 53. Types : decision (7), best_practice (11), piege (14), fait_verifie (18), fait_non_verifie (3).
+Entrées : 54. Types : decision (7), best_practice (11), piege (14), fait_verifie (19), fait_non_verifie (3).
 
 ## decision
 
@@ -56,6 +56,7 @@ Entrées : 53. Types : decision (7), best_practice (11), piege (14), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
 | 2026-12-14 | fait_verifie | ATLAS — la grille verte du zoom rue vient de la couche Adresses, pas des Parcelles cadastrales | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-la-grille-verte-du-zoom-rue-vient-de-la-couche-adresse]] |
 | 2026-12-14 | fait_verifie | Le 975 n’a pas d’archive cadastrale départementale | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-14-le-975-n-a-pas-d-archive-cadastrale-departementale]] |
 | 2026-12-13 | fait_verifie | Géométrie cadastrale publiée en assets de Release GitHub | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-13-geometrie-cadastrale-publiee-en-assets-de-release-github]] |
