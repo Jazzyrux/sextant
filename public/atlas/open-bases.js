@@ -852,6 +852,33 @@
     };
   }
 
+  /**
+   * INSEE — géolocalisation des établissements du répertoire SIRENE
+   * (novembre 2026). Aucune API de recherche : le fichier complet de 4,26 Go
+   * est lu en entier au dépôt, ligne à ligne. Chaque établissement géolocalisé
+   * tombe dans une maille de 0,01° : le compteur est le nombre réel
+   * d'établissements lus, la fiche dit combien de mailles les portent.
+   */
+  async function readEntreprisesSirene() {
+    const payload = await readReferentiel('entreprises.json');
+    const records = (payload.points || []).map((point) => ({
+      lat: point.lat,
+      lon: point.lon,
+      count: point.count,
+    }));
+    return {
+      kind: 'points',
+      records,
+      count: payload.count,
+      derived: {
+        method: `maille de ${payload.pas}° sur la latitude et la longitude publiées par l'INSEE`,
+        placed: records.length,
+        total: payload.geolocated,
+        note: `${payload.lines} lignes lues · ${payload.geolocated} établissements géolocalisés · ${payload.cells} mailles de ${payload.pas}° · ${payload.departements} départements · ${payload.writtenAt}`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1086,6 +1113,17 @@
       bytes: 1590000,
       readAt: '2026-12-15T00:00:00Z',
       read: readPharmaciesMagosm,
+    },
+    {
+      id: 'ouv-fr-entreprises-sirene',
+      label: 'Établissements géolocalisés · répertoire SIRENE (INSEE)',
+      unit: 'établissements',
+      source: 'INSEE, géolocalisation des établissements SIRENE, fichier complet lu au dépôt (maille 0,01°)',
+      license: 'Licence Ouverte 2.0 (Etalab) — INSEE, répertoire SIRENE',
+      count: 38136337,
+      bytes: 16880000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readEntreprisesSirene,
     },
     {
       id: 'ouv-monde-centrales-wri',
