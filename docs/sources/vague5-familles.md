@@ -27,3 +27,12 @@ DOMContentLoaded par `layers-search.js`.
 - Volume : **17 445 forêts publiques** (62 634 polygones, 78 871 anneaux,
   11 404 107 sommets) lues en entier.
 - Méthode : polygones publiés en WGS 84 ; aucun point dérivé.
+
+## 3. Parcs naturels régionaux et nationaux — `ouv-fr-pnr`, `ouv-fr-pn`
+
+- Sources : WFS Géoplateforme, couches `patrinat_pnr:pnr` (INPN / PatriNat)
+  et `patrinat_pn2:pn` (cœurs et aires d’adhésion).
+- Volumes : **60 parcs naturels régionaux** (219 polygones, 326 anneaux,
+  795 386 sommets) et **26 parcs nationaux** (202 polygones, 434 anneaux,
+  459 995 sommets), lus en entier.
+- Méthode : polygones publiés en WGS 84 ; aucun point dérivé.
