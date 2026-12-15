@@ -159,6 +159,42 @@ try {
       }
     }
   }
+  // Run on a clean origin in an isolated page, without a provider or any
+  // production account. Use the actual packaged point layer and UI forms.
+  for (const width of [390, 1440]) {
+    const context = await browser.createBrowserContext();
+    try {
+      const page = await context.newPage();
+      await page.setViewport({width, height: 900, hasTouch: width < 600});
+      await page.goto(base + '/?welcome=0', {waitUntil:'domcontentloaded'});
+      await page.waitForFunction(() => window.ATLAS_LIVE?.catalog().some(d => d.id === 'disease-outbreaks'));
+      const result = await page.evaluate(async () => {
+        const layerId = 'disease-outbreaks';
+        const api = window.ATLAS_LIVE;
+        await api.load(layerId);
+        const first = api.samples(layerId)[0];
+        const place = {id:'qa-origin',name:'Zone B',lat:+first.lat,lon:+first.lon,
+          source:'QA · position dérivée',layerId,readAt:api.inspect(layerId).at};
+        window.atlasAnalyzeAt(place);
+        const form = document.querySelector('#panel-studio form');
+        if (form.elements.kind.value !== 'obs:'+layerId) throw Error('Layer changed');
+        form.elements.radius.value = '5';
+        form.elements.other.value = '20';
+        form.requestSubmit();
+        document.querySelector('#missionResult').click();
+        const mission = document.querySelector('#panel-coord form[data-form=mission]');
+        for (const [k,v] of Object.entries({title:'QA',owner:'local',start:'2097-01-02T10:00',
+          end:'2097-01-02T12:00',due:'2097-01-03',budget:'500',pax:'12'})) mission.elements[k].value=v;
+        mission.requestSubmit();
+        const m = JSON.parse(localStorage.getItem('atlas.coordination.1')).missions[0];
+        return m.loc.id===place.id && m.loc.lat===place.lat && m.loc.lon===place.lon &&
+          m.analysis.origin.id===place.id && m.analysis.c.kind==='obs:'+layerId &&
+          m.analysis.c.radius===5 && m.analysis.c.other===20 && m.analysis.a>0 && !('rows' in m.analysis);
+      });
+      if (!result) throw Error('Mission and layer context diverged');
+      console.log('ATLAS layer → studio → mission OK',width);
+    } finally {await context.close()}
+  }
 } finally {
   await browser.close();
 }

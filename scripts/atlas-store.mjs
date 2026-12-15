@@ -32,6 +32,38 @@ export function readMission(id){
   const db=open();
   try{return read(db,'mission',id)}finally{db.close()}
 }
+function locationOf(where){
+  if(where==null)return undefined;
+  check(text(where.name)&&Number.isFinite(where.lat)&&Math.abs(where.lat)<=90&&
+    Number.isFinite(where.lon)&&Math.abs(where.lon)<=180,'Lieu invalide');
+  const result={name:where.name,lat:where.lat,lon:where.lon};
+  for(const k of ['id','source','readAt','layerId']){
+    const v=where[k];
+    check(v==null||text(v)||Number.isFinite(v),'Provenance invalide');
+    if(v!=null)result[k]=v;
+  }
+  return result;
+}
+// Client-declared comparison, distinct from a server-reviewed study or supplier proof.
+function comparisonOf(run,loc){
+  if(run==null)return undefined;
+  const origin=locationOf(run.origin);
+  check(origin&&loc&&origin.lat===loc.lat&&origin.lon===loc.lon&&
+    origin.id===loc.id&&origin.layerId===loc.layerId,'Lieu du calcul différent de la mission');
+  const {c,a,b,total,weight,algorithm,fingerprint,date,protocolId}=run;
+  check(text(c?.kind)&&[c.radius,c.other].every(n=>Number.isFinite(n)&&n>0)&&
+    [a,b,total].every(n=>Number.isSafeInteger(n)&&n>=0)&&a<=total&&b<=total&&
+    text(algorithm)&&text(fingerprint)&&Number.isSafeInteger(date)&&date>0&&date<=Date.now()+60000&&
+    (protocolId==null||uuid(protocolId)),'Comparaison invalide');
+  check(!weight||[weight.a,weight.b,weight.total].every(Number.isFinite)&&text(weight.unit),'Unités invalides');
+  const params={};
+  for(const k of ['kind','label','type','radius','other','threshold','scope','country','readAt']){
+    const value=c[k];
+    if(value!=null&&(typeof value==='string'||Number.isFinite(value)))params[k]=value;
+  }
+  return {origin,c:params,a,b,total,weight:weight?{a:weight.a,b:weight.b,total:weight.total,unit:weight.unit}:null,
+    algorithm,fingerprint,date,protocolId};
+}
 function createMission(m,actor){
   check(actor.role==='owner'&&actor.id===m.owner,'Responsable non autorisé',403);
   check(text(m.title)&&Number.isSafeInteger(m.pax)&&m.pax>0,'Titre ou passagers invalides');
@@ -58,7 +90,8 @@ function createMission(m,actor){
     check(t&&text(t.id)&&!ids.has(t.id)&&text(t.goal),'Mandat invalide');ids.add(t.id);
     return {id:t.id,goal:t.goal,role:t.role,human:t.human,stop:t.stop,date:t.date,state:'À faire'};
   });
-  return {id:m.id,title:m.title,owner:actor.id,pax:m.pax,budget:m.budget,account:m.account,loc:m.loc,due:m.due,start:new Date(start).toISOString(),end:new Date(end).toISOString(),items,tasks,createdAt:Date.now()};
+  const loc=locationOf(m.loc);
+  return {id:m.id,title:m.title,owner:actor.id,pax:m.pax,budget:m.budget,account:m.account,loc,analysis:comparisonOf(m.analysis,loc),due:m.due,start:new Date(start).toISOString(),end:new Date(end).toISOString(),items,tasks,createdAt:Date.now()};
 }
 function missionAction(db,m,b,actor){
   const owner=actor.role==='owner'&&actor.id===m.owner;

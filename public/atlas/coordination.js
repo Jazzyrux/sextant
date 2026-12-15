@@ -17,7 +17,30 @@ const when=ts=>new Date(ts).toLocaleString('fr-FR')
 const total=m=>Math.round(m.items.reduce((s,p)=>s+Number(p.cost),0)*100)/100
 const uid=()=>crypto.randomUUID()
 const aud=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' AUD'
-const location=()=>{const p=selected||{name:place,lat,lon};return {name:p.name,lat:p.lat,lon:p.lon}}
+// Pin the place when the form opens. The map may move before submission.
+function missionContext(point,study=null){
+ const valid=(v,limit)=>v!==null&&v!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=limit
+ if(!point||!valid(point.lat,90)||!valid(point.lon,180))return null
+ const loc={name:String(point.name||'Position choisie'),lat:+point.lat,lon:+point.lon}
+ for(const k of ['id','source','readAt','layerId']){
+  const v=point[k]
+  if(typeof v==='string'||typeof v==='number')loc[k]=v
+  else if(k==='source'&&v?.name)loc.source=String(v.name)
+ }
+ const summary={}
+ if(study)for(const k of ['origin','c','a','b','total','weight','algorithm','fingerprint','date','protocolId'])summary[k]=study[k]
+ return Object.freeze({loc:Object.freeze(loc),analysis:study?JSON.parse(JSON.stringify(summary)):null})
+}
+function placeCard(loc,analysis){
+ if(!loc)return '<p>Lieu indisponible</p>'
+ const coords=Number(loc.lat).toFixed(5)+'°, '+Number(loc.lon).toFixed(5)+'°'
+ const stamp=new Date(loc.readAt)
+ const details=[loc.layerId,loc.id,loc.source,loc.readAt!=null&&Number.isFinite(+stamp)?when(stamp):''].filter(v=>v!==''&&v!=null)
+ return tile('<strong>'+esc(loc.name)+'</strong><br><small>'+esc(coords)+'</small>'+
+ row('Provenance',details.join(' · ')||'Position cartographique sans référence externe')+
+ (analysis?row('Analyse · '+(analysis.c?.label||analysis.c?.kind||'Couverture'),'A · '+analysis.a+' / B · '+analysis.b+' sur '+analysis.total+' positions')+
+ row('Méthode et empreinte',[analysis.algorithm,analysis.fingerprint,analysis.protocolId,analysis.date&&when(analysis.date)].filter(Boolean).join(' · ')):''))
+}
 const row=(title,value)=>`<p><small>${esc(title)}</small><br>${esc(value)}</p>`
 const section=(title,html)=>`<details><summary>${title}</summary>${html}</details>`
 const proof=()=>field('proof','Preuve · URL HTTPS ou sha256:…')
@@ -46,18 +69,19 @@ function save(event){
 }
 const session=()=>btn('signin','Identité serveur')
 const retrieve=name=>section('Ouvrir par identifiant',form(name,field('id','Identifiant du dossier'),'Charger'))
-const newMission=()=>form('mission',field('title','Résultat attendu','text','placeholder="Ex. Sortie au départ de Melbourne"')+field('owner','Identifiant du mandant')+accountSelect+
+const newMission=context=>context?form('mission',placeCard(context.loc,context.analysis)+field('title','Résultat attendu','text','placeholder="Ex. Sortie au départ de Melbourne"')+field('owner','Identifiant du mandant')+accountSelect+
  field('pax','Passagers','number','min="1" step="1"')+field('start','Début · heure locale','datetime-local')+field('end','Fin · heure locale','datetime-local')+field('due','Échéance','date')+
- field('budget','Plafond en AUD','number','min="0" step="0.01"')+row('Lieu sélectionné',location().name),'Créer un brouillon')
+ field('budget','Plafond en AUD','number','min="0" step="0.01"'),'Créer un brouillon'):'<p>Choisis une position valide sur la carte.</p>'
 function resourceForm(){
  return form('resource','<label>Type<select name="kind"><option value="vessel">Navire</option><option value="crew">Équipage</option><option value="other">Autre</option></select></label>'+
  field('name','Ressource')+field('assetId','Identifiant unique de la ressource')+field('provider','Fournisseur')+field('providerId','Identifiant du fournisseur sur le serveur')+
  field('capacity','Places passagers · 0 hors navire','number','min="0" value="0" step="1"')+field('cost','Prix proposé en AUD','number','min="0" step="0.01"')+
  field('source','Offre ou justificatif HTTPS','url'),'Ajouter une offre')
 }
-function missions(m){
+function missions(m,context,explicit){
+ if(explicit)return '<h2>Nouvelle mission</h2>'+newMission(context)+btn('missions','Annuler')
  const bar=session()+retrieve('fetchMission')
- if(!m)return '<h2>Mission nautique</h2>'+bar+newMission()
+ if(!m)return '<h2>Mission nautique</h2>'+bar+newMission(context)
  const issues=reasons(m),count=m.items.filter(p=>p.ok&&p.proof).length
  const header=`<select aria-label="Mission active" id="missionPick">${db.missions.map((x,i)=>`<option value="${i}" ${i===current?'selected':''}>${esc(x.title)}</option>`).join('')}</select>`
  const offers=m.items.map((p,j)=>tile(`<strong>${esc(p.name)} · ${aud(p.cost)}</strong>
@@ -66,7 +90,8 @@ function missions(m){
  <p>${m.remote&&p.ok?row('Accord du fournisseur',p.proof):isDraft(m)?btn('remove-'+j,'Retirer'):m.remote&&!m.proof?section('Accepter comme fournisseur',form('confirm-'+j,proof(),'Signer cet engagement')):'Archive locale'}</p>`)).join('')
  return header+`<h2>${esc(m.title)}</h2><small>${esc(m.account||'Non affecté')} · ${esc(m.owner)} · ${esc(m.due)}</small>
  ${m.start?row('Créneau local',when(m.start)+' — '+when(m.end)):''}
- ${btn('locate',esc(m.loc?.name||'Carte'))} ${btn('task','Mandats Starnet')}
+ ${placeCard(m.loc,m.analysis)}
+ ${btn('locate','Localiser')} ${btn('task','Mandats Starnet')}
  ${tile(`<div class="amount">${aud(total(m))}</div><small>Plafond ${aud(m.budget)} · ${capacity(m)} places pour ${esc(m.pax??'—')} passagers</small>
  <div class="progress"><i style="width:${100*count/(m.items.length||1)}%"></i></div>
  ${m.remote?count+' / '+m.items.length+' accords enregistrés · '+(m.proof?'Clôturée':'Serveur · dernière synchronisation '+when(m.synced)):m.proof?'Archive déclarative locale':'Brouillon local · aucun engagement'}
@@ -74,7 +99,7 @@ function missions(m){
  ${row('Identifiant',m.id)}${m.remote?btn('refresh','Actualiser'):''}`)}
  ${offers}
  ${m.proof?row('Preuve de réalisation',m.proof):isDraft(m)?section('Ajouter une ressource',resourceForm())+(!issues.length?'<p>Enregistrer fige les offres et mandats. Les fournisseurs doivent ensuite accepter avec leur propre identité.</p>'+btn('publish','Enregistrer sur le serveur'):''):ready(m)?form('finish',proof(),'Clôturer comme mandant'):'<p>En attente des accords et des livrables. Actualise après chaque intervention externe.</p>'}
- ${section('Nouvelle mission',newMission())}${bar}`
+ ${section('Nouvelle mission',newMission(context))}${bar}`
 }
 function studies(){
  const protocol=form('study',field('question','Question de recherche')+field('author','Auteur')+field('method','Méthode et critère de décision')+field('limits','Limites et biais attendus'),'Préparer le protocole')
@@ -92,11 +117,15 @@ function tasks(m){
  return '<h2>Mandats Starnet</h2>'+btn('missions',esc(m.title))+
  (isDraft(m)?form('task',field('role','Agent ou équipe')+field('human','Responsable humain')+field('goal','Livrable attendu')+field('stop','Condition d’arrêt')+field('date','Échéance','date'),'Ajouter au brouillon'):'<p>Les mandats sont figés après enregistrement.</p>')+
  findTasks(m).map((t,i)=>tile(`<small>${esc(t.date)}</small><h3>${esc(t.role)} · ${esc(t.human)}</h3><p>${esc(t.goal)}</p>Arrêt · ${esc(t.stop)}
- ${t.proof?row(m.remote?'Livrable enregistré':'Archive locale',t.proof):m.proof?'':(m.remote||t.state==='En cours')?`<div id="agentSlot${i}"></div>${t.proposal?row('Proposition locale',t.proposal):''}${m.remote?form('deliver-'+i,proof(),'Déposer comme fournisseur confirmé'):form('proposal-'+i,field('proposal','Référence provisoire'),'Conserver localement')}${m.remote?'':btn('pause-'+i,'Suspendre')}`:btn('start-'+i,t.state==='Suspendu'?'Reprendre':'Démarrer')}`)).join('')
+ ${m.remote&&t.receipt?.verified===true&&t.receipt?.runId?row('Fiche Starnet vérifiée sur le serveur',t.receipt.runId):''}
+ ${t.proof?row(m.remote?'Livrable enregistré':'Archive locale',t.proof):m.proof?'':(m.remote||t.state==='En cours')?`<div id="agentSlot${i}"></div>${!m.remote&&t.proposal?row('Proposition locale',t.proposal):''}${m.remote?form('deliver-'+i,proof(),'Déposer comme fournisseur confirmé'):form('proposal-'+i,field('proposal','Référence provisoire'),'Conserver localement')}${m.remote?'':btn('pause-'+i,'Suspendre')}`:btn('start-'+i,t.state==='Suspendu'?'Reprendre':'Démarrer')}`)).join('')
 }
 function cockpit(){
  const open=db.missions.filter(m=>!m.proof)
+ const remoteIds=new Set(db.missions.filter(m=>m.remote).map(m=>m.id))
+ const linked=db.tasks.filter(t=>remoteIds.has(t.mid))
  return '<h2>Pilotage</h2>'+tile(`<div class="amount">${open.length} missions ouvertes</div>${db.tasks.filter(t=>!t.proof).length} mandats en attente · ${db.studies.filter(s=>s.run&&!s.review).length} études à relire`)+
+ tile(row('Fiches Starnet vérifiées',linked.filter(t=>t.receipt?.verified===true&&t.receipt?.runId).length)+row('Livrables déposés par les fournisseurs',linked.filter(t=>t.proof).length)+'<small>Une fiche préparatoire ne vaut pas livraison.</small>')+
  accounts.map(account=>{
  const list=open.filter(m=>m.account===account)
  const pending=list.reduce((n,m)=>n+total(m),0)
@@ -115,11 +144,9 @@ async function sync(type,id,body){
   const m=result.mission
   if(!m||m.id!==id||!Array.isArray(m.items))throw Error('Réponse mission invalide')
   const old=db.missions.findIndex(x=>x.id===id)
-  const previous=findTasks(m)
   db.tasks=db.tasks.filter(t=>t.mid!==id)
   for(const task of m.tasks||[]){
-   const local=previous.find(t=>t.id===task.id)
-   db.tasks.push({...local,...task,proof:task.proof||null,mid:id,mission:m.title,state:local?.state||'À faire'})
+   db.tasks.push({...task,proof:task.proof||null,mid:id,mission:m.title})
   }
   const record={...m,remote:true,synced:Date.now()}
   if(old<0){db.missions.unshift(record);current=0}else{db.missions[old]=record;current=old}
@@ -134,10 +161,11 @@ async function sync(type,id,body){
  }catch(error){toast(String(error.message||'Connexion impossible'))}
  finally{waiting=false}
 }
-function show(i){
+function show(i,explicit=null){
+ const context=i===0?(explicit||missionContext(selected||{name:place,lat,lon})):null
  view=i
  const m=db.missions[current]
- const html=[()=>missions(m),studies,()=>tasks(m),()=>'<div id=atlasDirectory></div>',cockpit][i]()
+ const html=[()=>missions(m,context,explicit),studies,()=>tasks(m),()=>'<div id=atlasDirectory></div>',cockpit][i]()
  const el=panel('coord',names[i],html)
  el.querySelector('header strong').textContent=names[i]
  const body=el.querySelector('.body');body.hidden=false;body.scrollTop=0
@@ -145,12 +173,11 @@ function show(i){
  if(i===3)window.atlasDirectory?.($('atlasDirectory'))
  if(i===2&&m?.remote)findTasks(m).forEach((t,index)=>{
   const node=$('agentSlot'+index)
-  if(node)window.ATLAS_STARNET?.mount(node,m,t,receipt=>{
+  if(node&&!t.receipt?.verified)window.ATLAS_STARNET?.mount(node,m,t,async receipt=>{
    const live=db.tasks.find(x=>x.mid===m.id&&x.id===t.id)
    if(!live||live.proof)return
-   live.runId=receipt.runId;live.deliverable=receipt.deliverable
-   live.proposal=JSON.stringify(receipt.deliverable)
-   save('Production Starnet · '+receipt.runId)
+   await sync('missions',m.id)
+   if(db.tasks.find(x=>x.mid===m.id&&x.id===t.id)?.receipt?.runId!==receipt.runId)toast('Reçu non synchronisé. Actualise la mission.')
   })
  })
  body.onsubmit=e=>{
@@ -162,7 +189,8 @@ function show(i){
  if(action==='fetchMission'||action==='fetchStudy')return sync(action==='fetchMission'?'missions':'studies',v.id)
  if(action==='mission'){
   if(!accounts.includes(v.account)||!Number.isInteger(+v.pax)||+v.pax<1||!Number.isFinite(+v.budget)||+v.budget<0||!(Date.parse(v.start)<Date.parse(v.end)))return toast('Vérifie le compte, le créneau, les passagers et le budget')
-  db.missions.unshift({...v,pax:+v.pax,budget:+v.budget,start:new Date(v.start).toISOString(),end:new Date(v.end).toISOString(),id:uid(),items:[],loc:location()});current=0
+  if(!context)return toast('Lieu indisponible')
+  db.missions.unshift({...v,pax:+v.pax,budget:+v.budget,start:new Date(v.start).toISOString(),end:new Date(v.end).toISOString(),id:uid(),items:[],loc:context.loc,analysis:context.analysis});current=0
  }
  if(action==='resource'){
   if(!isDraft(m)||!Number.isFinite(+v.cost)||+v.cost<0)return
@@ -196,7 +224,7 @@ function show(i){
  if(a==='missions')return show(0)
  if(a==='pick'){current=+j;return show(0)}
  if(a==='task')return show(2)
- if(a==='locate')return focus(m.loc,4)
+ if(a==='locate'&&m.loc)return focus({...m.loc},4)
  if(a==='studyMap')return focus(db.studies[j].run.origin,3)
  if(a==='lab')return window.atlasLab(undefined,db.studies[j].id)
  if(a==='signin')return window.atlasSignIn?.()
@@ -221,6 +249,12 @@ function show(i){
  if(a==='export'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));link.download='ATLAS-coordination.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return}
  if(['remove','start','pause'].includes(a))save(({start:'Mandat démarré',pause:'Mandat suspendu',remove:'Ressource retirée'})[a])
  }
+}
+window.atlasMissionAt=(loc,study=null)=>{
+ if(waiting)return toast('Synchronisation en cours')
+ const context=missionContext(loc,study)
+ if(!context)return toast('Position invalide')
+ show(0,context)
 }
 window.newStudy=({rows,...r})=>{experiment=r;show(1);toast('Joins le calcul au protocole correspondant')}
 const start=names.findIndex(n=>encodeURIComponent(n)===window.location.hash.slice(1))

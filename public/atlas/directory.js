@@ -36,7 +36,7 @@ window.atlasDirectory=root=>{
  const pos=r=>r.k===0||r.k===3||apis[r.k].located(r.item)
  let rows=[],filtered=[],page=0,timer,stamp='',lastState=''
  const size=24
- root.innerHTML=`<h2>Explorer les couches</h2><div class="catalogHealth"></div>
+ root.innerHTML=`<h2>Explorer les couches</h2><div class="catalogHealth"></div><details class="intersection"></details>
  <input type="search" placeholder="Nom, territoire, thème ou identifiant" aria-label="Recherche de couches">
  <div class="controls"><select aria-label="Origine"><option value="">Toutes les origines</option><option value="0">Relevés</option><option value="1">Sources live</option><option value="2">Jeux CKAN lus</option><option value="3">Démo et imports</option></select>
  <select aria-label="État"><option value="">Toutes</option><option value="on">Actives</option><option value="star">Favoris</option><option value="issue">À vérifier</option><option value="point">Avec coordonnées</option></select></div>
@@ -77,6 +77,43 @@ window.atlasDirectory=root=>{
   q('.catalogActions span').textContent=(page+1)+' / '+pages
   q('[data-do=prev]').disabled=!page;q('[data-do=next]').disabled=page>=pages-1
  }
+ // Keep the reference to each loaded version so refreshes cannot silently
+ // change the population between choosing layers and reading the result.
+ let operation,previousLayers=''
+ function refreshJoin(){
+  const live=apis[0],box=q('.intersection')
+  const available=live.catalog().filter(d=>live.isOn(d.id)&&live.entry(d.id)?.status==='chargée'&&!live.entry(d.id).missing)
+  const layers=available.map(d=>[d,live.entry(d.id)])
+  const stamp=JSON.stringify(layers.map(([d,e])=>[d.id,e.loadedAt,e.kind]))
+  if(previousLayers===stamp)return
+  previousLayers=stamp
+  operation?.abort()
+  const choices=kind=>layers.filter(([,e])=>e.kind===kind).map(([d])=>'<option value="'+esc(d.id)+'">'+esc(d.label||d.id)+' · '+date(d.readAt)+'</option>').join('')
+  const pts=choices('points'),areas=choices('polygons')
+  box.innerHTML='<summary>Croiser deux couches</summary>'+(!pts||!areas?
+   '<p>Active un relevé de points et une couche de polygones. Seules les couches complètes sont proposées.</p>':
+   '<label>Positions<select>'+pts+'</select></label><label>Périmètres<select>'+areas+'</select></label><button type="button">Calculer la couverture</button><output aria-live="polite"></output>')
+  if(!pts||!areas)return
+  const [p,z]=box.querySelectorAll('select'),go=box.querySelector('button'),output=box.querySelector('output')
+  box.onchange=e=>{e.stopPropagation();operation?.abort();output.textContent='';go.textContent='Calculer la couverture'}
+  go.onclick=async()=>{
+   if(operation&&!operation.signal.aborted){operation.abort();go.textContent='Calculer la couverture';output.textContent='Calcul annulé';return}
+   const job=operation=new AbortController()
+   const x=live.entry(p.value),y=live.entry(z.value)
+   output.textContent='Calcul local en cours…'
+   go.textContent='Annuler'
+   try{
+    const r=await window.atlasSpatialJoin.async(x.records,y.records,{signal:job.signal})
+    if(job.signal.aborted||!root.isConnected)return
+    if(!live.isOn(p.value)||!live.isOn(z.value)||x!==live.entry(p.value)||y!==live.entry(z.value)){output.textContent='Les couches ont changé. Relance le calcul.';return}
+    const n=r.inside+r.outside
+    const caption=x.derived?'Positions dérivées':/dvf|ban-|cadastre/.test(p.value)?'Centres de mailles':'Positions'
+    output.innerHTML='<p>'+caption+' dans au moins un périmètre</p><strong class="amount">'+(n&&r.invalidPolygons<y.records.length?(100*r.inside/n).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'Indéterminé')+'</strong>'+
+      '<p>'+number(r.inside)+' dedans · '+number(r.outside)+' dehors</p><small>'+number(r.invalid)+' positions écartées · '+number(r.invalidPolygons)+' périmètres invalides'+(r.invalidPolygons?' · couverture partielle':'')+'<br>Bords inclus. Chaque position compte une fois, indépendamment du volume représenté.</small>'
+   }catch{if(!job.signal.aborted)output.textContent='Calcul indisponible. Vérifie les deux couches.'}
+   finally{if(operation===job){operation=null;go.textContent='Calculer la couverture'}}
+  }
+ }
  let summary='',previous=''
  function health(){
   const s=apis[1].health(),d=apis[2].health()
@@ -84,7 +121,8 @@ window.atlasDirectory=root=>{
   if(header!==previous){previous=header;q('.catalogHealth').innerHTML=header}
  }
  function sync(){
-  if(!root.isConnected)return
+  if(!root.isConnected){operation?.abort();return}
+  refreshJoin()
   const next=[apis[0].catalog().length,apis[1].count(),apis[2].count()].join()
   if(next!==stamp){stamp=next;rows=build(apis);filter()}
   else if(!root.contains(document.activeElement)){
@@ -121,7 +159,7 @@ window.atlasDirectory=root=>{
    catch{toast('Couche indisponible · réessaie plus tard')}
    finally{busy.delete(r.uid)}
   }
-  filter()
+  filter();refreshJoin()
  }
  sync()
  fetch('/api/atlas/inventory',{signal:AbortSignal.timeout(8000)}).then(r=>r.json()).then(x=>{

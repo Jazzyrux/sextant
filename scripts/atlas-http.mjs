@@ -3,6 +3,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {Readable} from 'node:stream';
 import site from './site-worker.mjs';
+import {readReceipt} from '../services/starnet/api/services/mandates.mjs';
 
 function reply(res,code,value){
   res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
@@ -57,7 +58,20 @@ export async function atlasHttp(req,res,next){
       try{body=JSON.parse(Buffer.concat(chunks).toString())}catch{return reply(res,400,{error:'JSON invalide'})}
     }else return reply(res,405,{error:'Méthode refusée'});
     const {transact}=await import('./atlas-store.mjs');
-    return reply(res,200,transact(path.endsWith('studies')?'study':'mission',body,actor));
+    const result=transact(path.endsWith('studies')?'study':'mission',body,actor);
+    const mission=result.mission;
+    // Verify on each owner read. Never persist a derived verification flag,
+    // trust the browser's cached receipt, or make it a supplier's proof.
+    if(mission)for(const task of mission.tasks||[]){
+      delete task.receipt;
+      if(actor.role!=='owner'||actor.id!==mission.owner)continue;
+      const receipt=readReceipt(actor.id,mission.id,task.id);
+      task.receipt=receipt?{
+        verified:true,runId:receipt.runId,agentId:receipt.agentId,completedAt:receipt.completedAt,
+        deliverable:{sha256:receipt.deliverable.sha256},
+      }:null;
+    }
+    return reply(res,200,result);
   }catch(e){
     if(res.headersSent)return res.destroy();
     if([403,404,409,422].includes(e.status))return reply(res,e.status,{error:e.message});

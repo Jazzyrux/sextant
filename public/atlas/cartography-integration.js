@@ -112,7 +112,7 @@
         else if(lastFeature.type!=='hexbin') {
           const f=lastFeature.feature||lastFeature;
           const fixed=['wind','ocean','coverage'].includes(lastFeature.type);
-          const nextValue=lastFeature.type==='borders'?null:fixed?lastFeature.value:(f.kind==='private'&&settings.indicator==='sales'?value(f):dataset.metric(f,settings.indicator,month));
+          const nextValue=lastFeature.type==='borders'?null:fixed||f.nature==='real'?lastFeature.value:(f.kind==='private'&&settings.indicator==='sales'?value(f):dataset.metric(f,settings.indicator,month));
           showFeature({...lastFeature,value:nextValue,unit:fixed?lastFeature.unit:indicator()?.unit});
         }
       }
@@ -156,7 +156,7 @@
     if(!canPick(hit,event.clientX,event.clientY,event.altKey))return false;
     const {type,name,unit,metric}=explain(hit);
     const el=$('tooltip');
-    el.innerHTML=`<div class="mono accent">${esc(typeNames[type]||type)}</div><strong>${esc(name)}</strong><div class="lime">${type==='borders'?'Limite géographique':esc(formatValue(metric,unit))}</div><small>${type==='borders'?'Géographie Natural Earth':'Mesures de démonstration'} · cliquer pour lire</small>`;
+    el.innerHTML=`<div class="mono accent">${esc(typeNames[type]||type)}</div><strong>${esc(name)}</strong><div class="lime">${type==='borders'?'Limite géographique':esc(formatValue(metric,unit))}</div><small>${type==='borders'?'Géographie Natural Earth':hit.nature==='real'?'Relevé':hit.imported?'Import local':'Mesures de démonstration'} · cliquer pour lire</small>`;
     el.style.display='block';el.style.left=Math.max(8,Math.min(W-248,event.clientX+18))+'px';el.style.top=Math.max(12,Math.min(H-130,event.clientY+18))+'px';
     return true;
   }
@@ -170,7 +170,30 @@
     lastFeatureKey=settings.indicator+':'+month;
     const {f,type,name,unit,metric,sourceText}=explain(hit);
     const prop=f.properties||{};
-    const location=Number.isFinite(hit.lat)&&Number.isFinite(hit.lon)?{lat:hit.lat,lon:hit.lon}:Number.isFinite(f.lat)&&Number.isFinite(f.lon)?{lat:f.lat,lon:f.lon}:null;
+    // Freeze the clicked feature; the camera and earlier selections may move independently.
+    const valid=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180;
+    const direct=valid(f.lat,f.lon);
+    // The renderer uses [0,0] when no geometry exists. Never invent a location from that fallback.
+    const positioned=valid(hit.lat,hit.lon)&&(hit.lat!==0||hit.lon!==0||direct||
+      [f.center,f.centroid].some(c=>Array.isArray(c)&&valid(c[0],c[1])));
+    const real=f.nature==='real'||hit.nature==='real';
+    const id=f.id??hit.id??null;
+    const api=window.ATLAS_LIVE;
+    const layerId=f.layerId??hit.layerId??prop.layerId??(real?
+      api?.catalog?.().filter(d=>String(id).startsWith(d.id+':')).sort((a,b)=>b.id.length-a.id.length)[0]?.id:null)??null;
+    const meta=layerId?api?.inspect?.(layerId):null;
+    const readAt=f.readAt??hit.readAt??prop.readAt??meta?.at??null;
+    const source=hit.source||f.source||f.provenance||prop.source;
+    const origin=(typeof source==='string'?source:source?.label||source?.name||source?.title)||null;
+    const location=direct||positioned?{
+      name,lat:direct?f.lat:hit.lat,lon:direct?f.lon:hit.lon,id,source:origin,readAt,layerId
+    }:null;
+    const approximation=!!(f.aggregated||f.derived||meta?.derived||!direct||type==='hexbin');
+    const positionText=!location?'Coordonnées absentes ou invalides. Actions de localisation indisponibles.':
+      (approximation?'Position indicative · centre ou point dérivé':real||f.imported?'Coordonnées de la fiche':'Position illustrative à vérifier')+
+      ' · '+location.lat.toFixed(5)+', '+location.lon.toFixed(5);
+    const dateText=readAt!=null&&Number.isFinite(+new Date(readAt))?new Date(readAt).toLocaleString('fr-FR'):'Date de relevé inconnue';
+    const actions=location?'<button data-carto-mission>Mission ici</button><button data-carto-analyze>Analyser ici</button><button data-carto-focus>Centrer cet objet</button>':'';
     const detailAttrs=[['Usage illustratif',f.usage],['Surface géométrique',f.areaM2!=null?formatValue(f.areaM2,'m²'):undefined]].filter(([,v])=>v!=null).map(([key,val])=>`<div class="line"><span>${esc(key)}</span><b>${esc(val)}</b></div>`).join('');
     const atmospheric=/atmosph|vent|courant/i.test(name)||['wind','ocean'].includes(type);
     const relevant=new Set([settings.indicator,...(atmospheric?['temperature','wind','confidence']:['activity','risk','density','confidence']),...(f.kind==='private'?['sales']:[])]);
@@ -179,8 +202,13 @@
       const val=f.kind==='private'&&key==='sales'?value(f):dataset.metric(f,key,month);
       return `<div class="line"><span>${esc(meta?.label||meta?.name||key)}</span><b>${esc(formatValue(val,meta?.unit))}</b></div>`;
     }).join('');
-    const el=panel('cartographic-feature','Lecture de la carte',`<span class="chip ${type==='borders'?'':'demo'}">${esc(typeNames[type]||type)}</span><h2>${esc(name)}</h2><div class="tile"><small>${type==='borders'?'Référentiel géographique':esc(type==='coverage'?'Rayon de couverture':['wind','ocean'].includes(type)?'Vitesse illustrative':indicator()?.label||indicator()?.name||settings.indicator)}</small><div class="big lime">${type==='borders'?'Natural Earth':esc(formatValue(metric,unit))}</div><small>${labels[month]} 2026${f.imported?' · import non daté, valeur constante':''}</small></div>${detailAttrs}${metricRows}<p class="muted">${esc(hit.description||f.description||prop.description||'Objet géoréférencé dans cette composition cartographique.')}</p><div class="tile"><b>Provenance & lecture</b><p>${esc(sourceText)}</p><small>${type==='borders'?'Contours géographiques simplifiés. Le tracé ne constitue pas une position sur le statut des territoires.':f.imported?'Valeurs du fichier personnel, conservées localement.':'Valeurs, parcours et mesures illustratifs. Les parcelles de démonstration ne constituent pas un cadastre, les vents et courants ne sont pas des observations météo.'}</small></div><div class="row">${location?'<button data-carto-focus>Centrer cet objet</button>':''}<button data-carto-config>Régler la représentation</button></div>`);
+    const el=panel('cartographic-feature','Lecture de la carte',`<span class="chip ${type==='borders'||real||f.imported?'':'demo'}">${esc(typeNames[type]||type)}</span><h2>${esc(name)}</h2><div class="tile"><small>${type==='borders'?'Référentiel géographique':esc(type==='coverage'?'Rayon de couverture':['wind','ocean'].includes(type)?'Vitesse illustrative':indicator()?.label||indicator()?.name||settings.indicator)}</small><div class="big lime">${type==='borders'?'Natural Earth':esc(formatValue(metric,f.unit||unit))}</div><small>${real?esc(dateText):labels[month]+' 2026'}${f.imported?' · import non daté, valeur constante':''}</small></div>${detailAttrs}${metricRows}<p class="muted">${esc(hit.description||f.description||prop.description||'Objet géoréférencé dans cette composition cartographique.')}</p><div class="tile"><b>Provenance & lecture</b><p>${esc(origin||'Source inconnue')}</p><small>${real?'Relevé de la couche · '+esc(layerId||'identifiant inconnu'):type==='borders'?'Contours géographiques simplifiés. Le tracé ne constitue pas une position sur le statut des territoires.':f.imported?'Valeurs du fichier personnel, conservées localement.':'Valeurs, parcours et mesures illustratifs. Les parcelles de démonstration ne constituent pas un cadastre, les vents et courants ne sont pas des observations météo.'}</small></div><p>${esc(positionText)}</p><div class="row">${actions}<button data-carto-config>Régler la représentation</button></div>`);
     el.querySelector('[data-carto-config]').onclick=()=>controls.open();
+    if(location)for(const [selector,method] of [['mission','atlasMissionAt'],['analyze','atlasAnalyzeAt']]){
+      const button=el.querySelector('[data-carto-'+selector+']');
+      button.disabled=typeof window[method]!=='function';
+      button.onclick=()=>window[method]?.({...location});
+    }
     if(location)el.querySelector('[data-carto-focus]').onclick=()=>moveCamera({...location,zoom:/parcel/.test(type)?10000:Math.max(zoom,2.2),place:name});
     $('tooltip').style.display='none';
     return true;
