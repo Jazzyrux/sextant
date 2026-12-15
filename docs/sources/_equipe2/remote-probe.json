@@ -1,0 +1,773 @@
+[
+  {
+    "id": "deepwiki",
+    "url": "https://mcp.deepwiki.com/mcp",
+    "status": 200,
+    "latencyMs": 261,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "DeepWiki",
+      "version": "4.0.2"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 206,
+    "tools": [
+      "ask_wiki_question",
+      "read_wiki_contents",
+      "read_wiki_structure"
+    ],
+    "toolsCount": 3
+  },
+  {
+    "id": "exa",
+    "url": "https://mcp.exa.ai/mcp",
+    "status": 200,
+    "latencyMs": 105,
+    "contentType": "text/event-stream",
+    "session": true,
+    "serverInfo": {
+      "name": "exa-search-server",
+      "title": "Exa",
+      "version": "3.7.0",
+      "description": "Official Exa MCP for web search, content fetching, and multi-step research.",
+      "websiteUrl": "https://exa.ai",
+      "icons": [
+        {
+          "src": "https://exa.ai/icon.svg",
+          "mimeType": "image/svg+xml",
+          "sizes": [
+            "any"
+          ]
+        },
+        {
+          "src": "https://exa.ai/icon-512.png",
+          "mimeType": "image/png",
+          "sizes": [
+            "512x512"
+          ]
+        }
+      ]
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 90,
+    "tools": [
+      "web_search_exa",
+      "web_fetch_exa"
+    ],
+    "toolsCount": 2
+  },
+  {
+    "id": "context7",
+    "url": "https://mcp.context7.com/mcp",
+    "status": 200,
+    "latencyMs": 26,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "Context7",
+      "title": "Context7",
+      "version": "4.9.9",
+      "websiteUrl": "https://context7.com",
+      "description": "Context7 provides up-to-date documentation and code examples for libraries and frameworks.",
+      "icons": [
+        {
+          "src": "https://context7.com/context7-icon-green.svg",
+          "mimeType": "image/svg+xml",
+          "sizes": [
+            "any"
+          ]
+        },
+        {
+          "src": "https://context7.com/context7-icon-green.png",
+          "mimeType": "image/png",
+          "sizes": [
+            "512x512"
+          ]
+        }
+      ]
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 24,
+    "tools": [
+      "resolve-library-id",
+      "query-docs"
+    ],
+    "toolsCount": 2
+  },
+  {
+    "id": "infranode",
+    "url": "https://mcp.infranode.dev/mcp",
+    "status": 200,
+    "latencyMs": 495,
+    "contentType": "text/event-stream",
+    "session": true,
+    "serverInfo": {
+      "name": "infranode",
+      "version": "1.27.2"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 246,
+    "tools": [
+      "get_city",
+      "get_city_overview",
+      "get_city_resource",
+      "air_quality",
+      "weather",
+      "pois",
+      "station_board_departures",
+      "station_board_arrivals",
+      "transit_departures",
+      "list_cities",
+      "sources",
+      "compare"
+    ],
+    "toolsCount": 12
+  },
+  {
+    "id": "callejear",
+    "url": "https://callejear.de/api/mcp",
+    "status": 200,
+    "latencyMs": 195,
+    "contentType": "application/json",
+    "serverInfo": {
+      "name": "callejear-germany",
+      "version": "1.0.0"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 247,
+    "tools": [
+      "callejear_get_coverage",
+      "callejear_search_municipalities",
+      "callejear_search_streets",
+      "callejear_get_street_context",
+      "callejear_compare_streets"
+    ],
+    "toolsCount": 5
+  },
+  {
+    "id": "terralab",
+    "url": "https://mcp.terra-lab.ai/mcp",
+    "status": 401,
+    "latencyMs": 141,
+    "contentType": "application/json",
+    "initOk": false,
+    "refusal": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Sign in to TerraLab in your browser, approve the connection and repeat your request. If no page opens, run `codex mcp login terralab` in Codex or type /mcp in Claude Code. For oth"
+  },
+  {
+    "id": "open-meteo",
+    "url": "https://open-meteo.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 277,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "open-meteo-mcp-server",
+      "version": "0.6.2",
+      "title": "open-meteo-mcp-server",
+      "description": "Geocode places, fetch global weather forecasts, historical climate, marine conditions, air quality, and terrain elevation via MCP. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 338,
+    "tools": [
+      "openmeteo_search_locations",
+      "openmeteo_get_elevation",
+      "openmeteo_get_forecast",
+      "openmeteo_get_historical",
+      "openmeteo_get_marine",
+      "openmeteo_get_air_quality",
+      "openmeteo_get_ensemble",
+      "openmeteo_get_flood",
+      "openmeteo_get_climate",
+      "openmeteo_dataframe_query",
+      "openmeteo_dataframe_describe"
+    ],
+    "toolsCount": 11
+  },
+  {
+    "id": "nws",
+    "url": "https://nws.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 273,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "nws-weather-mcp-server",
+      "version": "0.13.0",
+      "title": "nws-weather-mcp-server",
+      "description": "Get US weather forecasts, active and recent alerts, and current observations via the National Weather Service API. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 306,
+    "tools": [
+      "nws_get_forecast",
+      "nws_search_alerts",
+      "nws_get_alert",
+      "nws_get_alert_counts",
+      "nws_get_observations",
+      "nws_get_observation_history",
+      "nws_find_stations",
+      "nws_list_alert_types",
+      "nws_get_office_discussion",
+      "nws_get_zone_forecast"
+    ],
+    "toolsCount": 10
+  },
+  {
+    "id": "openstreetmap",
+    "url": "https://openstreetmap.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 128,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "openstreetmap-mcp-server",
+      "version": "0.7.4",
+      "title": "openstreetmap-mcp-server",
+      "description": "Geocode, reverse geocode, and run Overpass spatial queries on OpenStreetMap data via MCP. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 320,
+    "tools": [
+      "openstreetmap_search_places",
+      "openstreetmap_reverse_geocode",
+      "openstreetmap_lookup_objects",
+      "openstreetmap_query_nearby",
+      "openstreetmap_query_bbox",
+      "openstreetmap_query_raw"
+    ],
+    "toolsCount": 6
+  },
+  {
+    "id": "noaa-climate",
+    "url": "https://noaa-climate.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 255,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "noaa-climate-mcp-server",
+      "version": "0.9.1",
+      "title": "noaa-climate-mcp-server",
+      "description": "Search NOAA climate stations and datasets, fetch historical weather observations via MCP. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 313,
+    "tools": [
+      "noaa_climate_list_datasets",
+      "noaa_climate_list_data_categories",
+      "noaa_climate_list_data_types",
+      "noaa_climate_list_location_categories",
+      "noaa_climate_find_locations",
+      "noaa_climate_find_stations",
+      "noaa_climate_get_station",
+      "noaa_climate_fetch_data",
+      "noaa_climate_get_normals",
+      "noaa_climate_search_storm_events",
+      "noaa_climate_get_billion_dollar_disasters"
+    ],
+    "toolsCount": 11
+  },
+  {
+    "id": "eurostat",
+    "url": "https://eurostat.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 251,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "eurostat-mcp-server",
+      "version": "0.11.5",
+      "title": "eurostat-mcp-server",
+      "description": "Search and query the Eurostat catalogue — EU economy, demography, trade, health, and NUTS regional data via MCP. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 331,
+    "tools": [
+      "eurostat_search_datasets",
+      "eurostat_browse_themes",
+      "eurostat_get_dataset_info",
+      "eurostat_get_dimension_values",
+      "eurostat_query_dataset",
+      "eurostat_download_dataset",
+      "eurostat_dataframe_describe",
+      "eurostat_dataframe_query"
+    ],
+    "toolsCount": 8
+  },
+  {
+    "id": "worldbank",
+    "url": "https://worldbank.caseyjhand.com/mcp",
+    "status": 200,
+    "latencyMs": 330,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "worldbank-mcp-server",
+      "version": "0.6.3",
+      "title": "worldbank-mcp-server",
+      "description": "Query 29,500+ World Bank development indicators for 200+ countries across 60+ years via MCP. STDIO or Streamable HTTP."
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 299,
+    "tools": [
+      "worldbank_list_topics",
+      "worldbank_list_sources",
+      "worldbank_list_countries",
+      "worldbank_get_country",
+      "worldbank_search_indicators",
+      "worldbank_get_indicator",
+      "worldbank_get_data",
+      "worldbank_get_poverty",
+      "worldbank_search_projects"
+    ],
+    "toolsCount": 9
+  },
+  {
+    "id": "google-maps",
+    "url": "https://mapstools.googleapis.com/mcp",
+    "status": 200,
+    "latencyMs": 48,
+    "contentType": "application/json; charset=UTF-8",
+    "serverInfo": {
+      "name": "StatelessServer",
+      "version": "scaffolding on HTTPServer2"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 34,
+    "tools": [
+      "search_places",
+      "lookup_weather",
+      "compute_routes",
+      "search_along_route",
+      "resolve_names",
+      "resolve_maps_urls"
+    ],
+    "toolsCount": 6
+  },
+  {
+    "id": "mapbox",
+    "url": "https://mcp.mapbox.com/mcp",
+    "status": 401,
+    "latencyMs": 21,
+    "contentType": "application/json; charset=utf-8",
+    "initOk": false,
+    "refusal": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32603,\"message\":\"Unauthorized\",\"data\":{\"error\":\"Bearer token required\",\"authorization_server\":\"https://mcp.mapbox.com/oauth-authorization-server\"}}}"
+  },
+  {
+    "id": "supabase",
+    "url": "https://mcp.supabase.com/mcp",
+    "status": 401,
+    "latencyMs": 30,
+    "contentType": "application/json; charset=utf-8",
+    "initOk": false,
+    "refusal": "{\"message\":\"No access token provided\"}"
+  },
+  {
+    "id": "neon",
+    "url": "https://mcp.neon.tech/mcp",
+    "status": 401,
+    "latencyMs": 186,
+    "contentType": "application/json",
+    "initOk": false,
+    "refusal": "{\"error\":\"invalid_token\",\"error_description\":\"No authorization provided\"}"
+  },
+  {
+    "id": "cloudflare",
+    "url": "https://mcp.cloudflare.com/mcp",
+    "status": 401,
+    "latencyMs": 39,
+    "contentType": null,
+    "initOk": false,
+    "refusal": ""
+  },
+  {
+    "id": "github",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "status": 401,
+    "latencyMs": 114,
+    "contentType": "text/plain; charset=utf-8",
+    "initOk": false,
+    "refusal": "bad request: missing required Authorization header\n"
+  },
+  {
+    "id": "huggingface",
+    "url": "https://huggingface.co/mcp",
+    "status": 200,
+    "latencyMs": 27,
+    "contentType": "application/json",
+    "session": true,
+    "serverInfo": {
+      "name": "co.huggingface/mcp",
+      "version": "0.5.7",
+      "title": "Hugging Face",
+      "websiteUrl": "https://huggingface.co/mcp",
+      "icons": [
+        {
+          "src": "https://huggingface.co/favicon.ico"
+        }
+      ]
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 19,
+    "tools": [
+      "hf_whoami",
+      "hub_repo_details",
+      "hf_fs"
+    ],
+    "toolsCount": 3
+  },
+  {
+    "id": "tavily",
+    "url": "https://mcp.tavily.com/mcp",
+    "status": 401,
+    "latencyMs": 15,
+    "contentType": null,
+    "session": true,
+    "initOk": false,
+    "refusal": ""
+  },
+  {
+    "id": "parallel",
+    "url": "https://mcp.parallel.ai/mcp",
+    "status": 200,
+    "latencyMs": 85,
+    "contentType": "text/event-stream",
+    "session": true,
+    "serverInfo": {
+      "icons": [
+        {
+          "mimeType": "image/svg+xml",
+          "src": "https://assets.parallel.ai/dark-parallel-avatar-270.svg",
+          "theme": "light"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "270x270"
+          ],
+          "src": "https://assets.parallel.ai/dark-parallel-avatar-270.png",
+          "theme": "light"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "540x540"
+          ],
+          "src": "https://assets.parallel.ai/dark-parallel-avatar-540.png",
+          "theme": "light"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "1080x1080"
+          ],
+          "src": "https://assets.parallel.ai/dark-parallel-avatar-1080.png",
+          "theme": "light"
+        },
+        {
+          "mimeType": "image/svg+xml",
+          "src": "https://assets.parallel.ai/white-parallel-avatar-270.svg",
+          "theme": "dark"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "270x270"
+          ],
+          "src": "https://assets.parallel.ai/white-parallel-avatar-270.png",
+          "theme": "dark"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "540x540"
+          ],
+          "src": "https://assets.parallel.ai/white-parallel-avatar-540.png",
+          "theme": "dark"
+        },
+        {
+          "mimeType": "image/png",
+          "sizes": [
+            "1080x1080"
+          ],
+          "src": "https://assets.parallel.ai/white-parallel-avatar-1080.png",
+          "theme": "dark"
+        }
+      ],
+      "name": "Parallel MCP",
+      "version": "",
+      "websiteUrl": "https://parallel.ai"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 66,
+    "tools": [
+      "web_search",
+      "web_fetch",
+      "web_decisions",
+      "find_verticals",
+      "search_vertical",
+      "image_search",
+      "send_feedback"
+    ],
+    "toolsCount": 7
+  },
+  {
+    "id": "firecrawl",
+    "url": "https://mcp.firecrawl.dev/v2/mcp",
+    "status": 200,
+    "latencyMs": 28,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "firecrawl-fastmcp",
+      "version": "3.43.1"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 46,
+    "tools": [
+      "firecrawl_scrape",
+      "firecrawl_search",
+      "firecrawl_parse"
+    ],
+    "toolsCount": 3
+  },
+  {
+    "id": "mslearn",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "status": 200,
+    "latencyMs": 159,
+    "contentType": "text/event-stream",
+    "session": true,
+    "serverInfo": {
+      "name": "Microsoft Learn MCP Server",
+      "version": "1.0.0"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 45,
+    "tools": [
+      "microsoft_docs_search",
+      "microsoft_docs_fetch",
+      "microsoft_code_sample_search"
+    ],
+    "toolsCount": 3
+  },
+  {
+    "id": "awsknowledge",
+    "url": "https://knowledge-mcp.global.api.aws",
+    "status": 200,
+    "latencyMs": 48,
+    "contentType": "application/json",
+    "session": true,
+    "serverInfo": {
+      "name": "AWSKnowledgeMCP",
+      "version": "1.0.0"
+    },
+    "protocol": "2025-03-26",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 27,
+    "tools": [
+      "aws___read_documentation",
+      "aws___search_documentation",
+      "aws___list_regions",
+      "aws___get_regional_availability",
+      "aws___retrieve_skill"
+    ],
+    "toolsCount": 5
+  },
+  {
+    "id": "geloky",
+    "url": "https://geloky.com/mcp",
+    "status": 200,
+    "latencyMs": 465,
+    "contentType": "application/json; charset=UTF-8",
+    "serverInfo": {
+      "name": "geloky",
+      "title": "Geloky Geocoding",
+      "version": "1.0.0",
+      "websiteUrl": "https://geloky.com/"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 127,
+    "tools": [
+      "geocode",
+      "reverse_geocode",
+      "batch_geocode",
+      "batch_reverse_geocode",
+      "distance",
+      "route",
+      "account_balance",
+      "nearest_location",
+      "zip_codes_within_radius",
+      "zip_code_lookup",
+      "county_lookup",
+      "city_lookup",
+      "distance_matrix",
+      "clean_addresses"
+    ],
+    "toolsCount": 14
+  },
+  {
+    "id": "statsnet",
+    "url": "https://statsnet.co/mcp",
+    "status": 200,
+    "latencyMs": 162,
+    "contentType": "application/json; charset=utf-8",
+    "serverInfo": {
+      "name": "statsnet",
+      "version": "1.0.0+d040bb210c16"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 113,
+    "tools": [
+      "search_companies",
+      "get_company",
+      "request_access",
+      "verify_access"
+    ],
+    "toolsCount": 4
+  },
+  {
+    "id": "globaldatabase",
+    "url": "https://mcp.globaldatabase.com/mcp",
+    "status": 401,
+    "latencyMs": 309,
+    "contentType": "application/json",
+    "initOk": false,
+    "refusal": "{\"error\": \"invalid_token\", \"error_description\": \"Authentication failed. The provided bearer token is invalid, expired, or no longer recognized by the server. To resolve: clear authentication tokens in your MCP client and reconnect. Your cli"
+  },
+  {
+    "id": "datagouv",
+    "url": "https://mcp.data.gouv.fr/mcp",
+    "status": 200,
+    "latencyMs": 331,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "data.gouv.fr MCP server",
+      "version": "1.30.0"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 419,
+    "tools": [
+      "search_datasets",
+      "search_organizations",
+      "search_dataservices",
+      "get_dataservice_info",
+      "get_dataservice_openapi_spec",
+      "query_resource_data",
+      "get_dataset_info",
+      "list_dataset_resources",
+      "get_resource_info",
+      "get_metrics"
+    ],
+    "toolsCount": 10
+  },
+  {
+    "id": "statsmcp",
+    "url": "https://statsmcp.dev/mcp",
+    "status": 200,
+    "latencyMs": 286,
+    "contentType": "text/event-stream",
+    "serverInfo": {
+      "name": "statsmcp",
+      "title": "StatsMCP (official statistics from many offices)",
+      "version": "0.7.1"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 304,
+    "tools": [
+      "list_countries",
+      "search_tables",
+      "get_table_metadata",
+      "query_table"
+    ],
+    "toolsCount": 4
+  },
+  {
+    "id": "france-data",
+    "url": "https://france-data-mcp.vercel.app/mcp",
+    "status": 200,
+    "latencyMs": 141,
+    "contentType": "application/json; charset=utf-8",
+    "serverInfo": {
+      "name": "france-data-mcp",
+      "version": "0.32.0"
+    },
+    "protocol": "2025-06-18",
+    "initOk": true,
+    "toolsStatus": 200,
+    "toolsLatencyMs": 138,
+    "tools": [
+      "autocomplete_commune",
+      "get_commune_by_code",
+      "geocode_adresse",
+      "reverse_geocode",
+      "population",
+      "profil_iris",
+      "entreprises_in_radius",
+      "entreprise_by_siren",
+      "data_freshness",
+      "compare_raison_sociale_finess_vs_rpps",
+      "compare_adresse_cnam_vs_finess",
+      "historique_etablissement",
+      "reconcilier_finess_sirene",
+      "verifier_site_actif",
+      "etablissement_by_siret",
+      "etablissements_finess_in_radius",
+      "etablissements_finess_by_categorie",
+      "etablissement_by_finess",
+      "etablissement_finess_by_nom",
+      "centres_sante_in_radius",
+      "centres_sante_by_finess",
+      "professionnels_in_radius",
+      "professionnels_par_specialite_dept",
+      "lister_nomenclature",
+      "professionnels_rpps_in_radius",
+      "professionnels_rpps_par_dept",
+      "rpps_dans_etablissement",
+      "densite_sante",
+      "panorama_sante_territoire",
+      "inspect_site",
+      "rpps_search_by_name",
+      "professionnel_by_rpps",
+      "finess_sirene_coverage_in_radius",
+      "panorama_implantation_complet",
+      "enrichir_concurrents",
+      "dynamique_immobiliere",
+      "cout_foncier"
+    ],
+    "toolsCount": 37
+  }
+]

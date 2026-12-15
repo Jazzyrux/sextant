@@ -1,0 +1,1110 @@
+[
+  {
+    "id": "deepwiki",
+    "themes": [
+      "recherche"
+    ],
+    "name": "DeepWiki MCP",
+    "publisher": "Cognition (Devin)",
+    "url": "https://mcp.deepwiki.com/mcp",
+    "auth": "aucune",
+    "license": "Gratuit, sans compte ; documentation de dépôts GitHub publics ; code du serveur propriétaire, contenus sous licence de chaque dépôt",
+    "gain": "Comprendre n’importe quel dépôt public (dont le code amont et les bibliothèques tiers) sans cloner : questions/réponses sur un dépôt, structure et contenu du wiki.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 261,
+      "toolsCount": 3,
+      "evidence": "initialize+tools/list HTTP 200, 261 ms, 3 outils"
+    },
+    "tools": [
+      "ask_wiki_question",
+      "read_wiki_contents",
+      "read_wiki_structure"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "exa",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Exa MCP",
+    "publisher": "Exa",
+    "url": "https://mcp.exa.ai/mcp",
+    "auth": "aucune (débit limité) ; OAuth ou clé optionnels",
+    "license": "Propriétaire, conditions Exa ; contenus des sites sources",
+    "gain": "Recherche web et lecture de pages propres, sans clé, pour compléter les sources d’ATLAS et vérifier des faits.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 105,
+      "toolsCount": 2,
+      "evidence": "initialize+tools/list HTTP 200, 105 ms, 2 outils"
+    },
+    "tools": [
+      "web_search_exa",
+      "web_fetch_exa"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "context7",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Context7",
+    "publisher": "Upstash",
+    "url": "https://mcp.context7.com/mcp",
+    "auth": "aucune (clé/OAuth optionnels pour plus de débit)",
+    "license": "Code du serveur MIT (upstash/context7) ; documentation des bibliothèques sous leurs licences",
+    "gain": "Documentation à jour et exemples de code des bibliothèques utilisées par ATLAS (Vite, Cesium, etc.).",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 26,
+      "toolsCount": 2,
+      "evidence": "initialize+tools/list HTTP 200, 26 ms, 2 outils"
+    },
+    "tools": [
+      "resolve-library-id",
+      "query-docs"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "parallel",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Parallel MCP",
+    "publisher": "Parallel Web Systems",
+    "url": "https://mcp.parallel.ai/mcp",
+    "auth": "aucune à débit réduit ; OAuth ou clé optionnels",
+    "license": "Propriétaire, conditions Parallel",
+    "gain": "Recherche web, fetch, décisions et recherche verticale ; alternative si Exa atteint sa limite.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 85,
+      "toolsCount": 7,
+      "evidence": "initialize+tools/list HTTP 200, 85 ms, 7 outils"
+    },
+    "tools": [
+      "web_search",
+      "web_fetch",
+      "web_decisions",
+      "find_verticals",
+      "search_vertical",
+      "image_search",
+      "send_feedback"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "firecrawl",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Firecrawl MCP (sans clé)",
+    "publisher": "Firecrawl",
+    "url": "https://mcp.firecrawl.dev/v2/mcp",
+    "auth": "aucune pour 3 outils (limites journalières) ; clé/OAuth pour le reste",
+    "license": "Propriétaire, conditions Firecrawl",
+    "gain": "Scraper et rechercher des pages publiques sans installation (3 outils exposés sans clé).",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 28,
+      "toolsCount": 3,
+      "evidence": "initialize+tools/list HTTP 200, 28 ms, 3 outils"
+    },
+    "tools": [
+      "firecrawl_scrape",
+      "firecrawl_search",
+      "firecrawl_parse"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "geloky",
+    "themes": [
+      "geographie",
+      "cartographie"
+    ],
+    "name": "Geloky Geocoding",
+    "publisher": "Geloky",
+    "url": "https://geloky.com/mcp",
+    "auth": "aucune pour la découverte ; clé X-Api-Key ou OAuth pour les appels facturés",
+    "license": "Propriétaire, facturation à l’appel (ex. géocodage 0,001 $)",
+    "gain": "Géocodage, géocodage inversé, routes, matrices et codes postaux ; 14 outils. À réserver aux compléments hors quotas gratuits.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 465,
+      "toolsCount": 14,
+      "evidence": "initialize+tools/list HTTP 200, 465 ms, 14 outils"
+    },
+    "tools": [
+      "geocode",
+      "reverse_geocode",
+      "batch_geocode",
+      "batch_reverse_geocode",
+      "distance",
+      "route",
+      "account_balance",
+      "nearest_location",
+      "zip_codes_within_radius",
+      "zip_code_lookup",
+      "county_lookup",
+      "city_lookup",
+      "distance_matrix",
+      "clean_addresses"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "infranode",
+    "themes": [
+      "donnees-ouvertes",
+      "meteo",
+      "transports",
+      "geographie"
+    ],
+    "name": "InfraNode",
+    "publisher": "InfraNode.dev",
+    "url": "https://mcp.infranode.dev/mcp",
+    "auth": "aucune (lecture seule)",
+    "license": "Données ouvertes des villes allemandes (licences par jeu, majoritairement DL-DE-BY)",
+    "gain": "84 villes allemandes, ~60 types de données : air, météo, POI, départs/arrivées transports, comparaison de villes. 12 outils, sans clé.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 495,
+      "toolsCount": 12,
+      "evidence": "initialize+tools/list HTTP 200, 495 ms, 12 outils"
+    },
+    "tools": [
+      "get_city",
+      "get_city_overview",
+      "get_city_resource",
+      "air_quality",
+      "weather",
+      "pois",
+      "station_board_departures",
+      "station_board_arrivals",
+      "transit_departures",
+      "list_cities",
+      "sources",
+      "compare"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "callejear",
+    "themes": [
+      "geographie",
+      "cartographie"
+    ],
+    "name": "Callejear Germany",
+    "publisher": "Callejear.de",
+    "url": "https://callejear.de/api/mcp",
+    "auth": "aucune (lecture seule, 30 appels/min et 100/j par origine)",
+    "license": "Catalogue historique propriétaire ; non officiel, coordonnées historiques approximatives",
+    "gain": "Recherche de communes et rues historiques allemandes, comparaison de contextes ; utile pour l’histoire des voies.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 195,
+      "toolsCount": 5,
+      "evidence": "initialize+tools/list HTTP 200, 195 ms, 5 outils"
+    },
+    "tools": [
+      "callejear_get_coverage",
+      "callejear_search_municipalities",
+      "callejear_search_streets",
+      "callejear_get_street_context",
+      "callejear_compare_streets"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "open-meteo",
+    "themes": [
+      "meteo"
+    ],
+    "name": "open-meteo-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://open-meteo.caseyjhand.com/mcp",
+    "package": "@cyanheads/open-meteo-mcp-server",
+    "auth": "aucune",
+    "license": "Serveur Apache-2.0 ; données Open-Meteo gratuites non commerciales, CC BY 4.0 (offre commerciale payante)",
+    "gain": "Prévisions, archives ERA5, marine, qualité de l’air, crues, climat, élévation, géocodage : 11 outils. Complète le thème météo/crues d’ATLAS.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 277,
+      "toolsCount": 11,
+      "evidence": "initialize+tools/list HTTP 200, 277 ms, 11 outils"
+    },
+    "tools": [
+      "openmeteo_search_locations",
+      "openmeteo_get_elevation",
+      "openmeteo_get_forecast",
+      "openmeteo_get_historical",
+      "openmeteo_get_marine",
+      "openmeteo_get_air_quality",
+      "openmeteo_get_ensemble",
+      "openmeteo_get_flood",
+      "openmeteo_get_climate",
+      "openmeteo_dataframe_query",
+      "openmeteo_dataframe_describe"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "nws",
+    "themes": [
+      "meteo"
+    ],
+    "name": "nws-weather-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://nws.caseyjhand.com/mcp",
+    "package": "@cyanheads/nws-weather-mcp-server",
+    "auth": "aucune",
+    "license": "Serveur Apache-2.0 ; données NWS/NOAA domaine public (États-Unis)",
+    "gain": "Alertes, prévisions, observations et discussions NWS (États-Unis) : 10 outils. Utile pour les alertes météo et zones d’alerte.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 273,
+      "toolsCount": 10,
+      "evidence": "initialize+tools/list HTTP 200, 273 ms, 10 outils"
+    },
+    "tools": [
+      "nws_get_forecast",
+      "nws_search_alerts",
+      "nws_get_alert",
+      "nws_get_alert_counts",
+      "nws_get_observations",
+      "nws_get_observation_history",
+      "nws_find_stations",
+      "nws_list_alert_types",
+      "nws_get_office_discussion",
+      "nws_get_zone_forecast"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "openstreetmap",
+    "themes": [
+      "geographie",
+      "cartographie"
+    ],
+    "name": "openstreetmap-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://openstreetmap.caseyjhand.com/mcp",
+    "package": "@cyanheads/openstreetmap-mcp-server",
+    "auth": "aucune",
+    "license": "Serveur Apache-2.0 ; données OSM sous ODbL 1.0 ; politiques Nominatim/Overpass à respecter",
+    "gain": "Géocodage, géocodage inversé et requêtes Overpass (rayon, bbox, brut) : 6 outils. Services cartographiques ouverts cohérents avec la carte ATLAS.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 128,
+      "toolsCount": 6,
+      "evidence": "initialize+tools/list HTTP 200, 128 ms, 6 outils"
+    },
+    "tools": [
+      "openstreetmap_search_places",
+      "openstreetmap_reverse_geocode",
+      "openstreetmap_lookup_objects",
+      "openstreetmap_query_nearby",
+      "openstreetmap_query_bbox",
+      "openstreetmap_query_raw"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "noaa-climate",
+    "themes": [
+      "meteo",
+      "donnees-ouvertes"
+    ],
+    "name": "noaa-climate-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://noaa-climate.caseyjhand.com/mcp",
+    "package": "@cyanheads/noaa-climate-mcp-server",
+    "auth": "aucune pour tools/list ; données CDO/NCEI — jeton CDO possible à l’appel",
+    "license": "Serveur Apache-2.0 ; données NOAA domaine public",
+    "gain": "Stations et observations historiques, normales 1991–2020, événements de tempête, désastres à milliards : 11 outils.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 255,
+      "toolsCount": 11,
+      "evidence": "initialize+tools/list HTTP 200, 255 ms, 11 outils"
+    },
+    "tools": [
+      "noaa_climate_list_datasets",
+      "noaa_climate_list_data_categories",
+      "noaa_climate_list_data_types",
+      "noaa_climate_list_location_categories",
+      "noaa_climate_find_locations",
+      "noaa_climate_find_stations",
+      "noaa_climate_get_station",
+      "noaa_climate_fetch_data",
+      "noaa_climate_get_normals",
+      "noaa_climate_search_storm_events",
+      "noaa_climate_get_billion_dollar_disasters"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "eurostat",
+    "themes": [
+      "donnees-ouvertes",
+      "entreprises"
+    ],
+    "name": "eurostat-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://eurostat.caseyjhand.com/mcp",
+    "package": "@cyanheads/eurostat-mcp-server",
+    "auth": "aucune",
+    "license": "Serveur Apache-2.0 ; données Eurostat CC BY 4.0",
+    "gain": "Catalogue et séries Eurostat (économie, démographie, commerce, NUTS) : 8 outils, pour les couches statistiques européennes.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 251,
+      "toolsCount": 8,
+      "evidence": "initialize+tools/list HTTP 200, 251 ms, 8 outils"
+    },
+    "tools": [
+      "eurostat_search_datasets",
+      "eurostat_browse_themes",
+      "eurostat_get_dataset_info",
+      "eurostat_get_dimension_values",
+      "eurostat_query_dataset",
+      "eurostat_download_dataset",
+      "eurostat_dataframe_describe",
+      "eurostat_dataframe_query"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "worldbank",
+    "themes": [
+      "donnees-ouvertes",
+      "entreprises"
+    ],
+    "name": "worldbank-mcp-server",
+    "publisher": "cyanheads (hébergé par caseyjhand)",
+    "url": "https://worldbank.caseyjhand.com/mcp",
+    "package": "@cyanheads/worldbank-mcp-server",
+    "auth": "aucune",
+    "license": "Serveur Apache-2.0 ; données Banque mondiale CC BY 4.0",
+    "gain": "29 500+ indicateurs pays, pauvreté, projets : 9 outils, pour les indicateurs économiques mondiaux.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 330,
+      "toolsCount": 9,
+      "evidence": "initialize+tools/list HTTP 200, 330 ms, 9 outils"
+    },
+    "tools": [
+      "worldbank_list_topics",
+      "worldbank_list_sources",
+      "worldbank_list_countries",
+      "worldbank_get_country",
+      "worldbank_search_indicators",
+      "worldbank_get_indicator",
+      "worldbank_get_data",
+      "worldbank_get_poverty",
+      "worldbank_search_projects"
+    ],
+    "transport": "http",
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "datagouv",
+    "themes": [
+      "donnees-ouvertes"
+    ],
+    "name": "data.gouv.fr MCP",
+    "publisher": "data.gouv.fr (DINUM, serveur officiel)",
+    "url": "https://mcp.data.gouv.fr/mcp",
+    "auth": "aucune (lecture seule)",
+    "license": "Serveur MIT ; données Licence Ouverte / Etalab 2.0",
+    "gain": "Recherche de jeux de données, organisations, API, et requêtes sur les ressources tabulaires : 10 outils. Pertinent pour la France (déjà présente dans ATLAS via CKAN).",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 331,
+      "toolsCount": 10,
+      "evidence": "initialize+tools/list HTTP 200, 331 ms, 10 outils"
+    },
+    "tools": [
+      "search_datasets",
+      "search_organizations",
+      "search_dataservices",
+      "get_dataservice_info",
+      "get_dataservice_openapi_spec",
+      "query_resource_data",
+      "get_dataset_info",
+      "list_dataset_resources",
+      "get_resource_info",
+      "get_metrics"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "statsmcp",
+    "themes": [
+      "donnees-ouvertes"
+    ],
+    "name": "StatsMCP",
+    "publisher": "Stats-MCP (statsmcp.dev)",
+    "url": "https://statsmcp.dev/mcp",
+    "auth": "aucune",
+    "license": "Serveur MIT ; données des offices statistiques sous licences propres (souvent CC BY)",
+    "gain": "Un point d’entrée pour de nombreux offices statistiques nationaux et Eurostat : 4 outils (pays, tables, métadonnées, requête).",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 286,
+      "toolsCount": 4,
+      "evidence": "initialize+tools/list HTTP 200, 286 ms, 4 outils"
+    },
+    "tools": [
+      "list_countries",
+      "search_tables",
+      "get_table_metadata",
+      "query_table"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "france-data",
+    "themes": [
+      "entreprises",
+      "geographie",
+      "donnees-ouvertes"
+    ],
+    "name": "france-data-mcp",
+    "publisher": "cturkieh (communautaire)",
+    "url": "https://france-data-mcp.vercel.app/mcp",
+    "auth": "aucune",
+    "license": "Non vérifiée à ce relevé (serveur communautaire) ; données INSEE/SIRENE/FINESS/RPPS/DVF publiques",
+    "gain": "37 outils France : communes, géocodage, population, entreprises par SIREN/SIRET, santé FINESS/RPPS, immobilier. Très large pour les entreprises et l’immobilier français.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 141,
+      "toolsCount": 37,
+      "evidence": "initialize+tools/list HTTP 200, 141 ms, 37 outils"
+    },
+    "tools": [
+      "autocomplete_commune",
+      "get_commune_by_code",
+      "geocode_adresse",
+      "reverse_geocode",
+      "population",
+      "profil_iris",
+      "entreprises_in_radius",
+      "entreprise_by_siren",
+      "data_freshness",
+      "compare_raison_sociale_finess_vs_rpps",
+      "compare_adresse_cnam_vs_finess",
+      "historique_etablissement",
+      "reconcilier_finess_sirene",
+      "verifier_site_actif",
+      "etablissement_by_siret",
+      "etablissements_finess_in_radius",
+      "etablissements_finess_by_categorie",
+      "etablissement_by_finess",
+      "etablissement_finess_by_nom",
+      "centres_sante_in_radius",
+      "centres_sante_by_finess",
+      "professionnels_in_radius",
+      "professionnels_par_specialite_dept",
+      "lister_nomenclature",
+      "professionnels_rpps_in_radius",
+      "professionnels_rpps_par_dept",
+      "rpps_dans_etablissement",
+      "densite_sante",
+      "panorama_sante_territoire",
+      "inspect_site",
+      "rpps_search_by_name",
+      "professionnel_by_rpps",
+      "finess_sirene_coverage_in_radius",
+      "panorama_implantation_complet",
+      "enrichir_concurrents",
+      "dynamique_immobiliere",
+      "cout_foncier"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "google-maps",
+    "themes": [
+      "cartographie",
+      "geographie",
+      "meteo"
+    ],
+    "name": "Google Maps Grounding Lite",
+    "publisher": "Google Maps Platform",
+    "url": "https://mapstools.googleapis.com/mcp",
+    "auth": "clé API Google Maps ou OAuth ; tools/list lisible sans clé, appels réels payants",
+    "license": "Conditions Google Maps Platform, facturation au projet",
+    "gain": "Recherche de lieux, météo, itinéraires, résolution de noms : 6 outils. Nécessite une clé Google facturée.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 48,
+      "toolsCount": 6,
+      "evidence": "initialize+tools/list HTTP 200, 48 ms, 6 outils"
+    },
+    "tools": [
+      "search_places",
+      "lookup_weather",
+      "compute_routes",
+      "search_along_route",
+      "resolve_names",
+      "resolve_maps_urls"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "mapbox",
+    "themes": [
+      "cartographie",
+      "geographie"
+    ],
+    "name": "Mapbox MCP",
+    "publisher": "Mapbox",
+    "url": "https://mcp.mapbox.com/mcp",
+    "package": "@mapbox/mcp-server",
+    "auth": "OAuth (ou jeton d’accès en local)",
+    "license": "Serveur MIT ; services Mapbox soumis aux conditions et quotas Mapbox",
+    "tools": [],
+    "note": "HTTP 401 « Bearer token required » au relevé.",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 21,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 21 ms : {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32603,\"message\":\"Unauthorized\",\"data\":{\"error\":\"Bearer token required\",\"authorization_server\":\"https://mcp.mapbox.com/oauth-authorization-server\"}"
+    },
+    "transport": "http",
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "supabase",
+    "themes": [
+      "bases"
+    ],
+    "name": "Supabase MCP",
+    "publisher": "Supabase",
+    "url": "https://mcp.supabase.com/mcp",
+    "auth": "OAuth (projet Supabase)",
+    "license": "Propriétaire, conditions Supabase",
+    "tools": [],
+    "note": "HTTP 401 « No access token provided ».",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 30,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 30 ms : {\"message\":\"No access token provided\"}"
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "neon",
+    "themes": [
+      "bases"
+    ],
+    "name": "Neon MCP",
+    "publisher": "Neon",
+    "url": "https://mcp.neon.tech/mcp",
+    "auth": "OAuth ou clé API Neon",
+    "license": "Propriétaire, conditions Neon",
+    "tools": [],
+    "note": "HTTP 401 invalid_token, « No authorization provided ».",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 186,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 186 ms : {\"error\":\"invalid_token\",\"error_description\":\"No authorization provided\"}"
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "cloudflare",
+    "themes": [
+      "bases"
+    ],
+    "name": "Cloudflare MCP",
+    "publisher": "Cloudflare",
+    "url": "https://mcp.cloudflare.com/mcp",
+    "auth": "OAuth Cloudflare ou jeton API",
+    "license": "Propriétaire, conditions Cloudflare",
+    "tools": [],
+    "note": "HTTP 401 sans jeton.",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 39,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 39 ms : "
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "github",
+    "themes": [
+      "entreprises",
+      "recherche"
+    ],
+    "name": "GitHub MCP (distant)",
+    "publisher": "GitHub",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "auth": "OAuth GitHub ou jeton PAT",
+    "license": "Serveur MIT (github-mcp-server) ; API GitHub soumise à ses conditions",
+    "tools": [],
+    "note": "HTTP 401 « missing required Authorization header ».",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 114,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 114 ms : bad request: missing required Authorization header\n"
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "globaldatabase",
+    "themes": [
+      "entreprises"
+    ],
+    "name": "Global Database MCP",
+    "publisher": "Global Database",
+    "url": "https://mcp.globaldatabase.com/mcp",
+    "auth": "clé API / OAuth Global Database (payant)",
+    "license": "Propriétaire, conditions Global Database",
+    "tools": [],
+    "note": "HTTP 401 invalid_token.",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 309,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 309 ms : {\"error\": \"invalid_token\", \"error_description\": \"Authentication failed. The provided bearer token is invalid, expired, or no longer recognized by the server. To resolve: clear auth"
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "terralab",
+    "themes": [
+      "geographie",
+      "cartographie"
+    ],
+    "name": "TerraLab MCP",
+    "publisher": "TerraLab",
+    "url": "https://mcp.terra-lab.ai/mcp",
+    "auth": "OAuth navigateur",
+    "license": "Propriétaire, conditions TerraLab",
+    "tools": [],
+    "note": "HTTP 401 : connexion navigateur obligatoire.",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 141,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 141 ms : {\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Sign in to TerraLab in your browser, approve the connection and repeat your request. If no page opens, run `codex mcp l"
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "huggingface",
+    "themes": [
+      "recherche",
+      "donnees-ouvertes"
+    ],
+    "name": "Hugging Face MCP",
+    "publisher": "Hugging Face",
+    "url": "https://huggingface.co/mcp",
+    "auth": "compte Hugging Face / OAuth (tools/list public répond)",
+    "license": "Propriétaire ; modèles et jeux de données sous licences propres",
+    "note": "initialize et tools/list répondent 200 (3 outils) ; l’usage réel demande un compte Hugging Face (OAuth).",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 27,
+      "toolsCount": 3,
+      "evidence": "initialize+tools/list HTTP 200, 27 ms, 3 outils"
+    },
+    "tools": [
+      "hf_whoami",
+      "hub_repo_details",
+      "hf_fs"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "freebuffConnect": true
+  },
+  {
+    "id": "tavily",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Tavily MCP",
+    "publisher": "Tavily",
+    "url": "https://mcp.tavily.com/mcp",
+    "auth": "OAuth ou clé API (offre gratuite limitée)",
+    "license": "Propriétaire, conditions Tavily",
+    "tools": [],
+    "note": "HTTP 401 sans clé.",
+    "tested": {
+      "ok": false,
+      "status": 401,
+      "latencyMs": 15,
+      "toolsCount": 0,
+      "evidence": "HTTP 401 15 ms : "
+    },
+    "transport": "http",
+    "package": null,
+    "verdict": "refuse",
+    "freebuffConnect": false
+  },
+  {
+    "id": "statsnet",
+    "themes": [
+      "entreprises"
+    ],
+    "name": "Statsnet MCP",
+    "publisher": "Statsnet",
+    "url": "https://statsnet.co/mcp",
+    "auth": "aucune pour search_companies/get_company limités ; clé pour plus de données",
+    "license": "Propriétaire, conditions Statsnet ; registres publics d’entreprises",
+    "gain": "Recherche et fiches d’entreprises mondiales (registre, dirigeants, tribunaux, finances) : 4 outils, plan gratuit.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 162,
+      "toolsCount": 4,
+      "evidence": "initialize+tools/list HTTP 200, 162 ms, 4 outils"
+    },
+    "tools": [
+      "search_companies",
+      "get_company",
+      "request_access",
+      "verify_access"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "mslearn",
+    "themes": [
+      "recherche"
+    ],
+    "name": "Microsoft Learn MCP",
+    "publisher": "Microsoft",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "auth": "aucune",
+    "license": "Documentation Microsoft, conditions Microsoft Learn",
+    "gain": "Recherche de documentation Microsoft (3 outils) ; peu utile à ATLAS, hors dépendances Microsoft.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 159,
+      "toolsCount": 3,
+      "evidence": "initialize+tools/list HTTP 200, 159 ms, 3 outils"
+    },
+    "tools": [
+      "microsoft_docs_search",
+      "microsoft_docs_fetch",
+      "microsoft_code_sample_search"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "awsknowledge",
+    "themes": [
+      "recherche"
+    ],
+    "name": "AWS Knowledge MCP",
+    "publisher": "Amazon Web Services",
+    "url": "https://knowledge-mcp.global.api.aws",
+    "auth": "aucune (débit limité)",
+    "license": "Documentation AWS, conditions AWS",
+    "gain": "Documentation AWS (5 outils) ; intérêt limité à ATLAS sauf hébergement AWS.",
+    "tested": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 48,
+      "toolsCount": 5,
+      "evidence": "initialize+tools/list HTTP 200, 48 ms, 5 outils"
+    },
+    "tools": [
+      "aws___read_documentation",
+      "aws___search_documentation",
+      "aws___list_regions",
+      "aws___get_regional_availability",
+      "aws___retrieve_skill"
+    ],
+    "transport": "http",
+    "package": null,
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": true
+  },
+  {
+    "id": "eu-nordic",
+    "themes": [
+      "donnees-ouvertes",
+      "entreprises",
+      "transports"
+    ],
+    "name": "EU & Nordic Open Data MCP",
+    "publisher": "eu-nordic-open-data-mcp (npm)",
+    "package": "eu-nordic-open-data-mcp",
+    "transport": "stdio",
+    "url": null,
+    "auth": "aucune (clé Fingrid optionnelle)",
+    "license": "MIT (code) ; données TED/VIES/ECB/GLEIF/FMI/Digitraffic/PRH/BRREG sous licences ouvertes respectives",
+    "gain": "52 outils : marchés publics TED, TVA VIES, taux ECB, sanctions UE, sociétés FI/NO, GLEIF LEI, météo/alertes FMI, appels portuaires et congestion Digitraffic.",
+    "tested": {
+      "ok": true,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 52,
+      "evidence": "npx -y eu-nordic-open-data-mcp : initialize ok (0.2.2), tools/list = 52 outils, exit 0"
+    },
+    "tools": [],
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "ckan-mcp",
+    "themes": [
+      "donnees-ouvertes"
+    ],
+    "name": "@aborruso/ckan-mcp-server",
+    "publisher": "ondata (aborruso)",
+    "package": "@aborruso/ckan-mcp-server",
+    "transport": "stdio",
+    "url": null,
+    "auth": "aucune (URL du portail CKAN passée en paramètre)",
+    "license": "MIT (code) ; données des portails CKAN sous licences propres",
+    "gain": "20 outils pour n’importe quel portail CKAN : recherche, organisations, DataStore SQL, SPARQL, statistiques catalogue. Aligné sur les 20 couches CKAN déjà dans ATLAS.",
+    "tested": {
+      "ok": true,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 20,
+      "evidence": "npx -y @aborruso/ckan-mcp-server : initialize ok (0.4.150), 20 outils, exit 0"
+    },
+    "tools": [],
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "geocode-mcp",
+    "themes": [
+      "geographie",
+      "cartographie"
+    ],
+    "name": "geocode-mcp",
+    "publisher": "communauté npm",
+    "package": "geocode-mcp",
+    "transport": "stdio",
+    "url": null,
+    "auth": "aucune (Nominatim/OSM)",
+    "license": "MIT (code) ; données OSM ODbL ; politique Nominatim",
+    "gain": "Géocodage, géocodage inversé, recherche de lieux, distance : 4 outils ; installe une dépendance Python (mcp) au premier lancement.",
+    "tested": {
+      "ok": true,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 4,
+      "evidence": "npx -y geocode-mcp : initialize ok (geocode_mcp 1.30.0), 4 outils, exit 0 (installe mcp Python)"
+    },
+    "tools": [],
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "mongodb-mcp",
+    "themes": [
+      "bases"
+    ],
+    "name": "MongoDB MCP Server",
+    "publisher": "MongoDB",
+    "package": "mongodb-mcp-server",
+    "transport": "stdio",
+    "url": null,
+    "auth": "chaîne de connexion MongoDB ou compte Atlas",
+    "license": "Apache-2.0 ; service Atlas soumis aux conditions MongoDB",
+    "gain": "18 outils d’inspection et de requête Mongo (find, aggregate, schéma, index) ; lecture seule possible (--readOnly).",
+    "tested": {
+      "ok": true,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 18,
+      "evidence": "npx -y mongodb-mcp-server --readOnly : initialize ok (3.5.0), 18 outils, exit 0"
+    },
+    "tools": [],
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "postgres-mcp-archive",
+    "themes": [
+      "bases"
+    ],
+    "name": "@modelcontextprotocol/server-postgres",
+    "publisher": "Model Context Protocol (archivé)",
+    "package": "@modelcontextprotocol/server-postgres",
+    "transport": "stdio",
+    "url": null,
+    "auth": "URL PostgreSQL",
+    "license": "MIT ; paquet archivé et non maintenu",
+    "gain": "1 outil query ; utile pour une base PostgreSQL locale. Paquet archivé : préférer un serveur maintenu.",
+    "tested": {
+      "ok": true,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 1,
+      "evidence": "npx -y @modelcontextprotocol/server-postgres : initialize ok (0.1.0), 1 outil query, exit 0 ; paquet archivé"
+    },
+    "tools": [],
+    "verdict": "joignable",
+    "note": "",
+    "freebuffConnect": false
+  },
+  {
+    "id": "postgres-mcp",
+    "themes": [
+      "bases"
+    ],
+    "name": "postgres-mcp",
+    "publisher": "npm postgres-mcp",
+    "package": "postgres-mcp",
+    "transport": "stdio",
+    "url": null,
+    "auth": "URL PostgreSQL",
+    "license": "Non vérifiée",
+    "gain": "Serveur PostgreSQL local ; le lancement npx a échoué (erreur de syntaxe du script bin) au relevé.",
+    "tools": [],
+    "note": "npx postgres-mcp --access-mode=restricted : exit 2, « Syntax error: ( unexpected ».",
+    "tested": {
+      "ok": false,
+      "status": null,
+      "latencyMs": null,
+      "toolsCount": 0,
+      "evidence": "npx -y postgres-mcp --access-mode=restricted : exit 2, Syntax error: \"(\" unexpected"
+    },
+    "verdict": "refuse",
+    "freebuffConnect": false
+  }
+]

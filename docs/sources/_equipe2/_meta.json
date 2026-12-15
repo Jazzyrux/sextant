@@ -1,0 +1,113 @@
+{
+  "equipe": "equipe-2-mcp-webhooks",
+  "testedAt": "2026-12-15T00:12:00Z",
+  "timezone": "UTC",
+  "note": "Mesures reelles et instantanes bornes (max 5 Mo par fichier). Chaque fichier snapshot est la reponse brute de l endpoint indique, tronquee a <= 1000 enregistrements quand necessaire (aucun snapshot ne depasse 1000 ici).",
+  "snapshots": {
+    "seisme.json": {
+      "theme": "seisme",
+      "endpoint": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
+      "fetchedAt": "2026-12-15T00:12:00Z",
+      "total": 49,
+      "bytes": 35098,
+      "license": "Domaine public (USGS)",
+      "attribution": "USGS Earthquake Hazards Program"
+    },
+    "seisme-emsc.json": {
+      "theme": "seisme",
+      "endpoint": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=50&orderby=time",
+      "fetchedAt": "2026-12-15T00:15:00Z",
+      "total": 50,
+      "bytes": 27282,
+      "license": "CC BY 4.0",
+      "attribution": "EMSC-CSEM SeismicPortal, https://seismicportal.eu"
+    },
+    "inondation.json": {
+      "theme": "inondation",
+      "endpoint": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=FL&alertlevel=green;orange;red&fromDate=2026-11-15&toDate=2026-12-15",
+      "fetchedAt": "2026-12-15T00:23:41Z",
+      "total": 39,
+      "current": 0,
+      "bytes": 50970,
+      "license": "CC BY 4.0 (GDACS Terms of use; copyright RSS = public domain)",
+      "attribution": "GDACS / UN OCHA-UNOSAT & Commission europeenne JRC-ECHO"
+    },
+    "cyclone.json": {
+      "theme": "cyclone",
+      "endpoint": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&alertlevel=green;orange;red&fromDate=2026-11-15&toDate=2026-12-15",
+      "fetchedAt": "2026-12-15T00:23:41Z",
+      "total": 7,
+      "current": 2,
+      "bytes": 9530,
+      "license": "CC BY 4.0",
+      "attribution": "GDACS (source JTWC pour les evenements TC)"
+    },
+    "cyclone-1001353-geometry.json": {
+      "theme": "cyclone",
+      "endpoint": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001353&episodeid=50",
+      "fetchedAt": "2026-12-15T00:22:00Z",
+      "total": 137,
+      "geometry": {
+        "Point": 1,
+        "Polygon": 81,
+        "LineString": 55
+      },
+      "trackFilter": "properties.Class commence par Line_ (ex. Line_Line_0) ; polygones = cones/vent polygones Poly_*",
+      "bytes": 520255,
+      "license": "CC BY 4.0",
+      "attribution": "GDACS"
+    },
+    "cyclone-1001356-geometry.json": {
+      "theme": "cyclone",
+      "endpoint": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001356&episodeid=7",
+      "fetchedAt": "2026-12-15T00:22:00Z",
+      "total": 56,
+      "geometry": {
+        "Point": 1,
+        "Polygon": 42,
+        "LineString": 13
+      },
+      "bytes": 322721,
+      "license": "CC BY 4.0",
+      "attribution": "GDACS"
+    },
+    "incendie.json": {
+      "theme": "incendie",
+      "endpoint": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&maxAllowableOffset=0.02&f=geojson&resultRecordCount=100",
+      "fetchedAt": "2026-12-15T00:22:00Z",
+      "total": 32,
+      "bytes": 210623,
+      "license": "Domaine public (US Open Government Data Act 2019) / WFIGS Public Data",
+      "attribution": "NIFC / WFIGS Interagency Fire Perimeters"
+    },
+    "maritime.json": {
+      "theme": "maritime",
+      "endpoint": "https://meri.digitraffic.fi/api/ais/v1/locations",
+      "fetchedAt": "2026-12-15T00:12:00Z",
+      "total": 786,
+      "bytes": 327547,
+      "license": "CC BY 4.0",
+      "attribution": "Digitraffic / Fintraffic (Finlande)"
+    },
+    "alertes-meteo.json": {
+      "theme": "alertes-meteo",
+      "endpoint": "https://api.weather.gov/alerts/active?severity=Severe,Extreme",
+      "fetchedAt": "2026-12-15T00:23:39Z",
+      "total": 155,
+      "polygons": 34,
+      "withoutGeometry": 121,
+      "bytes": 797025,
+      "license": "Domaine public (US Government) ; API NWS soumise a ses conditions d usage (User-Agent recommande)",
+      "attribution": "NOAA / National Weather Service"
+    },
+    "alertes-meteo-meteoalarm-fr.xml": {
+      "theme": "alertes-meteo",
+      "endpoint": "https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france",
+      "fetchedAt": "2026-12-15T00:22:00Z",
+      "total": 2,
+      "bytes": 4031,
+      "license": "Equivalent CC BY 4.0 (droits declares dans le flux)",
+      "attribution": "MeteoAlarm.org / Meteo-France"
+    }
+  }
+}
