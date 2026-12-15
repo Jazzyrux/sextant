@@ -145,6 +145,7 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v5-forets.js',
     'open-bases-v5-parcs.js',
     'open-bases-v5-cartes-communales.js',
+    'open-bases-v5-servitudes.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261215q"><\/script>');

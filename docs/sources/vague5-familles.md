@@ -45,3 +45,32 @@ DOMContentLoaded par `layers-search.js`.
   47 545 anneaux, 5 746 890 sommets) lus en entier.
 - Méthode : polygones publiés en WGS 84, tous anneaux et sommets ; aucun
   point dérivé.
+
+## 5. Servitudes d’utilité publique — linéaires et générateurs ponctuels
+
+- Sources : WFS Géoplateforme, couches `wfs_sup:assiette_sup_l`,
+  `wfs_sup:generateur_sup_l` et `wfs_sup:generateur_sup_p`.
+- Volumes :
+  - **7 731 assiettes linéaires** (7 947 lignes, 74 719 sommets) ;
+  - **27 071 générateurs linéaires** (110 005 lignes, 4 859 101 sommets) ;
+  - **599 générateurs ponctuels** (599 points).
+- Méthode : chaque donnée linéaire est une ligne complète, tous les sommets
+  conservés ; les générateurs ponctuels sont des points publiés ; aucun point
+  dérivé.
+
+## 6. Vérification `nbval` — 100 valeurs tirées au hasard par source
+
+| Couche | `nbval` |
+| --- | ---: |
+| `ouv-fr-gares-voyageurs` | 100/100 |
+| `ouv-fr-forets-publiques` | 100/100 |
+| `ouv-fr-pnr` | 100/100 |
+| `ouv-fr-pn` | 100/100 |
+| `ouv-fr-cartes-communales` | 100/100 |
+| `ouv-fr-sup-assiettes-lineaires` | 100/100 |
+| `ouv-fr-sup-generateurs-lineaires` | 100/100 |
+| `ouv-fr-sup-generateurs-ponctuels` | 100/100 |
+
+Pour les deux couches de parcs, qui comptent moins de 100 entités (60 et 26),
+les 100 valeurs sont tirées avec remise. Les contrôles du dépôt sont à 0 :
+`npm run lint:atlas`, `npm run check:boundaries`, `npm run build`.
