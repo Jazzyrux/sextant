@@ -94,6 +94,8 @@ function missions(m,context,explicit){
  ${m.start?row('Créneau local',when(m.start)+' — '+when(m.end)):''}
  ${placeCard(m.loc,m.analysis)}
  ${btn('locate','Localiser')} ${btn('task','Mandats Starnet')}
+ ${isDraft(m)?btn('market','Rechercher une offre'):m.remote?btn('collab','Discussion et décision'):''}
+ ${findTasks(m).length?btn('plan','Planifier les agents'):''}
  ${tile(`<div class="amount">${amountOf(m.items)}</div><small>Plafond ${aud(m.budget)} · ${capacity(m)} places pour ${esc(m.pax??'—')} passagers</small>
  <div class="progress"><i style="width:${100*count/(m.items.length||1)}%"></i></div>
  ${m.remote?count+' / '+m.items.length+' accords enregistrés · '+(m.proof?'Clôturée':'Serveur · dernière synchronisation '+when(m.synced)):m.proof?'Archive déclarative locale':'Brouillon local · aucun engagement'}
@@ -231,6 +233,17 @@ function nextMission(index,mandatesOnly){
  if(details)details.open=true
  target.scrollIntoView({block:'nearest'})
 }
+window.atlasAddOffer=(o,id)=>{
+ const i=db.missions.findIndex(m=>m.id===id),m=db.missions[i]
+ if(waiting||!m||!isDraft(m))throw Error('Brouillon indisponible')
+ if(!o||o.withdrawnAt||!(Date.parse(o.start)<=Date.parse(m.start)&&Date.parse(o.end)>=Date.parse(m.end)&&Date.parse(m.end)>Date.now()))throw Error('Créneau non couvert')
+ if(!knownPrice(o.cost)||total(m)+o.cost>m.budget+1e-8)throw Error('Prix inconnu ou plafond dépassé')
+ if(m.owner===o.providerId||m.items.some(x=>x.providerId===o.providerId&&x.assetId===o.assetId))throw Error('Fournisseur identique au mandant ou ressource déjà ajoutée')
+ const {assetId,provider,providerId,name,kind,capacity,cost,source}=o
+ m.items.push({id:uid(),offerId:o.id,assetId,provider,providerId,name,kind,capacity,cost,source,ok:false})
+ current=i;view=0;save('Offre ajoutée au brouillon · '+name)
+ return true
+}
 window.atlasOperations=()=>show(4)
 window.atlasOpenMission=id=>{
  const found=db.missions.findIndex(m=>m.id===id)
@@ -332,6 +345,9 @@ function show(i,explicit=null){
  if(a==='openStudies')return show(1)
  if(a==='nextMission'||a==='pendingTasks')return nextMission(+j,a==='pendingTasks')
  if(a==='pick'){current=+j;return show(0)}
+ if(a==='market')return window.atlasMarket(m.id)
+ if(a==='collab')return window.atlasCollab(m.id)
+ if(a==='plan')return window.atlasOrchestrator(m.id)
  if(a==='task')return show(2)
  if(a==='locate'&&m.loc)return focus({...m.loc},4)
  if(a==='studyMap')return focus(db.studies[j].run.origin,3)

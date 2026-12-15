@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url';
 
 test('A second owner device sees only a verified receipt; a supplier never sees it and a changed artifact invalidates it',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'atlas-receipts-'));
-  const files=['scripts/atlas-http.mjs','scripts/atlas-store.mjs','scripts/site-worker.mjs','services/starnet/api/services/mandates.mjs'];
+  const files=['scripts/atlas-http.mjs','scripts/atlas-store.mjs','scripts/atlas-market.mjs','scripts/atlas-collab.mjs','scripts/site-worker.mjs','services/starnet/api/services/mandates.mjs'];
   const env={...process.env};
   t.after(()=>{
     for(const key of ['ATLAS_DB_FILE','ATLAS_IDENTITIES','ATLAS_STARNET_EXECUTION']){
@@ -22,7 +22,7 @@ test('A second owner device sees only a verified receipt; a supplier never sees 
     mkdirSync(dirname(join(dir,path)),{recursive:true});
     copyFileSync(new URL('../'+path,import.meta.url),join(dir,path));
   }
-  const [http,store,,service]=await Promise.all(files.map(path=>import(pathToFileURL(join(dir,path)).href)));
+  const [http,store,,,,service]=await Promise.all(files.map(path=>import(pathToFileURL(join(dir,path)).href)));
   const hash=value=>createHash('sha256').update(value).digest('hex');
   const accounts={};
   const tokens=[randomUUID(),randomUUID(),randomUUID(),randomUUID()];

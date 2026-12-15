@@ -1,3 +1,4 @@
+import {validateOffer} from './atlas-market.mjs';
 import { homedir } from 'node:os';
 // Single transactional ledger shared by the web and execution services.
 import { DatabaseSync } from 'node:sqlite';
@@ -64,7 +65,7 @@ function comparisonOf(run,loc){
   return {origin,c:params,a,b,total,weight:weight?{a:weight.a,b:weight.b,total:weight.total,unit:weight.unit}:null,
     algorithm,fingerprint,date,protocolId};
 }
-function createMission(m,actor){
+function createMission(m,actor,db){
   check(actor.role==='owner'&&actor.id===m.owner,'Responsable non autorisé',403);
   check(text(m.title)&&Number.isSafeInteger(m.pax)&&m.pax>0,'Titre ou passagers invalides');
   check(['ATLAS','STN-VENTURES'].includes(m.account),'Compte inconnu');
@@ -82,7 +83,8 @@ function createMission(m,actor){
     if(x.kind==='vessel'){check(Number.isSafeInteger(x.capacity)&&x.capacity>0,'Capacité manquante');capacity+=x.capacity}
     if(x.kind==='crew')crew=true;
     sum+=cents(x.cost);
-    return {id:x.id,name:x.name,provider:x.provider,providerId:x.providerId.trim(),assetId:x.assetId.trim(),source:x.source,kind:x.kind,capacity:x.capacity,cost:x.cost,ok:false};
+    if(x.offerId!=null)validateOffer(db,x,m);
+    return {id:x.id,offerId:x.offerId,name:x.name,provider:x.provider,providerId:x.providerId.trim(),assetId:x.assetId.trim(),source:x.source,kind:x.kind,capacity:x.capacity,cost:x.cost,ok:false};
   });
   check(crew&&capacity>=m.pax,'Équipage absent ou capacité insuffisante');
   check(sum<=cents(m.budget),'Budget dépassé');
@@ -103,6 +105,7 @@ function missionAction(db,m,b,actor){
   if(b.action==='confirm'){
     const item=m.items.find(i=>i.id===b.itemId);
     check(supplier&&item?.providerId===actor.id,'Fournisseur attendu',403);
+    if(item.offerId!=null)validateOffer(db,item,m);
     check(!item.ok&&Date.parse(m.end)>Date.now(),'Créneau expiré ou déjà confirmé',409);
     for(const row of db.prepare("SELECT body FROM atlas_docs WHERE kind='mission' AND id<>?").iterate(m.id)){
       const other=JSON.parse(row.body);
@@ -144,7 +147,7 @@ export function transact(kind,b,actor){
     db.exec('BEGIN IMMEDIATE');
     let doc=read(db,kind,id);
     if(kind==='mission'&&b.action==='create'){
-      check(!doc,'Mission existante',409);doc=createMission(b.mission,actor);
+      check(!doc,'Mission existante',409);doc=createMission(b.mission,actor,db);
     }else if(kind==='study'&&b.action==='register'){
       check(actor.role==='owner','Auteur requis',403);
       check(!doc&&b.protocol&&typeof b.protocol==='object'&&text(b.protocol.question),'Protocole absent ou existant',409);

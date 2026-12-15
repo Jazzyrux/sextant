@@ -66,7 +66,7 @@ async function relay(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (['/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(url.pathname)) {
+    if (['/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(url.pathname)) {
       if (!env.ATLAS_SERVICE?.fetch) return json(503,{error:'Service ATLAS non relié. Brouillon local conservé.'});
       const headers = new Headers();
       for(const key of ['authorization','content-type']) if(request.headers.has(key))headers.set(key,request.headers.get(key));

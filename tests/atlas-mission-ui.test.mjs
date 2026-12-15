@@ -46,3 +46,16 @@ test('Seuls les reçus vérifiés du serveur sont comptés, séparément des liv
  ui.show(4);assert.match(ui.html,/Fiches Starnet vérifiées<\/small><br>0/);assert.match(ui.html,/Livrables déposés par les fournisseurs<\/small><br>1/)
  assert.equal(ui.data.tasks[0].receipt,undefined)
 })
+test('Marché vers brouillon ciblé, contrôle du créneau, des doublons et du plafond',()=>{
+ const ui=page()
+ ui.show(0);ui.post('mission',fields)
+ const id=ui.data.missions[0].id
+ const offer={id:'a',name:'Navire',capacity:10,kind:'vessel',source:'https://example.org',providerId:'vendor',assetId:'v1',provider:'Port',cost:400,start:'2096-01-01T00:00:00Z',end:'2098-01-01T00:00:00Z'}
+ assert.throws(()=>ui.window.atlasAddOffer({...offer,end:'2096-01-02T00:00:00Z'},id))
+ assert.equal(ui.window.atlasAddOffer(offer,id),true)
+ assert.equal(ui.data.missions[0].items[0].offerId,'a')
+ assert.equal(ui.data.missions[0].items[0].ok,false)
+ assert.throws(()=>ui.window.atlasAddOffer({...offer,cost:0},id))
+ assert.throws(()=>ui.window.atlasAddOffer({...offer,assetId:'v2'},id))
+ assert.equal(ui.data.missions[0].items.length,1)
+})

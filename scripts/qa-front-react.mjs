@@ -144,7 +144,7 @@ async function exerciseHub(browser, vp) {
     try {
       const response = await page.goto(base+'/?welcome=0', {waitUntil:'domcontentloaded', timeout:60_000});
       if (!response?.ok()) throw Error('HTTP '+response?.status());
-      for (const tool of ['insights','geofiles','explore','workqueue','operations']) {
+      for (const tool of ['insights','geofiles','explore','workqueue','operations','scenarios','twin','orchestrator','collab','compute','market','imagery']) {
         const panel = '#panel-' + (tool === 'operations' ? 'coord' : tool);
         step = tool+' / lanceur';
         await activate('#atlasHubLaunch');
@@ -160,6 +160,27 @@ async function exerciseHub(browser, vp) {
           const y = (Math.max(b.top,0)+Math.min(b.bottom,innerHeight))/2;
           return b.width>0 && b.height>0 && body.contains(document.elementFromPoint(x,y));
         }, {}, panel);
+        if (tool==='scenarios') {
+          step='Prévision chronologique';
+          await page.$eval(panel+' textarea',field=>{
+            field.value=['date,volume,prix',...Array.from({length:36},(_,i)=>
+              [new Date(Date.UTC(2020,i,1)).toISOString().slice(0,7),20+i*2,5+i].join(','))].join('\n');
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+          });
+          await activate(panel+' [data-fit]');
+          await page.waitForSelector(panel+' [data-export]:not([hidden])');
+        }
+        if(tool==='compute'){
+          step='Comparaison des comptages sur le relevé embarqué';
+          await page.evaluate(async()=>{
+            const api=window.ATLAS_LIVE;
+            if(!api.isOn('disease-outbreaks'))await api.toggle('disease-outbreaks',true);
+            window.atlasCompute();
+          });
+          await page.select(panel+' select[name=layer]','disease-outbreaks');
+          await activate(panel+' .submit');
+          await page.waitForFunction(()=>document.querySelector('#panel-compute [data-results]')?.innerText.includes('Comptages identiques'));
+        }
         if (tool === 'geofiles') {
           step = 'GeoJSON / lecture';
           const fixture = path.join(outDir, 'melbourne-'+vp.name+'.geojson');
@@ -400,7 +421,7 @@ for (const r of rows) {
   if (r.error) md.push(`- ${r.page} · ${r.vp} / ${r.theme} · non mesurable : ${r.error}`);
 }
 md.push('', '## Parcours ATLAS');
-md.push(...(hubFailures.length ? hubFailures : ['Les cinq espaces ont été ouverts et fermés sur mobile et ordinateur.']));
+md.push(...(hubFailures.length ? hubFailures : ['Les douze espaces ont été ouverts et fermés sur mobile et ordinateur.']));
 const markdown = md.join('\n');
 fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ themeApplied, cells: rows, hubFailures }, null, 2));
 fs.writeFileSync(path.join(outDir, 'report.md'), markdown);

@@ -19,7 +19,7 @@
   window.atlasSignIn=signIn;
   window.atlasRequest=async(path,body)=>{
     const u=new URL(path,location.origin);
-    if(u.origin!==location.origin||!['/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(u.pathname))throw Error('Destination inconnue');
+    if(u.origin!==location.origin||!['/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(u.pathname))throw Error('Destination inconnue');
     if(!token&&!(await signIn()))throw Error('Connexion annulée');
     const response=await fetch(u,{method:body?'POST':'GET',cache:'no-store',redirect:'error',credentials:'omit',
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
