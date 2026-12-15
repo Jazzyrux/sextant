@@ -940,6 +940,38 @@
     };
   }
 
+  /**
+   * Centres de santé (Annuaire santé Ameli, CNAM) : tous les centres du
+   * fichier complet, posés au point du site FINESS quand il existe, sinon au
+   * centre de la commune, sinon au géocodage BAN (la fiche dit la méthode).
+   */
+  async function readCentresSante() {
+    const payload = await readReferentiel('centres-sante.json');
+    const records = (payload.points || []).map((point) => ({
+      lat: point.lat,
+      lon: point.lon,
+      count: 1,
+      label: point.label,
+      code: point.code,
+      ville: point.ville,
+      specialites: point.specialites,
+      carteVitale: point.carteVitale,
+      apcv: point.apcv,
+      coordSource: point.coordSource,
+    }));
+    return {
+      kind: 'points',
+      records,
+      count: records.length,
+      derived: {
+        method: 'site FINESS géolocalisé (open-finess) quand il existe, sinon centre de commune (API géo), sinon géocodage BAN',
+        placed: records.length,
+        total: payload.centres,
+        note: `${payload.lines} lignes lues · ${payload.centres} centres uniques · ${records.length} posés (${payload.fromFiness} FINESS, ${payload.fromCommune} centre commune, ${payload.fromBan} BAN) · sync CNAM ${payload.writtenAt}`,
+      },
+    };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -1185,6 +1217,17 @@
       bytes: 16880000,
       readAt: '2026-12-15T00:00:00Z',
       read: readEntreprisesSirene,
+    },
+    {
+      id: 'ouv-fr-centres-sante',
+      label: 'Centres de santé · Annuaire santé Ameli (CNAM)',
+      unit: 'centres',
+      source: 'Annuaire santé Ameli (Assurance Maladie), liste complète des centres de santé (data.gouv.fr), points dérivés FINESS / commune / BAN',
+      license: 'Mention obligatoire L.1461-2 CSP — Annuaire santé Ameli (Assurance Maladie)',
+      count: 3625,
+      bytes: 1235134,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readCentresSante,
     },
     {
       id: 'ouv-monde-centrales-wri',
