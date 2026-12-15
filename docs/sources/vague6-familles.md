@@ -46,12 +46,33 @@ point dérivé dans les couches surfaciques.
   déclaré dans le libellé et la fiche ; API géo `geo.api.gouv.fr`.
 - `nbval` : **100/100** (1 entité, 100 tirages avec remise).
 
-## 2. Contrôles de la famille 1
+## 2. ZAER — zones d’accélération des énergies renouvelables
+
+### `ouv-fr-zaer`
+
+- Source : WFS Géoplateforme, couche `zaer:zaer` (1 120 128 entités, tous
+  départements ; lecture par pages WFS `COUNT=5000`, `STARTINDEX` croissant).
+- Bilan : **1 120 128 entités lues**, **1 120 051 polygones posés**,
+  **1 329 054 polygones**, **1 428 106 anneaux**, **46 119 454 sommets**.
+- 77 entités sur 1 120 128 ont une géométrie `null` ; toutes portent un code
+  commune `cog` (40 communes distinctes) et sont posées dans la couche de
+  repères ci-dessous, point dérivé au centre de chaque commune.
+- `nbval` : **100/100**.
+
+### `ouv-fr-zaer-reperes`
+
+- 77 points dérivés au centre de commune (API géo `geo.api.gouv.fr`), pour les
+  77 entités ZAER sans géométrie ; libellé et fiche déclarent le point dérivé.
+- `nbval` : **100/100** (77 entités, 100 tirages avec remise).
+
+## 3. Contrôles
 
 | Couche | `nbval` |
 | --- | ---: |
 | `ouv-fr-sup-assiettes-surfaciques` | 100/100 |
 | `ouv-fr-sup-generateurs-surfaciques` | 100/100 |
 | `ouv-fr-sup-assiettes-surfaciques-reperes` | 100/100 |
+| `ouv-fr-zaer` | 100/100 |
+| `ouv-fr-zaer-reperes` | 100/100 |
 
 `npm run lint:atlas`, `npm run check:boundaries` et `npm run build` sont à 0.

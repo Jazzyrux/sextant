@@ -149,6 +149,8 @@ la liste unique Couches sans modifier index.html à chaque serveur. */
     'open-bases-v6.js',
     'open-bases-v6-sup-surfaces.js',
     'open-bases-v6-sup-surfaces-reperes.js',
+    'open-bases-v6-zaer.js',
+    'open-bases-v6-zaer-reperes.js',
   ];
   for (const file of files) {
     document.write('<script src="/atlas/' + file + '?v=20261215r"><\/script>');
