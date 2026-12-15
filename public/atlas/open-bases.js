@@ -425,6 +425,257 @@
     return { kind: 'points', records, count: records.length, total };
   }
 
+  /* ---------- lecteurs ajoutés : éducation, biodiversité, marchés, monde ---------- */
+
+  async function readText(url, options = {}) {
+    const res = await fetch(url, { cache: 'force-cache', ...options });
+    if (!res.ok) throw new Error(`HTTP ${res.status} sur ${url}`);
+    return res.text();
+  }
+
+  /** CSV minimal, guillemets compris : deux fichiers du monde entier en dépendent. */
+  function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            cell += '"';
+            i += 1;
+          } else quoted = false;
+        } else cell += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ',') {
+        row.push(cell);
+        cell = '';
+      } else if (c === '\n') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else if (c !== '\r') cell += c;
+    }
+    if (cell || row.length) {
+      row.push(cell);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /**
+   * Annuaire de l'éducation nationale : 68 549 établissements, chacun à la
+   * position publiée par le ministère. Aucun plafond : l'export rend tout.
+   */
+  async function readEcoles() {
+    const rows = await readJson(
+      'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/json' +
+        '?select=nom_etablissement%2Ctype_etablissement%2Cstatut_public_prive%2Clatitude%2Clongitude',
+      { cache: 'force-cache' },
+    );
+    const records = [];
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const lat = Number(row.latitude);
+      const lon = Number(row.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      records.push({
+        lat,
+        lon,
+        count: 1,
+        label: `${row.type_etablissement || 'Établissement'} · ${row.nom_etablissement || ''}`.trim(),
+        type: row.type_etablissement || '',
+        statut: row.statut_public_prive || '',
+      });
+    }
+    return { kind: 'points', records, count: records.length };
+  }
+
+  /** Réserves naturelles nationales (INPN/PatriNat) : 189 sites, anneaux entiers. */
+  function readReservesNaturelles() {
+    return readWfsFeatures('patrinat_rnn:rnn', {
+      kind: 'polygons',
+      page: 200,
+      label: (p) => `Réserve naturelle · ${p.nom_site || ''}`.trim(),
+    });
+  }
+
+  /**
+   * BOAMP (DILA) : 1 736 403 avis de marchés publics, comptés par département.
+   * L'avis ne publie pas de coordonnée : le point est le barycentre des centres
+   * communaux du département, et la fiche porte la méthode.
+   */
+  async function readMarchesPublics() {
+    const payload = await readJson(
+      'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records' +
+        '?select=code_departement%2C%20count(*)%20as%20n&group_by=code_departement&limit=200&order_by=code_departement',
+      { cache: 'force-cache' },
+    );
+    const rows = (payload && payload.results) || [];
+    const table = await readCommunesCentre();
+    const sums = new Map();
+    for (const point of table.records) {
+      const code = point.departement;
+      if (!code) continue;
+      const bin = sums.get(code) || { lat: 0, lon: 0, n: 0 };
+      bin.lat += point.lat;
+      bin.lon += point.lon;
+      bin.n += 1;
+      sums.set(code, bin);
+    }
+    const records = [];
+    let total = 0;
+    for (const row of rows) {
+      const code = String(row.code_departement || '').trim();
+      if (!code) continue;
+      const bin = sums.get(code) || sums.get(code.padStart(2, '0'));
+      if (!bin || !bin.n) continue;
+      const avis = Number(row.n) || 0;
+      total += avis;
+      records.push({ lat: bin.lat / bin.n, lon: bin.lon / bin.n, count: avis, label: `Département ${code} · ${avis} avis` });
+    }
+    return {
+      kind: 'points',
+      records,
+      count: total,
+      derived: {
+        method: 'barycentre des centres communaux du département (l’avis BOAMP ne porte que le code département)',
+        placed: records.length,
+        total,
+        note: `${total} avis comptés, ${records.length} départements posés`,
+      },
+    };
+  }
+
+  /**
+   * Global Power Plant Database (WRI) : 34 936 centrales dans le monde, chacune
+   * à ses coordonnées publiées, avec sa puissance installée.
+   */
+  async function readWriCentrales() {
+    const text = await readText(
+      'https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv',
+    );
+    const rows = parseCsv(text);
+    const head = rows[0] || [];
+    const at = (name) => head.indexOf(name);
+    const iLat = at('latitude');
+    const iLon = at('longitude');
+    const iName = at('name');
+    const iCap = at('capacity_mw');
+    const iFuel = at('primary_fuel');
+    const iCountry = at('country_long');
+    const records = [];
+    for (let i = 1; i < rows.length; i += 1) {
+      const row = rows[i];
+      const lat = Number(row[iLat]);
+      const lon = Number(row[iLon]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
+      records.push({
+        lat,
+        lon,
+        count: Number(row[iCap]) || 0,
+        value: Number(row[iCap]) || 0,
+        label: `${row[iName] || 'Centrale'} · ${row[iFuel] || ''} · ${row[iCountry] || ''}`.trim(),
+        fuel: row[iFuel] || '',
+        country: row[iCountry] || '',
+      });
+    }
+    return { kind: 'points', records, count: records.length, rows: rows.length - 1 };
+  }
+
+  /**
+   * OurAirports : 86 529 aéroports et héliports du monde, tous avec leurs
+   * coordonnées, lus ligne à ligne, sans filtre.
+   */
+  async function readAeroports() {
+    const text = await readText('https://davidmegginson.github.io/ourairports-data/airports.csv');
+    const rows = parseCsv(text);
+    const head = rows[0] || [];
+    const at = (name) => head.indexOf(name);
+    const iLat = at('latitude_deg');
+    const iLon = at('longitude_deg');
+    const iName = at('name');
+    const iType = at('type');
+    const iCountry = at('iso_country');
+    const records = [];
+    for (let i = 1; i < rows.length; i += 1) {
+      const row = rows[i];
+      const lat = Number(row[iLat]);
+      const lon = Number(row[iLon]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      records.push({
+        lat,
+        lon,
+        count: 1,
+        label: `${row[iName] || 'Aéroport'} · ${row[iType] || ''} · ${row[iCountry] || ''}`.trim(),
+        type: row[iType] || '',
+        country: row[iCountry] || '',
+      });
+    }
+    return { kind: 'points', records, count: records.length, rows: rows.length - 1 };
+  }
+
+  /** EONET (NASA) : les événements naturels ouverts, géométrie publiée. */
+  let eonetPromise = null;
+  function readEonetRaw() {
+    if (!eonetPromise) {
+      eonetPromise = readJson('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=1000', { cache: 'force-cache' }).then(
+        (payload) => (payload && payload.events) || [],
+      );
+    }
+    return eonetPromise;
+  }
+
+  function eonetPoints(event) {
+    const out = [];
+    for (const g of event.geometry || []) {
+      if (g.type === 'Point' && Array.isArray(g.coordinates)) out.push(g.coordinates);
+      else if ((g.type === 'Polygon' || g.type === 'MultiPolygon') && Array.isArray(g.coordinates)) {
+        const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0] && g.coordinates[0][0];
+        if (Array.isArray(ring) && ring.length) {
+          let lat = 0;
+          let lon = 0;
+          for (const q of ring) {
+            lon += Number(q[0]);
+            lat += Number(q[1]);
+          }
+          out.push([lon / ring.length, lat / ring.length]);
+        }
+      }
+    }
+    return out;
+  }
+
+  async function readEonetEvenements() {
+    const events = await readEonetRaw();
+    const records = [];
+    for (const event of events) {
+      const points = eonetPoints(event);
+      if (!points.length) continue;
+      const last = points[points.length - 1];
+      const lat = Number(last[1]);
+      const lon = Number(last[0]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const categorie = (event.categories && event.categories[0] && event.categories[0].title) || 'Événement';
+      records.push({ lat, lon, count: 1, label: `${categorie} · ${event.title || event.id}` });
+    }
+    return { kind: 'points', records, count: records.length, received: events.length };
+  }
+
+  async function readEonetTraces() {
+    const events = await readEonetRaw();
+    const records = [];
+    for (const event of events) {
+      const points = eonetPoints(event).filter((q) => Number.isFinite(Number(q[0])) && Number.isFinite(Number(q[1])));
+      if (points.length < 2) continue;
+      const categorie = (event.categories && event.categories[0] && event.categories[0].title) || 'Événement';
+      records.push({ parts: [points.map((q) => [Number(q[0]), Number(q[1])])], label: `${categorie} · ${event.title || event.id}` });
+    }
+    return { kind: 'lines', records, count: records.length };
+  }
+
   /* ---------- catalogue : une base, une ligne de la liste ---------- */
 
   const BASES = [
@@ -538,6 +789,83 @@
       readAt: '2026-12-15T00:00:00Z',
       read: readCommunesPopulation,
     },
+    {
+      id: 'ouv-fr-ecoles',
+      label: 'Écoles et lycées · annuaire de l’Éducation nationale',
+      unit: 'établissements',
+      source: 'data.education.gouv.fr, fr-en-annuaire-education, export JSON complet',
+      license: 'Licence Ouverte 2.0 (Etalab) — ministère de l’Éducation nationale',
+      count: 68549,
+      bytes: 13304726,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readEcoles,
+    },
+    {
+      id: 'ouv-fr-reserves-naturelles',
+      label: 'Réserves naturelles nationales · INPN',
+      unit: 'réserves',
+      source: 'WFS Géoplateforme, patrinat_rnn:rnn, périmètres officiels',
+      license: 'Licence Ouverte 2.0 (Etalab) — INPN / PatriNat (MNHN)',
+      count: 189,
+      bytes: 4100000,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readReservesNaturelles,
+    },
+    {
+      id: 'ouv-fr-marches-publics',
+      label: 'Marchés publics · BOAMP par département',
+      unit: 'avis',
+      source: 'BOAMP (DILA), comptage de tous les avis par code département',
+      license: 'Licence Ouverte 2.0 (Etalab) — DILA BOAMP',
+      count: 1736403,
+      bytes: 4395,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readMarchesPublics,
+    },
+    {
+      id: 'ouv-monde-centrales-wri',
+      label: 'Centrales électriques du monde · WRI',
+      unit: 'centrales',
+      source: 'Global Power Plant Database (WRI), CSV public, 46 colonnes',
+      license: 'CC BY 4.0 — World Resources Institute',
+      count: 34936,
+      bytes: 11973385,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readWriCentrales,
+    },
+    {
+      id: 'ouv-monde-aeroports',
+      label: 'Aéroports et héliports du monde · OurAirports',
+      unit: 'aéroports',
+      source: 'OurAirports, airports.csv, toutes les lignes',
+      license: 'Domaine public — OurAirports',
+      count: 86529,
+      bytes: 12781953,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readAeroports,
+    },
+    {
+      id: 'ouv-monde-evenements-eonet',
+      label: 'Événements naturels · NASA EONET',
+      unit: 'événements',
+      source: 'EONET v3, events?status=open, position la plus récente de chaque événement',
+      license: 'Domaine public — NASA EONET',
+      count: 1000,
+      bytes: 705645,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readEonetEvenements,
+    },
+    {
+      id: 'ouv-monde-traces-eonet',
+      label: 'Traces des événements naturels · NASA EONET',
+      unit: 'tracés',
+      source: 'EONET v3, toutes les positions publiées de chaque événement, en polyligne',
+      license: 'Domaine public — NASA EONET',
+      count: 1000,
+      bytes: 705645,
+      readAt: '2026-12-15T00:00:00Z',
+      read: readEonetTraces,
+    },
   ];
 
   const byId = new Map(BASES.map((base) => [base.id, base]));
@@ -579,6 +907,10 @@
             ? 'rgba(240,206,120,.62)'
             : id === 'ouv-fr-postes-transformation'
               ? 'rgba(246,180,110,.38)'
-              : null,
+              : id === 'ouv-fr-reserves-naturelles'
+                ? 'rgba(150,230,170,.34)'
+                : id === 'ouv-monde-traces-eonet'
+                  ? 'rgba(240,150,190,.55)'
+                  : null,
   };
 })();
