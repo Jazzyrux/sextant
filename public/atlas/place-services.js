@@ -940,16 +940,68 @@
 
   place.addFluxProvider({
     id: 'ais',
-    label: 'Navires AIS (temps réel)',
-    sourceUrl: 'https://aisstream.io/',
-    async fetch() {
+    label: 'Navires AIS (temps réel, Digitraffic sans clé)',
+    sourceUrl: 'https://www.digitraffic.fi/en/marine-traffic',
+    async fetch({ lat, lon, signal }) {
+      const readAt = nowIso();
+      const bbox = [19, 58.8, 32, 66];
+      const coverage = { kind: 'bbox', bbox, label: 'eaux finlandaises et Baltique (Digitraffic)' };
+      if (lon < bbox[0] || lon > bbox[2] || lat < bbox[1] || lat > bbox[3]) {
+        return {
+          status: 'outside', readAt, sourceUrl: 'https://meri.digitraffic.fi/api/ais/v1/locations', coverage,
+          reason: 'point hors de l’emprise Digitraffic (eaux finlandaises / Baltique) — le flux AIS mondial à clé (Open Waters) exige un relais serveur de streaming, non activé',
+          items: [],
+        };
+      }
+      const radiusKm = 50;
+      const url = `https://meri.digitraffic.fi/api/ais/v1/locations?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&radius=${radiusKm}`;
+      let data;
+      try {
+        data = await fetchJsonWith(url, { signal, headers: { 'Digitraffic-User': 'Sextant-Atlas/1.0' } }, 10000);
+      } catch (error) {
+        return {
+          status: 'unavailable', readAt, sourceUrl: 'https://meri.digitraffic.fi/api/ais/v1/locations', coverage,
+          reason: `Digitraffic AIS en échec (${String(error?.message || error).slice(0, 140)})`,
+          items: [],
+        };
+      }
+      const features = Array.isArray(data?.features) ? data.features : [];
+      const near = [];
+      for (const feature of features) {
+        const coords = feature?.geometry?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) continue;
+        const vLon = Number(coords[0]), vLat = Number(coords[1]);
+        if (!Number.isFinite(vLat) || !Number.isFinite(vLon)) continue;
+        const q = Math.sin((vLat - lat) * Math.PI / 360) ** 2 +
+          Math.cos(lat * Math.PI / 180) * Math.cos(vLat * Math.PI / 180) * Math.sin((vLon - lon) * Math.PI / 360) ** 2;
+        const distanceKm = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+        if (distanceKm > radiusKm) continue;
+        const props = feature.properties || {};
+        const mmsi = props.mmsi ?? feature.mmsi ?? null;
+        const date = Number.isFinite(Number(props.timestampExternal))
+          ? new Date(Number(props.timestampExternal)).toISOString() : readAt;
+        near.push({
+          title: mmsi != null ? `Navire MMSI ${mmsi}` : 'Navire AIS',
+          detail: `${props.sog != null ? props.sog + ' nœuds' : 'vitesse inconnue'}${props.cog != null ? ' · cap ' + props.cog + '°' : ''} · à ${Math.round(distanceKm * 10) / 10} km${props.navStat != null ? ' · statut ' + props.navStat : ''}`,
+          date, url, distanceKm,
+        });
+      }
+      near.sort((a, b) => a.distanceKm - b.distanceKm);
+      const readFeedAt = data?.dataUpdatedTime || readAt;
+      if (!near.length) {
+        return {
+          status: 'empty', readAt: readFeedAt, sourceUrl: url, coverage,
+          summary: `aucun navire AIS dans ${radiusKm} km (${features.length} navire(s) lu(s))`,
+          reason: `aucun navire dans ${radiusKm} km`,
+          items: [],
+        };
+      }
+      const items = near.slice(0, 6).map(({ distanceKm, ...rest }) => rest);
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) navire(s) dans ${radiusKm} km (affichage limité à ${items.length})`, date: readFeedAt, url });
       return {
-        status: 'unavailable',
-        readAt: nowIso(),
-        sourceUrl: 'https://aisstream.io/',
-        coverage: { kind: 'world' },
-        reason: 'flux AIS temps réel non branché sur ce site statique : connexion WebSocket et clé AISSTREAM_API_KEY servies par le serveur d’application, pas par le worker',
-        items: [],
+        status: 'ok', readAt: readFeedAt, sourceUrl: url, coverage,
+        summary: `${near.length} navire(s) AIS dans ${radiusKm} km sur ${features.length} lus`,
+        items,
       };
     },
   });
