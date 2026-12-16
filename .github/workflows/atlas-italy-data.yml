@@ -1,11 +1,6 @@
 name: ATLAS Italy data
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '37 * * * *'
-  push:
-    branches: [main]
-    paths: ['.github/workflows/atlas-italy-data.yml']
 permissions:
   contents: read
   deployments: write
@@ -14,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   italy:
-    if: github.repository == 'Jazzyrux/sextant' && github.ref == 'refs/heads/main'
+    if: false && github.repository == 'Jazzyrux/sextant' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
