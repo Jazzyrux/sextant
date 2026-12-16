@@ -1,6 +1,7 @@
 """Italy: bounded autonomous pass, durable aggregate checkpoints, never publish raw records."""
 import json,sys,subprocess,shutil,datetime,os,hashlib
 from pathlib import Path
+import urllib.parse
 from collections import Counter
 from atlas.italy import acquire
 BASE='https://cruscotto-italia.dati.gov.it/data/'
@@ -45,9 +46,25 @@ def catalog():
     db['catalogue']={k:data[k] for k in ('areas','national','evidence')}
     return dict(uniqueSeen=len(seen),added=added,total=data['national'],processed=len(data['datasets']),resources=sum(len(x['resources']) for x in data['datasets']),next=db['ckan'])
 def services():
-    args=['--cache','/tmp/itbiz'] if offline else []
-    data=json.loads(run(sys.executable,'scripts/import-it-services.py',*args))
-    if len(data['sources'])!=3:raise ValueError('services')
+    cache=P('/tmp/itbiz') if offline else P('.gev/it-services')
+    cache.mkdir(exist_ok=True,parents=True)
+    manifest=read(P('public/data/it-establishments.json'))
+    verified=[]
+    for src in manifest['sources']:
+        path=cache/src['url'].split('/')[-1]
+        if not offline:
+            try:
+                run('curl','--fail','--silent','--show-error','--location','--proto','=https','--retry','1','--max-time','50','--output',path,src['url'],timeout=110)
+            except Exception:
+                try:run('curl','-fsSL','--proto','=https','--tls-max','1.2','--max-time','50','--output',path,src['url'],timeout=55)
+                except Exception:path.unlink(missing_ok=True)
+        if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest()==src['sha256']:
+            verified.append(src['id'])
+        else:
+            report.setdefault('pending',[]).append(src['id'])
+    if not verified:raise ValueError('No verified enterprise feed')
+    data=json.loads(run(sys.executable,'scripts/import-it-services.py','--cache',cache,'--only',*verified))
+    if len(data['sources'])!=len(verified):raise ValueError('services')
     write(root/'services.json',data)
     db['services']=data['sources']
     return {x['id']:x['count'] for x in data['sources']}
@@ -72,12 +89,18 @@ def addresses():
     retry=db.setdefault('retry',[])
     if retry:batch=list(dict.fromkeys(batch+[retry.pop(0)]))
     try:run(sys.executable,'scripts/atlas/italy_wave.py','--out',tmp,'--codes',*batch,timeout=540)
+    except subprocess.CalledProcessError:
+        if not (tmp/'italy-wave.json').exists():raise
+        failures=[(x['it_comune'],x['layer']) for x in read(tmp/'italy-wave.json')['results'] if x['status']!='ok']
+        report.setdefault('pending',[]).extend(failures)
+        if len(failures)==2*len(batch):raise
     finally:
         for code in batch:
             if any(not (tmp/(name+'-'+code+'.geojson')).exists() for name in ('addresses','parcels')) and code not in retry:retry.append(code)
     return batch
 def integrate():
     paths=sorted(tmp.glob('*.geojson'))
+    paths=[p for p in paths if p.stat().st_size>60]
     if not paths or 'territoires' in report['errors']:raise ValueError('No verified inputs')
     joined=tmp/'joined'
     run(sys.executable,'scripts/atlas/join_italy.py','--out',joined,*paths,timeout=900)
