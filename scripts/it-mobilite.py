@@ -82,6 +82,12 @@ for r in prices:
 features = []
 for r in stations:
     counts['stations_read'] += 1
+    if None in r:
+        # Un séparateur littéral peut se trouver dans le nom de la station.
+        fields = list(stations.fieldnames)
+        values = [r[key] for key in fields] + r[None]
+        r = dict(zip(fields, values[:4] + ['|'.join(values[4:-5])] + values[-5:]))
+        counts['stations_repaired'] += 1
     sid = r['idImpianto']
     offers = by_id.get(sid, [])
     p = point('it:mimit:'+sid, r['Longitudine'], r['Latitudine'], brand=r['Bandiera'], category=r['Tipo Impianto'],
