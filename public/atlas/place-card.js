@@ -117,7 +117,16 @@
 
   function renderLayers(summary) {
     const joined = summary.layers.filter(layer => layer.status === 'joined');
-    const empty = summary.layers.filter(layer => layer.status !== 'joined');
+    const unavailable = summary.layers.filter(layer => layer.status === 'unavailable');
+    const empty = summary.layers.filter(layer => layer.status !== 'joined' && layer.status !== 'unavailable');
+    const counts = summary.counts || {};
+    const declaredTotal = counts.declared ?? summary.layers.length;
+    const loadedCount = counts.loaded ?? summary.layers.length;
+    const unavailableCount = counts.unavailable ?? unavailable.length;
+    const declaredDecisions = summary.unloaded?.declared?.decisions || [];
+    const declaredRead = declaredDecisions.filter(d => d.status === 'lue').length;
+    const declaredUnavailable = declaredDecisions.filter(d => d.status === 'indisponible' || d.status === 'sans-lecteur').length;
+    const declaredOutside = declaredDecisions.filter(d => d.status === 'hors-emprise').length;
     const joinedHtml = joined.length ? joined.map(layer => `<details class="pl-layer" open>
       <summary><span>${esc(layer.label)}</span><span class="pl-badge">${esc(layer.matched)} associé(s)</span></summary>
       <div class="pl-layer-meta">source ${esc(layer.provider || 'non renseignée')}${layer.readAt ? ' · lecture ' + esc(time(layer.readAt)) : ''}${layer.license ? ' · ' + esc(layer.license) : ''}${layer.sourceUrl ? ' · ' + link(layer.sourceUrl, 'source') : ''}</div>
@@ -127,6 +136,11 @@
       ${layer.attempts?.length ? `<details class="pl-more"><summary>Tentatives non abouties (${layer.attempts.length})</summary><ul class="pl-attempts">${layer.attempts.map(a => `<li>${esc(a.step)} · ${esc(a.service || 'service')} · ${esc(a.status)}${a.query ? ' · « ' + esc(a.query) + ' »' : ''}${a.reason ? ' — ' + esc(a.reason) : ''}</li>`).join('')}</ul></details>` : ''}
     </details>`).join('')
       : '<p class="pl-empty">Aucune couche chargée n’a d’enregistrement associé à ce point. Le détail des couches vides et non joignables est ci-dessous.</p>';
+    const unavailableHtml = unavailable.length ? `<details class="pl-layer-group" open><summary>Couches indisponibles pour ce point (${unavailable.length})</summary>${unavailable.map(layer => `<div class="pl-layer-row">
+      <b>${esc(layer.label)}</b> <span class="pl-pill pl-off">indisponible</span>
+      <div class="pl-detail">${esc(layer.reason || 'lecture impossible')}</div>
+      <div class="pl-schema">schéma : ${esc(layer.schema.fields)} champs · clés : ${esc(layer.schema.keys.map(k => k.field).join(', ') || 'aucune')} · géométrie : ${esc(layer.schema.spatial || 'aucune')}</div>
+    </div>`).join('')}</details>` : '';
     const emptyHtml = empty.length ? `<details class="pl-layer-group"><summary>Couches sans association ou non joignables (${empty.length})</summary>${empty.map(layer => `<div class="pl-layer-row">
       <b>${esc(layer.label)}</b> ${layer.status === 'unjoinable' ? '<span class="pl-pill pl-off">non joignable</span>' : '<span class="pl-pill pl-empty">vide</span>'}
       <div class="pl-detail">${esc(layer.reason || 'aucune correspondance')}</div>
@@ -134,11 +148,12 @@
       <div class="pl-schema">schéma : ${esc(layer.schema.fields)} champs · clés : ${esc(layer.schema.keys.map(k => k.field).join(', ') || 'aucune')} · géométrie : ${esc(layer.schema.spatial || 'aucune')}</div>
     </div>`).join('')}</details>` : '';
     return `<section class="pl-section" data-pl-section="layers">
-      <h4>Ce que disent les couches (${summary.counts.joined} jointe(s) / ${summary.counts.loaded} chargée(s))</h4>
-      <p class="pl-muted">${summary.layers.length ? `Schéma lu dans les données de chaque couche ; ${summary.counts.joined} jointe(s), ${summary.counts.empty} vide(s), ${summary.counts.unjoinable} non joignable(s).` : 'Aucune couche chargée dans le catalogue.'}${summary.unloaded?.declared ? ` Index déclaré : ${summary.unloaded.declared.selected} couche(s) retenue(s) pour l’emprise du point sur ${summary.unloaded.declared.decisions.length} déclarée(s).` : ''}${summary.unloaded?.count ? ` ${summary.unloaded.count} couche(s) du catalogue non chargée(s) ne sont pas jointes.` : ''}</p>
-      ${summary.unloaded?.declared?.decisions?.length ? `<details class="pl-more"><summary>Index déclaré : décisions par couche (${summary.unloaded.declared.decisions.length})</summary><ul class="pl-attempts">${summary.unloaded.declared.decisions.map(d => `<li><b>${esc(d.label)}</b> · ${esc(d.status)}${d.mode ? ' · ' + esc(d.mode) : ''}${d.matchedTypes?.length ? ' (' + esc(d.matchedTypes.join(', ')) + ')' : ''}${d.count != null ? ' · ' + esc(d.count) + ' enregistrement(s)' : ''}${d.reason ? ' — ' + esc(d.reason) : ''}</li>`).join('')}</ul></details>` : ''}
+      <h4>Ce que disent les couches (${counts.joined ?? joined.length} jointe(s) / ${loadedCount} lue(s) sur ${declaredTotal} déclarée(s))</h4>
+      <p class="pl-muted">${summary.layers.length ? `Schéma lu dans les données de chaque couche ; ${counts.joined ?? joined.length} jointe(s), ${counts.empty ?? empty.length} vide(s), ${counts.unjoinable ?? 0} non joignable(s), ${unavailableCount} indisponible(s).` : 'Aucune couche chargée dans le catalogue.'}${summary.unloaded?.declared ? ` Index déclaré : ${declaredRead} couche(s) lue(s) sur ${declaredDecisions.length} déclarée(s) (${declaredUnavailable} indisponible(s), ${declaredOutside} hors-emprise).` : ''}${summary.unloaded?.count ? ` ${summary.unloaded.count} couche(s) du catalogue non chargée(s) ne sont pas jointes.` : ''}</p>
+      ${declaredDecisions.length ? `<details class="pl-more"><summary>Index déclaré : décisions par couche (${declaredDecisions.length})</summary><ul class="pl-attempts">${declaredDecisions.map(d => `<li><b>${esc(d.label)}</b> · ${esc(d.status)}${d.mode ? ' · ' + esc(d.mode) : ''}${d.matchedTypes?.length ? ' (' + esc(d.matchedTypes.join(', ')) + ')' : ''}${d.count != null ? ' · ' + esc(d.count) + ' enregistrement(s)' : ''}${d.reason ? ' — ' + esc(d.reason) : ''}</li>`).join('')}</ul></details>` : ''}
       ${summary.unloaded?.count ? `<details class="pl-more"><summary>Couches du catalogue non chargées (${summary.unloaded.count})</summary><div class="pl-detail">${esc((summary.unloaded.sample || []).join(', '))}${summary.unloaded.count > (summary.unloaded.sample || []).length ? ' …' : ''}</div></details>` : ''}
       ${joinedHtml}
+      ${unavailableHtml}
       ${emptyHtml}
     </section>`;
   }
@@ -271,10 +286,58 @@
     return root.atlasInfoCard(payload);
   }
 
+  function nearbyPlacesFromLayers(layers, lat, lon, radiusM = 1500) {
+    if (!Array.isArray(layers) || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    const out = [];
+    const seen = new Set();
+    for (const layer of layers) {
+      if (!Array.isArray(layer?.records)) continue;
+      for (const record of layer.records) {
+        if (!record || typeof record !== 'object') continue;
+        const rlat = Number(record.lat ?? record.latitude);
+        const rlon = Number(record.lon ?? record.longitude ?? record.lng);
+        if (!Number.isFinite(rlat) || !Number.isFinite(rlon)) continue;
+        const distanceM = Math.hypot((rlon - lon) * kx, (rlat - lat) * ky);
+        if (distanceM > radiusM) continue;
+        const name = String(record.label || record.nom || record.name || record.stopName || record.stop_name || record.title || '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase() + '|' + rlat.toFixed(4) + '|' + rlon.toFixed(4);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const attributes = {};
+        let attrCount = 0;
+        for (const [k, v] of Object.entries(record)) {
+          if (attrCount >= 8) break;
+          if (['string', 'number', 'boolean'].includes(typeof v) && String(v).length <= 120 && !/^(lat|lon|latitude|longitude|geometry)$/i.test(k)) {
+            attributes[k] = v;
+            attrCount += 1;
+          }
+        }
+        out.push({
+          qid: null,
+          label: name,
+          description: '',
+          lat: rlat,
+          lon: rlon,
+          distanceM: Math.round(distanceM),
+          source: layer.provider || layer.label || layer.id || 'Couche déclarée',
+          layerId: layer.id || null,
+          layerName: layer.label || layer.id || '',
+          attributes,
+        });
+      }
+    }
+    out.sort((a, b) => a.distanceM - b.distanceM);
+    return out.slice(0, 24);
+  }
+
   async function attach(cardEl, targetPlace) {
     if (!cardEl || !targetPlace) return;
     const host = cardEl.querySelector?.('[data-ic-place]') || cardEl.querySelector?.('.atlas-infocard');
     if (!host) return;
+    let resolveReady;
+    cardEl._plReady = new Promise(resolve => { resolveReady = resolve; });
     if (!host.dataset.plBound) {
       host.dataset.plBound = '1';
       host.addEventListener('click', event => {
@@ -315,23 +378,24 @@
         keysUrl: targetPlace.keysUrl,
       });
       host._plPivot = pivot;
-      if (token !== host._plToken) return;
+      if (token !== host._plToken) { resolveReady(null); return; }
       const snapshot = currentLayers();
       const declaredIndex = root.ATLAS_PLACE_LAYERS || null;
       host.innerHTML = renderPivot(pivot) + `<section class="pl-section"><h4>Ce que disent les couches</h4><p class="pl-muted">Rapprochement générique sur ${snapshot.layers.length} couche(s) chargée(s), l’index déclaré et les flux live…</p></section>`;
       const declared = declaredIndex && typeof place.loadDeclaredLayers === 'function'
         ? await place.loadDeclaredLayers({ index: declaredIndex, pivot, timeoutMs: 18000 })
         : { layers: [], decisions: [] };
-      if (token !== host._plToken) return;
+      if (token !== host._plToken) { resolveReady(null); return; }
       const knownIds = new Set(snapshot.layers.map(layer => layer.id));
       for (const layer of declared.layers || []) {
         if (knownIds.has(layer.id)) continue;
         snapshot.layers.push(layer);
         knownIds.add(layer.id);
       }
+      const decisions = declared.decisions || [];
       snapshot.unloaded = {
         ...snapshot.unloaded,
-        declared: { selected: (declared.layers || []).length, decisions: declared.decisions || [] },
+        declared: { selected: decisions.filter(d => d.status === 'lue').length, decisions },
       };
       const layersWithSchema = snapshot.layers.map(layer => ({ ...layer, schema: place.schemaFor(layer.records, layer) }));
       host._plCross = place.buildCrossIndex(layersWithSchema);
@@ -340,12 +404,16 @@
         layers: snapshot.layers,
         unloaded: snapshot.unloaded,
       });
-      if (token !== host._plToken) return;
+      if (token !== host._plToken) { resolveReady(null); return; }
       host.innerHTML = renderSummary(summary);
       host._plSummary = summary;
+      const nearbyPlaces = nearbyPlacesFromLayers(snapshot.layers, Number(targetPlace.lat), Number(targetPlace.lon), 1500);
+      cardEl._plNearbyPlaces = nearbyPlaces;
+      resolveReady({ summary, nearbyPlaces });
     } catch (error) {
-      if (token !== host._plToken) return;
+      if (token !== host._plToken) { resolveReady(null); return; }
       host.innerHTML = `<section class="pl-section"><h4>Lecture du lieu</h4><p class="pl-empty">Lecture impossible : ${esc(String(error?.message || error).slice(0, 200))}</p></section>`;
+      resolveReady(null);
     }
   }
 

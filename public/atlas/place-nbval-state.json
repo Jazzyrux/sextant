@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T07:00:48.644Z",
+  "readAt": "2026-12-16T08:26:03.680Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -27,13 +27,13 @@
         {
           "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
           "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-          "bytes": 1375508,
-          "trips": 1977,
-          "stops": 17779,
-          "timestamp": 1797399052
+          "bytes": 990731,
+          "trips": 1402,
+          "stops": 12876,
+          "timestamp": 1797409524
         }
       ],
-      "population": 17779,
+      "population": 12876,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -51,12 +51,12 @@
     "espn-evenements": {
       "id": "espn-evenements",
       "label": "ESPN — scoreboards, événements, scores et états (lecture et parsing)",
-      "total": 161,
-      "population": 161,
+      "total": 183,
+      "population": 183,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "scannedDates": 81,
+      "scannedDates": 74,
       "url": "https://site.web.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"
     },
     "espn-classements": {
@@ -82,8 +82,8 @@
     "opensky-etats": {
       "id": "opensky-etats",
       "label": "OpenSky Network — états étendus des aéronefs (position, catégorie ADS-B, hélicoptère, vitesse)",
-      "total": 319,
-      "population": 319,
+      "total": 977,
+      "population": 977,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -124,28 +124,28 @@
     "bison-qtv-capteurs": {
       "id": "bison-qtv-capteurs",
       "label": "Bison Futé / Cerema — QTV DATEX II et référentiel (capteurs localisés, vitesse, débit)",
-      "total": 1369,
-      "population": 749,
+      "total": 1366,
+      "population": 747,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "referenceRows": 1369,
-      "referenceWithCoords": 736,
-      "withRef": 749,
-      "withPosition": 749,
+      "referenceRows": 1366,
+      "referenceWithCoords": 734,
+      "withRef": 747,
+      "withPosition": 747,
       "url": "https://transport.data.gouv.fr/resources/79165/download",
       "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
     },
     "bison-evenements-routiers": {
       "id": "bison-evenements-routiers",
       "label": "Bison Futé / DIR — évènements routiers DATEX II (type, route, coordonnées, période active)",
-      "total": 170,
-      "population": 170,
+      "total": 248,
+      "population": 248,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "parsed": 170,
-      "active": 135,
+      "parsed": 248,
+      "active": 216,
       "url": "https://transport.data.gouv.fr/resources/79174/download",
       "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
     },
@@ -162,13 +162,13 @@
       "resources": 1,
       "feed": {
         "url": "https://www.data.gouv.fr/api/1/datasets/r/b2343456-4e73-4e5e-bf0f-e8cab63357a8",
-        "bytes": 1489635,
-        "trips": 1524,
-        "stops": 26245,
-        "alerts": 55,
+        "bytes": 1399913,
+        "trips": 1467,
+        "stops": 24203,
+        "alerts": 59,
         "vehicles": 0
       },
-      "population": 26065,
+      "population": 24003,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -190,12 +190,12 @@
       },
       "feed": {
         "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-        "bytes": 1375508,
-        "trips": 1977,
-        "timestamp": 1797399052
+        "bytes": 990731,
+        "trips": 1402,
+        "timestamp": 1797409524
       },
       "stops": 8426,
-      "population": 15785,
+      "population": 11461,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -203,8 +203,8 @@
     "adsb-etats": {
       "id": "adsb-etats",
       "label": "ADS-B ouvert sans clé — aéronefs en direct via relais Worker (registre serveur ordonné, cache, quarantaine, unités SI, catégorie/hélicoptère)",
-      "total": 656,
-      "population": 656,
+      "total": 790,
+      "population": 790,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -212,68 +212,68 @@
         {
           "point": "Francfort",
           "provider": "adsb.lol",
-          "count": 165,
-          "rawRead": 165,
+          "count": 208,
+          "rawRead": 208,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 715,
-              "read": 165,
-              "kept": 165
+              "ms": 807,
+              "read": 208,
+              "kept": 208
             }
           ]
         },
         {
           "point": "Amsterdam",
           "provider": "adsb.lol",
-          "count": 185,
-          "rawRead": 185,
+          "count": 232,
+          "rawRead": 232,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 237,
-              "read": 185,
-              "kept": 185
+              "ms": 223,
+              "read": 232,
+              "kept": 232
             }
           ]
         },
         {
           "point": "Paris",
           "provider": "adsb.lol",
-          "count": 143,
-          "rawRead": 143,
+          "count": 128,
+          "rawRead": 128,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 226,
-              "read": 143,
-              "kept": 143
+              "ms": 203,
+              "read": 128,
+              "kept": 128
             }
           ]
         },
         {
           "point": "Londres",
           "provider": "adsb.lol",
-          "count": 163,
-          "rawRead": 163,
+          "count": 222,
+          "rawRead": 222,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 303,
-              "read": 163,
-              "kept": 163
+              "ms": 239,
+              "read": 222,
+              "kept": 222
             }
           ]
         }
@@ -313,7 +313,7 @@
               "name": "Lyon Aéroports — API publique",
               "ok": true,
               "status": 200,
-              "ms": 2249,
+              "ms": 2296,
               "read": 108,
               "kept": 108
             }
@@ -331,7 +331,7 @@
               "name": "Lyon Aéroports — API publique",
               "ok": true,
               "status": 200,
-              "ms": 1488,
+              "ms": 1446,
               "read": 110,
               "kept": 110
             }
@@ -344,8 +344,8 @@
     "taxis-opentaxi": {
       "id": "taxis-opentaxi",
       "label": "Open Taxi Data — API GeoJSON ouverte sans clé (taxis/VTC, disponibilité, source, licence, fraîcheur)",
-      "total": 4404,
-      "population": 4404,
+      "total": 5258,
+      "population": 5258,
       "draws": 100,
       "valid": 100,
       "failures": [],

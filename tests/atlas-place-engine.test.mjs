@@ -291,3 +291,18 @@ test('une couche sans clé, sans géométrie et sans texte est dite non joignabl
   assert.match(summary.layers[0].reason, /non joignable/);
   assert.equal(summary.counts.unjoinable, 1);
 });
+
+test('une couche déclarée en échec de lecture est indisponible et n’est pas comptée comme lue', async () => {
+  const api = engine();
+  toyPivot(api);
+  const pivot = await api.resolvePivot(60, 5);
+  const layer = { id: 'bad', label: 'Couche en échec', records: [], readAt, loadError: 'HTTP 503', declaredIndex: true };
+  const summary = await api.summarize({ pivot, layers: [layer], live: false });
+  assert.equal(summary.layers[0].status, 'unavailable');
+  assert.match(summary.layers[0].reason, /lecture impossible/);
+  assert.equal(summary.counts.unavailable, 1);
+  assert.equal(summary.counts.loaded, 0);
+  assert.equal(summary.counts.declared, 1);
+  assert.match(summary.notes[0], /0 couche\(s\) lue\(s\) sur 1 déclarée\(s\)/);
+  assert.match(summary.notes[0], /1 indisponible\(s\)/);
+});

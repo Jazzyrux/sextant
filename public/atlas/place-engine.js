@@ -1083,7 +1083,7 @@
         result.notes.push(`index déclaré : ${mode}`);
       }
       if (layer.loadError) {
-        result.status = 'empty';
+        result.status = 'unavailable';
         result.reason = `lecture impossible : ${layer.loadError}`;
         result.notes.push('couche déclarée dans l’index mais non lue pour ce point ; aucune association inventée');
         layerResults.push(result);
@@ -1240,17 +1240,19 @@
     const joined = layerResults.filter(l => l.status === 'joined').length;
     const empty = layerResults.filter(l => l.status === 'empty').length;
     const unjoinable = layerResults.filter(l => l.status === 'unjoinable').length;
+    const unavailable = layerResults.filter(l => l.status === 'unavailable').length;
+    const loaded = layerResults.length - unavailable;
     return {
       pivot,
       readAt: nowIso(),
       layers: layerResults,
-      counts: { loaded: layerResults.length, joined, empty, unjoinable },
+      counts: { loaded, declared: layerResults.length, joined, empty, unjoinable, unavailable },
       unloaded: unloaded || null,
       crossIndex: { size: cross.size, scanned: cross.scanned, capped: cross.capped },
       live: liveResults,
       timeline,
       notes: [
-        `schéma lu dans les données : ${layerResults.length} couche(s) chargée(s), ${joined} avec des associations, ${empty} sans association, ${unjoinable} non joignable(s)`,
+        `schéma lu dans les données : ${loaded} couche(s) lue(s) sur ${layerResults.length} déclarée(s), ${joined} avec des associations, ${empty} sans association, ${unjoinable} non joignable(s), ${unavailable} indisponible(s)`,
         ...(unloaded?.count ? [`${unloaded.count} couche(s) du catalogue non chargée(s) : non jointes (activez-les dans Couches pour les inclure)`] : []),
       ],
     };

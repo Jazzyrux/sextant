@@ -556,47 +556,72 @@
       return (data?.search || []).map(entry => entry.id).filter(Boolean);
     } catch { return []; }
   }
+  function pointDistanceM(lat1, lon1, lat2, lon2) {
+    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
+    const kx = 111320 * Math.cos(lat1 * Math.PI / 180), ky = 110540;
+    return Math.hypot((lon2 - lon1) * kx, (lat2 - lat1) * ky);
+  }
+  function labelStartsName(labelNorm, nameNorm) {
+    if (!labelNorm || !nameNorm) return false;
+    return labelNorm === nameNorm || labelNorm.startsWith(nameNorm + ' ') || labelNorm.startsWith(nameNorm + '-') || labelNorm.startsWith(nameNorm + '(');
+  }
   async function resolveWikidata(ctx) {
     if (ctx.qid) {
       const map = await loadWikidataEntities([ctx.qid]);
       return { id: ctx.qid, entity: map.get(ctx.qid) || null, distanceM: 0, selectedBy: 'identifiant fourni' };
     }
-    let candidates = [];
-    if (Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)) {
-      const hits = await geosearchWikidata(ctx.lat, ctx.lon, 400, 30);
-      const light = await loadLightEntities(hits.slice(0, 20).map(hit => hit.title));
-      for (const hit of hits.slice(0, 20)) {
-        const entity = light.get(hit.title);
-        if (!entity) continue;
-        const label = entityLabel(entity);
-        const description = entityDescription(entity);
-        const hint = domainHint(ctx, description);
-        const matchScore = overlap(ctx.name, label);
-        const exact = norm(label) === norm(ctx.name);
-        const score = matchScore * 4 + (exact ? 6 : 0) + hint + Math.max(0, 1 - (hit.dist || 0) / 400);
-        candidates.push({ id: hit.title, score, matchScore, exact, hint, label, dist: hit.dist, description });
+    const nameNorm = norm(ctx.name);
+    const hasPoint = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon);
+    const hits = hasPoint ? await geosearchWikidata(ctx.lat, ctx.lon, 3000, 50) : [];
+    const hitById = new Map(hits.map(hit => [hit.title, hit]));
+    const ids = hits.slice(0, 30).map(hit => hit.title);
+    let entities = ids.length ? await loadLightEntities(ids) : new Map();
+    const scoreCandidate = (id, hit) => {
+      const entity = entities.get(id);
+      if (!entity) return null;
+      const label = entityLabel(entity);
+      const description = entityDescription(entity);
+      const labelNorm = norm(label);
+      if (!labelNorm) return null;
+      const exact = labelNorm === nameNorm;
+      const starts = labelStartsName(labelNorm, nameNorm);
+      const matchScore = overlap(ctx.name, label);
+      const hint = domainHint(ctx, description);
+      if (!exact && !starts && hint === 0) return null;
+      if (!exact && !starts && matchScore < 0.5) return null;
+      const coord = claimCoord(entity);
+      let dist = hit && Number.isFinite(Number(hit.dist)) ? Number(hit.dist) : null;
+      if (dist == null && coord && hasPoint) dist = pointDistanceM(ctx.lat, ctx.lon, coord.lat, coord.lon);
+      if (hasPoint && hit == null && dist == null) return null;
+      if (dist != null && dist > 60000) return null;
+      const communeLike = /(commune|municipalite|ville|village|bourg)/.test(norm(description));
+      let score = matchScore * 3 + (exact ? 12 : 0) + (starts ? 4 : 0) + hint;
+      if (communeLike) score += 1.5;
+      if (dist != null) score += Math.max(0, 4 - dist / 500);
+      if (!coord && hit == null) score -= 0.5;
+      return { id, score, matchScore, exact, starts, hint, label, dist, description };
+    };
+    let candidates = ids.map(id => scoreCandidate(id, hitById.get(id))).filter(Boolean);
+    const strongNear = candidates.some(c => c.exact && (c.dist == null || c.dist <= 5000));
+    if (!strongNear && ctx.name) {
+      const searchIds = (await wbSearch(ctx.name)).filter(id => !entities.has(id));
+      if (searchIds.length) {
+        const extra = await loadWikidataEntities(searchIds);
+        for (const [id, entity] of extra) entities.set(id, entity);
+        for (const id of searchIds) if (entities.has(id)) ids.push(id);
+        candidates = ids.map(id => scoreCandidate(id, hitById.get(id))).filter(Boolean);
       }
-      candidates.sort((a, b) => b.score - a.score);
     }
-    if (!candidates.length && ctx.name) {
-      const ids = await wbSearch(ctx.name);
-      const map = await loadLightEntities(ids.slice(0, 5));
-      for (const id of ids.slice(0, 5)) {
-        const entity = map.get(id);
-        if (!entity) continue;
-        const label = entityLabel(entity);
-        const description = entityDescription(entity);
-        const matchScore = overlap(ctx.name, label);
-        const exact = norm(label) === norm(ctx.name);
-        const hint = domainHint(ctx, description);
-        candidates.push({ id, score: matchScore * 4 + (exact ? 6 : 0) + hint, matchScore, exact, hint, label, dist: null, description });
-      }
-      candidates.sort((a, b) => b.score - a.score);
-    }
-    const best = candidates.find(c => c.exact || c.hint > 0 || (c.score >= 0.7 && c.matchScore >= 0.25)) || (candidates[0] && candidates[0].dist != null && candidates[0].dist <= 80 && candidates[0].matchScore >= 0.5 ? candidates[0] : null);
+    candidates.sort((a, b) => b.score - a.score);
+    const best = candidates[0] && candidates[0].score >= (candidates[0].exact ? 8 : 2) ? candidates[0] : null;
     if (!best) return { id: null, entity: null, distanceM: null, selectedBy: 'aucune correspondance' };
     const full = await loadWikidataEntities([best.id]);
-    return { id: best.id, entity: full.get(best.id) || null, distanceM: best.dist, selectedBy: 'géorecherche + libellé' };
+    return {
+      id: best.id,
+      entity: full.get(best.id) || entities.get(best.id) || null,
+      distanceM: best.dist != null ? Math.round(best.dist) : null,
+      selectedBy: best.exact ? 'géorecherche + libellé exact' : 'géorecherche + libellé',
+    };
   }
   async function resolveWikipedia(ctx, wd) {
     const langs = preferredLangs();
@@ -607,29 +632,52 @@
       if (site?.title) candidates.push({ lang, title: site.title });
     }
     for (const lang of langs) if (!candidates.some(c => c.lang === lang) && ctx.name) candidates.push({ lang, title: ctx.name, search: true });
+    const nameNorm = norm(ctx.name);
+    const hasPoint = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon);
+    const titleMatches = title => {
+      const titleNorm = norm(title);
+      if (!titleNorm || !nameNorm) return false;
+      return titleNorm === nameNorm || titleNorm.startsWith(nameNorm + ' (') || titleNorm.startsWith(nameNorm + ' -') || titleNorm.startsWith(nameNorm + ' ') || titleNorm.startsWith(nameNorm + '-') || nameNorm.startsWith(titleNorm + ' (');
+    };
+    const summaryFor = async (lang, title) => {
+      const summaryUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+      const data = await fetchJson(summaryUrl, { timeoutMs: 9000, sourceId: 'wikipedia' });
+      if (!data?.extract) return null;
+      const coords = data.coordinates && Number.isFinite(Number(data.coordinates.lat)) && Number.isFinite(Number(data.coordinates.lon))
+        ? { lat: Number(data.coordinates.lat), lon: Number(data.coordinates.lon) } : null;
+      const dist = coords && hasPoint ? pointDistanceM(ctx.lat, ctx.lon, coords.lat, coords.lon) : null;
+      return {
+        lang,
+        title: data.title || title,
+        extract: String(data.extract).replace(/\s+/g, ' ').trim(),
+        url: data.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+        description: data.description || '',
+        coordinates: coords,
+        distanceM: dist != null ? Math.round(dist) : null,
+        readAt: nowIso(),
+      };
+    };
     let lastError = null;
     for (const candidate of candidates.slice(0, 6)) {
-      let title = candidate.title;
       try {
         if (candidate.search) {
-          const searchUrl = `https://${candidate.lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(ctx.name)}&srlimit=3&format=json&origin=*`;
+          const searchUrl = `https://${candidate.lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(ctx.name)}&srlimit=5&format=json&origin=*`;
           const data = await fetchJson(searchUrl, { timeoutMs: 9000, sourceId: 'wikipedia' });
-          const hit = data?.query?.search?.[0];
-          if (!hit?.title) continue;
-          title = hit.title;
+          for (const hit of (data?.query?.search || []).slice(0, 5)) {
+            if (!hit?.title) continue;
+            const page = await summaryFor(candidate.lang, hit.title);
+            if (!page) continue;
+            const near = page.distanceM != null && page.distanceM <= 30000;
+            if (!titleMatches(page.title) && !near) continue;
+            if (page.distanceM != null && page.distanceM > 30000) continue;
+            return page;
+          }
+          continue;
         }
-        const summaryUrl = `https://${candidate.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
-        const data = await fetchJson(summaryUrl, { timeoutMs: 9000, sourceId: 'wikipedia' });
-        if (!data?.extract) continue;
-        return {
-          lang: candidate.lang,
-          title: data.title || title,
-          extract: String(data.extract).replace(/\s+/g, ' ').trim(),
-          url: data.content_urls?.desktop?.page || `https://${candidate.lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
-          description: data.description || '',
-          coordinates: data.coordinates || null,
-          readAt: nowIso(),
-        };
+        const page = await summaryFor(candidate.lang, candidate.title);
+        if (!page) continue;
+        if (page.distanceM != null && page.distanceM > 50000) continue;
+        return page;
       } catch (error) { lastError = error; }
     }
     return { error: lastError ? String(lastError?.message || lastError).slice(0, 140) : 'aucune page Wikipédia correspondante' };
@@ -688,13 +736,13 @@
   }
   async function nearbyWikidata(lat, lon, excludeId) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
-    const hits = await geosearchWikidata(lat, lon, 700, 30);
-    const filtered = hits.filter(hit => hit.title !== excludeId).slice(0, 12);
+    const hits = await geosearchWikidata(lat, lon, 3000, 50);
+    const filtered = hits.filter(hit => hit.title !== excludeId).slice(0, 16);
     if (!filtered.length) return [];
     const light = await loadLightEntities(filtered.map(hit => hit.title));
     return filtered.map(hit => {
       const entity = light.get(hit.title);
-      return { qid: hit.title, label: entityLabel(entity, hit.title), description: entityDescription(entity), lat: Number(hit.lat), lon: Number(hit.lon), distanceM: Number(hit.dist) || null };
+      return { qid: hit.title, label: entityLabel(entity, hit.title), description: entityDescription(entity), lat: Number(hit.lat), lon: Number(hit.lon), distanceM: Number(hit.dist) || null, source: 'Wikidata' };
     }).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
   }
   function loadedNearby(lat, lon, radiusM = 1500) {
@@ -2715,18 +2763,25 @@
     }
     return blockerHtml({ label: 'Actualités', count: news?.articles?.length || 0, detail: news?.reason || 'aucun article récent renvoyé', sourceUrl: news?.sourceUrl });
   }
+  function nearbyButtonHtml(item) {
+    const dist = item.distanceM != null ? (item.distanceM >= 1000 ? (item.distanceM / 1000).toFixed(1) + ' km' : Math.round(item.distanceM) + ' m') : '';
+    const layerAttrs = item.layerId ? ` data-ps-layer="${esc(item.layerId)}" data-ps-layer-name="${esc(item.layerName || '')}"` : '';
+    const attrs = item.attributes ? attrsData(item.attributes) : '';
+    const detail = item.description || (item.layerId ? item.layerName : '');
+    return `<button type="button" class="pl-related-link" data-ps-open data-ps-qid="${esc(item.qid || '')}" data-ps-name="${esc(item.label)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}" data-ps-source="${esc(item.source || 'Wikidata')}"${layerAttrs}${attrs}>${esc(item.label)}${detail ? ' <small>' + esc(detail) + '</small>' : ''}</button> <span class="pl-date">${dist}</span>`;
+  }
   async function renderAround(ctx, wd, wiki, nearby, loaded, linkMap, labels, airports) {
     const parts = [];
     const related = wd?.id
       ? relatedEntityLinks(wd, linkMap, labels)
       : '';
     if (related) parts.push(`<section class="pl-section"><h4>Entités liées (graphe du point)</h4>${related}</section>`);
-    const nearbyRows = (nearby || []).map(item => `<li><button type="button" class="pl-related-link" data-ps-open data-ps-qid="${esc(item.qid || '')}" data-ps-name="${esc(item.label)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}" data-ps-source="${esc(item.source || 'Wikidata')}"${item.attributes ? attrsData(item.attributes) : ''}>${esc(item.label)}${item.description ? ' <small>' + esc(item.description) + '</small>' : ''}</button> <span class="pl-date">${item.distanceM != null ? (item.distanceM >= 1000 ? (item.distanceM / 1000).toFixed(1) + ' km' : Math.round(item.distanceM) + ' m') : ''}</span></li>`).join('');
+    const nearbyRows = (nearby || []).map(item => `<li>${nearbyButtonHtml(item)}</li>`).join('');
     const ap = airports || { items: [], read: 0, error: null, url: '' };
     const airportLine = ap.error
       ? `Aéroports proches : 0 listé — stationinfo en échec (${esc(ap.error)}) · ${link(ap.url || 'https://aviationweather.gov/api/data/stationinfo', 'stationinfo NOAA/NWS')}`
       : `Aéroports proches : ${ap.items?.length || 0} station(s) dans ${ap.radiusKm || 25} km sur ${nf.format(ap.read || 0)} lue(s) par stationinfo · ${link(ap.url || 'https://aviationweather.gov/api/data/stationinfo', 'Aviation Weather Center NOAA/NWS')}`;
-    parts.push(`<section class="pl-section" data-ps-related><h4>Autour — entités proches cliquables</h4>${nearbyRows ? `<ul class="pl-live-items">${nearbyRows}</ul>` : '<p class="pl-muted">Aucune entité proche trouvée dans un rayon de 700 m (Wikidata) ou 25 km (aéroports).</p>'}<div class="pl-schema">${nearby?.length || 0} entité(s) proche(s) listée(s) · géorecherche Wikidata rayon 700 m · ${link('https://www.wikidata.org/w/api.php?action=query&list=geosearch', 'Wikidata geosearch')}</div><div class="pl-schema">${airportLine}</div></section>`);
+    parts.push(`<section class="pl-section" data-ps-related><h4>Autour — lieux proches cliquables</h4>${nearbyRows ? `<ul class="pl-live-items">${nearbyRows}</ul>` : '<p class="pl-muted">Aucun lieu proche trouvé dans un rayon de 3 km (Wikidata), 1,5 km (couches déclarées) ou 25 km (aéroports).</p>'}<div class="pl-schema">${nearby?.length || 0} lieu(x) proche(s) cliquable(s) · Wikidata 3 km + couches déclarées 1,5 km · ${link('https://www.wikidata.org/w/api.php?action=query&list=geosearch', 'Wikidata geosearch')}</div><div class="pl-schema">${airportLine}</div></section>`);
     const lp = loaded || { points: [], total: 0, scanned: 0 };
     if (lp.total) {
       parts.push(`<section class="pl-section"><h4>Points des couches chargées à moins de 1,5 km (${nf.format(lp.total)})</h4><ul class="pl-live-items">${lp.points.map(item => `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(item.name)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}" data-ps-source="${esc(item.source)}" data-ps-layer="${esc(item.layerId)}" data-ps-layer-name="${esc(item.layerName)}">${esc(item.name)} <small>${esc(item.layerName)}</small></button> <span class="pl-date">${Math.round(item.distanceM)} m</span></li>`).join('')}</ul></section>`);
@@ -2751,7 +2806,7 @@
     }
     return rows.length ? `<div class="pl-related-graph">${rows.join('')}</div>` : '';
   }
-  function renderLinks(ctx, wd, wiki, station, extraLinks) {
+  function renderLinks(ctx, wd, wiki, station, extraLinks, nearby) {
     const links = [];
     const seen = new Set();
     const add = (url, label) => {
@@ -2774,7 +2829,9 @@
     const ticket = !station ? '' : station.ticketUrl
       ? `<div class="pl-ticket"><a class="pl-ticket-link" href="${esc(station.ticketUrl)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(station.ticketLabel || 'Billetterie — page officielle de l’opérateur')} ↗</a><p class="pl-muted">${esc(ticketNote)}</p></div>`
       : `<p class="pl-empty"><b>Billetterie</b> · 0 lien de vente trouvé dans Wikidata pour cette gare${station?.ticketBlocker ? ' — ' + esc(station.ticketBlocker) : ''}.</p>`;
-    return `<ul class="pl-links">${links.join('')}</ul>${ticket}${extraLinks || ''}`;
+    const nearbyItems = (nearby || []).slice(0, 12);
+    const nearbySection = `<section class="pl-section" data-ps-links-nearby><h4>Lieux proches cliquables (${nearbyItems.length})</h4>${nearbyItems.length ? `<ul class="pl-live-items">${nearbyItems.map(item => `<li>${nearbyButtonHtml(item)}</li>`).join('')}</ul>` : '<p class="pl-muted">Aucun lieu proche cliquable dans 3 km (Wikidata) ou 1,5 km (couches déclarées).</p>'}<div class="pl-schema">Chaque bouton ouvre la fiche du lieu cliqué (Wikidata, couches déclarées ou aéroports).</div></section>`;
+    return `<ul class="pl-links">${links.join('')}</ul>${nearbySection}${ticket}${extraLinks || ''}`;
   }
 
   /* placeholders pour les providers suivants (stade, aérien, routier, transit) */
@@ -2957,6 +3014,12 @@
     }
     const token = (card._psToken || 0) + 1;
     card._psToken = token;
+    const plReadyPromise = card._plReady && typeof card._plReady.then === 'function'
+      ? new Promise(resolve => {
+          const timer = setTimeout(() => resolve(null), 18000);
+          Promise.resolve(card._plReady).then(value => { clearTimeout(timer); resolve(value); }, () => { clearTimeout(timer); resolve(null); });
+        })
+      : Promise.resolve(null);
     const airportsPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
       ? fetchNearbyAirports(ctx.lat, ctx.lon, 25)
       : Promise.resolve({ items: [], read: 0, radiusKm: 25, url: '', error: 'position absente' });
@@ -2985,8 +3048,27 @@
       description: 'Aéroport / station aviation', lat: item.lat, lon: item.lon, distanceM: Math.round(item.distanceKm * 1000),
       source: 'Aviation Weather Center — stationinfo', attributes: { ...(item.icao ? { icao: item.icao } : {}), ...(item.iata ? { iata: item.iata } : {}) },
     }));
-    const nearby = [...rawNearby.filter(item => item.qid !== wd?.id && !(item.distanceM != null && item.distanceM < 60 && overlap(item.label, ctx.name) >= 0.5)), ...airportNearby]
-      .sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
+    const plReady = await plReadyPromise;
+    if (token !== card._psToken) return;
+    const layerNearby = Array.isArray(plReady?.nearbyPlaces) ? plReady.nearbyPlaces : (Array.isArray(card._plNearbyPlaces) ? card._plNearbyPlaces : []);
+    const nearby = [];
+    const seenNearby = new Set();
+    const addNearby = item => {
+      if (!item) return;
+      const lat = Number(item.lat), lon = Number(item.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const labelKey = norm(item.label);
+      if (item.distanceM != null && item.distanceM < 60 && overlap(item.label, ctx.name) >= 0.5) return;
+      const key = item.qid ? 'q:' + item.qid : 'p:' + labelKey + '|' + lat.toFixed(4) + '|' + lon.toFixed(4);
+      if (seenNearby.has(key)) return;
+      if (nearby.some(x => norm(x.label) === labelKey && pointDistanceM(Number(x.lat), Number(x.lon), lat, lon) <= 40)) return;
+      seenNearby.add(key);
+      nearby.push({ ...item, lat, lon });
+    };
+    for (const item of rawNearby) if (item.qid !== wd?.id) addNearby(item);
+    for (const item of airportNearby) addNearby(item);
+    for (const item of layerNearby) addNearby(item);
+    nearby.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
     const evidence = stationEvidence(ctx, wd, wiki);
     let station = null;
     const domainBlocks = [];
@@ -3048,7 +3130,7 @@
     const newsHost = card.querySelector?.('[data-ps-news]');
     if (newsHost) newsHost.innerHTML = renderNews(ctx, news);
     const linksHost = card.querySelector?.('[data-ps-links]');
-    if (linksHost) linksHost.innerHTML = renderLinks(ctx, wd, wiki, station);
+    if (linksHost) linksHost.innerHTML = renderLinks(ctx, wd, wiki, station, '', nearby);
     card._psContext = { ctx, wd, wiki, station, news, weather, nearby, loaded, airports };
     return card._psContext;
   }

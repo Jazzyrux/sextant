@@ -1060,3 +1060,55 @@ test('fiche aéroport : un 429 et un 504 ADS-B/horaires sont affichés avec code
     assert.equal(drawn.filter(item => item.id === 'place-sheet-aircraft').length, 0);
   }
 });
+
+test('lieu quelconque : rejette les homonymes Wikidata/Wikipédia et propose les lieux proches cliquables dans Autour et Liens', async () => {
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.includes('list=geosearch')) return json({ query: { geosearch: [
+      { title: 'Qbad', lat: 48.4487, lon: -2.8176, dist: 100 },
+      { title: 'Qnear', lat: 48.4488, lon: -2.8175, dist: 300 },
+      { title: 'Qgood', lat: 48.4486, lon: -2.8177, dist: 450 },
+    ] } });
+    if (href.includes('wbgetentities')) {
+      const rawIds = decodeURIComponent((/[?&]ids=([^&"]+)/.exec(href) || [])[1] || '');
+      const ids = rawIds.split('|').filter(Boolean);
+      const entities = {};
+      if (ids.includes('Qbad')) entities.Qbad = { labels: { fr: { value: 'monument aux morts de Saint-Julien' } }, descriptions: { fr: { value: 'monument aux morts' } }, claims: {} };
+      if (ids.includes('Qnear')) entities.Qnear = { labels: { fr: { value: 'Boulangerie du bourg' } }, descriptions: { fr: { value: 'boulangerie' } }, claims: {} };
+      if (ids.includes('Qgood')) entities.Qgood = { labels: { fr: { value: 'Saint-Julien' } }, descriptions: { fr: { value: 'commune française du département des Côtes-d’Armor' } }, claims: { P625: [{ mainsnak: { datavalue: { value: { latitude: 48.4486, longitude: -2.8177 } } } }] } };
+      return json({ entities });
+    }
+    if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [
+      { title: 'Julien de Saint Jean' },
+      { title: 'Saint-Julien (Côtes-d’Armor)' },
+    ] } });
+    if (href.includes('api/rest_v1/page/summary/Julien_de_Saint_Jean')) return json({ title: 'Julien de Saint Jean', extract: 'Julien de Saint Jean est un acteur français.', coordinates: { lat: 48.8566, lon: 2.3522 }, content_urls: { desktop: { page: 'https://fr.wikipedia.org/wiki/Julien_de_Saint_Jean' } } });
+    if (href.includes('api/rest_v1/page/summary/Saint-Julien_')) return json({ title: 'Saint-Julien (Côtes-d’Armor)', extract: 'Saint-Julien est une commune française des Côtes-d’Armor.', coordinates: { lat: 48.4486, lon: -2.8177 }, content_urls: { desktop: { page: 'https://fr.wikipedia.org/wiki/Saint-Julien_(C%C3%B4tes-d%E2%80%99Armor)' } } });
+    if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 8, weather_code: 2, wind_speed_10m: 5, precipitation: 0, time: '2026-12-16T08:00' } });
+    if (href.startsWith('/api/atlas/news')) return json({ ok: true, source: 'Google News RSS', articles: [{ title: 'Saint-Julien : la commune inaugure sa mairie', url: 'https://news.example/sj', domain: 'news.example', publishedAt: '2026-12-15T10:00:00Z' }] });
+    if (href.startsWith('/api/atlas/air?kind=stations')) return json([]);
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  const opened = [];
+  context.atlasInfoCard = payload => opened.push(payload);
+  const S = context.ATLAS_PLACE_SHEET;
+  const { card, hosts, listeners } = mockCard();
+  card._plReady = Promise.resolve({ nearbyPlaces: [
+    { label: 'Pharmacie du bourg', lat: 48.4487, lon: -2.8175, distanceM: 20, source: 'BAN', layerId: 'ban', layerName: 'BAN adresses', attributes: { id: 'addr-1' } },
+  ] });
+  const result = await S.attach(card, { kind: 'place', name: 'Saint-Julien', lat: 48.4486, lon: -2.8177, source: 'commune' }, {});
+  assert.equal(result.wd.id, 'Qgood');
+  assert.equal(result.wiki.title, 'Saint-Julien (Côtes-d’Armor)');
+  assert.ok(result.nearby.some(item => item.label === 'Pharmacie du bourg' && item.layerId === 'ban'));
+  assert.match(hosts.around.innerHTML, /data-ps-open/);
+  assert.match(hosts.around.innerHTML, /Pharmacie du bourg/);
+  assert.match(hosts.links.innerHTML, /data-ps-links-nearby/);
+  assert.match(hosts.links.innerHTML, /data-ps-open/);
+  assert.match(hosts.links.innerHTML, /Pharmacie du bourg/);
+  const handler = listeners[0];
+  handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psName: 'Pharmacie du bourg', psLat: '48.4487', psLon: '-2.8175', psSource: 'BAN', psLayer: 'ban', psLayerName: 'BAN adresses' } }) } });
+  assert.equal(opened[0].name, 'Pharmacie du bourg');
+  assert.equal(opened[0].layerName, 'BAN adresses');
+});
