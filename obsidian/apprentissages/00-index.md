@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 73. Types : decision (7), best_practice (14), piege (19), fait_verifie (30), fait_non_verifie (3).
+Entrées : 74. Types : decision (7), best_practice (14), piege (19), fait_verifie (31), fait_non_verifie (3).
 
 ## decision
 
@@ -74,6 +74,7 @@ Entrées : 73. Types : decision (7), best_practice (14), piege (19), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — OpenSky : délai relais 12 s rendu en 504 chiffré, front 20 s, 429 affiché et avions dessinés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-opensky-delai-relais-12-s-rendu-en-504-chiffre-front-2]] |
 | 2026-12-16 | fait_verifie | ATLAS — SNCF ne publie aucun VehiclePosition : trains estimés entre arrêts avec le GTFS statique découvert | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-sncf-ne-publie-aucun-vehicleposition-trains-estimes-en]] |
 | 2026-12-16 | fait_verifie | ATLAS — Waze : seul le programme partenaire Waze for Cities Data Program donne accès aux données | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-waze-seul-le-programme-partenaire-waze-for-cities-data]] |
+| 2026-12-16 | fait_verifie | ATLAS — zones : heatmap par zone avec nbval exact, aucune couche lourde au démarrage | chat freebuff/1064b3c7c5aa1482b85c07e9 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-16-atlas-zones-heatmap-par-zone-avec-nbval-exact-aucune-couche-]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
 | 2026-12-14 | fait_verifie | ATLAS — la grille verte du zoom rue vient de la couche Adresses, pas des Parcelles cadastrales | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-la-grille-verte-du-zoom-rue-vient-de-la-couche-adresse]] |
