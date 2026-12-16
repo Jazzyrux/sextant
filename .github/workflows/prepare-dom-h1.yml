@@ -1,0 +1,59 @@
+name: prepare-dom-h1
+
+on:
+  push:
+    paths: ['.qa-dom/h1']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-dom-h1
+  cancel-in-progress: false
+
+jobs:
+  h1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Appliquer le relief DOM sur main
+        run: |
+          set -e
+          git config user.name 'Buffy'
+          git config user.email 'buffy@local'
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          git fetch --depth=1 origin sync/731322-dom-terrain:refs/remotes/origin/sync
+          git checkout -B main refs/remotes/origin/main
+          git show refs/remotes/origin/sync:scripts/terrain/dom-terrarium.mjs > scripts/terrain/dom-terrarium.mjs
+          git show refs/remotes/origin/sync:src/terrainDemDom.test.mjs > src/terrainDemDom.test.mjs
+          node - <<'NODE'
+          const fs = require('fs');
+          const f = 'public/atlas/terrain-dem.js';
+          let t = fs.readFileSync(f, 'utf8');
+          const rep = (a, b) => { if (!t.includes(a)) throw new Error('absent : ' + a.slice(0, 50)); t = t.replace(a, b); };
+          rep(" * Les tuiles sont publiées sur la branche `terrain-data` du dépôt (185 tuiles :\n * France au zoom 7, reliefs au zoom 9, villes au zoom 11). Encodage Terrarium :", " * Les tuiles sont publiées sur la branche `terrain-data` du dépôt : France\n * métropolitaine et départements d'outre-mer, au zoom 11 avec les replis 9 et\n * 7 (tuiles PNG Terrarium). Encodage Terrarium :");
+          rep(" * cases manquantes avec le zoom 7. Si rien ne répond : sol plat, message clair.", " * cases manquantes avec le zoom de repli. Aucune emprise n'est écrite ici :\n * toute fenêtre est demandée telle quelle, et les tuiles absentes sont\n * comptées dans le diagnostic. Si rien ne répond : sol plat, message clair.");
+          rep("const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@terrain-data';", "const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@cf3b49e6f86eefc30934c9d435e01701276c55a2';");
+          rep("  /** Emprise réellement livrée sur la branche terrain-data. */\n  const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };\n", "");
+          rep("  /** Ramène la fenêtre dans ce qui est livré, puis plafonne le nombre de tuiles. */\n  function borner(view) {\n    const lonMin = Math.max(view.lon - view.lonSpan / 2, LIVRE.lonMin);\n    const lonMax = Math.min(view.lon + view.lonSpan / 2, LIVRE.lonMax);\n    const latMin = Math.max(view.latMin, LIVRE.latMin);\n    const latMax = Math.min(view.latMax, LIVRE.latMax);\n    if (lonMax - lonMin < 0.01 || latMax - latMin < 0.01) return view;\n    return { lon: (lonMin + lonMax) / 2, lonSpan: lonMax - lonMin, latMin, latMax };\n  }\n\n", "");
+          rep('const view = borner(windowFor(cam));', 'const view = windowFor(cam);');
+          fs.writeFileSync(f, t);
+          const hi = 'index.html';
+          let h = fs.readFileSync(hi, 'utf8');
+          const from = '/atlas/terrain-dem.js?v=20261216a';
+          if (!h.includes(from)) throw new Error('version terrain-dem absente');
+          h = h.replace(from, '/atlas/terrain-dem.js?v=20261216e');
+          fs.writeFileSync(hi, h);
+          NODE
+          git pull --ff-only origin main
+          git add index.html public/atlas/terrain-dem.js scripts/terrain/dom-terrarium.mjs src/terrainDemDom.test.mjs
+          git commit -m "ATLAS - relief DOM publié sur terrain-data et lu sans borne métropolitaine"
+          git push origin HEAD:main
+          echo "H1 $(git rev-parse HEAD)"
