@@ -33,6 +33,8 @@
   ],
   "scripts": {
     "atlas:cockpit": "node scripts/export-atlas-cockpit.mjs",
+    "atlas:plu:nbval": "node scripts/plu-nbval.mjs",
+    "atlas:plu:read": "node scripts/plu-read-complete.mjs",
     "audit:frontend": "node scripts/frontend-audit.mjs",
     "ban:build": "node scripts/ban-build.mjs",
     "base:up": "npm run build && node scripts/watchdog.mjs --serve=web",

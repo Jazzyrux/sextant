@@ -10,10 +10,12 @@
   const bytes = (n) => (n >= 1048576 ? nf.format(n / 1048576) + ' Mo' : n >= 1024 ? nf.format(n / 1024) + ' Ko' : (n || 0) + ' o');
 
   const CATALOG_URL = '/data/layers/index.json';
+  const PLU_STATE_URL = '/atlas/plu-read-state.json';
   const FILES = '/data/layers/';
 
   const state = {
     catalog: [],
+    pluRead: null,
     ready: false,
     layers: new Map(), // id -> { id, desc, kind, records, count, loadedAt, status, error }
     enabled: new Set(['fr-dvf-sales']),
@@ -806,18 +808,40 @@
     };
   }
 
+  /* ---------- état de lecture complète PLU (serveur) ---------- */
+  const pluDate = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR') : '—');
+  const pluLayerState = (id) => (state.pluRead?.layers || []).find((l) => l.id === id) || null;
+  function pluStateLine(l) {
+    const nbval = l.nbval ? ` · nbval ${nf.format(l.nbval.valides || 0)}/${nf.format(l.nbval.tirages || 0)}` : '';
+    const blocages = (l.blocages || []).length
+      ? `<small class="muted">Blocages : ${(l.blocages || []).slice(0, 4).map((b) => `${esc(nf.format(b.entites || 0))} entité(s) ${esc(b.debut)}–${esc(b.fin)} (${esc(b.raison || 'illisible')})`).join(' · ')}</small>`
+      : '';
+    return `<small class="muted">annoncé ${nf.format(l.annonce || 0)} · lu ${nf.format(l.lu || 0)} · échecs ${nf.format(l.echecs || 0)} · ${esc(l.statut || '—')} · lecture ${esc(pluDate(l.dateLecture || l.dateFin))}${esc(nbval)}</small>${blocages}`;
+  }
+  function pluReadPanel() {
+    if (!state.pluRead) return '<div id="pluReadState" class="item"><small class="muted">Lecture complète PLU : état serveur indisponible.</small></div>';
+    const data = state.pluRead;
+    const lignes = (data.layers || []).map((l) => `<div class="item"><div class="t"><span>${esc(l.label || l.id)}</span><small>${esc(l.id)}</small></div>${pluStateLine(l)}</div>`).join('');
+    const communes = data.communes?.indexees != null
+      ? `${nf.format(data.communes.indexees)} commune(s) indexée(s) · ${nf.format(data.communes.nonLues ?? 0)} non lue(s)`
+      : 'index des communes non chargé';
+    return `<div id="pluReadState" style="margin:10px 0 14px"><h3 style="margin:0 0 4px">Lecture complète PLU — état serveur</h3><p class="muted" style="margin:0 0 6px">${esc(data.statut || '—')} · révision ${esc(data.revision ?? '—')} · mis à jour ${esc(pluDate(data.updatedAt))} · ${esc(communes)}</p>${lignes}<p class="muted" style="margin:4px 0 0">${esc(data.methode || '')}</p></div>`;
+  }
+
   /* ---------- catalogue cliquable (les 126 relevés) ---------- */
   function row(entry) {
     const on = state.enabled.has(entry.id);
     const loaded = state.layers.get(entry.id);
     const derived = loaded && loaded.derived;
-    return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small>${derived ? `<small class="muted">${esc(derived.note || derived.method)}</small>` : ''}</div>`;
+    const plu = pluLayerState(entry.id);
+    return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small>${plu ? pluStateLine(plu) : ''}${derived ? `<small class="muted">${esc(derived.note || derived.method)}</small>` : ''}</div>`;
   }
 
   function openCatalog() {
     const total = state.catalog.reduce((s, d) => s + (d.bytes || 0), 0);
     const el = panel('live-sources', 'Sources réelles', `<h2>${state.catalog.length} relevés Sextant</h2>
       <p class="muted">Chaque ligne est un fichier de <code>public/data/layers</code>. Le compteur est le nombre d'objets lus par le serveur. ${bytes(total)} au total.</p>
+      ${pluReadPanel()}
       <input id="liveSearch" placeholder="Filtrer par nom ou identifiant">
       <div id="liveRows" class="scroll"></div>`);
     const render = () => {
@@ -1056,6 +1080,7 @@
     },
     entry: (id) => state.layers.get(id) || null,
     catalog: () => state.catalog.slice(),
+    pluReadState: () => state.pluRead,
     inspect(id) {
       const e = state.layers.get(id);
       return {provider:e?.provider,license:e?.license,attribution:e?.attribution,sourceUrl:e?.sourceUrl,loading:state.loading.has(id), status:e?.status, error:e?.error, missing:e?.missing||0,
@@ -1103,6 +1128,15 @@
 
   window.ATLAS_LIVE = api;
 
+  async function loadPluReadState() {
+    try {
+      const res = await fetch(PLU_STATE_URL, { cache: 'no-store' });
+      if (res.ok) state.pluRead = await res.json();
+    } catch (error) {
+      console.warn('ATLAS_LIVE état PLU', error);
+    }
+  }
+
   const boot = async () => {
     try {
       const res = await fetch(CATALOG_URL, { cache: 'no-cache' });
@@ -1114,6 +1148,7 @@
       console.warn('ATLAS_LIVE catalogue', error);
       state.catalog = [...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
     }
+    await loadPluReadState();
     state.ready = true;
     mountTray();
     wireSearch();
