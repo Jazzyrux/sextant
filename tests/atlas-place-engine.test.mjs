@@ -233,6 +233,54 @@ test('un nom récent reste trouvé par la recherche web sans IA, même si l’IA
   assert.ok(answer.steps.some(s => s.step === 'recherche-web' && s.id === 'actualites-jouet' && s.status === 'ok'));
 });
 
+test('IA disponible : proposition datée à côté du chemin déterministe, désaccord géographique affiché', async () => {
+  const api = engine();
+  api.addGeocoder({
+    id: 'geo-toulon', label: 'Géocodeur Toulon', url: 'https://exemple.invalid/geocode',
+    async search(query) {
+      const url = 'https://exemple.invalid/geocode?q=' + encodeURIComponent(query);
+      if (!/Toulon/.test(query)) return { status: 'vide', results: [], url, readAt, reason: 'aucun résultat' };
+      return { status: 'ok', url, readAt, results: [{ lat: 43.12, lon: 5.93, label: 'Toulon', keys: [], source: 'Géocodeur Toulon', readAt, url }] };
+    },
+  });
+  api.addAiService({
+    id: 'ai-analyse', label: 'IA analyse', endpoint: '/api/ai/insight',
+    async resolve() {
+      return {
+        available: true, model: 'modele-test', provider: 'kilo-gateway', providerLabel: 'Kilo Gateway (sans clé)',
+        mode: 'keyless', state: 'keyless', endpoint: '/api/ai/insight', readAt,
+        extraction: 'stricte', sourceUrl: 'https://exemple.invalid/source-lue',
+        analysis: {
+          name: 'Toulon', type: 'commune', lat: 47.0, lon: 2.0,
+          justification: 'proposition du modèle', confidence: 70,
+          source: 'source lue', sourceUrl: 'https://exemple.invalid/source-lue',
+        },
+        proposals: [{
+          name: 'Toulon', type: 'commune', lat: 47.0, lon: 2.0,
+          justification: 'proposition du modèle', confidence: 0.7,
+          sourceUrl: 'https://exemple.invalid/source-lue',
+        }],
+      };
+    },
+  });
+  const answer = await api.resolveQuery('Toulon');
+  const det = answer.candidates.find(c => c.step === 'geocodage');
+  const aiCandidate = answer.candidates.find(c => c.step === 'ia');
+  assert.ok(det, 'le géocodage déterministe reste présent');
+  assert.ok(aiCandidate, 'la proposition IA est affichée à côté du chemin déterministe');
+  assert.equal(answer.ai.available, true);
+  assert.equal(answer.ai.mode, 'keyless');
+  assert.equal(answer.ai.providerLabel, 'Kilo Gateway (sans clé)');
+  assert.equal(answer.ai.analysis.name, 'Toulon');
+  assert.equal(answer.ai.analysis.justification, 'proposition du modèle');
+  assert.equal(answer.ai.analysis.sourceUrl, 'https://exemple.invalid/source-lue');
+  assert.equal(answer.ai.disagreements.length, 1);
+  assert.match(answer.ai.disagreements[0].reason, /l’IA propose/);
+  assert.ok(answer.ai.disagreements[0].distanceM > 400000);
+  assert.equal(answer.ai.disagreements[0].deterministic.step, 'geocodage');
+  assert.ok(answer.steps.some(s => s.step === 'ia' && s.status === 'ok'));
+});
+
 test('une couche sans clé, sans géométrie et sans texte est dite non joignable', async () => {
   const api = engine();
   toyPivot(api);

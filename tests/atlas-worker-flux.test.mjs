@@ -34,26 +34,119 @@ test('worker FIRMS : sans clé répond un JSON no_key, avec clé filtre au point
   assert.ok(Number.isFinite(Date.parse(new Date(body.fetchedAt).toISOString())));
 });
 
-test('worker IA : status et /api/ai répondent en JSON, no_key puis NEEDS_CONFIG sans clé', async () => {
+test('worker IA : sans clé, status et /api/ai rendent une analyse JSON via un fournisseur keyless', async (t) => {
+  const requested = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    requested.push(String(url));
+    if (String(url).endsWith('/models')) {
+      return new Response(JSON.stringify({ data: [{ id: 'free-ai' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    const body = JSON.parse(options.body || '{}');
+    assert.equal(body.messages?.[0]?.role, 'system');
+    return new Response(JSON.stringify({
+      model: 'test-model',
+      choices: [{ message: { content: JSON.stringify({
+        name: 'Toulon', type: 'commune', lat: 43.12, lon: 5.93,
+        justification: 'ville citée par le contexte', confidence: 82,
+        source: 'NASA EONET', sourceUrl: 'https://exemple.invalid/evenement',
+      }) } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
   for (const path of ['/api/ai/status', '/api/ai']) {
     const response = await worker.fetch(req(path), {});
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type') || '', /json/);
     const body = await response.json();
-    assert.equal(body.configured, false);
-    assert.equal(body.error, 'no_key');
-    assert.ok(body.missing.includes('DEEPSEEK_API_KEY'));
+    assert.equal(body.configured, true);
+    assert.equal(body.mode, 'keyless');
+    assert.equal(body.state, 'keyless');
+    assert.equal(body.provider, 'apiaifree');
+    assert.equal(body.error, null);
   }
-  const post = await worker.fetch(req('/api/ai', {
+  const post = await worker.fetch(req('/api/ai/insight', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt: 'Associe ce texte' }),
+    body: JSON.stringify({ prompt: 'Associe ce texte', context: { sourcesLues: [{ url: 'https://exemple.invalid/evenement' }] } }),
   }), {});
-  assert.equal(post.status, 409);
+  assert.equal(post.status, 200);
   assert.match(post.headers.get('content-type') || '', /json/);
   const body = await post.json();
-  assert.equal(body.code, 'NEEDS_CONFIG');
-  assert.ok(body.missing.includes('OPENROUTER_API_KEY'));
+  assert.equal(body.ok, true);
+  assert.equal(body.mode, 'keyless');
+  assert.equal(body.state, 'keyless');
+  assert.equal(body.provider, 'apiaifree');
+  assert.equal(body.analysis.name, 'Toulon');
+  assert.equal(body.analysis.type, 'commune');
+  assert.equal(body.analysis.confidence, 82);
+  assert.equal(body.analysis.sourceUrl, 'https://exemple.invalid/evenement');
+  assert.ok(requested.some((url) => url.includes('api.apiaifree.com')));
+});
+
+test('worker IA : lecture tolérante du JSON, validation stricte et échec écrit si sortie non conforme', async (t) => {
+  let call = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    call += 1;
+    let content;
+    if (call === 1) {
+      content = 'Voici le résultat :\n```json\n{"name":"Fos-sur-Mer","type":"commune","lat":null,"lon":null,"justification":"commune citée","confidence":60,"source":"aucune source lue","sourceUrl":null}\n```\nFin.';
+    } else if (call <= 4) {
+      content = 'Je ne peux pas répondre en JSON.';
+    } else {
+      content = JSON.stringify({ name: 'Ailleurs', type: 'village', lat: 1, lon: 2, justification: 'type interdit', confidence: 150, source: 'test', sourceUrl: null });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const post = (body) => worker.fetch(req('/api/ai', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }), {});
+  const tolerant = await post({ prompt: 'x', context: {} });
+  assert.equal(tolerant.status, 200);
+  const tolerantBody = await tolerant.json();
+  assert.equal(tolerantBody.extraction, 'tolérante');
+  assert.equal(tolerantBody.analysis.name, 'Fos-sur-Mer');
+  assert.equal(tolerantBody.analysis.lat, null);
+
+  const freeText = await post({ prompt: 'x', context: {} });
+  assert.equal(freeText.status, 502);
+  const failed = await freeText.json();
+  assert.equal(failed.ok, false);
+  assert.equal(failed.code, 'INVALID_OUTPUT');
+  assert.ok(Array.isArray(failed.attempts) && failed.attempts.length >= 1 && failed.attempts.every((entry) => !entry.ok));
+
+  const invalidSchema = await post({ prompt: 'x', context: {} });
+  assert.equal(invalidSchema.status, 502);
+  const invalid = await invalidSchema.json();
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, 'INVALID_OUTPUT');
+});
+
+test('worker IA : une clé posée reste prioritaire, état key, et le secret ne sort jamais', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    seen.push({ url: String(url), auth: options.headers?.Authorization || options.headers?.authorization || null });
+    if (String(url).endsWith('/models')) {
+      return new Response(JSON.stringify({ data: [{ id: 'deepseek-chat' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ name: 'Paris', type: 'commune', lat: 48.8566, lon: 2.3522, justification: 'capitale', confidence: 95, source: 'connaissance', sourceUrl: null }) } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const status = await worker.fetch(req('/api/ai/status'), { DEEPSEEK_API_KEY: 'test-secret' });
+  const statusBody = await status.json();
+  assert.equal(statusBody.configured, true);
+  assert.equal(statusBody.mode, 'key');
+  assert.equal(statusBody.state, 'key');
+  assert.equal(statusBody.provider, 'deepseek');
+  const post = await worker.fetch(req('/api/ai', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'Paris', context: {} }),
+  }), { DEEPSEEK_API_KEY: 'test-secret' });
+  const body = await post.json();
+  assert.equal(body.mode, 'key');
+  assert.equal(body.state, 'key');
+  assert.equal(body.provider, 'deepseek');
+  assert.equal(body.analysis.name, 'Paris');
+  assert.ok(seen.some((entry) => entry.url.includes('api.deepseek.com') && entry.auth === 'Bearer test-secret'));
+  assert.ok(!JSON.stringify(body).includes('test-secret'));
 });
 
 test('worker actualités : Google News RSS lu et renvoyé en JSON avec l’URL de l’article', async (t) => {

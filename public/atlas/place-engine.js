@@ -23,6 +23,7 @@
   const TEXT_ROWS_FILTERED = 25;
   const MATCH_DISPLAY = 8;
   const CROSS_INDEX_LIMIT = 20000;
+  const AI_DISAGREEMENT_RADIUS_M = 25000;
   const R_EARTH = 6371008.8;
 
   const pivotServices = [];
@@ -1188,6 +1189,7 @@
     if (!query) return { query, readAt: started, candidates: [], steps: [], ai: null };
     const steps = [];
     const candidates = [];
+    const sourcesLues = [];
     const parsed = parseAddress(query);
     const addCandidate = (candidate, step) => {
       if (!Number.isFinite(Number(candidate?.lat)) || !Number.isFinite(Number(candidate?.lon))) return;
@@ -1245,7 +1247,13 @@
           status: results.length ? 'ok' : (answer?.status || 'vide'),
           url: answer?.url || web.url || null, count: results.length, at, reason: answer?.reason || null,
         });
-        for (const result of results) addCandidate(result, { step: 'recherche-web', service: web.label || web.id, id: web.id });
+        for (const src of answer?.sources || []) {
+          if (src && (src.url || src.title)) sourcesLues.push({ ...src, source: web.label || web.id });
+        }
+        for (const result of results) {
+          if (result?.url) sourcesLues.push({ title: result.title || result.label || null, url: result.url, source: web.label || web.id });
+          addCandidate(result, { step: 'recherche-web', service: web.label || web.id, id: web.id });
+        }
       } catch (error) {
         steps.push({
           step: 'recherche-web', id: web.id, service: web.label || web.id,
@@ -1268,13 +1276,20 @@
     }
 
     // IA : toujours interrogée pour dire si elle est disponible ; sa
-    // proposition n'est retenue que si aucun chemin plus fort n'a tranché.
+    // proposition est affichée à côté des chemins déterministes, sans les
+    // remplacer. Un désaccord géographique est écrit, jamais arbitré en silence.
     let aiAnswer = null;
     for (const ai of aiServices) {
       try {
         const at = nowIso();
+        const deterministicBeforeAi = candidates.slice();
         const answer = await ai.resolve(query, {
-          pivot, candidates: candidates.slice(0, 8).map(c => ({ label: c.label, lat: c.lat, lon: c.lon, source: c.source })),
+          pivot,
+          candidates: candidates.slice(0, 8).map(c => ({
+            label: c.label, lat: c.lat, lon: c.lon, source: c.source,
+            url: c.url || null, confidence: c.confidence, step: c.step,
+          })),
+          sourcesLues: sourcesLues.slice(0, 8),
           parsed, signal: options.signal,
         });
         aiAnswer = {
@@ -1282,36 +1297,65 @@
           available: Boolean(answer?.available),
           reason: answer?.reason || null,
           model: answer?.model || null,
+          provider: answer?.provider || null,
+          providerLabel: answer?.providerLabel || null,
+          mode: answer?.mode || null,
+          state: answer?.state || null,
+          extraction: answer?.extraction || null,
+          analysis: answer?.analysis || null,
           readAt: answer?.readAt || at,
           sourceUrl: answer?.sourceUrl || null,
           proposals: answer?.proposals || [],
+          disagreements: [],
           url: answer?.endpoint || null,
         };
+        const hasAiContent = aiAnswer.proposals.length || aiAnswer.analysis;
         steps.push({
           step: 'ia', id: ai.id, service: ai.label || ai.id,
-          status: aiAnswer.available ? (aiAnswer.proposals.length ? 'ok' : 'vide') : 'indisponible',
-          url: aiAnswer.url || null, count: aiAnswer.proposals.length, at, reason: aiAnswer.reason,
+          status: aiAnswer.available ? (hasAiContent ? 'ok' : 'vide') : 'indisponible',
+          url: aiAnswer.url || null, count: hasAiContent ? Math.max(1, aiAnswer.proposals.length) : 0, at, reason: aiAnswer.reason,
         });
         if (!aiAnswer.available) break;
-        const sortedGeos = candidates.slice().sort((a, b) => b.confidence - a.confidence);
-        const ambiguous = !candidates.length || (sortedGeos.length > 1 && sortedGeos[0].confidence - sortedGeos[1].confidence < 0.12);
-        if (ambiguous) {
-          for (const proposal of aiAnswer.proposals) {
-            if (!Number.isFinite(Number(proposal?.lat)) || !Number.isFinite(Number(proposal?.lon))) continue;
-            const raw = Number(proposal.confidence);
-            const confidence = Math.min(0.78, Number.isFinite(raw) ? (raw > 1 ? raw / 100 : raw) : 0.5);
-            addCandidate({
-              lat: Number(proposal.lat), lon: Number(proposal.lon),
-              label: proposal.name || proposal.label || query,
-              url: proposal.sourceUrl || aiAnswer.sourceUrl || null,
-              extract: proposal.justification || null,
-              source: `analyse IA (${aiAnswer.model || 'modèle'})`,
-              confidence,
-              readAt: aiAnswer.readAt,
-              keys: proposal.keys || [],
-            }, { step: 'ia', service: `analyse IA (${aiAnswer.model || 'modèle'})`, id: ai.id });
+        const disagreements = [];
+        for (const proposal of aiAnswer.proposals) {
+          if (!Number.isFinite(Number(proposal?.lat)) || !Number.isFinite(Number(proposal?.lon))) continue;
+          const raw = Number(proposal.confidence);
+          const confidence = Math.round(Math.min(0.78, Number.isFinite(raw) ? (raw > 1 ? raw / 100 : raw) : 0.5) * 100) / 100;
+          addCandidate({
+            lat: Number(proposal.lat), lon: Number(proposal.lon),
+            label: proposal.name || proposal.label || query,
+            url: proposal.sourceUrl || aiAnswer.sourceUrl || null,
+            extract: proposal.justification || null,
+            source: `analyse IA (${aiAnswer.model || 'modèle'})`,
+            confidence,
+            readAt: aiAnswer.readAt,
+            keys: proposal.keys || [],
+          }, { step: 'ia', service: `analyse IA (${aiAnswer.model || 'modèle'})`, id: ai.id });
+          let nearest = null;
+          for (const det of deterministicBeforeAi) {
+            if (!Number.isFinite(Number(det?.lat)) || !Number.isFinite(Number(det?.lon))) continue;
+            const distanceM = haversineM(Number(det.lat), Number(det.lon), Number(proposal.lat), Number(proposal.lon));
+            if (!nearest || distanceM < nearest.distanceM) nearest = { candidate: det, distanceM };
+          }
+          if (nearest && nearest.distanceM > AI_DISAGREEMENT_RADIUS_M) {
+            disagreements.push({
+              distanceM: Math.round(nearest.distanceM),
+              ai: {
+                name: proposal.name || proposal.label || query,
+                lat: Number(proposal.lat), lon: Number(proposal.lon),
+                confidence, justification: proposal.justification || null,
+                sourceUrl: proposal.sourceUrl || aiAnswer.sourceUrl || null,
+              },
+              deterministic: {
+                label: nearest.candidate.label, lat: nearest.candidate.lat, lon: nearest.candidate.lon,
+                step: nearest.candidate.step, source: nearest.candidate.source,
+                url: nearest.candidate.url || null, confidence: nearest.candidate.confidence,
+              },
+              reason: `l’IA propose « ${proposal.name || proposal.label || query} » à ${Math.round(nearest.distanceM / 1000)} km du chemin déterministe « ${nearest.candidate.label} » (${nearest.candidate.step} · ${nearest.candidate.source})`,
+            });
           }
         }
+        aiAnswer.disagreements = disagreements;
       } catch (error) {
         aiAnswer = {
           service: ai.label || ai.id,

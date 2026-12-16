@@ -424,26 +424,36 @@ async function firmsAuPoint(env, url) {
 
 /* ---------- IA : statut JSON et relais du fournisseur choisi ---------- */
 
-const AI_PROVIDERS = [
+/* Fournisseurs à clé, dans l'ordre de priorité quand une clé est posée. */
+const AI_KEYED_PROVIDERS = [
   { id: 'freebuff', label: 'Freebuff', envKey: 'FREEBUFF_API_KEY', baseUrl: 'https://freebuff.com/api/v1/paid', model: 'deepseek-v4.1-flash', modelEnv: 'FREEBUFF_MODEL' },
   { id: 'nvidia', label: 'NVIDIA NIM', envKey: 'NVIDIA_API_KEY', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'deepseek-ai/deepseek-v4.1-flash' },
   { id: 'orcarouter', label: 'OrcaRouter', envKey: 'ORCAROUTER_API_KEY', baseUrl: 'https://api.orcarouter.ai/v1', model: 'deepseek/deepseek-v4.1-flash-free' },
   { id: 'openrouter', label: 'OpenRouter', envKey: 'OPENROUTER_API_KEY', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
   { id: 'deepseek', label: 'DeepSeek', envKey: 'DEEPSEEK_API_KEY', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
 ];
-const AI_KEYS = AI_PROVIDERS.map((provider) => provider.envKey);
+/* Fournisseurs ouverts sans clé ni compte, en repli dans cet ordre déclaré. */
+const AI_KEYLESS_PROVIDERS = [
+  { id: 'apiaifree', label: 'APIAIFree (sans clé)', baseUrl: 'https://api.apiaifree.com/v1', model: 'free-ai' },
+  { id: 'free-ai', label: 'Free.ai (sans clé)', baseUrl: 'https://api.free.ai/v1', model: 'qwen3-8b' },
+  { id: 'kilo-gateway', label: 'Kilo Gateway (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'kilo-auto/free' },
+];
+const AI_KEYS = AI_KEYED_PROVIDERS.map((provider) => provider.envKey);
+const AI_TIMEOUT_MS = 7500;
+const AI_VALID_TYPES = ['commune', 'site', 'bâtiment', 'événement', 'pays'];
 const AI_SYSTEM_PROMPT = [
-  'Tu es l’analyste d’une plateforme de géomarketing B2B.',
-  'Tu réponds en français, en 6 phrases maximum, à partir du contexte JSON fourni.',
+  'Tu es un analyste géographique de la plateforme ATLAS.',
+  'Réponds UNIQUEMENT par un objet JSON valide, une seule ligne, sans Markdown et sans texte autour.',
+  'Clés exactes, aucune autre clé : name (texte), type (une valeur parmi commune, site, bâtiment, événement, pays), lat (nombre ou null), lon (nombre ou null), justification (texte court), confidence (entier 0 à 100), source (texte), sourceUrl (URL ou null).',
   'Règles absolues :',
-  '- N’invente aucun chiffre, aucune entreprise, aucune ville absente du contexte.',
-  '- Quand une donnée manque, dis-le et nomme la dimension manquante.',
-  '- Distingue toujours le rapporté (reported) de l’estimé (estimated).',
-  '- Termine par une recommandation actionnable en une phrase.',
+  '- N’invente aucune coordonnée : si tu ne connais pas la position exacte, mets lat et lon à null.',
+  '- Cite en priorité une source présente dans context.sourcesLues ; ne fabrique aucune URL.',
+  '- Utilise les coordonnées des candidats du contexte quand elles existent.',
+  '- La justification tient en une phrase courte.',
 ].join('\n');
 
-function aiConfig(env) {
-  for (const provider of AI_PROVIDERS) {
+function aiKeyedConfig(env) {
+  for (const provider of AI_KEYED_PROVIDERS) {
     const key = String(env?.[provider.envKey] || '').trim();
     if (!key) continue;
     const model = String(env?.[provider.modelEnv] || '').trim() || provider.model;
@@ -451,12 +461,19 @@ function aiConfig(env) {
       id: provider.id, providerId: provider.id, label: provider.label,
       envKey: provider.envKey, baseUrl: provider.baseUrl.replace(/\/$/, ''),
       model, models: [model], key, configured: true, missing: [],
+      mode: 'key', state: 'key', keyless: false,
     };
   }
+  return null;
+}
+
+function aiConfig(env) {
+  const keyed = aiKeyedConfig(env);
+  if (keyed) return keyed;
   return {
-    id: 'none', providerId: 'none', label: 'DeepSeek V4.1 Flash (cloud)', envKey: null,
-    baseUrl: null, model: AI_PROVIDERS[2].model, models: [], key: null,
-    configured: false, missing: AI_KEYS,
+    id: 'keyless', providerId: 'keyless', label: 'Fournisseurs sans clé', envKey: null,
+    baseUrl: null, model: AI_KEYLESS_PROVIDERS[0].model, models: AI_KEYLESS_PROVIDERS.map((provider) => provider.model),
+    key: null, configured: true, missing: [], mode: 'keyless', state: 'keyless', keyless: true,
   };
 }
 
@@ -485,29 +502,286 @@ async function aiProbe(config) {
   }
 }
 
+async function aiProbeKeyless(provider) {
+  try {
+    const response = await fetch(`${provider.baseUrl.replace(/\/$/, '')}/models`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; SextantAtlas/1.0)' },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) {
+      await response.body?.cancel?.().catch?.(() => {});
+      return { reachable: false, error: `HTTP ${response.status}`, models: [] };
+    }
+    const payload = await response.json().catch(() => ({}));
+    const models = Array.isArray(payload?.data) ? payload.data.map((entry) => entry?.id).filter(Boolean) : [];
+    return { reachable: true, error: null, models };
+  } catch (error) {
+    return { reachable: false, error: aiSafeError(error, null), models: [] };
+  }
+}
+
 async function aiStatusJson(env) {
-  const config = aiConfig(env);
-  const probe = await aiProbe(config);
-  const modelAvailable = probe.reachable ? (probe.models.length ? probe.models.includes(config.model) : null) : false;
-  let hint = null;
-  if (config.configured && probe && !probe.reachable) hint = `Aucune réponse de ${config.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${config.model}`;
-  else if (config.configured && probe.models.length && !probe.models.includes(config.model)) hint = `Le fournisseur répond mais ne sert pas ${config.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`;
+  const keyed = aiKeyedConfig(env);
+  if (keyed) {
+    const probe = await aiProbe(keyed);
+    const modelAvailable = probe.reachable ? (probe.models.length ? probe.models.includes(keyed.model) : null) : false;
+    let hint = null;
+    if (probe && !probe.reachable) hint = `Aucune réponse de ${keyed.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${keyed.model}`;
+    else if (probe.models.length && !probe.models.includes(keyed.model)) hint = `Le fournisseur répond mais ne sert pas ${keyed.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`;
+    return {
+      configured: true,
+      error: null,
+      mode: 'key',
+      state: 'key',
+      keyless: false,
+      baseUrl: keyed.baseUrl,
+      provider: keyed.id,
+      providerId: keyed.id,
+      label: keyed.label,
+      free: false,
+      model: keyed.model,
+      models: [...new Set([keyed.model, ...(probe.models || [])])],
+      modelAvailable,
+      reachable: probe.reachable,
+      hint,
+      providerError: probe.error || null,
+      missing: [],
+      keyedOrder: AI_KEYS,
+      keylessOrder: AI_KEYLESS_PROVIDERS.map((provider) => provider.id),
+      note: `fournisseur à clé prioritaire ; repli sans clé déclaré : ${AI_KEYLESS_PROVIDERS.map((provider) => provider.label).join(' puis ')}`,
+    };
+  }
+  const probes = await Promise.all(AI_KEYLESS_PROVIDERS.map((provider) => aiProbeKeyless(provider)));
+  const index = probes.findIndex((probe) => probe.reachable);
+  const order = AI_KEYLESS_PROVIDERS.map((provider) => provider.id);
+  const probeSummary = AI_KEYLESS_PROVIDERS.map((provider, i) => ({ provider: provider.id, reachable: probes[i].reachable, error: probes[i].error || null }));
+  if (index >= 0) {
+    const provider = AI_KEYLESS_PROVIDERS[index];
+    const probe = probes[index];
+    return {
+      configured: true,
+      error: null,
+      mode: 'keyless',
+      state: 'keyless',
+      keyless: true,
+      baseUrl: provider.baseUrl,
+      provider: provider.id,
+      providerId: provider.id,
+      label: provider.label,
+      free: true,
+      model: provider.model,
+      models: [...new Set([provider.model, ...(probe.models || [])])],
+      modelAvailable: true,
+      reachable: true,
+      hint: `Aucune clé fournie : analyse par ${provider.label} (ordre sans clé : ${order.join(' → ')}).`,
+      providerError: null,
+      missing: [],
+      keyedOrder: AI_KEYS,
+      keylessOrder: order,
+      fallbackOrder: order.slice(index + 1),
+      probes: probeSummary,
+      note: 'fournisseurs à clé prioritaires quand une clé est posée ; fournisseurs sans clé en repli',
+    };
+  }
+  const provider = AI_KEYLESS_PROVIDERS[0];
   return {
-    ...(config.configured ? {} : { error: 'no_key' }),
-    configured: config.configured,
-    baseUrl: config.baseUrl,
-    provider: config.configured ? 'remote' : 'none',
-    providerId: config.providerId,
-    label: config.label,
-    free: false,
-    model: config.model,
-    models: [...new Set([config.model, ...(probe.models || [])])],
-    modelAvailable,
-    reachable: probe.reachable,
-    hint,
-    providerError: probe.error || null,
-    missing: config.configured ? [] : config.missing,
-    note: null,
+    configured: true,
+    error: null,
+    mode: 'keyless',
+    state: 'keyless',
+    keyless: true,
+    baseUrl: provider.baseUrl,
+    provider: provider.id,
+    providerId: provider.id,
+    label: provider.label,
+    free: true,
+    model: provider.model,
+    models: [provider.model],
+    modelAvailable: false,
+    reachable: false,
+    hint: `Aucun fournisseur sans clé ne répond au contrôle : ${probes.map((probe, i) => `${AI_KEYLESS_PROVIDERS[i].id}: ${probe.error}`).join('; ')}`,
+    providerError: 'aucun fournisseur sans clé joignable',
+    missing: [],
+    keyedOrder: AI_KEYS,
+    keylessOrder: order,
+    probes: probeSummary,
+    note: 'le POST essaie quand même les fournisseurs sans clé dans l’ordre déclaré, dans la limite de 8 s',
+  };
+}
+
+function aiExtractJsonObjects(text) {
+  const raw = String(text || '').trim().slice(0, 20_000);
+  const out = [];
+  if (!raw) return out;
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) out.push(fenced[1].trim());
+  out.push(raw);
+  for (let i = 0; i < raw.length; i += 1) {
+    if (raw[i] !== '{') continue;
+    let depth = 0, inString = false, escaped = false;
+    for (let j = i; j < raw.length; j += 1) {
+      const ch = raw[j];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) { out.push(raw.slice(i, j + 1)); break; }
+      }
+    }
+    if (out.length >= 4) break;
+  }
+  return [...new Set(out)];
+}
+
+function aiNormalizeType(value) {
+  const clean = String(value || '').trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  if (clean === 'commune') return 'commune';
+  if (clean === 'site') return 'site';
+  if (clean === 'batiment') return 'bâtiment';
+  if (clean === 'evenement') return 'événement';
+  if (clean === 'pays') return 'pays';
+  return null;
+}
+
+function aiValidateAnalysis(value, fallbackSource) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'objet JSON attendu' };
+  const name = String(value.name ?? value.label ?? value.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!name) return { ok: false, error: 'champ name manquant' };
+  const type = aiNormalizeType(value.type);
+  if (!type) return { ok: false, error: `type invalide (attendu : ${AI_VALID_TYPES.join(', ')})` };
+  const rawLat = value.lat ?? value.latitude;
+  const rawLon = value.lon ?? value.longitude ?? value.lng;
+  const hasLat = rawLat != null && rawLat !== '';
+  const hasLon = rawLon != null && rawLon !== '';
+  let lat = null, lon = null;
+  if (hasLat || hasLon) {
+    if (!hasLat || !hasLon) return { ok: false, error: 'coordonnées incomplètes' };
+    lat = Number(rawLat); lon = Number(rawLon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+      return { ok: false, error: 'coordonnées hors bornes ou non numériques' };
+  }
+  const justification = String(value.justification ?? value.reason ?? value.why ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (!justification) return { ok: false, error: 'champ justification manquant' };
+  const rawConfidence = Number(value.confidence ?? value.confiance);
+  if (!Number.isFinite(rawConfidence)) return { ok: false, error: 'champ confidence manquant ou non numérique' };
+  const confidence = Math.round(rawConfidence > 0 && rawConfidence <= 1 ? rawConfidence * 100 : rawConfidence);
+  if (confidence < 0 || confidence > 100) return { ok: false, error: 'confidence hors de 0 à 100' };
+  let source = String(value.source ?? value.sourceLabel ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) || null;
+  let sourceUrl = null;
+  const rawSourceUrl = value.sourceUrl ?? value.url ?? null;
+  if (rawSourceUrl != null && String(rawSourceUrl).trim() !== '') {
+    const candidate = String(rawSourceUrl).trim();
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') sourceUrl = parsed.href;
+      else if (!source) source = candidate.slice(0, 200);
+    } catch {
+      if (!source) source = candidate.slice(0, 200);
+    }
+  }
+  if (!sourceUrl && fallbackSource) {
+    try {
+      const parsed = new URL(String(fallbackSource));
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') sourceUrl = parsed.href;
+    } catch { /* source de repli non URL */ }
+  }
+  return {
+    ok: true,
+    analysis: {
+      name, type, lat, lon, justification, confidence,
+      source: source || (sourceUrl ? 'source lue' : 'aucune source lue'),
+      sourceUrl,
+    },
+  };
+}
+
+function aiParseModelOutput(text, fallbackSource) {
+  const rawText = String(text || '').trim();
+  if (!rawText) return { ok: false, error: 'réponse vide du fournisseur' };
+  let lastError = 'aucun JSON exploitable dans la réponse du modèle';
+  for (const candidate of aiExtractJsonObjects(rawText)) {
+    let parsed;
+    try { parsed = JSON.parse(candidate); } catch { continue; }
+    let object = parsed;
+    if (Array.isArray(parsed)) object = parsed[0];
+    else if (parsed && typeof parsed === 'object' && parsed.analysis && typeof parsed.analysis === 'object') object = parsed.analysis;
+    else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.proposals)) object = parsed.proposals[0];
+    const verdict = aiValidateAnalysis(object, fallbackSource);
+    if (verdict.ok) return { ok: true, analysis: verdict.analysis, extraction: candidate === rawText ? 'stricte' : 'tolérante' };
+    lastError = verdict.error;
+  }
+  return { ok: false, error: lastError };
+}
+
+function aiFirstSourceFromContext(contextValue) {
+  try {
+    const list = Array.isArray(contextValue?.sourcesLues) ? contextValue.sourcesLues : [];
+    const hit = list.find((entry) => entry && /^https?:\/\//i.test(String(entry.url || '')));
+    return hit?.url || null;
+  } catch { return null; }
+}
+
+function aiProviderList(env) {
+  const list = [];
+  const keyed = aiKeyedConfig(env);
+  if (keyed) list.push({ ...keyed, keyless: false });
+  for (const provider of AI_KEYLESS_PROVIDERS) {
+    list.push({ ...provider, key: null, baseUrl: provider.baseUrl.replace(/\/$/, ''), configured: true, keyless: true, mode: 'keyless', state: 'keyless' });
+  }
+  return list;
+}
+
+async function aiCallProvider(provider, prompt, contextRaw, fallbackSource, signal) {
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; SextantAtlas/1.0)' };
+  if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
+  let upstream;
+  try {
+    upstream = await fetch(`${provider.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: provider.model,
+        temperature: 0,
+        max_tokens: 500,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: AI_SYSTEM_PROMPT },
+          { role: 'user', content: `Requête : ${prompt}\n\nContexte JSON :\n${contextRaw}` },
+        ],
+      }),
+      signal,
+    });
+  } catch (error) {
+    return { ok: false, code: 'PROVIDER_UNREACHABLE', error: aiSafeError(error, provider.key) };
+  }
+  const rawText = await upstream.text().catch(() => '');
+  let payload = null;
+  try { payload = rawText ? JSON.parse(rawText) : null; } catch { payload = null; }
+  if (!upstream.ok) {
+    const detail = payload?.error?.message || payload?.error || payload?.message || rawText.slice(0, 160) || `HTTP ${upstream.status}`;
+    return { ok: false, code: 'PROVIDER_ERROR', status: upstream.status, error: aiSafeError(detail, provider.key) };
+  }
+  let text = '';
+  if (payload && typeof payload === 'object') {
+    const content = payload?.choices?.[0]?.message?.content ?? payload?.message?.content ?? payload?.text ?? payload?.response ?? '';
+    text = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part) => typeof part === 'string' ? part : part?.text || part?.content || '').join('') : '';
+  } else {
+    text = rawText;
+  }
+  const parsed = aiParseModelOutput(text, fallbackSource);
+  if (!parsed.ok) return { ok: false, code: 'INVALID_OUTPUT', error: parsed.error };
+  return {
+    ok: true,
+    analysis: parsed.analysis,
+    extraction: parsed.extraction,
+    model: String(payload?.model || provider.model),
+    usage: payload?.usage || null,
   };
 }
 
@@ -546,52 +820,59 @@ async function aiInsight(request, env) {
   } catch {
     return json(400, { error: 'Contexte non sérialisable', code: 'INVALID_CONTEXT' });
   }
-  const config = aiConfig(env);
-  if (!config.configured) {
-    return json(409, {
-      error: `Aucune clé cloud : renseigne ${AI_KEYS.join(' ou ')} (modèle attendu : ${config.model})`,
-      code: 'NEEDS_CONFIG', missing: config.missing, note: null,
-    });
-  }
-  const model = String(body?.model || config.model).trim() || config.model;
+  const fallbackSource = aiFirstSourceFromContext(body?.context);
+  const providers = aiProviderList(env);
   const started = Date.now();
-  let upstream;
-  let payload;
-  try {
-    upstream = await fetch(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: 700,
-        messages: [
-          { role: 'system', content: AI_SYSTEM_PROMPT },
-          { role: 'user', content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}` },
-        ],
-      }),
-      signal: AbortSignal.timeout(45_000),
-    });
-    payload = await upstream.json().catch(() => ({}));
-  } catch (error) {
-    return json(502, { error: `Fournisseur injoignable : ${aiSafeError(error, config.key)}`, code: 'PROVIDER_UNREACHABLE' });
+  const deadline = started + AI_TIMEOUT_MS;
+  const attempts = [];
+  let lastError = 'aucun fournisseur IA disponible';
+  let lastCode = 'PROVIDER_UNAVAILABLE';
+  for (const provider of providers) {
+    const remaining = deadline - Date.now();
+    if (remaining < 300) {
+      attempts.push({ provider: provider.id, mode: provider.keyless ? 'keyless' : 'key', ok: false, code: 'TIMEOUT', error: 'délai de 8 s dépassé' });
+      lastError = 'délai de 8 s dépassé';
+      lastCode = 'AI_TIMEOUT';
+      break;
+    }
+    const result = await aiCallProvider(provider, prompt, context, fallbackSource, AbortSignal.timeout(remaining));
+    const meta = { provider: provider.id, mode: provider.keyless ? 'keyless' : 'key', model: provider.model };
+    if (result.ok) {
+      attempts.push({ ...meta, ok: true });
+      return json(200, {
+        ok: true,
+        text: JSON.stringify(result.analysis),
+        analysis: result.analysis,
+        model: result.model,
+        provider: provider.id,
+        providerId: provider.id,
+        label: provider.label,
+        mode: provider.keyless ? 'keyless' : 'key',
+        state: provider.keyless ? 'keyless' : 'key',
+        keyless: Boolean(provider.keyless),
+        free: Boolean(provider.keyless),
+        extraction: result.extraction,
+        sourceUrl: result.analysis.sourceUrl,
+        ms: Date.now() - started,
+        readAt: new Date().toISOString(),
+        usage: result.usage || null,
+        attempts,
+      });
+    }
+    lastError = result.error || 'échec du fournisseur';
+    lastCode = result.code || 'PROVIDER_ERROR';
+    attempts.push({ ...meta, ok: false, code: lastCode, ...(result.status ? { status: result.status } : {}), error: lastError });
+    if (Date.now() >= deadline) break;
   }
-  if (!upstream.ok) {
-    return json(502, {
-      error: aiSafeError(payload?.error?.message || `Fournisseur HTTP ${upstream.status}`, config.key),
-      code: 'PROVIDER_ERROR',
-    });
-  }
-  const text = String(payload?.choices?.[0]?.message?.content || '');
-  if (!text.trim()) return json(502, { error: 'Réponse vide du fournisseur', code: 'PROVIDER_EMPTY' });
-  return json(200, {
-    text,
-    model,
-    provider: config.id,
-    providerId: config.id,
-    free: false,
+  const timedOut = attempts.length > 0 && attempts.every((entry) => entry.code === 'TIMEOUT' || /timeout|aborted|délai/i.test(String(entry.error || '')));
+  return json(502, {
+    ok: false,
+    error: `Analyse IA indisponible : ${lastError}`,
+    code: timedOut ? 'AI_TIMEOUT' : lastCode,
+    attempts,
     ms: Date.now() - started,
-    usage: payload?.usage || null,
+    readAt: new Date().toISOString(),
+    missing: [],
   });
 }
 

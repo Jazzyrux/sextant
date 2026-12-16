@@ -357,8 +357,12 @@
       return { status: 'indisponible', results: [], url: relay, readAt, reason: String(error?.message || error).slice(0, 160) };
     }
     const articles = Array.isArray(data?.articles) ? data.articles : [];
+    const sources = articles
+      .filter(article => article?.url)
+      .slice(0, 8)
+      .map(article => ({ title: article.title || null, url: article.url, domain: article.domain || null, publishedAt: article.publishedAt || null }));
     if (!articles.length) {
-      return { status: 'vide', results: [], url: data?.url || relay, readAt, reason: data?.reason || 'aucun article récent' };
+      return { status: 'vide', results: [], sources, url: data?.url || relay, readAt, reason: data?.reason || 'aucun article récent' };
     }
     const sourceLabel = data.source || 'actualités';
     const results = [];
@@ -387,6 +391,7 @@
     return {
       status: 'ok',
       results,
+      sources,
       url: data.url || relay,
       readAt,
       reason: results.length ? null : `${articles.length} article(s) lu(s), lieu non localisé par géocodage du titre`,
@@ -396,7 +401,7 @@
 
   place.addNameWebSearch({
     id: 'actualites',
-    label: 'Actualités (Google News RSS, GDELT via relais)',
+    label: 'Actualités (Google News RSS, Bing News RSS, GDELT via relais)',
     url: '/api/atlas/news',
     search: (query, options) => newsActualitesSearch(query, options),
   });
@@ -500,7 +505,10 @@
     return {
       available: true,
       model: data?.model || 'inconnu',
-      provider: data?.provider || null,
+      provider: data?.providerId || data?.provider || null,
+      providerLabel: data?.label || null,
+      mode: data?.mode || data?.state || (data?.keyless ? 'keyless' : data?.configured ? 'key' : null),
+      state: data?.state || data?.mode || null,
       reachable: data?.reachable,
       note: data?.hint || null,
       endpoint: AI_INSIGHT, readAt,
@@ -543,69 +551,127 @@
   }
 
   async function aiResolve(text, context = {}) {
-    const signal = context.signal;
-    const status = await aiStatus(signal);
-    if (!status.available) {
-      return { available: false, reason: status.reason, endpoint: status.endpoint, readAt: status.readAt, proposals: [] };
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 8000);
+    const onAbort = () => controller.abort();
+    if (context.signal) {
+      if (context.signal.aborted) controller.abort();
+      else context.signal.addEventListener('abort', onAbort, { once: true });
     }
-    const contextForModel = {
-      texte: String(text).slice(0, 300),
-      clesDuPivot: (context.candidates || context.pivot?.keys || []).slice(0, 12),
-      contexte: (context.pivot?.keys || []).slice(0, 8).map(k => `${k.type}: ${k.value}`),
-      extrait: context.record ? undefined : undefined,
-    };
-    const prompt = [
-      'Associe le texte fourni à un lieu ou une entité géographique.',
-      'Réponds uniquement par un JSON strict :',
-      '{"proposals":[{"name":"nom du lieu","lat":nombre,"lon":nombre,"justification":"courte justification","confidence":0.0,"sourceUrl":"URL lue si connue"}]}',
-      'Si tu ne sais pas, rends {"proposals":[]}. N’invente pas de coordonnées.',
-    ].join(' ');
-    const started = Date.now();
-    let response;
+    const signal = controller.signal;
     try {
-      response = await fetch(AI_INSIGHT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ prompt, context: contextForModel }),
-        signal,
-      });
-    } catch (error) {
-      return {
-        available: false,
-        reason: `route IA ${AI_INSIGHT} injoignable (${String(error?.message || error).slice(0, 120)})`,
-        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+      const status = await aiStatus(signal);
+      if (!status.available) {
+        return { available: false, reason: status.reason, endpoint: status.endpoint, readAt: status.readAt, proposals: [] };
+      }
+      const sourcesLues = (context.sourcesLues || []).filter(s => s && (s.url || s.title)).slice(0, 8);
+      const candidats = (context.candidates || []).slice(0, 8);
+      const contextForModel = {
+        texte: String(text).slice(0, 300),
+        typesAcceptes: ['commune', 'site', 'bâtiment', 'événement', 'pays'],
+        clesDuPivot: (context.pivot?.keys || []).slice(0, 12).map(k => `${k.type}: ${k.value}`),
+        candidats: candidats.map(c => ({ nom: c.label || c.name || null, lat: c.lat ?? null, lon: c.lon ?? null, source: c.source || null, url: c.url || null, confiance: c.confidence ?? null })),
+        sourcesLues: sourcesLues.map(s => ({ titre: s.title || s.label || null, url: s.url || null, source: s.source || null })),
       };
-    }
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('json')) {
+      const prompt = [
+        `Associe la requête « ${String(text).slice(0, 300)} » à un lieu ou une entité géographique.`,
+        'Réponds uniquement par un JSON strict, sans texte autour :',
+        '{"name":"nom du lieu ou de l’entité","type":"commune|site|bâtiment|événement|pays","lat":nombre ou null,"lon":nombre ou null,"justification":"justification courte","confidence":nombre de 0 à 100,"source":"source lue","sourceUrl":"URL d’une source lue ou null"}',
+        'N’invente aucune coordonnée : mets lat et lon à null si tu ne les connais pas.',
+        'Cite une source de sourcesLues si tu en utilises une ; ne fabrique aucune URL.',
+      ].join('\n');
+      const started = Date.now();
+      let response;
+      try {
+        response = await fetch(AI_INSIGHT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ prompt, context: contextForModel }),
+          signal,
+        });
+      } catch (error) {
+        const reason = timedOut || error?.name === 'AbortError'
+          ? 'analyse IA abandonnée après 8 s'
+          : `route IA ${AI_INSIGHT} injoignable (${String(error?.message || error).slice(0, 120)})`;
+        return { available: false, reason, endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [], timedOut };
+      }
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('json')) {
+        return {
+          available: false,
+          reason: `route IA ${AI_INSIGHT} non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`,
+          endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+        };
+      }
+      let data = null;
+      try { data = await response.json(); } catch { /* corps illisible */ }
+      if (!data) {
+        return { available: false, reason: `réponse IA ${AI_INSIGHT} illisible`, endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [] };
+      }
+      if (!response.ok) {
+        const reason = data?.error || `HTTP ${response.status}`;
+        return {
+          available: false,
+          reason: `${reason}${data?.code ? ' (' + data.code + ')' : ''}`,
+          endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [], attempts: data?.attempts || null,
+        };
+      }
+      const candidateUrl = (context.candidates || []).find(c => c?.url)?.url || null;
+      const fallbackUrl = (sourcesLues.find(s => /^https?:\/\//i.test(String(s.url || '')))?.url) || candidateUrl;
+      let analysis = null;
+      if (data?.analysis && typeof data.analysis === 'object') {
+        analysis = {
+          name: data.analysis.name || null,
+          type: data.analysis.type || null,
+          lat: data.analysis.lat ?? null,
+          lon: data.analysis.lon ?? null,
+          justification: data.analysis.justification || null,
+          confidence: Number(data.analysis.confidence),
+          source: data.analysis.source || null,
+          sourceUrl: data.analysis.sourceUrl || null,
+        };
+      }
+      let proposals = [];
+      if (analysis && Number.isFinite(Number(analysis.lat)) && Number.isFinite(Number(analysis.lon))) {
+        const rawConf = Number(analysis.confidence);
+        const confidence = Number.isFinite(rawConf) ? (rawConf > 1 ? rawConf / 100 : rawConf) : 0.5;
+        proposals = [{
+          name: analysis.name,
+          type: analysis.type,
+          lat: Number(analysis.lat), lon: Number(analysis.lon),
+          justification: analysis.justification || '',
+          confidence,
+          source: analysis.source || null,
+          sourceUrl: analysis.sourceUrl || fallbackUrl || null,
+          keys: [],
+        }];
+      } else if (!analysis) {
+        proposals = parseAiProposals(data?.text, fallbackUrl).map(p => ({
+          ...p,
+          confidence: Number(p.confidence) > 1 ? Number(p.confidence) / 100 : Number(p.confidence),
+        }));
+      }
       return {
-        available: false,
-        reason: `route IA ${AI_INSIGHT} non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`,
-        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
+        available: true,
+        model: data?.model || status.model,
+        provider: data?.providerId || data?.provider || status.provider || null,
+        providerLabel: data?.label || status.providerLabel || null,
+        mode: data?.mode || data?.state || status.mode || null,
+        state: data?.state || data?.mode || status.state || null,
+        endpoint: AI_INSIGHT,
+        sourceUrl: analysis?.sourceUrl || fallbackUrl || null,
+        readAt: nowIso(),
+        ms: Date.now() - started,
+        extraction: data?.extraction || null,
+        analysis,
+        proposals,
+        rawText: analysis ? undefined : String(data?.text || '').slice(0, 600),
       };
+    } finally {
+      clearTimeout(timer);
+      if (context.signal) context.signal.removeEventListener('abort', onAbort);
     }
-    let data = null;
-    try { data = await response.json(); } catch { /* corps illisible */ }
-    if (!response.ok) {
-      const reason = data?.error || `HTTP ${response.status}`;
-      return {
-        available: false,
-        reason: `${reason}${data?.code ? ' (' + data.code + ')' : ''}`,
-        endpoint: AI_INSIGHT, readAt: nowIso(), proposals: [],
-      };
-    }
-    const sourceUrl = (context.candidates || []).find(c => c?.url)?.url || null;
-    const proposals = parseAiProposals(data?.text, sourceUrl);
-    return {
-      available: true,
-      model: data?.model || status.model,
-      endpoint: AI_INSIGHT,
-      sourceUrl,
-      readAt: nowIso(),
-      ms: Date.now() - started,
-      rawText: String(data?.text || '').slice(0, 600),
-      proposals,
-    };
   }
 
   place.addAiService({

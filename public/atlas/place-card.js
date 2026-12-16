@@ -194,16 +194,47 @@
     </div>`;
   }
 
+  function renderAiAnalysis(ai) {
+    if (!ai) return '';
+    if (!ai.available) {
+      return `<p class="pl-note">Analyse IA : indisponible — ${esc(ai.reason || 'raison inconnue')}. La résolution par nom reste active par géocodage, recherche web, actualités, croisement des couches chargées et chemins déterministes.</p>`;
+    }
+    const mode = ai.mode || ai.state || null;
+    const modeLabel = mode === 'keyless' ? 'sans clé (keyless)' : mode === 'key' ? 'à clé (key)' : null;
+    const provider = ai.providerLabel || ai.provider || null;
+    const head = `Analyse IA : disponible${ai.model ? ' (modèle ' + esc(ai.model) + ')' : ''}${provider ? ' · fournisseur ' + esc(provider) : ''}${modeLabel ? ' · ' + esc(modeLabel) : ''} — proposition datée le ${esc(time(ai.readAt))}`;
+    const a = ai.analysis;
+    const coord = (lat, lon) => Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))
+      ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : null;
+    let body = '';
+    if (a) {
+      const confidence = Number.isFinite(Number(a.confidence)) ? Math.round(Number(a.confidence)) + ' %' : '—';
+      const point = coord(a.lat, a.lon);
+      body = `<div class="pl-ai-proposal">
+        <div class="pl-match-head"><b>${esc(a.name || 'proposition IA')}</b>${a.type ? `<span class="pl-mode">${esc(a.type)}</span>` : ''}<span class="pl-conf">confiance ${esc(confidence)}</span></div>
+        <div class="pl-detail">${point ? 'coordonnées proposées ' + esc(point) : 'coordonnées non fournies par le modèle'}${ai.extraction ? ' · lecture ' + esc(ai.extraction) + ' du JSON' : ''}</div>
+        <div class="pl-detail">Justification : ${esc(a.justification || 'absente')}</div>
+        <div class="pl-detail">Source lue : ${a.sourceUrl ? link(a.sourceUrl, a.source || 'source citée') : esc(a.source || 'aucune source lue')}</div>
+      </div>`;
+    } else if (ai.proposals?.length) {
+      body = `<div class="pl-detail">${esc(ai.proposals.length)} proposition(s) datée(s) le ${esc(time(ai.readAt))}${ai.sourceUrl ? ' · ' + link(ai.sourceUrl, 'source lue') : ''}</div>`;
+    } else {
+      body = `<div class="pl-detail">Aucune proposition pour cette requête.</div>`;
+    }
+    const disagreements = (ai.disagreements || []).map(d => {
+      const aiPoint = coord(d.ai?.lat, d.ai?.lon);
+      const detPoint = coord(d.deterministic?.lat, d.deterministic?.lon);
+      return `<p class="pl-note pl-disagreement"><b>Désaccord affiché (non arbitré)</b> — ${esc(d.reason || 'l’IA et un chemin déterministe diffèrent')} · IA ${aiPoint ? esc(aiPoint) : 'sans coordonnées'} · déterministe « ${esc(d.deterministic?.label || '')} » ${detPoint ? esc(detPoint) : ''} (${esc(d.deterministic?.step || '')} · ${esc(d.deterministic?.source || '')})${d.deterministic?.url ? ' · ' + link(d.deterministic.url, 'page lue') : ''}</p>`;
+    }).join('');
+    return `<div class="pl-ai"><p class="pl-note">${head}</p>${body}${disagreements ? `<div class="pl-disagreements">${disagreements}</div>` : ''}</div>`;
+  }
+
   function renderQueryResult(result) {
     const steps = result.steps.map(step => `<li>
       <b>${esc(step.service)}</b> <span class="pl-pill pl-${step.status === 'ok' ? 'ok' : step.status === 'vide' ? 'empty' : 'off'}">${esc(step.status === 'vide' ? 'vide' : step.status === 'indisponible' ? 'indisponible' : step.status === 'rejet' ? 'rejeté' : step.status === 'ok' ? 'lu' : step.status)}</span>
       ${step.count != null ? ' · ' + esc(step.count) + ' résultat(s)' : ''}${step.at ? ' · ' + esc(time(step.at)) : ''}${step.reason ? ' · ' + esc(step.reason) : ''}${step.url ? ' · ' + link(step.url, 'appel lu') : ''}
     </li>`).join('');
-    const ai = result.ai
-      ? `<p class="pl-note">${result.ai.available
-        ? `Analyse IA : disponible${result.ai.model ? ' (modèle ' + esc(result.ai.model) + ')' : ''} — ${result.ai.proposals.length ? esc(result.ai.proposals.length) + ' proposition(s) datée(s) le ' + esc(time(result.ai.readAt)) : 'aucune proposition pour cette requête'}${result.ai.sourceUrl ? ' · ' + link(result.ai.sourceUrl, 'source lue') : ''}`
-        : `Analyse IA : indisponible — ${esc(result.ai.reason || 'aucune clé')}. La résolution par nom reste active par géocodage, recherche web et croisement des couches chargées.`}</p>`
-      : '';
+    const ai = renderAiAnalysis(result.ai);
     const candidates = result.candidates.length
       ? `<ul class="pl-candidates">${result.candidates.slice(0, 10).map(candidate => `<li>
           <div class="pl-match-head"><b>${esc(candidate.label)}</b><span class="pl-mode">${esc(MODES[candidate.step === 'recherche-web' ? (candidate.source?.includes('IA') ? 'ia' : 'nom-web') : candidate.step === 'croisement' ? 'nom-croise' : candidate.step === 'ia' ? 'ia' : 'geocodage'] || candidate.step)}</span><span class="pl-conf">confiance ${esc(pct(candidate.confidence))}</span></div>
