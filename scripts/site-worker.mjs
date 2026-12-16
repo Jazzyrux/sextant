@@ -1,3 +1,5 @@
+import { zonesRoute } from './atlas-zones.mjs';
+
 /**
  * Le Worker du site publié.
  *
@@ -920,6 +922,7 @@ export default {
       for(const key of ['authorization','content-type']) if(request.headers.has(key))headers.set(key,request.headers.get(key));
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
+    if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === "/api/atlas/inventory") return request.method === "GET" ? inventory(request,env) : json(405,{ok:false});
     if (url.pathname === ROUTE || url.pathname === ROUTE_CATALOGUE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
