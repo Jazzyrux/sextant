@@ -1,6 +1,7 @@
 import { zonesRoute } from './atlas-zones.mjs';
 import { taxisRoute } from './atlas-taxis.mjs';
 import { wfsZoneRoute, WFS_ZONE_ROUTE } from './atlas-wfs-zone.mjs';
+import { zoneFluxRoute, zoneSourcesRoute, ZONE_FLUX_ROUTE, ZONE_SOURCES_ROUTE } from './atlas-zone-flux.mjs';
 
 /**
  * Le Worker du site publié.
@@ -869,6 +870,16 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return wfsZoneRoute(request, env);
+    }
+    if (url.pathname === ZONE_FLUX_ROUTE) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return zoneFluxRoute(request, env);
+    }
+    if (url.pathname === ZONE_SOURCES_ROUTE) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return zoneSourcesRoute(request, env);
     }
     if (url.pathname === ROUTE_WFS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')

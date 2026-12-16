@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 92. Types : decision (7), best_practice (23), piege (20), fait_verifie (39), fait_non_verifie (3).
+Entrées : 93. Types : decision (7), best_practice (23), piege (20), fait_verifie (40), fait_non_verifie (3).
 
 ## decision
 
@@ -88,6 +88,7 @@ Entrées : 92. Types : decision (7), best_practice (23), piege (20), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — Waze : seul le programme partenaire Waze for Cities Data Program donne accès aux données | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-waze-seul-le-programme-partenaire-waze-for-cities-data]] |
 | 2026-12-16 | fait_verifie | ATLAS — zones : heatmap par zone avec nbval exact, aucune couche lourde au démarrage | chat freebuff/1064b3c7c5aa1482b85c07e9 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-16-atlas-zones-heatmap-par-zone-avec-nbval-exact-aucune-couche-]] |
 | 2026-12-16 | fait_verifie | Correction des totaux Autour et Liens de la recette 20 points (graine 20261217) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-correction-des-totaux-autour-et-liens-de-la-recette-20-point]] |
+| 2026-12-16 | fait_verifie | Étape 10 ATLAS : flux par zone BAN, cadastre, DVF, Géorisques et découverte générique par pays | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-10-atlas-flux-par-zone-ban-cadastre-dvf-georisques-et-]] |
 | 2026-12-16 | fait_verifie | Étape 6 ATLAS : chaque objet sans coordonnée reçoit un point dérivé et une preuve complète | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-6-atlas-chaque-objet-sans-coordonnee-recoit-un-point-d]] |
 | 2026-12-16 | fait_verifie | Étape 7 ATLAS : 15 blocages nommés résolus par recherche officielle, 2 MRDS sans donnée localisante restent nommés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-7-atlas-15-blocages-nommes-resolus-par-recherche-offic]] |
 | 2026-12-16 | fait_verifie | Étape 8 ATLAS : audit France des 126 couches, corrections et trous nommés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-8-atlas-audit-france-des-126-couches-et-preuves]] |

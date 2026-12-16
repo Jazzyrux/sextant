@@ -177,6 +177,33 @@
         };
         return commit(entry);
       }
+      // BAN, cadastre, DVF et Géorisques : flux par zone visible (étape 10).
+      const zoneFlux = window.ATLAS_ZONE_FLUX;
+      if (zoneFlux?.has?.(id) && zoneFlux.use?.(id, camera())) {
+        const cam = camera();
+        const snapshot = await zoneFlux.read(id, cam, { signal });
+        const entry = {
+          id,
+          desc,
+          kind: snapshot.kind || 'points',
+          readAt: snapshot.readAt ?? desc.readAt,
+          provider: snapshot.provider || snapshot.meta?.source?.name,
+          sourceUrl: snapshot.sourceUrl || snapshot.meta?.source?.endpoint,
+          license: snapshot.license || 'Licence Ouverte 2.0',
+          attribution: snapshot.attribution || snapshot.provider,
+          derived: snapshot.derived || null,
+          records: snapshot.records || [],
+          count: snapshot.count ?? snapshot.records?.length ?? 0,
+          loadedAt: Date.now(),
+          status: 'chargée',
+          error: null,
+          flux: true,
+          zoneFlux: true,
+          fluxMeta: snapshot.meta || null,
+          fluxKey: zoneFlux.viewKey(id, cam),
+        };
+        return commit(entry);
+      }
       // Une base ouverte ne vient pas d'un fichier du dépôt : elle est lue chez
       // elle, en entier, par son propre lecteur.
       const openBases = window.ATLAS_OPEN_BASES;
@@ -492,17 +519,18 @@
     if (entry.kind === 'points') {
       job.maxCount = entry.maxCount ??= entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1);
       if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
-      job.cell = entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
+      job.cell = entry.zoneFlux ? 0
+        : entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
     } else {
       const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
-      const fluxColor = window.ATLAS_WFS_FLUX?.color?.(entry.id) || null;
+      const fluxColor = window.ATLAS_WFS_FLUX?.color?.(entry.id) || window.ATLAS_ZONE_FLUX?.color?.(entry.id) || null;
       job.color = fluxColor || openColor
         || (entry.id === 'france-georisques' || entry.id === 'fr-georisques-risks' ? 'rgba(226,107,92,.42)'
         : entry.id === 'lakes' ? 'rgba(90,170,220,.55)'
         : entry.id === 'trajets' ? 'rgba(176,160,245,.62)'
         : entry.id === 'france-rail' ? 'rgba(234,200,132,.70)'
         : 'rgba(126,224,200,.68)');
-      ctx.strokeStyle = entry.kind === 'polygons'
+      ctx.strokeStyle = entry.kind === 'polygons' || entry.kind === 'mixed'
         ? (fluxColor || openColor || 'rgba(240,160,140,.35)')
         : job.color;
       ctx.lineWidth = entry.id === 'rivers' || entry.id === 'canals' ? 1.05 : 0.9;
@@ -552,8 +580,21 @@
     job.qi ??= 0;
     while (job.fi < entry.records.length) {
       if(!job.parts){
+        const current = entry.records[job.fi];
+        if (entry.kind === 'mixed' && current && current.geometry === 'point' && validPoint(current)) {
+          const [x, y, z] = project(Number(current.lat), Number(current.lon));
+          if (z > 0.02) {
+            const size = Math.max(2.4, Math.min(6, job.cam.zoom > 400 ? 3.2 : 2.8));
+            ctx.fillStyle = job.color;
+            ctx.fillRect(x - size / 2, y - size / 2, size, size);
+          }
+          job.drawn += 1;
+          job.fi += 1;
+          if (performance.now() - start > budget) return;
+          continue;
+        }
         ctx.beginPath();
-        job.parts=paths(entry.records[job.fi]);
+        job.parts=paths(current || entry.records[job.fi]);
         job.box=[Infinity,Infinity,-Infinity,-Infinity];
       }
       const box=job.box;
@@ -582,7 +623,7 @@
       job.fi++;
       job.drawn++;
       ctx.stroke();
-      if (entry.kind === 'polygons') {
+      if (entry.kind === 'polygons' || entry.kind === 'mixed') {
         ctx.fillStyle = job.color;
         ctx.globalAlpha = 0.55;
         ctx.fill('evenodd');
@@ -965,8 +1006,11 @@
   }
 
   function scheduleFlux(id, entry, cam) {
-    const flux = window.ATLAS_WFS_FLUX;
-    if (!flux?.has?.(id) || !state.enabled.has(id)) return;
+    const wfsFlux = window.ATLAS_WFS_FLUX;
+    const zoneFlux = window.ATLAS_ZONE_FLUX;
+    const flux = wfsFlux?.has?.(id) ? wfsFlux : zoneFlux?.has?.(id) ? zoneFlux : null;
+    if (!flux || !state.enabled.has(id)) return;
+    if (flux === zoneFlux && !zoneFlux.use?.(id, cam)) return;
     const key = flux.viewKey(id, cam);
     if (!entry.fluxKey) entry.fluxKey = key;
     if (entry.fluxKey === key) return;
@@ -1284,7 +1328,9 @@
     refreshTray();
     try {
       const weight = state.weights.get(id);
-      if (weight?.zoneCapable) {
+      const zoneFlux = window.ATLAS_ZONE_FLUX;
+      const useZoneFlux = zoneFlux?.has?.(id) && zoneFlux.use?.(id, camera());
+      if (weight?.zoneCapable && !useZoneFlux) {
         const entry = await ensureZoneEntry(id);
         scheduleZones(id, state.zones.get(id), camera());
         if (typeof toast === 'function') toast(`${entry.desc.label || id} · heatmap par zones (nbval exact)`);
@@ -1293,12 +1339,13 @@
         if(result.missing) window.toast?.('Couche partielle · '+result.missing+' morceaux manquants');
         else if (typeof toast === 'function') {
           const loaded = state.layers.get(id);
-          const fluxStatus = loaded?.flux ? window.ATLAS_WFS_FLUX?.statusText?.(loaded) : '';
+          const adapter = window.ATLAS_WFS_FLUX?.has?.(id) ? window.ATLAS_WFS_FLUX : zoneFlux?.has?.(id) ? zoneFlux : null;
+          const fluxStatus = loaded?.flux ? adapter?.statusText?.(loaded) : '';
           toast(`${(loaded.desc.label || id)} · ${nf.format(loaded.count)} objets réels${fluxStatus ? ' · ' + fluxStatus : ''}`);
         }
       }
     } catch (error) {
-      if (state.layers.get(id)?.status === 'échec' || state.weights.get(id)?.zoneCapable) { state.enabled.delete(id); release(id); }
+      if (state.layers.get(id)?.status === 'échec' || (state.weights.get(id)?.zoneCapable && !(window.ATLAS_ZONE_FLUX?.has?.(id) && window.ATLAS_ZONE_FLUX.use?.(id, camera())))) { state.enabled.delete(id); release(id); }
       if (typeof toast === 'function') toast(`Échec ${id} : ${error.message}`);
     }
     setStatus();
