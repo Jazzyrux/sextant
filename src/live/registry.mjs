@@ -162,11 +162,78 @@ const SOURCE_OVERRIDES = Object.freeze({
   },
 });
 
+const IT_ENVIRONMENT = [
+  {
+    "id": "zone-it-air",
+    "name": "Air • Stations ARPA Lombardia",
+    "family": "Qualité de l'air et des capteurs citoyens",
+    "url": "https://dati.lombardia.it/resource/ib47-atvt.json?$limit=50000",
+    "protocol": "http-json",
+    "geom": "points",
+    "region": "Italie • Lombardie",
+    "docs": "https://www.dati.lombardia.it/d/ib47-atvt",
+    "license": "CC0 1.0 • ARPA Lombardia",
+    "cadence": "quotidien",
+    "tracks": "Inventaire des capteurs géolocalisés, actifs et historiques, sans mesures",
+    "logic": "Filtrer storico=N pour exclure les anciens capteurs et grouper par idstazione.",
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 508690,
+      "count": 998,
+      "checked_at": "2026-12-16T14:19:18Z"
+    }
+  },
+  {
+    "id": "zone-it-meteo",
+    "name": "Hydrologie, neige et météo • Stations ARPA Lombardia",
+    "family": "Météo et aléas",
+    "url": "https://dati.lombardia.it/resource/nf78-nj6b.json?$limit=50000",
+    "protocol": "http-json",
+    "geom": "points",
+    "region": "Italie • Lombardie",
+    "docs": "https://www.dati.lombardia.it/d/nf78-nj6b",
+    "license": "CC0 1.0 • ARPA Lombardia",
+    "cadence": "quotidien",
+    "tracks": "Inventaire des capteurs géolocalisés, actifs et historiques, sans mesures",
+    "logic": "Filtrer storico=N pour exclure les anciens capteurs et grouper par idstazione.",
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 634441,
+      "count": 1462,
+      "checked_at": "2026-12-16T14:19:18Z"
+    }
+  },
+  {
+    "id": "zone-it-sismicite",
+    "name": "Séismes • Catalogue INGV",
+    "family": "Météo et aléas",
+    "url": "https://webservices.ingv.it/fdsnws/event/1/query?format=geojson&limit=100",
+    "protocol": "geojson",
+    "geom": "points",
+    "region": "Italie • INGV, couverture élargie",
+    "docs": "https://webservices.ingv.it/fdsnws/event/1/",
+    "license": "INGV • vérifier les conditions du catalogue avant redistribution",
+    "cadence": "5 min",
+    "tracks": "Épicentres publiés, heure, magnitude et profondeur",
+    "logic": "Comparer les versions par eventId avant toute agrégation.",
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 11715,
+      "count": 33,
+      "checked_at": "2026-12-16T14:19:18Z"
+    }
+  }
+];
+
 export const LIVE_SOURCES = Object.freeze(
   [
     ...(sourceRows.sources || []),
     ...(extraRows.sources || []),
     ...CITIZEN_SENSOR_ROWS,
+    ...IT_ENVIRONMENT,
   ]
     .map(project)
     .map((entry) =>
