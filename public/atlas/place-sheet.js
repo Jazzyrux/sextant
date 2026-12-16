@@ -18,6 +18,7 @@
   const NEWS_ROUTE = '/api/atlas/news';
   const AIR_ROUTE = '/api/atlas/air';
   const ROADS_ROUTE = '/api/atlas/roads';
+  const TAXIS_ROUTE = '/api/atlas/taxis';
   const GTFS_ROUTE = '/api/atlas/gtfs';
   const ADSB_RETRY_DELAYS_MS = [300, 700];
   const SOURCES = [];
@@ -108,7 +109,7 @@
   registerSource({ id: 'roads-discovery', label: 'transport.data.gouv.fr — découverte des jeux de trafic routier temps réel', url: TRANSPORT_API, family: 'Trafic routier' });
   registerSource({ id: 'roads-qtv', label: 'Bison Futé / Cerema — capteurs QTV-DIR (vitesses et débits DATEX II, via relais du site)', url: 'https://transport.data.gouv.fr/datasets/etat-de-circulation-en-temps-reel-sur-le-reseau-national-routier-non-concede', family: 'Trafic routier' });
   registerSource({ id: 'roads-events', label: 'Bison Futé / DIR — évènements routiers DATEX II (via relais du site)', url: 'https://transport.data.gouv.fr/datasets/evenements-routiers-sur-le-reseau-routier-national-non-concede', family: 'Trafic routier' });
-  registerSource({ id: 'taxi', label: 'Open Taxi Data — disponibilités taxis et VTC (API GeoJSON ouverte sans clé, via relais du site)', url: ROADS_ROUTE, family: 'Trafic routier' });
+  registerSource({ id: 'taxis-live', label: 'Taxis et VTC — stations de taxi et sources VTC ouvertes (data.gouv.fr, portails CKAN et Opendatasoft)', url: TAXIS_ROUTE, family: 'Transports' });
   registerSource({ id: 'waze', label: 'Waze for Cities Data Program — accès partenaire seulement (aucune API publique ouverte)', url: 'https://www.waze.com/wazeforcities/', family: 'Trafic routier' });
 
   async function fetchJson(url, { timeoutMs = 12000, cache = false, sourceId = null } = {}) {
@@ -2231,76 +2232,18 @@
     const parsed = Date.parse(String(value));
     return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : null;
   }
-  function parseTaxiGeoJson(data, lat, lon, radiusKm = 30) {
-    if (!data || !Array.isArray(data.features)) return { items: [], read: 0, expired: 0, invalid: 0, sources: [] };
-    const nowSec = Math.floor(Date.now() / 1000);
-    const sourceList = Array.isArray(data.sources) ? data.sources : [];
-    const byId = new Map(sourceList.map(source => [String(source?.id || ''), source]));
-    let expired = 0, invalid = 0;
-    const items = [];
-    for (const feature of data.features) {
-      const coords = feature?.geometry?.coordinates;
-      if (!Array.isArray(coords) || coords.length < 2) { invalid += 1; continue; }
-      const fLon = Number(coords[0]), fLat = Number(coords[1]);
-      if (!Number.isFinite(fLon) || !Number.isFinite(fLat) || Math.abs(fLat) > 90 || Math.abs(fLon) > 180) { invalid += 1; continue; }
-      const distance = distanceKm(lat, lon, fLat, fLon);
-      if (!Number.isFinite(distance) || distance > radiusKm) { invalid += 1; continue; }
-      const props = feature.properties || {};
-      const observedAt = epochSeconds(props.observed_at);
-      const expiresAt = epochSeconds(props.expires_at);
-      const availabilityExpiresAt = epochSeconds(props.availability_expires_at);
-      if ((expiresAt != null && expiresAt < nowSec) || (availabilityExpiresAt != null && availabilityExpiresAt < nowSec)) { expired += 1; continue; }
-      if (observedAt != null && nowSec - observedAt > 24 * 3600) { expired += 1; continue; }
-      const availabilityRaw = String(props.availability || '').trim().toLowerCase();
-      const availability = ['available', 'unavailable', 'unknown'].includes(availabilityRaw) ? availabilityRaw : 'unknown';
-      const sourceId = String(props.source || '').trim();
-      const meta = byId.get(sourceId) || null;
-      items.push({
-        id: String(feature.id || `${sourceId || 'taxi'}-${fLat.toFixed(5)}-${fLon.toFixed(5)}`),
-        lat: fLat, lon: fLon, distanceKm: distance, availability,
-        sourceId, source: String(meta?.name || sourceId || 'source inconnue'),
-        attribution: String(meta?.attribution || ''), licenseUrl: String(meta?.license_url || ''),
-        documentation: String(meta?.documentation || ''), region: String(meta?.region || ''),
-        taxiType: String(props.taxi_type || '').trim(), passengerCapacity: props.passenger_capacity != null && Number.isFinite(Number(props.passenger_capacity)) ? Number(props.passenger_capacity) : null,
-        observedAt, expiresAt, availabilityExpiresAt, motionId: String(props.motion_id || '').trim(),
-      });
-    }
-    items.sort((a, b) => a.distanceKm - b.distanceKm);
-    return { items, read: data.features.length, expired, invalid, sources: sourceList };
-  }
-  async function fetchTaxisLive(lat, lon, radiusKm = 30) {
-    const url = `${ROADS_ROUTE}?kind=taxis&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
-    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'taxi' });
-    if (!data?.ok || !Array.isArray(data.features)) throw new Error('réponse Open Taxi Data illisible');
-    const parsed = parseTaxiGeoJson(data, lat, lon, radiusKm);
-    const provider = data.provider && typeof data.provider === 'object' ? data.provider : { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
-    return {
-      ok: true, items: parsed.items, read: parsed.read, expired: parsed.expired, invalid: parsed.invalid,
-      sources: parsed.sources, registry: data.registry || null, provider, url,
-      docs: provider.docs || 'https://opentaxidata.org/docs/', readAt: data.fetchedAt || nowIso(), radiusKm, bbox: data.bbox || null,
-    };
-  }
-  function discoverTaxiWaze(datasets) {
-    const taxi = [], waze = [];
+  function discoverWaze(datasets) {
+    const waze = [];
     for (const dataset of datasets || []) {
       const hay = norm(`${dataset?.title || ''} ${dataset?.slug || ''} ${String(dataset?.description || '').slice(0, 400)}`);
-      if (/(^|[^a-z])(taxi|taxis|vtc|hackney|chauffeur|autopartage|car sharing)([^a-z]|$)/.test(hay)) taxi.push(dataset);
       if (/(^|[^a-z])waze([^a-z]|$)/.test(hay)) waze.push(dataset);
     }
     const realtimeCount = list => list.flatMap(dataset => [...(dataset.resources || []), ...(dataset.community_resources || [])].filter(resource => /(realtime|temps reel|temps-reel|gtfs.?rt)/.test(norm(`${resource?.title || ''} ${resource?.format || ''} ${resource?.url || ''}`)))).length;
-    return { examined: (datasets || []).length, taxiDatasets: taxi.length, taxiRealtime: realtimeCount(taxi), wazeDatasets: waze.length, wazeRealtime: realtimeCount(waze) };
+    return { examined: (datasets || []).length, wazeDatasets: waze.length, wazeRealtime: realtimeCount(waze) };
   }
   function renderRoadLive(ctx, data) {
     const blockers = data.blockers || [];
     const sensors = data.sensors || [], events = data.events || [];
-    const taxis = data.taxis?.items || [];
-    const availabilityLabel = value => (value === 'available' ? 'disponible' : value === 'unavailable' ? 'indisponible' : 'disponibilité inconnue');
-    const taxiRows = taxis.map(taxi => {
-      const title = `Taxi / VTC — ${taxi.source}`;
-      const attr = attrsData({ taxiId: taxi.id, availability: taxi.availability, source: taxi.source, taxiType: taxi.taxiType, observedAt: taxi.observedAt, expiresAt: taxi.expiresAt });
-      const detail = [availabilityLabel(taxi.availability), taxi.taxiType || '', taxi.passengerCapacity != null ? `${taxi.passengerCapacity} place(s)` : '', `source ${taxi.source}`, taxi.observedAt ? `observé ${time(taxi.observedAt * 1000)}` : '', taxi.expiresAt ? `expire ${time(taxi.expiresAt * 1000)}` : ''].filter(Boolean).join(' · ');
-      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(title)}" data-ps-lat="${taxi.lat}" data-ps-lon="${taxi.lon}" data-ps-source="Open Taxi Data"${attr}>${esc(taxi.source)}</button> <span class="pl-date">${taxi.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(detail)}</div></li>`;
-    }).join('');
     const sensorRows = sensors.map(sensor => {
       const name = `Capteur routier ${sensor.axe || sensor.codePme}`;
       const attr = attrsData({ codePme: sensor.codePme, axe: sensor.axe, road: sensor.axe, flowVehH: sensor.flowVehH, speedKmh: sensor.speedKmh, traficolor: sensor.traficolor });
@@ -2317,13 +2260,12 @@
       ${data.discoveryLine ? `<div class="pl-schema">${data.discoveryLine}</div>` : ''}
       ${sensorRows ? `<section data-ps-road-sensors><h4>Capteurs de trafic (30 km)</h4><ul class="pl-live-items">${sensorRows}</ul><div class="pl-schema">${data.qtvDetail || ''}</div></section>` : ''}
       ${eventRows ? `<section data-ps-road-events><h4>Évènements routiers actifs (30 km)</h4><ul class="pl-live-items">${eventRows}</ul><div class="pl-schema">${data.eventsDetail || ''}</div></section>` : ''}
-      ${taxiRows ? `<section data-ps-road-taxis><h4>Taxis et VTC — disponibilités (Open Taxi Data, 30 km)</h4><p class="pl-detail">${esc(data.taxiSummary || '')}</p><ul class="pl-live-items">${taxiRows}</ul><div class="pl-schema">${data.taxiDetail || ''}</div></section>` : ''}
       ${blockers.map(blockerHtml).join('')}
     </section>`;
   }
   async function loadRoadLive({ ctx }) {
     const blockers = [];
-    let discovery = null, roadDiscovery = null;
+    let wazeInfo = null, roadDiscovery = null;
     let datasets = [];
     try {
       datasets = await transportDatasets();
@@ -2333,18 +2275,16 @@
     }
     if (datasets.length) {
       roadDiscovery = discoverRoadFeeds(datasets);
-      discovery = discoverTaxiWaze(datasets);
+      wazeInfo = discoverWaze(datasets);
       recordSource('roads-discovery', { status: roadDiscovery.roadDatasets ? 'branché' : 'vide', url: TRANSPORT_API, count: roadDiscovery.roadDatasets, detail: `${nf.format(roadDiscovery.examinedDatasets)} jeux examinés · ${roadDiscovery.roadDatasets} jeu(x) routier(s) ouvert(s)` });
     }
     const roles = roadDiscovery?.roles || { measures: null, events: null, reference: null };
     let sensors = [], events = [];
     let qtvDetail = '', eventsDetail = '';
-    const taxiUrl = `${ROADS_ROUTE}?kind=taxis&lat=${encodeURIComponent(ctx.lat)}&lon=${encodeURIComponent(ctx.lon)}&radiusKm=30`;
-    const [refR, qtvR, eventsR, taxiR] = await Promise.allSettled([
+    const [refR, qtvR, eventsR] = await Promise.allSettled([
       roles.reference ? fetchRoadResource(roles.reference.resource) : Promise.reject(new Error('0 ressource référentiel découverte')),
       roles.measures ? fetchRoadResource(roles.measures.resource) : Promise.reject(new Error('0 ressource QTV découverte')),
       roles.events ? fetchRoadResource(roles.events.resource) : Promise.reject(new Error('0 ressource évènements découverte')),
-      fetchTaxisLive(ctx.lat, ctx.lon, 30),
     ]);
     let reference = null;
     if (refR.status === 'fulfilled') {
@@ -2380,42 +2320,13 @@
     }
     if (!datasets.length) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: '0 jeu de trafic routier temps réel examiné : transport.data.gouv.fr indisponible', sourceUrl: TRANSPORT_API });
     else if (!roles.measures && !roles.events && !roles.reference) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: `0 ressource routière temps réel découverte sur ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés (${roadDiscovery.roadDatasets} jeux routiers)`, sourceUrl: TRANSPORT_API });
-    const taxiInfo = discovery || { examined: 0, taxiDatasets: 0, taxiRealtime: 0, wazeDatasets: 0, wazeRealtime: 0 };
-    let taxis = { items: [], read: 0, sources: [], registry: null, provider: null, url: taxiUrl, docs: 'https://opentaxidata.org/docs/' };
-    let taxiSummary = '', taxiDetail = '';
-    if (taxiR.status === 'fulfilled') {
-      taxis = taxiR.value;
-      const available = taxis.items.filter(item => item.availability === 'available').length;
-      const unavailable = taxis.items.filter(item => item.availability === 'unavailable').length;
-      const unknown = taxis.items.length - available - unavailable;
-      const provider = taxis.provider || { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
-      if (taxis.items.length) {
-        taxiSummary = `${taxis.items.length} taxi(s) ou VTC dans 30 km · ${available} disponible(s) · ${unavailable} indisponible(s) · ${unknown} disponibilité inconnue · ${taxis.sources.length} source(s) couvrante(s) · ${taxis.read} point(s) lu(s) · ${taxis.expired} expiré(s) écarté(s)`;
-        const sourceLinks = taxis.sources.map(source => `${esc(source.name || source.id || 'source')}${source.license_url ? ` (${link(source.license_url, 'licence')})` : ''}${source.attribution ? ` — ${esc(source.attribution)}` : ''}`).join(' · ');
-        taxiDetail = `${link(provider.url || 'https://opentaxidata.org/v1/taxis', 'Open Taxi Data — API GeoJSON ouverte sans clé')} · ${link(taxiUrl, 'relais du site')} · ${link(taxis.docs, 'documentation')}${sourceLinks ? ` · sources : ${sourceLinks}` : ''}`;
-        recordSource('taxi', { status: 'branché', url: taxiUrl, count: taxis.items.length, detail: `${taxis.items.length} taxi(s)/VTC dans 30 km · ${available} disponible(s) · ${taxis.sources.length} source(s) · ${taxis.read} point(s) lu(s)` });
-      } else if (taxis.sources.length) {
-        const detail = `0 taxi dans 30 km sur ${taxis.read} point(s) lu(s) et ${taxis.sources.length} source(s) couvrant la zone (${taxis.sources.map(source => source.name || source.id).filter(Boolean).join(', ')}) · aucune position simulée`;
-        blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail, sourceUrl: taxiUrl });
-        recordSource('taxi', { status: 'vide', url: taxiUrl, count: 0, detail });
-      } else {
-        const reg = taxis.registry;
-        const regText = reg ? ` sur ${reg.count} source(s) au registre Open Taxi Data${Array.isArray(reg.regions) && reg.regions.length ? ` (${reg.regions.join(', ')})` : ''}` : ' (registre Open Taxi Data indisponible)';
-        const detail = `0 taxi dans 30 km · 0 source couvrant la zone${regText} · ${taxis.read} point(s) lu(s) · aucune position simulée`;
-        blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail, sourceUrl: taxis.docs });
-        recordSource('taxi', { status: 'bloqué', url: taxiUrl, count: 0, detail });
-      }
-    } else {
-      const reason = String(taxiR.reason?.message || taxiR.reason).slice(0, 180);
-      blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail: `flux Open Taxi Data en échec : ${reason}`, sourceUrl: taxiUrl });
-      recordSource('taxi', { status: 'indisponible', url: taxiUrl, count: 0, detail: reason });
-    }
+    const wazeStats = wazeInfo || { examined: 0, wazeDatasets: 0, wazeRealtime: 0 };
     const wazeUrl = 'https://www.waze.com/wazeforcities/';
-    const wazeDetail = `0 donnée Waze ouverte : accès réservé aux partenaires du programme Waze for Cities Data Program (collectivités et exploitants routiers, flux GeoRSS toutes les 2 min via le Partner Hub)${taxiInfo.examined ? ` · ${taxiInfo.wazeDatasets} jeu(x) Waze sur ${nf.format(taxiInfo.examined)} jeux examinés` : ''} · aucune donnée Waze simulée`;
+    const wazeDetail = `0 donnée Waze ouverte : accès réservé aux partenaires du programme Waze for Cities Data Program (collectivités et exploitants routiers, flux GeoRSS toutes les 2 min via le Partner Hub)${wazeStats.examined ? ` · ${wazeStats.wazeDatasets} jeu(x) Waze sur ${nf.format(wazeStats.examined)} jeux examinés` : ''} · aucune donnée Waze simulée`;
     blockers.push({ label: 'Waze — trafic temps réel', count: 0, detail: wazeDetail, sourceUrl: wazeUrl });
     recordSource('waze', { status: 'bloqué', url: wazeUrl, count: 0, detail: wazeDetail });
     const discoveryLine = roadDiscovery ? `Découverte : ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés · ${roadDiscovery.roadDatasets} jeu(x) routier(s) ouvert(s) · ${roles.measures ? 'QTV : ' + esc(roles.measures.datasetTitle) : 'QTV absent'} · ${roles.events ? 'évènements : ' + esc(roles.events.datasetTitle) : 'évènements absents'} · ${link(TRANSPORT_API, 'catalogue transport.data.gouv.fr')}` : '';
-    return { liveHtml: renderRoadLive(ctx, { sensors, events, taxis, taxiSummary, taxiDetail, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length, taxis: taxis.items.length } } };
+    return { liveHtml: renderRoadLive(ctx, { sensors, events, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length } } };
   }
 
   /* ---------- fournisseur bus / tram / métro (arrêt GTFS-RT découvert dynamiquement) ---------- */
@@ -2834,6 +2745,111 @@
     return `<ul class="pl-links">${links.join('')}</ul>${nearbySection}${ticket}${extraLinks || ''}`;
   }
 
+  /* ---------- fournisseur taxis et VTC (sources ouvertes découvertes) ---------- */
+  async function fetchTaxisLive(lat, lon, radiusKm = 30) {
+    const url = `${TAXIS_ROUTE}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'taxis-live' });
+    if (!data?.ok || !data.taxis || !data.vtc) throw new Error('réponse taxis illisible');
+    return { ...data, url };
+  }
+  function renderTaxisLive(ctx, data) {
+    const radiusKm = data.radiusKm || 30;
+    const taxis = data.taxis || { points: [], sources: [], total: 0 };
+    const vtc = data.vtc || { points: [], sources: [], total: 0, examinedDatasets: 71 };
+    const taxiPoints = taxis.points || [];
+    const vtcPoints = vtc.points || [];
+    const errors = data.errors || [];
+    const blockers = data.blockers || [];
+    const taxiSourceList = (taxis.sources || []).slice().sort((a, b) => (b.inZone || 0) - (a.inZone || 0) || String(a.name).localeCompare(String(b.name)));
+    const sourceRows = taxiSourceList.map(source => {
+      const refs = [
+        source.pageUrl ? link(source.pageUrl, 'jeu') : '',
+        source.resourceUrl ? link(source.resourceUrl, 'ressource lue') : '',
+        source.licenseUrl ? link(source.licenseUrl, 'licence') : (source.license ? esc(source.license) : ''),
+      ].filter(Boolean).join(' · ');
+      const evidence = (source.evidence || []).slice(0, 2).map(item => `${esc(item.field)} : ${esc(item.value)}`).join(' · ');
+      const derived = source.derivedCount ? ` · ${nf.format(source.derivedCount)} point(s) dérivé(s) — ${esc(source.derivedMethod || 'géométrie publiée')}` : '';
+      return `<li><b>${esc(source.name)}</b> <span class="pl-date">${nf.format(source.inZone ?? 0)}/${nf.format(source.pointsCount ?? 0)} dans ${radiusKm} km</span><div class="pl-detail">${esc(source.organization || source.portal?.label || '')} · ${nf.format(source.pointsCount || 0)} point(s) au catalogue${source.derivedCount ? ` · ${nf.format(source.derivedCount)} dérivé(s)` : ''}${source.capacityCount ? ` · capacité publiée ${nf.format(source.capacityCount)}` : ''}${derived}${evidence ? ` · classement : ${evidence}` : ''}${refs ? ` · ${refs}` : ''}</div></li>`;
+    }).join('');
+    const taxiList = taxiPoints.slice(0, 20).map(point => {
+      const title = `Station de taxi — ${point.name || point.id}`;
+      const attr = attrsData({ taxiStationId: point.id, sourceId: point.sourceId, source: point.sourceName, capacity: point.capacity, derived: point.derived, derivedMethod: point.derivedMethod, portal: point.portal });
+      const detail = [
+        point.distanceKm != null ? `${Number(point.distanceKm).toFixed(2)} km` : '',
+        point.address || '',
+        point.capacity != null ? `${point.capacity} place(s)` : '',
+        `source ${point.sourceName || point.sourceId || ''}`,
+        point.derived ? `point dérivé (${point.derivedMethod || 'géométrie publiée'})` : '',
+      ].filter(Boolean).join(' · ');
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(title)}" data-ps-lat="${esc(point.lat)}" data-ps-lon="${esc(point.lon)}" data-ps-source="Sources ouvertes — taxis"${attr}>${esc(point.name || point.id)}</button> <span class="pl-date">${point.distanceKm != null ? esc(Number(point.distanceKm).toFixed(2) + ' km') : ''}</span><div class="pl-detail">${esc(detail)}</div></li>`;
+    }).join('');
+    const truncated = taxiPoints.length > 20 ? `<p class="pl-muted">${nf.format(taxiPoints.length - 20)} autre(s) station(s) dans ${radiusKm} km, toutes posées sur la carte par la couche Taxis.</p>` : '';
+    const vtcSourceRows = (vtc.sources || []).map(source => `<li><b>${esc(source.name)}</b> <span class="pl-date">${nf.format(source.inZone ?? 0)}/${nf.format(source.pointsCount ?? 0)}</span></li>`).join('');
+    const vtcList = vtcPoints.slice(0, 20).map(point => {
+      const title = `VTC — ${point.name || point.id}`;
+      const attr = attrsData({ vtcId: point.id, source: point.sourceName, derived: point.derived, derivedMethod: point.derivedMethod });
+      const detail = [point.distanceKm != null ? `${Number(point.distanceKm).toFixed(2)} km` : '', point.address || '', `source ${point.sourceName || point.sourceId || ''}`, point.derived ? `point dérivé (${point.derivedMethod || 'géométrie publiée'})` : ''].filter(Boolean).join(' · ');
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(title)}" data-ps-lat="${esc(point.lat)}" data-ps-lon="${esc(point.lon)}" data-ps-source="Sources ouvertes — VTC"${attr}>${esc(point.name || point.id)}</button> <span class="pl-date">${point.distanceKm != null ? esc(Number(point.distanceKm).toFixed(2) + ' km') : ''}</span><div class="pl-detail">${esc(detail)}</div></li>`;
+    }).join('');
+    const taxiBlockers = blockers.filter(blocker => blocker.kind === 'taxis' || blocker.kind === 'errors').map(blockerHtml).join('');
+    const vtcBlockers = blockers.filter(blocker => blocker.kind === 'vtc').map(blockerHtml).join('');
+    const vtcTotal = vtc.total ?? vtcPoints.length;
+    const vtcExamined = vtc.examinedDatasets ?? 71;
+    const vtcBlock = vtcBlockers || (vtcTotal ? `<ul class="pl-live-items">${vtcList}</ul>` : blockerHtml({ label: 'VTC — sources ouvertes', count: 0, detail: `0 source ouverte, 0 point, ${nf.format(vtcExamined)} jeux examinés`, sourceUrl: TAXIS_ROUTE }));
+    const derivedNote = (data.totals?.derived || 0) ? ` · ${nf.format(data.totals.derived)} point(s) dérivé(s) dans la zone (méthode indiquée par source)` : '';
+    const errorLine = errors.length ? `<p class="pl-detail">${nf.format(errors.length)} source(s) en erreur : ${errors.map(error => `${esc(error.name)} (${esc(error.reason)})`).join(' ; ')}</p>` : '';
+    return `<section class="pl-section" data-ps-taxis data-ps-taxis-status="${taxiPoints.length ? 'ok' : 'empty'}">
+      <h4>Taxis — stations ouvertes (${radiusKm} km)</h4>
+      <p class="pl-muted">${esc(ctx.name)} · ${nf.format(taxis.total ?? taxiPoints.length)} station(s) dans ${radiusKm} km · ${nf.format(taxiSourceList.length)} source(s) ouverte(s) · ${nf.format(data.totals?.taxis?.catalogPoints ?? taxis.catalogPoints ?? 0)} point(s) au catalogue${derivedNote}</p>
+      ${taxiList ? `<ul class="pl-live-items">${taxiList}</ul>${truncated}` : ''}
+      ${taxiBlockers}
+      ${sourceRows ? `<section data-ps-taxi-sources><h4>Détail des sources (${nf.format(taxiSourceList.length)})</h4><ul class="pl-live-items">${sourceRows}</ul></section>` : ''}
+      ${errorLine}
+    </section>
+    <section class="pl-section" data-ps-vtc data-ps-vtc-status="${vtcTotal ? 'ok' : 'empty'}">
+      <h4>VTC — sources ouvertes (${radiusKm} km)</h4>
+      <p class="pl-muted">${esc(ctx.name)} · ${nf.format(vtcTotal)} point(s) VTC dans ${radiusKm} km · ${nf.format((vtc.sources || []).length)} source(s) ouverte(s) · ${nf.format(vtcExamined)} jeux examinés</p>
+      ${vtcSourceRows ? `<ul class="pl-live-items">${vtcSourceRows}</ul>` : ''}
+      ${vtcBlock}
+      <p class="pl-detail">Aucun véhicule simulé : seules les positions publiées par une source ouverte sont dessinées.</p>
+    </section>`;
+  }
+  async function loadTaxisLive({ ctx }) {
+    const radiusKm = 30;
+    if (!Number.isFinite(ctx.lat) || !Number.isFinite(ctx.lon)) {
+      const detail = `0 station dans ${radiusKm} km : position du lieu absente`;
+      recordSource('taxis-live', { status: 'vide', url: TAXIS_ROUTE, count: 0, detail });
+      return {
+        liveHtml: `<section class="pl-section" data-ps-taxis data-ps-taxis-status="empty"><h4>Taxis — stations ouvertes (${radiusKm} km)</h4>${blockerHtml({ label: 'Taxis — stations ouvertes', count: 0, detail, sourceUrl: TAXIS_ROUTE })}</section><section class="pl-section" data-ps-vtc data-ps-vtc-status="empty"><h4>VTC — sources ouvertes (${radiusKm} km)</h4>${blockerHtml({ label: 'VTC — sources ouvertes', count: 0, detail: '0 source ouverte, 0 point, 71 jeux examinés', sourceUrl: TAXIS_ROUTE })}<p class="pl-detail">Aucun véhicule simulé : seules les positions publiées par une source ouverte sont dessinées.</p></section>`,
+        context: { taxis: { total: 0, vtc: 0 } },
+      };
+    }
+    try {
+      const data = await fetchTaxisLive(ctx.lat, ctx.lon, radiusKm);
+      const taxiPoints = data.taxis?.points || [];
+      const vtcPoints = data.vtc?.points || [];
+      const drawnPoints = taxiPoints.filter(point => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lon))).map(point => ({ lat: Number(point.lat), lon: Number(point.lon), ...(point.name ? { name: point.name } : {}) }));
+      try {
+        root.ATLAS_LIVE?.setExternal?.('place-sheet-taxis', drawnPoints, drawnPoints.length ? { color: '#ff9f1c', label: `Stations de taxi à proximité (${nf.format(drawnPoints.length)})` } : {});
+      } catch { /* dessin opportuniste */ }
+      const taxiTotal = data.taxis?.total ?? taxiPoints.length;
+      const vtcTotal = data.vtc?.total ?? vtcPoints.length;
+      const vtcExamined = data.vtc?.examinedDatasets ?? 71;
+      const errorCount = data.errors?.length ?? 0;
+      const detail = `${taxiTotal} station(s) de taxi dans ${radiusKm} km · ${vtcTotal} point(s) VTC · ${vtcExamined} jeux VTC examinés · ${errorCount} source(s) en erreur`;
+      recordSource('taxis-live', { status: taxiTotal ? 'branché' : 'vide', url: data.url || TAXIS_ROUTE, count: taxiTotal, detail });
+      return { liveHtml: renderTaxisLive(ctx, data), context: { taxis: { total: taxiTotal, vtc: vtcTotal } } };
+    } catch (error) {
+      const reason = String(error?.message || error).slice(0, 180);
+      const url = `${TAXIS_ROUTE}?lat=${encodeURIComponent(ctx.lat)}&lon=${encodeURIComponent(ctx.lon)}&radiusKm=${radiusKm}`;
+      recordSource('taxis-live', { status: 'indisponible', url, count: 0, detail: reason });
+      return {
+        liveHtml: `<section class="pl-section" data-ps-taxis data-ps-taxis-status="empty"><h4>Taxis — stations ouvertes (${radiusKm} km)</h4>${blockerHtml({ label: 'Taxis — stations ouvertes', count: 0, detail: `flux en échec : ${reason}`, sourceUrl: url })}</section><section class="pl-section" data-ps-vtc data-ps-vtc-status="empty"><h4>VTC — sources ouvertes (${radiusKm} km)</h4>${blockerHtml({ label: 'VTC — sources ouvertes', count: 0, detail: '0 source ouverte, 0 point, 71 jeux examinés', sourceUrl: url })}<p class="pl-detail">Aucun véhicule simulé : seules les positions publiées par une source ouverte sont dessinées.</p></section>`,
+        context: { taxis: { total: 0, vtc: 0 } },
+      };
+    }
+  }
+
   /* placeholders pour les providers suivants (stade, aérien, routier, transit) */
   const providers = [];
   function registerProvider(provider) { if (provider?.id && !providers.some(p => p.id === provider.id)) providers.push(provider); }
@@ -2854,6 +2870,11 @@
     url: TRANSPORT_API,
     matches: ({ ctx }) => Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon),
     load: async args => loadRoadLive(args),
+  });
+  registerProvider({
+    id: 'taxis-live',
+    url: TAXIS_ROUTE,
+    load: async args => loadTaxisLive(args),
   });
   registerProvider({
     id: 'transit',
@@ -3152,6 +3173,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, parseTaxiGeoJson, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverWaze, renderRoadLive, renderTaxisLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
