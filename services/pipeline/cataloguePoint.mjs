@@ -274,7 +274,7 @@ export function geocodeKey(country, candidate) {
  * en biais (`viewbox`) ; le cache et le rythme d'un appel par seconde sont
  * tenus par `geocodeCatalogueLocations`.
  */
-export async function nominatimGeocoder({ query, country, centre, fetchImpl = fetch, timeoutMs = 10000 }) {
+export async function nominatimGeocoder({ query, country, centre, fetchImpl = fetch, timeoutMs = 10000, language = null }) {
   const text = textOf(query, 240);
   if (!text) return [];
   const url = new URL(NOMINATIM_URL);
@@ -282,6 +282,7 @@ export async function nominatimGeocoder({ query, country, centre, fetchImpl = fe
   url.searchParams.set('format', 'jsonv2');
   url.searchParams.set('limit', '5');
   url.searchParams.set('addressdetails', '1');
+  if (language) url.searchParams.set('accept-language', language);
   if (country) url.searchParams.set('countrycodes', String(country).toLowerCase());
   if (centre && Number.isFinite(Number(centre.lat)) && Number.isFinite(Number(centre.lon))) {
     const span = 8;
@@ -307,12 +308,15 @@ export async function nominatimGeocoder({ query, country, centre, fetchImpl = fe
     if (!valid) continue;
     const display = textOf(item.display_name, 300);
     const firstName = display.split(',')[0].trim();
+    const addresstype = textOf(item.addresstype, 40).toLowerCase() || null;
     out.push({
       ...valid,
       name: textOf(item.name || firstName || display, 160) || text.slice(0, 160),
       label: display || text.slice(0, 160),
-      countryCode: textOf(item.country_code, 8).toUpperCase() || null,
-      type: textOf(item.addresstype || item.type || item.category, 40).toLowerCase() || null,
+      countryCode:
+        textOf(item.address?.country_code || item.country_code, 8).toUpperCase() || null,
+      type: addresstype || textOf(item.type || item.category, 40).toLowerCase() || null,
+      addresstype,
       importance: Number.isFinite(Number(item.importance)) ? Number(item.importance) : 0,
       placeRank: Number.isFinite(Number(item.place_rank)) ? Number(item.place_rank) : 99,
     });
