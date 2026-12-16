@@ -5,6 +5,7 @@
     { "name": "site-worker-starnet.mjs", "type": "esm", "path": "scripts/site-worker-starnet.mjs" },
     { "name": "site-worker.mjs", "type": "esm", "path": "scripts/site-worker.mjs" },
     { "name": "atlas-zones.mjs", "type": "esm", "path": "scripts/atlas-zones.mjs" },
+    { "name": "atlas-taxis.mjs", "type": "esm", "path": "scripts/atlas-taxis.mjs" },
     { "name": "atlas-service.mjs", "type": "esm", "path": "scripts/atlas-service.mjs" }
   ],
   "assetsDirectory": "dist",

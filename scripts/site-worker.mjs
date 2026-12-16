@@ -1,4 +1,5 @@
 import { zonesRoute } from './atlas-zones.mjs';
+import { taxisRoute } from './atlas-taxis.mjs';
 
 /**
  * Le Worker du site publié.
@@ -20,6 +21,7 @@ const ROUTE_CATALOGUE = '/api/catalogue/asset';
 const ROUTE_WFS = '/api/atlas/wfs';
 const ROUTE_AIR = '/api/atlas/air';
 const ROUTE_ROADS = '/api/atlas/roads';
+const ROUTE_TAXIS = '/api/atlas/taxis';
 const ROUTE_GTFS = '/api/atlas/gtfs';
 const HOTES_WFS = new Set([
   'ogc.geo-ide.developpement-durable.gouv.fr',
@@ -809,88 +811,7 @@ async function relaisAir(url, env) {
   return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states, departure ou arrival' });
 }
 
-/* ---------- taxis et VTC : Open Taxi Data, API GeoJSON ouverte sans clé ---------- */
-const TAXI_PROVIDER = { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
-const TAXI_TIMEOUT_MS = 6000;
-const TAXI_REGISTRY_TTL_MS = 30 * 60_000;
-let taxiRegistryCache = null;
-function taxiBbox(lat, lon, radiusKm) {
-  const dLat = radiusKm / 110.574;
-  const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
-  return [
-    Math.max(-180, lon - dLon), Math.max(-85, lat - dLat),
-    Math.min(180, lon + dLon), Math.min(85, lat + dLat),
-  ].map(value => Number(value.toFixed(4)));
-}
-async function loadTaxiRegistry() {
-  const now = Date.now();
-  if (taxiRegistryCache && now - taxiRegistryCache.at < TAXI_REGISTRY_TTL_MS) return taxiRegistryCache.value;
-  try {
-    const response = await fetch(`${TAXI_PROVIDER.url}?availability=all`, {
-      headers: { Accept: 'application/geo+json, application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
-      redirect: 'follow', signal: AbortSignal.timeout(TAXI_TIMEOUT_MS),
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
-    const sources = Array.isArray(data?.sources) ? data.sources : [];
-    const value = {
-      count: sources.length,
-      regions: [...new Set(sources.map(source => source?.region).filter(Boolean))],
-      sources: sources.map(source => ({
-        id: source?.id || '', name: source?.name || source?.id || '', region: source?.region || '',
-        status: source?.status || '', bounds: Array.isArray(source?.bounds) ? source.bounds : null,
-        documentation: source?.documentation || '', attribution: source?.attribution || '', license_url: source?.license_url || '',
-      })),
-    };
-    taxiRegistryCache = { at: now, value };
-    return value;
-  } catch { return null; }
-}
-async function relaisTaxis(url) {
-  const latRaw = url.searchParams.get('lat'), lonRaw = url.searchParams.get('lon');
-  const lat = Number(latRaw), lon = Number(lonRaw);
-  const radiusKm = Number(url.searchParams.get('radiusKm') || 30);
-  if (latRaw == null || lonRaw == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
-    return json(400, { ok: false, error: 'parametres_invalides', reason: 'lat et lon sont requis (degrés décimaux)' });
-  if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 50)
-    return json(400, { ok: false, error: 'parametres_invalides', reason: 'radiusKm attendu entre 1 et 50' });
-  const bbox = taxiBbox(lat, lon, radiusKm);
-  const cible = `${TAXI_PROVIDER.url}?availability=all&bbox=${bbox.join(',')}`;
-  let response;
-  try {
-    response = await fetch(cible, {
-      headers: { Accept: 'application/geo+json, application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
-      redirect: 'follow', signal: AbortSignal.timeout(TAXI_TIMEOUT_MS),
-    });
-  } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
-    return json(timedOut ? 504 : 502, {
-      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
-      reason: timedOut ? `délai dépassé après ${Math.round(TAXI_TIMEOUT_MS / 1000)} s — Open Taxi Data sans réponse` : String(error?.message || error).slice(0, 140),
-      source: cible,
-    });
-  }
-  const text = await response.text();
-  let data = null;
-  try { data = JSON.parse(text); } catch { /* corps non JSON */ }
-  if (!response.ok || !data || !Array.isArray(data.features) || !Array.isArray(data.sources)) {
-    const status = response.status === 429 ? 429 : 502;
-    return json(status, {
-      ok: false, error: 'amont_http', status: response.status,
-      reason: response.status === 429 ? 'quota amont épuisé — Open Taxi Data' : `réponse Open Taxi Data illisible (HTTP ${response.status})`,
-      source: cible,
-    });
-  }
-  const registry = data.sources.length ? null : await loadTaxiRegistry();
-  return json(200, {
-    ok: true, provider: TAXI_PROVIDER, fetchedAt: new Date().toISOString(),
-    radiusKm, center: { lat, lon }, bbox,
-    features: data.features, sources: data.sources, registry,
-  });
-}
-
 async function relaisRoutes(request, url) {
-  if (url.searchParams.get('kind') === 'taxis') return relaisTaxis(url);
   const cible = routeUrl(url.searchParams.get('url'));
   if (!cible) return json(400, { ok: false, reason: 'URL de données routières refusée' });
   let amont;
@@ -923,6 +844,11 @@ export default {
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
+    if (url.pathname === ROUTE_TAXIS) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return taxisRoute(request, env);
+    }
     if (url.pathname === "/api/atlas/inventory") return request.method === "GET" ? inventory(request,env) : json(405,{ok:false});
     if (url.pathname === ROUTE || url.pathname === ROUTE_CATALOGUE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
