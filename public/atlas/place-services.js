@@ -710,13 +710,15 @@
 
   place.addFluxProvider({
     id: 'firms',
-    label: 'Feux actifs (FIRMS, route existante /api/firms)',
+    label: 'Feux actifs (FIRMS, via le worker)',
     sourceUrl: 'https://firms.modaps.eosdis.nasa.gov/',
     async fetch({ lat, lon, signal }) {
       const readAt = nowIso();
+      const radiusKm = 150;
+      const route = `/api/firms?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radius=${radiusKm}`;
       let response;
       try {
-        response = await fetch('/api/firms', { headers: { Accept: 'application/json' }, signal });
+        response = await fetch(route, { headers: { Accept: 'application/json' }, signal });
       } catch (error) {
         return { status: 'unavailable', readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' }, reason: `route /api/firms injoignable (${String(error?.message || error).slice(0, 120)})`, items: [] };
       }
@@ -726,15 +728,23 @@
         try { data = await response.json(); } catch { /* corps illisible */ }
       }
       if (!response.ok || !data) {
-        const reason = data?.error || (contentType.includes('json') ? `HTTP ${response.status}` : `route /api/firms non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`);
+        const missing = Array.isArray(data?.missing) && data.missing.length ? ` (poser ${data.missing.join(', ')})` : '';
+        const reason = data?.error === 'no_key'
+          ? `clé FIRMS absente côté serveur : ${data.error}${missing} — la route /api/firms est servie mais ne lit rien sans clé`
+          : data?.error
+            ? `route /api/firms : ${data.error}${data.reason ? ' — ' + data.reason : ''}`
+            : contentType.includes('json')
+              ? `route /api/firms en échec (HTTP ${response.status})`
+              : `route /api/firms non servie (HTTP ${response.status}, ${contentType || 'sans JSON'})`;
         return {
           status: 'unavailable', readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
-          reason: `route existante /api/firms : ${reason} — clé FIRMS_MAP_KEY ou route serveur absente sur ce site`,
+          reason,
           items: [],
         };
       }
       const fires = Array.isArray(data.fires) ? data.fires : [];
-      const radiusKm = 150;
+      const radius = Number(data.radiusKm) || radiusKm;
+      const coverage = data.bbox ? { kind: 'bbox', bbox: data.bbox, label: 'emprise interrogée autour du point' } : { kind: 'world' };
       const near = [];
       for (const fire of fires) {
         const fLat = Number(fire.latitude ?? fire.lat);
@@ -742,30 +752,34 @@
         if (!Number.isFinite(fLat) || !Number.isFinite(fLon)) continue;
         const q = Math.sin((fLat - lat) * Math.PI / 360) ** 2 +
           Math.cos(lat * Math.PI / 180) * Math.cos(fLat * Math.PI / 180) * Math.sin((fLon - lon) * Math.PI / 360) ** 2;
-        const distanceKm = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
-        if (distanceKm > radiusKm) continue;
+        const distanceKm = Number.isFinite(Number(fire.distanceKm))
+          ? Number(fire.distanceKm)
+          : 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+        if (distanceKm > radius) continue;
         near.push({
-          title: fire.satellite || 'Feu actif',
-          detail: `à ${Math.round(distanceKm)} km${fire.confidence ? ' · confiance ' + fire.confidence : ''}${fire.acq_date ? ' · ' + fire.acq_date + (fire.acq_time ? ' ' + fire.acq_time : '') : ''}`,
+          title: fire.satellite || fire.source || 'Feu actif',
+          detail: `à ${Math.round(distanceKm * 10) / 10} km${fire.confidence ? ' · confiance ' + fire.confidence : ''}${fire.frp != null ? ' · FRP ' + fire.frp + ' MW' : ''}${fire.acq_date ? ' · ' + fire.acq_date + (fire.acq_time ? ' ' + fire.acq_time + ' UTC' : '') : ''}`,
           date: fire.acq_date || readAt,
           url: 'https://firms.modaps.eosdis.nasa.gov/',
           distanceKm,
         });
       }
       near.sort((a, b) => a.distanceKm - b.distanceKm);
+      const fetchedAt = data.fetchedAt ? new Date(data.fetchedAt).toISOString() : readAt;
+      const readCount = Number.isFinite(Number(data.readCount)) ? Number(data.readCount) : fires.length;
       if (!near.length) {
         return {
-          status: 'empty', readAt: data.fetchedAt || readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
-          summary: `aucun feu actif dans ${radiusKm} km (${fires.length} foyers lus sur 24 h)`,
-          reason: `aucun foyer dans ${radiusKm} km`,
+          status: 'empty', readAt: fetchedAt, sourceUrl: route, coverage,
+          summary: `aucun feu actif dans ${radius} km (${readCount} détection(s) lue(s) dans l’emprise, sur 24 h)`,
+          reason: `aucun foyer dans ${radius} km`,
           items: [],
         };
       }
       const items = near.slice(0, 6).map(({ distanceKm, ...rest }) => rest);
-      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) foyer(s) dans ${radiusKm} km (affichage limité à ${items.length})`, date: readAt, url: null });
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) foyer(s) dans ${radius} km (affichage limité à ${items.length})`, date: fetchedAt, url: null });
       return {
-        status: 'ok', readAt: data.fetchedAt || readAt, sourceUrl: '/api/firms', coverage: { kind: 'world' },
-        summary: `${near.length} feu(x) actif(s) dans ${radiusKm} km sur ${fires.length} foyers lus`,
+        status: 'ok', readAt: fetchedAt, sourceUrl: route, coverage,
+        summary: `${near.length} feu(x) actif(s) dans ${radius} km (${readCount} détection(s) lue(s) dans l'emprise, sur 24 h)`,
         items,
       };
     },

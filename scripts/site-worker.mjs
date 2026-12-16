@@ -170,6 +170,10 @@ export default {
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relaisDonnees(request, url);
     }
+    if (url.pathname === '/api/firms' || url.pathname === '/api/firms/status') {
+      if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });
+      return url.pathname === '/api/firms/status' ? firmsStatus(env) : firmsAuPoint(env, url);
+    }
     return env.ASSETS.fetch(request);
   },
 };
@@ -222,4 +226,191 @@ async function inventory(request, env) {
   // Aucun certificat de disponibilité globale sur un simple échantillon.
   const complete=consistent&&sample.ok===sample.tested&&sample.tested===paths.length+names.size&&!list.some(row=>row?.parts>1);
   return json(reports||feeds?200:503,{version:1,reports,feeds,consistent,sample,complete});
+}
+
+/* ---------- FIRMS : feux actifs au point et dans le rayon demandé ---------- */
+
+const FIRMS_SOURCES = ['VIIRS_NOAA20_NRT', 'VIIRS_NOAA21_NRT', 'MODIS_NRT'];
+const FIRMS_TTL_MS = 5 * 60_000;
+const FIRMS_MAX_RADIUS_KM = 500;
+const firmsCache = new Map();
+
+const firmsKey = (env) => String(env?.NASA_FIRMS_MAP_KEY || env?.FIRMS_MAP_KEY || '').trim();
+
+function firmsStatus(env) {
+  const own = String(env?.NASA_FIRMS_MAP_KEY || '').trim();
+  const fallback = String(env?.FIRMS_MAP_KEY || '').trim();
+  return json(200, {
+    hasKey: Boolean(own || fallback),
+    keyName: own ? 'NASA_FIRMS_MAP_KEY' : fallback ? 'FIRMS_MAP_KEY' : null,
+    missing: own || fallback ? [] : ['NASA_FIRMS_MAP_KEY'],
+    sources: FIRMS_SOURCES,
+    ttlMs: FIRMS_TTL_MS,
+  });
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const q = Math.sin((lat2 - lat1) * Math.PI / 360) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin((lon2 - lon1) * Math.PI / 360) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+}
+
+function firmsBbox(lat, lon, radiusKm) {
+  const dLat = radiusKm / 110.574;
+  const cos = Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const dLon = radiusKm / (111.32 * cos);
+  return [Math.max(-180, lon - dLon), Math.max(-85, lat - dLat), Math.min(180, lon + dLon), Math.min(85, lat + dLat)]
+    .map((value) => Number(value.toFixed(3)));
+}
+
+function firmsAcquisitionMs(acqDate, acqTime) {
+  if (typeof acqDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(acqDate)) return NaN;
+  const timeText = String(acqTime ?? '').trim();
+  if (!/^\d{1,4}$/.test(timeText)) return NaN;
+  const hhmm = timeText.padStart(4, '0');
+  const year = Number(acqDate.slice(0, 4));
+  const month = Number(acqDate.slice(5, 7));
+  const day = Number(acqDate.slice(8, 10));
+  const hours = Number(hhmm.slice(0, 2));
+  const minutes = Number(hhmm.slice(2, 4));
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59) return NaN;
+  return Date.UTC(year, month - 1, day, hours, minutes);
+}
+
+function parseFirmsCsv(text) {
+  if (typeof text !== 'string') return null;
+  const trimmed = text.trimStart();
+  if (!trimmed || trimmed[0] === '<') return null;
+  const lines = text.split('\n');
+  let headerIndex = 0;
+  while (headerIndex < lines.length && !lines[headerIndex].trim()) headerIndex += 1;
+  if (headerIndex >= lines.length) return null;
+  const header = lines[headerIndex].trim().toLowerCase().split(',').map((field) => field.trim());
+  const required = ['latitude', 'longitude', 'acq_date', 'acq_time', 'confidence', 'frp'];
+  if (!required.every((field) => header.includes(field))) return null;
+  const col = new Map(header.map((name, index) => [name, index]));
+  const cell = (parts, index) => (index === undefined || parts[index] === undefined ? '' : parts[index].trim());
+  const numberOrZero = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+  };
+  const records = [];
+  for (let index = headerIndex + 1; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line) continue;
+    const parts = line.split(',');
+    if (parts.length < header.length) continue;
+    const latText = cell(parts, col.get('latitude'));
+    const lonText = cell(parts, col.get('longitude'));
+    const lat = Number(latText);
+    const lon = Number(lonText);
+    if (!latText || !lonText || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    records.push({
+      latitude: lat,
+      longitude: lon,
+      acq_date: cell(parts, col.get('acq_date')),
+      acq_time: cell(parts, col.get('acq_time')),
+      satellite: cell(parts, col.get('satellite')),
+      instrument: cell(parts, col.get('instrument')),
+      confidence: cell(parts, col.get('confidence')),
+      frp: numberOrZero(cell(parts, col.get('frp'))),
+      brightness: numberOrZero(cell(parts, col.get('bright_ti4') ?? col.get('brightness'))),
+      daynight: cell(parts, col.get('daynight')),
+    });
+  }
+  return records;
+}
+
+async function firmsFetchRows(key, bbox) {
+  const cacheKey = bbox.join(',');
+  const cached = firmsCache.get(cacheKey);
+  const now = Date.now();
+  if (cached && now - cached.at < FIRMS_TTL_MS) return cached;
+  const sources = [];
+  const rows = [];
+  for (const source of FIRMS_SOURCES) {
+    const area = `${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]}`;
+    const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/${source}/${area}/2`;
+    try {
+      const response = await fetch(url, { headers: { Accept: 'text/csv, */*' }, redirect: 'follow', signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) {
+        await response.body?.cancel?.().catch?.(() => {});
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const records = parseFirmsCsv(await response.text());
+      if (records === null) throw new Error('réponse non CSV');
+      for (const record of records) rows.push({ ...record, source });
+      sources.push({ source, ok: true, count: records.length });
+    } catch (error) {
+      const name = String(error?.name || '');
+      const reason = name === 'TimeoutError' ? 'délai dépassé' : (/^HTTP \d+$/.test(String(error?.message || '')) ? String(error.message) : 'source injoignable');
+      sources.push({ source, ok: false, count: 0, reason });
+    }
+  }
+  if (!sources.some((entry) => entry.ok)) {
+    const failure = { ok: false, sources, at: now };
+    return failure;
+  }
+  const entry = { ok: true, at: now, rows, sources };
+  if (firmsCache.size > 30) firmsCache.clear();
+  firmsCache.set(cacheKey, entry);
+  return entry;
+}
+
+async function firmsAuPoint(env, url) {
+  const readAt = new Date().toISOString();
+  const hasLat = url.searchParams.has('lat'), hasLon = url.searchParams.has('lon');
+  const lat = Number(url.searchParams.get('lat')), lon = Number(url.searchParams.get('lon'));
+  const radiusRaw = url.searchParams.get('radius');
+  const radiusKm = radiusRaw == null || radiusRaw === '' ? 150 : Number(radiusRaw);
+  if (!hasLat || !hasLon || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return json(400, { error: 'point_invalide', reason: 'lat et lon sont requis (degrés décimaux)' });
+  if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > FIRMS_MAX_RADIUS_KM)
+    return json(400, { error: 'rayon_invalide', reason: `rayon en km attendu entre 1 et ${FIRMS_MAX_RADIUS_KM}` });
+  const key = firmsKey(env);
+  if (!key) {
+    return json(503, {
+      error: 'no_key', key: 'NASA_FIRMS_MAP_KEY', missing: ['NASA_FIRMS_MAP_KEY'],
+      reason: 'clé NASA_FIRMS_MAP_KEY absente de l’environnement du worker',
+      readAt, fetchedAt: null, count: 0, readCount: 0, fires: [], sources: [],
+    });
+  }
+  const bbox = firmsBbox(lat, lon, radiusKm);
+  const result = await firmsFetchRows(key, bbox);
+  if (!result.ok) {
+    return json(502, {
+      error: 'firms_unreachable', reason: 'aucune source FIRMS n’a répondu',
+      readAt, fetchedAt: null, count: 0, readCount: 0, fires: [], sources: result.sources, radiusKm, center: { lat, lon }, bbox,
+    });
+  }
+  const now = Date.now();
+  const oldest = now - 24 * 3600_000, newest = now + 2 * 3600_000;
+  const inWindow = [];
+  for (const row of result.rows) {
+    const ms = firmsAcquisitionMs(row.acq_date, row.acq_time);
+    if (!Number.isFinite(ms) || ms < oldest || ms > newest) continue;
+    inWindow.push(row);
+  }
+  const near = [];
+  for (const row of inWindow) {
+    const distanceKm = haversineKm(lat, lon, row.latitude, row.longitude);
+    if (distanceKm > radiusKm) continue;
+    near.push({ ...row, distanceKm: Math.round(distanceKm * 10) / 10 });
+  }
+  near.sort((a, b) => a.distanceKm - b.distanceKm);
+  const limit = 200;
+  return json(200, {
+    fetchedAt: result.at,
+    readAt: new Date().toISOString(),
+    stale: false,
+    ttlMs: FIRMS_TTL_MS,
+    radiusKm,
+    center: { lat, lon },
+    bbox,
+    count: near.length,
+    readCount: inWindow.length,
+    truncated: near.length > limit,
+    sources: result.sources,
+    fires: near.slice(0, limit),
+  });
 }
