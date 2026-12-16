@@ -214,6 +214,28 @@
   }
 
 
+  /** Altitude du sol en mètres, interpolée dans la grille DEM courante. */
+  function altitudeAt(lat, lon) {
+    const h = state.heights, v = state.view;
+    if (!h || !v || !state.ready) return null;
+    const la = Number(lat), lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+    if (la < v.latMin || la > v.latMax) return null;
+    let dlon = ((lo - v.lon + 540) % 360) - 180;
+    if (Math.abs(dlon) > v.lonSpan / 2) return null;
+    const fx = clamp((dlon / v.lonSpan + 0.5) * N - 0.5, 0, N - 1);
+    const fy = clamp(((v.latMax - la) / (v.latMax - v.latMin)) * N - 0.5, 0, N - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const x1 = Math.min(N - 1, x0 + 1), y1 = Math.min(N - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    const a = h[y0 * N + x0], b = h[y0 * N + x1];
+    const c = h[y1 * N + x0], d = h[y1 * N + x1];
+    const top = a + (b - a) * tx;
+    const bot = c + (d - c) * tx;
+    const value = top + (bot - top) * ty;
+    return Number.isFinite(value) ? value : null;
+  }
+
   /** Projette le canevas de lumière sur le globe, en 2D, avant les points. */
   function drawOverlay(c, cam) {
     const v = state.view;
@@ -401,7 +423,7 @@
   }
 
   globalThis.ATLAS_TERRAIN = {
-    update, canvas, state, amount, reset, setExaggeration, drawOverlay,
+    update, canvas, state, amount, reset, setExaggeration, drawOverlay, altitudeAt,
     exaggeration: () => state.exaggeration,
     viewMode: (m) => { window.__terrainDbg = m === 'shade'; window.render?.(); return window.__terrainDbg ? 'shade' : 'normal'; },
     /** Sonde lisible : ce que la fenêtre courante a réellement lu. */
