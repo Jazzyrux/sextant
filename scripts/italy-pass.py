@@ -48,7 +48,7 @@ def territories():
         run(sys.executable,'scripts/atlas/italy_territories.py')
     return read(root/'istat/detail/manifest.json')['sha256']
 def catalog():
-    data=read(P('/tmp/atlas1')) if offline else json.loads(run('node','scripts/it-catalogues.mjs','--pages=2','--start='+str(db['ckan'])))
+    data=read(P('/tmp/atlas1')) if offline else json.loads(run('node','scripts/it-catalogues.mjs','--pages='+str(facts['pages']),'--start='+str(db['ckan'])))
     if not data['datasets'] or len(data['areas'])!=20:raise ValueError('catalogue')
     write(root/'catalogues.json',data)
     db['ckan']=data['next'] or 0
@@ -99,10 +99,11 @@ def addresses():
     cities=read(acquire(BASE+'lookup/comuni-index.json',tmp/'comuni.json'))
     codes=sorted({x['i'] for x in cities if len(x['i'])==6 and x['i'].isdigit()})
     if not codes:raise ValueError('municipalities')
-    batch=codes[db['cursor']%len(codes):][:10]
+    batch=codes[db['cursor']%len(codes):][:10-facts['quota']]
     db['cursor']=(db['cursor']+len(batch))%len(codes)
     retry=db.setdefault('retry',[])
-    if retry:batch=list(dict.fromkeys(batch+[retry.pop(0)]))
+    batch=list(dict.fromkeys(batch+facts['retry']))
+    for k in facts['retry']:retry.remove(k)
     try:run(sys.executable,'scripts/atlas/italy_wave.py','--out',tmp,'--codes',*batch,timeout=540)
     except subprocess.CalledProcessError:
         if not (tmp/'italy-wave.json').exists():raise
@@ -154,28 +155,230 @@ def integrate():
     db['layers']=merged
     write(out/'coverage.json',dict(credits=['ISTAT','AgID ANNCSU','Agenzia delle Entrate INSPIRE CC BY 4.0','MIMIT','MobilityData','ARPA Lombardia','Ministero della Salute','Ministero Istruzione'],scope='Latest successful samples, no raw data. Publisher region is not dataset geography.',batches=len(merged)))
     return dict(batch=len(changes),layers=len(merged),total=total,located=total-missing,unmatched=missing)
-if tmp.exists() and any(tmp.iterdir()):raise SystemExit('Use a fresh checkout for each pass')
-if token:live=publish("cycle")
-for k,f in [('territoires',territories),('catalogues',catalog),('entreprises',services),('mobilite',mobility),('environnement',environment),('adresses',addresses),('integration',integrate)]:
+# Cooperative agents. Capabilities are local and fixed; remote metadata is never executed.
+import sqlite3,math,re,random,time,importlib
+from collections import defaultdict
+names=["Veille","Recensement","Collecte","Enrichissement","Juridictions","Connecteurs","Sources","Macro","Contrôle","Veille sources","Revue licence","Constructeur connecteur","Controle qualite","Archiviste","Forgeron","Mécanicien","Programmeur","Bâtisseur","Vérificateur","Cartographe","Dresseur","Sentinelle","Greffier","NOVA","ULTRON","JARVIS","FORGE"]
+memory=db.setdefault('agents',{})
+ledger=report['agents']={}
+tasks={}
+facts={}
+def agent(i,*needs):
+    def register(fn):
+        tasks[i]=(needs,fn)
+        return fn
+    return register
+def tick(i,phase,text):
+    if token:
+        time.sleep(1.2)
+        try:event('agent '+str(i)+' '+phase+' '+text[:94])
+        except Exception as e:print('Telemetry unavailable',type(e).__name__)
+def dispatch():
+    todo=set(tasks)
+    while todo:
+        ready=[i for i in todo if all(d in ledger for d in tasks[i][0])]
+        if not ready:raise RuntimeError('circular dependency')
+        i=max(ready,key=lambda j:(int(str(j) in facts.get('failed',[])),sum(j in tasks[t][0] for t in todo),-j))
+        todo.remove(i)
+        needs,work=tasks[i]
+        state_i=memory.setdefault(str(i),dict(runs=0,failures=0))
+        failed=[d for d in needs if ledger[d]['state']!='ok']
+        if failed:
+            outcome='blocked';note='Attente de '+', '.join(names[d] for d in failed)
+        else:
+            tick(i,'start',names[i])
+            try:
+                note=work()
+                if not note:raise ValueError('no evidence')
+                outcome='ok'
+                state_i['runs']+=1;state_i['failures']=0
+            except Exception as e:
+                outcome='error';note=type(e).__name__;state_i['failures']+=1
+                print('Agent error',i,names[i],str(e)[:180],flush=True)
+        ledger[i]=dict(name=names[i],state=outcome,note=note,runs=state_i['runs'],at=int(time.time()))
+        tick(i,outcome,note)
+        print(i,names[i],outcome,note,flush=True)
+        write(file,db)
+def do(k,f):
     event(k+' start')
     team(k,f)
-    v=report['results'].get(k)
-    if v is None:event(k+' error')
-    else:
-        if k=='mobilite':v=[v.get('stations_read'),v.get('prices_joined')]
-        elif k=='catalogues':v=[v['processed'],v['added'],v['resources']]
-        elif k=='adresses':v=len(v)
-        elif k=='territoires':v=v[:12]
-        elif k=='integration':v=[v['batch'],v['located'],v['unmatched']]
-        event(k+' ok '+json.dumps(v,separators=(',',':')))
-    print(k,report['results'].get(k),flush=True)
+    if k in report['errors']:
+        event(k+' error')
+        raise RuntimeError(k)
+    v=report['results'][k]
+    event(k+' ok '+json.dumps(v if k=='entreprises' else {
+        'catalogues':lambda:[v['processed'],v['added'],v['resources']],
+        'territoires':lambda:v[:12],'mobilite':lambda:[v['stations_read'],v['prices_joined']],
+        'adresses':lambda:len(v),'environnement':lambda:v,'integration':lambda:[v['batch'],v['located'],v['unmatched']]
+    }[k](),separators=(',',':')))
+    return v
+@agent(23)
+def nova():
+    facts['backlog']=len(db.get('retry',[]))
+    facts['goal']='résorber les échecs' if facts['backlog']>10 or db.get('skill',{}).get('focus')=='addresses' else 'étendre la couverture'
+    return facts['goal']+' · '+str(facts['backlog'])+' reprises'
+@agent(0,23)
+def watch():
+    facts['seen']=set(db['layers'])
+    return str(len(facts['seen']))+' couches suivies · prochaine commune n° '+str(db['cursor']+1)
+@agent(24,0)
+def ultron():
+    facts['quota']=min(facts['backlog'],(3 if db.get('successRate',1)<.5 else 4) if facts['goal'].startswith('résorber') else 1)
+    return 'Priorité à '+str(facts['quota'])+' reprises puis communes inédites'
+@agent(15,24)
+def repair():
+    q=db.setdefault('retry',[])
+    q[:]=list(dict.fromkeys(k for k in q if any(n+'-'+k not in facts['seen'] for n in ('addresses','parcels'))))
+    q.sort(key=lambda k:db.get('attempts',{}).get(k,0))
+    return str(len(q))+' dossiers incomplets triés par tentatives'
+@agent(17,15)
+def builder():
+    q=db['retry']
+    facts['retry']=q[:facts['quota']]
+    for k in facts['retry']:
+        a=db.setdefault('attempts',{});a[k]=a.get(k,0)+1
+    return 'Lot de '+str(10-facts['quota'])+' nouvelles communes · reprises '+(', '.join(facts['retry']) or 'aucune')
+@agent(1,17)
+def census():
+    batch=do('adresses',addresses)
+    return str(len(batch))+' communes traitées · '+str(len(db['retry']))+' en file'
+@agent(2,24)
+def collect():
+    return str(sum(do('entreprises',services).values()))+' établissements importés'
+@agent(4,23)
+def laws():
+    return 'Contours ISTAT vérifiés · '+do('territoires',territories)[:12]
+@agent(25,23)
+def jarvis():
+    # Reward productive page sizes, explore alternatives (upper confidence bound).
+    hist=db.setdefault('yieldStats',{})
+    def score(p):
+        n,y=hist.get(str(p),[0,0])
+        return y/n+math.sqrt(2*math.log(db['runs']+2)/n) if n else float('inf')
+    facts['pages']=max((2,3,1),key=score)
+    return str(facts['pages'])+' pages CKAN choisies selon le rendement historique'
+@agent(9,25)
+def scout():
+    v=do('catalogues',catalog)
+    h=db['yieldStats'].setdefault(str(facts['pages']),[0,0])
+    h[0]+=1;h[1]+=v['added']/max(v['processed'],1)
+    facts['sets']=read(root/'catalogues.json')['datasets']
+    return str(v['added'])+' nouveaux jeux · '+str(v['resources'])+' ressources'
+@agent(6,9)
+def sources():
+    pubs=Counter(d.get('organization') or '?' for d in facts['sets'])
+    db['publishers']=dict(pubs)
+    return str(len(pubs))+' éditeurs · '+str(sum(pubs.values()))+' jeux indexés'
+@agent(10,6)
+def review():
+    facts['licensed']=[d for d in facts['sets'] if re.search(r'\b(?:CC[ -]?BY[ -]?4\.0|CC0|IODL 2\.0)\b',d.get('license') or '',re.I)]
+    return str(len(facts['licensed']))+' licences candidates · examen des autres différé'
+@agent(11,10)
+def recipes():
+    options=Counter((r.get('format') or '').lower() for d in facts['licensed'] for r in d['resources'] if (r.get('url') or '').startswith('https://'))
+    db['formats']=dict(options.most_common(20))
+    return str(sum(options.values()))+' ressources HTTPS classées · '+str(len(options))+' formats'
+@agent(5,2)
+def connectors():
+    con=sqlite3.connect('file:.gev/census.sqlite?mode=ro',uri=True)
+    facts['con']=con
+    fields={r[1] for r in con.execute('pragma table_info(companies)')}
+    cols=['id','source','lat','lon','region','city']
+    if not set(cols)<=fields:raise ValueError('schema')
+    db['recipe']=cols
+    return 'Projection SQLite validée · '+str(len(cols))+' champs'
+@agent(16,5)
+def program():
+    # Compile a closed relational projection, never run generated source.
+    query='select '+','.join(db['recipe'])+' from companies where country="IT" and lat is not null and lon is not null order by id'
+    facts['points']=facts['con'].execute(query.replace('"IT"',"'IT'")).fetchall()
+    if len(facts['points'])<2:raise ValueError('coordinates')
+    db['projection']=query.replace('"IT"',"'IT'")
+    return str(len(facts['points']))+' points extraits en lecture seule'
+@agent(18,16)
+def verify():
+    rows=facts['points']
+    for row in (rows[0],rows[-1]):
+        if not (35<=row[2]<=48 and 6<=row[3]<=19):raise ValueError('bounds')
+    if len({r[0] for r in rows})!=len(rows):raise ValueError('duplicate')
+    return 'Deux témoins vérifiés · '+str(len(rows))+' identifiants distincts'
+@agent(3,18)
+def enrich():
+    groups=defaultdict(list)
+    for key,src,y,x,region,city in facts['points']:
+        if src not in ('it-farmacie','it-parafarmacie'):continue
+        groups[src[3:]].append(dict(type='Feature',id=key,geometry=dict(type='Point',coordinates=[x,y]),properties=dict(source=src,license='IODL 2.0')))
+    if not groups:raise ValueError('no sites')
+    for k,v in groups.items():write(tmp/(k+'.geojson'),dict(type='FeatureCollection',features=v))
+    return str(sum(map(len,groups.values())))+' établissements transmis à la jointure ISTAT'
+@agent(7,23)
+def macro():
+    v=do('mobilite',mobility)
+    return str(v['prices_joined'])+' prix joints · '+str(v['stations_read'])+' stations'
+@agent(26,23)
+def forge():
+    facts['failed']=[i for i,v in memory.items() if v.get('failures')]
+    return str(len(facts['failed']))+' rôles à reprendre · priorité aux dépendances bloquées'
+@agent(21,26)
+def sentinel():
+    for m in ('shapely','pyproj','shapefile'):importlib.import_module(m)
+    return '3 modules chargés · '+str(do('environnement',environment))+' capteurs'
+@agent(8,3)
+def control():
+    n=sum(x['count'] for x in db['services'])
+    m=len(facts['points'])
+    if m!=sum(x['located'] for x in db['services']):raise ValueError('coverage')
+    return str(m)+' localisés sur '+str(n)+' fiches · '+str(n-m)+' sans point'
+@agent(12,8,4,1,7,21,11)
+def qa():
+    v=do('integration',integrate)
+    return str(v['located'])+' rattachés · '+str(v['unmatched'])+' hors limites'
+@agent(19,12)
+def graph():
+    edges=Counter()
+    for k in ('farmacie','parafarmacie'):
+        path=tmp/'joined'/(k+'.geojson')
+        if not path.exists():continue
+        for f in read(path)['features']:
+            p=f['properties']
+            if p.get('it_comune'):edges[(k,p['it_comune'])]+=1
+    write(out/'municipalities.json',[dict(source=k,municipality=c,count=n) for (k,c),n in edges.items()])
+    return str(len(edges))+' liens activité–commune agrégés'
+@agent(13,26,1,9)
+def archive():
+    db['gaps']=list(db.get('retry',[]))
+    return str(len(db['gaps']))+' communes à compléter · '+str(len(db['catalogueIds']))+' jeux mémorisés'
+@agent(14,13,11)
+def skill():
+    focus='addresses' if db['gaps'] else 'catalogues'
+    db['skill']=dict(focus=focus,formats=list(db['formats'])[:3])
+    (out/'SKILL.md').write_text('# Italia\nNext priority: '+focus+'\nFormats: '+str(db['skill']['formats']))
+    return 'Consigne du prochain cycle · '+focus
+@agent(20,13)
+def train():
+    samples=db.setdefault('examples',[])
+    for code in report['results']['adresses']:
+        samples.append([db.get('attempts',{}).get(code,0),int(code not in db['retry'])])
+    del samples[:-500]
+    if not samples:raise ValueError('empty')
+    db['successRate']=sum(y for x,y in samples)/len(samples)
+    return str(len(samples))+' observations · réussite '+str(round(100*db['successRate']))+' %'
+@agent(22,*range(22))
+def clerk():
+    report['delta']=len(set(db['layers'])-facts['seen'])
+    return str(report['delta'])+' couches supplémentaires · '+str(len(ledger))+' résultats consignés'
+
+if tmp.exists() and any(tmp.iterdir()):raise SystemExit('Use a fresh checkout for each pass')
+if token:live=publish("cycle")
+dispatch()
+if 'integration' not in report['results']:report['errors']['integration']='blocked'
 if 'integration' in report['errors']:
     db.setdefault('retry',[]).extend(k for k in report['results'].get('adresses',[]) if k not in db['retry'])
 db['runs']+=1
 report.update(cycle=db['runs'],replay=offline,cursor=db['cursor'],retry=len(db.get('retry',[])))
 write(out/'status.json',report)
 write(file,db)
-if report['errors']:
+if report['errors'] or any(x['state']!='ok' for x in ledger.values()):
     event('cycle error','failure')
     sys.exit(1)
 if token:
