@@ -1100,8 +1100,121 @@ test('lieu quelconque : rejette les homonymes Wikidata/Wikipédia et propose les
   assert.match(hosts.links.innerHTML, /data-ps-links-nearby/);
   assert.match(hosts.links.innerHTML, /data-ps-open/);
   assert.match(hosts.links.innerHTML, /Pharmacie du bourg/);
+  assert.match(hosts.news.innerHTML, /Preuve : nom exact « Saint-Julien »/);
+  assert.match(hosts.news.innerHTML, /source news\.example/);
   const handler = listeners[0];
   handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psName: 'Pharmacie du bourg', psLat: '48.4487', psLon: '-2.8175', psSource: 'BAN', psLayer: 'ban', psLayerName: 'BAN adresses' } }) } });
   assert.equal(opened[0].name, 'Pharmacie du bourg');
   assert.equal(opened[0].layerName, 'BAN adresses');
+});
+
+test('actualités : preuve mesurée, homonymes écartés, preuve et source affichées', async () => {
+  let requested = '';
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    requested = href;
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.startsWith('/api/atlas/news')) {
+      return json({ ok: true, source: 'Google News RSS', articles: [
+        { title: 'Rognon (25680) - Résultats de l’élection présidentielle 2027 - Le Figaro', url: 'https://news.example/a', domain: 'news.example', publishedAt: '2026-12-16T10:00:00Z' },
+        { title: 'Rognon (25) - Résultats municipaux', url: 'https://news.example/b', domain: 'news.example', publishedAt: '2026-12-16T09:00:00Z' },
+        { title: 'Bernard Rognon nous a quittés', url: 'https://news.example/c', domain: 'news.example', publishedAt: '2026-12-16T08:00:00Z' },
+        { title: 'Bourdons-sur-Rognon : un projet', url: 'https://news.example/d', domain: 'news.example', publishedAt: '2026-12-16T07:00:00Z' },
+        { title: 'Rognon (85280) - Résultats', url: 'https://news.example/e', domain: 'news.example', publishedAt: '2026-12-16T06:00:00Z' },
+        { title: 'Rognon - Résultats des municipales', url: 'https://news.example/f', domain: 'news.example', publishedAt: '2026-12-16T05:00:00Z' },
+        { title: 'Événement local', description: 'Rendez-vous à 47.4182, 6.3100 pour la fête', url: 'https://news.example/g', domain: 'news.example', publishedAt: '2026-12-16T04:00:00Z' },
+        { title: 'Travaux à l’école du bourg', url: 'https://news.example/h', domain: 'news.example', publishedAt: '2026-12-16T03:00:00Z' },
+        { title: 'Recensement 25498 : les chiffres', url: 'https://news.example/i', domain: 'news.example', publishedAt: '2026-12-16T02:00:00Z' },
+        { title: 'Bureau de vote 25680', url: 'https://news.example/j', domain: 'news.example', publishedAt: '2026-12-16T01:00:00Z' },
+      ] });
+    }
+    throw new Error('URL inattendue : ' + href);
+  };
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(fetchImpl);
+  const place = {
+    name: 'Rognon', lat: 47.4182, lon: 6.31, postcodes: ['25680'], insee: ['25498'],
+    adminNames: ['Doubs'], adminCodes: ['25'], neighbors: [{ label: 'École du bourg', source: 'BAN' }],
+    postalPeers: ['Bourg-sous-Châtelet'], ambiguous: true, contextTerm: '25680',
+  };
+  const news = await S.fetchNews('Rognon', { place });
+  assert.match(requested, /q=%22Rognon%22%2025680/);
+  assert.equal(news.rawCount, 10);
+  assert.equal(news.articles.length, 6);
+  assert.equal(news.rejectedCount, 4);
+  assert.deepEqual(JSON.parse(JSON.stringify(news.articles.map(article => article.url.split('/').pop()).sort())), ['a', 'b', 'g', 'h', 'i', 'j']);
+  const first = news.articles[0];
+  assert.equal(first.url, 'https://news.example/a');
+  assert.ok(first.proofs.some(proof => proof.type === 'name' && /nom exact « Rognon »/.test(proof.label)));
+  assert.ok(first.proofs.some(proof => proof.type === 'postal' && /code postal 25680/.test(proof.label)));
+  const byId = id => news.articles.find(article => article.url.endsWith('/' + id));
+  assert.ok(byId('g').proofs.some(proof => proof.type === 'coords' && /coordonnées 47\.4182, 6\.31/.test(proof.label)));
+  assert.ok(byId('h').proofs.some(proof => proof.type === 'neighbor' && /toponyme voisin « École du bourg »/.test(proof.label)));
+  assert.ok(byId('i').proofs.some(proof => proof.type === 'insee' && /code INSEE 25498/.test(proof.label)));
+  const html = S.__test.renderNews({ name: 'Rognon' }, news);
+  assert.match(html, /Preuve : nom exact « Rognon » \+ code postal 25680/);
+  assert.match(html, /source news\.example/);
+  assert.match(html, /6 pertinent\(s\) sur 10 lu\(s\) · 4 rejeté\(s\)/);
+});
+
+test('actualités : acteur, club, autre lieu et code postal partagé rejetés ; vide honnête daté', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  const base = {
+    name: 'Nordheim', lat: 48.6403, lon: 7.5012, postcodes: ['67520'], insee: ['67335'],
+    adminNames: ['Bas-Rhin'], adminCodes: ['67'], neighbors: [], postalPeers: ['Hohengoeft'], ambiguous: false, contextTerm: '67520',
+  };
+  const keep = (title, context = {}) => T.newsKeptProofs({ title, description: '', url: 'https://news.example/x' }, { ...base, ...context });
+  assert.ok(keep('Nordheim (67520) - Résultats'));
+  assert.ok(keep('Bureau de vote 67520'));
+  assert.equal(keep('Hommage à Louis BEUTIN', { name: 'Beutin', postcodes: ['62170'], insee: ['62124'], adminNames: ['Pas-de-Calais'], adminCodes: ['62'], postalPeers: [] }), null);
+  assert.equal(keep('AS Nordheim Kuttolsheim VETERAN'), null);
+  assert.equal(keep('Nordheim (Québec) - Concert'), null);
+  assert.equal(keep('Nordheim sort sa momie du tombeau'), null);
+  assert.equal(keep('Hohengoeft (67520) - Résultats'), null);
+  assert.equal(keep('Loguivy-Plougras (22780) - Résultats', { name: 'Plougras', postcodes: ['22780'], insee: ['22217'], adminNames: ['Côtes-d’Armor'], adminCodes: ['22'], postalPeers: ['Loguivy-Plougras'], ambiguous: true }), null);
+  const html = T.renderNews({ name: 'Rognon' }, {
+    status: 'empty', articles: [], rawCount: 8, rejectedCount: 8, readAt: '2026-12-16T11:22:07.354Z',
+    query: '"Rognon" 25680', reason: 'aucun article pertinent trouvé pour ce lieu sur 8 article(s) lu(s)', sourceUrl: '/api/atlas/news?q=Rognon',
+  });
+  assert.match(html, /aucun article pertinent trouvé pour ce lieu/);
+  assert.match(html, /recherche du 16\/12\/2026/);
+  assert.match(html, /8 article\(s\) lu\(s\), 8 rejeté\(s\)/);
+});
+
+test('actualités : nom ambigu — contexte de géocodage inverse et requête contextualisée', async () => {
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.startsWith('https://geo.api.gouv.fr/communes?nom=Saint-Julien')) {
+      return json([{ nom: 'Saint-Julien', code: '22307' }, { nom: 'Saint-Julien', code: '21555' }, { nom: 'Saint-Julien-des-Landes', code: '85220' }]);
+    }
+    if (href.startsWith('/api/atlas/news')) {
+      return json({ ok: true, source: 'Google News RSS', articles: [
+        { title: 'Saint-Julien (22940) - Résultats', url: 'https://news.example/a', domain: 'news.example', publishedAt: '2026-12-16T10:00:00Z' },
+        { title: 'Saint-Julien-des-Landes. Belote', url: 'https://news.example/b', domain: 'news.example', publishedAt: '2026-12-16T09:00:00Z' },
+        { title: 'Saint Julien l’Hospitalier : Flaubert', url: 'https://news.example/c', domain: 'news.example', publishedAt: '2026-12-16T08:00:00Z' },
+      ] });
+    }
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  context.ATLAS_PLACE = {
+    resolvePivot: async () => ({ keys: [
+      { type: 'postal-code', value: '22940' },
+      { type: 'commune-code', value: '22307' },
+      { type: 'department-name', value: 'Côtes-d’Armor' },
+      { type: 'department-code', value: '22' },
+    ] }),
+  };
+  const S = context.ATLAS_PLACE_SHEET;
+  const placeContext = await S.resolveNewsContext({ name: 'Saint-Julien', lat: 48.4486, lon: -2.8177, attrs: {} }, [], []);
+  assert.equal(placeContext.ambiguous, true);
+  assert.equal(placeContext.contextTerm, '22940');
+  assert.ok(placeContext.postcodes.includes('22940'));
+  assert.ok(placeContext.adminNames.includes('Côtes-d’Armor'));
+  const news = await S.fetchNews('Saint-Julien', { place: placeContext });
+  assert.match(decodeURIComponent(news.sourceUrl), /q="Saint-Julien" 22940/);
+  assert.equal(news.articles.length, 1);
+  assert.equal(news.articles[0].url, 'https://news.example/a');
+  assert.equal(news.rejectedCount, 2);
 });

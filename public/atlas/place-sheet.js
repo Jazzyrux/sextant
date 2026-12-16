@@ -702,37 +702,359 @@
       return { status: 'unavailable', reason: String(error?.message || error).slice(0, 140), sourceUrl: url, readAt: nowIso() };
     }
   }
+  /* ---------- actualités : contexte du lieu, preuve mesurée et désambiguïsation ---------- */
+  function foldNewsText(value) {
+    return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/Œ/g, 'OE').replace(/œ/g, 'oe').replace(/Æ/g, 'AE').replace(/æ/g, 'ae')
+      .replace(/[’‘‛`´]/g, "'").replace(/[‐‑‒–—−]/g, '-').toLowerCase();
+  }
+  function foldNewsWithMap(value) {
+    const original = String(value ?? '');
+    let folded = '';
+    const map = [];
+    for (let i = 0; i < original.length; i += 1) {
+      const piece = foldNewsText(original[i]);
+      for (let k = 0; k < piece.length; k += 1) { folded += piece[k]; map.push(i); }
+    }
+    return { original, folded, map };
+  }
+  function escapeRegex(value) { return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function newsPhrasePattern(phrase) {
+    const parts = foldNewsText(phrase).split(/[\s-]+/).filter(Boolean);
+    return parts.length ? parts.map(escapeRegex).join('[-\\s]+') : '';
+  }
+  function newsPhraseRegex(phrase, global = false) {
+    const pattern = newsPhrasePattern(phrase);
+    if (!pattern) return null;
+    return new RegExp(`(?<![\\p{L}\\p{N}-])${pattern}(?![\\p{L}\\p{N}-])`, global ? 'gu' : 'u');
+  }
+  function newsPhraseInFolded(folded, phrase) {
+    const re = newsPhraseRegex(phrase);
+    return re ? re.test(folded) : false;
+  }
+  function newsPhraseMatches(folded, phrase) {
+    const re = newsPhraseRegex(phrase, true);
+    if (!re) return [];
+    const out = [];
+    let match;
+    while ((match = re.exec(folded))) {
+      out.push({ index: match.index, length: match[0].length });
+      if (!match[0].length) re.lastIndex += 1;
+    }
+    return out;
+  }
+  function newsTokenInFolded(folded, value) {
+    const token = foldNewsText(value).trim();
+    if (!token) return false;
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(token)}(?![\\p{L}\\p{N}])`, 'u').test(folded);
+  }
+  function emptyNewsContext(ctx = {}) {
+    return {
+      name: String(ctx.name || '').trim(),
+      lat: Number(ctx.lat), lon: Number(ctx.lon),
+      postcodes: [], insee: [], adminNames: [], adminCodes: [], neighbors: [], postalPeers: [],
+      ambiguous: null, contextTerm: '',
+    };
+  }
+  function addNewsValue(list, value) {
+    const text = String(value ?? '').trim();
+    if (!text) return;
+    const key = foldNewsText(text);
+    if (!list.some(item => foldNewsText(item) === key)) list.push(text);
+  }
+  function addNewsAttributes(context, attrs) {
+    for (const [field, raw] of Object.entries(attrs || {})) {
+      if (raw == null || typeof raw === 'object') continue;
+      const key = foldNewsText(field);
+      const value = String(raw).trim();
+      if (!value) continue;
+      if (/(^|_)(insee|code_insee|code_commune_insee|codecommune|commune_code|citycode|city_code)($|_)/.test(key)) addNewsValue(context.insee, value);
+      else if (/postal|postcode|zip|(^|_)cp($|_)/.test(key)) addNewsValue(context.postcodes, value);
+      else if (/(departement|department|region|state|county)/.test(key) && !/code/.test(key) && value.length >= 4) addNewsValue(context.adminNames, value);
+    }
+  }
+  function addNewsKey(context, key) {
+    const type = foldNewsText(key?.type || '');
+    const value = String(key?.value ?? '').trim();
+    if (!value) return;
+    if (type.includes('postal')) addNewsValue(context.postcodes, value);
+    else if (type.includes('commune-code') || type.includes('citycode') || type.includes('insee')) addNewsValue(context.insee, value);
+    else if (/(department|region|state|county|province)/.test(type)) {
+      if (type.includes('code')) addNewsValue(context.adminCodes, value);
+      else if (type.includes('name')) addNewsValue(context.adminNames, value);
+    }
+  }
+  function addNewsNeighbors(context, items, fallbackSource = '') {
+    for (const item of items || []) {
+      const label = String(item?.label || item?.name || item?.title || '').trim();
+      if (!label) continue;
+      const folded = foldNewsText(label);
+      const compact = folded.replace(/[^a-z0-9]/g, '');
+      if (compact.length < 4 || folded === foldNewsText(context.name)) continue;
+      if (context.neighbors.some(entry => foldNewsText(entry.label) === folded)) continue;
+      context.neighbors.push({ label, source: String(item.layerName || item.layerId || item.source || fallbackSource || '').trim() });
+      if (context.neighbors.length >= 24) break;
+    }
+  }
+  function newsAdminNameUsable(value) {
+    return foldNewsText(value).replace(/[^a-z0-9]/g, '').length >= 4;
+  }
+  function newsParentheticalProof(content, context) {
+    const folded = foldNewsText(content).trim();
+    if (!folded) return null;
+    for (const value of context.postcodes || []) {
+      if (/^[0-9a-z]{3,}$/i.test(value) && newsTokenInFolded(folded, value)) return { type: 'postal', value, label: `code postal ${value}` };
+    }
+    for (const value of context.insee || []) {
+      if (/^[0-9a-z]{4,}$/i.test(value) && newsTokenInFolded(folded, value)) return { type: 'insee', value, label: `code INSEE ${value}` };
+    }
+    for (const value of context.adminCodes || []) {
+      if (/^[0-9a-z]{1,3}$/i.test(value) && newsTokenInFolded(folded, value)) return { type: 'admin-code', value, label: `contexte département/région ${value}` };
+    }
+    for (const value of context.adminNames || []) {
+      if (newsAdminNameUsable(value) && newsPhraseInFolded(folded, value)) return { type: 'admin', value, label: `contexte ${value}` };
+    }
+    for (const entry of context.neighbors || []) {
+      if (newsPhraseInFolded(folded, entry.label)) return { type: 'neighbor', value: entry.label, label: `toponyme voisin « ${entry.label} »${entry.source ? ' (' + entry.source + ')' : ''}` };
+    }
+    return null;
+  }
+  function newsCoordinatesInText(text) {
+    const out = [];
+    const re = /(?<![\d.])(-?\d{1,3}\.\d{2,})\s*(?:°\s*)?([NSEOW])?\s*[,;/\s]\s*(-?\d{1,3}\.\d{2,})\s*(?:°\s*)?([NSEOW])?/giu;
+    let match;
+    while ((match = re.exec(String(text || '')))) {
+      const first = Number(match[1]), second = Number(match[3]);
+      if (!Number.isFinite(first) || !Number.isFinite(second)) continue;
+      const normH = value => (String(value || '').toUpperCase() === 'O' ? 'W' : String(value || '').toUpperCase());
+      const h1 = normH(match[2]), h2 = normH(match[4]);
+      const isLat = value => value === 'N' || value === 'S';
+      const isLon = value => value === 'E' || value === 'W';
+      const swap = isLon(h1) || isLat(h2);
+      let lat = swap ? second : first;
+      let lon = swap ? first : second;
+      if (h1 === 'S' || h2 === 'S') lat = -Math.abs(lat);
+      if (h1 === 'N' || h2 === 'N') lat = Math.abs(lat);
+      if (h1 === 'W' || h2 === 'W') lon = -Math.abs(lon);
+      if (h1 === 'E' || h2 === 'E') lon = Math.abs(lon);
+      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      out.push({ lat, lon });
+    }
+    return out;
+  }
+  function newsArticleText(article) {
+    return [article?.title, article?.description, article?.snippet, article?.summary, article?.content, article?.body, article?.text]
+      .filter(value => typeof value === 'string' && value.trim()).join(' ');
+  }
+  function newsExactNameProof(text, context) {
+    const { original, folded, map } = foldNewsWithMap(text);
+    for (const match of newsPhraseMatches(folded, context.name)) {
+      const startOrig = map[match.index];
+      const endOrig = map[match.index + match.length - 1] + 1;
+      const before = original.slice(0, startOrig).trimEnd();
+      const previous = /([\p{L}\p{M}'’-]+)$/u.exec(before)?.[1] || '';
+      if (previous && /^\p{Lu}/u.test(previous)) continue;
+      let next = match.index + match.length;
+      while (next < folded.length && /\s/.test(folded[next])) next += 1;
+      let parenthetical = null;
+      if (next < folded.length && /[\p{L}\p{N}]/u.test(folded[next])) continue;
+      if (folded[next] === '(') {
+        const close = folded.indexOf(')', next + 1);
+        if (close > next + 1) {
+          parenthetical = newsParentheticalProof(folded.slice(next + 1, close), context);
+          const hasContextData = ['postcodes', 'insee', 'adminCodes', 'adminNames', 'neighbors'].some(key => (context[key] || []).length > 0);
+          if (!parenthetical && hasContextData) continue;
+        }
+      }
+      return { valid: true, start: startOrig, end: endOrig, parenthetical };
+    }
+    return { valid: false };
+  }
+  function newsArticleProofs(article, context) {
+    const text = newsArticleText(article);
+    if (!text || !context?.name) return [];
+    const folded = foldNewsText(text);
+    const proofs = [];
+    const addProof = proof => {
+      if (!proof) return;
+      if (!proofs.some(item => item.type === proof.type && foldNewsText(item.value) === foldNewsText(proof.value))) proofs.push(proof);
+    };
+    const exact = newsExactNameProof(text, context);
+    if (exact.valid) addProof({ type: 'name', value: context.name, label: `nom exact « ${context.name} »` });
+    for (const value of context.postcodes || []) if (newsTokenInFolded(folded, value)) addProof({ type: 'postal', value, label: `code postal ${value}` });
+    for (const value of context.insee || []) if (/^[0-9a-z]{4,}$/i.test(value) && newsTokenInFolded(folded, value)) addProof({ type: 'insee', value, label: `code INSEE ${value}` });
+    for (const value of context.adminNames || []) if (newsAdminNameUsable(value) && newsPhraseInFolded(folded, value)) addProof({ type: 'admin', value, label: `contexte ${value}` });
+    for (const entry of context.neighbors || []) if (newsPhraseInFolded(folded, entry.label)) addProof({ type: 'neighbor', value: entry.label, label: `toponyme voisin « ${entry.label} »${entry.source ? ' (' + entry.source + ')' : ''}` });
+    for (const match of folded.matchAll(/\(([^)]*)\)/g)) addProof(newsParentheticalProof(match[1], context));
+    if (Number.isFinite(context.lat) && Number.isFinite(context.lon)) {
+      const near = newsCoordinatesInText(text).find(point => {
+        const distance = pointDistanceM(context.lat, context.lon, point.lat, point.lon);
+        return distance != null && distance <= 25000;
+      });
+      if (near) {
+        const distance = pointDistanceM(context.lat, context.lon, near.lat, near.lon);
+        const distanceText = distance >= 1000 ? (distance / 1000).toFixed(1) + ' km' : Math.round(distance) + ' m';
+        addProof({ type: 'coords', value: `${near.lat},${near.lon}`, label: `coordonnées ${near.lat}, ${near.lon} (${distanceText})`, distanceM: Math.round(distance) });
+      }
+    }
+    if (exact.parenthetical) addProof(exact.parenthetical);
+    return proofs;
+  }
+  function newsNameInLongerToken(text, context) {
+    const folded = foldNewsText(text);
+    const pattern = newsPhrasePattern(context?.name || '');
+    if (!pattern) return false;
+    const re = new RegExp(pattern, 'gu');
+    let match;
+    while ((match = re.exec(folded))) {
+      const before = folded[match.index - 1] || '';
+      const after = folded[match.index + match[0].length] || '';
+      if (/[\p{L}\p{N}-]/u.test(before) || /[\p{L}\p{N}-]/u.test(after)) return true;
+    }
+    return false;
+  }
+  function newsKeptProofs(article, context) {
+    const text = newsArticleText(article);
+    const folded = foldNewsText(text);
+    const exact = newsExactNameProof(text, context);
+    if (!exact.valid && newsNameInLongerToken(text, context)) return null;
+    const proofs = newsArticleProofs(article, context);
+    if (!proofs.length) return null;
+    const hasName = exact.valid && proofs.some(proof => proof.type === 'name');
+    const peerMentioned = !hasName && (context.postalPeers || []).some(name => newsPhraseInFolded(folded, name));
+    const postalStrong = proofs.some(proof => proof.type === 'postal') && (!peerMentioned || hasName);
+    const strong = postalStrong || proofs.some(proof => ['insee', 'neighbor', 'coords'].includes(proof.type));
+    const localContext = strong || proofs.some(proof => ['admin', 'admin-code'].includes(proof.type));
+    const kept = context.ambiguous === true ? (strong || (hasName && localContext)) : (hasName || strong);
+    return kept ? proofs : null;
+  }
+  function newsPickContextTerm(context) {
+    if (context.postcodes?.length) return context.postcodes[0];
+    for (const name of context.adminNames || []) if (newsAdminNameUsable(name)) return name;
+    if (context.insee?.length) return context.insee[0];
+    for (const entry of context.neighbors || []) if (entry.label) return entry.label;
+    return '';
+  }
+  async function countPlaceNameMatches(name) {
+    if (!name) return null;
+    try {
+      const url = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(name)}&fields=nom,code&limit=20&format=json`;
+      const data = await fetchJson(url, { timeoutMs: 4500 });
+      if (Array.isArray(data) && data.length) return { ambiguous: data.length > 1, count: data.length, sourceUrl: url };
+    } catch { /* couverture ou service indisponible : essai du géocodeur suivant */ }
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name)}&format=jsonv2&limit=8&addressdetails=0`;
+      const data = await fetchJson(url, { timeoutMs: 4500 });
+      if (Array.isArray(data)) return { ambiguous: data.length > 1, count: data.length, sourceUrl: url };
+    } catch { /* aucun géocodeur par nom disponible */ }
+    return null;
+  }
+  async function fetchPostalPeers(postcode) {
+    if (!/^[0-9]{5}$/.test(String(postcode || ''))) return [];
+    try {
+      const url = `https://geo.api.gouv.fr/communes?codePostal=${encodeURIComponent(postcode)}&fields=nom,code&limit=100&format=json`;
+      const data = await fetchJson(url, { timeoutMs: 4500 });
+      return Array.isArray(data) ? data.map(row => String(row?.nom || '').trim()).filter(Boolean) : [];
+    } catch { return []; }
+  }
+  async function resolveNewsContext(ctx, layerNearby = [], loadedPoints = []) {
+    const context = emptyNewsContext(ctx);
+    addNewsAttributes(context, ctx.attrs);
+    addNewsNeighbors(context, layerNearby);
+    addNewsNeighbors(context, loadedPoints);
+    const engine = root.ATLAS_PLACE;
+    const pivotPromise = engine?.resolvePivot && Number.isFinite(context.lat) && Number.isFinite(context.lon)
+      ? (async () => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          try { return await engine.resolvePivot(context.lat, context.lon, { signal: controller.signal }); }
+          catch { return null; }
+          finally { clearTimeout(timer); }
+        })()
+      : Promise.resolve(null);
+    const [pivot, ambiguity] = await Promise.all([pivotPromise, countPlaceNameMatches(context.name)]);
+    for (const key of pivot?.keys || []) addNewsKey(context, key);
+    context.ambiguous = ambiguity ? ambiguity.ambiguous : null;
+    context.contextTerm = newsPickContextTerm(context);
+    const postcode = (context.postcodes || []).find(code => /^[0-9]{5}$/.test(code));
+    if (postcode) {
+      const nameKey = foldNewsText(context.name);
+      context.postalPeers = (await fetchPostalPeers(postcode)).filter(name => foldNewsText(name) !== nameKey);
+    }
+    return context;
+  }
+  function settleWithin(promise, ms) {
+    return new Promise(resolve => {
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, ms);
+      Promise.resolve(promise).then(value => {
+        if (!done) { done = true; clearTimeout(timer); resolve(value); }
+      }, () => {
+        if (!done) { done = true; clearTimeout(timer); resolve(null); }
+      });
+    });
+  }
   async function fetchNews(name, options = {}) {
     if (!name && !options.query) return { status: 'empty', articles: [], rawCount: 0, reason: 'nom absent' };
-    const query = options.query || `"${String(name).replace(/"/g, '')}"`;
+    const place = options.place && typeof options.place === 'object' ? options.place : null;
+    let query = options.query || `"${String(name).replace(/"/g, '')}"`;
+    if (place && !options.query && place.contextTerm && place.ambiguous !== false) {
+      const term = String(place.contextTerm).trim();
+      const namePart = `"${String(name).replace(/"/g, '')}"`;
+      const termPart = /^[0-9a-z]{1,8}$/i.test(term) ? term : `"${term.replace(/"/g, '')}"`;
+      query = `${namePart} ${termPart}`;
+    }
     const url = `${NEWS_ROUTE}?q=${encodeURIComponent(query)}&hl=${preferredLangs()[0] || 'fr'}`;
     try {
       const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'news' });
       const raw = (Array.isArray(data?.articles) ? data.articles : []).filter(a => a?.url && a?.title);
-      const wanted = tokens(options.tokensFrom || name);
-      const minHits = Math.max(1, Math.min(Number(options.minTokenHits) || 1, wanted.length));
-      let articles = wanted.length ? raw.filter(a => {
-        const hay = norm(`${a.title} ${a.domain || ''} ${a.url || ''}`);
-        return wanted.filter(token => hay.includes(token)).length >= minHits;
-      }) : raw;
-      if (options.mustTitle) articles = articles.filter(article => options.mustTitle.test(String(article.title || '')));
-      const beforeRecency = articles.length;
-      if (options.maxAgeDays) {
-        const cutoff = Date.now() - Number(options.maxAgeDays) * 86400000;
-        articles = articles.filter(article => {
-          const ts = Date.parse(article?.publishedAt || '');
-          return Number.isFinite(ts) && ts >= cutoff;
-        });
+      let articles = raw;
+      let rejectedCount = 0;
+      let beforeRecency = 0;
+      if (place) {
+        articles = [];
+        for (const article of raw) {
+          const proofs = newsKeptProofs(article, place);
+          if (proofs) articles.push({ ...article, proofs });
+        }
+        rejectedCount = raw.length - articles.length;
+      } else {
+        const wanted = tokens(options.tokensFrom || name);
+        const minHits = Math.max(1, Math.min(Number(options.minTokenHits) || 1, wanted.length));
+        articles = wanted.length ? raw.filter(a => {
+          const hay = norm(`${a.title} ${a.domain || ''} ${a.url || ''}`);
+          return wanted.filter(token => hay.includes(token)).length >= minHits;
+        }) : raw;
+        if (options.mustTitle) articles = articles.filter(article => options.mustTitle.test(String(article.title || '')));
+        beforeRecency = articles.length;
+        if (options.maxAgeDays) {
+          const cutoff = Date.now() - Number(options.maxAgeDays) * 86400000;
+          articles = articles.filter(article => {
+            const ts = Date.parse(article?.publishedAt || '');
+            return Number.isFinite(ts) && ts >= cutoff;
+          });
+        }
+        rejectedCount = raw.length - articles.length;
       }
       articles = [...articles].sort((a, b) => (Date.parse(b?.publishedAt || '') || 0) - (Date.parse(a?.publishedAt || '') || 0));
-      const reason = beforeRecency && !articles.length
-        ? `0 article récent (${options.maxAgeDays} derniers jours) sur ${beforeRecency} article(s) correspondant(s)${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}`
-        : (raw.length && !articles.length ? `0 article correspondant sur ${raw.length} article(s) lus${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}` : (data?.reason || (options.label && !raw.length ? `0 article renvoyé par ${data?.source || 'le relais'} pour « ${query} »` : null)));
-      recordSource('news', { status: articles.length ? 'branché' : 'vide', url, count: articles.length, detail: `${data?.source || 'Google News RSS'} · ${options.label || 'actualités'} · ${articles.length}/${raw.length} article(s) retenus` });
-      return { status: articles.length ? 'ok' : 'empty', articles, rawCount: raw.length, sourceLabel: data?.source || 'Google News RSS', sourceUrl: url, upstreamUrl: data?.url || null, readAt: nowIso(), reason };
+      let reason;
+      if (place) {
+        reason = articles.length ? null : (raw.length
+          ? `aucun article pertinent trouvé pour ce lieu sur ${raw.length} article(s) lu(s)`
+          : (data?.reason || `aucun article renvoyé pour « ${query} »`));
+      } else {
+        reason = beforeRecency && !articles.length
+          ? `0 article récent (${options.maxAgeDays} derniers jours) sur ${beforeRecency} article(s) correspondant(s)${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}`
+          : (raw.length && !articles.length ? `0 article correspondant sur ${raw.length} article(s) lus${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}` : (data?.reason || (options.label && !raw.length ? `0 article renvoyé par ${data?.source || 'le relais'} pour « ${query} »` : null)));
+      }
+      recordSource('news', { status: articles.length ? 'branché' : 'vide', url, count: articles.length, detail: `${data?.source || 'Google News RSS'} · ${options.label || 'actualités'} · ${articles.length}/${raw.length} article(s) retenus${rejectedCount ? ' · ' + rejectedCount + ' rejeté(s)' : ''}` });
+      return {
+        status: articles.length ? 'ok' : 'empty', articles, rawCount: raw.length, keptCount: articles.length, rejectedCount,
+        query, proofMode: Boolean(place), sourceLabel: data?.source || 'Google News RSS', sourceUrl: url, upstreamUrl: data?.url || null, readAt: nowIso(), reason,
+      };
     } catch (error) {
       recordSource('news', { status: 'indisponible', url, count: 0, detail: String(error?.message || error).slice(0, 120) });
-      return { status: 'unavailable', articles: [], rawCount: 0, sourceLabel: 'Google News RSS', sourceUrl: url, readAt: nowIso(), reason: String(error?.message || error).slice(0, 140) };
+      return { status: 'unavailable', articles: [], rawCount: 0, keptCount: 0, rejectedCount: 0, query, sourceLabel: 'Google News RSS', sourceUrl: url, readAt: nowIso(), reason: String(error?.message || error).slice(0, 140) };
     }
   }
   async function nearbyWikidata(lat, lon, excludeId) {
@@ -2670,9 +2992,18 @@
   }
   function renderNews(ctx, news) {
     if (news?.articles?.length) {
-      return `<ul class="pl-live-items">${news.articles.slice(0, 10).map(article => `<li><b>${esc(article.title)}</b><div class="pl-detail">${article.publishedAt ? esc(time(article.publishedAt)) + ' · ' : ''}${article.domain ? esc(article.domain) + ' · ' : ''}${link(article.url, 'article')}</div></li>`).join('')}</ul><div class="pl-schema">${esc(news.sourceLabel)} · ${link(news.sourceUrl, 'appel relais')}${news.upstreamUrl ? ' · ' + link(news.upstreamUrl, 'flux RSS') : ''}${news.articles.length > 10 ? ` · ${news.articles.length - 10} autre(s) article(s) lus` : ''}</div>`;
+      const items = news.articles.slice(0, 10).map(article => {
+        const proofText = (article.proofs || []).map(proof => proof.label || proof.value).filter(Boolean).join(' + ');
+        const sourceText = article.domain ? esc(article.domain) : (article.source ? esc(article.source) : '');
+        return `<li data-ps-news-item><b>${esc(article.title)}</b><div class="pl-detail">${article.publishedAt ? esc(time(article.publishedAt)) + ' · ' : ''}${link(article.url, 'article')}${sourceText ? ' · source ' + sourceText : ''}</div><div class="pl-detail" data-ps-news-proof>Preuve : ${esc(proofText || 'nom exact du lieu')}</div></li>`;
+      }).join('');
+      const counts = `${news.articles.length} pertinent(s) sur ${news.rawCount ?? news.articles.length} lu(s)${news.rejectedCount ? ` · ${news.rejectedCount} rejeté(s)` : ''}`;
+      return `<ul class="pl-live-items">${items}</ul><div class="pl-schema">${esc(news.sourceLabel)} · ${counts}${news.query ? ' · requête « ' + esc(news.query) + ' »' : ''} · ${link(news.sourceUrl, 'appel relais')}${news.upstreamUrl ? ' · ' + link(news.upstreamUrl, 'flux RSS') : ''}${news.articles.length > 10 ? ` · ${news.articles.length - 10} autre(s) article(s) pertinents lus` : ''}</div>`;
     }
-    return blockerHtml({ label: 'Actualités', count: news?.articles?.length || 0, detail: news?.reason || 'aucun article récent renvoyé', sourceUrl: news?.sourceUrl });
+    if (news?.status === 'unavailable') return blockerHtml({ label: 'Actualités', count: 0, detail: news.reason || 'relais indisponible', sourceUrl: news.sourceUrl });
+    const at = time(news?.readAt || nowIso());
+    const read = `${nf.format(news?.rawCount || 0)} article(s) lu(s), ${nf.format(news?.rejectedCount || 0)} rejeté(s)`;
+    return `<p class="pl-empty" data-ps-news-empty><b>Actualités</b> · aucun article pertinent trouvé pour ce lieu (recherche du ${esc(at)}) · ${esc(read)}${news?.query ? ' · requête « ' + esc(news.query) + ' »' : ''}${news?.reason ? ' — ' + esc(news.reason) : ''}${news?.sourceUrl ? ' · ' + link(news.sourceUrl, 'appel relais') : ''}</p>`;
   }
   function nearbyButtonHtml(item) {
     const dist = item.distanceM != null ? (item.distanceM >= 1000 ? (item.distanceM / 1000).toFixed(1) + ' km' : Math.round(item.distanceM) + ' m') : '';
@@ -3044,10 +3375,18 @@
     const airportsPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
       ? fetchNearbyAirports(ctx.lat, ctx.lon, 25)
       : Promise.resolve({ items: [], read: 0, radiusKm: 25, url: '', error: 'position absente' });
+    const placeNewsPromise = (async () => {
+      const early = await settleWithin(plReadyPromise, 1200);
+      const earlyNearby = Array.isArray(early?.nearbyPlaces) ? early.nearbyPlaces : (Array.isArray(card._plNearbyPlaces) ? card._plNearbyPlaces : []);
+      const loadedSnapshot = loadedNearby(ctx.lat, ctx.lon, 1500);
+      const loadedPoints = Array.isArray(loadedSnapshot?.points) ? loadedSnapshot.points : [];
+      const placeContext = await resolveNewsContext(ctx, earlyNearby, loadedPoints);
+      return fetchNews(ctx.name, { place: placeContext });
+    })();
     const [wdSettled, weatherSettled, newsSettled, nearbySettled, airportsSettled] = await Promise.allSettled([
       resolveWikidata(ctx),
       fetchWeather(ctx.lat, ctx.lon),
-      fetchNews(ctx.name),
+      placeNewsPromise,
       nearbyWikidata(ctx.lat, ctx.lon, ctx.qid),
       airportsPromise,
     ]);
@@ -3171,8 +3510,10 @@
     matchStationFeed,
     fetchWeather,
     fetchNews,
+    resolveNewsContext,
+    countPlaceNameMatches,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverWaze, renderRoadLive, renderTaxisLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverWaze, renderRoadLive, renderTaxisLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt, renderNews, newsArticleProofs, newsKeptProofs, newsExactNameProof, newsCoordinatesInText, newsArticleText, foldNewsText, newsNameInLongerToken },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
