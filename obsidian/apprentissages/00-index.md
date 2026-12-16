@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 82. Types : decision (7), best_practice (18), piege (19), fait_verifie (35), fait_non_verifie (3).
+Entrées : 83. Types : decision (7), best_practice (19), piege (19), fait_verifie (35), fait_non_verifie (3).
 
 ## decision
 
@@ -25,6 +25,7 @@ Entrées : 82. Types : decision (7), best_practice (18), piege (19), fait_verifi
 | 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |
 | 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
+| 2026-12-16 | best_practice | ATLAS — dérive des points : zéro table figée, pays Natural Earth et géocodage Nominatim | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-derive-points-zero-table-figee-pays-ne-geocodage-nominatim]] |
 | 2026-12-16 | best_practice | Autour et Liens : rendre cliquables les lieux réels proches des couches déclarées et de Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-autour-et-liens-rendre-cliquables-les-lieux-reels-proches-de]] |
 | 2026-12-16 | best_practice | Catalogue CKAN : point dérivé pour chaque jeu, preuve et zéro point (0, 0) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-catalogue-ckan-point-derive-pour-chaque-jeu-preuve-et-zero-p]] |
 | 2026-12-16 | best_practice | Résolution Wikidata d’un point : géorecherche 3 km puis libellé exact, rejeter les homonymes éloignés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-resolution-wikidata-d-un-point-georecherche-3-km-puis-libell]] |
