@@ -18,6 +18,7 @@ const ROUTE_CATALOGUE = '/api/catalogue/asset';
 const ROUTE_WFS = '/api/atlas/wfs';
 const ROUTE_AIR = '/api/atlas/air';
 const ROUTE_ROADS = '/api/atlas/roads';
+const ROUTE_GTFS = '/api/atlas/gtfs';
 const HOTES_WFS = new Set([
   'ogc.geo-ide.developpement-durable.gouv.fr',
   'datacarto.open-datara.fr',
@@ -196,7 +197,7 @@ function airParams(url, { maxRadiusKm = 250 } = {}) {
   return { lat, lon, radiusKm, bbox, bboxText: bbox.join(',') };
 }
 
-async function relaisJson(cible, { timeoutMs = 15000 } = {}) {
+async function relaisJson(cible, { timeoutMs = 12000 } = {}) {
   let amont;
   try {
     amont = await fetch(cible, {
@@ -205,7 +206,12 @@ async function relaisJson(cible, { timeoutMs = 15000 } = {}) {
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
-    return json(502, { ok: false, error: 'amont_injoignable', reason: String(error?.message || error).slice(0, 140), source: cible });
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || error));
+    return json(timedOut ? 504 : 502, {
+      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
+      reason: timedOut ? `délai dépassé après ${Math.round(timeoutMs / 1000)} s — amont sans réponse` : String(error?.message || error).slice(0, 140),
+      source: cible,
+    });
   }
   let data = null;
   try { data = JSON.parse(await amont.text()); } catch { /* corps non JSON */ }
@@ -215,10 +221,43 @@ async function relaisJson(cible, { timeoutMs = 15000 } = {}) {
     const reason = status === 429
       ? `quota amont épuisé${retry ? ` — réessayer après ${retry} s` : ''}`
       : String(data?.reason || data?.message || `réponse HTTP amont ${amont.status}`).slice(0, 160);
-    return json(status, { ok: false, error: 'amont_http', status: amont.status, reason, source: cible });
+    return json(status, { ok: false, error: 'amont_http', status: amont.status, reason, ...(retry ? { retryAfterSeconds: Number(retry) || null } : {}), source: cible });
   }
   if (data == null) return json(502, { ok: false, error: 'reponse_non_json', status: amont.status, source: cible });
   return json(200, data);
+}
+
+/** URL de GTFS statique publique acceptée pour estimer les positions de trains, ou `null`. */
+export function gtfsUrl(value) {
+  let url;
+  try { url = new URL(String(value || '')); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password) return null;
+  if (url.hostname === 'eu.ftp.opendatasoft.com' && /^\/sncf\/plandata\/[A-Za-z0-9_.-]+\.zip$/.test(url.pathname)) return url;
+  if (url.hostname === 'www.data.gouv.fr' && /^\/api\/1\/datasets\/r\/[0-9a-f-]{36}$/.test(url.pathname)) return url;
+  return null;
+}
+
+async function relaisGtfs(request, url) {
+  const cible = gtfsUrl(url.searchParams.get('url'));
+  if (!cible) return json(400, { ok: false, reason: 'URL de GTFS statique refusée' });
+  let amont;
+  try {
+    amont = await fetch(cible, {
+      headers: { Accept: 'application/zip, application/octet-stream, */*', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted/i.test(String(error?.message || error));
+    return json(timedOut ? 504 : 502, { ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502, reason: timedOut ? 'délai dépassé après 25 s — amont sans réponse' : String(error?.message || error).slice(0, 140), source: cible });
+  }
+  if (!amont?.ok || !amont.body) return json(502, { ok: false, error: 'amont_http', status: amont?.status ?? null, reason: `réponse HTTP amont ${amont?.status ?? 'inconnue'}`, source: cible });
+  const entetes = new Headers({
+    'Content-Type': amont.headers.get('Content-Type') || 'application/zip',
+    'Cache-Control': 'no-store',
+  });
+  // Ne pas recopier Content-Length : fetch décompresse le corps et la longueur amont le couperait.
+  return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
 async function relaisAir(url) {
@@ -304,6 +343,11 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relaisRoutes(request, url);
+    }
+    if (url.pathname === ROUTE_GTFS) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return relaisGtfs(request, url);
     }
     if (url.pathname === '/api/firms' || url.pathname === '/api/firms/status') {
       if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });

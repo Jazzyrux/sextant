@@ -249,3 +249,39 @@ test('worker routes : relais des données routières publiques allowlistées et 
   const post = await worker.fetch(req('/api/atlas/roads?url=' + encodeURIComponent(resource), { method: 'POST' }), {});
   assert.equal(post.status, 405);
 });
+
+test('worker air : un délai amont dépassé est rendu en 504 chiffré avec le délai', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); });
+  const response = await worker.fetch(req('/api/atlas/air?kind=opensky&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(response.status, 504);
+  const body = await response.json();
+  assert.equal(body.ok, false);
+  assert.equal(body.error, 'amont_delai');
+  assert.equal(body.status, 504);
+  assert.match(body.reason, /délai dépassé après 12 s/);
+});
+
+test('worker GTFS statique : ZIP SNCF découvert relayé, hôtes et chemins refusés', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    seen.push(String(url));
+    return new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), { status: 200, headers: { 'Content-Type': 'application/zip' } });
+  });
+  const resource = 'https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip';
+  const ok = await worker.fetch(req('/api/atlas/gtfs?url=' + encodeURIComponent(resource)), {});
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get('content-type') || '', /zip/);
+  assert.equal((await ok.arrayBuffer()).byteLength, 4);
+  assert.ok(seen.includes(resource));
+  for (const bad of [
+    'https://exemple.invalid/x.zip',
+    'https://eu.ftp.opendatasoft.com/autre/x.zip',
+    'http://eu.ftp.opendatasoft.com/sncf/plandata/x.zip',
+    'https://www.data.gouv.fr/datasets/abc',
+  ]) {
+    const response = await worker.fetch(req('/api/atlas/gtfs?url=' + encodeURIComponent(bad)), {});
+    assert.equal(response.status, 400, bad);
+  }
+  const post = await worker.fetch(req('/api/atlas/gtfs?url=' + encodeURIComponent(resource), { method: 'POST' }), {});
+  assert.equal(post.status, 405);
+});
