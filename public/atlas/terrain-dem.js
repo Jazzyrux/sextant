@@ -25,7 +25,7 @@
   const RAD = Math.PI / 180;
   const SUN = { az: 215, el: 38 };
   const MIN_ZOOM = 1.2;
-  const MAX_ZOOM = 1200;
+  const MAX_ZOOM = 20000;
 
   const state = {
     exaggeration: 1.8,
