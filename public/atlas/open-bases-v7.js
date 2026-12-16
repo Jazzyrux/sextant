@@ -15,7 +15,5 @@
     'open-bases-v7-prsf.js',
     'open-bases-v7-patrimoine-mondial.js',
   ];
-  for (const file of files) {
-    document.write('<script src="/atlas/' + file + '?v=20261215t"><' + '/script>');
-  }
+  window.ATLAS_SCRIPT_LOADER.load(files, 'v=20261215t');
 })();

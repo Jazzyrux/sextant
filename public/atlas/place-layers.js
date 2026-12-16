@@ -450,6 +450,7 @@
     if (meta.regionCode && regionCode && regionCode !== meta.regionCode) {
       return { ...baseMeta, records: [], note: 'hors de la région déclarée par la couche' };
     }
+    await root.ATLAS_LOAD_OPEN_BASES?.();
     const api = root.ATLAS_OPEN_BASES;
     if (!api || typeof api.read !== 'function' || (typeof api.has === 'function' && !api.has(id))) {
       throw new Error('agrégat GTFS non chargé dans ATLAS_OPEN_BASES');

@@ -1,0 +1,179 @@
+/* ATLAS — chargement différé des modules et des bases ouvertes.
+ *
+ * Les modules hors du premier écran sont chargés après DOMContentLoaded et
+ * après la première image, dans l'ordre d'origine. Les scripts sont insérés
+ * avec async=false : le réseau les télécharge en parallèle et le navigateur
+ * les exécute dans l'ordre, sans bloquer l'analyse de la page ni DCL.
+ * Les bases ouvertes (85 fichiers) ne partent qu'à la première demande
+ * (tiroir Couches, recherche de couches, catalogue ou restauration de scène).
+ */
+(function () {
+  'use strict';
+
+  const loaded = new Map();
+
+  function loadSources(sources, version = '') {
+    return Promise.all(sources.map((source) => {
+      const src = typeof source === 'string'
+        ? (/^(\/|https?:)/.test(source) ? source : '/atlas/' + source + (version ? '?' + version : ''))
+        : source.src;
+      if (loaded.has(src)) return loaded.get(src);
+      const promise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = false;
+        script.onload = () => resolve(true);
+        script.onerror = () => {
+          console.warn('ATLAS script différé introuvable', src);
+          resolve(false);
+        };
+        document.head.append(script);
+      });
+      loaded.set(src, promise);
+      return promise;
+    }));
+  }
+
+  function list(files) {
+    return files.map((src) => '/atlas/' + src);
+  }
+
+  const DEFERRED = [
+    '/atlas/legacy-user-data.js?v=20261215b',
+    '/atlas/legacy-spatial-data.js?v=20261215b',
+    '/atlas/cartography-data.js?v=20261215b',
+    '/atlas/cartography-controls.js?v=20261215b',
+    '/atlas/cartography-integration.js?v=20261216r',
+    '/atlas/experience-shell.js?v=20261215b',
+    '/atlas/experience-workspaces.js?v=20261215b',
+    '/atlas/experience-map-tools.js?v=20261215b',
+    '/atlas/experience-integration.js?v=scene5',
+    '/atlas/terrain-dem.js?v=20261216f',
+    '/atlas/buildings3d.js?v=20261216d',
+    '/atlas/model3d.js?v=20261215b',
+    '/atlas/spatial-join.js?v=1',
+    '/atlas/atlas-session.js?v=next3',
+    '/atlas/connectors-layers.js?v=20261215a',
+    '/atlas/insights.js?v=1',
+    '/atlas/geo-files.js?v=2',
+    '/atlas/explorer.js?v=1',
+    '/atlas/starnet-desk.js?v=1',
+    '/atlas/scenarios.js?v=next3',
+    '/atlas/twin.js?v=next3',
+    '/atlas/orchestrator.js?v=next3',
+    '/atlas/collab.js?v=1',
+    '/atlas/market.js?v=next3',
+    '/atlas/compute.js?v=next3',
+    '/atlas/imagery.js?v=next3',
+    '/atlas/hub.js?v=r2',
+    '/atlas/place-engine.js?v=20261216i',
+    '/atlas/place-services.js?v=place1',
+    '/atlas/place-layers.js?v=20261216d',
+    '/atlas/place-card.js?v=20261216i',
+    '/atlas/place-sheet.js?v=20261216q',
+    '/atlas/infocards.js?v=20261216q',
+    '/atlas/reconstruction-render.js?v=2',
+    '/atlas/reconstruction-glb.js?v=1',
+    '/atlas/reconstruction-bridge.js?v=1',
+    '/atlas/reconstruction-events.js?v=1',
+    '/atlas/reconstruction-tsunamis.js?v=1',
+    '/atlas/reconstruction.js?v=2',
+  ];
+
+  const OPEN_BASES = [
+    'open-bases.js?v=20261215e',
+    'mcp-bases.js?v=20261216b',
+    'mcp-data-gouv.js?v=20261216b',
+    'mcp-open-meteo.js?v=20261216b',
+    'mcp-eurostat.js?v=20261216b',
+    'mcp-worldbank.js?v=20261216b',
+    'mcp-openstreetmap.js?v=20261216b',
+    'mcp-nws.js?v=20261216b',
+    'open-bases-v2.js?v=20261216b',
+    'open-bases-v2-irve.js?v=20261216b',
+    'open-bases-v2-covoiturage.js?v=20261216b',
+    'open-bases-v2-icpe.js?v=20261216b',
+    'open-bases-v2-bruit-tri.js?v=20261216b',
+    'open-bases-v2-res.js?v=20261216b',
+    'open-bases-v3.js?v=20261216b',
+    'open-bases-v3-bal-data-01.js?v=20261216b',
+    'open-bases-v3-bal-data-02.js?v=20261216b',
+    'open-bases-v3-bal-data-03.js?v=20261216b',
+    'open-bases-v3-bal.js?v=20261216b',
+    'open-bases-v3-rep-data-01.js?v=20261216b',
+    'open-bases-v3-rep-data-02.js?v=20261216b',
+    'open-bases-v3-rep-data-03.js?v=20261216b',
+    'open-bases-v3-reparabilite.js?v=20261216b',
+    'open-bases-v3-dur-data-01.js?v=20261216b',
+    'open-bases-v3-dur-data-01-fix.js?v=20261216b',
+    'open-bases-v3-dur-data-02.js?v=20261216b',
+    'open-bases-v3-dur-data-03.js?v=20261216b',
+    'open-bases-v3-durabilite.js?v=20261216b',
+    'open-bases-v3-ree-data-01.js?v=20261216b',
+    'open-bases-v3-ree-data-02.js?v=20261216b',
+    'open-bases-v3-ree-data-03.js?v=20261216b',
+    'open-bases-v3-ree-data-04.js?v=20261216b',
+    'open-bases-v3-ree-data-05.js?v=20261216b',
+    'open-bases-v3-ree-data-06.js?v=20261216b',
+    'open-bases-v3-ree-data-07.js?v=20261216b',
+    'open-bases-v3-ree-data-08.js?v=20261216b',
+    'open-bases-v3-reemploi-helpers.js?v=20261216b',
+    'open-bases-v3-reemploi.js?v=20261216b',
+    'open-bases-v4.js?v=20261216b',
+    'open-bases-v4-pprn-data-01.js?v=20261216b',
+    'open-bases-v4-pprn-data-02.js?v=20261216b',
+    'open-bases-v4-pprn-data-03.js?v=20261216b',
+    'open-bases-v4-pprn-data-04.js?v=20261216b',
+    'open-bases-v4-pprn-data-05.js?v=20261216b',
+    'open-bases-v4-pprn-data-06.js?v=20261216b',
+    'open-bases-v4-pprn-data-07.js?v=20261216b',
+    'open-bases-v4-pprn-data-08.js?v=20261216b',
+    'open-bases-v4-pprn-data-09.js?v=20261216b',
+    'open-bases-v4-pprn-data-10.js?v=20261216b',
+    'open-bases-v4-pprn-data-11.js?v=20261216b',
+    'open-bases-v4-pprn.js?v=20261216b',
+    'open-bases-v4-plu.js?v=20261216b',
+    'open-bases-v5.js?v=20261216b',
+    'open-bases-v5-gares.js?v=20261216b',
+    'open-bases-v5-forets.js?v=20261216b',
+    'open-bases-v5-parcs.js?v=20261216b',
+    'open-bases-v5-cartes-communales.js?v=20261216b',
+    'open-bases-v5-servitudes.js?v=20261216b',
+    'open-bases-v6.js?v=20261216b',
+    'open-bases-v6-sup-surfaces.js?v=20261216b',
+    'open-bases-v6-sup-surfaces-reperes.js?v=20261216b',
+    'open-bases-v6-zaer.js?v=20261216b',
+    'open-bases-v6-zaer-reperes.js?v=20261216b',
+    'open-bases-v7.js?v=20261216b',
+    'open-bases-v8-stream.js?v=20261216b',
+    'open-bases-v8.js?v=20261216b',
+  ];
+
+  let openBasesPromise = null;
+  function openBases() {
+    if (!openBasesPromise) {
+      openBasesPromise = loadSources(list(OPEN_BASES)).then(() => {
+        window.ATLAS_LIVE?.refreshCatalog?.();
+      });
+    }
+    return openBasesPromise;
+  }
+
+  function startDeferred() {
+    loadSources(DEFERRED);
+  }
+
+  window.ATLAS_SCRIPT_LOADER = { load: loadSources, openBases };
+  window.ATLAS_LOAD_OPEN_BASES = openBases;
+
+  // Les bases ouvertes partent à la première demande locale au tiroir.
+  for (const type of ['click', 'focusin', 'input']) {
+    document.addEventListener(type, (event) => {
+      if (event.target?.closest?.('#edgeLayers')) openBases();
+    }, true);
+  }
+
+  const begin = () => requestAnimationFrame(() => setTimeout(startDeferred, 0));
+  if (document.readyState === 'complete') begin();
+  else document.addEventListener('DOMContentLoaded', begin, { once: true });
+})();

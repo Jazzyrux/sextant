@@ -220,6 +220,7 @@ function snapshotLayers(){
  };
 }
 async function restoreLayers(scene){
+ await window.ATLAS_LOAD_OPEN_BASES?.();
  const revision=++sceneRevision,live=window.ATLAS_LIVE;
  let skipped=0;
  const current=()=>revision===sceneRevision;

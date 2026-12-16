@@ -15,6 +15,7 @@
 
   const state = {
     catalog: [],
+    repoCatalog: [],
     pluRead: null,
     ready: false,
     layers: new Map(), // id -> { id, desc, kind, records, count, loadedAt, status, error }
@@ -1141,7 +1142,9 @@
     return `<div class="item"><div class="t"><span>${esc(entry.label || entry.id)}</span><button data-live="${esc(entry.id)}">${on ? 'Masquer' : 'Afficher'}</button></div><small>${esc(entry.id)} · ${nf.format(entry.count || 0)} ${esc(entry.unit || 'objets')} · ${bytes(entry.bytes)} · ${entry.readAt ? new Date(entry.readAt).toLocaleString('fr-FR') : 'date inconnue'}</small>${plu ? pluStateLine(plu) : ''}${derived ? `<small class="muted">${esc(derived.note || derived.method)}</small>` : ''}</div>`;
   }
 
+  let openCatalogRender = null;
   function openCatalog() {
+    window.ATLAS_LOAD_OPEN_BASES?.();
     const total = state.catalog.reduce((s, d) => s + (d.bytes || 0), 0);
     const el = panel('live-sources', 'Sources réelles', `<h2>${state.catalog.length} relevés Sextant</h2>
       <p class="muted">Chaque ligne est un fichier de <code>public/data/layers</code>. Le compteur est le nombre d'objets lus par le serveur. ${bytes(total)} au total.</p>
@@ -1158,6 +1161,10 @@
       });
     };
     $('liveSearch').oninput = render;
+    openCatalogRender = () => {
+      if ($('liveRows')) render();
+      else openCatalogRender = null;
+    };
     render();
     return el;
   }
@@ -1449,6 +1456,13 @@
       const entry = state.layers.get(id);
       if (!job) return null;
       return { drawn: job.drawn, total: entry ? entry.records.length : 0, done: job.done };
+    },
+    refreshCatalog() {
+      state.catalog = [...(state.repoCatalog || []), ...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
+      refreshTray();
+      setStatus();
+      openCatalogRender?.();
+      return state.catalog.length;
     }
   };
 
@@ -1472,7 +1486,8 @@
       const data = await res.json();
       // Une seule liste : les relevés du dépôt et les bases ouvertes lues en
       // direct y figurent côte à côte, sous la même case.
-      state.catalog = [...(data.layers || []), ...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
+      state.repoCatalog = data.layers || [];
+      state.catalog = [...state.repoCatalog, ...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
       if (invRes?.ok) {
         state.inventory = await invRes.json();
         state.weights = new Map((state.inventory.layers || []).map((l) => [l.id, l]));
