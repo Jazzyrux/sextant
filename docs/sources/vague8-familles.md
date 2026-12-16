@@ -1,11 +1,11 @@
-# Vague 8 ATLAS — familles France : monuments, sols pollués, chaleur, EuroVelo
+# Vague 8 ATLAS — familles France : monuments, sols pollués, chaleur, EuroVelo, arrêts GTFS
 
-Quatre familles livrées, deux abandonnées avec blocage chiffré. Chaque couche
+Cinq familles livrées, une abandonnée avec blocage chiffré. Chaque couche
 livrée est lue en entier à son activation (CSV POP en continu, pagination
-ArcGIS complète, ZIP ou GeoJSON national entier), sans plafond ni
-échantillonnage. `public/atlas/open-bases-v8.js` charge les modules
-`open-bases-v8-*.js` ; `services/pipeline/` et `public/data/` n’ont pas été
-modifiés.
+ArcGIS complète, ZIP ou GeoJSON national entier, ou seul `stops.txt` des
+agrégats GTFS en flux), sans plafond ni échantillonnage.
+`public/atlas/open-bases-v8.js` charge les modules `open-bases-v8-*.js` ;
+`services/pipeline/` et `public/data/` n’ont pas été modifiés.
 
 Règle appliquée : une donnée localisable est toujours posée ; sans coordonnée,
 le point est dérivé et la fiche le dit. Les linéaires sont posés avec leur
@@ -105,34 +105,63 @@ lecture.
   la source.
 - Commit : `52ea1608e4f105488bc2b7dd24be86d0db6cd0f6`.
 
-## 6. Arrêts de transport collectif (GTFS agrégés) — famille abandonnée, blocage chiffré
+## 6. Arrêts de transport collectif (GTFS agrégés) — 8 couches régionales + synthèse `ouv-fr-arrets-transport`
 
-Aucune couche livrée : les sources agrégées dépassent le volume d’une lecture
-entière navigateur sans plafond, et il n’existe pas de fichier national
-agrégé par réseau avec lignes et points complets.
-
-- Jeu national « Arrêts de transport en France » (data.gouv.fr
-  `651d2ece3af956b8dd0d7648`) : **1 CSV de 436 967 705 octets**, sans champ
-  région et sans géométrie de lignes (`shapes`), donc inutilisable pour des
-  lignes et points complets par réseau ou région.
-- Point d’accès national : **820 jeux GTFS** recensés, majoritairement un
-  réseau par jeu ; aucun agrégat national par réseau.
-- **8 agrégats régionaux GTFS** identifiés (Auvergne-Rhône-Alpes,
-  Nouvelle-Aquitaine, Grand Est, Pays de la Loire, Bretagne, Normandie,
-  Centre-Val de Loire, Île-de-France). Pour les 7 dont la taille est annoncée :
-  - ZIP compressés : **41 255 473 à 175 305 495 octets** (41,3 à 175,3 Mo ;
-    Auvergne-Rhône-Alpes est servi en flux sans `Content-Length`) ;
-  - `shapes.txt` décompressé : **131 011 618 à 415 165 246 octets**
-    (131 à 415 Mo) ;
-  - `stops.txt` décompressé : **1 074 633 à 5 057 156 octets** (1,07 à
-    5,06 Mo) ;
-  - `stop_times.txt` décompressé : **131 788 792 à 1 228 151 719 octets**
-    (132 Mo à 1,23 Go).
-- Les autres régions ne proposent que des réseaux régionaux ou urbains
-  séparés (Occitanie, Hauts-de-France, Provence, Bourgogne-Franche-Comté,
-  Corse et Outre-mer), pas d’agrégat GTFS complet. Livrer un extrait ou un
-  seul réseau contournerait la règle « aucun plafond » ; la famille est donc
-  remontée comme blocage chiffré, pas comme limite assumée.
+- Sources : les **8 agrégats régionaux GTFS** de transport.data.gouv.fr /
+  data.gouv.fr (Oùra, Nouvelle-Aquitaine Mobilités, Fluo Grand Est,
+  Destinéo / Aléop, Korrigo, JVMALIN, Atoumod, Île-de-France Mobilités).
+  **Seule l’entrée `stops.txt` est extraite** de chaque archive ZIP ;
+  `stop_times.txt` et `shapes.txt` ne sont jamais lus. Les 8 `stops.txt` font
+  265 816 à 1 705 929 octets compressés et 1 074 633 à 5 057 156 octets
+  décompressés (30 322 à 53 660 arrêts lus par région).
+- Extraction en flux et mémoire maîtrisée :
+  - les 7 serveurs qui acceptent HTTP Range reçoivent des requêtes Range sur
+    le répertoire central, l’en-tête local et le seul segment compressé de
+    `stops.txt` ; la décompression (`DecompressionStream('deflate-raw')`) et la
+    lecture CSV se font en flux, sans archive en mémoire ;
+  - Oùra ignore Range et répond HTTP 200 avec `Content-Length` (111 782 888
+    octets au relevé, archive dynamique) : l’archive est parcourue en flux,
+    les entrées précédentes (dont `shapes.txt`) sont sautées sans être
+    conservées, et seule `stops.txt` (607 027 octets compressés, 2 470 074
+    octets décompressés) est décompressée en flux ;
+  - les 3 hôtes sans CORS (`mobi-iti-pdl.okina.fr`,
+    `fr.ftp.opendatasoft.com`, `eu.ftp.opendatasoft.com`) passent par le relais
+    `/api/atlas/wfs?url=…` ; le Worker (`scripts/site-worker.mjs`) accepte les
+    8 hôtes GTFS et transmet `Range`, le statut 206 et `Content-Range`.
+- Conversion : un point par arrêt (`stop_lat`, `stop_lon`), avec `stopId` /
+  `stopName` (alias `stop_id` / `stop_name`), `region` et `reseau`
+  (organisation du jeu agrégé ; `stops.txt` ne fournit pas d’`agency_id`).
+  Les coordonnées absentes/invalides, les `(0,0)` et les arrêts hors emprise
+  régionale ne sont pas posés ; ils sont comptés et déclarés dans `derived`.
+  Aucun point dérivé. Les `stop_id` sources sont conservés tels quels (les
+  espaces internes ne sont pas écrasés : `MOVIA:TOUL -  AVANCEE…` reste
+  distinct de `MOVIA:TOUL - AVANCEE…`).
+- Bilan par région (lus dans `stops.txt`, posés dans l’emprise, exclus) :
+  - Auvergne-Rhône-Alpes : **30 322 lus**, **30 319 posés** (2 hors emprise,
+    1 zéro), `nbval` 100/100 — commit `94c96e0c` (avec le lecteur ZIP en flux
+    et le relais Range) ;
+  - Nouvelle-Aquitaine : **44 972 lus**, **44 908 posés** (64 hors emprise),
+    `nbval` 100/100 — commit `c13b83cc` ;
+  - Grand Est : **43 297 lus**, **43 141 posés** (132 hors emprise, 24 zéros),
+    `nbval` 100/100 — commit `0eed3784` ;
+  - Pays de la Loire : **16 951 lus**, **16 757 posés** (194 hors emprise),
+    `nbval` 100/100 — commit `26926091` ;
+  - Bretagne : **29 307 lus**, **29 239 posés** (36 hors emprise, 32 zéros),
+    `nbval` 100/100 — commit `8ec4125c` ;
+  - Centre-Val de Loire : **17 450 lus**, **17 450 posés** (aucune exclusion),
+    `nbval` 100/100 — commit `4510654b` ;
+  - Normandie : **12 548 lus**, **12 503 posés** (45 hors emprise : liaisons
+    maritimes et internationales), `nbval` 100/100 — commit `d1323a92` ;
+  - Île-de-France : **53 660 lus**, **53 636 posés** (24 hors emprise),
+    `nbval` 100/100 — commit `96a797a4` ;
+  - synthèse `ouv-fr-arrets-transport` : **248 507 arrêts lus**, **247 953
+    posés** (57 zéros, 497 hors emprise), **0 doublon** de `stop_id` dans les
+    8 régions et tous feeds confondus, `nbval` 100/100 par région (800/800) —
+    commit `2fe53e95`.
+- `nbval` : pour chaque région, 100 arrêts tirés au hasard contrôlés contre
+  le `stops.txt` source : `stop_id` présent, `stop_lat`/`stop_lon` exacts et
+  présents, point dans la bbox régionale, aucun doublon d’identifiant dans
+  l’échantillon ni dans la couche ; 800/800 contrôles valides.
 
 ## Contrôles
 
@@ -146,14 +175,27 @@ agrégé par réseau avec lignes et points complets.
 | `ouv-fr-reseaux-chaleur` | 1 035 réseaux (267 724 lignes, 2 217 548 sommets) | 1 035 tracés | 100/100 | 1 035 / 1 035, terminé | `bd3202bb` |
 | `ouv-fr-reseaux-chaleur-sans-traces` | 217 réseaux | 217 points | 100/100 | 217 / 217, terminé | `bd3202bb` |
 | `ouv-fr-eurovelo-france` | 637 véloroutes (10 EuroVelo, 1 654 lignes, 307 931 sommets) | 10 itinéraires | 100/100 | 10 / 10, terminé | `52ea1608` |
+| `ouv-fr-arrets-transport-auvergne-rhone-alpes` | 30 322 arrêts (`stops.txt`) | 30 319 points (2 hors emprise, 1 zéro) | 100/100 | 30 319 / 30 319, terminé | `94c96e0c` |
+| `ouv-fr-arrets-transport-nouvelle-aquitaine` | 44 972 arrêts (`stops.txt`) | 44 908 points (64 hors emprise) | 100/100 | 44 908 / 44 908, terminé | `c13b83cc` |
+| `ouv-fr-arrets-transport-grand-est` | 43 297 arrêts (`stops.txt`) | 43 141 points (132 hors emprise, 24 zéros) | 100/100 | 43 141 / 43 141, terminé | `0eed3784` |
+| `ouv-fr-arrets-transport-pays-de-la-loire` | 16 951 arrêts (`stops.txt`) | 16 757 points (194 hors emprise) | 100/100 | 16 757 / 16 757, terminé | `26926091` |
+| `ouv-fr-arrets-transport-bretagne` | 29 307 arrêts (`stops.txt`) | 29 239 points (36 hors emprise, 32 zéros) | 100/100 | 29 239 / 29 239, terminé | `8ec4125c` |
+| `ouv-fr-arrets-transport-centre-val-de-loire` | 17 450 arrêts (`stops.txt`) | 17 450 points | 100/100 | 17 450 / 17 450, terminé | `4510654b` |
+| `ouv-fr-arrets-transport-normandie` | 12 548 arrêts (`stops.txt`) | 12 503 points (45 hors emprise) | 100/100 | 12 503 / 12 503, terminé | `d1323a92` |
+| `ouv-fr-arrets-transport-ile-de-france` | 53 660 arrêts (`stops.txt`) | 53 636 points (24 hors emprise) | 100/100 | 53 636 / 53 636, terminé | `96a797a4` |
+| `ouv-fr-arrets-transport` | 248 507 arrêts (8 `stops.txt`) | 247 953 points (57 zéros, 497 hors emprise) | 100/100 × 8 régions | 247 953 / 247 953, terminé | `2fe53e95` |
 
 Rendu navigateur réel (Chromium piloté, page de production `dist/` servie,
-relais local pour le CSV POP) : pour chaque couche, activation par la case de
-`#liveTray`, statut `chargée`, compteur annoncé = compteur dessiné dans
-`ATLAS_LIVE.progress` et dans le bandeau « Éléments réels dessinés », avec
-captures dans `audit-shots/v8-ouv-fr-*.png`. Pour EuroVelo : 10/10 itinéraires,
-compteur 10, aucun point publié. Pour la chaleur : 1 035/1 035 tracés et
-217/217 points. Les gestes, le relief, le fondu DVF et les parcelles n’ont pas
-été modifiés.
+relais local pour le CSV POP et les archives GTFS) : pour chaque couche,
+activation par la case de `#liveTray`, statut `chargée`, compteur annoncé
+(catalogue) = compteur de `ATLAS_LIVE.entry` = `ATLAS_LIVE.progress.drawn` =
+bandeau « Éléments réels dessinés », avec captures dans
+`audit-shots/v8-ouv-fr-*.png` (dont `audit-shots/v8-ouv-fr-arrets-*.png` pour
+les 9 couches GTFS, DVF masquée). Pour les 8 régions : 30 319 ; 44 908 ;
+43 141 ; 16 757 ; 29 239 ; 17 450 ; 12 503 ; 53 636 points dessinés, et
+247 953 pour la synthèse, aucune erreur console. Pour EuroVelo :
+10/10 itinéraires, compteur 10, aucun point publié. Pour la chaleur :
+1 035/1 035 tracés et 217/217 points. Les gestes, le relief, le fondu DVF et
+les parcelles n’ont pas été modifiés.
 
 `npm run lint:atlas`, `npm run check:boundaries` et `npm run build` sont à 0.
