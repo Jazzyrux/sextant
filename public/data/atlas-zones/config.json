@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "method": {
+    "inventory": "octets = taille des fichiers servis ; objets = somme des poids réels lus dans les données ; aucune valeur déclarée recopiée.",
+    "heavy": "lourde si octets >= P90 mesuré (7666856) ou (objets >= P90 mesuré (46685) et octets >= médiane (45285)).",
+    "baseGrid": "maille publiée par la source sinon maille mondiale la plus fine sous 300000 cellules, plancher 0,005° pour que le niveau de base soit atteint au zoom rue (~3 600).",
+    "zoneSize": "maille de base × 2^k ; k choisi pour qu’une zone fasse environ targetPx px sur la projection de la carte, quel que soit le pays.",
+    "detail": "passage en points/forms au niveau de base quand le nombre d’enregistrements à dessiner dans la vue tient sous detailThreshold, calculé par couche depuis la taille JSON mesurée d’un enregistrement et un budget de réponse de 131072 octets."
+  },
+  "thresholds": {
+    "objectsP90": 46685,
+    "bytesP90": 7666856,
+    "bytesMedian": 45285,
+    "detailTargetBytes": 131072,
+    "zoneTargetBytes": 65536,
+    "maxBaseCells": 300000,
+    "shardSpan": 5
+  },
+  "projection": {
+    "referenceViewport": [
+      1280,
+      800
+    ],
+    "pxPerDegPerZoom": 3.5356
+  }
+}
