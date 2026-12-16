@@ -1,11 +1,14 @@
 /* ATLAS — relief du sol, lu dans nos tuiles d'altitude.
  *
- * Les tuiles sont publiées sur la branche `terrain-data` du dépôt (185 tuiles :
- * France au zoom 7, reliefs au zoom 9, villes au zoom 11). Encodage Terrarium :
+ * Les tuiles sont publiées sur la branche `terrain-data` du dépôt : France
+ * métropolitaine et départements d'outre-mer, au zoom 11 avec les replis 9 et
+ * 7 (tuiles PNG Terrarium). Encodage Terrarium :
  * hauteur = R × 256 + G + B / 256 − 32768 mètres.
  *
  * On lit le niveau le plus fin disponible pour la fenêtre, puis on comble les
- * cases manquantes avec le zoom 7. Si rien ne répond : sol plat, message clair.
+ * cases manquantes avec le zoom de repli. Aucune emprise n'est écrite ici :
+ * toute fenêtre est demandée telle quelle, et les tuiles absentes sont
+ * comptées dans le diagnostic. Si rien ne répond : sol plat, message clair.
  * Une lumière est calculée une fois par fenêtre (pente + ombres portées), le
  * shader ne lit qu'une texture : la carte reste fluide sur iPhone.
  */
@@ -14,7 +17,7 @@
 
   // Miroir jsDelivr : sert le PNG avec le bon type et l'en-tête CORS, sans
   // étrangler les requêtes en rafale (contrairement à raw.githubusercontent).
-  const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@terrain-data';
+  const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@cf3b49e6f86eefc30934c9d435e01701276c55a2';
   // Le CDN met une tuile en cache à la première demande : le premier appel
   // peut prendre plus de 3 s. Un abandon ne doit jamais rendre la tuile
   // définitivement nulle, sinon le relief reste vide jusqu'au rechargement.
@@ -46,8 +49,6 @@
   canvas.height = N;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-  /** Emprise réellement livrée sur la branche terrain-data. */
-  const LIVRE = { lonMin: -5.4, lonMax: 9.8, latMin: 41.2, latMax: 51.3 };
   /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
   const PLAFOND = 700;
   /** En dessous, la case n'a pas de hauteur : pixel vide (-32768) de Terrarium.
@@ -139,16 +140,6 @@
     const out = [];
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push({ z, x, y });
     return out;
-  }
-
-  /** Ramène la fenêtre dans ce qui est livré, puis plafonne le nombre de tuiles. */
-  function borner(view) {
-    const lonMin = Math.max(view.lon - view.lonSpan / 2, LIVRE.lonMin);
-    const lonMax = Math.min(view.lon + view.lonSpan / 2, LIVRE.lonMax);
-    const latMin = Math.max(view.latMin, LIVRE.latMin);
-    const latMax = Math.min(view.latMax, LIVRE.latMax);
-    if (lonMax - lonMin < 0.01 || latMax - latMin < 0.01) return view;
-    return { lon: (lonMin + lonMax) / 2, lonSpan: lonMax - lonMin, latMin, latMax };
   }
 
   function plafonner(liste) {
@@ -382,7 +373,7 @@
   function update(cam) {
     if (!cam || cam.lens === 'Carte') return;
     if (cam.zoom < MIN_ZOOM || cam.zoom > MAX_ZOOM) return;
-    const view = borner(windowFor(cam));
+    const view = windowFor(cam);
     if (!state.manuel) state.exaggeration = cam.zoom < 30 ? 3 : 1.8;
     const key = [Math.round(view.lon * 1000), Math.round(view.lonSpan * 1000),
       Math.round(view.latMin * 1000), Math.round(view.latMax * 1000)].join('|');
