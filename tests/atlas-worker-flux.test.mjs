@@ -39,7 +39,7 @@ test('worker IA : sans clé, status et /api/ai rendent une analyse JSON via un f
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     requested.push(String(url));
     if (String(url).endsWith('/models')) {
-      return new Response(JSON.stringify({ data: [{ id: 'free-ai' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ data: [{ id: 'meta/muse-ember-1.1:free' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     const body = JSON.parse(options.body || '{}');
     assert.equal(body.messages?.[0]?.role, 'system');
@@ -60,7 +60,7 @@ test('worker IA : sans clé, status et /api/ai rendent une analyse JSON via un f
     assert.equal(body.configured, true);
     assert.equal(body.mode, 'keyless');
     assert.equal(body.state, 'keyless');
-    assert.equal(body.provider, 'apiaifree');
+    assert.equal(body.provider, 'kilo-gateway');
     assert.equal(body.error, null);
   }
   const post = await worker.fetch(req('/api/ai/insight', {
@@ -74,12 +74,12 @@ test('worker IA : sans clé, status et /api/ai rendent une analyse JSON via un f
   assert.equal(body.ok, true);
   assert.equal(body.mode, 'keyless');
   assert.equal(body.state, 'keyless');
-  assert.equal(body.provider, 'apiaifree');
+  assert.equal(body.provider, 'kilo-gateway');
   assert.equal(body.analysis.name, 'Toulon');
   assert.equal(body.analysis.type, 'commune');
   assert.equal(body.analysis.confidence, 82);
   assert.equal(body.analysis.sourceUrl, 'https://exemple.invalid/evenement');
-  assert.ok(requested.some((url) => url.includes('api.apiaifree.com')));
+  assert.ok(requested.some((url) => url.includes('ai-gateway.kilo.ai')));
 });
 
 test('worker IA : lecture tolérante du JSON, validation stricte et échec écrit si sortie non conforme', async (t) => {

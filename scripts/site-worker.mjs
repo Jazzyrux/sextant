@@ -434,9 +434,10 @@ const AI_KEYED_PROVIDERS = [
 ];
 /* Fournisseurs ouverts sans clé ni compte, en repli dans cet ordre déclaré. */
 const AI_KEYLESS_PROVIDERS = [
+  { id: 'kilo-gateway', label: 'Kilo Gateway (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'meta/muse-ember-1.1:free', reasoningEffort: 'low', maxTokens: 1200 },
   { id: 'apiaifree', label: 'APIAIFree (sans clé)', baseUrl: 'https://api.apiaifree.com/v1', model: 'free-ai' },
   { id: 'free-ai', label: 'Free.ai (sans clé)', baseUrl: 'https://api.free.ai/v1', model: 'qwen3-8b' },
-  { id: 'kilo-gateway', label: 'Kilo Gateway (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'kilo-auto/free' },
+  { id: 'kilo-ultra', label: 'Kilo Gateway · Nemotron Ultra (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'nvidia/nemotron-3-ultra-550b-a55b:free', maxTokens: 500 },
 ];
 const AI_KEYS = AI_KEYED_PROVIDERS.map((provider) => provider.envKey);
 const AI_TIMEOUT_MS = 7500;
@@ -748,8 +749,9 @@ async function aiCallProvider(provider, prompt, contextRaw, fallbackSource, sign
       body: JSON.stringify({
         model: provider.model,
         temperature: 0,
-        max_tokens: 500,
+        max_tokens: provider.maxTokens || 500,
         response_format: { type: 'json_object' },
+        ...(provider.reasoningEffort ? { reasoning: { effort: provider.reasoningEffort } } : {}),
         messages: [
           { role: 'system', content: AI_SYSTEM_PROMPT },
           { role: 'user', content: `Requête : ${prompt}\n\nContexte JSON :\n${contextRaw}` },
