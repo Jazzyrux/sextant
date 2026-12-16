@@ -70,6 +70,10 @@ export async function readModel({ pathname, url, origin, root }) {
     const { armyRoster } = await import('../../core/registry.js');
     return { body: armyRoster({ root }) };
   }
+  if (pathname === '/map') {
+    const { mapPoints } = await import('../../core/mapPoints.js');
+    return { body: mapPoints({ root }) };
+  }
   if (pathname === '/systems') {
     const { systemInventory } = await import('../../core/registry.js');
     return { body: systemInventory({ root }) };
