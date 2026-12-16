@@ -650,18 +650,20 @@ async function newsSearch(env, url) {
   const langRaw = String(url.searchParams.get('hl') || 'fr').toLowerCase();
   const lang = /^[a-z]{2}$/.test(langRaw) ? langRaw : 'fr';
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=${lang}&gl=FR&ceid=FR:${lang}`;
+  const bingUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=${lang}`;
   const gdeltUrl = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=8&timespan=7d&sort=hybridrel`;
-  const runRss = async () => {
+  const rssHeaders = { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'Mozilla/5.0 (compatible; SextantAtlas/1.0)' };
+  const runRss = async (source, target) => {
     try {
-      const response = await fetch(rssUrl, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'follow', signal: AbortSignal.timeout(6000) });
+      const response = await fetch(target, { headers: rssHeaders, redirect: 'follow', signal: AbortSignal.timeout(6000) });
       if (!response.ok) {
         await response.body?.cancel?.().catch?.(() => {});
-        return { source: 'Google News RSS', ok: false, reason: `HTTP ${response.status}`, articles: [] };
+        return { source, ok: false, reason: `HTTP ${response.status}`, articles: [], url: target };
       }
       const articles = parseNewsRss(await response.text());
-      return { source: 'Google News RSS', ok: true, count: articles.length, articles };
+      return { source, ok: true, count: articles.length, articles, url: target };
     } catch (error) {
-      return { source: 'Google News RSS', ok: false, reason: String(error?.name || 'erreur').slice(0, 60), articles: [] };
+      return { source, ok: false, reason: String(error?.name || 'erreur').slice(0, 60), articles: [], url: target };
     }
   };
   const runGdelt = async () => {
@@ -670,20 +672,25 @@ async function newsSearch(env, url) {
       const type = response.headers.get('content-type') || '';
       const text = await response.text();
       if (!response.ok || !type.includes('json')) {
-        return { source: 'GDELT DOC 2.0', ok: false, reason: type.includes('json') ? `HTTP ${response.status}` : `réponse non JSON (HTTP ${response.status})`, articles: [] };
+        return { source: 'GDELT DOC 2.0', ok: false, reason: type.includes('json') ? `HTTP ${response.status}` : `réponse non JSON (HTTP ${response.status})`, articles: [], url: gdeltUrl };
       }
       let payload = null;
       try { payload = JSON.parse(text); } catch { /* réponse illisible */ }
       const articles = parseGdeltArticles(payload);
-      return { source: 'GDELT DOC 2.0', ok: Boolean(payload), count: articles.length, articles };
+      return { source: 'GDELT DOC 2.0', ok: Boolean(payload), count: articles.length, articles, url: gdeltUrl };
     } catch (error) {
-      return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.name || 'erreur').slice(0, 60), articles: [] };
+      return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.name || 'erreur').slice(0, 60), articles: [], url: gdeltUrl };
     }
   };
-  const [rss, gdelt] = await Promise.all([runRss(), runGdelt()]);
-  const tried = [rss, gdelt].map((entry) => entry.ok ? { source: entry.source, ok: true, count: entry.count } : { source: entry.source, ok: false, reason: entry.reason });
-  if (rss.articles.length) return json(200, { ok: true, query, source: 'Google News RSS', readAt, url: rssUrl, articles: rss.articles, tried });
-  if (gdelt.articles.length) return json(200, { ok: true, query, source: 'GDELT DOC 2.0', readAt, url: gdeltUrl, articles: gdelt.articles, tried });
-  if (rss.ok || gdelt.ok) return json(200, { ok: true, query, source: [rss, gdelt].filter((entry) => entry.ok).map((entry) => entry.source).join(' / '), readAt, url: rssUrl, articles: [], tried });
-  return json(502, { ok: false, error: 'news_unavailable', query, readAt, articles: [], tried, reason: 'Google News RSS et GDELT DOC 2.0 n’ont pas répondu' });
+  const sources = await Promise.all([
+    runRss('Google News RSS', rssUrl),
+    runRss('Bing News RSS', bingUrl),
+    runGdelt(),
+  ]);
+  const tried = sources.map((entry) => entry.ok ? { source: entry.source, ok: true, count: entry.count } : { source: entry.source, ok: false, reason: entry.reason });
+  const withArticles = sources.find((entry) => entry.articles.length);
+  if (withArticles) return json(200, { ok: true, query, source: withArticles.source, readAt, url: withArticles.url, articles: withArticles.articles, tried });
+  const okSources = sources.filter((entry) => entry.ok);
+  if (okSources.length) return json(200, { ok: true, query, source: okSources.map((entry) => entry.source).join(' / '), readAt, url: okSources[0].url, articles: [], tried });
+  return json(502, { ok: false, error: 'news_unavailable', query, readAt, articles: [], tried, reason: 'Google News RSS, Bing News RSS et GDELT DOC 2.0 n’ont pas répondu' });
 }

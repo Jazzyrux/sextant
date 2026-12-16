@@ -425,6 +425,7 @@
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
       const category = event.categories?.[0]?.title || 'événement';
       const sourceUrl = event.sources?.find((entry) => entry?.url)?.url || null;
+      const exact = overlap >= 0.999;
       const strong = overlap >= 0.6;
       results.push({
         lat, lon,
@@ -435,7 +436,7 @@
         apiUrl,
         source: 'NASA EONET (événements récents)',
         readAt,
-        confidence: strong ? 0.74 : 0.62,
+        confidence: exact ? 0.8 : strong ? 0.72 : 0.62,
         date: last?.date || readAt,
         overlap,
       });
