@@ -16,12 +16,21 @@ GeoJSON, XML, API), avec ce qu'un écran a besoin de savoir pour l'afficher.
 | `url` | l'adresse de la ressource lisible |
 | `objects` | le nombre d'objets que le recensement a réellement posés |
 | `country` | le pays du portail |
-| `geography` | `point-lu` avec lat/lon, ou `pays-derive` avec le pays |
+| `geography` | `point-lu` (coordonnée publiée), `point-derive` (nom/adresse/emprise, avec `proof`), ou `pays-derive` (centre du pays, avec `proof` et `point`) |
 | `render` | `heatmap` au-delà de 5 000 objets, `points` sinon |
 
-Aucun jeu n'est écarté faute de coordonnées : un jeu qui ne nomme que son pays
-reçoit la forme du pays, et `geography.basis` dit que la position est dérivée.
-La forme du pays (bbox) est écrite une fois par couche, dans le manifeste.
+Aucun jeu n'est écarté faute de coordonnées. Un point publié nul ou (0, 0) est
+une absence, jamais une coordonnée : le jeu reçoit un point dérivé et sa preuve
+(`geography.proof` : texte d'origine, géocodeur ou forme, précision). Un nom ou
+une adresse est géocodé par Nominatim (OpenStreetMap), géocodeur mondial sans
+table locale de villes ; le contexte du jeu (pays, éditeur, titre, couverture) sert à
+départager un nom ambigu. À défaut, le centre du pays vient de Natural Earth
+1:10m et la preuve porte « approximatif — centre du pays ». Un jeu sans aucun
+moyen de localisation est un blocage explicite (`geography.blocked.cause` et
+`needed`), compté dans le manifeste.
+
+La forme du pays (bbox) et les centres de pays sont écrits une fois par couche
+dans le manifeste (`centres`), pas répétés dans chaque entrée.
 
 ## Rendu
 

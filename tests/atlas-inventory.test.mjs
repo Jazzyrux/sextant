@@ -136,3 +136,26 @@ test('Actualisation atomique avec annulation, changement de date et dernier lot 
  assert.equal(api.catalog()[0].readAt,2)
  assert.equal(api.inspect('port').at,2)
 })
+test('un point dérivé est situé avec sa preuve, jamais (0,0)', async()=>{
+ const manifest={total:2,parts:1,layers:[{layer:'test',country:'IE',bbox:[-10,51,0,56],parts:[{url:'test.json'}]}],centres:{IE:{name:'Ireland',code3:'IRL',lat:53.5391,lon:-8.1141}}}
+ const api=client('live-datasets',async url=>{
+  if(url.includes('ckan.json'))return Response.json(manifest)
+  return Response.json({entries:[
+   {id:'derived',title:'Gritting',country:'IE',geography:{basis:'point-derive',derived:true,point:{lat:53.275,lon:-6.15,name:'DLR'},proof:{kind:'lieu',text:'Dún Laoghaire-Rathdown County Council',geocoder:'Nominatim (OpenStreetMap)',matched:'Dún Laoghaire-Rathdown',precision:'approximatif (nom de lieu géocodé)'}}},
+   {id:'zero',title:'Zero',country:'IE',geography:{basis:'point-lu',point:{lat:0,lon:0}}}
+  ]})
+ }).ATLAS_LIVE_DATASETS
+ await api.load()
+ const list=api.entries()
+ const derived=api.location(list.find(e=>e.id==='derived'))
+ assert.equal(derived.derived,true);assert.equal(derived.point.lat,53.275)
+ assert.match(api.proofText(derived.proof),/Nominatim/)
+ assert.match(api.proofText(derived.proof),/Dún Laoghaire/)
+ assert.equal(api.located(list.find(e=>e.id==='derived')),true)
+ const zero=api.location(list.find(e=>e.id==='zero'))
+ assert.equal(zero.derived,true);assert.equal(zero.basis,'pays-derive')
+ assert.equal(zero.point.lat,53.5391);assert.notEqual(zero.point.lat,0)
+ assert.match(api.proofText(zero.proof),/centre du pays/)
+ assert.match(zero.proof.precision,/approximatif/)
+ const s=api.stats();assert.equal(s.withPoint,2);assert.equal(s.derived,2);assert.equal(s.published,0);assert.equal(s.blocked,0)
+})

@@ -88,16 +88,16 @@ jobs:
           done
           timeout -k 15 90 node scripts/ckan-census-slice.mjs --seconds 20 2>/dev/null | tail -1 || true
 
-      - name: Garder la base pour le passage suivant
+      - name: Morceaux du catalogue
+        if: always()
+        run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG" --geocode-budget 300
+
+      - name: Garder la base et le cache de géocodage pour le passage suivant
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .gev/pipeline/ckan
           key: ckan-census-v2-${{ github.run_id }}
-
-      - name: Morceaux du catalogue
-        if: always()
-        run: node scripts/ckan-catalogue-parts.mjs --tag "$TAG"
 
       - name: Publier sans jamais reculer
         if: always()

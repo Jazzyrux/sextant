@@ -18,6 +18,8 @@ import path from 'node:path';
 
 import { CKAN_CATALOGUE_VERSION, buildCkanCatalogue } from '../services/pipeline/ckanCatalogue.mjs';
 import { censusFile, closeCensus, openCensus } from '../services/pipeline/ckanCensus.mjs';
+import { geocodeCatalogueLocations } from '../services/pipeline/cataloguePoint.mjs';
+import { countryCentre } from '../services/pipeline/countryCentre.mjs';
 
 function option(name, fallback = null) {
   const index = process.argv.indexOf(name);
@@ -38,11 +40,20 @@ fs.mkdirSync(partsDir, { recursive: true });
 fs.mkdirSync(path.dirname(manifestFile), { recursive: true });
 
 const allowEmpty = process.argv.includes('--allow-empty');
+const geocodeEnabled = !process.argv.includes('--no-geocode');
+const geocodeBudget = Math.max(0, Number(option('--geocode-budget', 300)) || 0);
 const db = openCensus({ file: option('--file', censusFile()) });
 let built;
 let progress = null;
 try {
-  built = buildCkanCatalogue({ db, outDir: rawDir });
+  const geocoded = geocodeEnabled
+    ? await geocodeCatalogueLocations({
+        db,
+        cacheFile: path.join(workDir, 'geocode-cache.json'),
+        budget: geocodeBudget,
+      })
+    : null;
+  built = buildCkanCatalogue({ db, outDir: rawDir, geocoded });
   // L'état du recensement part dans le manifeste : l'écran et l'API montrent
   // le curseur, pas seulement le nombre d'entrées.
   const total = db.prepare('SELECT COUNT(*) AS n FROM census_datasets').get();
@@ -107,10 +118,19 @@ for (const info of built.layers) {
     render: info.render,
     count: info.count,
     objects: info.objects,
+    derived: info.derived,
+    blocked: info.blocked,
     parts,
   });
 }
 
+const centres = {};
+for (const layer of layers) {
+  if (!layer.country || centres[layer.country]) continue;
+  const centre = countryCentre(layer.country);
+  if (centre)
+    centres[layer.country] = { name: centre.name, code3: centre.code3, lat: centre.lat, lon: centre.lon };
+}
 const manifest = {
   version: 'ckan-catalogue/2',
   generatedAt: new Date().toISOString(),
@@ -118,9 +138,12 @@ const manifest = {
   total: built.total,
   portals: layers.length,
   objects: objectsTotal,
+  derived: layers.reduce((sum, layer) => sum + (Number(layer.derived) || 0), 0),
+  blocked: layers.reduce((sum, layer) => sum + (Number(layer.blocked) || 0), 0),
   parts: partTotal,
   census: progress,
   relay: '/api/catalogue/asset?url=',
+  centres,
   layers,
 };
 fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));

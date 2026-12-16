@@ -4,9 +4,10 @@
  * Le recensement dit ce que chaque jeu publie ; ce module en fait une entrée de
  * catalogue, une par jeu réellement lisible : identifiant stable, titre,
  * éditeur, format, licence, URL de la ressource, nombre d'objets mesuré, et une
- * géographie (point lu, sinon la forme du pays). Aucun jeu n'est écarté pour
- * absence de coordonnées : un jeu qui ne nomme qu'un pays reçoit la bbox du
- * pays, et le champ `geography.basis` dit d'où vient la géographie.
+ * géographie (point publié, sinon point dérivé avec preuve : nom/adresse
+ * géocodé par Nominatim, emprise publiée, ou centre du pays Natural Earth). Aucun
+ * jeu n'est écarté pour absence de coordonnées : le champ `geography.basis` dit
+ * d'où vient la géographie, et `geography.proof` donne le chemin.
  *
  * Un jeu de plus de 5 000 objets s'affiche par défaut en heatmap de densité ;
  * en dessous, le semis de points. Le mode est écrit dans l'entrée, pas deviné
@@ -21,6 +22,7 @@ import path from 'node:path';
 
 import { CKAN_PORTAL_SOURCE, openCensus } from './ckanCensus/schema.mjs';
 import { countryPack } from './ckanCensus/geography.mjs';
+import { deriveGeography } from './cataloguePoint.mjs';
 
 export const CKAN_CATALOGUE_VERSION = 'ckan-catalogue/1';
 /** Au-delà de ce nombre d'objets, le rendu par défaut est une heatmap. */
@@ -69,25 +71,18 @@ function resourcesOf(row) {
 
 /**
  * Une entrée de catalogue pour un jeu. `point` vient du recensement quand il
- * existe ; sinon la géographie est celle du pays, et `basis` le dit.
+ * existe et qu'il est réel ; sinon la géographie est dérivée avec sa preuve
+ * (`basis` et `proof` le disent).
  */
-export function catalogueEntryOf(row, { label = null, point = null, now = new Date().toISOString() } = {}) {
+export function catalogueEntryOf(row, { label = null, point = null, geocoded = null, now = new Date().toISOString() } = {}) {
   const readable = readableResourceOf(resourcesOf(row));
   if (!readable) return null;
   const country = String(row.country || '').toUpperCase() || null;
-  const pack = country ? countryPack(country) : null;
   const objects = Number(row.points) || 0;
-  // La bbox du pays est écrite une fois par couche, dans le manifeste : la
-  // répéter dans 30 000 entrées ferait un catalogue de dizaines de mégaoctets
-  // pour la même forme.
-  const geography = point && Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lon))
-    ? {
-        basis: 'point-lu',
-        point: { lat: Number(point.lat), lon: Number(point.lon), name: point.name || null },
-      }
-    : country
-      ? { basis: pack?.bbox ? 'pays-derive' : 'pays', country }
-      : { basis: 'aucune' };
+  // Un point publiable doit être réel : (0, 0) et les valeurs nulles sont des
+  // absences, pas des coordonnées. Sinon le point vient de `cataloguePoint`
+  // (nom/adresse géocodé, emprise, centre du pays), avec sa preuve.
+  const geography = deriveGeography(row, { point, geocoded });
   return {
     id: `ckan:${row.portal}:${row.id}`,
     title: String(row.title || row.name || row.id).slice(0, 300),
@@ -115,6 +110,7 @@ export function buildCkanCatalogue({
   db = openCensus(),
   outDir = 'public/data/catalogue',
   now = new Date().toISOString(),
+  geocoded = null,
 } = {}) {
   const target = path.resolve(outDir);
   fs.mkdirSync(target, { recursive: true });
@@ -139,6 +135,7 @@ export function buildCkanCatalogue({
         lon: row.point_lon,
         name: row.point_name,
       },
+      geocoded,
       now,
     });
     if (!entry) continue;
@@ -153,6 +150,8 @@ export function buildCkanCatalogue({
     // Le rendu de la couche suit son nombre d'objets mesurés.
     const render = renderModeFor(objects);
     const bbox = countryPack(entries[0].country)?.bbox || null;
+    const derived = entries.filter((entry) => entry.geography?.derived).length;
+    const blocked = entries.filter((entry) => !entry.geography?.point).length;
     const payload = {
       version: CKAN_CATALOGUE_VERSION,
       layer,
@@ -162,6 +161,8 @@ export function buildCkanCatalogue({
       render,
       objects,
       count: entries.length,
+      derived,
+      blocked,
       generatedAt: now,
       entries: entries.map((entry) => ({ ...entry, render })),
     };
@@ -175,6 +176,8 @@ export function buildCkanCatalogue({
       bbox,
       count: entries.length,
       objects,
+      derived,
+      blocked,
       render,
       bytes: Buffer.byteLength(text),
       url: `data/catalogue/${layer}.json`,

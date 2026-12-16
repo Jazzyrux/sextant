@@ -17,6 +17,7 @@ import {
   buildCkanCatalogue,
 } from '../services/pipeline/ckanCatalogue.mjs';
 import { censusFile, closeCensus, openCensus } from '../services/pipeline/ckanCensus.mjs';
+import { geocodeCatalogueLocations } from '../services/pipeline/cataloguePoint.mjs';
 
 function option(name, fallback = null) {
   const index = process.argv.indexOf(name);
@@ -27,9 +28,18 @@ function option(name, fallback = null) {
 const json = process.argv.includes('--json');
 const file = option('--file', censusFile());
 const outDir = option('--out', 'public/data/catalogue');
+const geocodeEnabled = !process.argv.includes('--no-geocode');
+const geocodeBudget = Math.max(0, Number(option('--geocode-budget', 300)) || 0);
 const db = openCensus({ file });
 try {
-  const result = buildCkanCatalogue({ db, outDir: path.resolve(outDir) });
+  const geocoded = geocodeEnabled
+    ? await geocodeCatalogueLocations({
+        db,
+        cacheFile: path.resolve('.gev/pipeline/ckan/geocode-cache.json'),
+        budget: geocodeBudget,
+      })
+    : null;
+  const result = buildCkanCatalogue({ db, outDir: path.resolve(outDir), geocoded });
   if (json) {
     console.log(JSON.stringify(result, null, 1));
   } else {

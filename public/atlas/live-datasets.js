@@ -56,11 +56,89 @@
     return url.startsWith('/') ? url : '/' + url;
   }
 
+  function validPoint(point) {
+    if (!point || typeof point !== 'object') return null;
+    if (point.lat === null || point.lat === undefined || point.lon === null || point.lon === undefined) return null;
+    if (String(point.lat).trim() === '' || String(point.lon).trim() === '') return null;
+    const lat = Number(point.lat), lon = Number(point.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    if (lat === 0 && lon === 0) return null;
+    return { lat, lon };
+  }
+
+  function fallbackCentreOf(entry) {
+    const country = String(entry?.country || '').toUpperCase();
+    if (!country) return null;
+    const centre = state.manifest?.centres?.[country];
+    const validCentre = validPoint(centre);
+    if (validCentre) {
+      return {
+        point: { ...validCentre, name: centre.name || country },
+        basis: 'pays-derive',
+        derived: true,
+        proof: {
+          kind: 'pays',
+          text: centre.name || country,
+          geocoder: 'Natural Earth 1:10m (country-centre)',
+          matched: centre.code3 ? `${centre.name || country} (${centre.code3})` : centre.name || country,
+          precision: 'approximatif — centre du pays'
+        }
+      };
+    }
+    const info = state.layers.get(entry.layerKey)?.info;
+    const bbox = info?.bbox;
+    if (Array.isArray(bbox) && bbox.length === 4) {
+      const validBbox = validPoint({ lat: (Number(bbox[1]) + Number(bbox[3])) / 2, lon: (Number(bbox[0]) + Number(bbox[2])) / 2 });
+      if (validBbox) {
+        return {
+          point: { ...validBbox, name: info.country || country },
+          basis: 'pays-derive',
+          derived: true,
+          proof: {
+            kind: 'emprise',
+            text: `zone du portail ${info.layer || ''}`.trim(),
+            geocoder: 'emprise du portail (bbox)',
+            precision: 'approximatif — centre de la zone du portail'
+          }
+        };
+      }
+    }
+    return null;
+  }
+
+  function locationOf(entry) {
+    const point = validPoint(entry?.geography?.point);
+    if (point) {
+      const basis = entry.geography?.basis || 'point-lu';
+      return {
+        point: { ...point, name: entry.geography.point.name || null },
+        basis,
+        derived: Boolean(entry.geography?.derived) || basis !== 'point-lu',
+        proof: entry.geography?.proof || null
+      };
+    }
+    const fallback = fallbackCentreOf(entry);
+    if (fallback) return fallback;
+    if (entry?.geography?.blocked) return { blocked: entry.geography.blocked };
+    return null;
+  }
+
   function coordinatesOf(entry) {
-    const point = entry?.geography?.point;
-    const lat = Number(point?.lat), lon = Number(point?.lon);
-    if (String(point?.lat??"").trim() && String(point?.lon??"").trim() && Math.abs(lat)<=90 && Math.abs(lon)<=180) return [{ lat, lon }];
-    return [];
+    const location = locationOf(entry);
+    return location?.point ? [{ lat: location.point.lat, lon: location.point.lon }] : [];
+  }
+
+  const PROOF_KIND = { lieu: 'nom', place: 'nom', address: 'adresse', adresse: 'adresse', emprise: 'emprise', pays: 'centre du pays' };
+  function proofText(proof) {
+    if (!proof) return 'preuve absente';
+    const kind = PROOF_KIND[proof.kind] || proof.kind || 'dérivation';
+    const bits = [];
+    if (proof.text) bits.push(`« ${proof.text} »`);
+    if (proof.geocoder) bits.push(`via ${proof.geocoder}`);
+    if (proof.matched && proof.matched !== proof.text) bits.push(`→ ${proof.matched}`);
+    if (proof.precision) bits.push(proof.precision);
+    if (proof.note) bits.push(proof.note);
+    return `${kind} : ${bits.join(' · ')}`;
   }
 
   let manifestJob;
@@ -162,13 +240,30 @@
     return state.loadingAll;
   }
 
+  function hasFallbackCentre(entry) {
+    const country = String(entry?.country || '').toUpperCase();
+    if (country && state.manifest?.centres?.[country]) return true;
+    const bbox = state.layers.get(entry?.layerKey)?.info?.bbox;
+    return Array.isArray(bbox) && bbox.length === 4;
+  }
+
   function stats() {
-    let withPoint = 0;
-    for (const entry of state.entries) if (coordinatesOf(entry).length) withPoint += 1;
+    let published = 0, derived = 0, blocked = 0;
+    for (const entry of state.entries) {
+      if (validPoint(entry?.geography?.point)) {
+        if (entry.geography?.derived || entry.geography?.basis !== 'point-lu') derived += 1;
+        else published += 1;
+      } else if (hasFallbackCentre(entry)) derived += 1;
+      else blocked += 1;
+    }
+    const withPoint = published + derived;
     return {
       total: state.entries.length,
       withPoint,
-      without: state.entries.length - withPoint,
+      published,
+      derived,
+      blocked,
+      without: blocked,
       declared: Number(state.manifest?.total) || 0,
       portals: Number(state.manifest?.portals) || 0,
       objects: Number(state.manifest?.objects) || 0
@@ -181,19 +276,23 @@
     if (state.layer) list = list.filter((entry) => entry.layerKey === state.layer);
     if (!q) return list;
     return list.filter((entry) =>
-      norm(`${entry.id} ${entry.title} ${entry.publisher} ${entry.portal} ${entry.format} ${entry.licence} ${entry.url}`).includes(q)
+      norm(`${entry.id} ${entry.title} ${entry.publisher} ${entry.portal} ${entry.format} ${entry.licence} ${entry.url} ${entry.geography?.proof?.text || ''} ${entry.geography?.proof?.geocoder || ''}`).includes(q)
     );
   }
 
   function row(entry) {
-    const coords = coordinatesOf(entry);
+    const location = locationOf(entry);
     const placed = state.placed.has(entry.id);
-    const action = coords.length
+    const action = location?.point
       ? `<button data-dst="${esc(entry.id)}">${placed ? 'Retirer' : 'Poser'}</button>`
-      : '<span class="muted" style="font-size:11px">aucun point lu : ' + esc(entry.geography?.basis || 'aucune géographie') + '</span>';
+      : '<span class="muted" style="font-size:11px">bloqué : ' + esc(location?.blocked?.cause || 'aucun point dérivé possible') +
+        (location?.blocked?.needed ? ' · pour lever : ' + esc(location.blocked.needed) : '') + '</span>';
+    const proof = location?.point && location.derived
+      ? `<small class="muted live-dst-proof" style="display:block;font-size:10px;line-height:1.35;margin:2px 0 0">Point dérivé (approximatif) — ${esc(proofText(location.proof))}</small>`
+      : '';
     const objects = Number(entry.objects) || 0;
     return `<div class="item"><div class="t"><span>${esc(entry.title || entry.id)}</span>${action}</div>
-      <small>${esc(entry.publisher || '')}${entry.portal ? ' · ' + esc(entry.portal) : ''} · ${esc(entry.format || '')}${objects ? ' · ' + nf.format(objects) + ' objets' : ''} · ${esc(entry.licence || '')}</small></div>`;
+      <small>${esc(entry.publisher || '')}${entry.portal ? ' · ' + esc(entry.portal) : ''} · ${esc(entry.format || '')}${objects ? ' · ' + nf.format(objects) + ' objets' : ''} · ${esc(entry.licence || '')}</small>${proof}</div>`;
   }
 
   function renderRows() {
@@ -242,15 +341,19 @@
       refreshCounter();
       return;
     }
-    const coords = coordinatesOf(entry);
-    if (!coords.length) {
-      if (typeof window.toast === 'function') window.toast(`${entry.title || id} : aucun point lu dans ce jeu`);
+    const location = locationOf(entry);
+    if (!location?.point) {
+      if (typeof window.toast === 'function') window.toast(`${entry.title || id} : bloqué — ${location?.blocked?.cause || 'aucun point dérivé possible'}`);
       return;
     }
-    window.ATLAS_LIVE?.setExternal('ckan:'+id, coords, { color: COLOR, label: entry.title || id });
+    const coords = [{ lat: location.point.lat, lon: location.point.lon }];
+    const derived = Boolean(location.derived);
+    const label = derived ? `${entry.title || id} · point dérivé` : (entry.title || id);
+    window.ATLAS_LIVE?.setExternal('ckan:'+id, coords, { color: COLOR, label, derived, proof: location.proof || null });
     state.placed.set(id, coords.length);
     if (button) button.textContent = 'Retirer';
-    if (typeof window.toast === 'function') window.toast(`${entry.title || id} · 1 point posé`);
+    if (typeof window.toast === 'function')
+      window.toast(derived ? `${entry.title || id} · point dérivé posé (${proofText(location.proof)})` : `${entry.title || id} · 1 point publié posé`);
     refreshCounter();
   }
 
@@ -262,7 +365,8 @@
       line.textContent = state.error
         ? `Échec de lecture : ${state.error}`
         : `${nf.format(s.declared)} jeux recensés · ${s.portals} portails · ${nf.format(s.objects)} objets mesurés · ` +
-          `${nf.format(s.total)} entrées lues (${nf.format(s.withPoint)} avec un point) · ` +
+          `${nf.format(s.total)} entrées lues (${nf.format(s.withPoint)} avec un point : ${nf.format(s.published)} publiés, ${nf.format(s.derived)} dérivés` +
+          `${s.blocked ? `, ${nf.format(s.blocked)} bloqués` : ''}) · ` +
           `${state.partsRead} / ${state.partsTotal} morceaux · ${nf.format(window.ATLAS_LIVE?.externalCount?.() || 0)} points posés` +
           (census
             ? ` · examen ${nf.format(census.examined)} / ${nf.format(census.datasets)} jeux, ${nf.format(census.pending)} en attente, ${nf.format(census.points)} points`
@@ -354,7 +458,9 @@
     entries: () => state.entries.slice(),
     placedIds: ()=>[...state.placed.keys()],
     isOn: id=>state.placed.has(id),
-    located: entry=>coordinatesOf(entry).length>0,
+    located: entry=>Boolean(locationOf(entry)?.point),
+    location: entry=>locationOf(entry),
+    proofText,
     health: ()=>({read:state.partsRead,total:state.partsTotal,error:state.error}),
     stats,
     toggle: (id) => toggleDataset(id)
