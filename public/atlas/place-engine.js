@@ -904,6 +904,140 @@
     };
   }
 
+  /** Emprise déclarée [minLon, minLat, maxLon, maxLat] ; absente = monde. */
+  function bboxHasPoint(bbox, lat, lon) {
+    if (bbox == null) return true;
+    if (!Array.isArray(bbox) || bbox.length < 4) return true;
+    const [minLon, minLat, maxLon, maxLat] = bbox.map(Number);
+    if (![minLon, minLat, maxLon, maxLat].every(Number.isFinite)) return true;
+    return lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat;
+  }
+
+  /** Compare les types de clés déclarés par une couche à ceux du pivot.
+   * Une couche sans clé, ou qui déclare une géométrie, reste joignable par
+   * son emprise et sa géométrie ; une couche à clés seules exige un type
+   * commun avec le pivot. */
+  function declaredKeyStatus(decl, pivot) {
+    const schema = decl?.schema || {};
+    const keys = Array.isArray(schema.keys) ? schema.keys : [];
+    const spatial = schema.spatial || null;
+    if (!keys.length) return { ok: true, mode: spatial ? 'geometrie' : 'emprise', matched: [] };
+    const matched = [];
+    for (const raw of keys) {
+      const layerKey = typeof raw === 'string' ? { type: raw } : raw;
+      if (!layerKey) continue;
+      const shaped = { ...layerKey, shape: layerKey.shape || shapeOf(layerKey.sample) };
+      for (const pivotKey of pivot?.keys || []) {
+        if (compatibleKey(shaped, { ...pivotKey, shape: pivotKey.shape || shapeOf(pivotKey.value) })) {
+          matched.push(layerKey.type || layerKey.field || 'clé');
+          break;
+        }
+      }
+    }
+    if (matched.length) return { ok: true, mode: 'cle', matched: [...new Set(matched)] };
+    if (spatial) return { ok: true, mode: 'geometrie', matched: [] };
+    return {
+      ok: false,
+      mode: 'cles-incompatibles',
+      reason: `clés déclarées (${keys.map(k => (typeof k === 'string' ? k : k.type || k.field || 'clé')).join(', ')}) sans type commun avec le pivot`,
+    };
+  }
+
+  /** Parcourt l'index déclaré : filtre sur l'emprise et les types de clés,
+   * lit chaque couche retenue pour le point, sans énumérer aucun nom ici. */
+  async function loadDeclaredLayers({ index, pivot, signal = null, timeoutMs = 15000 } = {}) {
+    const entries = Array.isArray(index?.layers) ? index.layers : Array.isArray(index) ? index : [];
+    const lat = Number(pivot?.lat), lon = Number(pivot?.lon);
+    const selected = [];
+    const decisions = [];
+    for (const decl of entries) {
+      if (!decl || !decl.id) continue;
+      const label = decl.label || decl.id;
+      if (!bboxHasPoint(decl.bbox, lat, lon)) {
+        decisions.push({ id: decl.id, label, status: 'hors-emprise', reason: 'emprise déclarée ne contient pas le point' });
+        continue;
+      }
+      const keyStatus = declaredKeyStatus(decl, pivot);
+      if (!keyStatus.ok) {
+        decisions.push({ id: decl.id, label, status: keyStatus.mode, reason: keyStatus.reason });
+        continue;
+      }
+      selected.push({ decl, keyStatus });
+    }
+    const settled = await Promise.all(selected.map(async ({ decl, keyStatus }) => {
+      const label = decl.label || decl.id;
+      if (typeof decl.read !== 'function') {
+        return {
+          decision: { id: decl.id, label, status: 'sans-lecteur', reason: 'aucun lecteur déclaré pour ce point' },
+          failure: {
+            id: decl.id, label, provider: decl.provider || null, license: decl.license || null,
+            sourceUrl: decl.sourceUrl || null, readAt: nowIso(), records: [], declaredIndex: true,
+            schema: schemaFor([], { schema: decl.schema || {} }), declaration: { matchedBy: keyStatus.mode },
+            loadError: 'aucun lecteur déclaré pour ce point',
+          },
+        };
+      }
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+      const onAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      }
+      try {
+        const answer = await decl.read({ lat, lon, pivot, signal: controller.signal });
+        const records = Array.isArray(answer?.records) ? answer.records : Array.isArray(answer) ? answer : [];
+        const readAt = answer?.readAt || nowIso();
+        const layer = {
+          id: decl.id,
+          label,
+          provider: answer?.provider || decl.provider || null,
+          license: answer?.license || decl.license || null,
+          sourceUrl: answer?.sourceUrl || decl.sourceUrl || null,
+          readAt,
+          records,
+          desc: { label, source: answer?.provider || decl.provider || null, license: answer?.license || decl.license || null, sourceUrl: answer?.sourceUrl || decl.sourceUrl || null },
+          declaredIndex: true,
+          declaration: {
+            matchedBy: keyStatus.mode,
+            matchedTypes: keyStatus.matched || [],
+            bbox: decl.bbox ?? null,
+            selected: records.length,
+            note: answer?.note || null,
+          },
+          schema: schemaFor(records, { schema: decl.schema || {}, desc: { label, provider: decl.provider || null, sourceUrl: decl.sourceUrl || null, readAt } }),
+        };
+        return {
+          layer,
+          decision: { id: decl.id, label, status: 'lue', mode: keyStatus.mode, matchedTypes: keyStatus.matched || [], count: records.length },
+        };
+      } catch (error) {
+        const message = timedOut ? `délai dépassé (${Math.round(timeoutMs / 1000)} s)` : String(error?.message || error).slice(0, 180);
+        return {
+          decision: { id: decl.id, label, status: 'indisponible', mode: keyStatus.mode, reason: message },
+          failure: {
+            id: decl.id, label, provider: decl.provider || null, license: decl.license || null,
+            sourceUrl: decl.sourceUrl || null, readAt: nowIso(), records: [], declaredIndex: true,
+            schema: schemaFor([], { schema: decl.schema || {} }),
+            declaration: { matchedBy: keyStatus.mode, matchedTypes: keyStatus.matched || [], bbox: decl.bbox ?? null },
+            loadError: message,
+          },
+        };
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+    }));
+    const layers = [];
+    for (const item of settled) {
+      if (item.layer) layers.push(item.layer);
+      if (item.failure) layers.push(item.failure);
+      if (item.decision) decisions.push(item.decision);
+    }
+    return { layers, decisions };
+  }
+
   async function summarize({ pivot, layers = [], unloaded = null, live = true, signal = null }) {
     const prepared = layers.map(layer => ({
       ...layer,
@@ -942,6 +1076,19 @@
         attempts: [],
         notes: [],
       };
+      if (layer.declaration) {
+        const mode = layer.declaration.matchedBy === 'cle'
+          ? 'clé déclarée compatible' + (layer.declaration.matchedTypes?.length ? ' (' + layer.declaration.matchedTypes.join(', ') + ')' : '')
+          : 'emprise déclarée + géométrie contenant le point';
+        result.notes.push(`index déclaré : ${mode}`);
+      }
+      if (layer.loadError) {
+        result.status = 'empty';
+        result.reason = `lecture impossible : ${layer.loadError}`;
+        result.notes.push('couche déclarée dans l’index mais non lue pour ce point ; aucune association inventée');
+        layerResults.push(result);
+        continue;
+      }
       if (!schema.joinable) {
         result.status = 'unjoinable';
         result.reason = `non joignable : ${schema.unjoinableReason}`;
@@ -1167,6 +1314,31 @@
           sourceUrl: service.sourceUrl || null,
           reason: String(error?.message || error).slice(0, 200),
           count: 0,
+        });
+      }
+    }
+    const provided = Array.isArray(options.keys)
+      ? options.keys.filter(key => key && key.value != null && String(key.value).trim() !== '')
+      : [];
+    if (provided.length) {
+      const at = nowIso();
+      const label = options.keysLabel || 'Données attachées au point';
+      const sourceUrl = options.keysUrl || null;
+      services.push({
+        id: 'point-keys',
+        label,
+        status: 'ok',
+        readAt: at,
+        sourceUrl,
+        reason: null,
+        count: provided.length,
+      });
+      for (const key of provided) {
+        keys.push({
+          ...key,
+          service: key.service || label,
+          sourceUrl: key.sourceUrl || sourceUrl,
+          readAt: key.readAt || at,
         });
       }
     }
@@ -1421,6 +1593,9 @@
     extractDates,
     associateTextRecord,
     buildCrossIndex,
+    loadDeclaredLayers,
+    declaredKeyStatus,
+    bboxHasPoint,
     summarize,
     resolvePivot,
     resolveQuery,

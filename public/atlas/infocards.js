@@ -40,6 +40,12 @@
       seen.add(k);
       entries.push(pair(k,v));
     };
+    const props = p.attributes ?? p.properties;
+    // Pour un lieu, les attributs du point (bâtiment ou clés attachées) passent
+    // en tête avant les métadonnées génériques de la fiche.
+    if (p.kind==='place' && props && typeof props === 'object') {
+      for (const key of Object.keys(props)) append(key,props[key]);
+    }
     if (p.kind==='private') {
       append('Stock',p.stock);
       append('Unités',p.units);
@@ -50,11 +56,10 @@
     append('Catégorie',p.category);
     append('Secteur',p.sector);
     append('Description',p.description);
-    const props = p.attributes ?? p.properties;
-    if (props && typeof props === 'object') {
+    if (p.kind!=='place' && props && typeof props === 'object') {
       for (const key of Object.keys(props)) append(key,props[key]);
     }
-    return entries.length ? '<details class="ic-more"><summary>Attributs ('+entries.length+')</summary><dl>'+entries.join('')+'</dl></details>' : '';
+    return entries.length ? '<details class="ic-more"'+(p.kind==='place'?' open':'')+'><summary>Attributs ('+entries.length+')</summary><dl>'+entries.join('')+'</dl></details>' : '';
   }
 
   window.atlasInfoCard = function(p) {
@@ -147,7 +152,7 @@
     };
     card.querySelector('h2').focus({preventScroll:true});
     if (hasPosition && typeof window.ATLAS_PLACE?.attach==='function') {
-      Promise.resolve(window.ATLAS_PLACE.attach(card,{lat:origin.lat,lon:origin.lon,name})).catch(()=>{});
+      Promise.resolve(window.ATLAS_PLACE.attach(card,{lat:origin.lat,lon:origin.lon,name,keys:p.placeKeys,keysLabel:p.placeKeysLabel,keysUrl:p.placeKeysUrl})).catch(()=>{});
     }
     return el;
   };

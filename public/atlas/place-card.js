@@ -135,7 +135,8 @@
     </div>`).join('')}</details>` : '';
     return `<section class="pl-section" data-pl-section="layers">
       <h4>Ce que disent les couches (${summary.counts.joined} jointe(s) / ${summary.counts.loaded} chargée(s))</h4>
-      <p class="pl-muted">${summary.layers.length ? `Schéma lu dans les données de chaque couche ; ${summary.counts.joined} jointe(s), ${summary.counts.empty} vide(s), ${summary.counts.unjoinable} non joignable(s).` : 'Aucune couche chargée dans le catalogue.'}${summary.unloaded?.count ? ` ${summary.unloaded.count} couche(s) du catalogue non chargée(s) ne sont pas jointes.` : ''}</p>
+      <p class="pl-muted">${summary.layers.length ? `Schéma lu dans les données de chaque couche ; ${summary.counts.joined} jointe(s), ${summary.counts.empty} vide(s), ${summary.counts.unjoinable} non joignable(s).` : 'Aucune couche chargée dans le catalogue.'}${summary.unloaded?.declared ? ` Index déclaré : ${summary.unloaded.declared.selected} couche(s) retenue(s) pour l’emprise du point sur ${summary.unloaded.declared.decisions.length} déclarée(s).` : ''}${summary.unloaded?.count ? ` ${summary.unloaded.count} couche(s) du catalogue non chargée(s) ne sont pas jointes.` : ''}</p>
+      ${summary.unloaded?.declared?.decisions?.length ? `<details class="pl-more"><summary>Index déclaré : décisions par couche (${summary.unloaded.declared.decisions.length})</summary><ul class="pl-attempts">${summary.unloaded.declared.decisions.map(d => `<li><b>${esc(d.label)}</b> · ${esc(d.status)}${d.mode ? ' · ' + esc(d.mode) : ''}${d.matchedTypes?.length ? ' (' + esc(d.matchedTypes.join(', ')) + ')' : ''}${d.count != null ? ' · ' + esc(d.count) + ' enregistrement(s)' : ''}${d.reason ? ' — ' + esc(d.reason) : ''}</li>`).join('')}</ul></details>` : ''}
       ${summary.unloaded?.count ? `<details class="pl-more"><summary>Couches du catalogue non chargées (${summary.unloaded.count})</summary><div class="pl-detail">${esc((summary.unloaded.sample || []).join(', '))}${summary.unloaded.count > (summary.unloaded.sample || []).length ? ' …' : ''}</div></details>` : ''}
       ${joinedHtml}
       ${emptyHtml}
@@ -246,11 +247,11 @@
     return `<div class="pl-steps">${ai}<details class="pl-more" open><summary>Services interrogés et sources lues (${result.steps.length})</summary><ul class="pl-service-steps">${steps}</ul></details></div>${candidates}`;
   }
 
-  function openPlace({ lat, lon, name } = {}) {
+  function openPlace({ lat, lon, name, attributes, keys, source, keysLabel, keysUrl } = {}) {
     const nlat = Number(lat), nlon = Number(lon);
     if (!Number.isFinite(nlat) || !Number.isFinite(nlon)) return false;
     if (typeof root.atlasInfoCard !== 'function') return false;
-    return root.atlasInfoCard({
+    const payload = {
       kind: 'place',
       nature: 'real',
       name: name || 'Lieu cliqué',
@@ -258,9 +259,16 @@
       lat: nlat,
       lon: nlon,
       geometry: 'point',
-      source: 'Pivot du lieu',
+      source: source || 'Pivot du lieu',
       readAt: new Date().toISOString(),
-    });
+    };
+    if (attributes && typeof attributes === 'object') payload.attributes = attributes;
+    if (Array.isArray(keys) && keys.length) {
+      payload.placeKeys = keys;
+      payload.placeKeysLabel = keysLabel || source || 'Données attachées au point';
+      if (keysUrl) payload.placeKeysUrl = keysUrl;
+    }
+    return root.atlasInfoCard(payload);
   }
 
   async function attach(cardEl, targetPlace) {
@@ -301,11 +309,30 @@
     const token = host._plToken;
     host.innerHTML = `<section class="pl-section"><h4>Pivot du lieu</h4><p class="pl-muted">Lecture du géocodage inverse et des couches chargées…</p></section>`;
     try {
-      const pivot = await place.resolvePivot(targetPlace.lat, targetPlace.lon);
+      const pivot = await place.resolvePivot(targetPlace.lat, targetPlace.lon, {
+        keys: targetPlace.keys,
+        keysLabel: targetPlace.keysLabel,
+        keysUrl: targetPlace.keysUrl,
+      });
       host._plPivot = pivot;
       if (token !== host._plToken) return;
       const snapshot = currentLayers();
-      host.innerHTML = renderPivot(pivot) + `<section class="pl-section"><h4>Ce que disent les couches</h4><p class="pl-muted">Rapprochement générique sur ${snapshot.layers.length} couche(s) chargée(s) et flux live…</p></section>`;
+      const declaredIndex = root.ATLAS_PLACE_LAYERS || null;
+      host.innerHTML = renderPivot(pivot) + `<section class="pl-section"><h4>Ce que disent les couches</h4><p class="pl-muted">Rapprochement générique sur ${snapshot.layers.length} couche(s) chargée(s), l’index déclaré et les flux live…</p></section>`;
+      const declared = declaredIndex && typeof place.loadDeclaredLayers === 'function'
+        ? await place.loadDeclaredLayers({ index: declaredIndex, pivot, timeoutMs: 18000 })
+        : { layers: [], decisions: [] };
+      if (token !== host._plToken) return;
+      const knownIds = new Set(snapshot.layers.map(layer => layer.id));
+      for (const layer of declared.layers || []) {
+        if (knownIds.has(layer.id)) continue;
+        snapshot.layers.push(layer);
+        knownIds.add(layer.id);
+      }
+      snapshot.unloaded = {
+        ...snapshot.unloaded,
+        declared: { selected: (declared.layers || []).length, decisions: declared.decisions || [] },
+      };
       const layersWithSchema = snapshot.layers.map(layer => ({ ...layer, schema: place.schemaFor(layer.records, layer) }));
       host._plCross = place.buildCrossIndex(layersWithSchema);
       const summary = await place.summarize({
@@ -336,5 +363,27 @@
   place.attach = attach;
   place.open = openPlace;
   place.openByName = openByName;
-  root.atlasPlaceAt = (lat, lon, name) => openPlace({ lat, lon, name });
+  async function reverseCommuneName(lat, lon) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const url = 'https://geo.api.gouv.fr/communes?lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&fields=nom&format=json';
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) return '';
+      const rows = await response.json();
+      return Array.isArray(rows) && rows[0]?.nom ? String(rows[0].nom).trim() : '';
+    } catch {
+      return '';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  root.atlasPlaceAt = async (lat, lon, name) => {
+    let label = String(name || '').trim();
+    if (!label || label === 'Lieu cliqué') {
+      const commune = await reverseCommuneName(lat, lon);
+      if (commune) label = commune;
+    }
+    return openPlace({ lat, lon, name: label || 'Lieu cliqué' });
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
