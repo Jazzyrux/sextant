@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T08:26:03.680Z",
+  "readAt": "2026-12-16T09:01:55.163Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -341,24 +341,41 @@
       "url": "https://www.lyonaeroports.com//api/flights/list?direction=D (site découvert dynamiquement)",
       "windowHours": 6
     },
-    "taxis-opentaxi": {
-      "id": "taxis-opentaxi",
-      "label": "Open Taxi Data — API GeoJSON ouverte sans clé (taxis/VTC, disponibilité, source, licence, fraîcheur)",
-      "total": 5258,
-      "population": 5258,
+    "taxis-stations": {
+      "id": "taxis-stations",
+      "label": "Stations de taxi — catalogue ouvert (filtre par rayon et fidélité des points, taxis/VTC séparés)",
+      "total": 2512,
+      "population": 2512,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "sources": 4,
-      "sourceIds": [
-        "hk-amigo",
-        "hk-joie",
-        "it-smart-taxi-merano",
-        "sg-lta"
+      "sources": 15,
+      "foreignSources": 4,
+      "foreignPoints": 709,
+      "derivedPoints": 34,
+      "errors": 1,
+      "url": "/api/atlas/taxis?lat=…&lon=…&radiusKm=… (catalogue public/atlas/taxis/sources.json)"
+    },
+    "taxis-vtc": {
+      "id": "taxis-vtc",
+      "label": "VTC — blocage chiffré (0 source ouverte, 0 point, 71 jeux examinés) et sources en erreur chiffrées",
+      "total": 71,
+      "population": 2512,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "vtcSources": 0,
+      "vtcPoints": 0,
+      "examinedDatasets": 71,
+      "errors": 1,
+      "errorDetails": [
+        {
+          "name": "Stations de taxis sur la commune d'Anglet",
+          "reason": "HTTP 404",
+          "attempts": 3
+        }
       ],
-      "expired": 0,
-      "invalid": 0,
-      "url": "https://opentaxidata.org/v1/taxis?availability=all"
+      "url": "/api/atlas/taxis (blocages VTC et erreurs)"
     }
   }
 }

@@ -453,10 +453,9 @@ test('aérien et routier : parseurs OpenSky, stationinfo, Lambert-93, QTV, évè
   assert.equal(disc.roles.measures.resource.url, 'https://roads.example/qtv.xml');
   assert.equal(disc.roles.reference.resource.url, 'https://roads.example/ref.csv');
   assert.equal(disc.roles.events.resource.url, 'https://roads.example/events.xml');
-  const taxi = T.discoverTaxiWaze(datasets);
-  assert.equal(taxi.taxiDatasets, 1);
-  assert.equal(taxi.taxiRealtime, 1);
-  assert.equal(taxi.wazeDatasets, 0);
+  const wazeDiscovery = T.discoverWaze(datasets);
+  assert.equal(wazeDiscovery.examined, 4);
+  assert.equal(wazeDiscovery.wazeDatasets, 0);
   const adsb = T.parseAdsbAircraft({ icao24: 'abc123', callsign: 'AFR1 ', lat: 45.73, lon: 5.08, altitudeM: 10668, onGround: false, velocityMs: 231.5, heading: 90, category: 6, helicopter: false });
   assert.equal(adsb.callsign, 'AFR1');
   assert.equal(adsb.categoryLabel, 'gros porteur');
@@ -478,24 +477,6 @@ test('aérien et routier : parseurs OpenSky, stationinfo, Lambert-93, QTV, évè
   assert.equal(schedule.items[0].gate, 'A12');
   assert.equal(schedule.items[1].callsign, 'BAW2');
   assert.throws(() => T.parseScheduleResponse({ ok: false }), /illisible/);
-  const nowSec = Math.floor(Date.now() / 1000);
-  const taxiGeo = T.parseTaxiGeoJson({ features: [
-    { type: 'Feature', id: 'near-free', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-a', observed_at: nowSec - 60, expires_at: nowSec + 600, taxi_type: 'sedan', passenger_capacity: 4 } },
-    { type: 'Feature', id: 'near-expired', geometry: { type: 'Point', coordinates: [4.86, 45.77] }, properties: { availability: 'unavailable', source: 'src-a', observed_at: nowSec - 60, availability_expires_at: nowSec - 10 } },
-    { type: 'Feature', id: 'near-unknown', geometry: { type: 'Point', coordinates: [4.9, 45.8] }, properties: { availability: 'weird', source: 'src-b', observed_at: nowSec - 30 } },
-    { type: 'Feature', id: 'far', geometry: { type: 'Point', coordinates: [10, 50] }, properties: { availability: 'available', source: 'src-a', observed_at: nowSec - 10 } },
-  ], sources: [{ id: 'src-a', name: 'Source A', license_url: 'https://license.example/a', attribution: 'A' }] }, 45.7256, 5.0811, 30);
-  assert.equal(taxiGeo.read, 4);
-  assert.equal(taxiGeo.items.length, 2);
-  assert.equal(taxiGeo.expired, 1);
-  assert.equal(taxiGeo.invalid, 1);
-  assert.equal(taxiGeo.items[0].id, 'near-unknown');
-  assert.equal(taxiGeo.items[0].availability, 'unknown');
-  assert.equal(taxiGeo.items[0].source, 'src-b');
-  assert.equal(taxiGeo.items[1].id, 'near-free');
-  assert.equal(taxiGeo.items[1].availability, 'available');
-  assert.equal(taxiGeo.items[1].source, 'Source A');
-  assert.equal(taxiGeo.items[1].licenseUrl, 'https://license.example/a');
   const wdLyon = { entity: { labels: { fr: { value: 'Paris-Lyon' } }, aliases: { fr: [{ value: 'Paris-Gare-de-Lyon' }, { value: 'Gare de Lyon' }] }, sitelinks: { frwiki: { title: 'Paris-Gare-de-Lyon' } } } };
   assert.equal(T.sncfConnectStationUrl({ name: 'Gare de Lyon' }, wdLyon, ['12e arrondissement de Paris']).url, 'https://www.sncf-connect.com/gares/paris/paris-gare-de-lyon');
   const wdPartDieu = { entity: { labels: { fr: { value: 'Lyon-Part-Dieu' } }, aliases: { fr: [{ value: 'Gare de Lyon-Part-Dieu' }] } } };
@@ -527,8 +508,10 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
       const now = Math.floor(Date.now() / 1000);
       return json({ ok: true, provider: { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' }, read: 1, count: 1, windowHours: 6, attempts: [{ id: 'opensky', name: 'OpenSky Network', ok: true, status: 200, ms: 250 }], items: [{ callsign: 'BAW2', icao24: 'def456', firstSeen: now - 3600, lastSeen: now - 3500, time: now - 3600, departure: 'EGLL', arrival: 'LFPG', departureCandidates: 1, arrivalCandidates: 1, source: 'opensky' }] });
     }
-    if (href.startsWith('/api/atlas/roads?kind=taxis')) {
-      return json({ ok: true, provider: { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' }, fetchedAt: new Date().toISOString(), radiusKm: 30, bbox: [2.1, 48.7, 2.8, 49.2], features: [], sources: [], registry: { count: 4, regions: ['Hong Kong', 'Singapore', 'Italy'], sources: [] } });
+    if (href.startsWith('/api/atlas/taxis?')) {
+      const blocker = { kind: 'vtc', label: 'VTC — sources ouvertes', count: 0, sources: 0, points: 0, examinedDatasets: 71, detail: '0 source ouverte, 0 point, 71 jeux examinés', sourceUrl: 'https://www.data.gouv.fr/api/1/datasets/' };
+      const source = { id: 'data-gouv:test', name: 'Source A', category: 'taxi', portal: { id: 'data-gouv', label: 'data.gouv.fr', type: 'data.gouv' }, foreign: false, organization: 'Org A', attribution: 'Org A', license: 'lov2', licenseUrl: '', pageUrl: 'https://www.data.gouv.fr/fr/datasets/test/', resourceUrl: 'https://example.test/taxis.json', resourceFormat: 'json', modified: '', pointsCount: 0, inZone: 0, derivedCount: 0, derivedInZone: 0, derivedMethod: '', readRows: 0, capacityCount: 0, evidence: [], error: null };
+      return json({ ok: true, fetchedAt: new Date().toISOString(), radiusKm: 30, center: { lat: 49.0097, lon: 2.5479 }, totals: { sources: 1, points: 0, catalogSources: 1, catalogPoints: 0, taxis: { sources: 1, points: 0, catalogSources: 1, catalogPoints: 0 }, vtc: { sources: 0, points: 0, catalogSources: 0, catalogPoints: 0, examinedDatasets: 71 }, foreign: { sources: 0, points: 0 }, derived: 0, errors: 1 }, sources: [source], taxis: { sources: [source], points: [], total: 0, catalogPoints: 0 }, vtc: { sources: [], points: [], total: 0, catalogPoints: 0, examinedDatasets: 71, blocker }, errors: [{ id: 'data-gouv:anglet', name: "Stations de taxis sur la commune d'Anglet", url: 'https://www.data.gouv.fr/datasets/stations-de-taxis-sur-la-commune-danglet', reason: 'HTTP 404', attempts: 3 }], blockers: [blocker, { kind: 'taxis', label: 'Taxis — stations dans 30 km', count: 0, detail: '0 station dans 30 km · 0 point(s) sur 1 source(s) ouvertes · couverture par source : Source A (0/0) · aucune position simulée', sourceUrl: 'https://www.data.gouv.fr/api/1/datasets/' }, { kind: 'errors', label: 'Taxis — sources en erreur', count: 1, detail: "1 source(s) en erreur : Stations de taxis sur la commune d'Anglet (HTTP 404, 3 ressource(s))", sourceUrl: 'https://www.data.gouv.fr/datasets/stations-de-taxis-sur-la-commune-danglet' }] });
     }
     if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) {
       return json([
@@ -586,8 +569,10 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   assert.match(hosts.live.innerHTML, /N1104/);
   assert.match(hosts.live.innerHTML, /Évènements routiers actifs \(30 km\)/);
   assert.match(hosts.live.innerHTML, /Limitation temporaire/);
-  assert.match(hosts.live.innerHTML, /Taxis et VTC — disponibilités \(30 km\)/);
-  assert.match(hosts.live.innerHTML, /0 taxi dans 30 km · 0 source couvrant la zone sur 4 source\(s\) au registre Open Taxi Data \(Hong Kong, Singapore, Italy\)/);
+  assert.match(hosts.live.innerHTML, /Taxis — stations ouvertes \(30 km\)/);
+  assert.match(hosts.live.innerHTML, /0 station dans 30 km/);
+  assert.match(hosts.live.innerHTML, /VTC — sources ouvertes/);
+  assert.match(hosts.live.innerHTML, /0 source ouverte, 0 point, 71 jeux examinés/);
   assert.match(hosts.live.innerHTML, /Waze — trafic temps réel/);
   assert.match(hosts.live.innerHTML, /Waze for Cities Data Program/);
   assert.match(hosts.live.innerHTML, /aucune position simulée/);
@@ -601,7 +586,7 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   assert.ok(S.sources().some(source => source.id === 'aviationweather' && source.status === 'branché'));
   assert.ok(S.sources().some(source => source.id === 'roads-qtv' && source.count === 1));
   assert.ok(S.sources().some(source => source.id === 'roads-events' && source.count === 1));
-  assert.ok(S.sources().some(source => source.id === 'taxi' && source.status === 'bloqué'));
+  assert.ok(S.sources().some(source => source.id === 'taxis-live' && source.status === 'vide'));
   assert.ok(S.sources().some(source => source.id === 'waze' && source.status === 'bloqué'));
   const handler = listeners[0];
   const attrs = encodeURIComponent(JSON.stringify({ icao24: 'abc123', callsign: 'AFR1' }));
@@ -846,11 +831,14 @@ test('fiche LFLL : site Wikidata découvert, horaires réels filtrés sur 6 h, A
         { callsign: 'BAW456', airline: 'British Airways', city: 'Londres', scheduledTime: parisClock(now + 1800), time: now + 1800, status: 'ESTIME A 10:30', terminal: 'T1', gate: 'B7', departure: 'LHR', arrival: 'LFLL', source: 'lyon-aeroports' },
       ] });
     }
-    if (href.startsWith('/api/atlas/roads?kind=taxis')) {
-      return json({ ok: true, provider: { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' }, fetchedAt: new Date().toISOString(), radiusKm: 30, bbox: [4.68, 45.46, 5.48, 45.99], features: [
-        { type: 'Feature', id: 't1', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-test', observed_at: now - 60, expires_at: now + 600, taxi_type: 'sedan', passenger_capacity: 4 } },
-        { type: 'Feature', id: 't2', geometry: { type: 'Point', coordinates: [4.84, 45.75] }, properties: { availability: 'unavailable', source: 'src-test', observed_at: now - 60, expires_at: now + 600 } },
-      ], sources: [{ id: 'src-test', name: 'Source Test', region: 'Lyon', license_url: 'https://license.example/t', attribution: 'Attribution Test' }], registry: null });
+    if (href.startsWith('/api/atlas/taxis?')) {
+      const blocker = { kind: 'vtc', label: 'VTC — sources ouvertes', count: 0, sources: 0, points: 0, examinedDatasets: 71, detail: '0 source ouverte, 0 point, 71 jeux examinés', sourceUrl: 'https://www.data.gouv.fr/api/1/datasets/' };
+      const source = { id: 'data-gouv:lyon', name: 'Source Test', category: 'taxi', portal: { id: 'data-gouv', label: 'data.gouv.fr', type: 'data-gouv' }, foreign: false, organization: 'Org Test', attribution: 'Attribution Test', license: 'lov2', licenseUrl: 'https://license.example/t', pageUrl: 'https://www.data.gouv.fr/fr/datasets/test/', resourceUrl: 'https://example.test/taxis.json', resourceFormat: 'json', modified: '', pointsCount: 2, inZone: 2, derivedCount: 1, derivedInZone: 1, derivedMethod: 'centre de la géométrie Polygon', readRows: 2, capacityCount: 1, evidence: [{ field: 'titre', value: 'Stations de taxi' }], error: null };
+      const points = [
+        { id: 't1', lat: 45.76, lon: 4.85, name: 'Station Une', address: 'Rue A', capacity: 4, derived: false, derivedMethod: '', category: 'taxi', sourceId: source.id, sourceName: 'Source Test', sourceCategory: 'taxi', portal: 'data-gouv', foreign: false, distanceKm: 3.8 },
+        { id: 't2', lat: 45.75, lon: 4.84, name: 'Station Deux', address: 'Rue B', capacity: null, derived: true, derivedMethod: 'centre de la géométrie Polygon', category: 'taxi', sourceId: source.id, sourceName: 'Source Test', sourceCategory: 'taxi', portal: 'data-gouv', foreign: false, distanceKm: 4.2 },
+      ];
+      return json({ ok: true, fetchedAt: new Date().toISOString(), radiusKm: 30, center: { lat: 45.7256, lon: 5.0811 }, totals: { sources: 1, points: 2, catalogSources: 1, catalogPoints: 2, taxis: { sources: 1, points: 2, catalogSources: 1, catalogPoints: 2 }, vtc: { sources: 0, points: 0, catalogSources: 0, catalogPoints: 0, examinedDatasets: 71 }, foreign: { sources: 0, points: 0 }, derived: 1, errors: 1 }, sources: [source], taxis: { sources: [source], points, total: 2, catalogPoints: 2 }, vtc: { sources: [], points: [], total: 0, catalogPoints: 0, examinedDatasets: 71, blocker }, errors: [{ id: 'data-gouv:anglet', name: "Stations de taxis sur la commune d'Anglet", url: 'https://www.data.gouv.fr/datasets/stations-de-taxis-sur-la-commune-danglet', reason: 'HTTP 404', attempts: 3 }], blockers: [blocker, { kind: 'errors', label: 'Taxis — sources en erreur', count: 1, detail: "1 source(s) en erreur : Stations de taxis sur la commune d'Anglet (HTTP 404, 3 ressource(s))", sourceUrl: 'https://www.data.gouv.fr/datasets/stations-de-taxis-sur-la-commune-danglet' }] });
     }
     if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) return json([]);
     if (href.includes('list=geosearch')) return json({ query: { geosearch: [{ title: 'Q1547', lat: 45.7256, lon: 5.0811, dist: 10 }] } });
@@ -905,14 +893,19 @@ test('fiche LFLL : site Wikidata découvert, horaires réels filtrés sur 6 h, A
   const aircraftDraw = drawn.find(item => item.id === 'place-sheet-aircraft');
   assert.equal(aircraftDraw.count, 2);
   assert.match(aircraftDraw.label, /adsb\.fi, 2/);
-  assert.match(hosts.live.innerHTML, /Taxis et VTC — disponibilités \(Open Taxi Data, 30 km\)/);
-  assert.match(hosts.live.innerHTML, /2 taxi\(s\) ou VTC dans 30 km · 1 disponible\(s\) · 1 indisponible\(s\)/);
+  assert.match(hosts.live.innerHTML, /Taxis — stations ouvertes \(30 km\)/);
+  assert.match(hosts.live.innerHTML, /2 station\(s\) dans 30 km/);
   assert.match(hosts.live.innerHTML, /Source Test/);
   assert.match(hosts.live.innerHTML, /https:\/\/license\.example\/t/);
+  assert.match(hosts.live.innerHTML, /point dérivé \(centre de la géométrie Polygon\)/);
+  assert.match(hosts.live.innerHTML, /VTC — sources ouvertes/);
+  assert.match(hosts.live.innerHTML, /0 source ouverte, 0 point, 71 jeux examinés/);
   assert.match(hosts.live.innerHTML, /Waze for Cities Data Program/);
+  const taxiDraw = drawn.find(item => item.id === 'place-sheet-taxis');
+  assert.ok(taxiDraw && taxiDraw.count === 2, 'les stations de taxi proches sont posées sur la carte');
   assert.ok(S.sources().some(source => source.id === 'adsb' && source.status === 'branché'));
   assert.ok(S.sources().some(source => source.id === 'flights' && source.status === 'branché'));
-  assert.ok(S.sources().some(source => source.id === 'taxi' && source.status === 'branché' && source.count === 2));
+  assert.ok(S.sources().some(source => source.id === 'taxis-live' && source.status === 'branché' && source.count === 2));
 });
 
 test('billet gare : SNCF Connect pointe la gare précise, sinon page gare spécifique sans homepage générique', async () => {

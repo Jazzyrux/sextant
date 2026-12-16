@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resetTaxisCatalogCache } from '../scripts/atlas-taxis.mjs';
 import worker, { ADSB_SOURCES, normalizeAdsbOpenSkyRow, resetAdsbState } from '../scripts/site-worker.mjs';
 
 const req = (path, options) => new Request('https://atlas.test' + path, options);
@@ -555,63 +557,87 @@ test('worker vols : site 401 puis OpenSky 429 ou délai dépassé rendent le blo
   assert.match(body504.reason, /délai dépassé/);
 });
 
-test('worker taxis : Open Taxi Data relayé par bbox, registre global si zone vide, erreurs chiffrées', async (t) => {
-  const seen = [];
-  let mode = 'ok';
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    const target = String(url);
-    seen.push(target);
-    if (mode === '429') return new Response('quota', { status: 429 });
-    if (mode === 'timeout') throw new DOMException('timeout', 'TimeoutError');
-    if (mode === 'empty' && target.includes('bbox=')) return new Response(JSON.stringify({ type: 'FeatureCollection', features: [], sources: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (mode !== 'empty' && target.includes('bbox=')) {
-      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: 't1', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-a', observed_at: 1797400000 } }], sources: [{ id: 'src-a', name: 'Source A', region: 'Test', license_url: 'https://license.example/a', attribution: 'A' }] }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
-    }
-    if (target === 'https://opentaxidata.org/v1/taxis?availability=all') {
-      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [], sources: [{ id: 'hk-amigo', name: 'HK Amigo', region: 'Hong Kong', status: 'active' }, { id: 'sg', name: 'SG', region: 'Singapore', status: 'active' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }
-    return new Response('vide', { status: 200, headers: { 'Content-Type': 'application/json' } });
-  });
-  const ok = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45.7256&lon=5.0811&radiusKm=30'), {});
-  assert.equal(ok.status, 200);
-  const body = await ok.json();
-  assert.equal(body.ok, true);
-  assert.equal(body.provider.id, 'opentaxidata');
-  assert.equal(body.features.length, 1);
-  assert.equal(body.sources[0].id, 'src-a');
-  assert.equal(body.registry, null);
-  assert.ok(Array.isArray(body.bbox) && body.bbox.length === 4);
-  assert.ok(body.bbox[0] < 5.0811 && body.bbox[2] > 5.0811 && body.bbox[1] < 45.7256 && body.bbox[3] > 45.7256);
-  assert.ok(seen[0].startsWith('https://opentaxidata.org/v1/taxis?availability=all&bbox='));
+test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sources en erreur et blocages chiffrés', async () => {
+  const catalog = JSON.parse(readFileSync('public/atlas/taxis/sources.json', 'utf8'));
+  const env = { ASSETS: { fetch: async () => Response.json(catalog) } };
+  const global = await worker.fetch(req('/api/atlas/taxis'), env);
+  assert.equal(global.status, 200);
+  const all = await global.json();
+  assert.equal(all.ok, true);
+  assert.equal(all.totals.sources, 15);
+  assert.equal(all.totals.points, 2512);
+  assert.equal(all.totals.taxis.sources, 15);
+  assert.equal(all.totals.taxis.points, 2512);
+  assert.equal(all.totals.foreign.sources, 4);
+  assert.equal(all.totals.foreign.points, 709);
+  assert.equal(all.sources.filter(source => !source.foreign).length, 11);
+  assert.equal(all.sources.filter(source => !source.foreign).reduce((sum, source) => sum + source.pointsCount, 0), 1803);
+  assert.equal(all.totals.derived, 34);
+  assert.equal(all.totals.errors, 1);
+  assert.equal(all.taxis.sources.length, 15);
+  assert.equal(all.taxis.points.length, 2512);
+  assert.equal(all.vtc.sources.length, 0);
+  assert.equal(all.vtc.points.length, 0);
+  assert.equal(all.vtc.examinedDatasets, 71);
+  assert.equal(all.vtc.blocker.detail, '0 source ouverte, 0 point, 71 jeux examinés');
+  assert.match(all.blockers.map(blocker => blocker.detail).join(' '), /Anglet \(HTTP 404/);
+  assert.equal(all.errors[0].name, "Stations de taxis sur la commune d'Anglet");
+  assert.equal(all.errors[0].reason, 'HTTP 404');
+  const sourceByName = new Map(all.taxis.sources.map(source => [source.name, source]));
+  assert.equal(sourceByName.get('Stations de taxi en France').pointsCount, 914);
+  assert.equal(sourceByName.get('Stations de taxi').pointsCount, 420);
+  assert.equal(sourceByName.get('Stations Taxi de la Métropole de Lyon').pointsCount, 111);
+  assert.equal(sourceByName.get('Stations de taxi sur le territoire du SMMAG').pointsCount, 92);
+  assert.equal(sourceByName.get('Marseille - Localisation des stations de taxis').pointsCount, 82);
+  assert.equal(sourceByName.get('Stations de taxis Métropole Rouen Normandie').pointsCount, 49);
+  assert.equal(sourceByName.get('Emplacements taxis').pointsCount, 42);
+  assert.equal(sourceByName.get('Emplacements de stationnement réservé Naolib de Nantes Métropole').pointsCount, 34);
+  assert.equal(sourceByName.get('Emplacements de stationnement réservé Naolib de Nantes Métropole').derivedCount, 34);
+  assert.equal(sourceByName.get('Places de stationnement réservé sur Rennes Métropole').pointsCount, 27);
+  assert.equal(sourceByName.get('Places de stationnement "Taxi"').pointsCount, 24);
+  assert.equal(sourceByName.get('Stations de taxi à Antibes Juan-les-Pins').pointsCount, 8);
+  assert.equal(sourceByName.get('Stations de taxi Suisse (GeoJSON) -- ALPHA').pointsCount, 415);
+  assert.equal(sourceByName.get('Taxi Rank Locations').pointsCount, 199);
+  assert.equal(sourceByName.get('Taxi Ranks').pointsCount, 77);
+  assert.equal(sourceByName.get('Taxi / Hackney Carriage Ranks').pointsCount, 18);
 
-  // Bbox vide avec sources vides : registre global appelé et mis en cache.
-  mode = 'empty';
-  const empty = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=48.8566&lon=2.3522&radiusKm=30'), {});
-  const emptyBody = await empty.json();
+  // Paris centre, rayon 30 km : seules les sources franciliennes sont dans le rayon, VTC reste bloqué.
+  const paris = await worker.fetch(req('/api/atlas/taxis?lat=48.8566&lon=2.3522&radiusKm=30'), env);
+  assert.equal(paris.status, 200);
+  const body = await paris.json();
+  assert.equal(body.center.lat, 48.8566);
+  assert.equal(body.radiusKm, 30);
+  assert.ok(body.taxis.total > 0 && body.taxis.total < 1803);
+  assert.equal(body.taxis.points.length, body.taxis.total);
+  assert.ok(body.taxis.points.every(point => point.category === 'taxi' && point.distanceKm <= 30));
+  assert.equal(body.vtc.total, 0);
+  assert.equal(body.vtc.blocker.detail, '0 source ouverte, 0 point, 71 jeux examinés');
+  assert.equal(body.totals.errors, 1);
+  assert.ok(body.sources.some(source => source.inZone > 0 && source.pointsCount === 420));
+
+  // Zone vide : blocage taxis chiffré, sources et erreurs toujours chiffrées.
+  const empty = await worker.fetch(req('/api/atlas/taxis?lat=0&lon=0&radiusKm=10'), env);
   assert.equal(empty.status, 200);
-  assert.equal(emptyBody.features.length, 0);
-  assert.equal(emptyBody.sources.length, 0);
-  assert.equal(emptyBody.registry.count, 2);
-  assert.deepEqual(emptyBody.registry.regions, ['Hong Kong', 'Singapore']);
-  assert.equal(emptyBody.registry.sources[0].license_url, '');
-  assert.ok(seen.some(url => url === 'https://opentaxidata.org/v1/taxis?availability=all'));
+  const emptyBody = await empty.json();
+  assert.equal(emptyBody.taxis.total, 0);
+  assert.equal(emptyBody.vtc.total, 0);
+  const emptyBlocker = emptyBody.blockers.find(blocker => blocker.kind === 'taxis');
+  assert.ok(emptyBlocker && emptyBlocker.count === 0);
+  assert.match(emptyBlocker.detail, /0 station dans 10 km/);
+  assert.match(emptyBlocker.detail, /2 512 point\(s\) sur 15 source\(s\) ouvertes/);
+  assert.equal(emptyBody.blockers.find(blocker => blocker.kind === 'errors').count, 1);
 
+  // Validation des paramètres et méthode.
   for (const bad of [
-    '/api/atlas/roads?kind=taxis&lat=999&lon=2',
-    '/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=0',
-    '/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=99',
-  ]) assert.equal((await worker.fetch(req(bad), {})).status, 400, bad);
-
-  mode = '429';
-  const r429 = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=30'), {});
-  assert.equal(r429.status, 429);
-  const b429 = await r429.json();
-  assert.match(b429.reason, /quota amont épuisé/);
-  mode = 'timeout';
-  const r504 = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=30'), {});
-  assert.equal(r504.status, 504);
-  const b504 = await r504.json();
-  assert.match(b504.reason, /délai dépassé après 6 s/);
+    '/api/atlas/taxis?lat=999&lon=2',
+    '/api/atlas/taxis?lat=45',
+    '/api/atlas/taxis?lat=45&lon=5&radiusKm=0',
+    '/api/atlas/taxis?lat=45&lon=5&radiusKm=101',
+  ]) assert.equal((await worker.fetch(req(bad), env)).status, 400, bad);
+  assert.equal((await worker.fetch(req('/api/atlas/taxis', { method: 'POST' }), env)).status, 405);
+  resetTaxisCatalogCache();
+  const missing = await worker.fetch(req('/api/atlas/taxis'), { ASSETS: { fetch: async () => new Response('absent', { status: 404 }) } });
+  assert.equal(missing.status, 503);
 });
 
 test('worker GTFS statique : ZIP SNCF découvert relayé, hôtes et chemins refusés', async (t) => {

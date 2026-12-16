@@ -113,6 +113,7 @@ test('site-deploy.json garde le Worker public qui relaie StarNet', () => {
   assert.ok(paths.includes('scripts/site-worker-starnet.mjs'));
   assert.ok(paths.includes('scripts/site-worker.mjs'));
   assert.ok(paths.includes('scripts/atlas-zones.mjs'));
+  assert.ok(paths.includes('scripts/atlas-taxis.mjs'));
   assert.ok(paths.includes('scripts/atlas-service.mjs'));
 });
 

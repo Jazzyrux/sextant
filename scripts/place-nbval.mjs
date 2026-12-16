@@ -8,12 +8,47 @@
 import vm from 'node:vm';
 import { randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import worker, { ADSB_SOURCES } from '../scripts/site-worker.mjs';
 
 const script = readFileSync(new URL('../public/atlas/place-sheet.js', import.meta.url), 'utf8');
 const statePath = new URL('../public/atlas/place-nbval-state.json', import.meta.url);
 const WFS_GARES = 'https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=UTILIYANDGOVERNMENTALSERVICES.IGN.POI.GARES:gares&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&COUNT=10000';
 const N = 100;
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const TAXIS_CATALOG_URL = new URL('../public/atlas/taxis/sources.json', import.meta.url);
+function localAsset(request) {
+  const pathname = new URL(request.url).pathname;
+  if (!/^\/atlas\/taxis\/[a-zA-Z0-9_./-]+\.json$/.test(pathname)) return new Response('absent', { status: 404 });
+  try {
+    return new Response(readFileSync(resolve(ROOT, 'public' + pathname)), { headers: { 'Content-Type': 'application/json' } });
+  } catch {
+    return new Response('absent', { status: 404 });
+  }
+}
+const workerEnv = { ASSETS: { fetch: localAsset } };
+function taxisCatalog() { return JSON.parse(readFileSync(TAXIS_CATALOG_URL, 'utf8')); }
+function taxiCatalogPoints(catalog) {
+  return (catalog.sources || []).flatMap(source => (source.points || []).map(point => ({
+    ...point,
+    sourceId: source.id,
+    sourceName: source.name,
+    category: source.category === 'vtc' ? 'vtc' : 'taxi',
+    derived: Boolean(point.derived),
+    derivedMethod: point.derivedMethod || '',
+  }))).filter(point => Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lon)) && Math.abs(Number(point.lat)) <= 90 && Math.abs(Number(point.lon)) <= 180);
+}
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const q = Math.sin((lat2 - lat1) * Math.PI / 360) ** 2
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin((lon2 - lon1) * Math.PI / 360) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+}
+async function taxisRoute(params) {
+  const response = await worker.fetch(new Request('https://atlas.test/api/atlas/taxis?' + params), workerEnv);
+  return { status: response.status, body: await response.json() };
+}
 
 const context = {
   window: null, fetch, URL, AbortController, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer, Intl, console,
@@ -615,45 +650,116 @@ async function nbvalLyonVols() {
   };
 }
 
-async function nbvalTaxisOpenTaxi() {
-  const url = 'https://opentaxidata.org/v1/taxis?availability=all';
-  const data = await json(url);
-  const rawFeatures = Array.isArray(data.features) ? data.features : [];
-  const rawSources = Array.isArray(data.sources) ? data.sources : [];
-  const parsedAll = S.__test.parseTaxiGeoJson(data, 0, 0, 25000);
-  const rawById = new Map(rawFeatures.map(feature => [String(feature?.id || ''), feature]));
-  const draws = sample(parsedAll.items, N);
+async function nbvalTaxisStations() {
+  const catalog = taxisCatalog();
+  const all = taxiCatalogPoints(catalog);
+  const draws = sample(all, N);
   const failures = [];
+  const expectedVtcBlocker = '0 source ouverte, 0 point, 71 jeux examinés';
+  const expectedErrors = (catalog.errors || []).length;
   let valid = 0;
-  for (const item of draws) {
-    const raw = rawById.get(item.id);
-    const props = raw?.properties || {};
-    const coords = raw?.geometry?.coordinates || [];
-    const availabilityRaw = String(props.availability || '').trim().toLowerCase();
-    const expectedAvailability = ['available', 'unavailable', 'unknown'].includes(availabilityRaw) ? availabilityRaw : 'unknown';
-    const ok = raw && Number.isFinite(item.lat) && Number.isFinite(item.lon) && item.lat === Number(coords[1]) && item.lon === Number(coords[0])
-      && item.availability === expectedAvailability && ['available', 'unavailable', 'unknown'].includes(item.availability)
-      && item.source && item.sourceId === String(props.source || '').trim()
-      && Number.isFinite(item.distanceKm) && item.distanceKm >= 0
-      && (item.observedAt == null || Number.isFinite(item.observedAt))
-      && (item.expiresAt == null || Number.isFinite(item.expiresAt) || item.expiresAt === null)
-      && item.id.length > 0;
+  for (const point of draws) {
+    const radiusKm = [1, 5, 15, 30][randomInt(4)];
+    const { status, body } = await taxisRoute(`lat=${encodeURIComponent(point.lat)}&lon=${encodeURIComponent(point.lon)}&radiusKm=${radiusKm}`);
+    const expected = all.filter(candidate => haversineKm(point.lat, point.lon, candidate.lat, candidate.lon) <= radiusKm);
+    const expectedDerived = expected.filter(candidate => candidate.derived).length;
+    const inResponse = (body?.taxis?.points || []).find(candidate => candidate.id === point.id && candidate.sourceId === point.sourceId);
+    const sourceSum = (body?.sources || []).reduce((sum, source) => sum + (source.inZone || 0), 0);
+    const ok = status === 200 && body?.ok
+      && body.taxis?.total === expected.length && body.taxis?.points?.length === expected.length
+      && body.totals?.points === expected.length && body.totals?.derived === expectedDerived
+      && sourceSum === expected.length
+      && body.vtc?.sources?.length === 0 && body.vtc?.points?.length === 0 && body.vtc?.total === 0
+      && body.vtc?.examinedDatasets === 71 && body.vtc?.blocker?.detail === expectedVtcBlocker
+      && body.totals?.vtc?.examinedDatasets === 71 && body.totals?.vtc?.points === 0
+      && body.totals?.errors === expectedErrors && (body.errors || []).length === expectedErrors
+      && body.totals?.taxis?.catalogPoints === all.length
+      && inResponse && inResponse.lat === point.lat && inResponse.lon === point.lon
+      && inResponse.category === 'taxi' && inResponse.derived === Boolean(point.derived)
+      && (inResponse.derivedMethod || '') === (point.derivedMethod || '')
+      && inResponse.sourceId === point.sourceId && inResponse.sourceName === point.sourceName
+      && body.sources?.length === (catalog.sources || []).length;
     if (ok) valid += 1;
-    else if (failures.length < 5) failures.push({ id: item.id, raw: props, coords, item });
+    else if (failures.length < 5) failures.push({ point: { id: point.id, sourceId: point.sourceId, lat: point.lat, lon: point.lon, derived: point.derived }, radiusKm, status, expected: expected.length, got: body?.taxis?.total, totals: body?.totals, inResponse });
   }
   return {
-    id: 'taxis-opentaxi',
-    label: 'Open Taxi Data — API GeoJSON ouverte sans clé (taxis/VTC, disponibilité, source, licence, fraîcheur)',
-    total: rawFeatures.length, population: parsedAll.items.length, draws: draws.length, valid, failures,
-    sources: rawSources.length, sourceIds: rawSources.map(source => source?.id), expired: parsedAll.expired, invalid: parsedAll.invalid,
-    url,
+    id: 'taxis-stations',
+    label: 'Stations de taxi — catalogue ouvert (filtre par rayon et fidélité des points, taxis/VTC séparés)',
+    total: Number(catalog.totals?.points) || all.length,
+    population: all.length,
+    draws: draws.length,
+    valid,
+    failures,
+    sources: catalog.totals?.sources ?? (catalog.sources || []).length,
+    foreignSources: catalog.totals?.foreign?.sources ?? 0,
+    foreignPoints: catalog.totals?.foreign?.points ?? 0,
+    derivedPoints: catalog.totals?.derivedPoints ?? all.filter(point => point.derived).length,
+    errors: expectedErrors,
+    url: '/api/atlas/taxis?lat=…&lon=…&radiusKm=… (catalogue public/atlas/taxis/sources.json)',
+  };
+}
+
+async function nbvalTaxisVtc() {
+  const catalog = taxisCatalog();
+  const all = taxiCatalogPoints(catalog);
+  const draws = sample(all, N);
+  const failures = [];
+  const expectedErrors = (catalog.errors || []).length;
+  let valid = 0;
+  for (let index = 0; index < draws.length; index += 1) {
+    const seed = draws[index];
+    let lat = seed.lat, lon = seed.lon;
+    let radiusKm = [1, 10, 30][randomInt(3)];
+    if (index % 4 === 3) {
+      lat = (randomInt(120) - 60) + 0.123;
+      lon = (randomInt(300) - 150) + 0.456;
+      radiusKm = 1;
+    }
+    const { status, body } = await taxisRoute(`lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`);
+    const expected = all.filter(candidate => haversineKm(lat, lon, candidate.lat, candidate.lon) <= radiusKm).length;
+    const blockers = body?.blockers || [];
+    const vtcBlocker = blockers.find(blocker => blocker.kind === 'vtc');
+    const taxiBlocker = blockers.find(blocker => blocker.kind === 'taxis');
+    const errorBlocker = blockers.find(blocker => blocker.kind === 'errors');
+    const ok = status === 200 && body?.ok
+      && body.vtc?.sources?.length === 0 && body.vtc?.points?.length === 0 && body.vtc?.total === 0
+      && body.vtc?.examinedDatasets === 71
+      && body.vtc?.blocker?.detail === '0 source ouverte, 0 point, 71 jeux examinés'
+      && body.totals?.vtc?.sources === 0 && body.totals?.vtc?.points === 0 && body.totals?.vtc?.examinedDatasets === 71
+      && vtcBlocker && vtcBlocker.sources === 0 && vtcBlocker.points === 0 && vtcBlocker.examinedDatasets === 71
+      && vtcBlocker.detail === '0 source ouverte, 0 point, 71 jeux examinés'
+      && body.taxis?.total === expected
+      && Boolean(taxiBlocker) === (expected === 0)
+      && (!taxiBlocker || (taxiBlocker.count === 0 && /0 station dans/.test(taxiBlocker.detail)))
+      && expectedErrors === (catalog.errors || []).length
+      && errorBlocker && errorBlocker.count === expectedErrors
+      && body.totals?.errors === expectedErrors && (body.errors || []).length === expectedErrors
+      && (body.errors || []).every(error => error.name && error.reason && error.url)
+      && !(body.vtc?.points || []).length && !(body.vtc?.sources || []).length;
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ lat, lon, radiusKm, status, expected, body: { totals: body?.totals, vtc: body?.vtc, blockers: body?.blockers, errors: body?.errors } });
+  }
+  return {
+    id: 'taxis-vtc',
+    label: 'VTC — blocage chiffré (0 source ouverte, 0 point, 71 jeux examinés) et sources en erreur chiffrées',
+    total: 71,
+    population: all.length,
+    draws: draws.length,
+    valid,
+    failures,
+    vtcSources: 0,
+    vtcPoints: 0,
+    examinedDatasets: 71,
+    errors: expectedErrors,
+    errorDetails: (catalog.errors || []).map(error => ({ name: error.name, reason: error.reason, attempts: error.attempts })),
+    url: '/api/atlas/taxis (blocages VTC et erreurs)',
   };
 }
 
 const startedAt = new Date().toISOString();
 const checks = [];
 const wanted = new Set(process.argv.slice(2));
-for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-sncf-trains', nbvalGtfsrtTrains], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['adsb-etats', nbvalAdsbEtats], ['lyon-aeroport-vols', nbvalLyonVols], ['taxis-opentaxi', nbvalTaxisOpenTaxi], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
+for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-sncf-trains', nbvalGtfsrtTrains], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['adsb-etats', nbvalAdsbEtats], ['lyon-aeroport-vols', nbvalLyonVols], ['taxis-stations', nbvalTaxisStations], ['taxis-vtc', nbvalTaxisVtc], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
   if (wanted.size && !wanted.has(id)) continue;
   try { checks.push(await run()); }
   catch (error) { checks.push({ id, draws: 0, valid: 0, failures: [{ error: String(error?.message || error) }] }); }
