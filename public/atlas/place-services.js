@@ -4,8 +4,9 @@
  * - pivots : géocodage inverse (geo.api.gouv.fr, Nominatim) ;
  * - géocodeurs directs : BAN, geo.api.gouv.fr, Nominatim ;
  * - recherche web : Wikipédia (recherche + lecture de page + coordonnées) ;
- * - analyse IA : routes existantes du dépôt `/api/ai/status` et `/api/ai/insight`
- *   (la clé reste côté serveur ; sans clé, l'indisponibilité est rendue et dite) ;
+ * - analyse IA : routes du worker `/api/ai/status` et `/api/ai/insight` (alias `/api/ai`)
+ *   (la clé reste côté serveur ; sans clé, status répond `no_key` en JSON et
+ *   l'indisponibilité est rendue et dite) ;
  * - flux live : Open-Meteo (météo + altitude), Vigicrues (via le relais du
  *   worker), USGS (séismes), FIRMS (route existante `/api/firms`), AIS.
  */
@@ -334,9 +335,10 @@
     }
     if (!data?.configured) {
       const missing = Array.isArray(data?.missing) && data.missing.length ? ` — clés manquantes : ${data.missing.join(', ')}` : '';
+      const state = data?.error === 'no_key' ? 'no_key' : (data?.note || 'fournisseur non configuré');
       return {
         available: false,
-        reason: `aucune clé IA configurée côté serveur (${data?.note || 'fournisseur non configuré'})${missing}`,
+        reason: `aucune clé IA configurée côté serveur (${state})${missing}`,
         endpoint: AI_STATUS, readAt, model: data?.model || null,
       };
     }

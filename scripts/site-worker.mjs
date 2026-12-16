@@ -174,6 +174,9 @@ export default {
       if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });
       return url.pathname === '/api/firms/status' ? firmsStatus(env) : firmsAuPoint(env, url);
     }
+    if (url.pathname === '/api/ai' || url.pathname.startsWith('/api/ai/')) {
+      return aiRoute(request, env, url);
+    }
     return env.ASSETS.fetch(request);
   },
 };
@@ -412,5 +415,178 @@ async function firmsAuPoint(env, url) {
     truncated: near.length > limit,
     sources: result.sources,
     fires: near.slice(0, limit),
+  });
+}
+
+/* ---------- IA : statut JSON et relais du fournisseur choisi ---------- */
+
+const AI_PROVIDERS = [
+  { id: 'freebuff', label: 'Freebuff', envKey: 'FREEBUFF_API_KEY', baseUrl: 'https://freebuff.com/api/v1/paid', model: 'deepseek-v4.1-flash', modelEnv: 'FREEBUFF_MODEL' },
+  { id: 'nvidia', label: 'NVIDIA NIM', envKey: 'NVIDIA_API_KEY', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'deepseek-ai/deepseek-v4.1-flash' },
+  { id: 'orcarouter', label: 'OrcaRouter', envKey: 'ORCAROUTER_API_KEY', baseUrl: 'https://api.orcarouter.ai/v1', model: 'deepseek/deepseek-v4.1-flash-free' },
+  { id: 'openrouter', label: 'OpenRouter', envKey: 'OPENROUTER_API_KEY', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
+  { id: 'deepseek', label: 'DeepSeek', envKey: 'DEEPSEEK_API_KEY', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+];
+const AI_KEYS = AI_PROVIDERS.map((provider) => provider.envKey);
+const AI_SYSTEM_PROMPT = [
+  'Tu es l’analyste d’une plateforme de géomarketing B2B.',
+  'Tu réponds en français, en 6 phrases maximum, à partir du contexte JSON fourni.',
+  'Règles absolues :',
+  '- N’invente aucun chiffre, aucune entreprise, aucune ville absente du contexte.',
+  '- Quand une donnée manque, dis-le et nomme la dimension manquante.',
+  '- Distingue toujours le rapporté (reported) de l’estimé (estimated).',
+  '- Termine par une recommandation actionnable en une phrase.',
+].join('\n');
+
+function aiConfig(env) {
+  for (const provider of AI_PROVIDERS) {
+    const key = String(env?.[provider.envKey] || '').trim();
+    if (!key) continue;
+    const model = String(env?.[provider.modelEnv] || '').trim() || provider.model;
+    return {
+      id: provider.id, providerId: provider.id, label: provider.label,
+      envKey: provider.envKey, baseUrl: provider.baseUrl.replace(/\/$/, ''),
+      model, models: [model], key, configured: true, missing: [],
+    };
+  }
+  return {
+    id: 'none', providerId: 'none', label: 'DeepSeek V4.1 Flash (cloud)', envKey: null,
+    baseUrl: null, model: AI_PROVIDERS[2].model, models: [], key: null,
+    configured: false, missing: AI_KEYS,
+  };
+}
+
+function aiSafeError(value, key) {
+  let text = String(value?.message || value || '');
+  if (key) text = text.split(key).join('[clé]');
+  return text.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>').replace(/\s+/g, ' ').slice(0, 200);
+}
+
+async function aiProbe(config) {
+  if (!config.configured) return { reachable: false, models: [], error: null };
+  try {
+    const response = await fetch(`${config.baseUrl}/models`, {
+      headers: { Authorization: `Bearer ${config.key}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel?.().catch?.(() => {});
+      return { reachable: false, models: [], error: `HTTP ${response.status}` };
+    }
+    const payload = await response.json().catch(() => ({}));
+    const models = Array.isArray(payload?.data) ? payload.data.map((entry) => entry?.id).filter(Boolean) : [];
+    return { reachable: true, models, error: models.length ? null : 'aucun modèle annoncé' };
+  } catch (error) {
+    return { reachable: false, models: [], error: aiSafeError(error, config.key) };
+  }
+}
+
+async function aiStatusJson(env) {
+  const config = aiConfig(env);
+  const probe = await aiProbe(config);
+  const modelAvailable = probe.reachable ? (probe.models.length ? probe.models.includes(config.model) : null) : false;
+  let hint = null;
+  if (config.configured && probe && !probe.reachable) hint = `Aucune réponse de ${config.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${config.model}`;
+  else if (config.configured && probe.models.length && !probe.models.includes(config.model)) hint = `Le fournisseur répond mais ne sert pas ${config.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`;
+  return {
+    ...(config.configured ? {} : { error: 'no_key' }),
+    configured: config.configured,
+    baseUrl: config.baseUrl,
+    provider: config.configured ? 'remote' : 'none',
+    providerId: config.providerId,
+    label: config.label,
+    free: false,
+    model: config.model,
+    models: [...new Set([config.model, ...(probe.models || [])])],
+    modelAvailable,
+    reachable: probe.reachable,
+    hint,
+    providerError: probe.error || null,
+    missing: config.configured ? [] : config.missing,
+    note: null,
+  };
+}
+
+async function aiRoute(request, env, url) {
+  const sub = url.pathname === '/api/ai' ? '/' : url.pathname.slice('/api/ai'.length).replace(/\/+$/, '') || '/';
+  const method = request.method;
+  if (sub === '/status') {
+    if (method !== 'GET') return json(405, { error: 'GET seulement', code: 'METHOD_NOT_ALLOWED' });
+    return json(200, await aiStatusJson(env));
+  }
+  if (sub === '/' || sub === '/insight') {
+    if (method === 'GET' && sub === '/') return json(200, await aiStatusJson(env));
+    if (method !== 'POST') return json(405, { error: 'GET ou POST seulement', code: 'METHOD_NOT_ALLOWED' });
+    return aiInsight(request, env);
+  }
+  return json(404, { error: 'route IA inconnue', code: 'NOT_FOUND' });
+}
+
+async function aiInsight(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== new URL(request.url).origin)
+    return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 32 * 1024) return json(413, { error: 'Corps trop grand', code: 'BODY_TOO_LARGE' });
+    body = JSON.parse(raw || '{}');
+  } catch {
+    return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' });
+  }
+  const prompt = String(body?.prompt || '').slice(0, 2000).trim();
+  if (!prompt) return json(400, { error: 'Un prompt est requis', code: 'PROMPT_REQUIRED' });
+  let context;
+  try {
+    context = JSON.stringify(body?.context ?? {}).slice(0, 12_000);
+  } catch {
+    return json(400, { error: 'Contexte non sérialisable', code: 'INVALID_CONTEXT' });
+  }
+  const config = aiConfig(env);
+  if (!config.configured) {
+    return json(409, {
+      error: `Aucune clé cloud : renseigne ${AI_KEYS.join(' ou ')} (modèle attendu : ${config.model})`,
+      code: 'NEEDS_CONFIG', missing: config.missing, note: null,
+    });
+  }
+  const model = String(body?.model || config.model).trim() || config.model;
+  const started = Date.now();
+  let upstream;
+  let payload;
+  try {
+    upstream = await fetch(`${config.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 700,
+        messages: [
+          { role: 'system', content: AI_SYSTEM_PROMPT },
+          { role: 'user', content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}` },
+        ],
+      }),
+      signal: AbortSignal.timeout(45_000),
+    });
+    payload = await upstream.json().catch(() => ({}));
+  } catch (error) {
+    return json(502, { error: `Fournisseur injoignable : ${aiSafeError(error, config.key)}`, code: 'PROVIDER_UNREACHABLE' });
+  }
+  if (!upstream.ok) {
+    return json(502, {
+      error: aiSafeError(payload?.error?.message || `Fournisseur HTTP ${upstream.status}`, config.key),
+      code: 'PROVIDER_ERROR',
+    });
+  }
+  const text = String(payload?.choices?.[0]?.message?.content || '');
+  if (!text.trim()) return json(502, { error: 'Réponse vide du fournisseur', code: 'PROVIDER_EMPTY' });
+  return json(200, {
+    text,
+    model,
+    provider: config.id,
+    providerId: config.id,
+    free: false,
+    ms: Date.now() - started,
+    usage: payload?.usage || null,
   });
 }
