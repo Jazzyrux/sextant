@@ -7,6 +7,11 @@ vers StarNet sur le port 4180. Sur Worker, l'entrée `site-worker-starnet.mjs`
 relaie les routes StarNet (`/api/starnet/*`, `/api/macro`, `/api/businesses`,
 `/api/intel`, `/api/platform`, `/api/admin/connections`) et les routes Atlas
 vers le service privé `ATLAS_SERVICE`. Sans ce service, le Worker renvoie 503.
+Quand Sites ne fournit pas de binding service Cloudflare, le Worker branche
+`ATLAS_SERVICE` sur le service embarqué `scripts/atlas-service.mjs`, qui sert
+les lectures réelles capturées depuis le serveur StarNet par
+`node scripts/starnet-public-snapshot.mjs` dans `public/data/starnet/`.
+Un binding `ATLAS_SERVICE` injecté reste prioritaire.
 
 ## Contrôles sur Node 24
 

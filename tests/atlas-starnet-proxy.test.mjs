@@ -69,12 +69,51 @@ test('Worker public : les routes StarNet et agents sont relayées au service pri
   assert.equal(await asset.text(), 'ok');
 });
 
+test('Worker public : le binding embarqué sert les lectures StarNet réelles', async () => {
+  const requested = [];
+  const assets = {
+    '/data/starnet/map.json': { points: [{ entityId: 'AO-ENT-01' }], layer: { id: 'starnet' } },
+    '/data/starnet/offices.json': { total: 6 },
+    '/data/starnet/intel-summary.json': { book: { realRows: 0 }, reference: { cities: 33 } },
+    '/data/starnet/platform-summary.json': { counts: [{ id: 'layer', count: 25 }] },
+  };
+  const env = {
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        requested.push(path);
+        return assets[path] ? Response.json(assets[path]) : new Response('missing', { status: 404 });
+      },
+    },
+  };
+  for (const path of [
+    '/api/starnet/map',
+    '/api/starnet/offices',
+    '/api/starnet/api/intel/summary',
+    '/api/starnet/api/platform/summary',
+  ]) {
+    const response = await worker.fetch(req(path), env);
+    assert.equal(response.status, 200, path);
+    await response.json();
+  }
+  assert.deepEqual(requested, [
+    '/data/starnet/map.json',
+    '/data/starnet/offices.json',
+    '/data/starnet/intel-summary.json',
+    '/data/starnet/platform-summary.json',
+  ]);
+  const missing = await worker.fetch(req('/api/starnet/unknown'), env);
+  assert.equal(missing.status, 404);
+});
+
 test('site-deploy.json garde le Worker public qui relaie StarNet', () => {
   const deploy = JSON.parse(readFileSync(new URL('../site-deploy.json', import.meta.url), 'utf8'));
   assert.equal(deploy.entrypoint, 'site-worker-starnet.mjs');
   const paths = deploy.modules.map((mod) => mod.path);
   assert.ok(paths.includes('scripts/site-worker-starnet.mjs'));
   assert.ok(paths.includes('scripts/site-worker.mjs'));
+  assert.ok(paths.includes('scripts/atlas-zones.mjs'));
+  assert.ok(paths.includes('scripts/atlas-service.mjs'));
 });
 
 test('proxy socle : /api/starnet/* et les préfixes agents atteignent StarNet, mandate reste à Atlas', async (t) => {

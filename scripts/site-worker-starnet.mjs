@@ -1,4 +1,5 @@
 import baseWorker from './site-worker.mjs';
+import { createAtlasService } from './atlas-service.mjs';
 
 /**
  * Public Worker entrypoint for the ATLAS site.
@@ -6,10 +7,12 @@ import baseWorker from './site-worker.mjs';
  * StarNet's read routes (`/api/starnet/*`) and the existing agent prefixes
  * (`/api/macro`, `/api/businesses`, `/api/intel`, `/api/platform`,
  * `/api/admin/connections`) must be reachable from the published origin, not
- * only from the local socle. They are relayed to the private service binding
- * `ATLAS_SERVICE`, the same way `/api/atlas/*` and `/api/starnet/mandate`
- * already are. Without the binding the answer is an explicit 503 naming the
- * service, never a static asset fallback that would look like an empty answer.
+ * only from the local socle. They are relayed to the `ATLAS_SERVICE` binding:
+ * an injected Cloudflare service binding when one is provided, otherwise the
+ * Worker's embedded StarNet service (`atlas-service.mjs`) served from the real
+ * snapshots in `data/starnet/`. Without either the answer is an explicit 503
+ * naming the service, never a static asset fallback that would look like an
+ * empty answer.
  */
 
 export const STARNET_PUBLIC_PREFIXES = Object.freeze([
@@ -44,8 +47,15 @@ export function isStarnetPublicRoute(pathname) {
   );
 }
 
+export function resolveAtlasService(env) {
+  if (env?.ATLAS_SERVICE?.fetch) return env.ATLAS_SERVICE;
+  if (env?.ASSETS?.fetch) return createAtlasService(env);
+  return null;
+}
+
 export async function relayStarnet(request, env) {
-  if (!env.ATLAS_SERVICE?.fetch)
+  const service = resolveAtlasService(env);
+  if (!service?.fetch)
     return json(503, {
       error: 'StarNet est indisponible : le service ATLAS_SERVICE n’est pas relié.',
       code: 'STARNET_UNAVAILABLE',
@@ -54,9 +64,7 @@ export async function relayStarnet(request, env) {
   const headers = new Headers();
   for (const key of ['authorization', 'content-type', 'accept'])
     if (request.headers.has(key)) headers.set(key, request.headers.get(key));
-  return env.ATLAS_SERVICE.fetch(
-    new Request(request, { headers, redirect: 'manual' }),
-  );
+  return service.fetch(new Request(request, { headers, redirect: 'manual' }));
 }
 
 export default {
