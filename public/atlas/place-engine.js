@@ -919,7 +919,7 @@
       const result = {
         id: layer.id,
         label: layer.label || layer.id,
-        provider: layer.provider || layer.desc?.source || layer.desc?.provider || null,
+        provider: layer.provider || layer.desc?.source || layer.desc?.provider || layer.label || layer.id || null,
         license: layer.license || layer.desc?.license || null,
         sourceUrl: layer.sourceUrl || layer.desc?.sourceUrl || null,
         readAt: layer.readAt || layer.desc?.readAt || null,

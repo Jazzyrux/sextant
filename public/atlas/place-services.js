@@ -156,6 +156,7 @@
       const data = await fetchJsonWith(url, { signal });
       const readAt = nowIso();
       const results = [];
+      const addressLike = place.looksLikeAddress(query);
       for (const feature of data?.features || []) {
         const coords = feature?.geometry?.coordinates;
         if (!Array.isArray(coords) || coords.length < 2) continue;
@@ -173,7 +174,7 @@
           source: 'BAN',
           readAt,
           url,
-          confidence: 0.86,
+          confidence: addressLike ? 0.86 : 0.48,
         });
       }
       return { status: results.length ? 'ok' : 'vide', results, url, readAt, reason: results.length ? null : 'adresse non trouvée par la BAN (hors couverture ou requête non adresse)' };
@@ -269,7 +270,8 @@
         const title = String(page.title || query);
         const overlap = queryOverlap(query, title);
         const normQuery = place.normalizeKey(query), normTitle = place.normalizeKey(title);
-        const strong = (normTitle && (normQuery.includes(normTitle) || normTitle.includes(normQuery))) || overlap >= 0.6;
+        const exact = normTitle && normTitle === normQuery;
+        const strong = normTitle && (normQuery.includes(normTitle) || normTitle.includes(normQuery));
         results.push({
           lat: Number(coord.lat),
           lon: Number(coord.lon),
@@ -280,11 +282,12 @@
           apiUrl,
           source: `Wikipédia (${code})`,
           readAt,
-          confidence: strong ? 0.78 : 0.56,
+          rank: Number(page.index) || 99,
+          confidence: exact ? 0.9 : strong ? 0.82 : overlap >= 0.6 ? 0.72 : 0.55,
         });
       }
       if (results.length) {
-        results.sort((a, b) => (b.confidence - a.confidence));
+        results.sort((a, b) => (b.confidence - a.confidence) || (a.rank - b.rank));
         return { status: 'ok', results, url: apiUrl, readAt, reason: null };
       }
       lastReason = 'aucune page géolocalisée trouvée';
@@ -510,6 +513,30 @@
     return null;
   }
 
+  function lineDistanceKm(geometry, lat, lon) {
+    const coords = geometry?.coordinates;
+    const type = geometry?.type || '';
+    const lines = type === 'LineString' ? [coords]
+      : type === 'MultiLineString' ? (coords || [])
+        : type === 'Polygon' ? (coords || [])
+          : type === 'MultiPolygon' ? (coords || []).flat()
+            : [];
+    const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.54;
+    let best = Infinity;
+    for (const line of lines) {
+      for (let i = 1; i < line.length; i += 1) {
+        const ax = (line[i - 1][0] - lon) * kx, ay = (line[i - 1][1] - lat) * ky;
+        const bx = (line[i][0] - lon) * kx, by = (line[i][1] - lat) * ky;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+        const d = Math.hypot(ax + t * dx, ay + t * dy);
+        if (d < best) best = d;
+      }
+    }
+    return Number.isFinite(best) ? best : null;
+  }
+
   function geometryBBox(geometry) {
     const rings = place.shapeRings({ geometry });
     if (rings) {
@@ -558,33 +585,41 @@
         return { status: 'empty', readAt, sourceUrl: relay, coverage: null, summary: 'aucun tronçon renvoyé par Vigicrues', items: [], reason: 'service vide' };
       }
       let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-      const boxes = [];
       for (const feature of features) {
         const box = geometryBBox(feature.geometry);
-        if (!box) { boxes.push(null); continue; }
-        boxes.push(box);
+        if (!box) continue;
         minLon = Math.min(minLon, box[0]); minLat = Math.min(minLat, box[1]);
         maxLon = Math.max(maxLon, box[2]); maxLat = Math.max(maxLat, box[3]);
       }
-      const coverage = Number.isFinite(minLon) ? { kind: 'bbox', bbox: [minLon, minLat, maxLon, maxLat], label: 'emprise des tronçons Vigicrues' } : { kind: 'world' };
-      if (coverage.kind === 'bbox' && (lon < minLon || lon > maxLon || lat < minLat || lat > maxLat)) {
+      let bbox = null;
+      if (Array.isArray(data?.bbox) && data.bbox.length === 4 && data.bbox.every(Number.isFinite)) {
+        bbox = data.bbox.map(Number);
+      } else if (Number.isFinite(minLon)) {
+        bbox = [minLon, minLat, maxLon, maxLat];
+      }
+      const coverage = bbox ? { kind: 'bbox', bbox, label: 'emprise déclarée du jeu Vigicrues' } : { kind: 'world' };
+      if (bbox && (lon < bbox[0] || lon > bbox[2] || lat < bbox[1] || lat > bbox[3])) {
         return {
           status: 'outside', readAt, sourceUrl: relay, coverage,
-          reason: `point hors de l’emprise des tronçons Vigicrues ([${minLon.toFixed(2)}, ${minLat.toFixed(2)}] – [${maxLon.toFixed(2)}, ${maxLat.toFixed(2)}])`,
+          reason: `point hors de l’emprise déclarée ([${bbox[0].toFixed(2)}, ${bbox[1].toFixed(2)}] – [${bbox[2].toFixed(2)}, ${bbox[3].toFixed(2)}])`,
           items: [],
         };
       }
+      const nearRadiusKm = 15;
       const near = [];
       features.forEach((feature, index) => {
-        const box = boxes[index];
-        if (!box) return;
-        const insideBox = lon >= box[0] && lon <= box[2] && lat >= box[1] && lat <= box[3];
         const rings = geojsonRings(feature.geometry);
-        let inside = false;
-        if (rings) inside = place.pointInRings(rings, lon, lat);
-        const centerLon = (box[0] + box[2]) / 2, centerLat = (box[1] + box[3]) / 2;
-        const distanceKm = Math.hypot((centerLon - lon) * Math.cos(lat * Math.PI / 180), centerLat - lat) * 111.32;
-        if (!inside && !insideBox && distanceKm > 30) return;
+        const inside = rings ? place.pointInRings(rings, lon, lat) : false;
+        const type = feature.geometry?.type || '';
+        const lineKm = /LineString/.test(type) ? lineDistanceKm(feature.geometry, lat, lon) : null;
+        let distanceKm = inside ? 0 : lineKm;
+        if (distanceKm == null) {
+          const box = geometryBBox(feature.geometry);
+          if (!box) return;
+          const centerLon = (box[0] + box[2]) / 2, centerLat = (box[1] + box[3]) / 2;
+          distanceKm = Math.hypot((centerLon - lon) * Math.cos(lat * Math.PI / 180), centerLat - lat) * 111.32;
+        }
+        if (!inside && distanceKm > nearRadiusKm) return;
         const props = feature.properties || {};
         const label = props.lbentcru || props.LbEntCru || props.nom || props.name || props.troncon || `tronçon ${index + 1}`;
         const level = props.NivInfViCr ?? props.niveau ?? props.level ?? props.NivViCr ?? null;
@@ -599,21 +634,21 @@
       near.sort((a, b) => Number(b.inside) - Number(a.inside) || a.distanceKm - b.distanceKm);
       const items = near.slice(0, 6).map(item => ({
         title: item.title,
-        detail: `${item.detail}${item.inside ? ' · point dans l’emprise' : ' · à ' + item.distanceKm + ' km (emprise la plus proche)'}`,
+        detail: `${item.detail}${item.inside ? ' · point dans le polygone du tronçon' : ' · tracé à ' + item.distanceKm + ' km'}`,
         date: item.date,
         url: target,
       }));
       if (!items.length) {
         return {
           status: 'empty', readAt, sourceUrl: relay, coverage,
-          summary: `aucun tronçon Vigicrues dans l’emprise autour du point (${features.length} tronçons lus)`,
-          reason: 'aucun tronçon dans l’emprise du point', items: [],
+          summary: `aucun tronçon Vigicrues à moins de ${nearRadiusKm} km du point (${features.length} tronçons lus)`,
+          reason: `aucun tronçon dans l’emprise du point (rayon ${nearRadiusKm} km)`, items: [],
         };
       }
       if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) tronçon(s) dans l’emprise (affichage limité à ${items.length})`, date: readAt, url: null });
       return {
         status: 'ok', readAt, sourceUrl: relay, coverage,
-        summary: `${near.length} tronçon(s) dans l’emprise du point sur ${features.length} lus`,
+        summary: `${near.length} tronçon(s) à moins de ${nearRadiusKm} km du tracé sur ${features.length} lus`,
         items,
       };
     },

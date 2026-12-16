@@ -66,7 +66,7 @@
           label: entry.desc?.label || desc.label || desc.id,
           records: entry.records,
           readAt: entry.readAt || desc.readAt || null,
-          provider: entry.provider || desc.provider || desc.source || null,
+          provider: entry.provider || desc.provider || desc.source || desc.label || desc.id || null,
           license: entry.license || desc.license || null,
           sourceUrl: entry.sourceUrl || desc.sourceUrl || null,
           desc: entry.desc || desc,
@@ -120,7 +120,7 @@
     const empty = summary.layers.filter(layer => layer.status !== 'joined');
     const joinedHtml = joined.length ? joined.map(layer => `<details class="pl-layer" open>
       <summary><span>${esc(layer.label)}</span><span class="pl-badge">${esc(layer.matched)} associé(s)</span></summary>
-      <div class="pl-layer-meta">${esc(layer.provider || 'source non renseignée')}${layer.readAt ? ' · lecture ' + esc(time(layer.readAt)) : ''}${layer.license ? ' · ' + esc(layer.license) : ''}${layer.sourceUrl ? ' · ' + link(layer.sourceUrl, 'source') : ''}</div>
+      <div class="pl-layer-meta">source ${esc(layer.provider || 'non renseignée')}${layer.readAt ? ' · lecture ' + esc(time(layer.readAt)) : ''}${layer.license ? ' · ' + esc(layer.license) : ''}${layer.sourceUrl ? ' · ' + link(layer.sourceUrl, 'source') : ''}</div>
       <div class="pl-schema">schéma lu dans les données : ${esc(layer.schema.fields)} champs sur ${esc(layer.schema.inspected)}/${esc(layer.schema.total)} lignes${layer.schema.complete ? '' : ' (échantillon)'} · clés : ${esc(layer.schema.keys.map(k => k.field + ' (' + k.type + ')').join(', ') || 'aucune')} · géométrie : ${esc(layer.schema.spatial || 'aucune')} · rayon ${esc(layer.schema.proximityM)} m</div>
       ${(layer.notes || []).map(note => `<div class="pl-note">${esc(note)}</div>`).join('')}
       <ul class="pl-matches">${layer.matches.map(renderMatch).join('')}</ul>
@@ -151,7 +151,7 @@
         ${item.url ? ' ' + link(item.url, 'source') : ''}
       </li>`).join('');
       const coverage = provider.coverage?.kind === 'bbox' && Array.isArray(provider.coverage.bbox)
-        ? `emprise ${provider.coverage.label || 'bbox'} [${provider.coverage.bbox.map(v => Number(v).toFixed(2)).join(', ')}]`
+        ? `${provider.coverage.label || 'emprise déclarée'} [${provider.coverage.bbox.map(v => Number(v).toFixed(2)).join(', ')}]`
         : provider.coverage?.kind === 'world' ? 'emprise mondiale' : 'emprise non déclarée';
       const pulse = provider.status === 'ok' ? 'ok' : provider.status === 'empty' || provider.status === 'outside' ? 'empty' : 'off';
       return `<li class="pl-live-row">
