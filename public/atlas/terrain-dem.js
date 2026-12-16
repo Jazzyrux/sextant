@@ -15,9 +15,9 @@
 (function () {
   'use strict';
 
-  // Miroir jsDelivr : sert le PNG avec le bon type et l'en-tête CORS, sans
-  // étrangler les requêtes en rafale (contrairement à raw.githubusercontent).
-  const BASE = 'https://cdn.jsdelivr.net/gh/Jazzyrux/sextant@cf3b49e6f86eefc30934c9d435e01701276c55a2';
+  // raw.githubusercontent sert la branche terrain-data en image/png avec CORS,
+  // sans la limite de 50 Mo du miroir jsDelivr.
+  const BASE = 'https://raw.githubusercontent.com/Jazzyrux/sextant/cf3b49e6f86eefc30934c9d435e01701276c55a2';
   // Le CDN met une tuile en cache à la première demande : le premier appel
   // peut prendre plus de 3 s. Un abandon ne doit jamais rendre la tuile
   // définitivement nulle, sinon le relief reste vide jusqu'au rechargement.
@@ -82,7 +82,7 @@
     return lonSpan > 0.6 ? 7 : 9; // repli : 7 pour la France, 9 pour les massifs
   }
 
-  /** Octets → image → pixels. raw.githubusercontent sert en text/plain. */
+  /** Octets → image → pixels. */
   async function chargerTuile(z, x, y) {
     const url = `${BASE}/t${z}_${x}_${y}.png`;
     if (cache.has(url)) return cache.get(url);
