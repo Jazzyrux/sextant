@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 79. Types : decision (7), best_practice (16), piege (19), fait_verifie (34), fait_non_verifie (3).
+Entrées : 81. Types : decision (7), best_practice (17), piege (19), fait_verifie (35), fait_non_verifie (3).
 
 ## decision
 
@@ -21,6 +21,7 @@ Entrées : 79. Types : decision (7), best_practice (16), piege (19), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | best_practice | Actualités d’un lieu : preuve mesurée et désambiguïsation par le contexte du point | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-d-un-lieu-preuve-mesuree-et-desambiguisation-par-]] |
 | 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |
 | 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
@@ -66,6 +67,7 @@ Entrées : 79. Types : decision (7), best_practice (16), piege (19), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | fait_verifie | Actualités 20 points graine 20261217 : 118 articles pertinents sur 20 fiches, zéro hors sujet | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-20-points-graine-20261217-118-articles-pertinents]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B : cache Worker 45 s, registre serveur de 7 sources, quarantaine 180 s et dernier état connu | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-cache-worker-45-s-registre-serveur-de-7-sources-]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B ouvert sans clé : candidats ordonnés et budget mesuré | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ouvert-sans-cle-candidats-ordonnes-et-budget-mes]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
