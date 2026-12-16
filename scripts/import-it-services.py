@@ -9,6 +9,7 @@ root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--cache',type=Path,default=root/'.gev/it-services')
 p.add_argument('--db',default='.gev/census.sqlite')
+p.add_argument('--only',nargs='+',choices=['it-farmacie','it-parafarmacie','it-scuole'])
 args=p.parse_args()
 args.cache.mkdir(parents=True,exist_ok=True)
 base='https://www.dati.salute.gov.it/sites/default/files/opendata/'
@@ -20,6 +21,7 @@ manifest=[]
 def date(s):
  return datetime.datetime.strptime(s,'%d/%m/%Y').date().isoformat()
 for source,url,key,label,industry in feeds:
+ if args.only and source not in args.only:continue
  path=args.cache/url.split('/')[-1]
  if not path.exists():
   with urllib.request.urlopen(url,timeout=90) as r:
