@@ -2,8 +2,11 @@
 
 La page racine charge les scripts de public/atlas. Le mode statique garde la
 carte et les brouillons locaux. Le serveur Vite du conteneur installe les routes
-ATLAS. Sur Worker, relier le service privé ATLAS_SERVICE aux mêmes routes pour
-les missions, études et mandats. Sans ce service, le Worker renvoie 503.
+ATLAS et relaie `/api/starnet/*` (sauf `/api/starnet/mandate` servi par Atlas)
+vers StarNet sur le port 4180. Sur Worker, l'entrée `site-worker-starnet.mjs`
+relaie les routes StarNet (`/api/starnet/*`, `/api/macro`, `/api/businesses`,
+`/api/intel`, `/api/platform`, `/api/admin/connections`) et les routes Atlas
+vers le service privé `ATLAS_SERVICE`. Sans ce service, le Worker renvoie 503.
 
 ## Contrôles sur Node 24
 
@@ -20,8 +23,8 @@ npm test
 ```
 
 Le build écrit dist/data/atlas-integrity.json. Comparer les empreintes à celles de
-la dernière livraison et examiner les écarts bytesDiffer. Une empreinte atteste
-le contenu du fichier local. La disponibilité actuelle du fournisseur et la
+la dernière livraison et examiner les écarts bytesDiffer. Une empreinte atteste le
+contenu du fichier local. La disponibilité actuelle du fournisseur et la
 validité de sa licence demandent une vérification distincte.
 
 Sur le conteneur candidat, vérifier /health, /api/shipwrecks et

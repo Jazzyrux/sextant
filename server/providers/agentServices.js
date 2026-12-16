@@ -6,13 +6,14 @@ import { admitSelfOrigin } from './common/same-site.js';
  *
  * The globe still reads agent-produced layers and opens the business panels,
  * but it no longer imports, starts or embeds a single agent module: every
- * `/api/macro`, `/api/businesses`, `/api/intel`, `/api/platform` and connection
- * console request is forwarded to `services/starnet`. If that service is down the
- * answer is an explicit 503 naming it — never an empty layer that would read as
- * "no data in the world".
+ * `/api/macro`, `/api/businesses`, `/api/intel`, `/api/platform`, `/api/starnet`
+ * and connection console request is forwarded to `services/starnet`. If that
+ * service is down the answer is an explicit 503 naming it — never an empty
+ * layer that would read as "no data in the world".
  */
 
 const STARNET_PREFIXES = Object.freeze([
+  '/api/starnet',
   '/api/macro',
   '/api/businesses',
   '/api/intel',
@@ -20,14 +21,23 @@ const STARNET_PREFIXES = Object.freeze([
   '/api/admin/connections',
 ]);
 
+// Mandates are served by the Atlas HTTP plugin (scripts/atlas-http.mjs); this
+// proxy must leave that exact route to it.
+const ATLAS_OWNED_PATHS = new Set(['/api/starnet/mandate']);
+
 const PIPELINE_PREFIXES = Object.freeze(['/api/pipeline']);
 
+function pathOf(url) {
+  return String(url || '/').split(/[?#]/, 1)[0];
+}
+
 function matchesPrefix(url, prefix) {
-  const path = String(url || '/').split(/[?#]/, 1)[0];
+  const path = pathOf(url);
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
 function targetFor(url, starnetUrl, pipelineUrl) {
+  if (ATLAS_OWNED_PATHS.has(pathOf(url))) return null;
   if (PIPELINE_PREFIXES.some((prefix) => matchesPrefix(url, prefix)))
     return pipelineUrl;
   if (STARNET_PREFIXES.some((prefix) => matchesPrefix(url, prefix)))

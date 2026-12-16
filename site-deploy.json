@@ -1,7 +1,8 @@
 {
-  "entrypoint": "site-worker.mjs",
+  "entrypoint": "site-worker-starnet.mjs",
   "compatibilityDate": "2026-12-14",
   "modules": [
+    { "name": "site-worker-starnet.mjs", "type": "esm", "path": "scripts/site-worker-starnet.mjs" },
     { "name": "site-worker.mjs", "type": "esm", "path": "scripts/site-worker.mjs" }
   ],
   "assetsDirectory": "dist",
