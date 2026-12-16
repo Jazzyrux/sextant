@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 71. Types : decision (7), best_practice (13), piege (19), fait_verifie (29), fait_non_verifie (3).
+Entrées : 73. Types : decision (7), best_practice (14), piege (19), fait_verifie (30), fait_non_verifie (3).
 
 ## decision
 
@@ -21,6 +21,7 @@ Entrées : 71. Types : decision (7), best_practice (13), piege (19), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |
 | 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
 | 2026-12-14 | best_practice | ATLAS — retirer une couche de points par le dessin, sans toucher aux données | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-retirer-une-couche-de-points-par-le-dessin-sans-touche]] |
@@ -63,6 +64,7 @@ Entrées : 71. Types : decision (7), best_practice (13), piege (19), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | fait_verifie | ATLAS — ADS-B : cache Worker 45 s, registre serveur de 7 sources, quarantaine 180 s et dernier état connu | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-cache-worker-45-s-registre-serveur-de-7-sources-]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B ouvert sans clé : candidats ordonnés et budget mesuré | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ouvert-sans-cle-candidats-ordonnes-et-budget-mes]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche arrêt bus, tram et métro : GTFS-RT urbain découvert dynamiquement | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-arret-bus-tram-et-metro-gtfs-rt-urbain-decouvert]] |
