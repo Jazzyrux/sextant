@@ -4,12 +4,18 @@ import test from 'node:test';
 
 import {
   buildCountryIndex,
+  countryMentions,
   createGeocoder,
+  createResearchClient,
   deriveAuthoritySeat,
   deriveDiseaseFromRows,
   deriveGroups,
   extractPlaceCandidates,
   normalizeName,
+  parseEuOfficialList,
+  researchSanctionsBlocked,
+  resolvePlaceFromEvidence,
+  targetCountryFromOfficialTitle,
 } from '../scripts/atlas-derive-points.mjs';
 
 const SCRIPT = fs.readFileSync('scripts/atlas-derive-points.mjs', 'utf8');
@@ -287,6 +293,327 @@ test('titres OMS : pays lu, lieu géocodé avec preuve, zone non résolue bloqu�
   );
 });
 
+function fakeResearch({ search = async () => ({ ok: true, results: [], provider: 'Parallel MCP (web_search)' }), decide = async () => ({ ok: false, reason: 'pas de décision' }), fetchOfficialText = null } = {}) {
+  const resolutions = new Map();
+  return {
+    search,
+    decide,
+    ...(fetchOfficialText ? { fetchOfficialText } : {}),
+    getResolution: (key) => resolutions.get(key) || null,
+    setResolution: (key, value) => {
+      const stored = { ...value, at: '2026-12-16T00:00:00.000Z' };
+      resolutions.set(key, stored);
+      return stored;
+    },
+  };
+}
+
+test('recherche OMS : pays lu dans le résumé officiel, preuve et source URL', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Cholera outbreak',
+    PublicationDate: '2020-01-01T00:00:00Z',
+    UrlName: '2020_01_01-en',
+    Summary: 'The Ministry of Health of Kenya reported a cholera outbreak.',
+    Overview: '<p>More details in Kenya.</p>',
+  };
+  const research = fakeResearch();
+  const result = await deriveDiseaseFromRows([row], index, { geocode: async () => ({ ok: false }), research, now: '2026-12-16T00:00:00.000Z' });
+  assert.equal(result.placed, 1);
+  assert.equal(result.points[0].label, 'Kenya');
+  assert.equal(result.points[0].derived, true);
+  assert.equal(result.points[0].proof.kind, 'web-search');
+  assert.equal(result.points[0].proof.text, 'Cholera outbreak');
+  assert.match(result.points[0].proof.url, /2020_01_01-en$/);
+  assert.match(result.points[0].proof.source, /who\.int/);
+  assert.match(result.points[0].proof.precision, /résumé/);
+});
+
+test('recherche OMS : résultat web avec titre de page, sinon blocage nommé', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Mystery disease update',
+    PublicationDate: '2020-05-01T00:00:00Z',
+    UrlName: '2020_05_01-en',
+    Summary: '',
+    Overview: 'An outbreak was reported without a country name.',
+  };
+  const research = fakeResearch({
+    search: async () => ({
+      ok: true,
+      provider: 'Parallel MCP (web_search)',
+      results: [
+        {
+          url: 'https://www.who.int/emergencies/disease-outbreak-news/item/2020_05_01-en',
+          title: 'Mystery disease update',
+          date: '2020-05-01',
+          text: '# 2020 - Peru\nAn outbreak was reported in Peru.',
+        },
+      ],
+    }),
+  });
+  const result = await deriveDiseaseFromRows([row], index, { geocode: async () => ({ ok: false }), research });
+  assert.equal(result.placed, 1);
+  assert.equal(result.points[0].label, 'Peru');
+  assert.equal(result.points[0].proof.kind, 'web-search');
+  assert.equal(result.points[0].proof.url, 'https://www.who.int/emergencies/disease-outbreak-news/item/2020_05_01-en');
+  assert.match(result.points[0].proof.query, /site:who\.int/);
+
+  const empty = fakeResearch({ search: async () => ({ ok: true, results: [] }) });
+  const fail = await deriveDiseaseFromRows([{ ...row, Title: 'Pathogen X', UrlName: 'x-en' }], index, {
+    geocode: async () => ({ ok: false }),
+    research: empty,
+  });
+  assert.equal(fail.placed, 0);
+  assert.equal(fail.blocked.count, 1);
+  assert.match(fail.blocked.causes[0].cause, /recherche Internet sans lieu fiable/);
+});
+
+test('analyse IA : départage plusieurs pays, sinon blocage sans point inventé', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Hemorrhagic fever update',
+    PublicationDate: '2020-06-01T00:00:00Z',
+    UrlName: '2020_06_01-en',
+    Summary: 'Cases were reported from Kenya and Uganda.',
+    Overview: '',
+  };
+  const chosen = fakeResearch({
+    search: async () => ({ ok: true, results: [] }),
+    decide: async () => ({
+      ok: true,
+      choice: 'Kenya',
+      confidence: 0.91,
+      citations: [{ url: 'https://example.test/evidence', title: 'Evidence' }],
+      provider: 'Parallel MCP (web_decisions, analyse IA)',
+    }),
+  });
+  const ok = await deriveDiseaseFromRows([row], index, { geocode: async () => ({ ok: false }), research: chosen });
+  assert.equal(ok.placed, 1);
+  assert.equal(ok.points[0].label, 'Kenya');
+  assert.equal(ok.points[0].proof.kind, 'ai-analysis');
+  assert.equal(ok.points[0].proof.url, 'https://example.test/evidence');
+  assert.match(ok.points[0].proof.matched, /91 %/);
+
+  const refused = fakeResearch({
+    search: async () => ({ ok: true, results: [] }),
+    decide: async () => ({ ok: true, choice: 'No single country', confidence: 0.99, citations: [] }),
+  });
+  const blocked = await deriveDiseaseFromRows([row], index, { geocode: async () => ({ ok: false }), research: refused });
+  assert.equal(blocked.placed, 0);
+  assert.equal(blocked.blocked.count, 1);
+  assert.match(blocked.blocked.causes[0].cause, /recherche Internet sans lieu fiable/);
+  assert.deepEqual(blocked.points, []);
+});
+
+test('sanctions UE : programme officiel ou entité résolus par recherche, sinon blocage nommé', async () => {
+  const index = await localIndex();
+  const payload = {
+    records: [
+      { id: 'EU.1', name: 'Example Entity', subjectType: 'enterprise', regime: 'RUSDA · 2024/1 (OJ L1)' },
+      { id: 'EU.2', name: 'Global Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+      { id: 'EU.3', name: 'Unknown Entity', subjectType: 'person', regime: 'TAQA · 34/2012 (OJ L15)' },
+    ],
+  };
+  const research = fakeResearch({
+    search: async (key) => {
+      if (key.includes('eu:programme:rusda')) {
+        return {
+          ok: true,
+          provider: 'Parallel MCP (web_search)',
+          query: 'RUSDA 2024/1 EU sanctions regulation',
+          results: [
+            {
+              url: 'https://eur-lex.europa.eu/eli/reg/2024/1/oj/eng',
+              title: 'Council Regulation (EU) 2024/1',
+              text: "Council Regulation (EU) 2024/1 concerning restrictive measures in view of Russia's destabilizing activities",
+            },
+          ],
+        };
+      }
+      if (key.includes('eu:programme:taqa')) {
+        return {
+          ok: true,
+          provider: 'Parallel MCP (web_search)',
+          query: 'TAQA 34/2012 EU sanctions regulation',
+          results: [
+            {
+              url: 'https://eur-lex.europa.eu/eli/reg_impl/2012/34/oj/eng',
+              title: 'Commission Implementing Regulation (EU) No 34/2012',
+              text: 'amending Council Regulation (EC) No 881/2002 imposing restrictive measures against persons and entities associated with the Al-Qaida network',
+            },
+          ],
+        };
+      }
+      if (key === 'eu:entity:EU.2') {
+        return {
+          ok: true,
+          provider: 'Parallel MCP (web_search)',
+          query: '"Global Entity" TAQA sanctions',
+          results: [
+            {
+              url: 'https://example.test/entity/2',
+              title: 'Global Entity — EU sanctions list',
+              text: 'Country of the addresses: Philippines. First listed in 2012.',
+            },
+          ],
+        };
+      }
+      return { ok: true, provider: 'Parallel MCP (web_search)', query: 'unknown', results: [] };
+    },
+  });
+  const authority = { ok: false, reason: 'European Union non résolue' };
+  const investigated = await researchSanctionsBlocked('sanctions-eu', payload, index, { authority, research, geocode: null });
+  const resolutions = new Map([...investigated.resolved, ...investigated.failures]);
+  const result = deriveGroups('sanctions-eu', payload, index, { authority, resolutions });
+  assert.equal(result.placed, 2);
+  assert.equal(result.points.length, 2);
+  assert.ok(result.points.some((point) => point.label === 'Russia' && point.proof.kind === 'web-search'));
+  assert.ok(result.points.some((point) => point.label === 'Philippines' && point.proof.kind === 'web-search'));
+  assert.equal(result.blocked.count, 1);
+  assert.match(result.blocked.entries[0].key, /TAQA/);
+  assert.match(result.blocked.entries[0].cause, /recherche Internet : entité « Unknown Entity »/);
+  assert.equal(countryMentions("Russia's destabilizing activities", index)[0].entry.iso3, 'RUS');
+});
+
+test('registre officiel UE : adresse publiée résolue, adresses multiples bloquées, titre CELEX ciblé', async () => {
+  const index = await localIndex();
+  const listing = `<export>
+    <sanctionEntity euReferenceNumber="EU.1"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/><address city="Belgrade" countryIso2Code="RS" countryDescription="SERBIA"/></sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.2"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/><address countryIso2Code="RS" countryDescription="SERBIA"/><address countryIso2Code="TR" countryDescription="TURKEY"/></sanctionEntity>
+  </export>`;
+  const parsed = parseEuOfficialList(listing);
+  assert.equal(parsed.entities.size, 2);
+  assert.equal(parsed.docs.get('TAQA · 34/2012 (OJ L15)'), 'https://example.test/oj');
+  const res = (text) => targetCountryFromOfficialTitle(text, index);
+  assert.equal(res('restrictive measures in view of the situation in South Korea').entry.iso3, 'KOR');
+  assert.equal(res('restrictive measures in view of activities undermining the political transition of Turkey').entry.iso3, 'TUR');
+  assert.equal(res('prohibiting the export of goods and services to South Korea').ok, false);
+
+  const payload = {
+    sourceUrl: 'https://example.test/list.xml',
+    records: [
+      { id: 'EU.1', name: 'Registry Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+      { id: 'EU.2', name: 'Ambiguous Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+    ],
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url === payload.sourceUrl) return listing;
+      const error = new Error('HTTP 404');
+      error.status = 404;
+      throw error;
+    },
+  });
+  const investigated = await researchSanctionsBlocked('sanctions-eu', payload, index, {
+    authority: { ok: false, reason: 'European Union non résolue' },
+    research,
+    geocode: null,
+  });
+  const resolutions = new Map([...investigated.resolved, ...investigated.failures]);
+  const result = deriveGroups('sanctions-eu', payload, index, { authority: { ok: false }, resolutions });
+  assert.equal(result.placed, 1);
+  assert.equal(result.points[0].label, 'Serbia');
+  assert.equal(result.points[0].proof.kind, 'web-search');
+  assert.equal(result.points[0].proof.url, payload.sourceUrl);
+  assert.match(result.points[0].proof.precision, /adresse publiée par la source/);
+  assert.equal(result.blocked.count, 1);
+  assert.match(result.blocked.entries[0].cause, /plusieurs adresses publiées \(Serbia, Turkey\)/);
+});
+
+test('page OMS directe : h1 numérique décodé, titre régional bloqué avec cause nommée', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Avian influenza – update',
+    PublicationDate: '2005-10-13T00:00:00Z',
+    UrlName: '2005_10_13-en',
+    Summary: '',
+    Overview: '<p>An outbreak was reported.</p>',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async () => '<html><h1>2005 - T&#252;rkiye</h1></html>',
+  });
+  const ok = await deriveDiseaseFromRows([row], index, { geocode: async () => ({ ok: false }), research });
+  assert.equal(ok.placed, 1);
+  assert.equal(ok.points[0].label, 'Turkey');
+  assert.equal(ok.points[0].proof.kind, 'web-search');
+  assert.equal(ok.points[0].proof.matched, '2005 - Türkiye');
+
+  let searched = false;
+  const blockedResearch = fakeResearch({
+    fetchOfficialText: async () => '<html><h1>Global situation</h1></html>',
+    search: async () => {
+      searched = true;
+      return { ok: true, results: [] };
+    },
+  });
+  const blocked = await deriveDiseaseFromRows(
+    [{ ...row, Title: 'Pathogen X – global', UrlName: '2020_01_01-en' }],
+    index,
+    { geocode: async () => ({ ok: false }), research: blockedResearch },
+  );
+  assert.equal(blocked.placed, 0);
+  assert.equal(searched, false);
+  assert.match(blocked.blocked.causes[0].cause, /page OMS sans pays unique identifiable/);
+});
+
+test('client de recherche : cache persistant, 429 réessayé, aucun appel réseau au second passage', async () => {
+  const cacheFile = `/tmp/atlas-research-test-${process.pid}.json`;
+  fs.rmSync(cacheFile, { force: true });
+  let calls = 0;
+  let failOnce = true;
+  const fetchImpl = async (_url, options) => {
+    calls += 1;
+    const body = JSON.parse(options.body);
+    if (body.method === 'initialize') {
+      return new Response('', { status: 200, headers: { 'mcp-session-id': 's1' } });
+    }
+    if (failOnce) {
+      failOnce = false;
+      return new Response('fin du quota', { status: 429 });
+    }
+    return new Response(
+      'event: message\ndata: ' +
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: body.id,
+          result: {
+            structuredContent: {
+              results: [{ url: 'https://example.test/a', title: 'A', excerpts: ['text'] }],
+            },
+          },
+        }) +
+        '\n\n',
+      { status: 200 },
+    );
+  };
+  const client = createResearchClient({
+    cacheFile,
+    fetchImpl,
+    minIntervalMs: 0,
+    maxRetries: 2,
+    sleep: async () => {},
+  });
+  const first = await client.search('k', { query: 'query test' });
+  assert.equal(first.ok, true);
+  assert.equal(first.fromCache, false);
+  assert.equal(first.results[0].url, 'https://example.test/a');
+  assert.equal(calls, 4);
+  const second = await client.search('k', { query: 'query test' });
+  assert.equal(second.fromCache, true);
+  assert.equal(calls, 4);
+  const reopened = createResearchClient({
+    cacheFile,
+    fetchImpl: async () => {
+      throw new Error('réseau interdit');
+    },
+  });
+  const third = await reopened.search('k', { query: 'query test' });
+  assert.equal(third.ok, true);
+  assert.equal(third.fromCache, true);
+  fs.rmSync(cacheFile, { force: true });
+});
+
 test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonnées et preuve valides', (t) => {
   let checked = 0;
   for (const id of LAYERS) {
@@ -324,6 +651,13 @@ test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonn�
         );
       }
       assert.notEqual(point.proof.kind, 'point-lu', `${id} ne doit jamais être publié par la source`);
+      if (['web-search', 'ai-analysis'].includes(point.proof.kind)) {
+        assert.ok(
+          typeof (point.proof.url || point.proof.source) === 'string' &&
+            (point.proof.url || point.proof.source).length > 0,
+          `${id} proof.url ou source`,
+        );
+      }
       assert.ok(Number.isFinite(point.count) && point.count >= 0, `${id} count`);
       if (id !== 'gps-jamming') assert.ok(point.count > 0, `${id} count`);
       assert.ok(Math.abs(point.lat) > 0.0001 || Math.abs(point.lon) > 0.0001, `${id} (0,0)`);
