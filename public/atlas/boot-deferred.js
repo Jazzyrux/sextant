@@ -1,10 +1,12 @@
 /* ATLAS — chargement différé des styles, scripts et bases ouvertes.
  *
  * Le document ne porte que les styles critiques ; les feuilles secondaires
- * (pensées pour les panneaux et ateliers) et tous les scripts cœur sont
- * chargés après la première image, dans l'ordre d'origine. Les scripts sont
- * insérés avec async=false : le réseau les télécharge en parallèle et le
- * navigateur les exécute dans l'ordre, sans bloquer le premier rendu ni DCL.
+ * (pensées pour les panneaux et ateliers) sont chargées après la première
+ * image, et les scripts cœur plus les modules différés partent à l'événement
+ * load puis au premier temps libre (requestIdleCallback, sinon minuterie
+ * courte), dans l'ordre d'origine. Les scripts sont insérés avec async=false :
+ * le réseau les télécharge en parallèle et le navigateur les exécute dans
+ * l'ordre, sans retarder le premier rendu, DCL ni load.
  * Les bases ouvertes (85 fichiers) ne partent qu'à la première demande
  * (tiroir Couches, recherche de couches, catalogue ou restauration de scène).
  */
@@ -179,9 +181,18 @@
     return openBasesPromise;
   }
 
-  function startDeferred() {
+  function startStyles() {
     loadStyles();
+  }
+
+  function startScripts() {
     loadSources([...coreSources(), ...DEFERRED]);
+  }
+
+  function whenIdle(callback) {
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : window.requestIdleCallback;
+    if (typeof idle === 'function') idle(callback, { timeout: 300 });
+    else setTimeout(callback, 50);
   }
 
   window.ATLAS_SCRIPT_LOADER = { load: loadSources, styles: loadStyles, openBases };
@@ -194,7 +205,11 @@
     }, true);
   }
 
-  const begin = () => requestAnimationFrame(() => setTimeout(startDeferred, 0));
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true });
-  else begin();
+  const beginStyles = () => requestAnimationFrame(() => setTimeout(startStyles, 0));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', beginStyles, { once: true });
+  else beginStyles();
+
+  const beginScripts = () => whenIdle(startScripts);
+  if (document.readyState === 'complete') beginScripts();
+  else window.addEventListener('load', beginScripts, { once: true });
 })();
