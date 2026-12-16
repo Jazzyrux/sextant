@@ -24,8 +24,14 @@ jobs:
           import fs from 'node:fs';
           const out = JSON.parse(fs.readFileSync('/tmp/releve/docs/atlas-3d-departements.json', 'utf8'));
           if (out.departements.length !== 101) throw new Error('attendu 101 departements, recu ' + out.departements.length);
+          for (const d of out.departements) {
+            for (const k of ['code', 'annoncees', 'chargees', 'dessinees', 'tuilesUtilisees', 'date', 'teteCommit']) {
+              if (d[k] === undefined) throw new Error('champ manquant ' + k + ' pour ' + d.code);
+            }
+          }
           const lines = [];
           const p = (s) => lines.push(s);
+          const domByCode = new Map(out.reliefDom.departements.map((x) => [x.code, x]));
           p('# Relevé des 101 départements exercés — 3D des bâtiments et relief');
           p('');
           p(`- URL publique mesurée : ${out.urlPublique}`);
@@ -33,7 +39,7 @@ jobs:
           p(`- Tête de \`main\` mesurée : \`${out.teteCommitMesure}\``);
           p(`- Branche relief \`terrain-data\` : \`${out.brancheTerrainData.sha}\` (${out.brancheTerrainData.tuilesPng} tuiles DOM z7/z9/z11, ${out.brancheTerrainData.absentes} absente, ${out.brancheTerrainData.invalides} invalide ; ${out.brancheTerrainData.octets} octets)`);
           p(`- Date de mesure : ${out.resume.dates.debut} → ${out.resume.dates.fin} (UTC)`);
-          p('- Fichier de données complet (tuiles comprises) : `docs/atlas-3d-departements.json`');
+          p('- Fichier de données complet (liste des tuiles comprises) : `docs/atlas-3d-departements.json`');
           p('');
           p('## Synthèse');
           p('');
@@ -42,14 +48,16 @@ jobs:
           p(`- Somme annoncée : ${r.totalAnnoncees} · chargée : ${r.totalChargees} · dessinée : ${r.totalDessinees} · tuiles utilisées : ${r.totalTuilesUtilisees}.`);
           p('- Départements et emprises découverts à l’exécution via geo.api.gouv.fr et le WFS ADMINEXPRESS (aucun code départemental figé).');
           p('- Mesures lues dans ATLAS_BUILDINGS.stats(), ATLAS_BUILDINGS.tiles() (tuiles prêtes) et ATLAS_TERRAIN.debug() après chargement du relief et des tuiles BD TOPO.');
+          p('- Dans le JSON, `tuilesUtilisees` liste les tuiles BD TOPO au zoom 15 au format `x/y` (chaque tuile = `15/x/y`).');
           p('');
           p('### Relief DOM publié et lu');
           p('');
           p('| Code | Département | Commune suivie | Résolution z11 | Tuiles z11 | Tuiles DOM | Chargées | Dessinées | Relief lu |');
           p('|---|---|---|---:|---:|---:|---:|---:|---|');
-          for (const d of out.departements.filter((x) => x.reliefDom)) {
-            const m = d.reliefDom;
-            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${m.resolutionMetresParPixelZ11} m/px | ${m.tuilesZ11} | ${m.tuilesDisponibles}/${m.tuilesDemandees} | ${d.chargees} | ${d.dessinees} | z${d.relief.niveau}, ${d.relief.tuilesChargees} tuile(s), repli ${d.relief.repli} px, ${d.relief.min}…${d.relief.max} m |`);
+          for (const d of out.departements.filter((x) => domByCode.has(x.code))) {
+            const m = domByCode.get(d.code);
+            const n = d.tuilesUtilisees.split(' ').length;
+            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${m.resolutionMetresParPixelZ11} m/px | ${m.tuilesZ11} | ${m.tuilesDisponibles}/${m.tuilesDemandees} | ${d.chargees} | ${d.dessinees} | z${d.niveauRelief}, ${n} tuile(s) BD TOPO |`);
           }
           p('');
           p('## Les 101 départements');
@@ -57,7 +65,8 @@ jobs:
           p('| Code | Département | Commune suivie | Annoncées | Chargées | Dessinées | Tuiles | Relief | Date (UTC) | Tête |');
           p('|---|---|---|---:|---:|---:|---:|---|---|---|');
           for (const d of out.departements) {
-            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${d.annoncees} | ${d.chargees} | ${d.dessinees} | ${d.nombreTuilesUtilisees} | z${d.relief.niveau} | ${d.date} | \`${d.teteCommit.slice(0, 8)}\` |`);
+            const n = d.tuilesUtilisees.split(' ').length;
+            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${d.annoncees} | ${d.chargees} | ${d.dessinees} | ${n} | z${d.niveauRelief} | ${d.date} | \`${d.teteCommit.slice(0, 8)}\` |`);
           }
           p('');
           p('## Limites techniques constatées (chiffrées)');
