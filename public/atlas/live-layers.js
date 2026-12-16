@@ -18,7 +18,10 @@
     pluRead: null,
     ready: false,
     layers: new Map(), // id -> { id, desc, kind, records, count, loadedAt, status, error }
-    enabled: new Set(['fr-dvf-sales']),
+    inventory: null,
+    weights: new Map(),
+    zones: new Map(),
+    enabled: new Set(),
     loading: new Map(),
     caches: new Map(), // id -> { key, canvas }
     legend: null,
@@ -261,6 +264,9 @@
     const cached = state.caches.get(id);
     if (cached) cached.canvas.width = cached.canvas.height = 0;
     state.caches.delete(id);
+    const zone = state.zones.get(id);
+    if (zone?.timer) clearTimeout(zone.timer);
+    state.zones.delete(id);
     state.carto = null;
   }
   function validPoint(p) {
@@ -271,7 +277,7 @@
     const candidates = [state.theme,...state.enabled];
     for(const id of candidates) {
       const e = state.layers.get(id);
-      if(state.enabled.has(id) && e?.kind==='points' && e.records.length && !e.missing) return e;
+      if(state.enabled.has(id) && (e?.zone || (e?.kind==='points' && e.records.length && !e.missing))) return e;
     }
     return null;
   }
@@ -406,6 +412,14 @@
       if(distance<=limit)consider(distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py),polygon?area:0);
     }
     for(const id of state.enabled){
+      const zoneEntry=state.layers.get(id);
+      if(zoneEntry?.zone){
+        const hit=findZoneAt(id,cam,x,y);
+        if(hit){
+          const row=hit.row, data=hit.data, desc=zoneEntry.desc||{};
+          return {id:'zone:'+id+':'+row.x+':'+row.y,name:`${desc.label||id} · zone ${nf.format(row.nbval)}`,lat:hit.pos.lat,lon:hit.pos.lon,kind:'live',nature:'real',source:desc.label||id,unit:data.metric?data.metric.unit:(desc.unit||'objets'),value:data.metric?row.value:row.nbval,nbval:row.nbval,zone:{pas:data.zonePas,level:data.level,mode:data.mode,w:row.w,s:row.s,e:row.e,n:row.n},sourceUrl:desc.sourceUrl||null,provider:zoneEntry.provider||null,attribution:zoneEntry.attribution||null,license:zoneEntry.license||null,readAt:zoneEntry.desc?.readAt??null,loadedAt:zoneEntry.loadedAt};
+        }
+      }
       const job=state.caches.get(id);
       if(!job||job.cameraKey!==key)continue;
       const {entry}=job;
@@ -552,8 +566,9 @@
     const first = themed() || state.layers.get(ids[0]);
     const legend = api.legend() || legendFor(first.id);
     const rangeText = legend ? `${nf.format(legend.min)} – ${nf.format(legend.max)}` : nf.format(first.records.length);
+    const shown = first.zone ? (first.zoneStats?.nbvalTotal || 0) : first.records.length;
     const html = `<div class="metric carto-value-metric"><small>Échelle · ${esc(legend?.title || first.desc.label || ids[0])} ${esc(legend?.unit || '')}</small><div class="n">${esc(rangeText)}</div></div>` +
-      `<div class="metric"><small>Éléments réels dessinés</small><div class="n">${nf.format(first.records.length)}</div></div>` +
+      `<div class="metric"><small>${first.zone ? 'Nbval réel dessiné' : 'Éléments réels dessinés'}</small><div class="n">${nf.format(shown)}</div></div>` +
       `<div class="metric"><small>Couches réelles</small><div class="n lime">${ids.length} <span class="carto-metric-unit">/ ${state.catalog.length}</span></div></div>`;
     if (metrics.innerHTML !== html) metrics.innerHTML = html;
   }
@@ -638,6 +653,282 @@
     }
   }
 
+
+  /* ---------- couches lourdes : heatmap par zones puis détail réel ---------- */
+  const ZONE_META_CACHE = new Map();
+  function roundView(n) { return Math.round(n * 1000) / 1000; }
+  function unprojectAt(cam, x, y) {
+    const R = cam.R || radius(cam);
+    const flat = cam.lens === 'Carte';
+    const qx = (x - cam.CX) / R, qy = (cam.CY - y) / R;
+    if (flat) {
+      const la = cam.lat * RAD + qy * Math.PI / 1.92;
+      const lo = qx * Math.PI / 1.85 + cam.lon * RAD;
+      if (Math.abs(qx) > 1.85 || Math.abs(la) > Math.PI / 2) return null;
+      return {lat: la / RAD, lon: ((lo / RAD + 540) % 360) - 180};
+    }
+    const r2 = qx * qx + qy * qy;
+    if (r2 > 1) return null;
+    const z = Math.sqrt(Math.max(0, 1 - r2));
+    const sl = Math.sin(cam.lat * RAD), cl = Math.cos(cam.lat * RAD);
+    const la = Math.asin(Math.max(-1, Math.min(1, qy * cl + z * sl)));
+    const lo = cam.lon * RAD + Math.atan2(qx, z * cl - qy * sl);
+    return {lat: la / RAD, lon: ((lo / RAD + 540) % 360) - 180};
+  }
+  function viewportBBox(cam) {
+    if (cam.zoom <= 1.15) return [-180, -85, 180, 85];
+    const pts = [];
+    for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) {
+      const p = unprojectAt(cam, cam.W * i / 4, cam.H * j / 4);
+      if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) pts.push(p);
+    }
+    if (pts.length < 4) return [-180, -85, 180, 85];
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    for (const p of pts) {
+      w = Math.min(w, p.lon); e = Math.max(e, p.lon);
+      s = Math.min(s, p.lat); n = Math.max(n, p.lat);
+    }
+    if (e - w > 300) return [-180, -85, 180, 85];
+    return [Math.max(-180, w), Math.max(-85, s), Math.min(180, e), Math.min(85, n)];
+  }
+  async function zoneMeta(id) {
+    if (ZONE_META_CACHE.has(id)) return ZONE_META_CACHE.get(id);
+    const res = await fetch(`/data/atlas-zones/layers/${encodeURIComponent(id)}.json`, {cache: 'no-cache'});
+    if (!res.ok) throw new Error(`HTTP ${res.status} sur index zones ${id}`);
+    const meta = await res.json();
+    ZONE_META_CACHE.set(id, meta);
+    return meta;
+  }
+  async function ensureZoneEntry(id) {
+    const existing = state.layers.get(id);
+    if (existing?.zone && existing.status === 'chargée') return existing;
+    const meta = await zoneMeta(id);
+    const desc = state.catalog.find((d) => d.id === id) || {id, label: id, unit: 'objets'};
+    const weight = state.weights.get(id);
+    const entry = {
+      id, desc, kind: meta.detailKind === 'features' ? 'polygons' : 'points',
+      records: [], count: meta.totals?.objects ?? weight?.objects ?? desc.count ?? 0,
+      meta, zone: true, zoneStats: null, loadedAt: Date.now(), status: 'chargée', error: null
+    };
+    state.layers.set(id, entry);
+    if (!state.zones.has(id)) state.zones.set(id, {meta, data: null, key: null, loading: false, timer: null, error: null});
+    return entry;
+  }
+  function statsForZoneData(data) {
+    const rows = (data.zones || []).filter((z) => z.nbval > 0);
+    const values = rows.map((z) => data.metric ? z.value : z.nbval).filter((v) => Number.isFinite(v));
+    return {
+      zones: rows.length,
+      nbvalTotal: data.nbvalTotal || 0,
+      cellsTotal: data.cellsTotal || 0,
+      min: values.length ? Math.min(...values) : 0,
+      max: values.length ? Math.max(...values) : 0,
+      mode: data.mode,
+      zonePas: data.zonePas,
+      detailCount: data.mode === 'points' ? (data.points?.length || 0) : data.mode === 'features' ? (data.features?.length || 0) : 0,
+      threshold: data.detailThreshold,
+    };
+  }
+  async function fetchZones(id, bbox, zoom, sig) {
+    const zone = state.zones.get(id);
+    if (!zone || zone.loading) return;
+    zone.loading = true;
+    const url = `/api/atlas/zones?layer=${encodeURIComponent(id)}&zoom=${encodeURIComponent(zoom)}&bbox=${bbox.map(roundView).join(',')}`;
+    try {
+      const res = await fetch(url, {cache: 'no-store'});
+      const payload = await res.json();
+      if (!res.ok || payload.ok === false) throw new Error(payload.error || `HTTP ${res.status}`);
+      if (!state.enabled.has(id)) return;
+      zone.data = payload;
+      zone.key = sig;
+      zone.error = null;
+      const entry = state.layers.get(id);
+      if (entry) entry.zoneStats = statsForZoneData(payload);
+    } catch (error) {
+      if (state.enabled.has(id)) { zone.error = String(error.message || error); zone.key = sig; }
+    } finally {
+      zone.loading = false;
+      if (state.enabled.has(id)) { setStatus(); refreshTray(); window.render?.(); }
+    }
+  }
+  function scheduleZones(id, zone, cam) {
+    const bbox = viewportBBox(cam);
+    if (bbox[2] - bbox[0] < 1e-6 || bbox[3] - bbox[1] < 1e-6) return;
+    const sig = [Math.round(cam.zoom * 1000) / 1000, ...bbox.map(roundView)].join('|');
+    if (zone.key === sig || zone.timer || zone.loading) return;
+    zone.timer = setTimeout(() => {
+      zone.timer = null;
+      fetchZones(id, bbox, cam.zoom, sig);
+    }, 140);
+  }
+  function zoneColor(data, row, stats) {
+    if (data.metric) {
+      const v = Number(row.value);
+      if (!Number.isFinite(v) || v <= 0) return 'rgba(120,150,160,.35)';
+      const lo = Math.max(1, stats.min || 1), hi = Math.max(lo + 1, stats.max || lo + 1);
+      const t = Math.max(0, Math.min(0.999, Math.log(Math.max(v, lo) / lo) / Math.log(hi / lo)));
+      return ramp(0.08 + 0.84 * t);
+    }
+    const lo = Math.max(1, stats.min || 1), hi = Math.max(lo + 1, stats.max || lo + 1);
+    const t = Math.max(0, Math.min(0.999, Math.log(Math.max(1, row.nbval)) / Math.log(hi + 1)));
+    return ramp(0.08 + 0.84 * t);
+  }
+  function drawPolygonPath(ctx, pts) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+  }
+  function drawZoneLayer(ctx, id, entry, cam, project) {
+    const zone = state.zones.get(id);
+    if (!zone) return;
+    scheduleZones(id, zone, cam);
+    const data = zone.data;
+    if (!data) {
+      if (zone.error) {
+        const [cx, cy] = project(cam.lat, cam.lon);
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,190,150,.9)';
+        ctx.font = '12px system-ui,sans-serif';
+        ctx.fillText(`Zones ${entry.desc.label || id} : ${zone.error}`, 24, Math.min(cam.H - 24, Math.max(24, cy + 40)));
+        ctx.restore();
+      }
+      return;
+    }
+    const stats = entry.zoneStats || statsForZoneData(data);
+    entry.zoneStats = stats;
+    if (data.mode === 'points' && Array.isArray(data.points)) {
+      for (const p of data.points) {
+        const lat = p[0], lon = p[1], count = p[2], value = p[3];
+        const [x, y, z] = project(lat, lon);
+        if (z <= 0.02 || x < -20 || x > cam.W + 20 || y < -20 || y > cam.H + 20) continue;
+        const row = data.metric ? {value, nbval: count} : {nbval: count};
+        ctx.fillStyle = zoneColor(data, row, stats);
+        const r = Math.max(2, Math.min(6, 1.7 + Math.log10(1 + Math.max(1, count)) / 3.2));
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (cam.zoom >= 1200 && r >= 3 && count > 0) {
+          ctx.save();
+          ctx.font = '10px system-ui,sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(5,16,20,.85)';
+          ctx.strokeText(nf.format(Math.round(count)), x, y - r - 3);
+          ctx.fillStyle = '#e9faf5';
+          ctx.fillText(nf.format(Math.round(count)), x, y - r - 3);
+          ctx.restore();
+        }
+      }
+      return;
+    }
+    if (data.mode === 'features' && Array.isArray(data.features)) {
+      const color = window.ATLAS_OPEN_BASES?.color?.(id) || 'rgba(126,224,200,.72)';
+      ctx.save();
+      ctx.lineWidth = 1.05;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      for (const row of data.features) {
+        const parts = paths(row);
+        let first = null, last = null;
+        ctx.beginPath();
+        for (const part of parts) {
+          if (!Array.isArray(part)) continue;
+          first = last = null;
+          for (const q of part) {
+            const v = vertex(q, project);
+            if (!v) { first = last = null; continue; }
+            if (!last || crossesSeam(cam, last, v)) { first = v; ctx.moveTo(v[0], v[1]); }
+            else ctx.lineTo(v[0], v[1]);
+            last = v;
+          }
+          if (first && last && last !== first) ctx.lineTo(first[0], first[1]);
+        }
+        ctx.stroke();
+        if (row.geometry === 'polygon' || row.geometry === 'Polygon' || row.geometry === 'MultiPolygon') {
+          ctx.globalAlpha = 0.42;
+          ctx.fill('evenodd');
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    // Heatmap par zones : une seule représentation au zoom large, avec nbval.
+    ctx.save();
+    ctx.lineWidth = 0.45;
+    ctx.strokeStyle = 'rgba(5,18,24,.35)';
+    for (const row of data.zones || []) {
+      if (!(row.nbval > 0)) continue;
+      const corners = [[row.w, row.s], [row.e, row.s], [row.e, row.n], [row.w, row.n]];
+      const pts = [];
+      let visible = true;
+      for (const [lo, la] of corners) {
+        const v = project(la, lo);
+        if (v[2] <= 0.02) { visible = false; break; }
+        pts.push(v);
+      }
+      if (!visible) continue;
+      drawPolygonPath(ctx, pts);
+      ctx.globalAlpha = 0.66;
+      ctx.fillStyle = zoneColor(data, row, stats);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) / 4;
+      const cy = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) / 4;
+      const wPx = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
+      const hPx = Math.hypot(pts[3][0] - pts[0][0], pts[3][1] - pts[0][1]);
+      if (wPx >= 46 && hPx >= 24) {
+        const label = nf.format(Math.round(row.nbval));
+        ctx.font = '600 11px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(4,14,19,.82)';
+        ctx.strokeText(label, cx, cy);
+        ctx.fillStyle = '#f1fffb';
+        ctx.fillText(label, cx, cy);
+      }
+    }
+    ctx.restore();
+  }
+  function zoneLegend(entry) {
+    const zone = state.zones.get(entry.id);
+    const data = zone?.data;
+    const stats = entry.zoneStats;
+    if (!data || !stats) return null;
+    const label = entry.desc.label || entry.id;
+    const metric = data.metric;
+    const modeLabel = data.mode === 'heatmap' ? 'heatmap par zones' : data.mode === 'features' ? 'formes réelles' : 'points réels';
+    const nb = data.mode === 'heatmap' ? stats.zones : stats.detailCount;
+    const total = nf.format(stats.nbvalTotal || 0);
+    const note = `${label} · ${modeLabel} · nbval exact ${total} ${entry.desc.unit || 'objets'} · ${data.mode === 'heatmap' ? nf.format(stats.zones) + ' zones' : nf.format(stats.detailCount) + ' éléments réels'} · maille ${data.zonePas}° · niveau ${data.level}${data.detailThreshold ? ` · seuil détail ${nf.format(data.detailThreshold)}` : ''}`;
+    return {
+      title: `${label} · ${modeLabel}`,
+      unit: metric ? metric.unit : (entry.desc.unit || 'objets'),
+      min: stats.min || 0,
+      max: stats.max || 0,
+      note,
+      status: data.mode === 'heatmap' ? `${nf.format(stats.zones)} zones · nbval ${total}` : `${nf.format(nb)} ${data.mode === 'features' ? 'formes' : 'points'} · nbval ${total}`,
+    };
+  }
+  function findZoneAt(id, cam, x, y) {
+    const zone = state.zones.get(id);
+    const data = zone?.data;
+    if (!data?.zones) return null;
+    const pos = unprojectAt(cam, x, y);
+    if (!pos) return null;
+    for (const row of data.zones) {
+      if (pos.lon >= row.w && pos.lon <= row.e && pos.lat >= row.s && pos.lat <= row.n) {
+        return {row, data, pos};
+      }
+    }
+    return null;
+  }
+
   function drawLayers(ctx) {
     if (!state.enabled.size && !state.external.size) {state.ticking=false;return;}
     const cam = camera();
@@ -656,6 +947,10 @@
     for (const id of [...state.enabled]) {
       const entry = state.layers.get(id);
       if (!entry || entry.status !== 'chargée') continue;
+      if (entry.zone) {
+        try { drawZoneLayer(ctx, id, entry, cam, project); } catch (error) { console.warn('ATLAS_LIVE zones', error); }
+        continue;
+      }
       let alpha = 1;
       if (id === HEAT_LAYER_ID) {
         const fade = heatOpacity(cam.zoom);
@@ -878,7 +1173,8 @@
       const d = state.catalog.find((x) => x.id === id) || { id, label: id };
       const e = state.layers.get(id);
       const on = state.enabled.has(id);
-      const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':nf.format(e.count)) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
+      const zoneText = e?.zone ? (e.zoneStats ? `${nf.format(e.zoneStats.nbvalTotal)} nbval · ${e.zoneStats.mode === 'heatmap' ? 'zones' : 'détail'}` : (state.zones.get(id)?.error ? 'échec zones' : 'zones…')) : null;
+      const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':(zoneText || nf.format(e.count))) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
       return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
     }).join('');
     rows.querySelectorAll('[data-live]').forEach((input) => {
@@ -903,11 +1199,18 @@
     if (fromUser && POINT_LAYERS.has(id)) state.askedPoints.add(id);
     refreshTray();
     try {
-      const result = await load(id);
-      if(result.missing) window.toast?.('Couche partielle · '+result.missing+' morceaux manquants');
-      else if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
+      const weight = state.weights.get(id);
+      if (weight?.zoneCapable) {
+        const entry = await ensureZoneEntry(id);
+        scheduleZones(id, state.zones.get(id), camera());
+        if (typeof toast === 'function') toast(`${entry.desc.label || id} · heatmap par zones (nbval exact)`);
+      } else {
+        const result = await load(id);
+        if(result.missing) window.toast?.('Couche partielle · '+result.missing+' morceaux manquants');
+        else if (typeof toast === 'function') toast(`${(state.layers.get(id).desc.label || id)} · ${nf.format(state.layers.get(id).count)} objets réels`);
+      }
     } catch (error) {
-      if (state.layers.get(id)?.status === 'échec') { state.enabled.delete(id); release(id); }
+      if (state.layers.get(id)?.status === 'échec' || state.weights.get(id)?.zoneCapable) { state.enabled.delete(id); release(id); }
       if (typeof toast === 'function') toast(`Échec ${id} : ${error.message}`);
     }
     setStatus();
@@ -1075,19 +1378,31 @@
       // un total de démonstration avec les couches réelles.
       let loaded = 0;
       let layers = 0;
+      let zoneCount = 0;
+      let zoneLayers = 0;
       for (const id of state.enabled) {
         const entry = state.layers.get(id);
         if (!entry || entry.status !== 'chargée') continue;
         layers += 1;
-        loaded += Array.isArray(entry.records) ? entry.records.length : 0;
+        if (entry.zone) {
+          zoneLayers += 1;
+          zoneCount += entry.zoneStats?.zones || 0;
+          loaded += entry.zoneStats?.nbvalTotal || 0;
+        } else loaded += Array.isArray(entry.records) ? entry.records.length : 0;
       }
       const posed = [...state.external.values()].reduce((sum, item) => sum + item.points.length + (item.lines?.length || 0), 0);
       const catalogues = state.external.size;
-      return `${nf.format(layers)} couche${layers > 1 ? 's' : ''} réelle${layers > 1 ? 's' : ''} · ${nf.format(loaded)} objets chargés` +
+      const zoneText = zoneLayers ? ` · ${nf.format(zoneCount)} zones nbval` : '';
+      return `${nf.format(layers)} couche${layers > 1 ? 's' : ''} réelle${layers > 1 ? 's' : ''} · ${nf.format(loaded)} objets ${zoneLayers ? 'nbval agrégés' : 'chargés'}${zoneText}` +
         (posed ? ` · ${nf.format(posed)} élément${posed > 1 ? 's' : ''} posé${posed > 1 ? 's' : ''} (${nf.format(catalogues)} entrée${catalogues > 1 ? 's' : ''} de catalogue)` : '');
     },
     entry: (id) => state.layers.get(id) || null,
     catalog: () => state.catalog.slice(),
+    inventory: () => state.inventory,
+    zones: (id) => state.zones.get(id)?.data || null,
+    zoneError: (id) => state.zones.get(id)?.error || null,
+    isHeavy: (id) => Boolean(state.weights.get(id)?.heavy),
+    isZoneLayer: (id) => Boolean(state.weights.get(id)?.zoneCapable),
     pluReadState: () => state.pluRead,
     inspect(id) {
       const e = state.layers.get(id);
@@ -1101,6 +1416,7 @@
     legend: () => {
       const e=themed();
       if(!e)return null;
+      if(e.zone)return zoneLegend(e);
       const points=api.surfacePoints();
       if(!points.length)return null;
       if(state.carto.legend)return state.carto.legend;
@@ -1147,11 +1463,18 @@
 
   const boot = async () => {
     try {
-      const res = await fetch(CATALOG_URL, { cache: 'no-cache' });
+      const [res, invRes] = await Promise.all([
+        fetch(CATALOG_URL, { cache: 'no-cache' }),
+        fetch('/data/atlas-zones/inventory.json', { cache: 'no-cache' }).catch(() => null)
+      ]);
       const data = await res.json();
       // Une seule liste : les relevés du dépôt et les bases ouvertes lues en
       // direct y figurent côte à côte, sous la même case.
       state.catalog = [...(data.layers || []), ...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
+      if (invRes?.ok) {
+        state.inventory = await invRes.json();
+        state.weights = new Map((state.inventory.layers || []).map((l) => [l.id, l]));
+      }
     } catch (error) {
       console.warn('ATLAS_LIVE catalogue', error);
       state.catalog = [...(window.ATLAS_OPEN_BASES?.catalog?.() || [])];
@@ -1161,8 +1484,8 @@
     mountTray();
     wireSearch();
     setStatus();
-    try { await load('fr-dvf-sales'); } catch { state.enabled.delete('fr-dvf-sales'); }
-    setStatus();
+    // Aucune couche lourde n'est chargée à l'ouverture : la heatmap par zones
+    // ne part que quand l'utilisateur active une couche.
     refreshTray();
     window.render?.();
   };

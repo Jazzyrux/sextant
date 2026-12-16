@@ -306,9 +306,21 @@
 
   const boot = () => {
     mountList();
-    // Les morceaux sont lus une fois au démarrage : le compteur est réel avant
-    // même d'ouvrir la liste.
-    loadAll().then(refreshCounter).catch(refreshCounter);
+    // Les 70 morceaux (12 Mo) ne partent plus au démarrage : ils se lisent à
+    // la première ouverture du tiroir Couches ou via ATLAS_LIVE_SOURCES.open().
+    refreshCounter();
+    const edge = document.querySelector('#edgeLayers');
+    if (edge) {
+      let armed = false;
+      const go = () => {
+        if (armed) return;
+        armed = true;
+        loadAll().then(refreshCounter).catch(refreshCounter);
+      };
+      edge.addEventListener('pointerenter', go, {once: true});
+      edge.addEventListener('focusin', go, {once: true});
+      edge.addEventListener('click', go, {once: true});
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

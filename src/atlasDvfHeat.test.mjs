@@ -88,16 +88,15 @@ test('une activation automatique ne compte pas comme une demande', () => {
   assert.equal(live.pointsAsked('fr-ban-adresses'), true);
 });
 
-test('la chaleur retirée ne revient pas, et la case la rallume', () => {
+test('aucune couche lourde par défaut ; la case rallume DVF et retient la demande', () => {
   const live = loadLiveLayers();
-  // Au départ : allumée, non demandée par l'utilisateur.
-  assert.equal(live.isOn('fr-dvf-sales'), true);
+  // Au départ : rien de lourd n'est chargé ni demandé.
+  assert.equal(live.isOn('fr-dvf-sales'), false);
   assert.equal(live.heatAsked(), false);
   assert.equal(live.heatRetired(), false);
-  // L'utilisateur la rallume : l'état est retenu (elle reste, même au zoom rue).
-  live.toggle('fr-dvf-sales', true); // la retire
-  assert.equal(live.isOn('fr-dvf-sales'), false);
-  live.toggle('fr-dvf-sales', true); // la rallume à la main (chargement réseau coupé)
+  // L'utilisateur demande DVF à la main : la demande est retenue même si le
+  // réseau est coupé dans ce test.
+  live.toggle('fr-dvf-sales', true);
   assert.equal(live.heatAsked(), true);
   assert.equal(live.isOn('fr-dvf-sales'), true);
 });

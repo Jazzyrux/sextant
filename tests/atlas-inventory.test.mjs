@@ -89,7 +89,7 @@ test('inventory reports an unavailable JSON shard even when its totals agree',as
 test('switching thematic layers never mixes prices and counts in a spatial bin',async()=>{
  const window=client('live-layers',async url=>Response.json({points:url.includes('dvf')?Array(60001).fill({lat:48,lon:2,prixM2:10000}):[{lat:48,lon:2,count:100}]}))
  const api=window.ATLAS_LIVE
- await api.load('fr-dvf-sales')
+ await api.toggle('fr-dvf-sales')
  await api.toggle('fr-ban-adresses')
  assert.equal(api.cartoPoints()[0].value,10000)
  assert.equal(api.legend().unit,'€/m²')
