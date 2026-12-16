@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T04:43:10.309Z",
+  "readAt": "2026-12-16T04:55:44.481Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -27,13 +27,13 @@
         {
           "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
           "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-          "bytes": 916087,
-          "trips": 1306,
-          "stops": 11879,
-          "timestamp": 1797396059
+          "bytes": 1082613,
+          "trips": 1552,
+          "stops": 14044,
+          "timestamp": 1797396901
         }
       ],
-      "population": 11879,
+      "population": 14044,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -51,8 +51,8 @@
     "espn-evenements": {
       "id": "espn-evenements",
       "label": "ESPN — scoreboards, événements, scores et états (lecture et parsing)",
-      "total": 146,
-      "population": 146,
+      "total": 168,
+      "population": 168,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -82,8 +82,8 @@
     "opensky-etats": {
       "id": "opensky-etats",
       "label": "OpenSky Network — états étendus des aéronefs (position, catégorie ADS-B, hélicoptère, vitesse)",
-      "total": 205,
-      "population": 205,
+      "total": 211,
+      "population": 211,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -101,38 +101,38 @@
         {
           "op": "departure",
           "airport": "LFPG",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797352956&end=1797396156"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797353761&end=1797396961"
         },
         {
           "op": "arrival",
           "airport": "LFPG",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPG&begin=1797352956&end=1797396156"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPG&begin=1797353761&end=1797396961"
         },
         {
           "op": "departure",
           "airport": "LFPO",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPO&begin=1797352956&end=1797396156"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPO&begin=1797353761&end=1797396961"
         },
         {
           "op": "arrival",
           "airport": "LFPO",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPO&begin=1797352956&end=1797396156"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPO&begin=1797353761&end=1797396961"
         }
       ],
-      "url": "https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797352956&end=1797396156"
+      "url": "https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797353761&end=1797396961"
     },
     "bison-qtv-capteurs": {
       "id": "bison-qtv-capteurs",
       "label": "Bison Futé / Cerema — QTV DATEX II et référentiel (capteurs localisés, vitesse, débit)",
-      "total": 1176,
-      "population": 556,
+      "total": 1371,
+      "population": 749,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "referenceRows": 1176,
-      "referenceWithCoords": 544,
-      "withRef": 556,
-      "withPosition": 556,
+      "referenceRows": 1371,
+      "referenceWithCoords": 736,
+      "withRef": 749,
+      "withPosition": 749,
       "url": "https://transport.data.gouv.fr/resources/79165/download",
       "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
     },
@@ -148,6 +148,30 @@
       "active": 136,
       "url": "https://transport.data.gouv.fr/resources/79174/download",
       "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
+    },
+    "gtfsrt-transit-arrets": {
+      "id": "gtfsrt-transit-arrets",
+      "label": "GTFS-Realtime bus, tram et métro — décodage et correspondance d’arrêt (ligne, retard, annulation)",
+      "dataset": {
+        "id": "56b0c2fba3a7294d39b88a86",
+        "title": "Réseau urbain Tisséo",
+        "pageUrl": "https://transport.data.gouv.fr/datasets/tisseo-reseau-transport-urbain-toulousain",
+        "publisher": "Toulouse métropole",
+        "updatedAt": null
+      },
+      "resources": 1,
+      "feed": {
+        "url": "https://www.data.gouv.fr/api/1/datasets/r/b2343456-4e73-4e5e-bf0f-e8cab63357a8",
+        "bytes": 1207863,
+        "trips": 1243,
+        "stops": 21064,
+        "alerts": 55,
+        "vehicles": 0
+      },
+      "population": 20920,
+      "draws": 100,
+      "valid": 100,
+      "failures": []
     }
   }
 }

@@ -135,6 +135,55 @@ async function nbvalGtfsrt() {
   };
 }
 
+async function nbvalGtfsrtTransit() {
+  const datasets = await json('https://transport.data.gouv.fr/api/datasets');
+  const discovery = S.discoverGtfsFeeds(datasets, ['Réseau urbain Tisséo', 'Toulouse']);
+  const selected = discovery.selected;
+  if (!selected) throw new Error('aucun jeu GTFS-RT de transport urbain découvert');
+  const resources = selected.resources.filter(resource => resource.kind === 'tripUpdates');
+  if (!resources.length) throw new Error('aucune ressource TripUpdate dans le jeu découvert');
+  const resource = resources[0];
+  const response = await fetch(resource.url, { headers: { Accept: 'application/x-protobuf, application/octet-stream, */*' } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} pour ${resource.url}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const decoded = S.decodeGtfsRt(bytes);
+  const all = [];
+  for (const update of decoded.tripUpdates) {
+    for (const stop of update.stopTimeUpdates) {
+      if (stop.stopId && (stop.arrival || stop.departure)) all.push({ update, stop });
+    }
+  }
+  const draws = sample(all, N);
+  const failures = [];
+  let valid = 0;
+  for (const { update, stop } of draws) {
+    const code = [{ field: 'stop_id', value: stop.stopId }];
+    const matched = S.__test.matchTransitFeed({ tripUpdates: [update] }, code);
+    const expectedEvents = [stop.arrival, stop.departure].filter(Boolean).length;
+    const cancelled = update.trip?.scheduleRelationship === 3 || update.trip?.scheduleRelationship === 6 || stop.scheduleRelationship === 1;
+    const ok = matched.matchedStops === 1 && matched.items.length === expectedEvents
+      && matched.items.every(item => item.tripId === (update.trip?.tripId || '') && item.routeId === (update.trip?.routeId || '') && item.stopId === stop.stopId)
+      && (!update.trip?.routeId || matched.lines.includes(String(update.trip.routeId)))
+      && matched.items.every(item => cancelled ? item.cancelled : !item.cancelled)
+      && matched.items.every(item => {
+        if (cancelled) return true;
+        const event = item.kind === 'arrivée' ? stop.arrival : stop.departure;
+        const delay = event?.delay != null ? event.delay : update.delay;
+        return item.delayText === delayLabel(delay);
+      });
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ tripId: update.trip?.tripId, routeId: update.trip?.routeId, stopId: stop.stopId, matched });
+  }
+  return {
+    id: 'gtfsrt-transit-arrets',
+    label: 'GTFS-Realtime bus, tram et métro — décodage et correspondance d’arrêt (ligne, retard, annulation)',
+    dataset: selected.dataset,
+    resources: selected.resources.length,
+    feed: { url: resource.url, bytes: bytes.length, trips: decoded.tripUpdates.length, stops: decoded.tripUpdates.reduce((sum, u) => sum + (u.stopTimeUpdates?.length || 0), 0), alerts: decoded.alerts.length, vehicles: decoded.vehicles.length },
+    population: all.length, draws: draws.length, valid, failures,
+  };
+}
+
 async function nbvalStadesWikidata() {
   const query = `SELECT ?stade ?stadeLabel ?stadeDesc ?club ?clubLabel WHERE {
     ?club wdt:P115 ?stade .
@@ -393,7 +442,7 @@ async function nbvalBisonEvenements() {
 const startedAt = new Date().toISOString();
 const checks = [];
 const wanted = new Set(process.argv.slice(2));
-for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
+for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
   if (wanted.size && !wanted.has(id)) continue;
   try { checks.push(await run()); }
   catch (error) { checks.push({ id, draws: 0, valid: 0, failures: [{ error: String(error?.message || error) }] }); }

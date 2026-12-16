@@ -529,3 +529,134 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   assert.equal(opened[0].attributes.icao24, 'abc123');
   assert.equal(result.ctx.airport.icao, 'LFPG');
 });
+
+function transitTripUpdate({ tripId, stopId, arrivalDelay, departureDelay, routeId = 'T1', directionId = 0, cancelled = false, time = 1700000600, stopRelation = 0 }) {
+  const trip = concat(
+    fieldBytes(1, text(tripId)),
+    fieldBytes(5, text(routeId)),
+    fieldVarint(6, directionId),
+    ...(cancelled ? [fieldVarint(4, 3)] : []),
+  );
+  const event = delay => concat(fieldVarint(1, delay), fieldVarint(2, time));
+  const stop = concat(
+    fieldBytes(2, event(arrivalDelay)),
+    fieldBytes(3, event(departureDelay)),
+    fieldBytes(4, text(stopId)),
+    ...(stopRelation ? [fieldVarint(5, stopRelation)] : []),
+  );
+  return fieldBytes(2, fieldBytes(3, concat(fieldBytes(1, trip), fieldBytes(2, stop))));
+}
+
+test('bus, tram, métro : preuve d’arrêt, codes, correspondance GTFS-RT et découverte dynamique', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  const tram = T.transitEvidence({ name: 'Station de tram Gare Centrale', layerText: 'arrêts', attrs: { stop_id: 'ST_12' } }, { entity: null }, null);
+  assert.equal(tram.active, true);
+  assert.deepEqual(Array.from(tram.modes), ['tram']);
+  assert.deepEqual(Array.from(tram.codes.map(c => c.value)), ['ST_12']);
+  const bus = T.transitEvidence({ name: 'Arrêt de bus Jean Jaurès', layerText: 'WFS arrêts', attrs: { code_arret: '1057' } }, { entity: null }, null);
+  assert.equal(bus.active, true);
+  assert.deepEqual(Array.from(bus.modes), ['bus']);
+  const metro = T.transitEvidence({ name: 'Station de métro Châtelet', layerText: 'POI', attrs: { stopId: 'stop_point:SP_5126' } }, { entity: null }, { description: 'station de métro' });
+  assert.equal(metro.active, true);
+  assert.deepEqual(Array.from(metro.modes), ['métro']);
+  assert.equal(T.transitEvidence({ name: 'Gare de Strasbourg', layerText: 'WFS gares', attrs: { identifiant_gestionnaire: '87212027' } }, { entity: null }, null).active, false);
+  assert.equal(T.transitEvidence({ name: 'Parc des Princes', layerText: 'Wikidata', attrs: {} }, { entity: null }, { description: 'stade de football' }).active, false);
+  const codes = [{ field: 'stop_id', value: 'SP_5126' }, { field: 'stop_id', value: '1057' }, { field: 'stop_id', value: 'ST_JJ' }];
+  assert.equal(T.transitStopMatches('stop_point:SP_5126', codes)?.value, 'SP_5126');
+  assert.equal(T.transitStopMatches('1057', codes)?.value, '1057');
+  assert.equal(T.transitStopMatches('ST_JJ', codes)?.value, 'ST_JJ');
+  assert.equal(T.transitStopMatches('autre', codes), null);
+  const feedValue = feed([
+    transitTripUpdate({ tripId: 'TRIP-1', stopId: '1057', arrivalDelay: 120, departureDelay: 180, routeId: 'T1' }),
+    transitTripUpdate({ tripId: 'TRIP-2', stopId: '1057', arrivalDelay: 0, departureDelay: 0, routeId: '5', cancelled: true }),
+    transitTripUpdate({ tripId: 'TRIP-3', stopId: '9999', arrivalDelay: 60, departureDelay: 60, routeId: 'T2' }),
+  ]);
+  const decoded = S.decodeGtfsRt(feedValue);
+  const matched = T.matchTransitFeed(decoded, [{ field: 'stop_id', value: '1057' }]);
+  assert.equal(matched.matchedStops, 2);
+  assert.equal(matched.items.length, 4);
+  assert.ok(matched.lines.includes('T1') && matched.lines.includes('5'));
+  assert.equal(matched.items[0].kind, 'arrivée');
+  assert.equal(matched.items[0].delayText, 'retard 2 min');
+  assert.equal(matched.items[1].kind, 'départ');
+  assert.equal(matched.items[1].delayText, 'retard 3 min');
+  assert.ok(matched.items.slice(2).every(item => item.delayText === 'annulé' && item.cancelled));
+  assert.doesNotMatch(script, /setram-lemans-gtfs-rt|tisseo_gtfsrt|bibus-brest-gtfs-rt/i);
+});
+
+test('fiche arrêt bus/tram/métro complète : passages, lignes cliquables, alertes, véhicules proches, identité et sources', async () => {
+  const tripsFeed = feed([
+    transitTripUpdate({ tripId: 'TRIP-1', stopId: '1057', arrivalDelay: 120, departureDelay: 180, routeId: 'T1' }),
+    transitTripUpdate({ tripId: 'TRIP-2', stopId: '1057', arrivalDelay: 0, departureDelay: 0, routeId: '5', cancelled: true }),
+  ]);
+  const vehiclesFeed = feed([fieldBytes(2, fieldBytes(4, concat(
+    fieldBytes(1, fieldBytes(1, text('TRIP-3'))) ,
+    fieldBytes(1, fieldBytes(5, text('T1'))),
+    fieldBytes(2, concat(new Uint8Array([0x0d]), new Uint8Array(new Float32Array([48.0061]).buffer), new Uint8Array([0x15]), new Uint8Array(new Float32Array([0.1996]).buffer))),
+    fieldBytes(5, fieldVarint(0, 0)),
+  )))]);
+  const vehicleEntity = fieldBytes(2, fieldBytes(4, concat(
+    fieldBytes(1, fieldBytes(5, text('T1'))),
+    fieldBytes(2, concat(new Uint8Array([0x0d]), new Uint8Array(new Float32Array([48.0061]).buffer), new Uint8Array([0x15]), new Uint8Array(new Float32Array([0.1996]).buffer))),
+    fieldBytes(8, concat(fieldBytes(1, text('231')), fieldBytes(2, text('231')))),
+  )));
+  const validVehiclesFeed = feed([vehicleEntity]);
+  const translated = value => fieldBytes(1, concat(fieldBytes(1, text(value))));
+  const alertsFeed = feed([fieldBytes(2, fieldBytes(5, concat(
+    fieldVarint(6, 2), fieldVarint(7, 4),
+    fieldBytes(5, fieldBytes(2, text('T1'))),
+    fieldBytes(10, translated('Travaux ligne T1')),
+    fieldBytes(11, translated('Arrêt déplacé')),
+  )))]);
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    const bytes = value => ({ ok: true, status: 200, arrayBuffer: async () => value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) });
+    if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) {
+      return json([{
+        id: 'setram', title: 'Réseau urbain SETRAM', publisher: { name: 'SETRAM' }, page_url: 'https://transport.example/setram', covered_area: [{ nom: 'CU Le Mans Métropole' }],
+        resources: [
+          { title: 'GTFS-RT - TripUpdate', format: 'gtfs-rt', url: 'https://transit.example/trips.pb' },
+          { title: 'GTFS-RT - VehiclePosition', format: 'gtfs-rt', url: 'https://transit.example/vehicles.pb' },
+          { title: 'GTFS-RT - Alert', format: 'gtfs-rt', url: 'https://transit.example/alerts.pb' },
+        ],
+      }]);
+    }
+    if (href === 'https://transit.example/trips.pb') return bytes(tripsFeed);
+    if (href === 'https://transit.example/vehicles.pb') return bytes(validVehiclesFeed);
+    if (href === 'https://transit.example/alerts.pb') return bytes(alertsFeed);
+    if (href.startsWith('/api/atlas/air?kind=stations')) return json([]);
+    if (href.includes('list=geosearch')) return json({ query: { geosearch: [] } });
+    if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [] } });
+    if (href.includes('wbgetentities')) return json({ entities: {} });
+    if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 8, weather_code: 2, wind_speed_10m: 9, precipitation: 0, time: '2026-12-16T08:00' } });
+    if (href.startsWith('/api/atlas/news')) return json({ ok: true, source: 'Google News RSS', articles: [] });
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  const opened = [];
+  context.atlasInfoCard = payload => opened.push(payload);
+  context.focus = () => {};
+  const S = context.ATLAS_PLACE_SHEET;
+  const { card, hosts, listeners } = mockCard();
+  const result = await S.attach(card, { kind: 'live', name: 'Arrêt de tram SETRAM 1057 Le Mans', id: 'tr1', lat: 48.0061, lon: 0.1996, source: 'Test', attributes: { stop_id: '1057', commune: 'Le Mans', reseau: 'SETRAM' } }, {});
+  assert.equal(result.ctx.transit?.status, 'ok');
+  assert.match(hosts.live.innerHTML, /data-ps-transit-status="ok"/);
+  assert.match(hosts.live.innerHTML, /Ligne T1/);
+  assert.match(hosts.live.innerHTML, /retard 2 min/);
+  assert.match(hosts.live.innerHTML, /retard 3 min/);
+  assert.match(hosts.live.innerHTML, /annulé/);
+  assert.match(hosts.live.innerHTML, /Travaux ligne T1/);
+  assert.match(hosts.live.innerHTML, /Arrêt déplacé/);
+  assert.match(hosts.live.innerHTML, /Véhicule 231/);
+  assert.match(hosts.live.innerHTML, /data-ps-open/);
+  assert.match(hosts.identity.innerHTML, /Mode de transport/);
+  assert.match(hosts.identity.innerHTML, /Code arrêt \(stop_id\)/);
+  assert.match(hosts.identity.innerHTML, /1057/);
+  assert.ok(S.sources().some(source => source.id === 'gtfsrt-transit' && source.status === 'branché' && source.count >= 1));
+  const handler = listeners[0];
+  handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psQid: '', psName: 'Ligne T1 — Arrêt de tram SETRAM 1057 Le Mans', psLat: '48.0061', psLon: '0.1996', psSource: 'GTFS-RT — arrêt', psAttrs: encodeURIComponent(JSON.stringify({ routeId: 'T1', stopId: '1057' })) } }) } });
+  assert.equal(opened[0].name, 'Ligne T1 — Arrêt de tram SETRAM 1057 Le Mans');
+  assert.equal(opened[0].attributes.routeId, 'T1');
+});

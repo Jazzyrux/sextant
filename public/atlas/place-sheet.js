@@ -95,6 +95,7 @@
   registerSource({ id: 'weather', label: 'Météo courante — Open-Meteo', url: 'https://open-meteo.com/', family: 'Fiche de lieu' });
   registerSource({ id: 'transport-discovery', label: 'transport.data.gouv.fr — découverte des jeux et ressources GTFS-RT', url: TRANSPORT_API, family: 'Transports' });
   registerSource({ id: 'gtfsrt', label: 'GTFS-Realtime — horaires, alertes et positions (URL découverte à l’exécution)', url: '', family: 'Transports' });
+  registerSource({ id: 'gtfsrt-transit', label: 'GTFS-Realtime bus, tram et métro — passages, lignes, alertes et véhicules (URL découverte à l’exécution)', url: '', family: 'Transports urbains' });
   registerSource({ id: 'wikidata-sparql', label: 'Wikidata SPARQL — clubs dont le lieu est le stade (P115 inverse)', url: 'https://query.wikidata.org/sparql', family: 'Stade' });
   registerSource({ id: 'espn', label: 'ESPN — recherche d’équipes, calendriers, classements, résultats et scoreboards (sans clé)', url: 'https://site.web.api.espn.com', family: 'Stade' });
   registerSource({ id: 'aviationweather', label: 'Aviation Weather Center (NOAA/NWS) — stations et aéroports (stationinfo)', url: 'https://aviationweather.gov/api/data/stationinfo', family: 'Aérien' });
@@ -376,6 +377,7 @@
       rtDatasets: totalRtResources,
       matchingDatasets: rtDatasets.length,
       selected: rtDatasets[0] || null,
+      ranked: rtDatasets.slice(0, 8),
       candidates: rtDatasets.slice(0, 8).map(entry => ({ title: entry.dataset.title, pageUrl: entry.dataset.pageUrl, score: entry.score, resources: entry.resources.length, matched: entry.matched })),
       terms: termList,
     };
@@ -504,8 +506,10 @@
         const label = entityLabel(entity);
         const description = entityDescription(entity);
         const hint = domainHint(ctx, description);
-        const score = overlap(ctx.name, label) * 4 + (norm(label) === norm(ctx.name) ? 6 : 0) + hint + Math.max(0, 1 - (hit.dist || 0) / 400);
-        candidates.push({ id: hit.title, score, label, dist: hit.dist, description });
+        const matchScore = overlap(ctx.name, label);
+        const exact = norm(label) === norm(ctx.name);
+        const score = matchScore * 4 + (exact ? 6 : 0) + hint + Math.max(0, 1 - (hit.dist || 0) / 400);
+        candidates.push({ id: hit.title, score, matchScore, exact, hint, label, dist: hit.dist, description });
       }
       candidates.sort((a, b) => b.score - a.score);
     }
@@ -517,11 +521,14 @@
         if (!entity) continue;
         const label = entityLabel(entity);
         const description = entityDescription(entity);
-        candidates.push({ id, score: overlap(ctx.name, label) * 4 + (norm(label) === norm(ctx.name) ? 6 : 0) + domainHint(ctx, description), label, dist: null, description });
+        const matchScore = overlap(ctx.name, label);
+        const exact = norm(label) === norm(ctx.name);
+        const hint = domainHint(ctx, description);
+        candidates.push({ id, score: matchScore * 4 + (exact ? 6 : 0) + hint, matchScore, exact, hint, label, dist: null, description });
       }
       candidates.sort((a, b) => b.score - a.score);
     }
-    const best = candidates.find(c => c.score >= 0.7) || (candidates[0] && candidates[0].dist != null && candidates[0].dist <= 80 ? candidates[0] : null);
+    const best = candidates.find(c => c.exact || c.hint > 0 || (c.score >= 0.7 && c.matchScore >= 0.25)) || (candidates[0] && candidates[0].dist != null && candidates[0].dist <= 80 && candidates[0].matchScore >= 0.5 ? candidates[0] : null);
     if (!best) return { id: null, entity: null, distanceM: null, selectedBy: 'aucune correspondance' };
     const full = await loadWikidataEntities([best.id]);
     return { id: best.id, entity: full.get(best.id) || null, distanceM: best.dist, selectedBy: 'géorecherche + libellé' };
@@ -1753,6 +1760,235 @@
     return { liveHtml: renderRoadLive(ctx, { sensors, events, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length } } };
   }
 
+  /* ---------- fournisseur bus / tram / métro (arrêt GTFS-RT découvert dynamiquement) ---------- */
+  function transitModes(hay) {
+    const modes = [];
+    if (/(^|[^a-z])(metro|subway|underground|metropolitain|u-bahn)([^a-z]|$)/.test(hay)) modes.push('métro');
+    if (/(^|[^a-z])(tram|tramway|light rail)([^a-z]|$)/.test(hay)) modes.push('tram');
+    if (/(^|[^a-z])(bus|autobus|bus stop|bhns|coach|gare routiere|arret de bus)([^a-z]|$)/.test(hay)) modes.push('bus');
+    return modes;
+  }
+  function transitCodes(ctx) {
+    const out = [];
+    const seen = new Set();
+    const add = (field, value) => {
+      const text = String(value ?? '').trim();
+      if (!text || text.length > 90 || /^https?:/i.test(text)) return;
+      const key = text.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ field: field || 'stop_id', value: text });
+    };
+    for (const [field, value] of Object.entries(ctx.attrs || {})) {
+      if (value == null || typeof value === 'object' || typeof value === 'boolean') continue;
+      const key = norm(field);
+      if (!/(stop|arret|quai|platform|identifiant|code|^id$|^ref$)/.test(key)) continue;
+      if (/(insee|postal|siren|siret|wikidata|osm|lat|lon|geom|surface|population|date|name|nom|label|commune|city|reseau|network|mode|ligne|line|couleur|color|url|type|source)/.test(key)) continue;
+      add(field, value);
+    }
+    for (const c of ctx.stopCodes || []) add(c.field || 'stop_id', c.value);
+    return out;
+  }
+  function transitEvidence(ctx, wd, wiki) {
+    const attrs = ctx.attrs || {};
+    const attrText = Object.values(attrs).filter(v => v != null && typeof v !== 'object').map(String).join(' ');
+    const hay = norm(`${ctx.name} ${ctx.layerText} ${attrText} ${entityDescription(wd?.entity)} ${wiki?.description || ''} ${wiki?.extract || ''}`);
+    const modes = transitModes(hay);
+    const codes = transitCodes(ctx);
+    const explicitStop = /(^|[^a-z])(arret|arrets|stop|quai|platform|gare routiere)([^a-z]|$)/.test(hay)
+      || /(station de (bus|tram|metro)|bus stop|tram stop|metro station|subway station)/.test(hay);
+    const layerTransit = /(arret|arrets|transport|mobilite|bus|tram|metro|gtfs|setram|tisseo|bibus|ratp|idfm)/.test(norm(ctx.layerText));
+    const head = norm(`${ctx.name} ${entityDescription(wd?.entity)}`);
+    const conflict = /(gare|railway station|train station|gare ferroviaire)/.test(head)
+      && !/(gare routiere|station de (bus|tram|metro)|(^|[^a-z])(bus|tram|metro)([^a-z]|$))/.test(norm(`${ctx.name} ${ctx.layerText}`));
+    const active = !conflict && (modes.length > 0 || (explicitStop && (layerTransit || codes.length > 0)));
+    return { active, modes, codes, hay, explicitStop, layerTransit, conflict };
+  }
+  function transitStopMatches(stopId, codes) {
+    const raw = String(stopId || '').trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    for (const entry of codes || []) {
+      const value = String(entry?.value ?? entry ?? '').trim();
+      if (!value) continue;
+      const needle = value.toLowerCase();
+      if (lower === needle) return entry;
+      if (lower.split(/[:/]/).filter(Boolean).includes(needle)) return entry;
+      if (lower.endsWith(':' + needle) || lower.endsWith('-' + needle) || lower.endsWith('/' + needle) || lower.endsWith('_' + needle)) return entry;
+    }
+    return null;
+  }
+  function matchTransitFeed(feed, codes) {
+    const items = [];
+    const lines = new Set();
+    let matchedStops = 0;
+    for (const update of feed.tripUpdates || []) {
+      for (const stop of update.stopTimeUpdates || []) {
+        const id = String(stop.stopId || '');
+        const codeMatch = transitStopMatches(id, codes);
+        if (!codeMatch) continue;
+        matchedStops += 1;
+        const routeId = update.trip?.routeId || '';
+        if (routeId) lines.add(String(routeId));
+        const rel = relationText(update.trip?.scheduleRelationship, stop.scheduleRelationship);
+        let count = 0;
+        for (const [kind, event] of [['arrivée', stop.arrival], ['départ', stop.departure]]) {
+          if (!event) continue;
+          count += 1;
+          const delay = event.delay != null ? event.delay : update.delay;
+          items.push({
+            kind,
+            time: event.time != null ? event.time : null,
+            delay: delay != null ? delay : null,
+            delayText: rel || tripDelayText(delay),
+            cancelled: rel === 'annulé' || rel === 'arrêt sauté',
+            tripId: update.trip?.tripId || '',
+            routeId,
+            directionId: update.trip?.directionId ?? null,
+            stopId: id,
+            stopSequence: stop.stopSequence ?? null,
+            relation: rel || '',
+            matchedField: codeMatch.field || '',
+            matchedCode: codeMatch.value || '',
+          });
+        }
+        if (!count && rel) {
+          items.push({ kind: 'passage', time: null, delay: null, delayText: rel, cancelled: true, tripId: update.trip?.tripId || '', routeId, directionId: update.trip?.directionId ?? null, stopId: id, stopSequence: stop.stopSequence ?? null, relation: rel, matchedField: codeMatch.field || '', matchedCode: codeMatch.value || '' });
+        }
+      }
+    }
+    items.sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
+    return { items, matchedStops, lines: [...lines] };
+  }
+  function renderTransitLive(ctx, data) {
+    const items = data.items || [];
+    const alerts = data.alerts || [];
+    const vehicles = data.vehicles || [];
+    const modes = data.modes || [];
+    const codes = data.codes || [];
+    const rows = items.map(item => {
+      const lineName = `Ligne ${item.routeId || 'inconnue'} — ${ctx.name}`;
+      const attr = attrsData({ routeId: item.routeId, tripId: item.tripId, stopId: item.stopId, directionId: item.directionId, source: 'GTFS-RT arrêt' });
+      return `<li>
+        <div class="pl-match-head"><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(lineName)}" data-ps-lat="${ctx.lat}" data-ps-lon="${ctx.lon}" data-ps-source="GTFS-RT — arrêt"${attr}>Ligne ${esc(item.routeId || '—')}</button><b>${esc(item.kind)} ${esc(clock(item.time))}</b>${pill(item.cancelled ? 'unavailable' : 'ok')}<span class="pl-date">${esc(item.delayText)}</span></div>
+        <div class="pl-detail">Course ${esc(item.tripId || '—')}${item.directionId != null ? ' · direction ' + esc(item.directionId) : ''} · arrêt ${esc(item.stopId)}${item.stopSequence != null ? ' · rang ' + esc(item.stopSequence) : ''}</div>
+      </li>`;
+    }).join('');
+    const alertRows = alerts.map(alert => `<li><b>${esc(alert.header || 'Perturbation signalée')}</b>${alert.description ? ' — ' + esc(alert.description) : ''}${alert.url ? ' ' + link(alert.url, 'alerte') : ''}${alert.routeIds?.length ? ' <span class="pl-date">lignes ' + esc(alert.routeIds.join(', ')) + '</span>' : ''}</li>`).join('');
+    const vehicleRows = vehicles.map(vehicle => {
+      const name = `Véhicule ${vehicle.label || vehicle.id || vehicle.tripId || 'transport'} (${vehicle.routeId || 'ligne inconnue'})`;
+      const attr = attrsData({ vehicleId: vehicle.id, label: vehicle.label, routeId: vehicle.routeId, tripId: vehicle.tripId, bearing: vehicle.bearing, speed: vehicle.speed, timestamp: vehicle.timestamp, source: 'GTFS-RT positions' });
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${vehicle.lat}" data-ps-lon="${vehicle.lon}" data-ps-source="GTFS-RT — positions"${attr}>${esc(name)}</button> <span class="pl-date">${vehicle.distanceKm.toFixed(1)} km</span><div class="pl-detail">position ${vehicle.lat.toFixed(4)}, ${vehicle.lon.toFixed(4)}${vehicle.bearing != null ? ' · cap ' + esc(Math.round(vehicle.bearing)) + '°' : ''}${vehicle.timestamp ? ' · ' + esc(time(vehicle.timestamp)) : ''}</div></li>`;
+    }).join('');
+    const selection = data.selection;
+    return `<section class="pl-section" data-ps-transit data-ps-transit-status="${esc(data.status || '')}">
+      <h4>Arrêt bus, tram, métro — passages en direct</h4>
+      <p class="pl-muted">${esc(ctx.name)} · ${modes.length ? 'mode ' + esc(modes.join(', ')) : 'mode non précisé'} · ${esc(codes.map(c => `${c.field}=${c.value}`).join(', ') || 'code d’arrêt absent')} · ${esc(data.summary || '')}</p>
+      ${selection ? `<div class="pl-schema">Jeu découvert : ${link(selection.dataset?.pageUrl || selection.pageUrl, selection.dataset?.title || selection.title || 'transport.data.gouv.fr')} · ${esc(String((selection.resources || data.resources || []).length))} ressource(s) GTFS-RT (${esc((selection.resources || data.resources || []).map(r => r.kind).join(', '))})${(selection.resources || data.resources || [])[0]?.url ? ' · ' + link((selection.resources || data.resources || [])[0].url, 'flux lu') : ''}</div>` : ''}
+      ${data.discoveryLine ? `<div class="pl-schema">${data.discoveryLine}</div>` : ''}
+      ${rows ? `<section data-ps-transit-passages><h4>Passages (${items.length})</h4><ul class="pl-live-items pl-station-items">${rows}</ul></section>` : '<p class="pl-empty">0 passage correspondant dans les flux GTFS-RT lus.</p>'}
+      <section data-ps-transit-alerts><h4>Perturbations signalées (${alerts.length})</h4>${alertRows ? `<ul class="pl-live-items">${alertRows}</ul>` : '<p class="pl-muted">0 perturbation publiée pour cet arrêt ou ses lignes dans les flux lus.</p>'}</section>
+      ${vehicleRows ? `<section data-ps-transit-vehicles><h4>Véhicules proches (${vehicles.length})</h4><ul class="pl-live-items">${vehicleRows}</ul></section>` : ''}
+      ${(data.blockers || []).map(blockerHtml).join('')}
+    </section>`;
+  }
+  async function loadTransitLive({ ctx, wd, wiki, evidence: stationEv }) {
+    const evidence = transitEvidence(ctx, wd, wiki);
+    const codes = evidence.codes;
+    const blockers = [];
+    let datasets = [];
+    try { datasets = await transportDatasets(); }
+    catch (error) {
+      const reason = String(error?.message || error).slice(0, 140);
+      blockers.push({ label: 'Découverte GTFS-RT transport urbain', count: 0, detail: `transport.data.gouv.fr illisible : ${reason}`, sourceUrl: TRANSPORT_API });
+    }
+    const { operators, places, terms } = await operatorTerms(ctx, wd);
+    const locality = Object.entries(ctx.attrs || {}).filter(([key, value]) => value != null && typeof value !== 'object'
+      && !/(stop|arret|code|id|ref|lat|lon|geom|insee|postal|wikidata|osm)/.test(norm(key))).map(([, value]) => String(value));
+    const searchTerms = [...terms, ...locality, wiki?.description || '', ...(evidence.modes || [])];
+    const discovered = discoverGtfsFeeds(datasets, searchTerms);
+    const discoveryLine = discovered.examinedDatasets
+      ? `Découverte : ${nf.format(discovered.examinedDatasets)} jeux examinés · ${nf.format(discovered.rtDatasets)} ressource(s) GTFS-RT · ${discovered.matchingDatasets} jeu(x) candidat(s) pour « ${esc(searchTerms.filter(Boolean).slice(0, 6).join(' '))} » · ${link(TRANSPORT_API, 'catalogue transport.data.gouv.fr')}`
+      : '';
+    if (!codes.length) {
+      blockers.push({ label: 'Code d’arrêt', count: 0, detail: `0 identifiant d’arrêt dans les attributs (stop_id, code_arret, quai…) ; ${discovered.examinedDatasets} jeu(x) examinés, ${discovered.matchingDatasets} candidat(s) ; aucun passage inventé`, sourceUrl: discovered.selected?.dataset?.pageUrl || TRANSPORT_API });
+      return { liveHtml: renderTransitLive(ctx, { modes: evidence.modes, codes, items: [], alerts: [], vehicles: [], selection: discovered.selected, discoveryLine, blockers, status: 'blocked', summary: '0 passage — code d’arrêt absent' }), context: { transit: { modes: evidence.modes, codes: [], status: 'blocked' } } };
+    }
+    const attempts = [];
+    let chosen = null, chosenKind = null, liveItems = [], alerts = [], vehicles = [], stats = null;
+    for (const entry of (discovered.ranked || []).slice(0, 5)) {
+      const hay = norm(`${entry.dataset.title} ${entry.dataset.publisher} ${entry.resources.map(r => `${r.title} ${r.url}`).join(' ')}`);
+      const railOnly = /(^|[^a-z])(sncf|tgv|ter|intercites|train|ferroviaire)([^a-z]|$)/.test(hay) && !/(^|[^a-z])(urbain|bus|tram|metro|arrets|mobilite|setram|tisseo|bibus)([^a-z]|$)/.test(hay);
+      if (railOnly) { attempts.push({ title: entry.dataset.title, matched: 0, skipped: 'transport ferroviaire national' }); continue; }
+      const byKind = { tripUpdates: [], positions: [], alerts: [] };
+      for (const resource of entry.resources) (byKind[resource.kind] || byKind.tripUpdates).push(resource);
+      if (!byKind.tripUpdates.length) { attempts.push({ title: entry.dataset.title, matched: 0, skipped: '0 ressource TripUpdate' }); continue; }
+      let entryItems = [], entryStops = 0, entryStopUpdates = 0, entryTrips = 0, entryLines = [], entryError = null, feeds = 0;
+      for (const resource of byKind.tripUpdates.slice(0, 3)) {
+        try {
+          const bytes = await fetchBuffer(resource.url);
+          const feed = decodeGtfsRt(bytes);
+          const matched = matchTransitFeed(feed, codes);
+          const stopUpdates = (feed.tripUpdates || []).reduce((sum, u) => sum + (u.stopTimeUpdates?.length || 0), 0);
+          entryStopUpdates += stopUpdates; entryTrips += (feed.tripUpdates || []).length; entryStops += matched.matchedStops; feeds += 1;
+          entryItems.push(...matched.items);
+          for (const line of matched.lines) if (!entryLines.includes(line)) entryLines.push(line);
+          recordSource('gtfsrt-transit', { status: matched.stopsMatched || matched.matchedStops ? 'branché' : 'vide', url: resource.url, count: matched.matchedStops, detail: `${entry.dataset.title} · ${resource.title || 'GTFS-RT'} · ${(feed.tripUpdates || []).length} courses · ${matched.matchedStops} arrêt(s) correspondant(s)` });
+        } catch (error) { entryError = String(error?.message || error).slice(0, 120); }
+      }
+      attempts.push({ title: entry.dataset.title, matched: entryStops, stopUpdates: entryStopUpdates, trips: entryTrips, error: entryError });
+      if (entryItems.length) {
+        chosen = entry; chosenKind = byKind; liveItems = entryItems; stats = { stopUpdates: entryStopUpdates, trips: entryTrips, feeds, lines: entryLines, matchedStops: entryStops, resources: entry.resources };
+        break;
+      }
+    }
+    if (!chosen) {
+      const read = attempts.reduce((sum, a) => sum + (a.stopUpdates || 0), 0), trips = attempts.reduce((sum, a) => sum + (a.trips || 0), 0);
+      blockers.push({ label: 'Passages de l’arrêt', count: 0, detail: `0 arrêt correspondant à ${codes.map(c => `${c.field}=${c.value}`).join(', ')} sur ${nf.format(read)} arrêt(s) et ${nf.format(trips)} course(s) lus dans ${attempts.length} jeu(x) candidat(s) examiné(s)${attempts[0]?.error ? ' · dernière erreur : ' + attempts[0].error : ''}`, sourceUrl: discovered.selected?.dataset?.pageUrl || TRANSPORT_API });
+      return { liveHtml: renderTransitLive(ctx, { modes: evidence.modes, codes, items: [], alerts: [], vehicles: [], selection: discovered.selected, discoveryLine, blockers, status: 'empty', summary: `0 passage — ${read ? nf.format(read) + ' arrêt(s) lus sans correspondance' : 'aucun flux candidat lisible'}` }), context: { transit: { modes: evidence.modes, codes, status: 'empty' } } };
+    }
+    const lines = new Set((stats?.lines || []).map(String));
+    const now = Math.floor(Date.now() / 1000);
+    for (const resource of (chosenKind?.alerts || []).slice(0, 2)) {
+      try {
+        const feed = decodeGtfsRt(await fetchBuffer(resource.url));
+        for (const alert of feed.alerts || []) {
+          const periodOk = !(alert.activePeriods || []).length || alert.activePeriods.some(p => (!p.start || p.start <= now) && (!p.end || p.end >= now));
+          if (!periodOk) continue;
+          const stopHit = (alert.stopIds || []).some(id => transitStopMatches(id, codes));
+          const routeHit = (alert.routeIds || []).some(id => lines.has(String(id)));
+          const broad = !(alert.stopIds || []).length && !(alert.routeIds || []).length;
+          if (stopHit || routeHit || broad) alerts.push({ header: alert.header || alert.description || 'Perturbation signalée', description: alert.description || '', url: alert.url || '', routeIds: alert.routeIds || [], stopIds: alert.stopIds || [], effect: alert.effect ?? null, cause: alert.cause ?? null, readAt: feed.header.timestamp || null });
+        }
+        recordSource('gtfsrt-transit', { status: 'branché', url: resource.url, count: (feed.alerts || []).length, detail: `${chosen.dataset.title} · ${(feed.alerts || []).length} alerte(s) · ${alerts.length} retenue(s) pour l’arrêt` });
+      } catch (error) { blockers.push({ label: resource.title || 'alertes', count: 1, detail: `flux illisible : ${String(error?.message || error).slice(0, 120)}`, sourceUrl: resource.url }); }
+    }
+    if (Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)) {
+      for (const resource of (chosenKind?.positions || []).slice(0, 2)) {
+        try {
+          const feed = decodeGtfsRt(await fetchBuffer(resource.url));
+          for (const vehicle of feed.vehicles || []) {
+            if (!vehicle.position) continue;
+            const d = distanceKm(ctx.lat, ctx.lon, vehicle.position.lat, vehicle.position.lon);
+            if (d > 5) continue;
+            vehicles.push({ id: vehicle.id || '', label: vehicle.label || '', tripId: vehicle.trip?.tripId || '', routeId: vehicle.trip?.routeId || '', lat: vehicle.position.lat, lon: vehicle.position.lon, bearing: vehicle.position.bearing ?? null, speed: vehicle.position.speed ?? null, timestamp: vehicle.timestamp || null, distanceKm: d });
+          }
+          recordSource('gtfsrt-transit', { status: 'branché', url: resource.url, count: (feed.vehicles || []).length, detail: `${chosen.dataset.title} · ${(feed.vehicles || []).length} position(s) lue(s) · ${vehicles.length} dans 5 km` });
+        } catch (error) { blockers.push({ label: resource.title || 'positions', count: 1, detail: `flux illisible : ${String(error?.message || error).slice(0, 120)}`, sourceUrl: resource.url }); }
+      }
+      vehicles.sort((a, b) => a.distanceKm - b.distanceKm);
+      if (vehicles.length) {
+        try { root.ATLAS_LIVE?.setExternal?.('place-sheet-transit', vehicles.map(v => ({ lat: v.lat, lon: v.lon, label: `Véhicule ${v.label || v.id || ''} ${v.routeId || ''}`.trim() })), { color: 'rgba(129,230,191,.95)', label: 'Véhicules transport en direct (GTFS-RT)' }); } catch { /* dessin opportuniste */ }
+      }
+    }
+    if (!liveItems.length && !blockers.length) blockers.push({ label: 'Passages de l’arrêt', count: 0, detail: '0 passage temps réel publié pour cet arrêt dans le flux lu', sourceUrl: chosen.dataset.pageUrl });
+    const summary = `${nf.format(liveItems.length)} passage(s) pour ${codes.map(c => `${c.field}=${c.value}`).join(', ')} sur ${nf.format(stats.stopUpdates)} arrêt(s) et ${nf.format(stats.trips)} course(s) lues dans ${stats.feeds} flux GTFS-RT de « ${chosen.dataset.title} » · ${stats.matchedStops} arrêt(s) correspondant(s) · ${stats.lines.length} ligne(s)`;
+    return {
+      liveHtml: renderTransitLive(ctx, { modes: evidence.modes, codes, items: liveItems, alerts, vehicles, selection: chosen, resources: stats.resources, discoveryLine, blockers, status: 'ok', summary }),
+      context: { transit: { modes: evidence.modes, codes, status: 'ok', selection: chosen.dataset, lines: stats.lines, items: liveItems.length, alerts: alerts.length, vehicles: vehicles.length } },
+    };
+  }
+
   /* ---------- rendu ---------- */
   function pill(status) {
     const cls = status === 'ok' || status === 'branché' ? 'ok' : status === 'empty' || status === 'vide' ? 'empty' : 'off';
@@ -1825,6 +2061,10 @@
     if (extra?.airport) {
       if (extra.airport.icao) push('Code OACI (source aéroport)', extra.airport.icao);
       if (extra.airport.iata) push('Code IATA (source aéroport)', extra.airport.iata);
+    }
+    if (extra?.transit) {
+      if (extra.transit.modes?.length) push('Mode de transport', extra.transit.modes.join(', '));
+      for (const c of extra.transit.codes || []) push(`Code arrêt (${c.field})`, c.value);
     }
     const html = fields.length ? `<section class="pl-section" data-ps-identity><h4>Identité enrichie</h4><dl>${fields.join('')}</dl><div class="pl-schema">Sources : ${qid ? link(`https://www.wikidata.org/wiki/${qid}`, 'Wikidata ' + qid) : 'aucune entité Wikidata'}${wiki?.url ? ' · ' + link(wiki.url, 'Wikipédia') : ''}</div></section>` : '<p class="pl-muted">Aucune identité enrichie trouvée dans Wikidata/Wikipédia ; les attributs de la source restent ci-dessous.</p>';
     return html;
@@ -1939,6 +2179,12 @@
     url: TRANSPORT_API,
     matches: ({ ctx }) => Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon),
     load: async args => loadRoadLive(args),
+  });
+  registerProvider({
+    id: 'transit',
+    url: TRANSPORT_API,
+    matches: ({ ctx, wd, wiki, evidence }) => !evidence?.active && transitEvidence(ctx, wd, wiki).active,
+    load: async args => loadTransitLive(args),
   });
 
   async function stationTicket(ctx, wd) {
@@ -2087,7 +2333,7 @@
       liveHost.dataset.psLoaded = '1';
     }
     const identityHost = card.querySelector?.('[data-ps-identity]');
-    if (identityHost) identityHost.innerHTML = await renderIdentity(ctx, wd, wiki, { station, airport: ctx.airport });
+    if (identityHost) identityHost.innerHTML = await renderIdentity(ctx, wd, wiki, { station, airport: ctx.airport, transit: ctx.transit });
     if (token !== card._psToken) return;
     const historyHost = card.querySelector?.('[data-ps-history]');
     if (historyHost) historyHost.innerHTML = await renderHistory(ctx, wd, wiki, news);
@@ -2116,6 +2362,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
