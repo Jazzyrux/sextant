@@ -303,6 +303,157 @@
     search: (query, options) => wikipediaSearch(query, options),
   });
 
+  /* ---------- seconde source d'actualité : Google News RSS / GDELT + NASA EONET ---------- */
+
+  function tokensOf(text) {
+    return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || [];
+  }
+
+  async function locateNewsTitle(title, query, signal) {
+    // Le géocodage BAN est tenté sur le titre ; on ne retient un point que si
+    // le libellé partage assez de mots avec la requête et le titre lus.
+    const reference = `${query} ${title}`;
+    const searchUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(title.slice(0, 180))}&limit=3`;
+    let data;
+    try {
+      data = await fetchJsonWith(searchUrl, { signal }, 6000);
+    } catch {
+      return null;
+    }
+    for (const feature of data?.features || []) {
+      const coords = feature?.geometry?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2) continue;
+      const props = feature.properties || {};
+      const label = String(props.label || props.name || title);
+      const overlap = queryOverlap(reference, `${label} ${props.city || ''}`);
+      if (overlap < 0.6) continue;
+      return {
+        lat: Number(coords[1]),
+        lon: Number(coords[0]),
+        label,
+        keys: [
+          ...(props.postcode ? [{ type: 'postal-code', value: String(props.postcode) }] : []),
+          ...(props.citycode ? [{ type: 'commune-code', value: String(props.citycode) }] : []),
+          ...(props.city ? [{ type: 'place-name', value: String(props.city) }] : []),
+        ],
+        geocoder: 'BAN',
+        geocodeUrl: searchUrl,
+        confidence: Math.round(Math.min(0.72, 0.56 + overlap * 0.2) * 100) / 100,
+      };
+    }
+    return null;
+  }
+
+  async function newsActualitesSearch(query, { signal } = {}) {
+    const readAt = nowIso();
+    const relay = `/api/atlas/news?q=${encodeURIComponent(query)}&hl=${encodeURIComponent(lang())}`;
+    let data;
+    try {
+      data = await fetchJsonWith(relay, { signal }, 9500);
+    } catch (error) {
+      return { status: 'indisponible', results: [], url: relay, readAt, reason: String(error?.message || error).slice(0, 160) };
+    }
+    const articles = Array.isArray(data?.articles) ? data.articles : [];
+    if (!articles.length) {
+      return { status: 'vide', results: [], url: data?.url || relay, readAt, reason: data?.reason || 'aucun article récent' };
+    }
+    const sourceLabel = data.source || 'actualités';
+    const results = [];
+    const seen = new Set();
+    for (const article of articles.slice(0, 3)) {
+      if (!article?.url) continue;
+      const point = await locateNewsTitle(article.title, query, signal);
+      if (!point) continue;
+      const id = point.lat.toFixed(3) + ',' + point.lon.toFixed(3);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      results.push({
+        lat: point.lat,
+        lon: point.lon,
+        label: article.title,
+        title: article.title,
+        extract: `${point.label} · ${sourceLabel}${article.domain ? ' · ' + article.domain : ''}${article.publishedAt ? ' · ' + article.publishedAt : ''}`,
+        url: article.url,
+        apiUrl: data.url || relay,
+        keys: point.keys,
+        source: `${sourceLabel} + ${point.geocoder}`,
+        readAt,
+        confidence: point.confidence,
+      });
+    }
+    return {
+      status: 'ok',
+      results,
+      url: data.url || relay,
+      readAt,
+      reason: results.length ? null : `${articles.length} article(s) lu(s), lieu non localisé par géocodage du titre`,
+      articles,
+    };
+  }
+
+  place.addNameWebSearch({
+    id: 'actualites',
+    label: 'Actualités (Google News RSS, GDELT via relais)',
+    url: '/api/atlas/news',
+    search: (query, options) => newsActualitesSearch(query, options),
+  });
+
+  async function eonetSearch(query, { signal } = {}) {
+    const readAt = nowIso();
+    const apiUrl = 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30';
+    let data;
+    try {
+      data = await fetchJsonWith(apiUrl, { signal }, 8000);
+    } catch (error) {
+      return { status: 'indisponible', results: [], url: apiUrl, readAt, reason: String(error?.message || error).slice(0, 160) };
+    }
+    const events = Array.isArray(data?.events) ? data.events : [];
+    const results = [];
+    for (const event of events) {
+      const title = String(event?.title || '').trim();
+      if (!title) continue;
+      const overlap = queryOverlap(query, title);
+      if (overlap < 0.34) continue;
+      const geometries = Array.isArray(event.geometry) ? event.geometry : [];
+      const last = geometries[geometries.length - 1];
+      const coords = last?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2) continue;
+      const lon = Number(coords[0]), lat = Number(coords[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      const category = event.categories?.[0]?.title || 'événement';
+      const sourceUrl = event.sources?.find((entry) => entry?.url)?.url || null;
+      const strong = overlap >= 0.6;
+      results.push({
+        lat, lon,
+        label: title,
+        title,
+        extract: `${category} · ${last?.date || readAt} · événement ouvert NASA EONET${sourceUrl ? ' · source ' + sourceUrl : ''}`,
+        url: sourceUrl,
+        apiUrl,
+        source: 'NASA EONET (événements récents)',
+        readAt,
+        confidence: strong ? 0.74 : 0.62,
+        date: last?.date || readAt,
+        overlap,
+      });
+    }
+    results.sort((a, b) => (b.overlap - a.overlap) || String(b.date).localeCompare(String(a.date)));
+    return {
+      status: results.length ? 'ok' : 'vide',
+      results: results.slice(0, 6),
+      url: apiUrl,
+      readAt,
+      reason: results.length ? null : 'aucun événement récent NASA EONET ne porte ce nom',
+    };
+  }
+
+  place.addNameWebSearch({
+    id: 'eonet',
+    label: 'Événements récents (NASA EONET, source citée)',
+    url: 'https://eonet.gsfc.nasa.gov/',
+    search: (query, options) => eonetSearch(query, options),
+  });
+
   /* ---------- analyse par IA : routes existantes du dépôt ---------- */
 
   const AI_STATUS = '/api/ai/status';

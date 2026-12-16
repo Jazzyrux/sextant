@@ -191,6 +191,48 @@ test('analyse IA disponible : proposition datée, justifiée et sourcée, mode �
   assert.ok(answer.candidates.some(c => c.step === 'ia' && c.extract.includes('Havnvik')));
 });
 
+test('un nom récent reste trouvé par la recherche web sans IA, même si l’IA échoue', async () => {
+  const api = engine();
+  toyPivot(api);
+  api.addNameWebSearch({
+    id: 'actualites-jouet',
+    label: 'Actualités jouet',
+    url: 'https://exemple.invalid/actualites',
+    async search(query) {
+      if (!/Cyclone/.test(query)) return {status: 'vide', results: [], url: 'https://exemple.invalid/actualites', readAt, reason: 'aucun article'};
+      return {
+        status: 'ok',
+        url: 'https://exemple.invalid/actualites?q=Cyclone',
+        readAt,
+        results: [{
+          title: 'Cyclone Récent',
+          lat: 60.004,
+          lon: 5.004,
+          url: 'https://exemple.invalid/article-cyclone',
+          extract: 'Événement récent géolocalisé.',
+          source: 'Actualités jouet',
+          readAt,
+          confidence: 0.74,
+        }],
+      };
+    },
+  });
+  api.addAiService({
+    id: 'ia-en-panne',
+    label: 'IA en panne',
+    endpoint: '/api/ai',
+    async resolve() { throw new Error('panne IA simulée'); },
+  });
+  const answer = await api.resolveQuery('Cyclone Récent');
+  const found = answer.candidates.find(c => c.title === 'Cyclone Récent');
+  assert.ok(found, 'la recherche web doit trouver le lieu malgré la panne IA');
+  assert.equal(found.url, 'https://exemple.invalid/article-cyclone');
+  assert.equal(found.source, 'Actualités jouet');
+  assert.equal(answer.ai.available, false);
+  assert.match(answer.ai.reason, /panne IA simulée/);
+  assert.ok(answer.steps.some(s => s.step === 'recherche-web' && s.id === 'actualites-jouet' && s.status === 'ok'));
+});
+
 test('une couche sans clé, sans géométrie et sans texte est dite non joignable', async () => {
   const api = engine();
   toyPivot(api);

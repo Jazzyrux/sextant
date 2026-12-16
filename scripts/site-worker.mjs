@@ -177,6 +177,10 @@ export default {
     if (url.pathname === '/api/ai' || url.pathname.startsWith('/api/ai/')) {
       return aiRoute(request, env, url);
     }
+    if (url.pathname === '/api/atlas/news') {
+      if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });
+      return newsSearch(env, url);
+    }
     return env.ASSETS.fetch(request);
   },
 };
@@ -589,4 +593,93 @@ async function aiInsight(request, env) {
     ms: Date.now() - started,
     usage: payload?.usage || null,
   });
+}
+
+/* ---------- Actualités : Google News RSS puis GDELT DOC 2.0, sans clé ---------- */
+
+function newsDecode(value) {
+  return String(value || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function parseNewsRss(xml) {
+  const items = [];
+  for (const match of String(xml || '').matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
+    const block = match[1];
+    const tag = (name) => newsDecode(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, 'i').exec(block)?.[1] || '');
+    const title = tag('title').slice(0, 220);
+    const url = tag('link');
+    if (!title || !/^https?:\/\//i.test(url)) continue;
+    const rawDate = tag('pubDate');
+    const parsed = Date.parse(rawDate);
+    const source = tag('source');
+    let domain = source;
+    if (!domain) { try { domain = new URL(url).hostname.replace(/^www\./, ''); } catch { domain = ''; } }
+    items.push({ title, url, domain: domain.slice(0, 80), publishedAt: Number.isFinite(parsed) ? new Date(parsed).toISOString() : null });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+function parseGdeltArticles(payload) {
+  const list = Array.isArray(payload?.articles) ? payload.articles : [];
+  const items = [];
+  for (const article of list) {
+    const title = String(article?.title || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    const url = String(article?.url || '').trim();
+    if (!title || !/^https?:\/\//i.test(url)) continue;
+    const raw = String(article?.seendate || '');
+    const match = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z?$/.exec(raw);
+    items.push({
+      title, url,
+      domain: String(article?.domain || '').slice(0, 80),
+      publishedAt: match ? new Date(Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5], +match[6])).toISOString() : null,
+      language: article?.language || null,
+    });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+async function newsSearch(env, url) {
+  const query = String(url.searchParams.get('q') || '').trim().slice(0, 200);
+  const readAt = new Date().toISOString();
+  if (!query) return json(400, { ok: false, error: 'query_required', reason: 'paramètre q requis', readAt, articles: [] });
+  const langRaw = String(url.searchParams.get('hl') || 'fr').toLowerCase();
+  const lang = /^[a-z]{2}$/.test(langRaw) ? langRaw : 'fr';
+  const tried = [];
+  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=${lang}&gl=FR&ceid=FR:${lang}`;
+  try {
+    const response = await fetch(rssUrl, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) { await response.body?.cancel?.().catch?.(() => {}); tried.push({ source: 'Google News RSS', ok: false, reason: `HTTP ${response.status}` }); }
+    else {
+      const articles = parseNewsRss(await response.text());
+      tried.push({ source: 'Google News RSS', ok: true, count: articles.length });
+      if (articles.length) return json(200, { ok: true, query, source: 'Google News RSS', readAt, url: rssUrl, articles, tried });
+    }
+  } catch (error) {
+    tried.push({ source: 'Google News RSS', ok: false, reason: String(error?.name || 'erreur').slice(0, 60) });
+  }
+  const gdeltUrl = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=8&timespan=7d&sort=hybridrel`;
+  try {
+    const response = await fetch(gdeltUrl, { headers: { Accept: 'application/json' }, redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    const type = response.headers.get('content-type') || '';
+    const text = await response.text();
+    if (!response.ok || !type.includes('json')) {
+      tried.push({ source: 'GDELT DOC 2.0', ok: false, reason: type.includes('json') ? `HTTP ${response.status}` : `réponse non JSON (HTTP ${response.status})` });
+    } else {
+      let payload = null;
+      try { payload = JSON.parse(text); } catch { /* réponse illisible */ }
+      const articles = parseGdeltArticles(payload);
+      tried.push({ source: 'GDELT DOC 2.0', ok: Boolean(payload), count: articles.length });
+      if (articles.length) return json(200, { ok: true, query, source: 'GDELT DOC 2.0', readAt, url: gdeltUrl, articles, tried });
+    }
+  } catch (error) {
+    tried.push({ source: 'GDELT DOC 2.0', ok: false, reason: String(error?.name || 'erreur').slice(0, 60) });
+  }
+  const anyOk = tried.some((entry) => entry.ok);
+  if (anyOk) return json(200, { ok: true, query, source: tried.filter((entry) => entry.ok).map((entry) => entry.source).join(' / '), readAt, url: rssUrl, articles: [], tried });
+  return json(502, { ok: false, error: 'news_unavailable', query, readAt, articles: [], tried, reason: 'Google News RSS et GDELT DOC 2.0 n’ont pas répondu' });
 }
