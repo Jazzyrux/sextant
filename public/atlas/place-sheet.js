@@ -91,6 +91,8 @@
   registerSource({ id: 'weather', label: 'Météo courante — Open-Meteo', url: 'https://open-meteo.com/', family: 'Fiche de lieu' });
   registerSource({ id: 'transport-discovery', label: 'transport.data.gouv.fr — découverte des jeux et ressources GTFS-RT', url: TRANSPORT_API, family: 'Transports' });
   registerSource({ id: 'gtfsrt', label: 'GTFS-Realtime — horaires, alertes et positions (URL découverte à l’exécution)', url: '', family: 'Transports' });
+  registerSource({ id: 'wikidata-sparql', label: 'Wikidata SPARQL — clubs dont le lieu est le stade (P115 inverse)', url: 'https://query.wikidata.org/sparql', family: 'Stade' });
+  registerSource({ id: 'espn', label: 'ESPN — recherche d’équipes, calendriers, classements, résultats et scoreboards (sans clé)', url: 'https://site.web.api.espn.com', family: 'Stade' });
 
   async function fetchJson(url, { timeoutMs = 12000, cache = false, sourceId = null } = {}) {
     const key = url;
@@ -568,21 +570,37 @@
       return { status: 'unavailable', reason: String(error?.message || error).slice(0, 140), sourceUrl: url, readAt: nowIso() };
     }
   }
-  async function fetchNews(name) {
-    if (!name) return { status: 'empty', articles: [], reason: 'nom absent' };
-    const query = `"${String(name).replace(/"/g, '')}"`;
+  async function fetchNews(name, options = {}) {
+    if (!name && !options.query) return { status: 'empty', articles: [], rawCount: 0, reason: 'nom absent' };
+    const query = options.query || `"${String(name).replace(/"/g, '')}"`;
     const url = `${NEWS_ROUTE}?q=${encodeURIComponent(query)}&hl=${preferredLangs()[0] || 'fr'}`;
     try {
       const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'news' });
       const raw = (Array.isArray(data?.articles) ? data.articles : []).filter(a => a?.url && a?.title);
-      const wanted = tokens(name);
-      const articles = wanted.length ? raw.filter(a => wanted.some(token => norm(`${a.title} ${a.domain || ''} ${a.url || ''}`).includes(token))) : raw;
-      const reason = raw.length && !articles.length ? `0 article correspondant aux mots-clés « ${wanted.join(', ')} » sur ${raw.length} article(s) lus` : (data?.reason || null);
-      recordSource('news', { status: articles.length ? 'branché' : raw.length ? 'vide' : 'vide', url, count: articles.length, detail: `${data?.source || 'Google News RSS'} · ${articles.length}/${raw.length} article(s) retenus` });
-      return { status: articles.length ? 'ok' : raw.length ? 'empty' : 'empty', articles, rawCount: raw.length, sourceLabel: data?.source || 'Google News RSS', sourceUrl: url, upstreamUrl: data?.url || null, readAt: nowIso(), reason };
+      const wanted = tokens(options.tokensFrom || name);
+      const minHits = Math.max(1, Math.min(Number(options.minTokenHits) || 1, wanted.length));
+      let articles = wanted.length ? raw.filter(a => {
+        const hay = norm(`${a.title} ${a.domain || ''} ${a.url || ''}`);
+        return wanted.filter(token => hay.includes(token)).length >= minHits;
+      }) : raw;
+      if (options.mustTitle) articles = articles.filter(article => options.mustTitle.test(String(article.title || '')));
+      const beforeRecency = articles.length;
+      if (options.maxAgeDays) {
+        const cutoff = Date.now() - Number(options.maxAgeDays) * 86400000;
+        articles = articles.filter(article => {
+          const ts = Date.parse(article?.publishedAt || '');
+          return Number.isFinite(ts) && ts >= cutoff;
+        });
+      }
+      articles = [...articles].sort((a, b) => (Date.parse(b?.publishedAt || '') || 0) - (Date.parse(a?.publishedAt || '') || 0));
+      const reason = beforeRecency && !articles.length
+        ? `0 article récent (${options.maxAgeDays} derniers jours) sur ${beforeRecency} article(s) correspondant(s)${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}`
+        : (raw.length && !articles.length ? `0 article correspondant sur ${raw.length} article(s) lus${options.emptyLabel ? ' (' + options.emptyLabel + ')' : ''}` : (data?.reason || (options.label && !raw.length ? `0 article renvoyé par ${data?.source || 'le relais'} pour « ${query} »` : null)));
+      recordSource('news', { status: articles.length ? 'branché' : 'vide', url, count: articles.length, detail: `${data?.source || 'Google News RSS'} · ${options.label || 'actualités'} · ${articles.length}/${raw.length} article(s) retenus` });
+      return { status: articles.length ? 'ok' : 'empty', articles, rawCount: raw.length, sourceLabel: data?.source || 'Google News RSS', sourceUrl: url, upstreamUrl: data?.url || null, readAt: nowIso(), reason };
     } catch (error) {
       recordSource('news', { status: 'indisponible', url, count: 0, detail: String(error?.message || error).slice(0, 120) });
-      return { status: 'unavailable', articles: [], sourceLabel: 'Google News RSS', sourceUrl: url, readAt: nowIso(), reason: String(error?.message || error).slice(0, 140) };
+      return { status: 'unavailable', articles: [], rawCount: 0, sourceLabel: 'Google News RSS', sourceUrl: url, readAt: nowIso(), reason: String(error?.message || error).slice(0, 140) };
     }
   }
   async function nearbyWikidata(lat, lon, excludeId) {
@@ -794,6 +812,387 @@
     };
   }
 
+  /* ---------- fournisseur stade (clubs P466/P115, ESPN calendrier, classement, résultats, actus) ---------- */
+  const ESPN = 'https://site.web.api.espn.com';
+  const STADE_FENETRE_JOURS = 30;
+  const STADE_FENETRE_PASSEE_JOURS = 35;
+  function stadiumEvidence(ctx, wd, wiki) {
+    const head = norm(`${ctx.name} ${ctx.layerText} ${wiki?.description || ''}`);
+    const desc = norm(`${entityDescription(wd?.entity)} ${wiki?.description || ''}`);
+    const venue = /(stade|stadium|arena|salle omnisports|palais des sports|parc des sports|complexe sportif|complexo desportivo|complexo esportivo|estadio|estádio|estádio|sports complex|sports centre|sports center|gymnase|gymnasium|velodrome|hippodrome|circuit)/.test(`${head} ${desc}`);
+    const clubLike = /(club de|club sportif|equipe de|equipe nationale|franchise|organisation|entreprise|societe|parti politique)/.test(desc);
+    return { active: venue && !clubLike, venue, clubLike };
+  }
+  function isClubEntity(description, label) {
+    const d = norm(description || '');
+    const h = norm(`${description || ''} ${label || ''}`);
+    return /(club|equipe|team|franchise|selection|sportif|sportive)/.test(h)
+      && !/(competition|championnat|coupe|tournoi|evenement|edition|saison|match)/.test(d)
+      && !/(ancien|ancienne|disparu|disparue|dissoute|dissous|militaire)/.test(`${d} ${norm(label || '')}`);
+  }
+  function isCurrentClubEntity(entity, description, label) {
+    if (!isClubEntity(description, label)) return false;
+    if (claimTimes(entity, 'P576').length) return false;
+    return true;
+  }
+  async function wikidataReverseVenue(qid) {
+    const query = `SELECT ?club ?clubLabel WHERE { ?club wdt:P115 wd:${qid} . SERVICE wikibase:label { bd:serviceParam wikibase:language "${preferredLangs().join(',')}". } }`;
+    const url = `https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}&format=json`;
+    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'wikidata-sparql' });
+    const rows = data?.results?.bindings || [];
+    recordSource('wikidata-sparql', { url, count: rows.length, detail: `${rows.length} lien(s) P115 inverse lus pour ${qid}` });
+    return rows.map(row => /\/entity\/(Q\d+)$/.exec(row?.club?.value || '')?.[1]).filter(Boolean);
+  }
+  async function resolveStadiumClubs(wd) {
+    const direct466 = wd?.entity ? claimEntityIds(wd.entity, 'P466') : [];
+    const direct115 = wd?.entity ? claimEntityIds(wd.entity, 'P115') : [];
+    let reverse = [], reverseError = null;
+    if (wd?.id) {
+      try { reverse = await wikidataReverseVenue(wd.id); }
+      catch (error) { reverseError = String(error?.message || error).slice(0, 140); }
+    }
+    const direct = [...new Set([...direct466, ...direct115])];
+    const ids = [...new Set([...direct, ...reverse])];
+    const map = ids.length ? await loadWikidataEntities(ids) : new Map();
+    const clubs = [];
+    for (const id of ids) {
+      const entity = map.get(id);
+      const label = entityLabel(entity, id);
+      const description = entityDescription(entity);
+      const isDirect = direct.includes(id);
+      if (!isDirect && !isCurrentClubEntity(entity, description, label)) continue;
+      const coord = claimCoord(entity);
+      clubs.push({
+        qid: id, label, description,
+        lat: coord ? coord.lat : null, lon: coord ? coord.lon : null,
+        via: [
+          ...(direct466.includes(id) ? ['P466'] : []),
+          ...(direct115.includes(id) ? ['P115'] : []),
+          ...(reverse.includes(id) ? ['P115 inverse'] : []),
+        ],
+        direct: isDirect,
+      });
+    }
+    return { clubs, direct466, direct115, reverse, reverseError };
+  }
+  function teamQueries(label) {
+    const out = [];
+    const add = value => {
+      const clean = String(value || '').replace(/\s+/g, ' ').trim();
+      if (clean && !out.some(existing => norm(existing) === norm(clean))) out.push(clean);
+    };
+    add(label);
+    add(String(label || '').replace(/\b(fc|cf|sc|ac|as|us|sco|sv|bk|if|fk|ca|cd|club|football club|soccer club)\b\.?/gi, ' '));
+    const core = String(label || '')
+      .replace(/\b(fc|cf|sc|ac|as|us|club)\b\.?/gi, ' ')
+      .replace(/[()]/g, ' ')
+      .replace(/(?<![\p{L}\p{N}])(équipe|equipe|nationale|national|sélection|selection|masculin|masculine|féminin|feminine|féminine|football|rugby|à|xv|soccer|basket-ball|basketball|basket|handball|hockey|baseball|volley-ball|volleyball|volley|tennis|de|du|des|la|le|les)(?![\p{L}\p{N}])/giu, ' ');
+    add(core);
+    return out.slice(0, 4);
+  }
+  function normalizeEspnTeam(team) {
+    const id = (String(team?.uid || '').match(/~t:(\d+)/) || [])[1] || String(team?.id || '');
+    return {
+      id,
+      uid: team?.uid || '',
+      name: team?.displayName || team?.name || team?.shortDisplayName || '',
+      abbreviation: team?.abbreviation || '',
+      subtitle: team?.subtitle || '',
+      sport: String(team?.sport || '').toLowerCase(),
+      league: team?.defaultLeagueSlug || team?.league?.slug || '',
+      link: team?.link?.web || (team?.links || [])[0]?.href || '',
+    };
+  }
+  function chooseEspnTeam(teams, label, description) {
+    const hay = norm(`${label} ${description || ''}`);
+    const wantRugby = /rugby/.test(hay);
+    const wantSoccer = /(football|soccer)/.test(hay) && !wantRugby;
+    const wantWomen = /(feminin|feminine|women|femmes)/.test(hay);
+    const scored = [];
+    for (const team of teams || []) {
+      const uid = String(team?.uid || '');
+      if (!/~t:\d+/.test(uid)) continue;
+      const name = team.displayName || team.name || '';
+      const sport = String(team.sport || '').toLowerCase();
+      const sub = norm(`${team.subtitle || ''} ${name}`);
+      let score = overlap(label, name) * 3 + (norm(label) === norm(name) ? 3 : 0);
+      if (wantRugby && sport === 'rugby') score += 5;
+      else if (wantSoccer && sport === 'soccer') score += 5;
+      if (wantWomen) {
+        if (/women|feminin|feminine|\bw\b/.test(sub)) score += 2; else score -= 2;
+      } else {
+        if (/women|feminin|feminine|\.w\./.test(`${sub} ${team.defaultLeagueSlug || ''}`)) score -= 3;
+        if (/men's|masculin|masculine/.test(norm(team.subtitle || ''))) score += 1;
+      }
+      if (/\b(u\d+|youth)\b/i.test(name) && !/u\d+/i.test(label)) score -= 2;
+      if (score > 0) scored.push({ team, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0]?.team || null;
+  }
+  async function searchEspnTeam(club) {
+    const queries = teamQueries(club.label);
+    let lastUrl = '';
+    for (const query of queries) {
+      const url = `${ESPN}/apis/search/v2?query=${encodeURIComponent(query)}&limit=20`;
+      lastUrl = url;
+      try {
+        const data = await fetchJson(url, { timeoutMs: 10000, cache: true, sourceId: 'espn' });
+        const teams = (data?.results || []).filter(group => group?.type === 'team').flatMap(group => group.contents || []);
+        const picked = chooseEspnTeam(teams, club.label, club.description);
+        if (picked) {
+          const team = normalizeEspnTeam(picked);
+          recordSource('espn', { url, count: teams.length, detail: `${club.label} → ${team.name} (${team.sport}/${team.league}, équipe ${team.id})` });
+          return { team, teams, queries, url, queryUsed: query };
+        }
+        recordSource('espn', { url, count: teams.length, detail: `${club.label} · requête « ${query} » · ${teams.length} équipe(s), aucune retenue` });
+      } catch (error) {
+        recordSource('espn', { status: 'indisponible', url, count: 0, detail: String(error?.message || error).slice(0, 120) });
+      }
+    }
+    return { team: null, teams: [], queries, url: lastUrl, queryUsed: null };
+  }
+  function parseEspnEvent(raw, teamId) {
+    const comp = raw?.competitions?.[0] || {};
+    const type = comp.status?.type || raw?.status?.type || {};
+    const date = comp.date || raw?.date || null;
+    const when = Date.parse(date || '');
+    const competitors = (comp.competitors || []).map(competitor => {
+      const team = competitor?.team;
+      const name = team && typeof team === 'object' ? (team.displayName || team.name || team.shortDisplayName || '') : String(team || '');
+      const id = team && typeof team === 'object' ? String(team.id || '') : String(competitor?.id || '');
+      const score = competitor?.score?.displayValue ?? (competitor?.score?.value != null ? String(competitor.score.value) : (typeof competitor?.score === 'string' ? competitor.score : ''));
+      return { id, name, homeAway: competitor?.homeAway || '', score, winner: competitor?.winner === true };
+    });
+    let mine = competitors.find(item => teamId != null && item.id === String(teamId)) || null;
+    const opponent = competitors.find(item => item !== mine) || competitors[0] || null;
+    let state = type.state || (type.completed ? 'post' : 'pre');
+    if (!['pre', 'in', 'post'].includes(state)) state = type.completed ? 'post' : 'pre';
+    const links = raw?.links || [];
+    const url = links.find(link => /summary|recap|game|playbyplay/.test((link?.rel || []).join(' ')))?.href || raw?.link?.web || '';
+    return {
+      id: String(raw?.id || ''), date, when, state,
+      status: type.description || type.detail || '', detail: type.shortDetail || type.detail || '',
+      name: raw?.name || raw?.shortName || '', shortName: raw?.shortName || '',
+      note: comp.notes?.[0]?.headline || '',
+      venue: typeof comp.venue === 'string' ? comp.venue : (comp.venue?.fullName || comp.venue?.name || ''),
+      competitors, mine, opp: opponent,
+      home: mine?.homeAway === 'home',
+      teamScore: mine?.score ?? '', oppScore: opponent?.score ?? '',
+      url,
+    };
+  }
+  function isoEspnDay(ms) { return new Date(ms).toISOString().slice(0, 10).replace(/-/g, ''); }
+  function utcToday() { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+  function espnScheduleUrl(team) { return `${ESPN}/apis/site/v2/sports/${team.sport}/${team.league}/teams/${team.id}/schedule`; }
+  function espnScoreboardUrl(team, day) { return `${ESPN}/apis/site/v2/sports/${team.sport}/${team.league}/scoreboard?dates=${day}`; }
+  async function fetchEspnSchedule(team) {
+    const url = espnScheduleUrl(team);
+    try {
+      const data = await fetchJson(url, { timeoutMs: 12000, cache: true, sourceId: 'espn' });
+      const events = (data?.events || []).map(event => parseEspnEvent(event, team.id)).filter(event => Number.isFinite(event.when));
+      recordSource('espn', { url, count: events.length, detail: `${team.name} · ${events.length} événement(s) de calendrier lus` });
+      return { ok: true, events, url };
+    } catch (error) { return { ok: false, events: [], url, error: String(error?.message || error).slice(0, 140) }; }
+  }
+  async function scanEspnScoreboard(team, { startMs, days, direction, want }) {
+    const step = 86400000;
+    let scanned = 0;
+    let checked = 0;
+    let lastUrl = '';
+    const baseDate = startMs != null ? startMs : utcToday();
+    for (let base = 0; base <= days; base += 7) {
+      const offsets = [];
+      for (let i = base; i < base + 7 && i <= days; i += 1) offsets.push(i);
+      if (!offsets.length) break;
+      const reads = await Promise.all(offsets.map(async offset => {
+        const dayMs = direction === 'past' ? baseDate - offset * step : baseDate + offset * step;
+        const url = espnScoreboardUrl(team, isoEspnDay(dayMs));
+        lastUrl = url;
+        try {
+          const data = await fetchJson(url, { timeoutMs: 10000, cache: true, sourceId: 'espn' });
+          checked += 1;
+          return (data?.events || []).map(event => parseEspnEvent(event, team.id)).filter(event => event.mine && Number.isFinite(event.when));
+        } catch { return []; }
+      }));
+      scanned += offsets.length;
+      const events = reads.flat();
+      const selected = events.filter(event => want(event)).sort((a, b) => direction === 'past' ? b.when - a.when : a.when - b.when);
+      if (selected.length) return { events: selected, scanned, checked, url: lastUrl, exhausted: false };
+    }
+    return { events: [], scanned, checked, url: lastUrl || espnScoreboardUrl(team, isoEspnDay(utcToday())), exhausted: true };
+  }
+  async function findUpcomingMatch(team) {
+    const now = Date.now();
+    const result = await scanEspnScoreboard(team, {
+      days: STADE_FENETRE_JOURS, direction: 'future',
+      want: event => event.state === 'in' || (event.state === 'pre' && event.when >= now - 6 * 3600000),
+    });
+    return { event: result.events[0] || null, scanned: result.scanned, url: result.url, windowDays: STADE_FENETRE_JOURS };
+  }
+  async function findPastResultsFallback(team) {
+    const result = await scanEspnScoreboard(team, {
+      days: STADE_FENETRE_PASSEE_JOURS, direction: 'past',
+      want: event => event.state === 'post',
+    });
+    return { events: result.events, scanned: result.scanned, url: result.url, windowDays: STADE_FENETRE_PASSEE_JOURS, fallback: true };
+  }
+  async function fetchEspnStandings(team) {
+    const url = `${ESPN}/apis/v2/sports/${team.sport}/${team.league}/standings`;
+    try {
+      const data = await fetchJson(url, { timeoutMs: 12000, cache: true, sourceId: 'espn' });
+      const groups = [];
+      let totalEntries = 0, totalRead = 0;
+      for (const child of data?.children || []) {
+        const standings = child?.standings;
+        const entries = standings?.entries || [];
+        totalEntries += entries.length;
+        if (!entries.length) continue;
+        const index = entries.findIndex(entry => String(entry?.team?.id || '') === String(team.id));
+        if (index >= 0) {
+          const entry = entries[index];
+          const stats = Object.fromEntries((entry.stats || []).map(stat => [stat.name, stat]));
+          groups.push({ group: child.name || standings.name || '', entry, stats, rank: index + 1, entries: entries.length, link: standings.links?.[0]?.href || '' });
+          totalRead += entries.length;
+        }
+      }
+      recordSource('espn', { url, count: totalRead || totalEntries, detail: `${team.name} · ${groups.length ? 'classement trouvé (' + groups[0].entries + ' entrées)' : '0 entrée pour cette équipe sur ' + totalEntries + ' lues'}` });
+      return { ok: true, found: Boolean(groups.length), ...(groups[0] || {}), groups, totalEntries, url };
+    } catch (error) { return { ok: false, found: false, url, error: String(error?.message || error).slice(0, 140) }; }
+  }
+  async function fetchTrainingNews(club, extras = []) {
+    const clean = String(club.label || '').replace(/(?<![\p{L}\p{N}])(équipe|equipe)\s+(?:de\s+|du\s+|des\s+|d['’])?/giu, ' ').replace(/\b(fc|cf|sc|ac|as|us|club)\b\.?/gi, ' ').replace(/\s+/g, ' ').trim() || club.label;
+    const tokenText = [club.label, ...extras].join(' ');
+    return fetchNews(club.label, {
+      query: `"${String(clean).replace(/"/g, '')}" entraînement`,
+      tokensFrom: tokenText,
+      mustTitle: /entra[iî]n|training|s[ée]ance/i,
+      minTokenHits: 2,
+      maxAgeDays: 7,
+      label: 'entraînement',
+      emptyLabel: 'entraînement',
+    });
+  }
+  async function loadClubSportsData(club) {
+    const data = { club, team: null, search: null, news: null, training: null, schedule: null, standings: null, upcoming: null, results: null, blockers: [] };
+    const [newsR, searchR] = await Promise.allSettled([fetchNews(club.label), searchEspnTeam(club)]);
+    data.news = newsR.status === 'fulfilled' ? newsR.value : { status: 'unavailable', articles: [], rawCount: 0, reason: String(newsR.reason?.message || newsR.reason), sourceUrl: NEWS_ROUTE };
+    data.search = searchR.status === 'fulfilled' ? searchR.value : { team: null, teams: [], queries: teamQueries(club.label), url: `${ESPN}/apis/search/v2?query=${encodeURIComponent(club.label)}`, queryUsed: null };
+    if (!data.news.articles.length) data.blockers.push({ label: `Actualités — ${club.label}`, count: data.news.articles?.length || 0, detail: data.news.reason || `0 article sur ${data.news.rawCount || 0} lu(s)`, sourceUrl: data.news.sourceUrl });
+    if (!data.search.team) {
+      try { data.training = await fetchTrainingNews(club); }
+      catch (error) { data.training = { status: 'unavailable', articles: [], rawCount: 0, reason: String(error?.message || error), sourceUrl: NEWS_ROUTE }; }
+      if (!data.training.articles.length) data.blockers.push({ label: `Entraînement — ${club.label}`, count: 0, detail: `0 séance publiée dans les sources ouvertes sur les 7 derniers jours (${data.training.rawCount || 0} article(s) lus pour « ${club.label} entraînement ») ; le calendrier ESPN ne publie pas les séances`, sourceUrl: data.training.sourceUrl });
+      data.blockers.push({ label: `ESPN — équipe ${club.label}`, count: 0, detail: `0 équipe retenue sur ${data.search.queries.length} requête(s) (${data.search.queries.join(' ; ') || club.label}) ; aucune donnée de match inventée`, sourceUrl: data.search.url });
+      return data;
+    }
+    data.team = data.search.team;
+    const [scheduleR, standingsR, trainingR] = await Promise.allSettled([fetchEspnSchedule(data.team), fetchEspnStandings(data.team), fetchTrainingNews(club, [data.team.name, data.team.abbreviation])]);
+    data.schedule = scheduleR.status === 'fulfilled' ? scheduleR.value : { ok: false, events: [], url: espnScheduleUrl(data.team), error: String(scheduleR.reason?.message || scheduleR.reason) };
+    data.standings = standingsR.status === 'fulfilled' ? standingsR.value : { ok: false, found: false, url: `${ESPN}/apis/v2/sports/${data.team.sport}/${data.team.league}/standings`, error: String(standingsR.reason?.message || standingsR.reason) };
+    data.training = trainingR.status === 'fulfilled' ? trainingR.value : { status: 'unavailable', articles: [], rawCount: 0, reason: String(trainingR.reason?.message || trainingR.reason), sourceUrl: NEWS_ROUTE };
+    if (!data.training.articles.length) data.blockers.push({ label: `Entraînement — ${club.label}`, count: 0, detail: `0 séance publiée dans les sources ouvertes sur les 7 derniers jours (${data.training.rawCount || 0} article(s) lus pour « ${club.label} entraînement ») ; le calendrier ESPN ne publie pas les séances`, sourceUrl: data.training.sourceUrl });
+    const scheduleEvents = data.schedule.ok ? data.schedule.events : [];
+    const live = scheduleEvents.find(event => event.state === 'in');
+    const scheduledFuture = scheduleEvents.filter(event => event.state === 'pre' && event.when >= Date.now() - 6 * 3600000).sort((a, b) => a.when - b.when)[0];
+    if (live) data.upcoming = { event: live, scanned: 0, url: data.schedule.url, windowDays: 0, fromSchedule: true };
+    else if (scheduledFuture) data.upcoming = { event: scheduledFuture, scanned: 0, url: data.schedule.url, windowDays: 0, fromSchedule: true };
+    else data.upcoming = await findUpcomingMatch(data.team);
+    const past = scheduleEvents.filter(event => event.state === 'post').sort((a, b) => b.when - a.when);
+    if (past.length) data.results = { events: past, scanned: scheduleEvents.length, total: past.length, url: data.schedule.url, fallback: false };
+    else data.results = await findPastResultsFallback(data.team);
+    if (!data.upcoming.event) data.blockers.push({ label: `Match à venir — ${club.label}`, count: 0, detail: `0 match trouvé sur ${data.upcoming.scanned} date(s) scannée(s) (aujourd’hui + ${data.upcoming.windowDays} jours)${data.schedule.ok && data.schedule.events.length ? ` (${data.schedule.events.length} événement(s) lus au calendrier ESPN)` : ''}`, sourceUrl: data.upcoming.url });
+    if (!data.results.events.length) data.blockers.push({ label: `Derniers résultats — ${club.label}`, count: 0, detail: `0 résultat sur ${data.results.scanned} date(s) scannée(s)${data.schedule.ok ? '' : ' — calendrier ESPN en erreur : ' + (data.schedule.error || 'inconnue')}`, sourceUrl: data.results.url });
+    if (!data.standings.found) data.blockers.push({ label: `Classement — ${club.label}`, count: data.standings.totalEntries || 0, detail: data.standings.ok ? `0 entrée pour l’équipe ${data.team.id} sur ${data.standings.totalEntries || 0} entrée(s) lue(s)` : `classement illisible : ${data.standings.error || 'erreur'}`, sourceUrl: data.standings.url });
+    return data;
+  }
+  async function loadStadiumLive({ ctx, wd, wiki, evidence }) {
+    if (!wd?.id) {
+      return { liveHtml: `<section class="pl-section" data-ps-stadium><h4>Stade — club, matchs, classement, résultats</h4>${blockerHtml({ label: 'Stade — Wikidata', count: 0, detail: 'aucune entité Wikidata résolue pour ce stade : 0 club P466/P115 lu', sourceUrl: 'https://www.wikidata.org/' })}</section>` };
+    }
+    const resolution = await resolveStadiumClubs(wd);
+    const clubData = await Promise.all(resolution.clubs.map(loadClubSportsData));
+    return { liveHtml: renderStadiumLive(ctx, wd, wiki, resolution, clubData), context: { stadiumClubs: resolution.clubs } };
+  }
+  function espnStat(stats, name) { return stats?.[name]?.displayValue ?? (stats?.[name]?.value != null ? String(stats[name].value) : ''); }
+  function eventTitle(event) {
+    if (!event) return '';
+    return event.shortName || event.name || `${event.mine?.name || ''} — ${event.opp?.name || ''}`;
+  }
+  function renderEventLine(event, club) {
+    const score = (event.state === 'post' || event.state === 'in') && event.teamScore !== '' && event.oppScore !== '' ? ` ${event.teamScore}–${event.oppScore}` : '';
+    const place = event.home ? 'domicile' : 'extérieur';
+    const status = event.detail || event.status || '';
+    const badge = event.state === 'in' ? '<span class="pl-pill pl-ok">en cours</span>' : event.state === 'post' ? '<span class="pl-pill pl-ok">terminé</span>' : '<span class="pl-pill pl-empty">programmé</span>';
+    return `<li>
+      <div class="pl-match-head"><b>${esc(event.opp?.name || eventTitle(event))}</b>${score ? `<span class="pl-score">${esc(score.trim())}</span>` : ''}${badge}<span class="pl-date">${esc(time(event.date))}</span></div>
+      <div class="pl-detail">${esc(eventTitle(event))}${status ? ' · ' + esc(status) : ''} · ${esc(place)}${event.venue ? ' · ' + esc(event.venue) : ''}${event.note ? ' · ' + esc(event.note) : ''}${event.url ? ' · ' + link(event.url, 'fiche ESPN') : ''}</div>
+    </li>`;
+  }
+  function renderClubBlock(data) {
+    const { club, team, search, news, training, schedule, standings, upcoming, results, blockers } = data;
+    const coord = club.lat != null && club.lon != null ? ` data-ps-lat="${club.lat}" data-ps-lon="${club.lon}"` : '';
+    const via = club.via.map(v => v === 'P466' ? 'P466 occupant' : v === 'P115' ? 'P115 terrain d’accueil' : 'P115 inverse (club → stade)').join(' · ');
+    const parts = [];
+    const teamLine = team
+      ? `<div class="pl-schema">Équipe ESPN : ${team.link ? link(team.link, team.name) : esc(team.name)} · ${esc(team.sport)} / ${esc(team.league)} · équipe ${esc(team.id)} · ${link(search.url, 'recherche ESPN')}${search.queryUsed ? ' · requête « ' + esc(search.queryUsed) + ' »' : ''}</div>`
+      : `<div class="pl-schema">ESPN : ${link(search.url, 'recherche lue')} · ${search.queries.length} requête(s) (${esc(search.queries.join(' ; '))})</div>`;
+    parts.push(`<div class="pl-club"><h5>Club résident — ${esc(club.label)}</h5>
+      <div><button type="button" class="pl-related-link pl-club-link" data-ps-open data-ps-qid="${esc(club.qid)}" data-ps-name="${esc(club.label)}"${coord}>Ouvrir la fiche de ${esc(club.label)} <small>${esc(club.qid)}</small></button></div>
+      <div class="pl-detail">${esc(club.description || 'description Wikidata absente')} · ${link(`https://www.wikidata.org/wiki/${club.qid}`, 'Wikidata ' + club.qid)} · ${esc(via)}</div>${teamLine}</div>`);
+    if (team) {
+      const live = upcoming?.event?.state === 'in' ? upcoming.event : null;
+      const next = !live && upcoming?.event ? upcoming.event : null;
+      if (live) parts.push(`<section data-ps-match-live><h4>Match en cours</h4><ul class="pl-live-items">${renderEventLine(live, club)}</ul><div class="pl-schema">${link(upcoming.url, 'source ESPN lue')}</div></section>`);
+      else if (next) parts.push(`<section data-ps-match-next><h4>Prochain match</h4><ul class="pl-live-items">${renderEventLine(next, club)}</ul><div class="pl-schema">${upcoming.fromSchedule ? 'Calendrier ESPN' : `${upcoming.scanned} date(s) scannée(s) sur ${upcoming.windowDays} jours`} · ${link(upcoming.url, 'source ESPN lue')}</div></section>`);
+      else parts.push(`<section data-ps-match-next><h4>Prochain match</h4><p class="pl-empty"><b>Match à venir</b> · 0 · 0 match trouvé sur ${upcoming?.scanned ?? 0} date(s) scannée(s) (aujourd’hui + ${upcoming?.windowDays ?? STADE_FENETRE_JOURS} jours) · ${upcoming?.url ? link(upcoming.url, 'scoreboard ESPN lu') : ''}</p></section>`);
+      const trainingHtml = training?.articles?.length
+        ? `<ul class="pl-live-items">${training.articles.slice(0, 5).map(article => `<li><b>${esc(article.title)}</b> <span class="pl-muted">${article.publishedAt ? esc(time(article.publishedAt)) + ' · ' : ''}${esc(article.domain || '')}</span> ${link(article.url, 'article')}</li>`).join('')}</ul><div class="pl-schema">${training.articles.length} article(s) d’entraînement sur ${training.rawCount || 0} lu(s) · ${link(training.sourceUrl, 'relais actualités')}</div>`
+        : `<p class="pl-empty"><b>Entraînement</b> · 0 · 0 séance publiée dans les sources ouvertes sur les 7 derniers jours (${training?.rawCount || 0} article(s) lus pour « ${esc(club.label)} entraînement ») ; le calendrier ESPN ne publie pas les séances · ${training?.sourceUrl ? link(training.sourceUrl, 'relais actualités lu') : ''}</p>`;
+      parts.push(`<section data-ps-training><h4>Entraînement en cours ou à venir</h4>${trainingHtml}</section>`);
+      if (standings?.found) {
+        const stats = standings.stats || {};
+        const fields = [
+          ['Rang', stats.rank?.displayValue || String(standings.rank)],
+          ['Points', espnStat(stats, 'points')], ['Matchs joués', espnStat(stats, 'gamesPlayed')],
+          ['Victoires', espnStat(stats, 'wins')], ['Nuls', espnStat(stats, 'ties') || espnStat(stats, 'draws')], ['Défaites', espnStat(stats, 'losses')],
+          ['Différence', espnStat(stats, 'pointDifferential')],
+        ].filter(([, value]) => value !== '' && value != null);
+        parts.push(`<section data-ps-standings><h4>Classement — ${esc(team.name)}</h4><dl>${fields.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><div class="pl-schema">${esc(standings.group || team.league)} · ${esc(standings.entries)} entrée(s) lues${standings.link ? ' · ' + link(standings.link, 'classement ESPN') : ''} · ${link(standings.url, 'source lue')}</div></section>`);
+      } else {
+        parts.push(`<p class="pl-empty" data-ps-standings><b>Classement</b> · ${standings?.totalEntries || 0} · ${standings?.ok ? `0 entrée pour l’équipe ${esc(team.id)} sur ${standings.totalEntries || 0} lue(s)` : 'classement ESPN illisible : ' + esc(standings?.error || 'erreur')} · ${standings?.url ? link(standings.url, 'source lue') : ''}</p>`);
+      }
+      const resultEvents = results?.events || [];
+      if (resultEvents.length) {
+        const shown = resultEvents.slice(0, 5);
+        parts.push(`<section data-ps-results><h4>Derniers résultats — ${esc(team.name)}</h4><ul class="pl-live-items">${shown.map(event => renderEventLine(event, club)).join('')}</ul><div class="pl-schema">${shown.length} dernier(s) sur ${resultEvents.length} résultat(s) ${results.fallback ? `trouvé(s) en ${results.scanned} date(s) scannée(s)` : `lu(s) au calendrier (${results.scanned || schedule?.events?.length || 0} événement(s))`} · ${link(results.url, 'source ESPN lue')}</div></section>`);
+      } else {
+        parts.push(`<p class="pl-empty" data-ps-results><b>Derniers résultats</b> · 0 · 0 résultat sur ${results?.scanned ?? 0} date(s) scannée(s)${schedule?.ok ? '' : ' — calendrier ESPN en erreur : ' + esc(schedule?.error || 'inconnue')} · ${results?.url ? link(results.url, 'source lue') : ''}</p>`);
+      }
+    }
+    if (!team && blockers?.length) parts.push(`<div class="pl-blockers">${blockers.map(blockerHtml).join('')}</div>`);
+    if (news?.articles?.length) {
+      parts.push(`<section data-ps-club-news><h4>Actualités du club — ${esc(club.label)}</h4><ul class="pl-live-items">${news.articles.slice(0, 5).map(article => `<li><b>${esc(article.title)}</b><div class="pl-detail">${article.publishedAt ? esc(time(article.publishedAt)) + ' · ' : ''}${esc(article.domain || '')} · ${link(article.url, 'article')}</div></li>`).join('')}</ul><div class="pl-schema">${news.articles.length} article(s) sur ${news.rawCount || 0} lu(s) · ${esc(news.sourceLabel || 'Google News RSS')} · ${link(news.sourceUrl, 'relais lu')}</div></section>`);
+    } else {
+      parts.push(`<p class="pl-empty" data-ps-club-news><b>Actualités du club — ${esc(club.label)}</b> · 0 · ${esc(news?.reason || 'aucun article renvoyé')} · ${news?.sourceUrl ? link(news.sourceUrl, 'relais lu') : ''}</p>`);
+    }
+    return `<article class="pl-club-card" data-ps-club="${esc(club.qid)}">${parts.join('')}</article>`;
+  }
+  function renderStadiumLive(ctx, wd, wiki, resolution, clubData) {
+    const reverseLine = resolution.reverseError
+      ? blockerHtml({ label: 'Wikidata P115 inverse', count: resolution.reverse?.length || 0, detail: resolution.reverseError, sourceUrl: 'https://query.wikidata.org/sparql' })
+      : `<div class="pl-schema">Clubs : ${resolution.direct466.length} P466 direct(s) · ${resolution.direct115.length} P115 direct(s) · ${resolution.reverse.length} P115 inverse(s) lus par ${link('https://query.wikidata.org/sparql', 'SPARQL Wikidata')}${resolution.reverseError ? ' · erreur : ' + esc(resolution.reverseError) : ''}</div>`;
+    const blocks = clubData.length
+      ? clubData.map(renderClubBlock).join('')
+      : blockerHtml({ label: 'Club résident', count: 0, detail: '0 club trouvé dans P466/P115 sur Wikidata pour ce stade', sourceUrl: `https://www.wikidata.org/wiki/${wd.id}` });
+    return `<section class="pl-section" data-ps-stadium data-ps-stadium-status="${clubData.length ? 'ok' : 'empty'}">
+      <h4>Stade — club résident, match, entraînement, classement, résultats</h4>
+      <p class="pl-muted">${esc(ctx.name)} · ${clubData.length} club${clubData.length > 1 ? 's' : ''} résident${clubData.length > 1 ? 's' : ''} ou lié${clubData.length > 1 ? 's' : ''} par P466/P115 (${link(`https://www.wikidata.org/wiki/${wd.id}`, 'Wikidata ' + wd.id)}).</p>
+      ${reverseLine}
+      ${blocks}
+    </section>`;
+  }
+
   /* ---------- rendu ---------- */
   function pill(status) {
     const cls = status === 'ok' || status === 'branché' ? 'ok' : status === 'empty' || status === 'vide' ? 'empty' : 'off';
@@ -843,7 +1242,7 @@
     if (wd?.entity) { push('Libellé Wikidata', entityLabel(wd.entity)); push('Description Wikidata', entityDescription(wd.entity)); }
     if (wiki?.description) push('Description Wikipédia', wiki.description);
     const qid = wd?.id;
-    if (qid) for (const pid of ['P239', 'P240', 'P31', 'P137', 'P17', 'P131', 'P81']) {
+    if (qid) for (const pid of ['P239', 'P240', 'P31', 'P137', 'P17', 'P131', 'P81', 'P466', 'P115']) {
       const ids = claimEntityIds(wd.entity, pid);
       const strings = claimStrings(wd.entity, pid);
       if (!ids.length && !strings.length) continue;
@@ -955,6 +1354,12 @@
   /* placeholders pour les providers suivants (stade, aérien, routier, transit) */
   const providers = [];
   function registerProvider(provider) { if (provider?.id && !providers.some(p => p.id === provider.id)) providers.push(provider); }
+  registerProvider({
+    id: 'stadium',
+    url: 'https://www.wikidata.org/',
+    matches: ({ ctx, wd, wiki, evidence }) => !evidence?.active && stadiumEvidence(ctx, wd, wiki).active,
+    load: async args => loadStadiumLive(args),
+  });
 
   async function stationTicket(ctx, wd) {
     const websites = wd?.entity ? [...claimStrings(wd.entity, 'P856'), ...claimStrings(wd.entity, 'P973')] : [];
@@ -1075,8 +1480,8 @@
     if (liveHost) {
       let html = '';
       if (station) html += renderStationLive(station);
-      if (station || domainBlocks.length) html += renderWeather(weather);
       if (domainBlocks.length) html += domainBlocks.join('');
+      if (station || domainBlocks.length) html += renderWeather(weather);
       if (!station && !domainBlocks.length) html += renderGenericLive(ctx, wd, wiki, weather, news);
       liveHost.innerHTML = html;
       liveHost.dataset.psLoaded = '1';
@@ -1111,6 +1516,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

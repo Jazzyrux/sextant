@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T03:34:06.465Z",
+  "readAt": "2026-12-16T04:01:50.084Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -27,16 +27,47 @@
         {
           "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
           "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-          "bytes": 189454,
-          "trips": 278,
-          "stops": 2465,
-          "timestamp": 1797392042
+          "bytes": 416578,
+          "trips": 603,
+          "stops": 5430,
+          "timestamp": 1797393631
         }
       ],
-      "population": 2465,
+      "population": 5430,
       "draws": 100,
       "valid": 100,
       "failures": []
+    },
+    "stades-wikidata-clubs": {
+      "id": "stades-wikidata-clubs",
+      "label": "Stades et clubs résidents — Wikidata P115/P466 (preuve stade + lien club)",
+      "total": 1500,
+      "population": 1500,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "url": "https://query.wikidata.org/sparql?query=SELECT%20%3Fstade%20%3FstadeLabel%20%3FstadeDesc%20%3Fclub%20%3FclubLabel%20WHERE%20%7B%0A%20%20%20%20%3Fclub%20wdt%3AP115%20%3Fstade%20.%0A%20%20%20%20%3Fstade%20wdt%3AP31%2Fwdt%3AP279*%20wd%3AQ483110%20.%0A%20%20%20%20%3Fstade%20schema%3Adescription%20%3FstadeDesc%20.%20FILTER(LANG(%3FstadeDesc)%20%3D%20%22fr%22)%0A%20%20%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22fr%2Cen%22.%20%7D%0A%20%20%7D%20LIMIT%201500&format=json"
+    },
+    "espn-evenements": {
+      "id": "espn-evenements",
+      "label": "ESPN — scoreboards, événements, scores et états (lecture et parsing)",
+      "total": 182,
+      "population": 182,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "scannedDates": 79,
+      "url": "https://site.web.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"
+    },
+    "espn-classements": {
+      "id": "espn-classements",
+      "label": "ESPN — classements (équipes, rang, points, matchs joués)",
+      "total": 234,
+      "population": 234,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "url": "https://site.web.api.espn.com/apis/v2/sports/soccer/fra.1/standings"
     }
   }
 }

@@ -233,3 +233,133 @@ test('fiche gare complète : six catégories, gare, retard, blocage positions, t
   assert.equal(opened[0].sourceUrl, 'https://www.wikidata.org/wiki/Q13646');
   assert.equal(opened[0].attributes.wikidataId, 'Q13646');
 });
+
+test('stade : preuve, requêtes d’équipe et choix ESPN (football, rugby, femmes exclues)', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  assert.equal(T.stadiumEvidence({ name: 'Parc des Princes', layerText: 'Wikidata', attrs: {} }, { entity: null }, { description: 'stade de football situé à Paris' }).active, true);
+  assert.equal(T.stadiumEvidence({ name: 'Stade de France', layerText: 'POI', attrs: {} }, { entity: null }, { description: 'stade situé à Saint-Denis' }).active, true);
+  assert.equal(T.stadiumEvidence({ name: 'Stade Français', layerText: 'Wikidata', attrs: {} }, { entity: null }, { description: 'club de rugby français' }).active, false);
+  assert.equal(T.stadiumEvidence({ name: 'Paris Saint-Germain', layerText: 'Wikidata', attrs: {} }, { entity: null }, { description: 'club de football français' }).active, false);
+  assert.ok(Array.from(T.teamQueries('équipe de France de football')).includes('France'));
+  assert.ok(Array.from(T.teamQueries('équipe de France de rugby à XV')).includes('France'));
+  const teams = [
+    { uid: 's:600~t:478', displayName: 'France', subtitle: "Men's soccer team", sport: 'soccer', defaultLeagueSlug: 'uefa.nations' },
+    { uid: 's:600~t:2755', displayName: 'France', subtitle: "Women's soccer team", sport: 'soccer', defaultLeagueSlug: 'uefa.w.nations' },
+    { uid: 's:300~t:9', displayName: 'France', subtitle: 'Rugby', sport: 'rugby', defaultLeagueSlug: '164205' },
+  ];
+  assert.equal(T.chooseEspnTeam(teams, 'équipe de France de football', 'équipe nationale masculine de football').uid, 's:600~t:478');
+  assert.equal(T.chooseEspnTeam(teams, 'équipe de France de rugby à XV', 'équipe nationale de rugby à XV').uid, 's:300~t:9');
+  const parsed = T.parseEspnEvent({
+    id: '1', date: '2026-12-12T16:15Z', name: 'Paris FC at Paris Saint-Germain',
+    competitions: [{ date: '2026-12-12T16:15Z', status: { type: { state: 'post', description: 'Full Time', shortDetail: 'FT' } },
+      competitors: [
+        { homeAway: 'home', winner: true, team: { id: '160', displayName: 'Paris Saint-Germain' }, score: { displayValue: '2' } },
+        { homeAway: 'away', team: { id: '6851', displayName: 'Paris FC' }, score: { displayValue: '0' } },
+      ] }],
+  }, '160');
+  assert.equal(parsed.state, 'post');
+  assert.equal(parsed.opp.name, 'Paris FC');
+  assert.equal(parsed.teamScore, '2');
+  assert.equal(parsed.oppScore, '0');
+  assert.equal(parsed.home, true);
+});
+
+test('fiche stade complète : club cliquable, prochain match, entraînement, classement, résultats, actus et blocage expliqué', async () => {
+  const dayMs = 86400000;
+  const today = new Date();
+  const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const future = new Date(todayUtc + 17 * dayMs).toISOString();
+  const futureDay = future.slice(0, 10).replace(/-/g, '');
+  const requested = [];
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.includes('list=geosearch')) return json({ query: { geosearch: [{ title: 'Q193431', lat: 48.84145, lon: 2.25305, dist: 5 }] } });
+    if (href.includes('query.wikidata.org/sparql')) {
+      return json({ results: { bindings: [
+        { club: { value: 'http://www.wikidata.org/entity/Q483020' }, clubLabel: { value: 'Paris Saint-Germain FC' } },
+        { club: { value: 'http://www.wikidata.org/entity/Q2944149' }, clubLabel: { value: 'Celtic de Paris' } },
+        { club: { value: 'http://www.wikidata.org/entity/Q124753' }, clubLabel: { value: 'Coupe du monde de rugby à XV 2007' } },
+      ] } });
+    }
+    if (href.includes('wbgetentities')) {
+      const rawIds = decodeURIComponent((/[?&]ids=([^&"]+)/.exec(href) || [])[1] || '');
+      const ids = rawIds.split('|').filter(Boolean);
+      if (/^P\d+$/.test(rawIds)) return json({ entities: { [rawIds]: { labels: { fr: { value: rawIds === 'P466' ? 'occupant' : 'terrain d’accueil' } } } } });
+      const entities = {};
+      if (ids.includes('Q193431')) entities.Q193431 = {
+        labels: { fr: { value: 'Parc des Princes' } }, descriptions: { fr: { value: 'stade de football situé à Paris' } },
+        sitelinks: { frwiki: { title: 'Parc des Princes' } },
+        claims: {
+          P466: [{ mainsnak: { datavalue: { value: { id: 'Q483020' } } } }],
+          P856: [{ mainsnak: { datavalue: { value: 'https://www.psg.fr/club/parc-des-princes' } } }],
+          P1619: [{ mainsnak: { datavalue: { value: { time: '+1972-05-25T00:00:00Z' } } } }],
+        },
+      };
+      if (ids.includes('Q483020')) entities.Q483020 = {
+        labels: { fr: { value: 'Paris Saint-Germain FC' } }, descriptions: { fr: { value: 'club de football français' } },
+        sitelinks: { frwiki: { title: 'Paris Saint-Germain Football Club' } },
+        claims: { P115: [{ mainsnak: { datavalue: { value: { id: 'Q193431' } } } }], P856: [{ mainsnak: { datavalue: { value: 'https://www.psg.fr' } } }] },
+      };
+      if (ids.includes('Q2944149')) entities.Q2944149 = { labels: { fr: { value: 'Celtic de Paris' } }, descriptions: { fr: { value: 'ancienne équipe de rugby à XIII' } }, claims: {} };
+      if (ids.includes('Q124753')) entities.Q124753 = { labels: { fr: { value: 'Coupe du monde de rugby à XV 2007' } }, descriptions: { fr: { value: 'compétition de rugby' } }, claims: {} };
+      return json({ entities });
+    }
+    if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [] } });
+    if (href.includes('api/rest_v1/page/summary/')) return json({ title: 'Parc des Princes', extract: 'Le Parc des Princes est un stade de football situé à Paris. Sa rénovation a été achevée en 2016.', content_urls: { desktop: { page: 'https://fr.wikipedia.org/wiki/Parc_des_Princes' } } });
+    if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 9, weather_code: 2, wind_speed_10m: 9, precipitation: 0, time: '2026-12-16T08:00' } });
+    if (href.startsWith('/api/atlas/news')) {
+      const q = new URL('https://x.test' + href).searchParams.get('q') || '';
+      if (/entraînement/.test(q)) return json({ ok: true, source: 'Google News RSS', articles: [{ title: 'Entraînement du Paris Saint-Germain avant Lens', url: 'https://news.example/train', domain: 'news.example', publishedAt: new Date(Date.now() - 3600000).toISOString() }] });
+      if (/Paris Saint-Germain/.test(q)) return json({ ok: true, source: 'Google News RSS', articles: [{ title: 'Paris Saint-Germain prépare le mercato', url: 'https://news.example/psg', domain: 'news.example', publishedAt: '2026-12-15T09:00:00Z' }] });
+      return json({ ok: true, source: 'Google News RSS', articles: [{ title: 'Le Parc des Princes accueille un concert', url: 'https://news.example/stade', domain: 'news.example', publishedAt: '2026-12-14T10:00:00Z' }] });
+    }
+    if (href.includes('/apis/search/v2')) return json({ results: [{ type: 'team', contents: [{ uid: 's:600~t:160', displayName: 'Paris Saint-Germain', subtitle: 'Ligue 1', sport: 'soccer', defaultLeagueSlug: 'fra.1', abbreviation: 'PSG', link: { web: 'https://www.espn.com/football/club/_/id/160' } }] }] });
+    if (href.includes('/teams/160/schedule')) return json({ events: [
+      { id: 'e1', date: '2026-12-12T16:15Z', name: 'Paris FC at Paris Saint-Germain', competitions: [{ date: '2026-12-12T16:15Z', status: { type: { state: 'post', description: 'Full Time', shortDetail: 'FT' } }, competitors: [
+        { homeAway: 'home', winner: true, team: { id: '160', displayName: 'Paris Saint-Germain' }, score: { displayValue: '2' } },
+        { homeAway: 'away', team: { id: '6851', displayName: 'Paris FC' }, score: { displayValue: '0' } },
+      ] }] },
+    ] });
+    if (href.includes('/scoreboard?dates=')) {
+      if (href.includes(futureDay)) return json({ events: [{ id: 'e2', date: future, name: 'Paris Saint-Germain at Lens', competitions: [{ date: future, status: { type: { state: 'pre', description: 'Scheduled', shortDetail: 'Scheduled' } }, venue: { fullName: 'Stade Bollaert-Delelis' }, competitors: [
+        { homeAway: 'home', team: { id: '176', displayName: 'Lens' } },
+        { homeAway: 'away', team: { id: '160', displayName: 'Paris Saint-Germain' } },
+      ], links: [{ rel: ['summary', 'desktop'], href: 'https://www.espn.com/soccer/game/_/gameId/e2' }] }] }] });
+      return json({ events: [] });
+    }
+    if (href.includes('/standings')) return json({ children: [{ name: 'French Ligue 1 2026-27', standings: { entries: [
+      { team: { id: '160' }, stats: [{ name: 'rank', displayValue: '1' }, { name: 'points', displayValue: '35' }, { name: 'gamesPlayed', displayValue: '14' }, { name: 'wins', displayValue: '11' }, { name: 'ties', displayValue: '2' }, { name: 'losses', displayValue: '1' }, { name: 'pointDifferential', displayValue: '+19' }] },
+    ], links: [{ href: 'https://www.espn.com/soccer/table/_/league/fra.1' }] } }] });
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  const opened = [];
+  context.atlasInfoCard = payload => opened.push(payload);
+  context.focus = () => {};
+  const S = context.ATLAS_PLACE_SHEET;
+  const { card, hosts, listeners } = mockCard();
+  const result = await S.attach(card, { kind: 'live', name: 'Parc des Princes', id: 'st1', lat: 48.84145, lon: 2.25305, source: 'Wikidata' }, {});
+  assert.match(hosts.live.innerHTML, /Parc des Princes/);
+  assert.match(hosts.live.innerHTML, /Paris Saint-Germain FC/);
+  assert.match(hosts.live.innerHTML, /data-ps-club="Q483020"/);
+  assert.doesNotMatch(hosts.live.innerHTML, /Celtic de Paris/);
+  assert.doesNotMatch(hosts.live.innerHTML, /Coupe du monde de rugby/);
+  assert.match(hosts.live.innerHTML, /Prochain match/);
+  assert.match(hosts.live.innerHTML, /Lens/);
+  assert.match(hosts.live.innerHTML, /Entraînement du Paris Saint-Germain/);
+  assert.ok(hosts.live.innerHTML.includes('<dt>Rang</dt><dd>1</dd>'));
+  assert.match(hosts.live.innerHTML, /Derniers résultats/);
+  assert.match(hosts.live.innerHTML, /Paris FC/);
+  assert.match(hosts.live.innerHTML, /Actualités du club/);
+  assert.match(hosts.around.innerHTML, /occupant/);
+  assert.match(hosts.around.innerHTML, /data-ps-open/);
+  assert.ok(S.sources().some(source => source.id === 'espn'));
+  assert.ok(S.sources().some(source => source.id === 'wikidata-sparql'));
+  const handler = listeners[0];
+  handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psQid: 'Q483020', psName: 'Paris Saint-Germain FC', psLat: '', psLon: '' } }) } });
+  assert.equal(opened[0].name, 'Paris Saint-Germain FC');
+  assert.equal(opened[0].sourceUrl, 'https://www.wikidata.org/wiki/Q483020');
+});
