@@ -138,8 +138,8 @@ export function buildCity({
   root = process.cwd(),
   workspace = process.env.STARNET_WORKSPACE || join(root, '.starnet-workspace'),
 } = {}) {
-  const roster = readJson(join(workspace, 'agent.roster.json'));
-  const save = readJson(join(workspace, 'agent.save.json'));
+  const roster = readJson(join(workspace, 'agent.roster.json'), null);
+  const save = readJson(join(workspace, 'agent.save.json'), null);
   const rosterRows = Array.isArray(roster?.agents) ? roster.agents : [];
   const savedRows = Array.isArray(save?.doc?.agents) ? save.doc.agents : [];
   if (!rosterRows.length) {
@@ -151,18 +151,27 @@ export function buildCity({
       totals: null,
       buildings: [],
       floors: [],
+      cells: [],
       batch: null,
       cores: null,
       recent: [],
       top: [],
+      blockers: [
+        {
+          count: rosterRows.length,
+          source: '.starnet-workspace/agent.roster.json',
+          reason:
+            '0 agent lu : fichier absent ou illisible ; la cité et la production ne peuvent pas être construites.',
+        },
+      ],
       note: 'Aucun roster StarNet lisible : la cité ne peut pas être construite.',
     };
   }
   const savedById = new Map(savedRows.map((row) => [String(row.id || ''), row]));
-  const factionsState = readJson(join(root, '.gev', 'agents', 'factions.json'));
-  const teamsState = readJson(join(root, '.gev', 'agents', 'integration-army.json'));
-  const unitsState = readJson(join(root, '.gev', 'agents', 'country-army.json'));
-  const stewardState = readJson(join(root, '.gev', 'steward', 'state.json'));
+  const factionsState = readJson(join(root, '.gev', 'agents', 'factions.json'), null);
+  const teamsState = readJson(join(root, '.gev', 'agents', 'integration-army.json'), null);
+  const unitsState = readJson(join(root, '.gev', 'agents', 'country-army.json'), null);
+  const stewardState = readJson(join(root, '.gev', 'steward', 'state.json'), null);
   const runs = readJsonl(join(workspace, 'runs.jsonl'));
   const runsByAgent = new Map();
   for (const run of runs) {

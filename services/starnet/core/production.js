@@ -157,6 +157,7 @@ export function productionDashboard({ root = process.cwd(), city = null } = {}) 
 
   return {
     version: 1,
+    available: snapshot.available !== false,
     asOf: snapshot.asOf || null,
     generatedAt: new Date().toISOString(),
     source: {
@@ -200,6 +201,7 @@ export function productionDashboard({ root = process.cwd(), city = null } = {}) 
     buildings: buildingRows,
     floors,
     top: produced.slice(0, 12),
+    blockers: Array.isArray(snapshot.blockers) ? snapshot.blockers : [],
     note: snapshot.note || null,
   };
 }

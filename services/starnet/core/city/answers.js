@@ -17,7 +17,7 @@ function matchCell(city, question) {
     .toLowerCase();
   if (!needle) return null;
   return (
-    city.cells.find((cell) => {
+    (city.cells || []).find((cell) => {
       const code = String(cell.code || '');
       // Un code de cellule est en majuscules (« AU », « ET », « FR »). Sans
       // cette règle, le mot français « et » désignerait l’Éthiopie.
@@ -89,6 +89,15 @@ function findRoom(city, question) {
  * snapshot. Il refuse ce qu'il ne mesure pas.
  */
 export function answerCity(question, city) {
+  if (city?.available === false) {
+    const blocker = Array.isArray(city.blockers) ? city.blockers[0] : null;
+    return {
+      answer: `Cité indisponible : ${blocker?.reason || city.note || 'snapshot absent.'}`,
+      sources: blocker?.source ? [blocker.source] : [],
+      blocked: true,
+      blockers: Array.isArray(city.blockers) ? city.blockers : [],
+    };
+  }
   const q = String(question || '').trim();
   const lower = q
     .normalize('NFD')
