@@ -1,0 +1,189 @@
+{
+  "genereLe": "2026-12-16T02:46:07.078Z",
+  "source": "elevation-tiles-prod Terrarium (tuiles PNG 256 × 256) · départements geo.api.gouv.fr + WFS ADMINEXPRESS",
+  "planMetropolitain": "scripts/terrain/zones.json",
+  "departementsTotal": 101,
+  "departementsHorsPlan": 5,
+  "tuiles": {
+    "demandees": 493,
+    "presentesAvant": 0,
+    "telechargees": 493,
+    "octets": 22841904,
+    "absentes": 0,
+    "invalides": 0,
+    "listeAbsentes": [],
+    "listeInvalides": []
+  },
+  "departements": [
+    {
+      "code": "971",
+      "nom": "Guadeloupe",
+      "bbox": [
+        -61.81184,
+        15.83002,
+        -60.99996,
+        16.51649
+      ],
+      "resolutionMetresParPixelZ11": 73.41,
+      "tuilesDemandees": 30,
+      "tuilesDisponibles": 30,
+      "tuilesAbsentes": 0,
+      "parZoom": {
+        "7": {
+          "tuiles": 1,
+          "disponibles": 1,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "9": {
+          "tuiles": 4,
+          "disponibles": 4,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "11": {
+          "tuiles": 25,
+          "disponibles": 25,
+          "absentes": 0,
+          "invalides": 0
+        }
+      }
+    },
+    {
+      "code": "972",
+      "nom": "Martinique",
+      "bbox": [
+        -61.23104,
+        14.38668,
+        -60.80769,
+        14.88071
+      ],
+      "resolutionMetresParPixelZ11": 73.96,
+      "tuilesDemandees": 21,
+      "tuilesDisponibles": 21,
+      "tuilesAbsentes": 0,
+      "parZoom": {
+        "7": {
+          "tuiles": 1,
+          "disponibles": 1,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "9": {
+          "tuiles": 4,
+          "disponibles": 4,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "11": {
+          "tuiles": 16,
+          "disponibles": 16,
+          "absentes": 0,
+          "invalides": 0
+        }
+      }
+    },
+    {
+      "code": "973",
+      "nom": "Guyane",
+      "bbox": [
+        -54.60442,
+        2.10908,
+        -51.61707,
+        5.75068
+      ],
+      "resolutionMetresParPixelZ11": 76.26,
+      "tuilesDemandees": 414,
+      "tuilesDisponibles": 414,
+      "tuilesAbsentes": 0,
+      "parZoom": {
+        "7": {
+          "tuiles": 6,
+          "disponibles": 6,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "9": {
+          "tuiles": 30,
+          "disponibles": 30,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "11": {
+          "tuiles": 378,
+          "disponibles": 378,
+          "absentes": 0,
+          "invalides": 0
+        }
+      }
+    },
+    {
+      "code": "974",
+      "nom": "La Réunion",
+      "bbox": [
+        55.21457,
+        -21.39163,
+        55.83863,
+        -20.86985
+      ],
+      "resolutionMetresParPixelZ11": 71.3,
+      "tuilesDemandees": 21,
+      "tuilesDisponibles": 21,
+      "tuilesAbsentes": 0,
+      "parZoom": {
+        "7": {
+          "tuiles": 1,
+          "disponibles": 1,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "9": {
+          "tuiles": 4,
+          "disponibles": 4,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "11": {
+          "tuiles": 16,
+          "disponibles": 16,
+          "absentes": 0,
+          "invalides": 0
+        }
+      }
+    },
+    {
+      "code": "976",
+      "nom": "Mayotte",
+      "bbox": [
+        45.01634,
+        -13.00742,
+        45.30199,
+        -12.63459
+      ],
+      "resolutionMetresParPixelZ11": 74.53,
+      "tuilesDemandees": 8,
+      "tuilesDisponibles": 8,
+      "tuilesAbsentes": 0,
+      "parZoom": {
+        "7": {
+          "tuiles": 1,
+          "disponibles": 1,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "9": {
+          "tuiles": 1,
+          "disponibles": 1,
+          "absentes": 0,
+          "invalides": 0
+        },
+        "11": {
+          "tuiles": 6,
+          "disponibles": 6,
+          "absentes": 0,
+          "invalides": 0
+        }
+      }
+    }
+  ]
+}
