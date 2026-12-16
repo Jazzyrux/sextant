@@ -260,28 +260,116 @@ async function relaisGtfs(request, url) {
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
-/* ---------- ADS-B ouvert sans clé : candidats essayés dans l'ordre ---------- */
-const ADSB_TIMEOUT_MS = 3000;
-const ADSB_BUDGET_MS = 9000;
+/* ---------- ADS-B ouvert sans clé : registre serveur, cache, quarantaine et reprise ---------- */
+const ADSB_TIMEOUT_MS = 1200;
+const ADSB_BUDGET_MS = 8000;
+const ADSB_CACHE_TTL_MS = 45_000;
+const ADSB_CACHE_MAX = 80;
+const ADSB_STALE_MAX_MS = 24 * 3600_000;
+const ADSB_QUARANTINE_MS = 180_000;
+const ADSB_QUARANTINE_MAX_MS = 30 * 60_000;
+const ADSB_RETRY_DELAYS_MS = [300, 700];
+const ADSB_UA = 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)';
 const ADSB_CATEGORY_CODES = {
   A1: 2, A2: 3, A3: 4, A4: 5, A5: 6, A6: 7, A7: 8,
   B1: 9, B2: 10, B3: 11, B4: 12, B6: 14, B7: 15,
   C1: 16, C2: 20, C3: 20, C4: 20, C5: 20,
 };
-export const ADSB_CANDIDATES = [
+/** Registre serveur ordonné des sources ADS-B ouvertes. La fiche ne cite aucune URL de source. */
+export const ADSB_SOURCES = [
   {
-    id: 'adsb.lol', name: 'adsb.lol', docs: 'https://adsb.lol/',
-    build: (lat, lon, nm) => `https://api.adsb.lol/v2/point/${lat}/${lon}/${nm}`,
+    id: 'adsb.lol', name: 'adsb.lol', docs: 'https://adsb.lol/', format: 'readsb', timeoutMs: 1200,
+    build: p => `https://api.adsb.lol/v2/point/${p.lat}/${p.lon}/${p.radiusNm}`,
   },
   {
-    id: 'adsb.fi', name: 'adsb.fi', docs: 'https://adsb.fi/',
-    build: (lat, lon, nm) => `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${nm}`,
+    id: 'adsb.fi', name: 'adsb.fi', docs: 'https://adsb.fi/', format: 'readsb', timeoutMs: 1200,
+    build: p => `https://opendata.adsb.fi/api/v2/lat/${p.lat}/lon/${p.lon}/dist/${p.radiusNm}`,
   },
   {
-    id: 'airplanes.live', name: 'airplanes.live', docs: 'https://airplanes.live/',
-    build: (lat, lon, nm) => `https://api.airplanes.live/v2/point/${lat}/${lon}/${nm}`,
+    id: 'avioadsb', name: 'AvioADSB', docs: 'https://avioadsb.org/docs/api', format: 'readsb', timeoutMs: 1200,
+    build: p => `https://avioadsb.org/v1/point/${p.lat}/${p.lon}/${p.radiusNm}`,
+  },
+  {
+    id: 'opensky', name: 'OpenSky Network', docs: 'https://opensky-network.org/', format: 'opensky', timeoutMs: 1500,
+    build: p => `https://opensky-network.org/api/states/all?lamin=${p.bbox[0]}&lomin=${p.bbox[1]}&lamax=${p.bbox[2]}&lomax=${p.bbox[3]}&extended=1`,
+  },
+  {
+    id: 'planedata', name: 'planedata.io', docs: 'https://planedata.io/docs/api', format: 'planedata', timeoutMs: 1500,
+    build: () => 'https://planedata.io/api/states/all',
+  },
+  {
+    id: 'airplanes.live', name: 'airplanes.live', docs: 'https://airplanes.live/', format: 'readsb', timeoutMs: 1000,
+    build: p => `https://api.airplanes.live/v2/point/${p.lat}/${p.lon}/${p.radiusNm}`,
+  },
+  {
+    id: 'adsb.one', name: 'ADS-B One', docs: 'https://adsb.one/', format: 'readsb', timeoutMs: 1000,
+    build: p => `https://api.adsb.one/v2/point/${p.lat}/${p.lon}/${p.radiusNm}`,
   },
 ];
+const adsbCache = new Map();
+const adsbInflight = new Map();
+const adsbSourceState = new Map();
+let openskyToken = { token: '', expiresAt: 0, key: '' };
+/** Vide le cache, les requêtes en vol et les quarantaines (tests locaux). */
+export function resetAdsbState() {
+  adsbCache.clear();
+  adsbInflight.clear();
+  adsbSourceState.clear();
+  openskyToken = { token: '', expiresAt: 0, key: '' };
+}
+function adsbState(id) {
+  if (!adsbSourceState.has(id)) {
+    adsbSourceState.set(id, { lastAttemptAt: 0, lastSuccessAt: 0, lastStatus: null, lastError: null, quarantineUntil: 0 });
+  }
+  return adsbSourceState.get(id);
+}
+function adsbSourcesSnapshot(now = Date.now()) {
+  return ADSB_SOURCES.map(source => {
+    const state = adsbState(source.id);
+    const quarantined = state.quarantineUntil > now;
+    return {
+      id: source.id, name: source.name, format: source.format, timeoutMs: source.timeoutMs,
+      lastStatus: state.lastStatus,
+      lastAttemptAt: state.lastAttemptAt ? new Date(state.lastAttemptAt).toISOString() : null,
+      lastSuccessAt: state.lastSuccessAt ? new Date(state.lastSuccessAt).toISOString() : null,
+      lastError: state.lastError || null,
+      quarantined,
+      quarantinedUntil: quarantined ? new Date(state.quarantineUntil).toISOString() : null,
+    };
+  });
+}
+function adsbLatestSuccess() {
+  let latest = 0;
+  for (const state of adsbSourceState.values()) if (state.lastSuccessAt > latest) latest = state.lastSuccessAt;
+  return latest || null;
+}
+function adsbRetryAfterSeconds(headers) {
+  const raw = headers?.get?.('retry-after') || headers?.get?.('x-rate-limit-retry-after-seconds') || '';
+  const seconds = Number(String(raw).trim());
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
+}
+async function adsbOpenSkyAccessToken(env) {
+  const id = String(env?.OPENSKY_CLIENT_ID || '').trim();
+  const secret = String(env?.OPENSKY_CLIENT_SECRET || '').trim();
+  if (!id || !secret) return '';
+  const now = Date.now();
+  if (openskyToken.token && openskyToken.key === id && now < openskyToken.expiresAt - 30_000) return openskyToken.token;
+  try {
+    const amont = await fetch('https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': ADSB_UA },
+      body: new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: secret }).toString(),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!amont.ok) return '';
+    const data = await amont.json().catch(() => null);
+    const token = String(data?.access_token || '').trim();
+    if (!token) return '';
+    const expiresIn = Number(data?.expires_in) || 300;
+    openskyToken = { token, expiresAt: Date.now() + expiresIn * 1000, key: id };
+    return token;
+  } catch { return ''; }
+}
 function finiteNumber(value) {
   if (value == null || value === '' || typeof value === 'boolean') return null;
   const number = Number(value);
@@ -320,70 +408,199 @@ export function normalizeAdsbAircraft(row) {
     category, helicopter: category === 8, categoryCode,
   };
 }
-async function relaisAdsb(url) {
-  const op = String(url.searchParams.get('op') || 'states');
-  if (op !== 'states') return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states' });
-  const p = airParams(url, { maxRadiusKm: 250 });
-  if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
-  const radiusNm = Math.min(250, Math.max(1, Math.ceil(p.radiusKm / 1.852)));
+export function normalizeAdsbOpenSkyRow(row) {
+  if (!Array.isArray(row) || row.length < 15) return null;
+  const icao24 = String(row[0] || '').trim().toLowerCase();
+  const lat = finiteNumber(row[6]), lon = finiteNumber(row[5]);
+  if (!/^[0-9a-z~]{6,10}$/.test(icao24) || lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const rawCategory = row[17];
+  const category = rawCategory != null && rawCategory !== '' && Number.isInteger(Number(rawCategory)) ? Number(rawCategory) : null;
+  const registration = category == null && typeof rawCategory === 'string' ? rawCategory.trim() : '';
+  const type = category == null && typeof row[18] === 'string' ? row[18].trim() : '';
+  return {
+    icao24, callsign: String(row[1] || '').trim(), country: String(row[2] || '').trim(),
+    positionTime: finiteNumber(row[3]), lastContact: finiteNumber(row[4]), lon, lat,
+    altitudeM: finiteNumber(row[7]), onGround: row[8] === true, velocityMs: finiteNumber(row[9]), heading: finiteNumber(row[10]),
+    verticalRate: finiteNumber(row[11]), geoAltitudeM: finiteNumber(row[13]), squawk: row[14] != null ? String(row[14]).trim() : '',
+    registration, type, category, helicopter: category === 8, categoryCode: '',
+  };
+}
+function parseAdsbSourcePayload(source, data, p) {
+  if (!data || typeof data !== 'object') return { list: null, aircraft: [], time: null };
+  if (source.format === 'readsb') {
+    const list = Array.isArray(data.ac) ? data.ac : Array.isArray(data.aircraft) ? data.aircraft : Array.isArray(data) ? data : null;
+    return { list, aircraft: list ? list.map(normalizeAdsbAircraft).filter(Boolean) : [], time: finiteNumber(data.now) };
+  }
+  const raw = Array.isArray(data.states) ? data.states : null;
+  if (!raw) return { list: null, aircraft: [], time: null };
+  const [lamin, lomin, lamax, lomax] = p.bbox;
+  const list = source.format === 'planedata'
+    ? raw.filter(row => {
+      const lat = finiteNumber(row?.[6]), lon = finiteNumber(row?.[5]);
+      return lat != null && lon != null && lat >= lamin && lat <= lamax && lon >= lomin && lon <= lomax;
+    })
+    : raw;
+  return { list, aircraft: list.map(normalizeAdsbOpenSkyRow).filter(Boolean), time: finiteNumber(data.time) };
+}
+async function computeAdsbResult(p, radiusNm, env) {
   const started = Date.now();
   const attempts = [];
   let winner = null;
-  for (const candidate of ADSB_CANDIDATES) {
-    const remaining = ADSB_BUDGET_MS - (Date.now() - started);
-    if (remaining < 400) {
-      attempts.push({ id: candidate.id, name: candidate.name, ok: false, status: 504, ms: 0, error: `budget de ${Math.round(ADSB_BUDGET_MS / 1000)} s épuisé` });
+  for (const source of ADSB_SOURCES) {
+    const state = adsbState(source.id);
+    const now = Date.now();
+    if (state.quarantineUntil > now) {
+      attempts.push({
+        id: source.id, name: source.name, ok: false, skipped: true, quarantined: true,
+        status: state.lastStatus ?? 429, ms: 0,
+        error: `en quarantaine encore ${Math.ceil((state.quarantineUntil - now) / 1000)} s`,
+      });
       continue;
     }
-    const timeoutMs = Math.min(ADSB_TIMEOUT_MS, remaining);
-    const cible = candidate.build(p.lat, p.lon, radiusNm);
+    const remaining = ADSB_BUDGET_MS - (now - started);
+    if (remaining < 250) {
+      attempts.push({ id: source.id, name: source.name, ok: false, status: 504, ms: 0, error: `budget de ${Math.round(ADSB_BUDGET_MS / 1000)} s épuisé` });
+      continue;
+    }
+    const timeoutMs = Math.min(source.timeoutMs || ADSB_TIMEOUT_MS, remaining);
+    const cible = source.build({ ...p, radiusNm });
+    const headers = { Accept: 'application/json', 'User-Agent': ADSB_UA };
+    if (source.id === 'opensky') {
+      const token = await adsbOpenSkyAccessToken(env);
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
     const t0 = Date.now();
     try {
       const amont = await fetch(cible, {
-        headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+        headers,
         redirect: 'follow',
         signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await amont.text();
       let data = null;
       try { data = JSON.parse(text); } catch { /* corps non JSON */ }
-      if (!amont.ok) throw Object.assign(new Error(`HTTP ${amont.status}`), { status: amont.status });
-      const list = Array.isArray(data?.ac) ? data.ac : Array.isArray(data?.aircraft) ? data.aircraft : Array.isArray(data) ? data : null;
-      if (!list) throw new Error('réponse sans liste d’aéronefs');
-      const aircraft = list.map(normalizeAdsbAircraft).filter(Boolean);
-      attempts.push({ id: candidate.id, name: candidate.name, ok: true, status: amont.status, ms: Date.now() - t0, read: list.length, kept: aircraft.length });
-      winner = { candidate, data, list, aircraft, status: amont.status };
+      state.lastAttemptAt = Date.now();
+      state.lastStatus = amont.status;
+      if (!amont.ok) {
+        if (amont.status === 429 || amont.status === 403) {
+          const retry = adsbRetryAfterSeconds(amont.headers);
+          const quarantineMs = Math.min(ADSB_QUARANTINE_MAX_MS, Math.max(ADSB_QUARANTINE_MS, retry * 1000));
+          state.quarantineUntil = Date.now() + quarantineMs;
+          state.lastError = `HTTP ${amont.status} — quarantaine ${Math.round(quarantineMs / 1000)} s`;
+        } else {
+          state.lastError = `HTTP ${amont.status}`;
+        }
+        throw Object.assign(new Error(`HTTP ${amont.status}`), { status: amont.status });
+      }
+      const parsed = parseAdsbSourcePayload(source, data, p);
+      if (!parsed.list) throw new Error('réponse sans liste d’aéronefs');
+      state.lastSuccessAt = Date.now();
+      state.lastError = null;
+      state.quarantineUntil = 0;
+      attempts.push({ id: source.id, name: source.name, ok: true, status: amont.status, ms: Date.now() - t0, read: parsed.list.length, kept: parsed.aircraft.length });
+      winner = { source, ...parsed, status: amont.status };
       break;
     } catch (error) {
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
+      const status = timedOut ? 504 : (Number.isInteger(error?.status) ? error.status : 502);
+      if (!state.lastAttemptAt) state.lastAttemptAt = Date.now();
+      if (!(status === 429 || status === 403)) {
+        state.lastStatus = status;
+        state.lastError = timedOut ? `délai dépassé après ${Math.round(timeoutMs / 1000)} s` : String(error?.message || error).slice(0, 120);
+      }
       attempts.push({
-        id: candidate.id, name: candidate.name, ok: false,
-        status: timedOut ? 504 : (Number.isInteger(error?.status) ? error.status : 502),
-        ms: Date.now() - t0,
+        id: source.id, name: source.name, ok: false, status, ms: Date.now() - t0,
         error: timedOut ? `délai dépassé après ${Math.round(timeoutMs / 1000)} s` : String(error?.message || error).slice(0, 120),
       });
     }
   }
-  if (!winner) {
-    const timedOut = attempts.some(entry => entry.status === 504);
-    return json(timedOut ? 504 : 502, {
-      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
-      reason: `0 source ADS-B joignable sur ${attempts.length} candidat(s) : ${attempts.map(entry => `${entry.id} ${entry.error}`).join(' ; ')}`,
+  const doneAt = Date.now();
+  if (winner) {
+    const provider = {
+      id: winner.source.id, name: winner.source.name, url: winner.source.docs,
+      attribution: `${winner.source.name} — données ADS-B ouvertes`,
+    };
+    const fetchedIso = new Date(doneAt).toISOString();
+    const body = {
+      ok: true, provider,
+      time: Math.floor(winner.time ?? doneAt / 1000),
+      fetchedAt: fetchedIso, lastSuccessAt: fetchedIso, ageSeconds: 0,
+      cached: false, stale: false,
+      radiusKm: p.radiusKm, radiusNm,
+      rawRead: winner.list.length, count: winner.aircraft.length,
+      aircraft: winner.aircraft, attempts,
+      sources: adsbSourcesSnapshot(doneAt),
+    };
+    if (adsbCache.size >= ADSB_CACHE_MAX) adsbCache.delete(adsbCache.keys().next().value);
+    adsbCache.set(`${p.lat.toFixed(2)}|${p.lon.toFixed(2)}|${Math.round(p.radiusKm)}`, { body, fetchedAtMs: doneAt, fetchedIso });
+    return { status: 200, body };
+  }
+  const cacheEntry = adsbCache.get(`${p.lat.toFixed(2)}|${p.lon.toFixed(2)}|${Math.round(p.radiusKm)}`);
+  if (cacheEntry && doneAt - cacheEntry.fetchedAtMs <= ADSB_STALE_MAX_MS) {
+    const ageSeconds = Math.max(0, Math.floor((doneAt - cacheEntry.fetchedAtMs) / 1000));
+    const considered = attempts.filter(entry => !entry.skipped).length;
+    return {
+      status: 200,
+      body: {
+        ...cacheEntry.body,
+        cached: true, stale: true, ageSeconds,
+        fetchedAt: cacheEntry.fetchedIso, lastSuccessAt: cacheEntry.fetchedIso,
+        attempts,
+        sources: adsbSourcesSnapshot(doneAt),
+        reason: `dernière réponse connue conservée (${ageSeconds} s) — ${considered} source(s) en échec`,
+      },
+    };
+  }
+  const timedOut = attempts.some(entry => !entry.skipped && entry.status === 504);
+  const anyQuota = attempts.some(entry => !entry.skipped && entry.status === 429);
+  const status = timedOut ? 504 : anyQuota ? 429 : 502;
+  const latest = adsbLatestSuccess();
+  const considered = attempts.filter(entry => !entry.skipped).length;
+  return {
+    status,
+    body: {
+      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status,
+      reason: `0 source ADS-B joignable sur ${considered} candidat(s) : ${attempts.filter(entry => !entry.skipped).map(entry => `${entry.id} ${entry.error}`).join(' ; ')}`,
       attempts,
+      sources: adsbSourcesSnapshot(doneAt),
+      lastSuccessAt: latest ? new Date(latest).toISOString() : null,
+    },
+  };
+}
+async function relaisAdsb(url, env) {
+  const op = String(url.searchParams.get('op') || 'states');
+  if (op !== 'states') return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states' });
+  const p = airParams(url, { maxRadiusKm: 250 });
+  if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
+  const radiusNm = Math.min(250, Math.max(1, Math.ceil(p.radiusKm / 1.852)));
+  const cacheKey = `${p.lat.toFixed(2)}|${p.lon.toFixed(2)}|${Math.round(p.radiusKm)}`;
+  const now = Date.now();
+  const cached = adsbCache.get(cacheKey);
+  if (cached && now - cached.fetchedAtMs <= ADSB_CACHE_TTL_MS) {
+    const ageSeconds = Math.max(0, Math.floor((now - cached.fetchedAtMs) / 1000));
+    return json(200, {
+      ...cached.body,
+      cached: true, stale: false, ageSeconds,
+      fetchedAt: cached.fetchedIso, lastSuccessAt: cached.fetchedIso,
+      attempts: [],
+      sources: adsbSourcesSnapshot(now),
+      cache: { hit: true, ttlSeconds: Math.round(ADSB_CACHE_TTL_MS / 1000) },
     });
   }
-  const provider = { id: winner.candidate.id, name: winner.candidate.name, url: winner.candidate.docs, attribution: `${winner.candidate.name} — données ADS-B ouvertes` };
-  return json(200, {
-    ok: true,
-    provider,
-    time: Math.floor(finiteNumber(winner.data?.now) ?? Date.now() / 1000),
-    fetchedAt: new Date().toISOString(),
-    radiusKm: p.radiusKm, radiusNm,
-    rawRead: winner.list.length,
-    count: winner.aircraft.length,
-    aircraft: winner.aircraft,
-    attempts,
-  });
+  let inflight = adsbInflight.get(cacheKey);
+  const shared = Boolean(inflight);
+  if (!inflight) {
+    inflight = computeAdsbResult({ ...p, radiusNm }, radiusNm, env);
+    adsbInflight.set(cacheKey, inflight);
+    inflight.finally(() => { if (adsbInflight.get(cacheKey) === inflight) adsbInflight.delete(cacheKey); }).catch(() => {});
+  }
+  const result = await inflight;
+  if (shared && result.status === 200 && result.body.ok) {
+    const baseAt = Date.parse(result.body.fetchedAt || '');
+    const ageSeconds = Number.isFinite(baseAt) ? Math.max(0, Math.floor((Date.now() - baseAt) / 1000)) : (result.body.ageSeconds || 0);
+    return json(200, { ...result.body, cached: true, deduped: true, ageSeconds, sources: adsbSourcesSnapshot() });
+  }
+  return json(result.status, result.body);
 }
 
 /* ---------- horaires : API publique du site aéroport, repli OpenSky chiffré ---------- */
@@ -557,7 +774,7 @@ async function relaisFlights(url) {
   }
 }
 
-async function relaisAir(url) {
+async function relaisAir(url, env) {
   const kind = String(url.searchParams.get('kind') || '');
   if (kind === 'stations') {
     const p = airParams(url, { maxRadiusKm: 250 });
@@ -565,7 +782,7 @@ async function relaisAir(url) {
     const cible = `https://aviationweather.gov/api/data/stationinfo?bbox=${p.bboxText}&format=json`;
     return relaisJson(cible);
   }
-  if (kind === 'adsb') return relaisAdsb(url);
+  if (kind === 'adsb') return relaisAdsb(url, env);
   if (kind === 'flights') return relaisFlights(url);
   if (kind !== 'opensky') return json(400, { ok: false, error: 'kind_inconnu', reason: 'kind attendu : stations, opensky, adsb ou flights' });
   const op = String(url.searchParams.get('op') || '');
@@ -717,7 +934,7 @@ export default {
     if (url.pathname === ROUTE_AIR) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      return relaisAir(url);
+      return relaisAir(url, env);
     }
     if (url.pathname === ROUTE_ROADS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../scripts/site-worker.mjs';
+import worker, { ADSB_SOURCES, normalizeAdsbOpenSkyRow, resetAdsbState } from '../scripts/site-worker.mjs';
 
 const req = (path, options) => new Request('https://atlas.test' + path, options);
 
@@ -262,6 +262,7 @@ test('worker air : un délai amont dépassé est rendu en 504 chiffré avec le d
 });
 
 test('worker ADS-B : candidats essayés dans l’ordre, repli adsb.fi, unités converties et catégorie hélicoptère', async (t) => {
+  resetAdsbState();
   const seen = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
     const target = String(url);
@@ -309,6 +310,7 @@ test('worker ADS-B : candidats essayés dans l’ordre, repli adsb.fi, unités c
 });
 
 test('worker ADS-B : tous candidats en échec rend un 504 chiffré avec la liste des tentatives', async (t) => {
+  resetAdsbState();
   t.mock.method(globalThis, 'fetch', async (url) => {
     const target = String(url);
     if (target.includes('api.adsb.lol')) throw new DOMException('timeout', 'TimeoutError');
@@ -320,11 +322,155 @@ test('worker ADS-B : tous candidats en échec rend un 504 chiffré avec la liste
   const body = await response.json();
   assert.equal(body.ok, false);
   assert.equal(body.error, 'amont_delai');
-  assert.equal(body.attempts.length, 3);
-  assert.deepEqual(body.attempts.map(item => item.status), [504, 403, 500]);
-  assert.match(body.reason, /0 source ADS-B joignable sur 3 candidat\(s\)/);
+  assert.equal(body.attempts.length, ADSB_SOURCES.length);
+  assert.equal(body.attempts[0].status, 504);
+  assert.equal(body.attempts[1].status, 403);
+  assert.ok(body.attempts.slice(2).every(item => item.status === 500));
+  assert.match(body.reason, /0 source ADS-B joignable sur 7 candidat\(s\)/);
   assert.match(body.reason, /adsb\.lol/);
   assert.match(body.reason, /airplanes\.live/);
+  assert.equal(body.sources.length, ADSB_SOURCES.length);
+  const adsbFi = body.sources.find(source => source.id === 'adsb.fi');
+  assert.equal(adsbFi.lastStatus, 403);
+  assert.equal(adsbFi.quarantined, true);
+  assert.ok(adsbFi.quarantinedUntil);
+  assert.equal(body.lastSuccessAt, null);
+});
+
+test('worker ADS-B : cache 45 s partagé par zone, déduplication des requêtes simultanées et âge des positions', async (t) => {
+  resetAdsbState();
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls += 1;
+    await new Promise(resolve => setTimeout(resolve, 10));
+    return new Response(JSON.stringify({ now: 1797400000, ac: [
+      { hex: 'ABC123', flight: 'AFR1 ', lat: 45.73, lon: 5.08, alt_baro: 35000, gs: 450, track: 90, category: 'A5', seen_pos: 1 },
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const first = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+  assert.equal(firstBody.provider.id, 'adsb.lol');
+  assert.equal(firstBody.cached, false);
+  assert.equal(firstBody.stale, false);
+  assert.equal(firstBody.ageSeconds, 0);
+  assert.equal(calls, 1);
+  const second = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.72561&lon=5.0811&radiusKm=40'), {});
+  const secondBody = await second.json();
+  assert.equal(second.status, 200);
+  assert.equal(secondBody.cached, true);
+  assert.equal(secondBody.stale, false);
+  assert.equal(secondBody.ageSeconds, 0);
+  assert.equal(secondBody.provider.id, 'adsb.lol');
+  assert.equal(secondBody.count, 1);
+  assert.equal(calls, 1);
+  const [a, b] = await Promise.all([
+    worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=48.8566&lon=2.3522&radiusKm=40'), {}),
+    worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=48.8566&lon=2.3522&radiusKm=40'), {}),
+  ]);
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  const bBody = await b.json();
+  assert.equal(bBody.deduped, true);
+  assert.equal(calls, 2);
+});
+
+test('worker ADS-B : quarantaine 429/403, dernier succès conservé avec âge et diagnostic des sources', async (t) => {
+  resetAdsbState();
+  t.mock.timers.enable({ apis: ['Date'], now: 1797400000000 });
+  let phase = 'ok';
+  const calls = new Map();
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    const id = target.includes('api.adsb.lol') ? 'adsb.lol' : target.includes('opendata.adsb.fi') ? 'adsb.fi' : target.includes('avioadsb.org') ? 'avioadsb' : target.includes('opensky-network.org') ? 'opensky' : target.includes('planedata.io') ? 'planedata' : target.includes('airplanes.live') ? 'airplanes.live' : 'adsb.one';
+    calls.set(id, (calls.get(id) || 0) + 1);
+    if (phase === 'ok') {
+      return new Response(JSON.stringify({ now: 1797400000, ac: [
+        { hex: 'ABC123', flight: 'AFR1 ', lat: 45.73, lon: 5.08, alt_baro: 35000, gs: 450, track: 90, category: 'A5', seen_pos: 1 },
+      ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (id === 'adsb.lol' || id === 'adsb.fi') return new Response('quota', { status: 429, headers: { 'Retry-After': '120' } });
+    return new Response('boom', { status: 500 });
+  });
+  const first = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).provider.id, 'adsb.lol');
+  t.mock.timers.tick(10_000);
+  const cached = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  const cachedBody = await cached.json();
+  assert.equal(cachedBody.cached, true);
+  assert.equal(cachedBody.ageSeconds, 10);
+  assert.equal(calls.get('adsb.lol'), 1);
+  phase = 'fail';
+  t.mock.timers.tick(50_000);
+  const stale = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(stale.status, 200);
+  const staleBody = await stale.json();
+  assert.equal(staleBody.ok, true);
+  assert.equal(staleBody.cached, true);
+  assert.equal(staleBody.stale, true);
+  assert.equal(staleBody.ageSeconds, 60);
+  assert.equal(staleBody.provider.id, 'adsb.lol');
+  assert.equal(staleBody.count, 1);
+  assert.equal(staleBody.aircraft.length, 1);
+  assert.match(staleBody.reason, /dernière réponse connue conservée/);
+  assert.ok(staleBody.sources.every(source => typeof source.lastStatus === 'number' || source.lastStatus === null));
+  const sourceLol = staleBody.sources.find(source => source.id === 'adsb.lol');
+  assert.equal(sourceLol.lastStatus, 429);
+  assert.equal(sourceLol.quarantined, true);
+  assert.ok(sourceLol.lastSuccessAt);
+  const lolBefore = calls.get('adsb.lol');
+  const fiBefore = calls.get('adsb.fi');
+  const noCache = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=48.8566&lon=2.3522&radiusKm=40'), {});
+  const noCacheBody = await noCache.json();
+  assert.equal(noCache.status, 502);
+  assert.equal(noCacheBody.ok, false);
+  assert.equal(calls.get('adsb.lol'), lolBefore);
+  assert.equal(calls.get('adsb.fi'), fiBefore);
+  assert.equal(noCacheBody.attempts.find(item => item.id === 'adsb.lol').skipped, true);
+  assert.equal(noCacheBody.attempts.find(item => item.id === 'adsb.fi').quarantined, true);
+  assert.equal(noCacheBody.sources.find(source => source.id === 'adsb.lol').lastSuccessAt, new Date(1797400000000).toISOString());
+  assert.ok(noCacheBody.lastSuccessAt);
+});
+
+test('worker ADS-B : OpenSky normalisé et clé OAuth envoyée seulement si elle existe', async (t) => {
+  resetAdsbState();
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    const target = String(url);
+    seen.push({ target, auth: options.headers?.Authorization || '' });
+    if (target.includes('auth.opensky-network.org')) {
+      return new Response(JSON.stringify({ access_token: 'jeton-test', expires_in: 300 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.includes('api.adsb.lol') || target.includes('opendata.adsb.fi') || target.includes('avioadsb.org')) {
+      return new Response('unavailable', { status: 503 });
+    }
+    if (target.includes('opensky-network.org/api/states/all')) {
+      return new Response(JSON.stringify({ time: 1797400000, states: [
+        ['abc123', 'AFR1 ', 'France', 1797399990, 1797399995, 5.08, 45.73, 10668, false, 231.5, 90, 1.5, null, 10700, '1234', false, 0, 6],
+      ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('boom', { status: 500 });
+  });
+  const response = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), { OPENSKY_CLIENT_ID: 'client-test', OPENSKY_CLIENT_SECRET: 'secret-test' });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.provider.id, 'opensky');
+  assert.equal(body.count, 1);
+  const plane = body.aircraft[0];
+  assert.equal(plane.icao24, 'abc123');
+  assert.equal(plane.callsign, 'AFR1');
+  assert.equal(plane.category, 6);
+  assert.equal(plane.helicopter, false);
+  assert.equal(plane.onGround, false);
+  assert.ok(Math.abs(plane.altitudeM - 10668) < 1e-9);
+  const tokenCall = seen.find(item => item.target.includes('auth.opensky-network.org'));
+  assert.ok(tokenCall);
+  const openSkyCall = seen.find(item => item.target.includes('opensky-network.org/api/states/all'));
+  assert.equal(openSkyCall.auth, 'Bearer jeton-test');
+  const row = normalizeAdsbOpenSkyRow(['heli01', 'HELI', 'France', 1, 2, 5.08, 45.73, 100, false, 20, 90, 0, null, 100, '', false, 0, 8]);
+  assert.equal(row.helicopter, true);
+  assert.equal(row.category, 8);
 });
 
 test('worker vols : API publique Lyon Aéroports normalisée, site hors allowlist ignoré, replis 401/429/504 chiffrés', async (t) => {

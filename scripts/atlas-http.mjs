@@ -33,7 +33,9 @@ export async function atlasHttp(req,res,next){
   try {
     if(path==='/api/atlas/inventory'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'||path==='/api/atlas/news'||path==='/api/atlas/air'||path==='/api/atlas/roads'||path==='/api/atlas/gtfs'){
       if(!['GET','HEAD'].includes(req.method))return reply(res,405,{error:'Lecture uniquement'});
-      const result=await site.fetch(new Request(url,{method:req.method}),{ASSETS:{fetch:asset}});
+      const env={ASSETS:{fetch:asset}};
+      if(process.env.OPENSKY_CLIENT_ID&&process.env.OPENSKY_CLIENT_SECRET){env.OPENSKY_CLIENT_ID=process.env.OPENSKY_CLIENT_ID;env.OPENSKY_CLIENT_SECRET=process.env.OPENSKY_CLIENT_SECRET;}
+      const result=await site.fetch(new Request(url,{method:req.method}),env);
       res.writeHead(result.status,Object.fromEntries(result.headers));
       if(result.body)return Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res);
       return res.end();

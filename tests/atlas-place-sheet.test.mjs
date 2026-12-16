@@ -171,6 +171,12 @@ test('fiche gare complète : six catégories, gare, retard, blocage positions, t
         { title: 'Alertes', format: 'gtfs-rt', url: 'https://flux.example/alerts.pb' },
       ] }]);
     }
+    if (href.startsWith('/api/atlas/air?kind=adsb&op=states')) {
+      const fetchedAt = new Date(Date.now() - 24_000).toISOString();
+      return json({ ok: true, provider: { id: 'adsb.fi', name: 'adsb.fi', url: 'https://adsb.fi/' }, time: Math.floor(Date.now() / 1000) - 24, fetchedAt, lastSuccessAt: fetchedAt, radiusKm: 20, radiusNm: 11, rawRead: 2, count: 1, attempts: [{ id: 'adsb.fi', name: 'adsb.fi', ok: true, status: 200, ms: 210 }], sources: [{ id: 'adsb.fi', name: 'adsb.fi', lastStatus: 200, lastSuccessAt: fetchedAt, lastError: null, quarantined: false }], aircraft: [
+        { icao24: 'over01', callsign: 'AFR9', lat: 48.59, lon: 7.73, altitudeM: 9000, onGround: false, velocityMs: 220, heading: 45, category: 6, helicopter: false },
+      ] });
+    }
     if (href === 'https://flux.example/trips.pb') return { ok: true, status: 200, arrayBuffer: async () => trips.buffer.slice(trips.byteOffset, trips.byteOffset + trips.byteLength) };
     if (href === 'https://flux.example/alerts.pb') return { ok: true, status: 200, arrayBuffer: async () => feed([]).buffer };
     if (href.includes('list=geosearch')) return json({ query: { geosearch: [{ title: 'Q801473', lat: 48.585144, lon: 7.734263, dist: 12 }] } });
@@ -203,8 +209,10 @@ test('fiche gare complète : six catégories, gare, retard, blocage positions, t
   };
   const context = loadSheet(fetchImpl);
   const opened = [];
+  const drawn = [];
   context.atlasInfoCard = payload => opened.push(payload);
   context.focus = (where, zoom) => opened.push({ focus: where, zoom });
+  context.ATLAS_LIVE = { setExternal: (id, points, options) => drawn.push({ id, count: points.length, label: options?.label || '' }) };
   const S = context.ATLAS_PLACE_SHEET;
   const { card, hosts, listeners } = mockCard();
   const payload = { kind: 'live', name: 'Gare de Strasbourg', id: 'g1', lat: 48.585094, lon: 7.734588, source: 'WFS gares', attributes: { identifiant_gestionnaire: '87212027' } };
@@ -214,6 +222,17 @@ test('fiche gare complète : six catégories, gare, retard, blocage positions, t
   assert.match(hosts.live.innerHTML, /retard 2 min/);
   assert.match(hosts.live.innerHTML, /retard 5 min/);
   assert.match(hosts.live.innerHTML, /0 flux de positions/);
+  assert.match(hosts.live.innerHTML, /Aéronefs en direct — Gare de Strasbourg/);
+  assert.match(hosts.live.innerHTML, /1 aéronef\(s\) dans 20 km/);
+  assert.match(hosts.live.innerHTML, /positions il y a 2[34] s/);
+  assert.match(hosts.live.innerHTML, /source retenue : adsb\.fi/);
+  assert.match(hosts.live.innerHTML, /over01/);
+  const stationAircraft = drawn.find(item => item.id === 'place-sheet-aircraft');
+  assert.ok(stationAircraft, 'les aéronefs au-dessus de la gare sont dessinés');
+  assert.equal(stationAircraft.count, 1);
+  assert.match(stationAircraft.label, /adsb\.fi, 1/);
+  assert.equal(result.station.aircraft.ok, true);
+  assert.equal(result.station.aircraft.radiusKm, 20);
   assert.match(hosts.live.innerHTML, /Open-Meteo|Température/);
   assert.match(hosts.identity.innerHTML, /SNCF/);
   assert.match(hosts.identity.innerHTML, /ligne de Paris-Est à Strasbourg-Ville/);
@@ -933,6 +952,81 @@ test('billet gare : SNCF Connect pointe la gare précise, sinon page gare spéci
   const nonSncf = await T.stationTicket({ name: 'Gare de Test' }, wd('Q1', 'Gare de Test', [], 'https://www.ratp.fr/', 'Q456', 'Q999'));
   assert.equal(nonSncf.ticketUrl, null);
   assert.match(nonSncf.ticketBlocker, /aucun ne pointe vers la page de cette gare précise/);
+});
+
+test('ADS-B fiche : âge de la position, reprise croissante sur 429 et dernière position locale conservée', async () => {
+  const context = loadSheet(async () => { throw new Error('no fetch'); });
+  const S = context.ATLAS_PLACE_SHEET;
+  const T = S.__test;
+  let calls = 0;
+  let mode = 'ok';
+  const aircraftRow = { icao24: 'abc123', callsign: 'AFR1', lat: 45.73, lon: 5.08, altitudeM: 3000, onGround: false, velocityMs: 220, heading: 90, category: 6, helicopter: false };
+  const okBody = () => {
+    const fetchedAt = new Date(Date.now() - 24_000).toISOString();
+    return { ok: true, provider: { id: 'adsb.lol', name: 'adsb.lol', url: 'https://adsb.lol/' }, time: Math.floor(Date.now() / 1000) - 24, fetchedAt, lastSuccessAt: fetchedAt, radiusKm: 40, radiusNm: 22, rawRead: 1, count: 1, aircraft: [aircraftRow], attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: true, status: 200, ms: 200 }], sources: [{ id: 'adsb.lol', name: 'adsb.lol', lastStatus: 200, lastSuccessAt: fetchedAt, quarantined: false }] };
+  };
+  const failedBody = { ok: false, error: 'amont_injoignable', status: 429, reason: 'quota amont épuisé', attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: false, status: 429, error: 'HTTP 429' }], sources: [{ id: 'adsb.lol', name: 'adsb.lol', lastStatus: 429, lastSuccessAt: new Date(Date.now() - 24_000).toISOString(), lastError: 'HTTP 429 — quarantaine 180 s', quarantined: true, quarantinedUntil: new Date(Date.now() + 180_000).toISOString() }], lastSuccessAt: new Date(Date.now() - 24_000).toISOString() };
+  context.fetch = async url => {
+    const href = String(url);
+    calls += 1;
+    if (mode === 'retry' && calls === 1) return { ok: false, status: 429, text: async () => JSON.stringify(failedBody), json: async () => failedBody };
+    if (mode === 'fail') return { ok: false, status: 429, text: async () => JSON.stringify(failedBody), json: async () => failedBody };
+    const body = okBody();
+    return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body };
+  };
+  const first = await T.fetchAdsbStates(45.7256, 5.0811, 40);
+  assert.equal(first.ok, true);
+  assert.equal(first.states.length, 1);
+  assert.equal(first.provider.name, 'adsb.lol');
+  assert.ok(first.ageSeconds >= 23);
+  assert.equal(first.stale, false);
+  assert.equal(calls, 1);
+  mode = 'retry';
+  calls = 0;
+  const retried = await T.fetchAdsbStates(45.7256, 5.0811, 40);
+  assert.equal(retried.ok, true);
+  assert.equal(retried.stale, false);
+  assert.equal(calls, 2);
+  mode = 'fail';
+  calls = 0;
+  const fallback = await T.fetchAdsbStates(45.7256, 5.0811, 40);
+  assert.equal(fallback.ok, true);
+  assert.equal(fallback.localCache, true);
+  assert.equal(fallback.stale, true);
+  assert.equal(fallback.states.length, 1);
+  assert.equal(calls, 3);
+  assert.ok(fallback.ageSeconds >= 23);
+  assert.equal(fallback.attempts[0].status, 429);
+  assert.equal(fallback.sources[0].lastStatus, 429);
+  assert.match(fallback.failureReason, /HTTP 429/);
+});
+
+test('ADS-B fiche : compteur âge/source et diagnostic des sources avec code HTTP et dernier succès', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  const stale = T.renderAircraftSection({ name: 'Gare de Lyon' }, {
+    ok: true, states: [{ icao24: 'abc123', callsign: 'AFR1', lat: 48.84, lon: 2.37, altitudeM: 3000, onGround: false, velocityMs: 220, heading: 90, category: 6, helicopter: false, categoryLabel: 'gros porteur', distanceKm: 1.2 }],
+    radiusKm: 20, rawRead: 1, categoryPublished: 1, helicopters: 0, provider: { name: 'adsb.fi', url: 'https://adsb.fi/' },
+    url: '/api/atlas/air?kind=adsb&op=states', readAt: '2026-12-16T05:00:00.000Z', lastSuccessAt: '2026-12-16T05:00:00.000Z',
+    ageSeconds: 42, cached: true, stale: true, attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: false, status: 429, error: 'HTTP 429' }],
+    sources: [{ id: 'adsb.lol', name: 'adsb.lol', lastStatus: 429, lastSuccessAt: '2026-12-16T04:50:00.000Z', lastError: 'HTTP 429 — quarantaine 180 s', quarantined: true, quarantinedUntil: '2026-12-16T05:03:00.000Z' }],
+  }, 1);
+  assert.match(stale, /positions il y a 42 s/);
+  assert.match(stale, /source retenue : adsb\.fi/);
+  assert.match(stale, /dernière position connue conservée/);
+  assert.match(stale, /data-ps-adsb-sources/);
+  assert.match(stale, /HTTP 429/);
+  assert.match(stale, /dernier succès : .*UTC/);
+  const failed = T.renderAircraftSection({ name: 'Gare de Lyon' }, {
+    ok: false, states: [], error: 'HTTP 502 — 0 source ADS-B joignable', radiusKm: 20, url: '/api/atlas/air?kind=adsb&op=states',
+    provider: null, attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: false, status: 429 }],
+    sources: [{ id: 'adsb.lol', name: 'adsb.lol', lastStatus: 429, lastSuccessAt: null, quarantined: true }],
+    ageSeconds: null, lastSuccessAt: null,
+  }, 0);
+  assert.match(failed, /Diagnostic ADS-B/);
+  assert.match(failed, /0 aéronef/);
+  assert.match(failed, /HTTP 429/);
+  assert.match(failed, /dernier succès : aucun succès/);
 });
 
 test('fiche aéroport : un 429 et un 504 ADS-B/horaires sont affichés avec code, quota et délai', async () => {

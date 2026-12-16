@@ -8,7 +8,7 @@
 import vm from 'node:vm';
 import { randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import worker from '../scripts/site-worker.mjs';
+import worker, { ADSB_SOURCES } from '../scripts/site-worker.mjs';
 
 const script = readFileSync(new URL('../public/atlas/place-sheet.js', import.meta.url), 'utf8');
 const statePath = new URL('../public/atlas/place-nbval-state.json', import.meta.url);
@@ -557,9 +557,10 @@ async function nbvalAdsbEtats() {
   }
   return {
     id: 'adsb-etats',
-    label: 'ADS-B ouvert sans clé — aéronefs en direct via relais Worker (candidats ordonnés, unités SI, catégorie/hélicoptère)',
+    label: 'ADS-B ouvert sans clé — aéronefs en direct via relais Worker (registre serveur ordonné, cache, quarantaine, unités SI, catégorie/hélicoptère)',
     total: rows.length, population: rows.length, draws: draws.length, valid, failures, reads,
-    url: 'https://api.adsb.lol/v2/point/50.0379/8.5622/135 (candidats relayés : adsb.lol → adsb.fi → airplanes.live)',
+    sources: ADSB_SOURCES.map(source => source.id),
+    url: `registre serveur : ${ADSB_SOURCES.map(source => source.id).join(' → ')} (zones découvertes à l’exécution)`,
   };
 }
 

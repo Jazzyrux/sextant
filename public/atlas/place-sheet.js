@@ -19,6 +19,7 @@
   const AIR_ROUTE = '/api/atlas/air';
   const ROADS_ROUTE = '/api/atlas/roads';
   const GTFS_ROUTE = '/api/atlas/gtfs';
+  const ADSB_RETRY_DELAYS_MS = [300, 700];
   const SOURCES = [];
   const sourceById = new Map();
   const cacheJson = new Map();
@@ -101,7 +102,7 @@
   registerSource({ id: 'wikidata-sparql', label: 'Wikidata SPARQL — clubs dont le lieu est le stade (P115 inverse)', url: 'https://query.wikidata.org/sparql', family: 'Stade' });
   registerSource({ id: 'espn', label: 'ESPN — recherche d’équipes, calendriers, classements, résultats et scoreboards (sans clé)', url: 'https://site.web.api.espn.com', family: 'Stade' });
   registerSource({ id: 'aviationweather', label: 'Aviation Weather Center (NOAA/NWS) — stations et aéroports (stationinfo)', url: 'https://aviationweather.gov/api/data/stationinfo', family: 'Aérien' });
-  registerSource({ id: 'adsb', label: 'ADS-B ouvert sans clé — aéronefs en direct (candidats ordonnés : adsb.lol, adsb.fi, airplanes.live via relais du site)', url: AIR_ROUTE, family: 'Aérien' });
+  registerSource({ id: 'adsb', label: 'ADS-B ouvert sans clé — aéronefs en direct (registre serveur, cache 45 s, quarantaine et reprise via relais du site)', url: AIR_ROUTE, family: 'Aérien' });
   registerSource({ id: 'flights', label: 'Horaires de vols — API publique du site aéroport avec repli OpenSky (via relais du site)', url: AIR_ROUTE, family: 'Aérien' });
   registerSource({ id: 'opensky', label: 'OpenSky Network — repli des vols par aéroport (via relais du site)', url: 'https://opensky-network.org/api/flights/departure', family: 'Aérien' });
   registerSource({ id: 'roads-discovery', label: 'transport.data.gouv.fr — découverte des jeux de trafic routier temps réel', url: TRANSPORT_API, family: 'Trafic routier' });
@@ -121,7 +122,12 @@
         const text = await response.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { throw new Error(`réponse non JSON (HTTP ${response.status})`); }
-        if (!response.ok) throw new Error(`HTTP ${response.status}${data?.reason ? ' — ' + String(data.reason).slice(0, 100) : ''}`);
+        if (!response.ok) {
+          const error = new Error(`HTTP ${response.status}${data?.reason ? ' — ' + String(data.reason).slice(0, 100) : ''}`);
+          error.status = response.status;
+          error.data = data;
+          throw error;
+        }
         return data;
       } catch (error) {
         if (error?.name === 'AbortError' || /aborted|timeout/i.test(String(error?.message || ''))) {
@@ -1653,10 +1659,91 @@
     if (provider.id === 'opensky') recordSource('opensky', { status: parsed.items.length ? 'branché' : 'vide', url, count: parsed.items.length, detail: `repli OpenSky · ${op === 'arrival' ? 'arrivées' : 'départs'} ${icao} · ${parsed.items.length} vol(s)` });
     return parsed;
   }
+  const localAdsbCache = new Map();
+  const ADSB_LOCAL_KEY = 'atlas-place-adsb-cache-v1';
+  const ADSB_LOCAL_MAX = 20;
+  function sleepMs(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+  function adsbAgeText(seconds) {
+    if (seconds == null || !Number.isFinite(Number(seconds))) return 'âge inconnu';
+    const s = Math.max(0, Math.round(Number(seconds)));
+    if (s < 60) return `il y a ${s} s`;
+    const m = Math.round(s / 60);
+    if (m < 60) return `il y a ${m} min`;
+    const h = Math.round(m / 60);
+    return `il y a ${h} h`;
+  }
+  function adsbStorageKey(lat, lon, radiusKm) {
+    return `${Number(lat).toFixed(2)}|${Number(lon).toFixed(2)}|${Math.round(Number(radiusKm))}`;
+  }
+  function readAdsbLocal(lat, lon, radiusKm) {
+    const key = adsbStorageKey(lat, lon, radiusKm);
+    if (localAdsbCache.has(key)) return localAdsbCache.get(key);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(ADSB_LOCAL_KEY);
+        const map = raw ? JSON.parse(raw) : null;
+        if (map && map[key]) { localAdsbCache.set(key, map[key]); return map[key]; }
+      }
+    } catch { /* stockage local indisponible */ }
+    return null;
+  }
+  function writeAdsbLocal(lat, lon, radiusKm, data) {
+    const key = adsbStorageKey(lat, lon, radiusKm);
+    localAdsbCache.set(key, data);
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const raw = localStorage.getItem(ADSB_LOCAL_KEY);
+      let map = {};
+      try { map = raw ? JSON.parse(raw) || {} : {}; } catch { map = {}; }
+      map[key] = data;
+      const entries = Object.entries(map).sort((a, b) => String(b[1]?.fetchedAt || '').localeCompare(String(a[1]?.fetchedAt || '')));
+      const kept = Object.fromEntries(entries.slice(0, ADSB_LOCAL_MAX));
+      localStorage.setItem(ADSB_LOCAL_KEY, JSON.stringify(kept));
+    } catch { /* stockage local plein ou indisponible */ }
+  }
+  async function fetchAdsbRaw(url) {
+    let lastError = null;
+    for (let attempt = 0; attempt <= ADSB_RETRY_DELAYS_MS.length; attempt += 1) {
+      try { return await fetchJson(url, { timeoutMs: 12000, sourceId: 'adsb' }); }
+      catch (error) {
+        lastError = error;
+        const status = Number(error?.status);
+        const attempts = Array.isArray(error?.data?.attempts) ? error.data.attempts : [];
+        const quotaOrRefused = status === 429 || status === 403 || attempts.some(entry => entry?.status === 429 || entry?.status === 403);
+        if (!quotaOrRefused || attempt >= ADSB_RETRY_DELAYS_MS.length) break;
+        await sleepMs(ADSB_RETRY_DELAYS_MS[attempt]);
+      }
+    }
+    throw lastError || new Error('réponse ADS-B illisible');
+  }
   async function fetchAdsbStates(lat, lon, radiusKm = 40) {
     const url = `${AIR_ROUTE}?kind=adsb&op=states&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
-    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'adsb' });
+    let data = null;
+    try {
+      data = await fetchAdsbRaw(url);
+    } catch (error) {
+      const stored = readAdsbLocal(lat, lon, radiusKm);
+      if (stored && Array.isArray(stored.aircraft)) {
+        const baseAt = Date.parse(stored.fetchedAt || stored.lastSuccessAt || '') || Date.now();
+        data = {
+          ...stored, ok: true, cached: true, stale: true, localCache: true,
+          ageSeconds: Math.max(0, Math.floor((Date.now() - baseAt) / 1000)),
+          attempts: Array.isArray(error?.data?.attempts) ? error.data.attempts : [],
+          sources: Array.isArray(error?.data?.sources) ? error.data.sources : (stored.sources || []),
+          failureReason: String(error?.message || error).slice(0, 180),
+        };
+      } else {
+        const wrapped = new Error(String(error?.message || error));
+        wrapped.status = error?.status;
+        wrapped.data = error?.data;
+        throw wrapped;
+      }
+    }
     if (!data?.ok || !Array.isArray(data.aircraft)) throw new Error('réponse ADS-B illisible');
+    const readAtIso = data.lastSuccessAt || data.fetchedAt || nowIso();
+    const baseMs = Date.parse(readAtIso);
+    const computedAge = Number.isFinite(baseMs) ? Math.max(0, Math.floor((Date.now() - baseMs) / 1000)) : Math.max(0, Number(data.ageSeconds) || 0);
+    const ageSeconds = computedAge;
     const states = data.aircraft.map(parseAdsbAircraft).filter(Boolean)
       .map(state => ({ ...state, distanceKm: distanceKm(lat, lon, state.lat, state.lon) }))
       .filter(state => state.distanceKm <= radiusKm)
@@ -1665,8 +1752,109 @@
     const categoryPublished = states.filter(state => state.category != null && state.category !== 0).length;
     const provider = data.provider && typeof data.provider === 'object' ? data.provider : { id: 'adsb', name: 'ADS-B ouvert', url: '' };
     const rawRead = Number.isFinite(Number(data.rawRead)) ? Number(data.rawRead) : data.aircraft.length;
-    recordSource('adsb', { status: states.length ? 'branché' : 'vide', url, count: states.length, detail: `${states.length} aéronef(s) dans ${radiusKm} km sur ${rawRead} état(s) lus · ${helicopters} hélicoptère(s) · ${categoryPublished} catégorie(s) publiée(s) · ${provider.name}` });
-    return { ok: true, states, rawRead, helicopters, categoryPublished, radiusKm, url, provider, attempts: Array.isArray(data.attempts) ? data.attempts : [], readAt: data.fetchedAt || nowIso() };
+    const stale = data.stale === true || data.localCache === true;
+    const cached = data.cached === true || stale;
+    const label = `${states.length} aéronef(s) dans ${radiusKm} km sur ${rawRead} état(s) lus · positions ${adsbAgeText(ageSeconds)} · source ${provider.name || 'ADS-B ouvert'}${stale ? ' · dernière position connue' : cached ? ' · cache' : ''}`;
+    recordSource('adsb', { status: states.length ? 'branché' : 'vide', url, count: states.length, detail: `${label} · ${helicopters} hélicoptère(s) · ${categoryPublished} catégorie(s) publiée(s)` });
+    writeAdsbLocal(lat, lon, radiusKm, {
+      ok: true, provider: data.provider || null, time: data.time ?? null,
+      fetchedAt: data.fetchedAt || readAtIso, lastSuccessAt: readAtIso,
+      radiusKm, radiusNm: data.radiusNm ?? null, rawRead, count: states.length,
+      aircraft: data.aircraft, attempts: Array.isArray(data.attempts) ? data.attempts : [],
+      sources: Array.isArray(data.sources) ? data.sources : [],
+    });
+    return {
+      ok: true, states, rawRead, helicopters, categoryPublished, radiusKm, radiusNm: data.radiusNm ?? null, url, provider,
+      attempts: Array.isArray(data.attempts) ? data.attempts : [],
+      sources: Array.isArray(data.sources) ? data.sources : [],
+      readAt: data.fetchedAt || readAtIso, fetchedAt: data.fetchedAt || readAtIso, lastSuccessAt: readAtIso,
+      ageSeconds, cached, stale, localCache: data.localCache === true, deduped: data.deduped === true,
+      failureReason: data.failureReason || null,
+    };
+  }
+  async function loadAdsbLayer(lat, lon, radiusKm = 40) {
+    const url = `${AIR_ROUTE}?kind=adsb&op=states&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return { ok: false, states: [], error: 'position absente', radiusKm, url, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [], sources: [], ageSeconds: null, lastSuccessAt: null, stale: false, cached: false };
+    }
+    try { return await fetchAdsbStates(lat, lon, radiusKm); }
+    catch (error) {
+      const reason = String(error?.message || error).slice(0, 180);
+      recordSource('adsb', { status: 'indisponible', url, count: 0, detail: reason });
+      const info = error?.data && typeof error.data === 'object' ? error.data : {};
+      return {
+        ok: false, states: [], error: reason, radiusKm, url, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null,
+        attempts: Array.isArray(info.attempts) ? info.attempts : [],
+        sources: Array.isArray(info.sources) ? info.sources : [],
+        lastSuccessAt: info.lastSuccessAt || null, ageSeconds: null, stale: false, cached: false,
+      };
+    }
+  }
+  function drawAircraftExternal(aircraft) {
+    if (!aircraft?.ok) return 0;
+    const inFlight = (aircraft.states || []).filter(state => !state.onGround);
+    if (!inFlight.length) return 0;
+    const points = inFlight.map(state => ({ lat: state.lat, lon: state.lon, label: `${state.callsign || 'sans indicatif'} (${state.icao24})` }));
+    const providerName = aircraft.provider?.name || 'ADS-B ouvert';
+    const cacheNote = aircraft.stale ? `, ${adsbAgeText(aircraft.ageSeconds)}` : '';
+    try {
+      root.ATLAS_LIVE?.setExternal?.('place-sheet-aircraft', points, {
+        color: 'rgba(255,214,102,.95)',
+        label: `Aéronefs en vol (${providerName}${cacheNote}, ${points.length})`,
+      });
+    } catch { /* dessin opportuniste */ }
+    return points.length;
+  }
+  function adsbAttemptsText(attempts) {
+    return (attempts || []).map(entry => `${entry.name || entry.id || 'candidat'}${entry.ok ? ' OK' : entry.skipped ? ' quarantaine' : ' KO'}${entry.status != null ? ` HTTP ${entry.status}` : ''}${entry.ms != null && !entry.skipped ? ` ${Math.round(Number(entry.ms))} ms` : ''}${entry.error ? ` (${entry.error})` : ''}`).join(' → ');
+  }
+  function adsbSourcesHtml(aircraft) {
+    const sources = Array.isArray(aircraft?.sources) ? aircraft.sources : [];
+    let items = sources.map(source => {
+      const status = source.lastStatus != null ? `HTTP ${source.lastStatus}` : (source.quarantined ? 'en quarantaine' : 'non appelée');
+      const last = source.lastSuccessAt ? time(source.lastSuccessAt) : 'aucun succès';
+      const quarantine = source.quarantined && source.quarantinedUntil ? ` · quarantaine jusqu’à ${time(source.quarantinedUntil)}` : '';
+      return `<li data-ps-adsb-source="${esc(source.id || '')}"><b>${esc(source.name || source.id || 'source')}</b> — ${esc(status)}${source.lastError ? ` (${esc(source.lastError)})` : ''} · dernier succès : ${esc(last)}${esc(quarantine)}</li>`;
+    });
+    if (!items.length && Array.isArray(aircraft?.attempts)) {
+      items = aircraft.attempts.map(entry => {
+        const status = entry.status != null ? `HTTP ${entry.status}` : 'sans code';
+        return `<li data-ps-adsb-source="${esc(entry.id || '')}"><b>${esc(entry.name || entry.id || 'source')}</b> — ${esc(status)}${entry.error ? ` (${esc(entry.error)})` : ''} · dernier succès : aucun succès</li>`;
+      });
+    }
+    return items.length ? `<ul class="pl-live-items" data-ps-adsb-sources>${items.join('')}</ul>` : '';
+  }
+  function renderAircraftSection(ctx, aircraft, drawnAircraft = 0) {
+    if (!aircraft) return '';
+    const states = Array.isArray(aircraft.states) ? aircraft.states : [];
+    const ageText = aircraft.ageSeconds != null && Number.isFinite(Number(aircraft.ageSeconds)) ? adsbAgeText(aircraft.ageSeconds) : 'âge inconnu';
+    const provider = aircraft.provider || { name: 'ADS-B ouvert', url: '' };
+    const sourceName = provider.name || 'ADS-B ouvert';
+    const attempts = adsbAttemptsText(aircraft.attempts);
+    const staleNote = aircraft.localCache ? ' · cache local du navigateur' : aircraft.stale ? ' · dernière position connue conservée' : aircraft.cached ? ' · cache serveur' : '';
+    const showDiagnostic = !aircraft.ok || states.length === 0 || aircraft.stale || aircraft.cached || aircraft.localCache;
+    const sourcesHtml = showDiagnostic ? adsbSourcesHtml(aircraft) : '';
+    const provLink = provider.url ? link(provider.url, provider.name || sourceName) : esc(sourceName);
+    const attemptsLine = attempts ? ` · candidats essayés : ${esc(attempts)}` : '';
+    const diagnosticTitle = !aircraft.ok ? 'Diagnostic ADS-B — aucune source ne répond' : 'Sources ADS-B du registre';
+    const diagnosticHtml = showDiagnostic ? `<div class="pl-schema" data-ps-adsb-diagnostic><b>${diagnosticTitle}</b>${aircraft.failureReason ? ` · relais : ${esc(aircraft.failureReason)}` : ''}${aircraft.lastSuccessAt ? ` · dernier succès global : ${esc(time(aircraft.lastSuccessAt))}` : ''}</div>${sourcesHtml}` : '';
+    if (aircraft.ok && states.length) {
+      const inFlight = states.filter(state => !state.onGround).length;
+      const summary = `${states.length} aéronef(s) dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) lus · ${inFlight} en vol · ${states.filter(state => state.onGround).length} au sol · ${drawnAircraft} avion(s) en vol dessiné(s) · ${aircraft.categoryPublished} catégorie(s) ADS-B publiée(s) · ${aircraft.helicopters} hélicoptère(s) (catégorie 8) · positions ${ageText} · source retenue : ${sourceName}${staleNote}`;
+      const rows = states.map(state => {
+        const name = `${state.callsign || 'sans indicatif'} (${state.icao24})`;
+        const alt = state.altitudeM != null ? `${Math.round(state.altitudeM)} m` : 'altitude non publiée';
+        const speed = state.velocityMs != null ? `${Math.round(state.velocityMs * 3.6)} km/h` : 'vitesse non publiée';
+        const heading = state.heading != null ? ` · cap ${Math.round(state.heading)}°` : '';
+        const attr = attrsData({ icao24: state.icao24, callsign: state.callsign, category: state.category, categoryLabel: state.categoryLabel, altitudeM: state.altitudeM, velocityMs: state.velocityMs, heading: state.heading, onGround: state.onGround, country: state.country });
+        return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${state.lat}" data-ps-lon="${state.lon}" data-ps-source="${esc(sourceName)}"${attr}>${esc(name)}</button> <span class="pl-date">${state.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(state.categoryLabel)} · ${esc(state.onGround ? 'au sol' : 'en vol')} · ${esc(alt)} · ${esc(speed)}${esc(heading)}${state.country ? ' · ' + esc(state.country) : ''}</div></li>`;
+      }).join('');
+      return `<section data-ps-aircraft data-ps-adsb-age="${esc(aircraft.ageSeconds ?? '')}" data-ps-adsb-source="${esc(sourceName)}"><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail" data-ps-adsb-count="${states.length}">${esc(summary)}</p><ul class="pl-live-items">${rows}</ul><div class="pl-schema">Lu ${esc(time(aircraft.readAt))} · positions ${esc(ageText)} · ${link(aircraft.url, 'relais du site')} · ${provLink}${attemptsLine}</div>${diagnosticHtml}</section>`;
+    }
+    const emptyText = aircraft.ok
+      ? `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) lus · positions ${ageText} · source retenue : ${sourceName}${staleNote}`
+      : `0 aéronef · positions ${ageText} · source retenue : aucune · ${aircraft.error || 'relais ADS-B indisponible'}`;
+    return `<section data-ps-aircraft data-ps-adsb-empty data-ps-adsb-age="${esc(aircraft.ageSeconds ?? '')}"><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail" data-ps-adsb-count="0">${esc(emptyText)}</p><div class="pl-schema">${link(aircraft.url, 'relais du site')}${attemptsLine}</div>${diagnosticHtml}</section>`;
   }
   function renderAirportLive(ctx, data) {
     const parts = [];
@@ -1702,23 +1890,7 @@
       parts.push(`<section data-ps-air-flights="${key}"><h4>${title} — ${esc(data.icao)} sur 6 h (${section.items.length})</h4><ul class="pl-live-items">${rows}</ul><div class="pl-schema">${section.items.length} vol(s) ${label}(s) dans la fenêtre sur ${section.read ?? section.items.length} lu(s) · ${link(section.url, 'relais du site')} · ${provLink}${esc(fallbackNote)}${attempts ? ` · candidats : ${esc(attempts)}` : ''}</div></section>`);
     }
     const aircraft = data.aircraft;
-    if (aircraft?.ok && aircraft.states.length) {
-      const inFlight = aircraft.states.filter(s => !s.onGround).length;
-      const summary = `${aircraft.states.length} aéronef(s) dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) lus · ${inFlight} en vol · ${aircraft.states.filter(s => s.onGround).length} au sol · ${data.drawnAircraft ?? 0} avion(s) en vol dessiné(s) · ${aircraft.categoryPublished} catégorie(s) ADS-B publiée(s) · ${aircraft.helicopters} hélicoptère(s) (catégorie 8)`;
-      const provider = aircraft.provider || { name: 'ADS-B ouvert', url: '' };
-      const sourceName = provider.name || 'ADS-B ouvert';
-      const attempts = (aircraft.attempts || []).map(entry => `${entry.name || entry.id || 'candidat'}${entry.ok ? ' OK' : ' KO'}${entry.status != null ? ` HTTP ${entry.status}` : ''}${entry.ms != null ? ` ${Math.round(Number(entry.ms))} ms` : ''}${entry.error ? ` (${entry.error})` : ''}`).join(' → ');
-      const rows = aircraft.states.map(state => {
-        const name = `${state.callsign || 'sans indicatif'} (${state.icao24})`;
-        const alt = state.altitudeM != null ? `${Math.round(state.altitudeM)} m` : 'altitude non publiée';
-        const speed = state.velocityMs != null ? `${Math.round(state.velocityMs * 3.6)} km/h` : 'vitesse non publiée';
-        const heading = state.heading != null ? ` · cap ${Math.round(state.heading)}°` : '';
-        const attr = attrsData({ icao24: state.icao24, callsign: state.callsign, category: state.category, categoryLabel: state.categoryLabel, altitudeM: state.altitudeM, velocityMs: state.velocityMs, heading: state.heading, onGround: state.onGround, country: state.country });
-        return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${state.lat}" data-ps-lon="${state.lon}" data-ps-source="${esc(sourceName)}"${attr}>${esc(name)}</button> <span class="pl-date">${state.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(state.categoryLabel)} · ${esc(state.onGround ? 'au sol' : 'en vol')} · ${esc(alt)} · ${esc(speed)}${esc(heading)}${state.country ? ' · ' + esc(state.country) : ''}</div></li>`;
-      }).join('');
-      const provLink = provider.url ? link(provider.url, provider.name) : esc(sourceName);
-      parts.push(`<section data-ps-aircraft><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail">${esc(summary)}</p><ul class="pl-live-items">${rows}</ul><div class="pl-schema">Lu ${esc(time(aircraft.readAt))} · ${link(aircraft.url, 'relais du site')} · ${provLink}${attempts ? ` · candidats essayés : ${esc(attempts)}` : ''}</div></section>`);
-    }
+    parts.push(renderAircraftSection(ctx, aircraft, data.drawnAircraft ?? 0));
     return `<section class="pl-section" data-ps-airport data-ps-airport-status="${data.icao || aircraft?.ok ? 'ok' : 'empty'}">
       <h4>Aéroport — départs, arrivées, avions et hélicoptères en direct</h4>
       ${parts.join('')}
@@ -1749,18 +1921,10 @@
     }
     const site = claimStrings(wd?.entity, 'P856').map(safeUrl).find(Boolean) || '';
     const now = Math.floor(Date.now() / 1000), begin = now - 2 * 3600, end = now + 4 * 3600;
-    const flights = icao
-      ? await Promise.allSettled([fetchFlightSchedule('departure', icao, begin, end, site), fetchFlightSchedule('arrival', icao, begin, end, site)])
-      : [null, null];
-    const statesUrl = `${AIR_ROUTE}?kind=adsb&op=states&lat=${ctx.lat}&lon=${ctx.lon}&radiusKm=40`;
-    const statesPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
-      ? fetchAdsbStates(ctx.lat, ctx.lon, 40).then(value => value).catch(error => {
-        const reason = String(error?.message || error).slice(0, 180);
-        recordSource('adsb', { status: 'indisponible', url: statesUrl, count: 0, detail: reason });
-        return { ok: false, states: [], error: reason, radiusKm: 40, url: statesUrl, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [] };
-      })
-      : Promise.resolve({ ok: false, states: [], error: 'position absente', radiusKm: 40, url: statesUrl, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [] });
-    const aircraft = await statesPromise;
+    const flightsPromise = icao
+      ? Promise.allSettled([fetchFlightSchedule('departure', icao, begin, end, site), fetchFlightSchedule('arrival', icao, begin, end, site)])
+      : Promise.resolve([null, null]);
+    const [flights, aircraft] = await Promise.all([flightsPromise, loadAdsbLayer(ctx.lat, ctx.lon, 40)]);
     const data = { icao, iata, note: stationNote, blockers, aircraft };
     for (const [index, key] of [[0, 'departures'], [1, 'arrivals']]) {
       const label = key === 'departures' ? 'Départs' : 'Arrivées';
@@ -1779,24 +1943,20 @@
         blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `flux horaires en échec : ${reason}`, sourceUrl: flightScheduleUrl(key === 'departures' ? 'departure' : 'arrival', icao, begin, end, site) });
       }
     }
-    let drawnAircraft = [];
+    let drawnCount = 0;
     if (aircraft.ok) {
-      if (!aircraft.states.length) blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) ADS-B lus`, sourceUrl: aircraft.url });
+      drawnCount = drawAircraftExternal(aircraft);
+      if (!aircraft.states.length) blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) ADS-B lus · positions ${adsbAgeText(aircraft.ageSeconds)}`, sourceUrl: aircraft.url });
       else {
-        const inFlight = aircraft.states.filter(s => !s.onGround);
-        drawnAircraft = inFlight.map(s => ({ lat: s.lat, lon: s.lon, label: `${s.callsign || 'sans indicatif'} (${s.icao24})` }));
-        const providerName = aircraft.provider?.name || 'ADS-B ouvert';
-        if (drawnAircraft.length) {
-          try { root.ATLAS_LIVE?.setExternal?.('place-sheet-aircraft', drawnAircraft, { color: 'rgba(255,214,102,.95)', label: `Aéronefs en vol (${providerName}, ${drawnAircraft.length})` }); } catch { /* dessin opportuniste */ }
-        } else blockers.push({ label: `Avions en vol — ${ctx.name}`, count: 0, detail: `0 aéronef en vol sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.states.filter(s => s.onGround).length} au sol)`, sourceUrl: aircraft.url });
+        if (!drawnCount) blockers.push({ label: `Avions en vol — ${ctx.name}`, count: 0, detail: `0 aéronef en vol sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.states.filter(s => s.onGround).length} au sol)`, sourceUrl: aircraft.url });
         if (aircraft.categoryPublished === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 catégorie ADS-B publiée sur ${aircraft.rawRead} état(s) lus : distinction avion/hélicoptère impossible`, sourceUrl: aircraft.url });
         else if (aircraft.helicopters === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 hélicoptère (catégorie ADS-B 8) sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.categoryPublished} catégorie(s) publiée(s))`, sourceUrl: aircraft.url });
       }
     } else {
       blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `états ADS-B illisibles : ${aircraft.error}`, sourceUrl: aircraft.url });
     }
-    data.drawnAircraft = drawnAircraft.length;
-    return { liveHtml: renderAirportLive(ctx, data), context: { airport: { icao, iata, name: ctx.name, drawnAircraft: drawnAircraft.length } } };
+    data.drawnAircraft = drawnCount;
+    return { liveHtml: renderAirportLive(ctx, data), context: { airport: { icao, iata, name: ctx.name, drawnAircraft: drawnCount } } };
   }
 
   /* ---------- fournisseur trafic routier (Bison Futé / Cerema, capteurs publics, taxi et Waze) ---------- */
@@ -2458,7 +2618,7 @@
     }
     return `<section class="pl-section" data-ps-weather><h4>Météo maintenant</h4>${blockerHtml({ label: 'Open-Meteo', count: 0, detail: weather.reason || 'aucune mesure renvoyée', sourceUrl: weather.sourceUrl })}</section>`;
   }
-  function renderStationLive(station) {
+  function renderStationLive(station, ctx = {}) {
     if (!station) return '';
     const items = station.items || [];
     const rows = items.map(item => `<li>
@@ -2475,6 +2635,7 @@
       ${station.selection ? `<div class="pl-schema">Jeu découvert : ${link(station.selection.dataset.pageUrl, station.selection.dataset.title)} · ${station.selection.resources.length} ressource(s) GTFS-RT (${station.selection.resources.map(r => r.kind).join(', ')})${station.selection.resources[0]?.url ? ' · ' + link(station.selection.resources[0].url, 'flux lu') : ''}</div>` : ''}
       ${rows ? `<ul class="pl-live-items pl-station-items">${rows}</ul>` : '<p class="pl-empty">0 départ ou arrivée correspondant dans les flux GTFS-RT lus.</p>'}
       ${trainsHtml}
+      ${renderAircraftSection({ name: ctx.name || 'Gare' }, station.aircraft, station.drawnAircraft ?? 0)}
       ${(station.blockers || []).map(blockerHtml).join('')}
       ${alerts ? `<h4>Perturbations signalées</h4><ul class="pl-live-items">${alerts}</ul>` : ''}
     </section>`;
@@ -2830,10 +2991,22 @@
     let station = null;
     const domainBlocks = [];
     if (evidence.active) {
-      try { station = await stationLive(ctx, wd, wiki, evidence); }
-      catch (error) { station = { status: 'blocked', summary: 'Flux gare indisponible', items: [], blockers: [{ label: 'Gare — flux', count: 0, detail: String(error?.message || error).slice(0, 160), sourceUrl: TRANSPORT_API }] }; }
-      const ticket = await stationTicket(ctx, wd);
-      station = { ...station, ...ticket };
+      const [stationSettled, ticketSettled, aircraftSettled] = await Promise.allSettled([
+        stationLive(ctx, wd, wiki, evidence),
+        stationTicket(ctx, wd),
+        loadAdsbLayer(ctx.lat, ctx.lon, 20),
+      ]);
+      station = stationSettled.status === 'fulfilled'
+        ? stationSettled.value
+        : { status: 'blocked', summary: 'Flux gare indisponible', items: [], blockers: [{ label: 'Gare — flux', count: 0, detail: String(stationSettled.reason?.message || stationSettled.reason).slice(0, 160), sourceUrl: TRANSPORT_API }] };
+      const ticket = ticketSettled.status === 'fulfilled'
+        ? ticketSettled.value
+        : { ticketUrl: null, ticketLabel: null, ticketBlocker: `billet indisponible : ${String(ticketSettled.reason?.message || ticketSettled.reason).slice(0, 120)}` };
+      const aircraft = aircraftSettled.status === 'fulfilled'
+        ? aircraftSettled.value
+        : { ok: false, states: [], error: String(aircraftSettled.reason?.message || aircraftSettled.reason).slice(0, 180), radiusKm: 20, url: `${AIR_ROUTE}?kind=adsb&op=states`, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [], sources: [], ageSeconds: null, lastSuccessAt: null };
+      station = { ...station, ...ticket, aircraft };
+      station.drawnAircraft = drawAircraftExternal(aircraft);
     }
     for (const provider of providers) {
       if (typeof provider.matches === 'function' && !provider.matches({ ctx, wd, wiki, evidence })) continue;
@@ -2860,7 +3033,7 @@
     const liveHost = card.querySelector?.('[data-ps-live]');
     if (liveHost) {
       let html = '';
-      if (station) html += renderStationLive(station);
+      if (station) html += renderStationLive(station, ctx);
       if (domainBlocks.length) html += domainBlocks.join('');
       if (station || domainBlocks.length) html += renderWeather(weather);
       if (!station && !domainBlocks.length) html += renderGenericLive(ctx, wd, wiki, weather, news);
@@ -2897,6 +3070,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, parseScheduleItem, parseScheduleResponse, parseTaxiGeoJson, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, parseTaxiGeoJson, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

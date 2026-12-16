@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T06:16:34.846Z",
+  "readAt": "2026-12-16T07:00:48.644Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -202,9 +202,9 @@
     },
     "adsb-etats": {
       "id": "adsb-etats",
-      "label": "ADS-B ouvert sans clé — aéronefs en direct via relais Worker (candidats ordonnés, unités SI, catégorie/hélicoptère)",
-      "total": 485,
-      "population": 485,
+      "label": "ADS-B ouvert sans clé — aéronefs en direct via relais Worker (registre serveur ordonné, cache, quarantaine, unités SI, catégorie/hélicoptère)",
+      "total": 656,
+      "population": 656,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -212,89 +212,82 @@
         {
           "point": "Francfort",
           "provider": "adsb.lol",
-          "count": 142,
-          "rawRead": 142,
+          "count": 165,
+          "rawRead": 165,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 1468,
-              "read": 142,
-              "kept": 142
+              "ms": 715,
+              "read": 165,
+              "kept": 165
             }
           ]
         },
         {
           "point": "Amsterdam",
-          "provider": "adsb.fi",
-          "count": 140,
-          "rawRead": 140,
+          "provider": "adsb.lol",
+          "count": 185,
+          "rawRead": 185,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
-              "ok": false,
-              "status": 504,
-              "ms": 3003,
-              "error": "délai dépassé après 3 s"
-            },
-            {
-              "id": "adsb.fi",
-              "name": "adsb.fi",
               "ok": true,
               "status": 200,
-              "ms": 380,
-              "read": 140,
-              "kept": 140
+              "ms": 237,
+              "read": 185,
+              "kept": 185
             }
           ]
         },
         {
           "point": "Paris",
-          "provider": "adsb.fi",
-          "count": 83,
-          "rawRead": 83,
+          "provider": "adsb.lol",
+          "count": 143,
+          "rawRead": 143,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
-              "ok": false,
-              "status": 504,
-              "ms": 3000,
-              "error": "délai dépassé après 3 s"
-            },
-            {
-              "id": "adsb.fi",
-              "name": "adsb.fi",
               "ok": true,
               "status": 200,
-              "ms": 183,
-              "read": 83,
-              "kept": 83
+              "ms": 226,
+              "read": 143,
+              "kept": 143
             }
           ]
         },
         {
           "point": "Londres",
           "provider": "adsb.lol",
-          "count": 120,
-          "rawRead": 120,
+          "count": 163,
+          "rawRead": 163,
           "attempts": [
             {
               "id": "adsb.lol",
               "name": "adsb.lol",
               "ok": true,
               "status": 200,
-              "ms": 520,
-              "read": 120,
-              "kept": 120
+              "ms": 303,
+              "read": 163,
+              "kept": 163
             }
           ]
         }
       ],
-      "url": "https://api.adsb.lol/v2/point/50.0379/8.5622/135 (candidats relayés : adsb.lol → adsb.fi → airplanes.live)"
+      "sources": [
+        "adsb.lol",
+        "adsb.fi",
+        "avioadsb",
+        "opensky",
+        "planedata",
+        "airplanes.live",
+        "adsb.one"
+      ],
+      "url": "registre serveur : adsb.lol → adsb.fi → avioadsb → opensky → planedata → airplanes.live → adsb.one (zones découvertes à l’exécution)"
     },
     "lyon-aeroport-vols": {
       "id": "lyon-aeroport-vols",
