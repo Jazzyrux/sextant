@@ -437,9 +437,11 @@
       points(item.job,item,item.points,true);
       item.lines.forEach((line,index)=>path(item,{},index,[line],false,item.closed,0));
     }
+    // À priorité égale, le calque posé en dernier (au-dessus) gagne.
+    const ordered=candidates.reverse();
     const best=window.ATLAS_SELECTION_ORDER?.choose
-      ? window.ATLAS_SELECTION_ORDER.choose(candidates)
-      : candidates.sort((a,b)=>a.distance-b.distance)[0];
+      ? window.ATLAS_SELECTION_ORDER.choose(ordered)
+      : ordered.sort((a,b)=>a.distance-b.distance)[0];
     return best?selectedFeature(best):null;
   }
   function pointSize(job,lat,lon,x){
