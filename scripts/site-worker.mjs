@@ -201,7 +201,7 @@ function airParams(url, { maxRadiusKm = 250 } = {}) {
   return { lat, lon, radiusKm, bbox, bboxText: bbox.join(',') };
 }
 
-async function relaisJson(cible, { timeoutMs = 12000 } = {}) {
+async function relaisJson(cible, { timeoutMs = 12000, empty = [] } = {}) {
   let amont;
   try {
     amont = await fetch(cible, {
@@ -217,8 +217,11 @@ async function relaisJson(cible, { timeoutMs = 12000 } = {}) {
       source: cible,
     });
   }
+  const text = await amont.text();
+  if (amont.ok && (amont.status === 204 || amont.status === 205 || !text.trim()))
+    return json(200, typeof empty === 'function' ? empty() : empty);
   let data = null;
-  try { data = JSON.parse(await amont.text()); } catch { /* corps non JSON */ }
+  try { data = JSON.parse(text); } catch { /* corps non JSON */ }
   if (!amont.ok) {
     const status = amont.status === 429 ? 429 : 502;
     const retry = amont.headers.get('x-rate-limit-retry-after-seconds');
@@ -482,7 +485,9 @@ async function computeAdsbResult(p, radiusNm, env) {
       });
       const text = await amont.text();
       let data = null;
-      try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+      if (amont.ok && (amont.status === 204 || amont.status === 205 || !text.trim()))
+        data = source.format === 'readsb' ? { ac: [] } : { states: [] };
+      else try { data = JSON.parse(text); } catch { /* corps non JSON */ }
       state.lastAttemptAt = Date.now();
       state.lastStatus = amont.status;
       if (!amont.ok) {
@@ -532,6 +537,7 @@ async function computeAdsbResult(p, radiusNm, env) {
       cached: false, stale: false,
       radiusKm: p.radiusKm, radiusNm,
       rawRead: winner.list.length, count: winner.aircraft.length,
+      empty: winner.aircraft.length === 0,
       aircraft: winner.aircraft, attempts,
       sources: adsbSourcesSnapshot(doneAt),
     };
@@ -709,18 +715,19 @@ async function relaisFlights(url) {
         signal: AbortSignal.timeout(Math.min(SCHEDULE_SITE_TIMEOUT_MS, SCHEDULE_TOTAL_BUDGET_MS)),
       });
       const text = await amont.text();
-      let data = null;
-      try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+      const emptyAmont = amont.ok && (amont.status === 204 || amont.status === 205 || !text.trim());
+      let data = emptyAmont ? [] : null;
+      if (!emptyAmont) try { data = JSON.parse(text); } catch { /* corps non JSON */ }
       if (!amont.ok) throw Object.assign(new Error(`HTTP ${amont.status}`), { status: amont.status });
       if (!Array.isArray(data)) throw new Error('réponse sans liste de vols');
       const items = data.map(row => normalizeScheduleRow(row, op, airport)).filter(Boolean);
-      if (!items.length) throw new Error(`0 vol normalisable sur ${data.length} ligne(s)`);
+      if (data.length && !items.length) throw new Error(`0 vol normalisable sur ${data.length} ligne(s)`);
       attempts.push({ id: 'site-officiel', name: 'Lyon Aéroports — API publique', ok: true, status: amont.status, ms: Date.now() - t0, read: data.length, kept: items.length });
       return json(200, {
         ok: true,
         provider: { id: 'lyon-aeroports', name: 'Lyon Aéroports — API publique temps réel', url: site, pageUrl: `${site}/vols-et-destinations/les-vols-temps-reel` },
         airport, op, time: Math.floor(Date.now() / 1000), fetchedAt: new Date().toISOString(),
-        read: data.length, count: items.length, items, windowHours: 6, attempts,
+        read: data.length, count: items.length, items, empty: items.length === 0, windowHours: 6, attempts,
       });
     } catch (error) {
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
@@ -763,7 +770,7 @@ async function relaisFlights(url) {
       ok: true,
       provider: { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' },
       airport, op, time: Math.floor(Date.now() / 1000), fetchedAt: new Date().toISOString(),
-      read: rows.length, count: items.length, items, windowHours: 6, attempts,
+      read: rows.length, count: items.length, items, empty: items.length === 0, windowHours: 6, attempts,
     });
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
@@ -784,7 +791,7 @@ async function relaisAir(url, env) {
     const p = airParams(url, { maxRadiusKm: 250 });
     if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
     const cible = `https://aviationweather.gov/api/data/stationinfo?bbox=${p.bboxText}&format=json`;
-    return relaisJson(cible);
+    return relaisJson(cible, { empty: [] });
   }
   if (kind === 'adsb') return relaisAdsb(url, env);
   if (kind === 'flights') return relaisFlights(url);
@@ -795,7 +802,7 @@ async function relaisAir(url, env) {
     if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
     const [lamin, lomin, lamax, lomax] = p.bbox;
     const cible = `https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}&extended=1`;
-    return relaisJson(cible);
+    return relaisJson(cible, { empty: () => ({ time: Math.floor(Date.now() / 1000), states: [] }) });
   }
   if (op === 'departure' || op === 'arrival') {
     const airport = String(url.searchParams.get('airport') || '').trim().toUpperCase();
