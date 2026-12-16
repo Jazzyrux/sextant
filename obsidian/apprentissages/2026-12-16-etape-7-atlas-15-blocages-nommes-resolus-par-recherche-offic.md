@@ -1,0 +1,13 @@
+---
+date: 2026-12-16
+session: "freebuff/edb911c78c67b5c114ce57c1"
+sujet: "Étape 7 ATLAS : 15 blocages nommés résolus par recherche officielle, 2 MRDS sans donnée localisante restent nommés"
+type: fait_verifie
+notes: "[[INDEX]], [[CONTEXTE]]"
+source: "node --test tests/atlas-step7.test.mjs tests/atlas-read-complete.test.mjs tests/atlas-derive-points.test.mjs tests/atlas-step6.test.mjs (34 verts) ; npm run lint:atlas ; npm run check:boundaries ; npm run build ; node --test mcp/sextant-3d/*.test.mjs"
+statut: apprentissage
+---
+
+# Étape 7 ATLAS : 15 blocages nommés résolus par recherche officielle, 2 MRDS sans donnée localisante restent nommés
+
+Les 4 avis OMS bloqués après l’étape 6 sont résolus par recherche officielle et preuve complète (URL, extrait, lieu retenu, précision, raisonnement dans point.proofs avec step7Key) : Genève devient le lieu de TSE 1997 (IRIS 10665/65503, titre « Geneva, Switzerland, 24-26 March 1997 »), de Surveillance Standards 1997 (IRIS 10665/65517, remplace WHO/EMC/DIS/97.1, dc.coverage.spatial Geneva, première édition novembre 1997) et de H5N1 2006 (WER 81(26) du 30 juin 2006 publié par le siège de l’OMS à Genève) ; SARS multi-pays 2003DON156 ne nomme pas les pays (« only four countries are concerned ») mais 2003DON157 nomme Canada (Toronto), Chine, Singapour et Vietnam, retenus comme 4 points de pays Natural Earth. Les 9 lignes MRDS localisées : 10400136 Anita de Tibilos et 10400204/10400221 Bajo El Durazno depuis la table officielle USGS OFR 2008-1155 PorCuTX2008.txt ; 10400179 Castle Mountain depuis la notice sœur 10400180 (commentaire « same as 10400180 ») ; 10040117 Silver Belt, Florence depuis le miroir MRDS Western Mining History (la notice USGS actuelle a perdu nom et coordonnées) ; 10248348 et 10223636 Balmat No. 2 et No. 3 open pits et 10247734 propriété consolidée Balmat No. 2, 3 et 4 (centroïde, point de zone, pas l’objet) depuis la fusion officielle dans MRDS 10082070 ; 10272357 au centre du comté de St. Lawrence (FIPS 36089 déduit du préfixe MAS 036089, Gazetteer Census 2025, point de zone, pas l’objet). Deux blocages nommés restent : 10400236 (Brine Operation) et 10400237 (Offshore), notices sans nom, pays ni coordonnée, recherches sur l’identifiant et WBFERGUS sans résultat ; la géométrie du service ArcGIS compact est écartée car recopiée de la notice précédente 10400234 Nowy Kosciol. Compteurs : disease-outbreaks 3208/3212 posés et 4 bloqués → 3212/3212 et 0 bloqué ; minerals 304621 posés et 11 bloqués → 304630 posés et 2 bloqués (17 points dérivés). Script scripts/atlas-step7-blocked.mjs, test tests/atlas-step7.test.mjs.

@@ -133,14 +133,14 @@ test('minerais : nbval 100/100 sur le relevé publié, points dérivés avec pre
   assert.equal(header.derived.placed, points.length);
   assert.equal(header.derived.blocked.count, header.derived.blocked.entries.length);
   assert.equal(header.derived.placed + header.derived.blocked.count, header.derived.total);
-  assert.equal(header.derived.derivedPoints, 8);
-  assert.equal(header.derived.blocked.count, 11);
+  assert.equal(header.derived.derivedPoints, 17);
+  assert.equal(header.derived.blocked.count, 2);
   const derived = points.filter((point) => point.derived === true);
-  assert.equal(derived.length, 8);
+  assert.equal(derived.length, 17);
   for (const point of derived) {
     assert.ok(point.proof && typeof point.proof === 'object');
-    assert.equal(point.basis, 'pays-derive');
-    assert.ok(Array.isArray(point.proofs) && point.proofs.length === 1);
+    assert.ok(['pays-derive', 'point-derive', 'zone-derive'].includes(point.basis), point.basis);
+    assert.ok(Array.isArray(point.proofs) && point.proofs.length >= 1);
     for (const proof of point.proofs) {
       for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision', 'excerpt']) {
         assert.ok(typeof proof[field] === 'string' && proof[field].length > 0, field);
@@ -163,5 +163,5 @@ test('minerais : nbval 100/100 sur le relevé publié, points dérivés avec pre
     valid += 1;
   }
   assert.equal(valid, 100);
-  t.diagnostic('minerals : nbval 100/100, 8 points dérivés avec preuve, 11 blocages nommés');
+  t.diagnostic('minerals : nbval 100/100, 17 points dérivés avec preuve, 2 blocages nommés');
 });

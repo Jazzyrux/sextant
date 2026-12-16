@@ -121,8 +121,9 @@
    "count": 3212,
    "points": 201,
    "records": 0,
-   "readAt": 1797035093081,
-   "bytes": 3215892
+   "readAt": 1797447837925,
+   "bytes": 3228456,
+   "updatedAt": "2026-12-16T19:03:57.925Z"
   },
   {
    "id": "spaceports",
@@ -198,14 +199,14 @@
    "id": "minerals",
    "label": "Critical Minerals",
    "unit": "gisements",
-   "count": 304621,
-   "points": 304621,
+   "count": 304630,
+   "points": 304630,
    "records": 0,
-   "readAt": 1797439635915,
-   "bytes": 40960542,
+   "readAt": 1797447838407,
+   "bytes": 40994065,
    "features": 0,
    "parts": 3,
-   "updatedAt": "2026-12-14T10:37:43.232Z"
+   "updatedAt": "2026-12-16T19:03:58.407Z"
   },
   {
    "id": "sanctions-eu",
