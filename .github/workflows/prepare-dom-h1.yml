@@ -28,11 +28,9 @@ jobs:
           set -e
           git config user.name 'Buffy'
           git config user.email 'buffy@local'
-          git fetch --depth=1 origin main:refs/remotes/origin/main
-          git fetch --depth=1 origin sync/731322-dom-terrain:refs/remotes/origin/sync
-          git checkout -B main refs/remotes/origin/main
-          git show refs/remotes/origin/sync:scripts/terrain/dom-terrarium.mjs > scripts/terrain/dom-terrarium.mjs
-          git show refs/remotes/origin/sync:src/terrainDemDom.test.mjs > src/terrainDemDom.test.mjs
+          git fetch --depth=1 origin sync/731322-dom-terrain:refs/heads/syncsrc
+          git show syncsrc:scripts/terrain/dom-terrarium.mjs > scripts/terrain/dom-terrarium.mjs
+          git show syncsrc:src/terrainDemDom.test.mjs > src/terrainDemDom.test.mjs
           node - <<'NODE'
           const fs = require('fs');
           const f = 'public/atlas/terrain-dem.js';
@@ -52,7 +50,6 @@ jobs:
           h = h.replace(from, '/atlas/terrain-dem.js?v=20261216e');
           fs.writeFileSync(hi, h);
           NODE
-          git pull --ff-only origin main
           git add index.html public/atlas/terrain-dem.js scripts/terrain/dom-terrarium.mjs src/terrainDemDom.test.mjs
           git commit -m "ATLAS - relief DOM publié sur terrain-data et lu sans borne métropolitaine"
           git push origin HEAD:main
