@@ -25,6 +25,7 @@ import {
 } from '../src/layers/franceIgn/zoneDiscovery.js';
 import {
   geocodeQuery,
+  loadEffectifReferential,
   loadNafReferential,
   queryZoneTravel,
   resetZoneBusinessCaches,
@@ -422,18 +423,19 @@ export async function zoneReferentialsRoute(request, env, options = {}) {
     return json(405, { ok: false, error: 'Lecture uniquement' });
   }
   const name = String(url.searchParams.get('name') || 'naf').trim().toLowerCase();
-  if (name !== 'naf') return json(400, { ok: false, error: 'name=naf attendu' });
+  if (!['naf', 'effectif'].includes(name)) return json(400, { ok: false, error: 'name=naf ou name=effectif attendu' });
   const clock = options.clock || (() => Date.now());
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   try {
-    const result = await loadNafReferential({
+    const loader = name === 'effectif' ? loadEffectifReferential : loadNafReferential;
+    const result = await loader({
       fetchImpl,
       clock,
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
     });
     const body = {
       ok: true,
-      name: 'naf',
+      name,
       count: result.count,
       categories: result.categories,
       source: result.source,
@@ -452,7 +454,7 @@ export async function zoneReferentialsRoute(request, env, options = {}) {
       ok: false,
       error: summary(details),
       blocked: details,
-      name: 'naf',
+      name,
     });
   }
 }

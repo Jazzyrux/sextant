@@ -131,6 +131,7 @@ function selectAtlasObject(x,y,force=false){
   }
   const hit=!point?.imported && window.ATLAS_LIVE?.pick?.(x,y,8);
   if(hit){
+    if(window.ATLAS_ZONE_RESULTS?.onMapPick?.(hit)){updateMetrics();dirty=true;return}
     selected=hit;
     updateMetrics();
     dirty=true;

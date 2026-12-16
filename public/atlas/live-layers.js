@@ -23,6 +23,7 @@
     weights: new Map(),
     zones: new Map(),
     fluxLoads: new Map(),
+    zoneFilters: new Map(), // id -> { naf, effectif } pour les flux par zone
     enabled: new Set(),
     loading: new Map(),
     caches: new Map(), // id -> { key, canvas }
@@ -200,9 +201,11 @@
           flux: true,
           zoneFlux: true,
           fluxMeta: snapshot.meta || null,
-          fluxKey: zoneFlux.viewKey(id, cam),
+          fluxKey: zoneFlux.viewKey(id, cam, state.zoneFilters?.get?.(id)),
         };
-        return commit(entry);
+        const committed = commit(entry);
+        window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+        return committed;
       }
       // Une base ouverte ne vient pas d'un fichier du dépôt : elle est lue chez
       // elle, en entier, par son propre lecteur.
@@ -282,7 +285,8 @@
         count: desc.count ?? 0,
         loadedAt: Date.now(),
         status: 'échec',
-        error: String(error.message || error)
+        error: String(error.message || error),
+        fluxMeta: error.blocked ? { blocked: error.blocked } : null
       });
       throw error;
     });
@@ -1011,7 +1015,8 @@
     const flux = wfsFlux?.has?.(id) ? wfsFlux : zoneFlux?.has?.(id) ? zoneFlux : null;
     if (!flux || !state.enabled.has(id)) return;
     if (flux === zoneFlux && !zoneFlux.use?.(id, cam)) return;
-    const key = flux.viewKey(id, cam);
+    const zoneFilters = flux === zoneFlux ? state.zoneFilters?.get?.(id) : undefined;
+    const key = flux.viewKey(id, cam, zoneFilters);
     if (!entry.fluxKey) entry.fluxKey = key;
     if (entry.fluxKey === key) return;
     const current = state.fluxLoads.get(id);
@@ -1021,7 +1026,7 @@
     slot.timer = setTimeout(async () => {
       if (state.fluxLoads.get(id) !== slot) return;
       try {
-        const snapshot = await flux.read(id, cam);
+        const snapshot = await flux.read(id, cam, flux === zoneFlux ? { filters: zoneFilters } : undefined);
         if (!state.enabled.has(id) || state.fluxLoads.get(id) !== slot) return;
         const live = state.layers.get(id);
         if (live) {
@@ -1043,7 +1048,10 @@
           live.fluxMeta = { ...(live.fluxMeta || {}), blocked: error.blocked || null };
         }
       } finally {
-        if (state.fluxLoads.get(id) === slot) state.fluxLoads.delete(id);
+        if (state.fluxLoads.get(id) === slot) {
+          state.fluxLoads.delete(id);
+          window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+        }
         if (state.enabled.has(id)) { refreshTray(); setStatus(); window.render?.(); }
       }
     }, 220);
@@ -1303,10 +1311,19 @@
       const on = state.enabled.has(id);
       const zoneText = e?.zone ? (e.zoneStats ? `${nf.format(e.zoneStats.nbvalTotal)} nbval · ${e.zoneStats.mode === 'heatmap' ? 'zones' : 'détail'}` : (state.zones.get(id)?.error ? 'échec zones' : 'zones…')) : null;
       const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':(zoneText || nf.format(e.count))) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
-      return `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
+      const row = `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
+      if (!window.ATLAS_ZONE_FLUX?.has?.(id) && !e?.zone) return row;
+      return `<div class="zr-layer-row">${row}<button class="zr-open" data-open-zone-results="${esc(id)}" title="Résultats par zone : liste, filtres, export, tournée">Résultats</button></div>`;
     }).join('');
     rows.querySelectorAll('[data-live]').forEach((input) => {
       input.onchange = () => toggle(input.dataset.live, true).then(refreshTray);
+    });
+    rows.querySelectorAll('[data-open-zone-results]').forEach((button) => {
+      button.onclick = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        window.ATLAS_ZONE_RESULTS?.open?.(button.dataset.openZoneResults);
+      };
     });
     window.ATLAS_LAYERS_SEARCH?.apply?.();
   }
@@ -1319,6 +1336,7 @@
       refreshTray();
       setStatus();
       window.render?.();
+      window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
       return;
     }
     state.enabled.add(id);
@@ -1532,6 +1550,55 @@
         (posed ? ` · ${nf.format(posed)} élément${posed > 1 ? 's' : ''} posé${posed > 1 ? 's' : ''} (${nf.format(catalogues)} entrée${catalogues > 1 ? 's' : ''} de catalogue)` : '');
     },
     entry: (id) => state.layers.get(id) || null,
+    zoneFilters: (id) => state.zoneFilters.get(id) || null,
+    async setZoneFilters(id, filters = {}) {
+      const clean = {
+        naf: filters.naf != null ? String(filters.naf).trim() : '',
+        effectif: filters.effectif != null ? String(filters.effectif).trim() : '',
+      };
+      const active = clean.naf || clean.effectif ? clean : null;
+      if (active) state.zoneFilters.set(id, active);
+      else state.zoneFilters.delete(id);
+      const zoneFlux = window.ATLAS_ZONE_FLUX;
+      const entry = state.layers.get(id);
+      if (!zoneFlux?.has?.(id) || !entry || !state.enabled.has(id)) {
+        window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+        return null;
+      }
+      const cam = camera();
+      const key = zoneFlux.viewKey(id, cam, active);
+      try {
+        const snapshot = await zoneFlux.read(id, cam, { filters: active || {} });
+        const live = state.layers.get(id);
+        if (!live || !state.enabled.has(id)) return null;
+        live.records = snapshot.records || [];
+        live.count = snapshot.count ?? live.records.length;
+        live.kind = snapshot.kind || live.kind;
+        live.fluxMeta = snapshot.meta || null;
+        live.fluxKey = key;
+        live.error = null;
+        live.loadedAt = Date.now();
+        state.layers.set(id, live);
+        release(id);
+        setStatus();
+        refreshTray();
+        window.render?.();
+        window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+        return snapshot;
+      } catch (error) {
+        const live = state.layers.get(id);
+        if (live) {
+          live.fluxKey = key;
+          live.error = String(error.message || error);
+          live.fluxMeta = { ...(live.fluxMeta || {}), blocked: error.blocked || null };
+          state.layers.set(id, live);
+        }
+        refreshTray();
+        window.render?.();
+        window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+        return null;
+      }
+    },
     catalog: () => state.catalog.slice(),
     inventory: () => state.inventory,
     zones: (id) => state.zones.get(id)?.data || null,

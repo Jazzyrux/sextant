@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 95. Types : decision (7), best_practice (23), piege (21), fait_verifie (41), fait_non_verifie (3).
+Entrées : 97. Types : decision (7), best_practice (24), piege (22), fait_verifie (41), fait_non_verifie (3).
 
 ## decision
 
@@ -32,6 +32,7 @@ Entrées : 95. Types : decision (7), best_practice (23), piege (21), fait_verifi
 | 2026-12-16 | best_practice | ATLAS — fiches bloquées OMS et UE : lieu prouvé par page officielle, registre et notices CELEX | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-recherche-web-analyse-ia-lieux-bloques]] |
 | 2026-12-16 | best_practice | Autour et Liens : rendre cliquables les lieux réels proches des couches déclarées et de Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-autour-et-liens-rendre-cliquables-les-lieux-reels-proches-de]] |
 | 2026-12-16 | best_practice | Catalogue CKAN : point dérivé pour chaque jeu, preuve et zéro point (0, 0) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-catalogue-ckan-point-derive-pour-chaque-jeu-preuve-et-zero-p]] |
+| 2026-12-16 | best_practice | Étape 12 ATLAS : panneau résultats par zone, filtres NAF/effectif, tournée, RH et géocodage dense par lots | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-12-atlas-panneau-resultats-zone-geocodage-dense]] |
 | 2026-12-16 | best_practice | Résolution Wikidata d’un point : géorecherche 3 km puis libellé exact, rejeter les homonymes éloignés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-resolution-wikidata-d-un-point-georecherche-3-km-puis-libell]] |
 | 2026-12-14 | best_practice | ATLAS — retirer une couche de points par le dessin, sans toucher aux données | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-retirer-une-couche-de-points-par-le-dessin-sans-touche]] |
 | 2026-12-09 | best_practice | LECTURE-01 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-01]] | [[apprentissages/2026-12-09-lecture-01-cadrer-une-capacite-verifiable]] |
@@ -52,6 +53,7 @@ Entrées : 95. Types : decision (7), best_practice (23), piege (21), fait_verifi
 | 2026-12-16 | piege | ATLAS — ESPN : résoudre une équipe par alias Wikidata avant les alias dérivés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-espn-resoudre-une-equipe-par-alias-wikidata-avant-les-]] |
 | 2026-12-16 | piege | JavaScript — \b ne borne pas un mot accentué comme équipe | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-javascript-b-ne-borne-pas-un-mot-accentue-comme-equipe]] |
 | 2026-12-16 | piege | OSM API : /relation/{id}/full.json peut rendre une version antérieure de la relation | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-osm-api-relation-id-full-json-peut-rendre-une-version-anteri]] |
+| 2026-12-16 | piege | API Recherche d’Entreprises : annee_tranche_effectif_salarie précède tranche_effectif_salarie et fausse le filtre effectif | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-piege-annee-tranche-effectif-salarie-avant-tranche]] |
 | 2026-12-16 | piege | Piège flux B2B — DiDo CSV national, geocoding et champs découverts | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-piege-flux-b2b-dido-csv-national-geocoding-et-champs-decouve]] |
 | 2026-12-16 | piege | refDir.csv Cerema : en-tête 20 colonnes pour 19 champs par ligne (décalage à détecter) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-refdir-csv-cerema-en-tete-20-colonnes-pour-19-champs-par-lig]] |
 | 2026-12-16 | piege | Relais fetch Node : ne jamais recopier Content-Length après décompression automatique | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-relais-fetch-node-ne-jamais-recopier-content-length-apres-de]] |

@@ -1,9 +1,11 @@
 # Flux par zone B2B — entreprises, population, permis, géocodage et itinéraire
 
-Mesure du 16 décembre 2026 (étape 11). Quatre sources françaises manquantes aux
-cas d’usage B2B (étude d’implantation, franchise, prospection concurrentielle,
-plan de tournée, calibrage RH) sont branchées en flux par zone, à la demande,
-sans téléchargement massif. Le site n’est pas publié.
+Mesure du 16 décembre 2026 (étapes 11 et 12). Quatre sources françaises
+manquantes aux cas d’usage B2B (étude d’implantation, franchise, prospection
+concurrentielle, plan de tournée, calibrage RH) sont branchées en flux par zone,
+à la demande, sans téléchargement massif. L’étape 12 ajoute le panneau de
+résultats, les filtres, le CSV, la tournée, le calibrage RH et le géocodage par
+lots (voir `docs/france/RESULTATS-ZONE-B2B.md`). Le site n’est pas publié.
 
 ## Routes
 
@@ -11,7 +13,7 @@ sans téléchargement massif. Le site n’est pas publié.
   — flux par zone, cache HTTP `public, max-age=60`, en-tête
   `X-Zone-Flux-Cache: hit|miss`. Options :
   - `entreprises` : `naf=code[,code…]`, `effectif=code[,code…]` ;
-  - `permis` : `maxGeocode=N` (100 par défaut) ;
+  - `permis` : `maxGeocode=N` (500 par défaut depuis l’étape 12) ;
   - `refresh=1` pour forcer.
 - `GET /api/atlas/zone-travel?q=adresse` — géocodage d’une adresse.
 - `GET /api/atlas/zone-travel?from=lon,lat&to=lon,lat&profile=car`
@@ -19,8 +21,9 @@ sans téléchargement massif. Le site n’est pas publié.
   `from`/`to`).
 - `GET /api/atlas/zone-travel?points=lon,lat;lon,lat[;…]` — matrice de
   distances et durées par paires (6 points max par défaut).
-- `GET /api/atlas/zone-referentials?name=naf` — référentiel NAF lu à la source
-  (catégories, libellés, preuve de lecture).
+- `GET /api/atlas/zone-referentials?name=naf|effectif` — référentiel NAF (732
+  catégories) ou des tranches d’effectif (16 catégories) lu à la source
+  (catégories, libellés, preuve de lecture) ; tout autre `name` → 400.
 - Toutes ces routes sont branchées dans `scripts/site-worker.mjs` et
   autorisées dans `scripts/atlas-http.mjs`, au même endroit que `zone-flux`.
 
@@ -30,9 +33,10 @@ sans téléchargement massif. Le site n’est pas publié.
 | --- | --- | --- | --- |
 | Entreprises (`fr-entreprises`) | `www.data.gouv.fr/api/1/dataservices/?q=recherche entreprises` → `base_api_url` ; `GET {base}/openapi.json` → endpoint géographique (`/near_point`), noms de paramètres (`lat`, `long`, `radius`, activité, pagination, limite d’établissements), plafonds lus dans les descriptions (rayon max 50 km, 25 résultats/page, 100 établissements) | `radius` = distance du centre de la bbox à ses coins (plafonnée, sinon `ZoneFluxError`) ; filtre activité envoyé à l’API avec le code NAF validé dans le référentiel ; filtre effectif appliqué côté client sur `matching_etablissements[].tranche_effectif_salarie` (ignoré par `/near_point`, testé) ; établissements `etat_administratif='F'` écartés ; coordonnées hors bbox et sans coordonnées comptées (`excluded`, `unplaced`) | `fr-entreprises.json` s’il existe (absent aujourd’hui) |
 | Référentiel NAF | `www.data.gouv.fr/api/1/datasets/?q=codes NAF INSEE` → jeu `codes-naf-insee`, ressource JSON `data.grandlyon.com/.../all.json` lue à la source (**732 catégories**), colonnes code/libellé découvertes | Aucun code NAF ni URL de référentiel écrit en dur ; code inconnu → `ZoneFluxError` « Code NAF absent du référentiel » chiffrée | — |
+| Référentiel effectif | OpenAPI de l’API Recherche d’Entreprises → description du paramètre `tranche_effectif_salarie` → lien GitHub `blob` converti en `raw.githubusercontent.com` par dérivation d’URL (aucune URL écrite en dur) → JSON des tranches (**16 catégories**, 689 o) | Libellés sourcés (ex. `11` → « 10 à 19 salariés », `03`, `NN`) ; panne chiffrée 503 avec `blocked` | — |
 | Population (`fr-population-communes`) | `www.data.gouv.fr/api/1/dataservices/?q=melodi` → base `api.insee.fr/melodi` ; `GET /catalog/all` (163 jeux) ; jeu choisi par titre/résumé (populations de référence, pas les séries historiques/estimations) ; produit `DS_POPULATIONS_REFERENCE_2023_CSV_FR` → millésime **2023** ; échantillon `?maxResult=60` pour découvrir dimensions (`GEO`, `TIME_PERIOD`, `POPREF_MEASURE`) et préfixes géographiques ; mesure choisie par `/MUN/i` (`PMUN`), jamais écrite en dur | Une requête Melodi par commune (`GEO=COM-{code}`, `TIME_PERIOD={millésime}`, mesure, `maxResult=10`) ; codes INSEE et centres des communes via WFS Admin Express (découverte existante) ; commune retenue si son territoire intersecte la bbox ; point au centre de l’emprise ; population absente → `missingCommunes` + blocage chiffré, jamais de zéro inventé | `fr-population-communes.json` s’il existe (absent aujourd’hui) |
 | Permis (`fr-permis-construire`) | `www.data.gouv.fr/api/1/datasets/?q=liste des permis de construire et autres autorisations d urbanisme` → jeu SDES (13 ressources) ; ressources CSV retenues par titre (« logements », « locaux non résidentiels »), URL DiDo `/datafiles/{rid}/csv` transformée en métadonnées `/datafiles/{rid}` et lignes `/datafiles/{rid}/rows` ; métadonnées lues pour `rid`, `title`, `millesime` (**2026-11**), `rows`, `columns` ; champ commune découvert dans les colonnes | `GET …/rows?millesime=2026-11&page=1&pageSize=100&COMM=eq:{code}` ; jamais de lecture `/csv` (fichier national ~275 Mo, `Range` ignoré) ; pagination complète ; chaque adresse (numéro, voie, localité, code postal découverts dans la ligne) est géocodée par l’API découverte ; adresses absentes, non géocodées et hors bbox comptées ; plafond `maxGeocode` explicite ; preuve de source = dataset SDES + métadonnées DiDo + URL `/rows` | `fr-permis-construire.json` s’il existe (absent aujourd’hui) |
-| Géocodage | `dataservices/?q=geocodage` → `data.geopf.fr/geocodage` ; `getcapabilities` → opération `search`, URL `/search?`, paramètre `q` lu dans l’opération | Réponse GeoJSON `features[0].geometry.coordinates`, `label`, `score`, `citycode` ; cache court 5 min | — |
+| Géocodage | `dataservices/?q=geocodage` → `data.geopf.fr/geocodage` ; `getcapabilities` → opération `search`, URL `/search?`, paramètre `q` lu dans l’opération | Réponse GeoJSON `features[0].geometry.coordinates`, `label`, `score`, `citycode` ; cache adresses **24 h** (étape 12) ; permis : adresses uniques dédupliquées, lots de 8 requêtes, guillemets nettoyés, HTTP 400 « Failed parsing query » compté non géocodé sans faire tomber la zone ; plafond `maxGeocode=500` | — |
 | Itinéraire / matrice | `dataservices/?q=itineraire` → « API Géoplateforme - Calcul d’itinéraire » ; `getcapabilities` → ressource `bdtopo-osrm` ; documentation lue pour trouver le chemin réel `/navigation/itineraire` (le `/route?` annoncé par capabilities renvoie 404, testé) | `resource`, `start`, `end`, `profile`, `optimization` ; distance (m) et durée (s) lues dans la réponse ; matrice par paires appelées une à une (plafond 6 points par défaut) ; OSRM public `router.project-osrm.org/table/v1/driving/...` testé 200 en sonde mais non branché | — |
 
 Aucune URL de ces sources, aucun code NAF, aucun nom de champ INSEE/DiDo
@@ -59,6 +63,10 @@ TTL 5 min.
 | Géocodage | « 1 place Pey Berland Bordeaux » | 1 | — | 1 | 601 | 166 ms | 0 ms |
 | Itinéraire | `-0.5792,44.8378` → `-0.556,44.83`, `profile=car` | 2 618 m, 575,5 s, 206 sommets | — | 1 | 11 626 | 595 ms | 0 ms |
 | Matrice | 2 points, 2 paires | distances 2 618 / 2 699 m ; durées 575,5 / 606,6 s | — | 2 | 25 432 | 1 767 ms | — |
+| Référentiel effectif (étape 12) | `name=effectif`, cache vidé | 16 catégories ; réponse 1 372 o | — | 1 | 689 | 120 ms | — |
+| Référentiel NAF (étape 12) | `name=naf`, cache vidé | 732 catégories ; réponse 55 837 o | — | 1 | 49 348 | 1 600 ms | — |
+| Matrice tournée (étape 12) | 3 points `-0.5792,44.8378;-0.556,44.83;-0.58,44.85`, 6 paires | distances 2 618 / 1 779,9 / … m ; durées 575,5 / 482,9 / … s ; réponse 1 319 o | — | 6 | 74 004 | 2 953 ms | — |
+| Permis dense (étape 12) | `0.0,44.75,0.03,44.78`, 151 autorisations | 8 localisés ; 141 adresses uniques géocodées (6 non géocodées, 137 hors bbox) | 151 / 151 | 18 | 732 471 | 91 231 ms | — |
 
 Précisions :
 
@@ -130,12 +138,16 @@ Précisions :
   - rayon entreprises > 50 km : `ZoneFluxError` avec
     `limit.maxRadiusKm=50` et rayon requis, 0 page, 0 o ;
   - `maxObjects` (test 1) : 1 page, 15 637 o, 4 annoncés, `limit.maxObjects=1` ;
-  - permis zone dense : bbox complète de Saint-Antoine-du-Queyret élargie à
-    9 communes → 151 autorisations, 18 pages, 652 956 o, 90 145 ms, plafond
-    `maxGeocode=30` déclenché avec 151 lus / 151 annoncés ; Bordeaux 33063
-    avait 2 075 lignes logements (21 pages de 100) en sonde ;
-  - géocodage : 100 adresses max par défaut ; au-delà, blocage chiffré
-    `limit.maxGeocode` avant tout appel de géocodage ;
+  - permis zone dense : bbox `0.0,44.75,0.03,44.78` (9 communes) → 8 objets
+    localisés, 151 lus / 151 annoncés, 18 pages, 732 471 o, latence cumulée
+    91 231 ms, 71 516 ms réels, 141 adresses uniques, 6 non géocodées,
+    137 hors bbox ; le plafond `maxGeocode=30` ne bloque plus (défaut 500,
+    lots de 8) ; Bordeaux 33063 avait 2 075 lignes logements (21 pages de
+    100) en sonde ;
+  - si une zone dépasse encore le plafond `maxGeocode` (500 par défaut), la
+    réponse est un blocage chiffré `limit.maxGeocode` avant tout appel de
+    géocodage, et le panneau l’affiche ; 143 permis sont non localisés dans la
+    bbox dense (dont 6 non géocodés et 137 hors bbox), comptés et affichés ;
   - matrice : 6 points max par défaut, au-delà `ZoneFluxError`
     `limit.maxPoints` ;
   - DiDo `pageSize` max 100 (500/1000 → 400, testé), `GEO` Melodi multi-communes
@@ -158,28 +170,37 @@ Précisions :
 - Front : `public/atlas/zone-flux.js` (7 couches, filtres NAF/effectif transmis
   par `read`, zoom minimal 250 entreprises / 80 population / 160 permis),
   `public/atlas/live-layers.js` (fusion du catalogue zone sans doublon, ids en
-  tête du panneau), `index.html` (versions `zone-flux.js?v=20261216b`,
-  `live-layers.js?v=20261216v`).
+  tête du panneau, boutons « Résultats » et `setZoneFilters`),
+  `public/atlas/zone-results.js` + `zone-results.css` (panneau résultats,
+  filtres, CSV, tournée, RH), `public/atlas/app.js` (clic carte),
+  `index.html` (versions `zone-flux.js?v=20261216c`,
+  `zone-results.js?v=20261216a`, `live-layers.js?v=20261216w`,
+  `app.js?v=20261216e`, `zone-results.css?v=20261216a`).
 - Tests : `tests/atlas-etape11-zone-business.test.mjs` — zéro hardcode
   (URLs, codes NAF, champs), entreprises (OpenAPI, référentiel, filtres,
-  plafonds), population (Melodi, millésime, mesure, champ absent, panne),
-  permis (SDES/DiDo, lignes ciblées, géocodage, champ commune absent, panne
-  géocodage, plafond), géocodage/itinéraire/matrice (découverte, cache,
-  plafond, échec chiffré), routes + repli local + Worker/atlas-http, front,
-  flux réels nbval 300. Test étape 10 adapté de 4 à 7 couches.
+  plafonds, `annee_tranche_effectif_salarie` ignorée), population (Melodi,
+  millésime, mesure, champ absent, panne), permis (SDES/DiDo, lignes ciblées,
+  géocodage, champ commune absent, panne géocodage, plafond),
+  géocodage/itinéraire/matrice (découverte, cache, plafond, échec chiffré),
+  routes + repli local + Worker/atlas-http, front, flux réels nbval 300.
+  `tests/atlas-etape12-zone-results.test.mjs` — référentiel effectif et route,
+  géocodage dense par lots/cache 24 h/HTTP 400 toléré, panneau VM (preuve,
+  filtres NAF et effectif sourcés, recherche, CSV échappé daté, tournée et
+  plafond 6, sélection carte, RH, zones nbval, zone vide, blocages, erreurs de
+  référentiel), fonctions pures, intégration front.
 - Commande de vérification :
-  `node --test tests/atlas-etape10-zone-flux.test.mjs tests/atlas-etape11-zone-business.test.mjs tests/atlas-etape9-flux-wfs.test.mjs src/atlasDvfHeat.test.mjs src/app/constructCatalog.test.mjs src/app/sourceComposition.test.mjs tests/atlas-step8.test.mjs tests/atlas-worker-flux.test.mjs tests/atlas-http.test.mjs tests/atlas-regressions.test.mjs tests/atlas-live-selection.test.mjs`
-  → 94/94 verts (35,6 s).
+  `node --test tests/atlas-etape10-zone-flux.test.mjs tests/atlas-etape11-zone-business.test.mjs tests/atlas-etape12-zone-results.test.mjs tests/atlas-etape9-flux-wfs.test.mjs src/atlasDvfHeat.test.mjs src/app/constructCatalog.test.mjs src/app/sourceComposition.test.mjs tests/atlas-step8.test.mjs tests/atlas-worker-flux.test.mjs tests/atlas-http.test.mjs tests/atlas-regressions.test.mjs tests/atlas-live-selection.test.mjs`
+  → 102/102 verts (≈32 s), dont 300 tirages nbval inchangés.
 
 ## Ce qui reste à faire
 
-- Interface de filtres NAF/effectif dans le panneau (le backend et
-  `ATLAS_ZONE_FLUX.read` acceptent déjà `naf`/`effectif` ; aucun sélecteur
-  visuel n’est ajouté ici).
-- Lever le plafond de géocodage des communes denses : géocodage par lots
-  (BAN batch) ou index d’adresses, et mise en cache longue des adresses
-  géocodées ; aujourd’hui Bordeaux ou une zone de 9 communes rurales avec 151
-  autorisations déclenche `maxGeocode`.
+- Ouvrir l’écran dans un vrai navigateur pour valider visuellement le panneau
+  (l’étape 12 est vérifiée par tests VM, pas dans un navigateur).
+- Poursuivre la précision du géocodage des lieux-dits ruraux et exposer le
+  taux de précision (6 adresses non géocodées sur 141 dans la zone dense).
+- Si une zone dépasse 500 adresses uniques, le plafond `maxGeocode` reste
+  explicite ; un géocodage BAN par lot ou un index d’adresses par zone
+  permettrait de le lever.
 - Améliorer la précision du géocodage des lieux-dits ruraux (plusieurs permis
   retombent sur le centre de la commune) et exposer le taux de précision.
 - Réguler le débit Melodi pour les zones à nombreuses communes (une requête
@@ -188,5 +209,5 @@ Précisions :
 - Brancher éventuellement une matrice plus large via OSRM public (sonde 200)
   ou une instance dédiée, avec plafond de points et quota.
 - Ajouter les libellés/couleurs de rendu des 3 nouvelles couches dans les
-  légendes et un panneau de résultats B2B (liste d’établissements, export,
-  plan de tournée) ; aucune publication du site n’a été faite.
+  légendes ; le panneau de résultats B2B (liste, filtres, export, tournée, RH)
+  est livré à l’étape 12. Aucune publication du site n’a été faite.

@@ -27,9 +27,12 @@ import {
 const DATAGOUV_DATASERVICES = 'https://www.data.gouv.fr/api/1/dataservices/?';
 const DATAGOUV_DATASETS = 'https://www.data.gouv.fr/api/1/datasets/?';
 const TRAVEL_CACHE_TTL_MS = 5 * 60 * 1000;
-const GEOCODE_CACHE_TTL_MS = 5 * 60 * 1000;
+// Les adresses géocodées bougent rarement : cache long (24 h). L'itinéraire
+// et la matrice gardent le cache court de 5 min.
+const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PERMIS_PAGE_SIZE = 100;
-const DEFAULT_MAX_GEOCODE = 100;
+const DEFAULT_MAX_GEOCODE = 500;
+const GEOCODE_BATCH_SIZE = 8;
 const DEFAULT_MAX_MATRIX_POINTS = 6;
 
 const CACHE = new Map();
@@ -120,6 +123,15 @@ function scalarOf(obj, patterns, preferred = []) {
   const key = pickKey(obj, patterns, preferred);
   const value = valueOf(obj, key);
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
+}
+
+function effectifCodeOf(obj) {
+  if (!obj || typeof obj !== 'object') return '';
+  const keys = Object.keys(obj);
+  const key = keys.find((k) => /^tranche_effectif(_salarie)?$/i.test(k))
+    || keys.find((k) => /tranche/i.test(k) && /effectif/i.test(k) && !/annee|year|date/i.test(k));
+  const value = key ? obj[key] : null;
+  return typeof value === 'string' || typeof value === 'number' ? String(value).trim().toUpperCase() : '';
 }
 
 function parsePair(text) {
@@ -451,6 +463,87 @@ export async function loadNafReferential({ fetchImpl = (...args) => fetch(...arg
   }));
 }
 
+export async function loadEffectifReferential({ fetchImpl = (...args) => fetch(...args), clock = () => Date.now(), forceRefresh = false } = {}) {
+  const key = 'referential|effectif';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const service = await discoverEntreprisesService({ fetchImpl, clock, forceRefresh });
+  const declaredUrl = service.effectifReferenceUrl;
+  if (!declaredUrl) {
+    throw new ZoneFluxError('Référentiel des effectifs introuvable', blockage('Référentiel des effectifs introuvable', {
+      request: service.openapiUrl,
+      responseStatus: null,
+      response: 'URL du référentiel absente de la description OpenAPI de l’API Recherche d’Entreprises',
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  // Le lien OpenAPI peut pointer une page GitHub « blob » : même ressource en
+  // version brute, dérivée de l’URL déclarée (aucune URL écrite en dur).
+  const blobMatch = String(declaredUrl).match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+  const url = blobMatch ? `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${blobMatch[3]}` : declaredUrl;
+  const res = await fetchChecked(url, fetchImpl, clock, {
+    timeoutMs: 25000,
+    accept: 'application/json, */*',
+    layer: 'entreprises',
+    provider: 'entreprises',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('Référentiel des effectifs en échec', blockage('Référentiel des effectifs en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  const json = parseJsonResult(res, { url, layer: 'entreprises', provider: 'entreprises' });
+  let categories;
+  if (Array.isArray(json)) {
+    categories = json.map((item) => ({
+      code: String(item?.code ?? item?.id ?? '').trim().toUpperCase(),
+      label: String(item?.label ?? item?.libelle ?? item?.intitule ?? '').trim(),
+    }));
+  } else {
+    categories = Object.entries(json && typeof json === 'object' ? json : {}).map(([code, label]) => ({
+      code: String(code).trim().toUpperCase(),
+      label: String(label ?? '').trim(),
+    }));
+  }
+  categories = categories.filter((item) => item.code && item.label);
+  if (categories.length < 2) {
+    throw new ZoneFluxError('Référentiel des effectifs illisible', blockage('Référentiel des effectifs illisible', {
+      request: url,
+      responseStatus: res.status,
+      response: `${categories.length} catégorie(s) lue(s) · ${Object.keys(json || {}).slice(0, 10).join(',')}`,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  const value = {
+    count: categories.length,
+    categories,
+    byCode: new Map(categories.map((item) => [item.code, item.label])),
+    source: {
+      name: 'API Recherche d’Entreprises — tranches d’effectif salarié',
+      endpoint: url,
+      license: 'Licence Ouverte 2.0',
+    },
+    request: url,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 8);
+  return value;
+}
+
 function normalizeFilterValues(value) {
   if (value == null) return null;
   const raw = Array.isArray(value) ? value : String(value).split(',');
@@ -563,6 +656,16 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
       textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif } };
     }
   }
+  let effectifReferenceUrl = null;
+  for (const operations of Object.values(openapi?.paths || {})) {
+    for (const op of Object.values(operations || {})) {
+      for (const param of op?.parameters || []) {
+        if (!/tranche.*effectif|effectif/i.test(String(param?.name || ''))) continue;
+        const found = String(param?.description || '').match(/https:\/\/[^\s"'<>)]+/);
+        if (found) effectifReferenceUrl = found[0].replace(/[.,;]+$/, '');
+      }
+    }
+  }
   if (!geo) {
     throw new ZoneFluxError('Endpoint géographique entreprises introuvable', blockage('Endpoint géographique entreprises introuvable', {
       request: openapiUrl,
@@ -584,6 +687,7 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     maxPerPage: geo.maxPerPage,
     maxMatching: geo.maxMatching,
     textSearch,
+    effectifReferenceUrl,
     discovery: {
       service: { request: ds.request, title: ds.title, bytes: ds.bytes, latencyMs: ds.latencyMs },
       openapi: { request: openapiUrl, bytes: res.bytes, latencyMs: res.latencyMs, paths: Object.keys(openapi?.paths || {}) },
@@ -857,7 +961,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       const legal = rows[rowIndex] || {};
       const legalName = scalarOf(legal, [/nom.*complet/i, /nom_raison|raison_sociale|denomination/i, /^nom$/i]) || 'Entreprise';
       const legalNaf = String(scalarOf(legal, [/activit|^naf$|^ape$|^code.*naf/i]) || '').trim().toUpperCase();
-      const legalEffectif = String(scalarOf(legal, [/tranche|effectif/i]) || '').trim().toUpperCase();
+      const legalEffectif = effectifCodeOf(legal);
       const legalEtat = String(scalarOf(legal, [/etat|statut/i]) || '').trim().toUpperCase();
       const siren = String(scalarOf(legal, [/^siren$/i]) || '').trim();
       const etabKey = Object.keys(legal).find((k) => /matching.*etab|etablissements/i.test(k) && Array.isArray(legal[k]));
@@ -880,7 +984,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
           excluded.naf += 1;
           continue;
         }
-        const etabEffectif = String(scalarOf(etab, [/tranche|effectif/i]) || legalEffectif || '').trim().toUpperCase();
+        const etabEffectif = effectifCodeOf(etab) || legalEffectif;
         if (effectifFilter && !effectifFilter.codes.includes(etabEffectif)) {
           excluded.effectif += 1;
           continue;
@@ -2308,8 +2412,6 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       provider: spec.key,
     }));
   }
-  let geocodeSvc = null;
-  if (rows.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
   const records = [];
   const unplacedRecords = [];
   let unplaced = 0;
@@ -2317,19 +2419,23 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   let missingGeocode = 0;
   let outsideBbox = 0;
   let geocodeRequests = 0;
+  let cachedGeocode = 0;
 
   function addressOf(row) {
     const numberKey = pickKey(row, [/NUM.*TER/i, /NUM.*VOIE/i]);
     const streetKey = pickKey(row, [/LIBVOIE/i, /ADR_.*VOIE/i, /^VOIE$/i]);
     const localityKey = pickKey(row, [/LOCALITE.*TER/i, /ADR_.*LOCALITE/i, /^LOCALITE$/i]);
     const postcodeKey = pickKey(row, [/CODPOST.*TER/i, /ADR_.*CODPOST/i, /^CODPOST/i]);
-    const number = valueOf(row, numberKey) != null ? String(valueOf(row, numberKey)).trim() : '';
-    const street = valueOf(row, streetKey) != null ? String(valueOf(row, streetKey)).trim() : '';
-    const locality = valueOf(row, localityKey) != null ? String(valueOf(row, localityKey)).trim() : '';
-    const postcode = valueOf(row, postcodeKey) != null ? String(valueOf(row, postcodeKey)).trim() : '';
+    const clean = (value) => String(value ?? '').replace(/["“”]/g, ' ').replace(/\s+/g, ' ').trim();
+    const number = valueOf(row, numberKey) != null ? clean(valueOf(row, numberKey)) : '';
+    const street = valueOf(row, streetKey) != null ? clean(valueOf(row, streetKey)) : '';
+    const locality = valueOf(row, localityKey) != null ? clean(valueOf(row, localityKey)) : '';
+    const postcode = valueOf(row, postcodeKey) != null ? clean(valueOf(row, postcodeKey)) : '';
     return [number, street, locality, postcode].filter(Boolean).join(' ').trim();
   }
 
+  const prepared = [];
+  const uniqueByKey = new Map();
   for (let index = 0; index < rows.length; index += 1) {
     const { row, resource, commune } = rows[index];
     const address = addressOf(row);
@@ -2369,32 +2475,73 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       }));
       continue;
     }
-    let geocode = null;
-    const geocodeService = geocodeSvc || await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+    prepared.push({ resource, address, id, properties });
+    const key = address.toLowerCase();
+    if (!uniqueByKey.has(key)) uniqueByKey.set(key, address);
+  }
+
+  // Géocodage par lots : une seule requête par adresse unique, lots bornés,
+  // cache long 24 h. Les adresses en panne restent comptées, sans invention.
+  const uniqueAddresses = [...uniqueByKey.values()];
+  let geocodeSvc = null;
+  if (uniqueAddresses.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+  const geocodeResults = new Map();
+  async function geocodeOne(address) {
     try {
-      geocode = await geocodeInternal(address, { fetchImpl, clock, service: geocodeService, allowCache: true });
+      const geocode = await geocodeInternal(address, { fetchImpl, clock, service: geocodeSvc, allowCache: true });
+      return { ok: true, geocode };
     } catch (error) {
-      if (error instanceof ZoneFluxError && error.message === 'Adresse introuvable') {
-        missingGeocode += 1;
-        bytes += Number(error.details?.bytes) || 0;
-        latencyMs += Number(error.details?.latencyMs) || 0;
-        geocodeRequests += 1;
-        unplaced += 1;
-        unplacedRecords.push(makeUnplacedRecord({
-          id,
-          title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — ${address} (non géocodée)`,
-          kind: 'permit',
-          properties,
-          sourceName: spec.source.name,
-          sourceUrl: resource.urls.rowsUrl,
-        }));
-        continue;
+      const details = error?.details || {};
+      const badQuery = details.responseStatus === 400
+        && /q:|query|Failed parsing|must contain/i.test(String(details.response || error?.message || ''));
+      if (error instanceof ZoneFluxError && (error.message === 'Adresse introuvable' || badQuery)) {
+        return {
+          ok: false,
+          notFound: true,
+          bytes: Number(details.bytes) || 0,
+          latencyMs: Number(details.latencyMs) || 0,
+        };
       }
       throw error;
     }
-    if (!geocode.cached) geocodeRequests += 1;
-    bytes += geocode.bytes || 0;
-    latencyMs += geocode.latencyMs || 0;
+  }
+  for (let start = 0; start < uniqueAddresses.length; start += GEOCODE_BATCH_SIZE) {
+    const batch = uniqueAddresses.slice(start, start + GEOCODE_BATCH_SIZE);
+    const outcomes = await Promise.all(batch.map((address) => geocodeOne(address)));
+    for (let i = 0; i < batch.length; i += 1) {
+      const address = batch[i];
+      const outcome = outcomes[i];
+      if (outcome.ok) {
+        if (outcome.geocode.cached) cachedGeocode += 1;
+        else geocodeRequests += 1;
+        bytes += outcome.geocode.bytes || 0;
+        latencyMs += outcome.geocode.latencyMs || 0;
+      } else {
+        geocodeRequests += 1;
+        bytes += outcome.bytes || 0;
+        latencyMs += outcome.latencyMs || 0;
+      }
+      geocodeResults.set(address.toLowerCase(), outcome);
+    }
+  }
+
+  for (const item of prepared) {
+    const { resource, address, id, properties } = item;
+    const outcome = geocodeResults.get(address.toLowerCase());
+    if (!outcome || !outcome.ok) {
+      missingGeocode += 1;
+      unplaced += 1;
+      unplacedRecords.push(makeUnplacedRecord({
+        id,
+        title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`,
+        kind: 'permit',
+        properties,
+        sourceName: spec.source.name,
+        sourceUrl: resource.urls.rowsUrl,
+      }));
+      continue;
+    }
+    const geocode = outcome.geocode;
     if (geocode.lon < west || geocode.lon > east || geocode.lat < south || geocode.lat > north) {
       outsideBbox += 1;
       continue;
@@ -2402,7 +2549,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     properties.adresse_geocodee = geocode.label;
     records.push(makePointRecord({
       id,
-      title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — ${denom || address}`,
+      title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${properties.demandeur || address}`,
       kind: 'permit',
       lat: geocode.lat,
       lon: geocode.lon,
@@ -2470,7 +2617,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     resources: resourcesInfo.resources.map((r) => ({ rid: r.rid, title: r.title, millesime: r.millesime, rows: r.rows })),
     requests,
     excluded: { missingAddress, missingGeocode, outsideBbox },
-    geocoding: { requests: geocodeRequests, limit: geocodeLimit },
+    geocoding: {
+      requests: geocodeRequests,
+      cached: cachedGeocode,
+      uniqueAddresses: uniqueAddresses.length,
+      limit: geocodeLimit,
+      concurrency: GEOCODE_BATCH_SIZE,
+    },
     blockages,
     empty: records.length === 0,
     discovery: {

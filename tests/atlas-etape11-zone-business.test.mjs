@@ -145,9 +145,10 @@ function entreprisesMock() {
         nom_complet: 'Alpha Test',
         siren: '111111111',
         activite_principale: '99.99Z',
+        annee_tranche_effectif_salarie: '2024',
         tranche_effectif_salarie: '11',
         matching_etablissements: [
-          { siret: '11111111100011', etat_administratif: 'A', activite_principale: '99.99Z', tranche_effectif_salarie: '11', latitude: 44.8401, longitude: 1.5002, adresse: '1 rue A' },
+          { siret: '11111111100011', etat_administratif: 'A', activite_principale: '99.99Z', annee_tranche_effectif_salarie: '2024', tranche_effectif_salarie: '11', latitude: 44.8401, longitude: 1.5002, adresse: '1 rue A' },
           { siret: '11111111100012', etat_administratif: 'F', activite_principale: '99.99Z', tranche_effectif_salarie: '11', latitude: 44.8401, longitude: 1.5002, adresse: '1 rue A' },
           { siret: '11111111100013', etat_administratif: 'A', activite_principale: '99.99Z', tranche_effectif_salarie: '12', latitude: 44.8401, longitude: 1.5002, adresse: '1 rue A' },
           { siret: '11111111100014', etat_administratif: 'A', activite_principale: '88.88Z', tranche_effectif_salarie: '11', latitude: 44.8401, longitude: 1.5002, adresse: '1 rue A' },
@@ -156,8 +157,10 @@ function entreprisesMock() {
       {
         nom_complet: 'Beta Sans Point',
         siren: '222222222',
+        annee_tranche_effectif_salarie: '2025',
+        tranche_effectif_salarie: '11',
         matching_etablissements: [
-          { siret: '22222222200021', etat_administratif: 'A', activite_principale: '99.99Z', tranche_effectif_salarie: '11', adresse: 'Rue sans point' },
+          { siret: '22222222200021', etat_administratif: 'A', activite_principale: '99.99Z', annee_tranche_effectif_salarie: '2025', tranche_effectif_salarie: '11', adresse: 'Rue sans point' },
         ],
       },
       {
@@ -1068,8 +1071,8 @@ test('étape 11 — front : 3 nouvelles couches dans zone-flux, filtres NAF/effe
   assert.ok(live.includes('mergedCatalog') && live.includes('ATLAS_ZONE_FLUX?.catalog?.()'), 'live-layers fusionne le catalogue zone sans doublon');
   assert.ok(live.includes("'fr-entreprises'") && live.includes("'fr-population-communes'") && live.includes("'fr-permis-construire'"));
   const html = readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('/atlas/zone-flux.js?v=20261216b'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261216v'));
+  assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261216w'));
 });
 
 /* ---------- 8. Flux réels + nbval 100 ---------- */
