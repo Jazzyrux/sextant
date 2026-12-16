@@ -160,3 +160,22 @@
   }
   body.ex-has-windows #experience-context { visibility:hidden }
 }
+
+/* Fiche de lieu à catégories : En direct, Identité, Histoire, Actualités, Autour, Liens. */
+.atlas-infocard .ic-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:12px 0 8px; padding-bottom:3px; }
+.atlas-infocard .ic-tabs button { flex:0 0 auto; border-radius:999px; padding:8px 10px; font-size:12px; min-height:40px; }
+.atlas-infocard .ic-tabs button[aria-selected="true"], .atlas-infocard .ic-tabs button.active { background:var(--ic-link); color:#07222a; border-color:var(--ic-link); font-weight:700; }
+.atlas-infocard .ic-tabpanel { border-top:1px solid #37545a; padding-top:8px; }
+.atlas-infocard .ic-tabpanel[hidden] { display:none; }
+.atlas-infocard .pl-related-graph { display:flex; flex-direction:column; gap:7px; }
+.atlas-infocard .pl-related-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; border-top:1px solid #2b474d; padding-top:6px; }
+.atlas-infocard .pl-related-key { color:var(--ic-muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+.atlas-infocard .pl-related-list { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+.atlas-infocard .pl-related-link { min-height:36px; padding:5px 8px; border-radius:8px; border-color:#456b70; font-size:12px; text-align:left; }
+.atlas-infocard .pl-related-link small { color:var(--ic-muted); font-size:10px; }
+.atlas-infocard .pl-ticket { border:1px solid #508678; border-radius:10px; padding:9px 10px; margin-top:10px; background:#0d2932; }
+.atlas-infocard .pl-ticket-link { display:flex; align-items:center; justify-content:center; min-height:44px; font-weight:700; }
+.atlas-infocard .pl-station-items li { padding:6px 0 6px 10px; }
+.atlas-infocard .pl-links { list-style:none; padding:0; margin:4px 0 8px; }
+.atlas-infocard .pl-links li { border-top:1px solid #2b474d; padding:3px 0; }
+@media (max-width:750px), (pointer:coarse) { .atlas-infocard .ic-tabs button { min-height:44px; } }

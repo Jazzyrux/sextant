@@ -828,6 +828,13 @@
     return `<div id="pluReadState" style="margin:10px 0 14px"><h3 style="margin:0 0 4px">Lecture complète PLU — état serveur</h3><p class="muted" style="margin:0 0 6px">${esc(data.statut || '—')} · révision ${esc(data.revision ?? '—')} · mis à jour ${esc(pluDate(data.updatedAt))} · ${esc(communes)}</p>${lignes}<p class="muted" style="margin:4px 0 0">${esc(data.methode || '')}</p></div>`;
   }
 
+  function placeSheetSourcesPanel() {
+    const rows = window.ATLAS_PLACE_SHEET?.sources?.() || [];
+    if (!rows.length) return '';
+    const lignes = rows.map((s) => `<div class="item"><div class="t"><span>${esc(s.label || s.id)}</span><small>${esc(s.family || '')}</small></div><small>${esc(s.status || 'branché')} · ${esc(s.cadence || 'à la demande')}${s.count != null ? ' · ' + nf.format(s.count) : ''}${s.lastReadAt ? ' · lu ' + esc(new Date(s.lastReadAt).toLocaleString('fr-FR')) : ''}${s.url ? ' · <a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">source ↗</a>' : ''}</small>${s.detail ? `<small class="muted">${esc(s.detail)}</small>` : ''}</div>`).join('');
+    return `<div id="placeSheetSources" style="margin:10px 0 14px"><h3 style="margin:0 0 4px">Sources de la fiche de lieu — flux branchés</h3><p class="muted" style="margin:0 0 6px">${rows.length} flux enregistrés pour les fiches de lieu (catégories En direct, Identité, Histoire, Actualités, Autour, Liens).</p>${lignes}</div>`;
+  }
+
   /* ---------- catalogue cliquable (les 126 relevés) ---------- */
   function row(entry) {
     const on = state.enabled.has(entry.id);
@@ -842,6 +849,7 @@
     const el = panel('live-sources', 'Sources réelles', `<h2>${state.catalog.length} relevés Sextant</h2>
       <p class="muted">Chaque ligne est un fichier de <code>public/data/layers</code>. Le compteur est le nombre d'objets lus par le serveur. ${bytes(total)} au total.</p>
       ${pluReadPanel()}
+      ${placeSheetSourcesPanel()}
       <input id="liveSearch" placeholder="Filtrer par nom ou identifiant">
       <div id="liveRows" class="scroll"></div>`);
     const render = () => {

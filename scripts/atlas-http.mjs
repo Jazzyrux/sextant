@@ -29,9 +29,9 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
-  if(!['/api/atlas/inventory','/api/catalogue/asset','/api/atlas/wfs','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
+  if(!['/api/atlas/inventory','/api/catalogue/asset','/api/atlas/wfs','/api/atlas/news','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
   try{
-    if(path==='/api/atlas/inventory'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'){
+    if(path==='/api/atlas/inventory'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'||path==='/api/atlas/news'){
       if(!['GET','HEAD'].includes(req.method))return reply(res,405,{error:'Lecture uniquement'});
       const result=await site.fetch(new Request(url,{method:req.method}),{ASSETS:{fetch:asset}});
       res.writeHead(result.status,Object.fromEntries(result.headers));

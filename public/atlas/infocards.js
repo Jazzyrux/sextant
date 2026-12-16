@@ -122,12 +122,29 @@
       ${issues.length?'<p class="ic-warning">'+issues.map(escape).join('<br>')+'</p>':''}
       <div class="ic-actions">${buttons.join('')}</div>
       <div class="ic-status" role="status" aria-live="polite"></div>
-      <h3>Source et fraîcheur</h3>
-      <dl>${pair('Source',source)}${label(p.provider)!==source?pair('Producteur',label(p.provider)):''}
-        ${pair('Observation',timestamp(p.date ?? p.year)||'Non datée')}${pair('Lecture source',timestamp(p.readAt,true)||'Date inconnue')}
-        ${pair('Chargement',timestamp(p.loadedAt))}${pair('Licence',label(p.license))}${pair('Crédit',p.attribution)}</dl>
-      ${sourceLink(p.sourceUrl)}${fields(p)}
-      ${hasPosition?'<div class="ic-place" data-ic-place></div>':''}
+      <div class="ic-tabs" role="tablist" aria-label="Catégories de la fiche">
+        <button type="button" role="tab" id="ic-tab-live" aria-controls="ic-panel-live" aria-selected="true" data-ic-tab="live">En direct</button>
+        <button type="button" role="tab" id="ic-tab-identity" aria-controls="ic-panel-identity" aria-selected="false" data-ic-tab="identity">Identité</button>
+        <button type="button" role="tab" id="ic-tab-history" aria-controls="ic-panel-history" aria-selected="false" data-ic-tab="history">Histoire</button>
+        <button type="button" role="tab" id="ic-tab-news" aria-controls="ic-panel-news" aria-selected="false" data-ic-tab="news">Actualités</button>
+        <button type="button" role="tab" id="ic-tab-around" aria-controls="ic-panel-around" aria-selected="false" data-ic-tab="around">Autour</button>
+        <button type="button" role="tab" id="ic-tab-links" aria-controls="ic-panel-links" aria-selected="false" data-ic-tab="links">Liens</button>
+      </div>
+      <div class="ic-tabpanels">
+        <section class="ic-tabpanel" id="ic-panel-live" role="tabpanel" aria-labelledby="ic-tab-live" data-ic-panel="live"><div data-ps-live><p class="pl-muted">Lecture des sources du lieu…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-identity" role="tabpanel" aria-labelledby="ic-tab-identity" data-ic-panel="identity" hidden>
+          <div data-ps-identity></div>
+          <h3>Source et fraîcheur</h3>
+          <dl>${pair('Source',source)}${label(p.provider)!==source?pair('Producteur',label(p.provider)):''}
+            ${pair('Observation',timestamp(p.date ?? p.year)||'Non datée')}${pair('Lecture source',timestamp(p.readAt,true)||'Date inconnue')}
+            ${pair('Chargement',timestamp(p.loadedAt))}${pair('Licence',label(p.license))}${pair('Crédit',p.attribution)}</dl>
+          ${sourceLink(p.sourceUrl)}${fields(p)}
+        </section>
+        <section class="ic-tabpanel" id="ic-panel-history" role="tabpanel" aria-labelledby="ic-tab-history" data-ic-panel="history" hidden><div data-ps-history><p class="pl-muted">Recherche de l’histoire dans Wikidata et Wikipédia…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-news" role="tabpanel" aria-labelledby="ic-tab-news" data-ic-panel="news" hidden><div data-ps-news><p class="pl-muted">Lecture des actualités…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-around" role="tabpanel" aria-labelledby="ic-tab-around" data-ic-panel="around" hidden><div data-ps-around><p class="pl-muted">Recherche des entités liées et proches…</p></div><div class="ic-place" data-ic-place></div></section>
+        <section class="ic-tabpanel" id="ic-panel-links" role="tabpanel" aria-labelledby="ic-tab-links" data-ic-panel="links" hidden><div data-ps-links><p class="pl-muted">Collecte des liens et sources…</p></div></section>
+      </div>
     </article>`;
     const el = panel('infocard','Fiche du lieu',html);
     const card = el.querySelector('.atlas-infocard');
@@ -135,6 +152,19 @@
     body.hidden=false;
     body.scrollTop=0;
     card.onclick=async event=>{
+      const tab = event.target.closest?.('[data-ic-tab]');
+      if (tab?.dataset?.icTab) {
+        const name = tab.dataset.icTab;
+        if (card.querySelectorAll) {
+          card.querySelectorAll('[data-ic-tab]').forEach(btn => {
+            const on = btn.dataset.icTab === name;
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            btn.classList?.toggle('active', on);
+          });
+          card.querySelectorAll('[data-ic-panel]').forEach(pane => { pane.hidden = pane.dataset.icPanel !== name; });
+        }
+        return;
+      }
       const button = event.target.closest('[data-ic-action]');
       if (!button || button.disabled) return;
       const fn = actions.get(button.dataset.icAction);
@@ -153,6 +183,9 @@
     card.querySelector('h2').focus({preventScroll:true});
     if (hasPosition && typeof window.ATLAS_PLACE?.attach==='function') {
       Promise.resolve(window.ATLAS_PLACE.attach(card,{lat:origin.lat,lon:origin.lon,name,keys:p.placeKeys,keysLabel:p.placeKeysLabel,keysUrl:p.placeKeysUrl})).catch(()=>{});
+    }
+    if (typeof window.ATLAS_PLACE_SHEET?.attach==='function') {
+      Promise.resolve(window.ATLAS_PLACE_SHEET.attach(card,p,{lat:origin.lat,lon:origin.lon,name})).catch(()=>{});
     }
     return el;
   };

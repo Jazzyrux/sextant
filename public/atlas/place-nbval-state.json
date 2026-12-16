@@ -1,0 +1,42 @@
+{
+  "readAt": "2026-12-16T03:34:06.465Z",
+  "requestedDraws": 100,
+  "checks": {
+    "gares-wfs-ign": {
+      "id": "gares-wfs-ign",
+      "label": "Gares de voyageurs — WFS Géoplateforme (preuve gare + code gestionnaire)",
+      "total": 4848,
+      "population": 2661,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=UTILIYANDGOVERNMENTALSERVICES.IGN.POI.GARES:gares&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&COUNT=10000"
+    },
+    "gtfsrt-sncf-trip-updates": {
+      "id": "gtfsrt-sncf-trip-updates",
+      "label": "GTFS-Realtime SNCF — décodage et correspondance d’arrêt (retard / annulation)",
+      "dataset": {
+        "id": "6853c089b3ed5781f6adfdf7",
+        "title": "Réseau SNCF TGV, Intercités et TER",
+        "pageUrl": "https://transport.data.gouv.fr/datasets/horaires-sncf",
+        "publisher": "SNCF",
+        "updatedAt": null
+      },
+      "resources": 2,
+      "feeds": [
+        {
+          "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+          "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+          "bytes": 189454,
+          "trips": 278,
+          "stops": 2465,
+          "timestamp": 1797392042
+        }
+      ],
+      "population": 2465,
+      "draws": 100,
+      "valid": 100,
+      "failures": []
+    }
+  }
+}
