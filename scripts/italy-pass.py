@@ -21,6 +21,21 @@ file=state/'checkpoint.json'
 db=read(file) if file.exists() else dict(cursor=0,ckan=0,layers={},runs=0)
 report=dict(at=now.isoformat(),results={},errors={})
 offline='--replay' in sys.argv
+import urllib.request
+token=os.environ.pop('ATLAS_DEPLOY_TOKEN','') if not offline else ''
+rid=os.getenv('GITHUB_RUN_ID')
+def post(path,body):
+    req=urllib.request.Request('https://api.github.com/repos/Jazzyrux/sextant/deployments'+path,
+        data=json.dumps(body,separators=(',',':')).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'atlas-italia'})
+    with urllib.request.urlopen(req,timeout=15) as res:return json.load(res)
+def publish(kind,**data):
+    payload=dict(version=1,run=rid,kind=kind,**data)
+    d=post('',dict(ref=os.environ['GITHUB_SHA'],environment='atlas-it-data',auto_merge=False,required_contexts=[],production_environment=False,transient_environment=True,description='Italy '+kind,payload=payload))
+    print('ATLAS',kind,d['id'],flush=True)
+    return d['id']
+def event(message,state='in_progress',target=None):
+    if token:
+        post('/%s/statuses'%(target or live),dict(state=state,auto_inactive=False,description=message[:138],log_url='https://github.com/Jazzyrux/sextant/actions/runs/'+rid))
 def run(*args,timeout=420):
     return subprocess.run(list(map(str,args)),check=True,timeout=timeout,stdout=subprocess.PIPE).stdout
 def team(key,fn):
@@ -133,14 +148,26 @@ def integrate():
     total=sum(v['total'] for v in merged.values())
     missing=sum(v['unmatched'] for v in merged.values())
     if total-missing!=sum(sum(x['observed_layers'].values()) for x in rows):raise ValueError('mass balance')
+    report['joined']={k:[v['total'],v['unmatched'],len(v['regions'])] for k,v in changes.items()}
     write(out/'regional-summary.json',rows)
     write(out/'aggregation.json',read(root/'aggregation.json'))
     db['layers']=merged
     write(out/'coverage.json',dict(credits=['ISTAT','AgID ANNCSU','Agenzia delle Entrate INSPIRE CC BY 4.0','MIMIT','MobilityData','ARPA Lombardia','Ministero della Salute','Ministero Istruzione'],scope='Latest successful samples, no raw data. Publisher region is not dataset geography.',batches=len(merged)))
     return dict(batch=len(changes),layers=len(merged),total=total,located=total-missing,unmatched=missing)
 if tmp.exists() and any(tmp.iterdir()):raise SystemExit('Use a fresh checkout for each pass')
+if token:live=publish("cycle")
 for k,f in [('territoires',territories),('catalogues',catalog),('entreprises',services),('mobilite',mobility),('environnement',environment),('adresses',addresses),('integration',integrate)]:
+    event(k+' start')
     team(k,f)
+    v=report['results'].get(k)
+    if v is None:event(k+' error')
+    else:
+        if k=='mobilite':v=[v.get('stations_read'),v.get('prices_joined')]
+        elif k=='catalogues':v=[v['processed'],v['added'],v['resources']]
+        elif k=='adresses':v=len(v)
+        elif k=='territoires':v=v[:12]
+        elif k=='integration':v=[v['batch'],v['located'],v['unmatched']]
+        event(k+' ok '+json.dumps(v,separators=(',',':')))
     print(k,report['results'].get(k),flush=True)
 if 'integration' in report['errors']:
     db.setdefault('retry',[]).extend(k for k in report['results'].get('adresses',[]) if k not in db['retry'])
@@ -148,4 +175,10 @@ db['runs']+=1
 report.update(cycle=db['runs'],replay=offline,cursor=db['cursor'],retry=len(db.get('retry',[])))
 write(out/'status.json',report)
 write(file,db)
-if report['errors']:sys.exit(1)
+if report['errors']:
+    event('cycle error','failure')
+    sys.exit(1)
+if token:
+    release=publish('release',report=report,rows=read(out/'regional-summary.json'))
+    event('20 regions validated','success',release)
+    event('cycle published','success')
