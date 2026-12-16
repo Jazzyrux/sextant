@@ -20,7 +20,14 @@
   if (!v2 || !v4) return;
   const { decodeConfig, lireWfs, lireGeoJson, lireAtomShp, mapLimit } = v4.helpers;
   const GEOIDE = 'https://ogc.geo-ide.developpement-durable.gouv.fr/wxs';
-  const READ_AT = '2026-12-15T18:30:00Z';
+  const DGOUV = 'https://www.data.gouv.fr/api/1/datasets/';
+  const READ_AT = '2026-12-16T03:00:00Z';
+
+  async function fetchJsonDirect(url, options = {}) {
+    const res = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' }, ...options });
+    if (!res.ok) throw new Error(`HTTP ${res.status} sur ${url}`);
+    return res.json();
+  }
 
   let configPromise = null;
   function config() {
@@ -215,23 +222,137 @@
     };
   }
 
+  function normaliserTitre(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function textePropre(value) {
+    return String(value || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const rechercheFiches = new Map();
+  function chercherFiches(label, n) {
+    const cle = `${label}||${n}`;
+    if (rechercheFiches.has(cle)) return rechercheFiches.get(cle);
+    const promesse = (async () => {
+      const cible = normaliserTitre(label);
+      const essais = [label, cible];
+      let derniereListe = [];
+      for (const requete of essais) {
+        if (!requete) continue;
+        for (let essai = 0; essai < 3; essai += 1) {
+          try {
+            const pageSize = Math.max(8, Math.min(30, n * 6 + 4));
+            const url = `${DGOUV}?q=${encodeURIComponent(requete)}&page_size=${pageSize}`;
+            const data = await fetchJsonDirect(url, {
+              signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
+            });
+            const liste = Array.isArray(data?.data) ? data.data : [];
+            derniereListe = liste;
+            const exacts = liste.filter((d) => normaliserTitre(d?.title) === cible);
+            if (exacts.length) return exacts;
+            const scores = liste
+              .map((d) => {
+                const motsCible = new Set(cible.split(' ').filter(Boolean));
+                const motsTitre = new Set(normaliserTitre(d?.title).split(' ').filter(Boolean));
+                let communs = 0;
+                for (const mot of motsCible) if (motsTitre.has(mot)) communs += 1;
+                return { d, score: communs / Math.max(1, motsCible.size, motsTitre.size) };
+              })
+              .sort((a, b) => b.score - a.score);
+            if (scores[0] && scores[0].score >= 0.85) return [scores[0].d];
+            break;
+          } catch {
+            if (essai === 2) break;
+            await new Promise((resolve) => setTimeout(resolve, 800 * (essai + 1)));
+          }
+        }
+      }
+      return derniereListe.filter((d) => normaliserTitre(d?.title) === cible);
+    })();
+    rechercheFiches.set(cle, promesse);
+    return promesse;
+  }
+
+  function contenuFiche(f, ds, index, total) {
+    const description = textePropre(ds?.description || '');
+    const ressources = Array.isArray(ds?.resources) ? ds.resources : [];
+    const liens = ressources
+      .map((r) => `${textePropre(r?.title) || 'Ressource'}${r?.format ? ` [${r.format}]` : ''} : ${r?.url || ''}`.trim())
+      .join(' | ');
+    const page = ds?.page || ds?.uri || '';
+    const titre = ds?.title || '';
+    return {
+      fiche: titre || f.label,
+      source: ds ? 'data.gouv.fr (API /api/1/datasets)' : 'data.gouv.fr — fiche non retrouvée par l’API',
+      lienDossier: page,
+      sourceUrl: page,
+      producteur: ds?.organization?.name || '',
+      licence: ds?.license || '',
+      description,
+      aléa:
+        'L’API data.gouv ne publie pas de champ structuré « aléa » pour cette fiche ; le titre et la description publiés sont affichés ci-dessus.',
+      prescriptions:
+        'L’API data.gouv ne publie pas le texte des prescriptions réglementaires : les documents et services liés sont listés dans les ressources et le lien de dossier.',
+      ressources: liens,
+      contenuDisponible: ds
+        ? 'titre, description, producteur, licence, ressources et lien de dossier lus à l’exécution'
+        : 'aucune fiche data.gouv retrouvée par titre normalisé ; aucun contenu de dossier n’est publié par l’API sous ce libellé',
+      fraicheurFiche: ds?.last_update || ds?.last_modified || '',
+      ...(total > 1 ? { occurrence: `${index + 1}/${total}` } : {}),
+    };
+  }
+
   async function lireReperes(kind) {
     const cfg = await config();
     const part = cfg[kind];
-    const records = [];
+    const fiches = [];
     for (const f of part.p) {
       const n = f.n || 1;
-      for (let i = 0; i < n; i += 1) {
-        records.push({
-          lat: f.y,
-          lon: f.x,
-          count: 1,
-          label: `${f.label}${n > 1 ? ` (${i + 1}/${n})` : ''} · point dérivé au centre de l'emprise data.gouv · ${f.why}`,
-          derived: true,
-          blockedReason: f.why,
-        });
-      }
+      for (let i = 0; i < n; i += 1) fiches.push({ f, i, n });
     }
+    let enrichies = 0;
+    let absentes = 0;
+    const records = new Array(fiches.length);
+    await mapLimit(fiches, 6, async (item, position) => {
+      const { f, i, n } = item;
+      let jeux = [];
+      try {
+        jeux = await chercherFiches(f.label, n);
+      } catch {
+        jeux = [];
+      }
+      const ds = jeux[i] || jeux[0] || null;
+      if (ds) enrichies += 1;
+      else absentes += 1;
+      const properties = contenuFiche(f, ds, i, n);
+      if (ds && !jeux[i] && i > 0) {
+        properties.occurrence = `${i + 1}/${n} · même fiche data.gouv que ${1}/${n} (titre identique)`;
+      }
+      records[position] = {
+        lat: f.y,
+        lon: f.x,
+        count: 1,
+        label: `${f.label}${n > 1 ? ` (${i + 1}/${n})` : ''} · point dérivé au centre de l'emprise data.gouv · ${f.why} · ${ds ? 'contenu data.gouv lu' : 'contenu data.gouv absent'}`,
+        derived: true,
+        blockedReason: f.why,
+        properties,
+      };
+    });
     const parMotif = {};
     for (const f of part.p) {
       const k = f.why;
@@ -247,11 +368,12 @@
       count: records.length,
       derived: {
         method:
-          'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche dont la géométrie n’a pas de réponse lisible ; le serveur, le protocole et l’erreur sont inscrits dans le libellé de chaque point',
+          'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche dont la géométrie n’a pas de réponse lisible ; contenu de la fiche (titre, description, ressources et lien de dossier) lu à l’exécution via l’API data.gouv ; le serveur, le protocole et l’erreur restent inscrits dans le libellé',
         placed: records.length,
         derived: records.length,
         total: records.length,
-        note: `${records.length} point(s) dérivé(s) pour ${part.f ? `${part.p.length} groupe(s)` : `${part.p.length} fiche(s)`} : ${motifs}`,
+        contenu: { enrichies, absentes },
+        note: `${records.length} point(s) dérivé(s) pour ${part.p.length} groupe(s) de fiches · ${enrichies} fiche(s) avec contenu data.gouv lu · ${absentes} sans fiche retrouvée · motifs : ${motifs}`,
       },
     };
   }
@@ -285,7 +407,7 @@
     readAt: READ_AT,
     sourceUrl: 'https://www.data.gouv.fr/fr/datasets/?q=zonages%20r%C3%A9glementaires%20PPRN',
     method:
-      'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche non lisible ; le serveur, l’erreur et le motif sont dans le libellé ; aucun point inventé ailleurs',
+      'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche non lisible ; contenu de la fiche (titre, description, ressources, lien de dossier) lu à l’exécution par l’API data.gouv et posé dans la fiche ; le serveur, l’erreur et le motif restent dans le libellé ; aucun point inventé ailleurs',
     color: 'rgba(255,176,86,.9)',
     read: () => lireReperes('z'),
   });
@@ -319,7 +441,7 @@
     readAt: READ_AT,
     sourceUrl: 'https://www.data.gouv.fr/fr/datasets/?q=p%C3%A9rim%C3%A8tre%20PPRN',
     method:
-      'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche non lisible ; le serveur, l’erreur et le motif sont dans le libellé',
+      'point dérivé au centre de l’emprise data.gouv (bbox) pour chaque fiche non lisible ; contenu de la fiche (titre, description, ressources, lien de dossier) lu à l’exécution par l’API data.gouv et posé dans la fiche ; le serveur, l’erreur et le motif restent dans le libellé',
     color: 'rgba(255,176,86,.9)',
     read: () => lireReperes('p'),
   });

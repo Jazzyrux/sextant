@@ -17,14 +17,18 @@
 
   const STREAM_IDS = new Set([
     'ouv-fr-plu-zonage',
+    'ouv-fr-plu-prescriptions-surfaciques',
     'ouv-fr-plu-prescriptions-lineaires',
+    'ouv-fr-plu-prescriptions-ponctuelles',
     'ouv-fr-zaer',
     'ouv-fr-sup-assiettes-surfaciques',
     'ouv-fr-sup-generateurs-surfaciques',
   ]);
   const SOURCE_URLS = {
     'ouv-fr-plu-zonage': 'https://www.geoportail-urbanisme.gouv.fr/',
+    'ouv-fr-plu-prescriptions-surfaciques': 'https://www.geoportail-urbanisme.gouv.fr/',
     'ouv-fr-plu-prescriptions-lineaires': 'https://www.geoportail-urbanisme.gouv.fr/',
+    'ouv-fr-plu-prescriptions-ponctuelles': 'https://www.geoportail-urbanisme.gouv.fr/',
     'ouv-fr-zaer': 'https://www.data.gouv.fr/fr/datasets/?q=zones%20d%27acc%C3%A9l%C3%A9ration%20des%20%C3%A9nergies%20renouvelables',
     'ouv-fr-sup-assiettes-surfaciques': 'https://www.geoportail-urbanisme.gouv.fr/',
     'ouv-fr-sup-generateurs-surfaciques': 'https://www.geoportail-urbanisme.gouv.fr/',
@@ -88,7 +92,7 @@
     const desc = previousCatalog().find((d) => d.id === id) || { id, label: id, unit: 'objets' };
     return {
       ...desc,
-      sourceUrl: SOURCE_URLS[id] || null,
+      sourceUrl: desc.sourceUrl || SOURCE_URLS[id] || null,
     };
   }
 
@@ -117,6 +121,7 @@
       timer: null,
       restart: null,
       frameTimer: null,
+      derived: null,
     };
     return session;
   }
@@ -172,6 +177,7 @@
     session.streamDone = false;
     session.queuedDone = false;
     session.error = null;
+    session.derived = null;
     Promise.resolve(
       openBases.stream(session.id, {
         signal: abort.signal,
@@ -190,7 +196,11 @@
       .then((result) => {
         if (abort.signal.aborted) return;
         session.streamDone = true;
+        session.derived = result?.derived || null;
         if (Number.isFinite(result?.derived?.total)) session.placed = result.derived.placed;
+        if (result?.derived?.blocked) {
+          window.toast?.(`${session.desc.label || session.id} : ${result.derived.blocked.entitesNonLues ?? '?'} entité(s) non lue(s) — ${result.derived.blocked.raison}`);
+        }
         window.render?.();
         scheduleFrame(session);
       })
@@ -267,20 +277,28 @@
       const record = session.queue[session.head];
       session.queue[session.head] = null;
       session.head += 1;
-      let last = null;
-      for (const part of paths(record)) {
-        if (!Array.isArray(part)) continue;
-        last = null;
-        for (const point of part) {
-          const v = vertex(point, project);
-          if (!v) {
-            last = null;
-            continue;
+      if (record && Number.isFinite(Number(record.lat)) && Number.isFinite(Number(record.lon))) {
+        const v = vertex([record.lon, record.lat], project);
+        if (v) {
+          target.moveTo(v[0] + 1.3, v[1]);
+          target.arc(v[0], v[1], 1.3, 0, Math.PI * 2);
+        }
+      } else {
+        let last = null;
+        for (const part of paths(record)) {
+          if (!Array.isArray(part)) continue;
+          last = null;
+          for (const point of part) {
+            const v = vertex(point, project);
+            if (!v) {
+              last = null;
+              continue;
+            }
+            const [x, y] = v;
+            if (!last || crossesSeam(cam, last, v)) target.moveTo(x, y);
+            else target.lineTo(x, y);
+            last = v;
           }
-          const [x, y] = v;
-          if (!last || crossesSeam(cam, last, v)) target.moveTo(x, y);
-          else target.lineTo(x, y);
-          last = v;
         }
       }
       session.drawn += 1;
@@ -288,12 +306,17 @@
       if (performance.now() - start > 8) break;
     }
     if (drew) {
-      target.stroke();
-      if (session.kind === 'polygons') {
-        target.fillStyle = session.color || 'rgba(240,160,140,.35)';
-        target.globalAlpha = 0.55;
+      if (session.kind === 'points') {
+        target.fillStyle = session.color || 'rgba(255,220,100,.95)';
         target.fill();
-        target.globalAlpha = 1;
+      } else {
+        target.stroke();
+        if (session.kind === 'polygons') {
+          target.fillStyle = session.color || 'rgba(240,160,140,.35)';
+          target.globalAlpha = 0.55;
+          target.fill();
+          target.globalAlpha = 1;
+        }
       }
     }
     compact(session);
@@ -321,9 +344,13 @@
       return sum + (previousEntry(id)?.records?.length || 0);
     }, 0);
     const total = [...api.enabledIds()].length;
+    const blocked = session.derived?.blocked;
+    const blocage = blocked
+      ? `<div class="metric"><small>Blocage chiffré</small><div class="n">${nf.format(blocked.entitesNonLues ?? 0)} entité(s) non lue(s)${blocked.communesNonLues != null ? ` · ${nf.format(blocked.communesNonLues)} commune(s)` : ''}</div></div>`
+      : '';
     const html = `<div class="metric carto-value-metric"><small>Échelle · ${esc(first.label || session.id)} ${esc(first.unit || '')}</small><div class="n">${nf.format(session.drawn)} / ${nf.format(session.total)}</div></div>` +
       `<div class="metric"><small>Éléments réels dessinés</small><div class="n">${nf.format(loaded)}</div></div>` +
-      `<div class="metric"><small>Couches réelles</small><div class="n lime">${total} <span class="carto-metric-unit">/ ${previousCatalog().length}</span></div></div>`;
+      `<div class="metric"><small>Couches réelles</small><div class="n lime">${total} <span class="carto-metric-unit">/ ${previousCatalog().length}</span></div></div>` + blocage;
     if (metrics.innerHTML !== html) metrics.innerHTML = html;
   }
 
@@ -402,6 +429,8 @@
       derived: true,
       streaming: true,
       streamDone: session.streamDone && session.head >= session.queue.length,
+      note: session.derived?.note || null,
+      blocked: session.derived?.blocked || null,
     };
   };
 

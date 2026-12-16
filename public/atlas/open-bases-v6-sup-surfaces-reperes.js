@@ -1,60 +1,95 @@
-/* ATLAS — sixième vague, famille 1 : repère de l'assiette surfacique sans géométrie.
+/* ATLAS — sixième vague, famille 1 : repères des servitudes surfaciques sans géométrie.
  *
- * La couche source `wfs_sup:assiette_sup_s` publie 140 630 entités, dont 1
- * avec une géométrie null (`AC4bis_AvapGIVET_20200306_ass`, partition
- * `210801734_SUP_08190_AC4bis`). Le code commune 08190 est celui de Givet.
- * Le point est dérivé au centre de la commune (API géo), jamais inventé
- * ailleurs ; il est déclaré dans le libellé et la fiche.
+ * Aucune liste de communes, d'identifiants ni de coordonnées n'est figée.
+ * Pour chaque couche, le champ géométrique est découvert par
+ * DescribeFeatureType, les entités à géométrie null sont lues par filtre WFS,
+ * puis le point est dérivé au centre publié par geo.api.gouv.fr selon le code
+ * commune, département ou national trouvé dans les propriétés de la source.
  */
 (function () {
   'use strict';
 
   const v2 = window.ATLAS_OPEN_BASES_V2;
-  if (!v2) return;
-  const READ_AT = '2026-12-15T20:10:00Z';
-  const RECORDS = [{
-    lat: 50.1473,
-    lon: 4.8374,
-    count: 1,
-    label: 'AC4bis_AvapGIVET_20200306_ass · Périmètre du PVAP · point dérivé au centre de la commune de Givet (08190) (géométrie absente de la source)',
-    derived: true,
-    properties: {
-      nomass: 'AC4bis_AvapGIVET_20200306_ass',
-      typeass: 'Périmètre du PVAP',
-      suptype: 'ac4bis',
-      partition: '210801734_SUP_08190_AC4bis',
-      commune: 'Givet',
-      codeCommune: '08190',
-      pointDérivé: true,
-    },
-  }];
+  const v6 = window.ATLAS_OPEN_BASES_V6;
+  if (!v2 || !v6) return;
+  const READ_AT = '2026-12-16T03:00:00Z';
 
-  v2.register({
+  const LIBELLE_ASSIETTE = (p) => {
+    const nom = p.nomass || p.nomsuplitt || 'Assiette de servitude';
+    const type = p.typeass ? ` · ${p.typeass}` : '';
+    const sup = p.suptype ? ` · ${p.suptype}` : '';
+    return `${nom}${type}${sup}`;
+  };
+  const PROPS_ASSIETTE = (p) => ({
+    nomass: p.nomass || '',
+    typeass: p.typeass || '',
+    suptype: p.suptype || '',
+    partition: p.partition || '',
+    nomsuplitt: p.nomsuplitt || '',
+    gpuDocId: p.gpu_doc_id || '',
+  });
+  const LIBELLE_GENERATEUR = (p) => {
+    const nom = p.nomgen || p.nomsuplitt || 'Générateur de servitude';
+    const type = p.typegen ? ` · ${p.typegen}` : '';
+    const sup = p.suptype ? ` · ${p.suptype}` : '';
+    return `${nom}${type}${sup}`;
+  };
+  const PROPS_GENERATEUR = (p) => ({
+    nomgen: p.nomgen || '',
+    typegen: p.typegen || '',
+    suptype: p.suptype || '',
+    partition: p.partition || '',
+    nomsuplitt: p.nomsuplitt || '',
+    gpuDocId: p.gpu_doc_id || '',
+  });
+
+  function enregistrer(options) {
+    const lire = (extra = {}) =>
+      v6.helpers.lireWfsReperes(options.couche, {
+        libelle: options.libelle,
+        proprietes: options.proprietes,
+        ...extra,
+      });
+    v2.register({
+      id: options.id,
+      label: options.label,
+      unit: options.unit,
+      source: options.source,
+      license: 'Licence Ouverte 2.0 — IGN / Géoportail de l’urbanisme / API géo',
+      count: options.count,
+      bytes: 0,
+      readAt: READ_AT,
+      sourceUrl: 'https://www.geoportail-urbanisme.gouv.fr/',
+      method:
+        `champ géométrique découvert par DescribeFeatureType puis filtre WFS IS NULL sur ${options.couche} ; point dérivé au centre publié par geo.api.gouv.fr (commune, chef-lieu de département ou moyenne des chef-lieux pour le code national) ; aucun point, aucune commune ni aucun code figés ; libellé et fiche déclarent le point dérivé`,
+      color: options.color,
+      read: () => lire(),
+    });
+  }
+
+  enregistrer({
     id: 'ouv-fr-sup-assiettes-surfaciques-reperes',
+    couche: 'wfs_sup:assiette_sup_s',
     label: 'Servitudes d’utilité publique — repère de l’assiette surfacique sans géométrie',
     unit: 'repères d’assiettes surfaciques dérivés',
-    source:
-      'Géoplateforme — couche wfs_sup:assiette_sup_s : 1 entité sur 140 630 a une géométrie null (AC4bis_AvapGIVET_20200306_ass, partition 210801734_SUP_08190_AC4bis) ; point dérivé au centre de la commune de Givet (08190) via l’API géo',
-    license: 'Licence Ouverte 2.0 — IGN / Géoportail de l’urbanisme / API géo',
     count: 1,
-    bytes: 0,
-    readAt: READ_AT,
-    sourceUrl: 'https://www.geoportail-urbanisme.gouv.fr/',
-    method:
-      'point dérivé au centre de la commune de Givet (code 08190, API géo geo.api.gouv.fr) pour l’unique entité wfs_sup:assiette_sup_s dont la géométrie est null ; aucun autre point inventé ; le libellé et la fiche déclarent le point dérivé',
     color: 'rgba(230,120,160,.95)',
-    read: () => Promise.resolve({
-      kind: 'points',
-      records: RECORDS,
-      count: RECORDS.length,
-      derived: {
-        method:
-          'point dérivé au centre de la commune de Givet (code 08190, API géo geo.api.gouv.fr) pour l’entité wfs_sup:assiette_sup_s dont la géométrie est null ; libellé et fiche déclarent le point dérivé',
-        placed: RECORDS.length,
-        derived: RECORDS.length,
-        total: 1,
-        note: '1 point dérivé au centre de la commune de Givet (08190) pour 1 entité wfs_sup:assiette_sup_s sans géométrie (geometry null)',
-      },
-    }),
+    source:
+      'Géoplateforme — couche wfs_sup:assiette_sup_s : entité à géométrie null découverte à l’exécution par filtre WFS ; point dérivé au centre de la commune publiée par geo.api.gouv.fr',
+    libelle: LIBELLE_ASSIETTE,
+    proprietes: PROPS_ASSIETTE,
+  });
+
+  enregistrer({
+    id: 'ouv-fr-sup-generateurs-surfaciques-reperes',
+    couche: 'wfs_sup:generateur_sup_s',
+    label: 'Servitudes d’utilité publique — repères des générateurs surfaciques sans géométrie',
+    unit: 'repères de générateurs surfaciques dérivés',
+    count: 11,
+    color: 'rgba(210,80,120,.95)',
+    source:
+      'Géoplateforme — couche wfs_sup:generateur_sup_s : entités à géométrie null découvertes à l’exécution par filtre WFS ; point dérivé au centre du chef-lieu de département ou au centre moyen des chef-lieux de département (code national) via geo.api.gouv.fr',
+    libelle: LIBELLE_GENERATEUR,
+    proprietes: PROPS_GENERATEUR,
   });
 })();
