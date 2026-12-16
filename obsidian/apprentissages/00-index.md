@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 74. Types : decision (7), best_practice (14), piege (19), fait_verifie (31), fait_non_verifie (3).
+Entrées : 78. Types : decision (7), best_practice (16), piege (19), fait_verifie (33), fait_non_verifie (3).
 
 ## decision
 
@@ -24,6 +24,8 @@ Entrées : 74. Types : decision (7), best_practice (14), piege (19), fait_verifi
 | 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |
 | 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
+| 2026-12-16 | best_practice | Autour et Liens : rendre cliquables les lieux réels proches des couches déclarées et de Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-autour-et-liens-rendre-cliquables-les-lieux-reels-proches-de]] |
+| 2026-12-16 | best_practice | Résolution Wikidata d’un point : géorecherche 3 km puis libellé exact, rejeter les homonymes éloignés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-resolution-wikidata-d-un-point-georecherche-3-km-puis-libell]] |
 | 2026-12-14 | best_practice | ATLAS — retirer une couche de points par le dessin, sans toucher aux données | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-retirer-une-couche-de-points-par-le-dessin-sans-touche]] |
 | 2026-12-09 | best_practice | LECTURE-01 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-01]] | [[apprentissages/2026-12-09-lecture-01-cadrer-une-capacite-verifiable]] |
 | 2026-12-09 | best_practice | LECTURE-02 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-02]] | [[apprentissages/2026-12-09-lecture-02-cadrer-une-capacite-verifiable]] |
@@ -75,6 +77,8 @@ Entrées : 74. Types : decision (7), best_practice (14), piege (19), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — SNCF ne publie aucun VehiclePosition : trains estimés entre arrêts avec le GTFS statique découvert | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-sncf-ne-publie-aucun-vehicleposition-trains-estimes-en]] |
 | 2026-12-16 | fait_verifie | ATLAS — Waze : seul le programme partenaire Waze for Cities Data Program donne accès aux données | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-waze-seul-le-programme-partenaire-waze-for-cities-data]] |
 | 2026-12-16 | fait_verifie | ATLAS — zones : heatmap par zone avec nbval exact, aucune couche lourde au démarrage | chat freebuff/1064b3c7c5aa1482b85c07e9 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-16-atlas-zones-heatmap-par-zone-avec-nbval-exact-aucune-couche-]] |
+| 2026-12-16 | fait_verifie | Correction des totaux Autour et Liens de la recette 20 points (graine 20261217) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-correction-des-totaux-autour-et-liens-de-la-recette-20-point]] |
+| 2026-12-16 | fait_verifie | Watchdog des couches : un échec de lecture est indisponible, pas chargé ni vide | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-watchdog-des-couches-un-echec-de-lecture-est-indisponible-pa]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
 | 2026-12-14 | fait_verifie | ATLAS — la grille verte du zoom rue vient de la couche Adresses, pas des Parcelles cadastrales | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-la-grille-verte-du-zoom-rue-vient-de-la-couche-adresse]] |
