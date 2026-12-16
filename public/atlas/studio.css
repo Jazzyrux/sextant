@@ -1,4 +1,4 @@
-@font-face{font-family:Atlas;src:url(assets/fonts/SpaceGrotesk_400Regular.ttf)}
+@font-face{font-family:Atlas;src:url(assets/fonts/SpaceGrotesk_400Regular.ttf);font-display:swap}
 body{font:14px/1.5 Atlas,system-ui;color:#eef6ff;--mint:#8fe4de;--lime:#c9f98c;--line:#33465b;--panel:#0c1625f5}
 body :is(.searchbox,.edge .trigger,.timeline,.panel,.edge .tray,.mini button,.metric,.floatcard){background:#0b1d26e6;border-color:var(--line-soft,#e3f3ef24);box-shadow:0 8px 24px #0006,0 1px 2px #0004;backdrop-filter:blur(24px) saturate(160%)}
 body :is(.edge .trigger,.searchbox,.timeline){border-radius:16px;opacity:1!important}
