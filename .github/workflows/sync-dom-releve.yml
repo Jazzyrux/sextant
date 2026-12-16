@@ -1,0 +1,89 @@
+name: sync-dom-releve
+
+on:
+  push:
+    paths:
+      - '.qa-dom/trigger'
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Reconstituer le releve
+        run: |
+          mkdir -p /tmp/releve/docs
+          cat .qa-dom/b1 .qa-dom/b2 .qa-dom/b3 .qa-dom/b4 .qa-dom/b5 | base64 -d | gunzip > /tmp/releve/docs/atlas-3d-departements.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const out = JSON.parse(fs.readFileSync('/tmp/releve/docs/atlas-3d-departements.json', 'utf8'));
+          if (out.departements.length !== 101) throw new Error('attendu 101 departements, recu ' + out.departements.length);
+          const lines = [];
+          const p = (s) => lines.push(s);
+          p('# Relevé des 101 départements exercés — 3D des bâtiments et relief');
+          p('');
+          p(`- URL publique mesurée : ${out.urlPublique}`);
+          p(`- Déploiement associé : \`${out.deploiementMesure}\``);
+          p(`- Tête de \`main\` mesurée : \`${out.teteCommitMesure}\``);
+          p(`- Branche relief \`terrain-data\` : \`${out.brancheTerrainData.sha}\` (${out.brancheTerrainData.tuilesPng} tuiles DOM z7/z9/z11, ${out.brancheTerrainData.absentes} absente, ${out.brancheTerrainData.invalides} invalide ; ${out.brancheTerrainData.octets} octets)`);
+          p(`- Date de mesure : ${out.resume.dates.debut} → ${out.resume.dates.fin} (UTC)`);
+          p('- Fichier de données complet (tuiles comprises) : `docs/atlas-3d-departements.json`');
+          p('');
+          p('## Synthèse');
+          p('');
+          const r = out.resume;
+          p(`- ${r.departements} départements exercés, ${r.departementsExercés} avec résultat complet ; ${r.dom} DOM.`);
+          p(`- Somme annoncée : ${r.totalAnnoncees} · chargée : ${r.totalChargees} · dessinée : ${r.totalDessinees} · tuiles utilisées : ${r.totalTuilesUtilisees}.`);
+          p('- Départements et emprises découverts à l’exécution via geo.api.gouv.fr et le WFS ADMINEXPRESS (aucun code départemental figé).');
+          p('- Mesures lues dans ATLAS_BUILDINGS.stats(), ATLAS_BUILDINGS.tiles() (tuiles prêtes) et ATLAS_TERRAIN.debug() après chargement du relief et des tuiles BD TOPO.');
+          p('');
+          p('### Relief DOM publié et lu');
+          p('');
+          p('| Code | Département | Commune suivie | Résolution z11 | Tuiles z11 | Tuiles DOM | Chargées | Dessinées | Relief lu |');
+          p('|---|---|---|---:|---:|---:|---:|---:|---|');
+          for (const d of out.departements.filter((x) => x.reliefDom)) {
+            const m = d.reliefDom;
+            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${m.resolutionMetresParPixelZ11} m/px | ${m.tuilesZ11} | ${m.tuilesDisponibles}/${m.tuilesDemandees} | ${d.chargees} | ${d.dessinees} | z${d.relief.niveau}, ${d.relief.tuilesChargees} tuile(s), repli ${d.relief.repli} px, ${d.relief.min}…${d.relief.max} m |`);
+          }
+          p('');
+          p('## Les 101 départements');
+          p('');
+          p('| Code | Département | Commune suivie | Annoncées | Chargées | Dessinées | Tuiles | Relief | Date (UTC) | Tête |');
+          p('|---|---|---|---:|---:|---:|---:|---|---|---|');
+          for (const d of out.departements) {
+            p(`| ${d.code} | ${d.nom} | ${d.commune} | ${d.annoncees} | ${d.chargees} | ${d.dessinees} | ${d.nombreTuilesUtilisees} | z${d.relief.niveau} | ${d.date} | \`${d.teteCommit.slice(0, 8)}\` |`);
+          }
+          p('');
+          p('## Limites techniques constatées (chiffrées)');
+          p('');
+          for (const i of out.incidents) p('- ' + i);
+          p('');
+          fs.writeFileSync('/tmp/releve/docs/atlas-3d-departements.md', lines.join('\n'));
+          console.log('OK', out.departements.length, 'departements', fs.statSync('/tmp/releve/docs/atlas-3d-departements.json').size, 'octets JSON');
+          NODE
+      - name: Prendre la tete reelle de main et pousser
+        run: |
+          git fetch --depth=1 origin main
+          git checkout -B sync-target FETCH_HEAD
+          git log -1 --format='%H %s'
+          mkdir -p docs
+          cp /tmp/releve/docs/atlas-3d-departements.json docs/atlas-3d-departements.json
+          cp /tmp/releve/docs/atlas-3d-departements.md docs/atlas-3d-departements.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/atlas-3d-departements.json docs/atlas-3d-departements.md
+          if git diff --cached --quiet; then echo 'aucun changement'; exit 0; fi
+          git commit -m "ATLAS - relevé versionné des 101 départements (3D bâtiments et relief DOM)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then echo "pousse $(git rev-parse HEAD)"; exit 0; fi
+            sleep 5
+            git fetch --depth=1 origin main
+            git rebase FETCH_HEAD
+          done
+          exit 1
