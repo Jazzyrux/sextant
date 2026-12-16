@@ -86,8 +86,8 @@ and pretending to measure unique demand would be inventing data.
 | Route                                      | Purpose                                               |
 | ------------------------------------------ | ----------------------------------------------------- |
 | `GET /api/platform/catalog`                | kinds, entries with readiness, loaded plugins         |
-| `GET /api/platform/connectors[?refresh=1]` | live probe of every configured connector (60 s cache) |
-| `GET /api/platform/summary`                | counts, plugin list, request stats, connector health  |
+| `GET /api/platform/connectors[?refresh=1]` | live probe of every configured connector (60 s cache, parallel, 6 s per probe) |
+| `GET /api/platform/summary`                | counts, plugin list, request stats, declared connector readiness and cached health (no probe) |
 | `POST /api/platform/skills/:id`            | `{ input }` → `{ skill, ms, result }`                 |
 
 ## Environment

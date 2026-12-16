@@ -144,7 +144,10 @@ export function platformProxy() {
             counts: catalog.kinds,
             plugins: catalog.plugins,
             requests: platform().requests.stats(),
-            connectors: (await platform().connectors()).map((entry) => ({
+            // Le résumé lit l'état déclaré et la dernière sonde en cache ;
+            // il ne déclenche aucune sonde réseau (celles-ci restent sur
+            // /connectors pour ne jamais bloquer la page).
+            connectors: (await platform().connectors({ probe: false })).map((entry) => ({
               id: entry.id,
               status: entry.status,
               health: entry.health?.ok ?? null,

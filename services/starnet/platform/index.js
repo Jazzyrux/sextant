@@ -25,6 +25,25 @@ import {
 let singleton = null;
 
 const PROBE_CACHE_MS = 60_000;
+const PROBE_BUDGET_MS = 6_000;
+
+function probeWithin(entry, timeoutMs = PROBE_BUDGET_MS) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(
+      () =>
+        resolve({
+          ok: false,
+          status: 0,
+          ms: timeoutMs,
+          detail: `délai de sonde dépassé (${timeoutMs} ms)`,
+        }),
+      timeoutMs,
+    );
+    timer.unref?.();
+  });
+  return Promise.race([entry.probe(), timeout]).finally(() => clearTimeout(timer));
+}
 
 export function createPlatform({ env = process.env } = {}) {
   const registry = createExtensionRegistry({ env });
@@ -90,39 +109,39 @@ export function createPlatform({ env = process.env } = {}) {
         plugins: { ...plugins },
       };
     },
-    async connectors({ refresh = false } = {}) {
+    async connectors({ refresh = false, probe = true } = {}) {
       const entries = registry.list({ kind: 'connector' });
-      const results = [];
-      for (const entry of entries) {
-        const described = registry.describe(entry.id);
-        // A connector missing its credential is not probed: sending an empty
-        // key would report "refused" for something that was never configured.
-        if (!entry.probe || described.status === 'needs-config') {
-          results.push({ ...described, health: null });
-          continue;
-        }
-        const cached = probeCache.get(entry.id);
-        if (!refresh && cached && Date.now() - cached.at < PROBE_CACHE_MS) {
-          results.push({ ...described, health: cached.health });
-          continue;
-        }
-        let health;
-        try {
-          const probe = await entry.probe();
-          health = { ...probe, checkedAt: Date.now() };
-        } catch (error) {
-          health = {
-            ok: false,
-            status: 0,
-            ms: 0,
-            detail: String(error?.message || error).slice(0, 200),
-            checkedAt: Date.now(),
-          };
-        }
-        probeCache.set(entry.id, { at: Date.now(), health });
-        results.push({ ...described, health });
-      }
-      return results;
+      // Parallel and time-boxed: a summary or a status call must never wait
+      // for 21 registry probes in sequence (21 × 12 s worst case before).
+      return Promise.all(
+        entries.map(async (entry) => {
+          const described = registry.describe(entry.id);
+          const cached = probeCache.get(entry.id);
+          // A connector missing its credential is not probed: sending an empty
+          // key would report "refused" for something that was never configured.
+          if (!probe || !entry.probe || described.status === 'needs-config') {
+            return { ...described, health: cached?.health ?? null };
+          }
+          if (!refresh && cached && Date.now() - cached.at < PROBE_CACHE_MS) {
+            return { ...described, health: cached.health };
+          }
+          let health;
+          try {
+            const result = await probeWithin(entry);
+            health = { ...result, checkedAt: Date.now() };
+          } catch (error) {
+            health = {
+              ok: false,
+              status: 0,
+              ms: 0,
+              detail: String(error?.message || error).slice(0, 200),
+              checkedAt: Date.now(),
+            };
+          }
+          probeCache.set(entry.id, { at: Date.now(), health });
+          return { ...described, health };
+        }),
+      );
     },
     async runSkill(id, input = {}) {
       const entry = registry.get(id);
