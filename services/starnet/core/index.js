@@ -46,4 +46,9 @@ export { OFFICES, officeStatuses, officeSummary } from './offices.js';
 export { goalStatus, growthPlan, STARNET_TARGET_USD } from './goal.js';
 export { readStripeRevenue } from './revenue.js';
 export { answerWorld, buildWorldView } from './world.js';
-export { armyRoster, factionRoster, systemInventory } from './registry.js';
+export {
+  armyRoster,
+  factionRoster,
+  registerDirectory,
+  systemInventory,
+} from './registry.js';

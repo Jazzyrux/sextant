@@ -10,6 +10,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson } from '../../shared/readers.js';
 import { count, num, iso } from '../../shared/numbers.js';
+import { WORLD_REGISTERS } from '../agents/worldRegisters.js';
 
 export const STARNET_REGISTRY_VERSION = 1;
 
@@ -104,6 +105,63 @@ export function factionRoster({
     source: '.gev/agents/factions.json',
     asOf: iso(state?.lastRunAt || state?.updatedAt),
     items: shown,
+    blockers: state
+      ? []
+      : [
+          {
+            count: 0,
+            source: '.gev/agents/factions.json',
+            reason: '0 faction persistée : fichier absent ou illisible.',
+          },
+        ],
+  };
+}
+
+/**
+ * The register directory from the repository: one entry per jurisdiction,
+ * with its approximate country centre. These are coverage points, not companies
+ * and not capitals; each one carries its basis so the place sheet can say so.
+ */
+export function registerDirectory({ registers = WORLD_REGISTERS } = {}) {
+  const rows = Array.isArray(registers) ? registers : [];
+  const items = [];
+  let unlocated = 0;
+  for (const register of rows) {
+    if (!register?.country) continue;
+    const located = Number.isFinite(register.lat) && Number.isFinite(register.lon);
+    if (!located) {
+      unlocated += 1;
+      continue;
+    }
+    items.push({
+      id: `register:${register.country}`,
+      country: register.country,
+      name: text(register.name, 80) || register.country,
+      register: text(register.register, 120),
+      operator: text(register.operator, 120),
+      access: text(register.access, 24),
+      url: text(register.url, 240),
+      lat: register.lat,
+      lon: register.lon,
+      positionEstimated: true,
+      positionBasis: 'register-directory',
+      positionNote:
+        'Centre pays approximatif de WORLD_REGISTERS (services/starnet/agents/worldRegisters.js) : couverture du registre, pas une entreprise ni une capitale.',
+      source: 'services/starnet/agents/worldRegisters.js',
+    });
+  }
+  items.sort((a, b) => a.country.localeCompare(b.country));
+  return {
+    version: STARNET_REGISTRY_VERSION,
+    available: items.length > 0,
+    total: rows.length,
+    located: items.length,
+    unlocated,
+    positionEstimated: true,
+    positionBasis: 'register-directory',
+    source: 'services/starnet/agents/worldRegisters.js',
+    note: 'Un point par registre national, au centre pays approximatif déclaré dans le dépôt ; jamais présenté comme le siège d’une entreprise.',
+    items,
   };
 }
 
@@ -157,10 +215,26 @@ export function armyRoster({ root = process.cwd() } = {}) {
   const teams = Object.values(integrationState?.teams || {})
     .map(integrationTeam)
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const directory = registerDirectory();
+  const blockers = [];
+  if (!countryState)
+    blockers.push({
+      count: 0,
+      source: '.gev/agents/country-army.json',
+      reason: `0 unité persistée : fichier absent ou illisible ; la directory du dépôt expose ${directory.located} registres comme points de couverture dérivés.`,
+    });
+  if (!integrationState)
+    blockers.push({
+      count: 0,
+      source: '.gev/agents/integration-army.json',
+      reason: '0 équipe persistée : fichier absent ou illisible.',
+    });
   return {
     version: STARNET_REGISTRY_VERSION,
     available: Boolean(countryState || integrationState),
     asOf: iso(integrationState?.lastRunAt || countryState?.lastRunAt),
+    directory,
+    blockers,
     country: {
       available: Boolean(countryState),
       total: units.length,

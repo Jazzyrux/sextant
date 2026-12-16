@@ -15,8 +15,10 @@
  *    the gap is visible instead of being hidden behind a future promise.
  */
 
+import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readJson } from '../../shared/readers.js';
+import { WORLD_REGISTERS } from '../agents/worldRegisters.js';
 
 export const STARNET_OFFICES_VERSION = 1;
 
@@ -114,6 +116,24 @@ function statePath(root, configured, fallback) {
   return resolve(root, configured || fallback);
 }
 
+// Presence of the modules declared by an office, measured in the repository.
+// A declared module that is absent from disk is named, never counted.
+function measureModules(root, office) {
+  const dir = join(root, 'services', 'starnet', 'agents');
+  const declared = Array.isArray(office.modules) ? office.modules : [];
+  const present = [];
+  const missing = [];
+  let bytes = 0;
+  for (const name of declared) {
+    const file = join(dir, name);
+    if (existsSync(file)) {
+      present.push(name);
+      bytes += statSync(file).size;
+    } else missing.push(name);
+  }
+  return { declared: declared.length, present, missing, bytes };
+}
+
 function acquisitionOffice(root) {
   const army = readJson(
     statePath(
@@ -135,6 +155,28 @@ function acquisitionOffice(root) {
   const units = countEntries(army?.units);
   const teams = countEntries(integration?.teams);
   const factions = countEntries(factionsState?.factions);
+  const locatedRegisters = WORLD_REGISTERS.filter(
+    (row) => Number.isFinite(row.lat) && Number.isFinite(row.lon),
+  ).length;
+  const blockers = [];
+  if (!units)
+    blockers.push({
+      count: 0,
+      source: '.gev/agents/country-army.json',
+      reason: `0 unité persistée : fichier absent, vide ou illisible ; ${WORLD_REGISTERS.length} registres du dépôt restent mesurés dans facts.registers.`,
+    });
+  if (!teams)
+    blockers.push({
+      count: 0,
+      source: '.gev/agents/integration-army.json',
+      reason: '0 équipe persistée : fichier absent, vide ou illisible.',
+    });
+  if (!factions)
+    blockers.push({
+      count: 0,
+      source: '.gev/agents/factions.json',
+      reason: '0 faction persistée : fichier absent, vide ou illisible.',
+    });
   return {
     staffed: units + teams + factions > 0,
     status: units + teams + factions > 0 ? 'staffed' : 'empty',
@@ -147,18 +189,39 @@ function acquisitionOffice(root) {
           .map((unit) => unit?.country)
           .filter(Boolean),
       ).size,
+      registers: WORLD_REGISTERS.length,
+      registersLocated: locatedRegisters,
+      openRegisters: WORLD_REGISTERS.filter(
+        (row) => row.access === 'open-bulk' || row.access === 'open-api',
+      ).length,
     },
     sources: [
       '.gev/agents/country-army.json',
       '.gev/agents/integration-army.json',
       '.gev/agents/factions.json',
+      'services/starnet/agents/worldRegisters.js',
     ],
+    blockers,
   };
 }
 
 function sourceOffice(root) {
   const state = readJson(join(root, '.gev', 'pipeline', 'state.json'), null);
   const census = readJson(join(root, '.gev', 'sources', 'census.json'), null);
+  const coverage = readJson(join(root, 'docs', 'dataset-coverage.json'), null);
+  const blockers = [];
+  if (!state)
+    blockers.push({
+      count: 0,
+      source: '.gev/pipeline/state.json',
+      reason: `0 jeu scanné dans le journal persistant : fichier absent ou illisible ; ${countEntries(coverage?.sources)} sources de docs/dataset-coverage.json restent mesurées.`,
+    });
+  if (!census)
+    blockers.push({
+      count: 0,
+      source: '.gev/sources/census.json',
+      reason: '0 source recensée dans le recensement persistant : fichier absent ou illisible.',
+    });
   return {
     staffed: Boolean(state),
     status: state ? 'staffed' : 'empty',
@@ -170,9 +233,15 @@ function sourceOffice(root) {
       readDatasets: finite(state?.readDatasets),
       layers: finite(state?.layers),
       censusSources: countEntries(census?.sources),
+      datasetCoverageSources: countEntries(coverage?.sources),
       lastError: state?.lastError || null,
     },
-    sources: ['.gev/pipeline/state.json', '.gev/sources/census.json'],
+    sources: [
+      '.gev/pipeline/state.json',
+      '.gev/sources/census.json',
+      'docs/dataset-coverage.json',
+    ],
+    blockers,
   };
 }
 
@@ -191,6 +260,19 @@ function nightOffice(root) {
     return sum + (Number.isFinite(Number(last?.passed)) ? Number(last.passed) : 0);
   }, 0);
   const passes = finite(steward?.passes) || 0;
+  const blockers = [];
+  if (!steward)
+    blockers.push({
+      count: 0,
+      source: '.gev/steward/state.json',
+      reason: '0 passage du steward persisté : fichier absent ou illisible.',
+    });
+  if (!ledger)
+    blockers.push({
+      count: 0,
+      source: '.gev/smith/ledger.json',
+      reason: '0 tâche de forge persistée : fichier absent ou illisible.',
+    });
   return {
     staffed: passes > 0 || kept.length > 0,
     status: passes > 0 || kept.length > 0 ? 'staffed' : 'empty',
@@ -202,6 +284,7 @@ function nightOffice(root) {
       lastPassAt: steward?.lastPassAt || null,
     },
     sources: ['.gev/steward/state.json', '.gev/smith/ledger.json'],
+    blockers,
   };
 }
 
@@ -213,6 +296,15 @@ function declaredOffice(root, office) {
       status: 'empty',
       facts: {},
       sources: [],
+      blockers: [
+        {
+          count: 0,
+          source: `.gev/starnet/offices/${office.id}.json`,
+          reason: office.future
+            ? 'Bureau déclaré sans module ni état persisté : la fonction est nommée, pas encore occupée.'
+            : '0 état mesuré : fichier absent ou illisible.',
+        },
+      ],
       note: office.future
         ? 'Bureau déclaré, aucun agent staffé : la fonction est nommée, pas encore occupée.'
         : 'Aucun état mesuré.',
@@ -238,9 +330,16 @@ export function officeStatuses({ root = process.cwd() } = {}) {
     else if (office.id === 'source') measured = sourceOffice(root);
     else if (office.id === 'nuit') measured = nightOffice(root);
     else measured = declaredOffice(root, office);
+    const modules = measureModules(root, office);
     return {
       ...office,
       ...measured,
+      modulesDeclared: modules.declared,
+      modulesPresent: modules.present.length,
+      modulesMissing: modules.missing,
+      moduleBytes: modules.bytes,
+      codeInstalled: modules.present.length > 0,
+      blockers: Array.isArray(measured.blockers) ? measured.blockers : [],
       note: measured.note || null,
     };
   });

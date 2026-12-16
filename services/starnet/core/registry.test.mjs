@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { armyRoster, factionRoster, systemInventory } from './registry.js';
+import { armyRoster, factionRoster, registerDirectory, systemInventory } from './registry.js';
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'starnet-registry-'));
@@ -87,6 +87,37 @@ test('missing files give an empty roster, not invented rows', () => {
     assert.equal(factionRoster({ root }).total, 0);
     assert.equal(armyRoster({ root }).country.total, 0);
     assert.equal(systemInventory({ root }).modules, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('la directory des registres est un point dérivé par pays, avec sa base', () => {
+  const directory = registerDirectory();
+  assert.equal(directory.total, 85);
+  assert.equal(directory.located, 85);
+  assert.equal(directory.unlocated, 0);
+  assert.equal(directory.items.length, 85);
+  assert.equal(directory.positionEstimated, true);
+  assert.equal(directory.positionBasis, 'register-directory');
+  for (const item of directory.items) {
+    assert.ok(Number.isFinite(item.lat) && Number.isFinite(item.lon));
+    assert.equal(item.positionEstimated, true);
+    assert.equal(item.positionBasis, 'register-directory');
+    assert.match(item.positionNote, /couverture du registre/);
+  }
+});
+
+test('armyRoster expose la directory et les blocages quand .gev manque', () => {
+  const root = mkdtempSync(join(tmpdir(), 'starnet-army-'));
+  try {
+    const army = armyRoster({ root });
+    assert.equal(army.country.total, 0);
+    assert.equal(army.directory.located, 85);
+    assert.equal(army.blockers.length, 2);
+    assert.equal(army.blockers[0].source, '.gev/agents/country-army.json');
+    assert.equal(army.blockers[1].source, '.gev/agents/integration-army.json');
+    assert.equal(factionRoster(root ? { root } : {}).blockers.length, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
