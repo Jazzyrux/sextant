@@ -1,5 +1,5 @@
-#atlasNav{position:fixed;left:16px;top:50%;transform:translateY(-50%);display:grid;z-index:15;padding:5px;border:1px solid #334358;border-radius:18px;background:#08131ff2;box-shadow:0 12px 40px #03101955}
-#atlasNav button{display:grid;justify-items:center;gap:4px;border:none;background:transparent;font-size:12px;padding:12px 8px;color:#cbdce7}
+#atlasNav{position:fixed;left:16px;top:50%;transform:translateY(-50%);display:grid;z-index:15;padding:6px;border:var(--hairline,1px solid #e3f3ef24);border-radius:18px;background:rgba(8,19,31,.95);box-shadow:0 12px 32px #03101955;backdrop-filter:blur(24px) saturate(150%)}
+#atlasNav button{display:grid;justify-items:center;gap:4px;border:none;background:transparent;font-size:12px;font-weight:500;padding:12px 10px;min-height:44px;border-radius:12px;color:#d5e4ed;transition:background .18s ease,color .18s ease}
 #atlasNav button:hover,#atlasNav .active{background:#223845;color:#ceff95}
 #atlasNav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 #panel-coord .body{font-size:14px;padding:18px}
@@ -13,19 +13,22 @@
 #panel-coord button{margin:3px 0}
 #panel-coord .progress{height:5px;background:#293951;margin:8px 0;border-radius:5px;overflow:hidden}
 #panel-coord .progress i{display:block;height:100%;background:#bded91}
-@media(max-width:750px){#atlasNav{left:50%;top:auto;bottom:90px;transform:translateX(-50%);display:flex;padding:3px}#atlasNav button{padding:6px 8px;min-width:55px}#atlasNav svg{width:17px;height:17px}body .metrics{display:none}body .panel{max-height:57dvh}body .legend{bottom:165px}}
+@media(max-width:750px){#atlasNav{left:50%;top:auto;bottom:calc(126px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;padding:4px;border-radius:16px}#atlasNav button{padding:8px 10px;min-width:56px;min-height:44px;font-size:11px}#atlasNav svg{width:18px;height:18px}body .metrics{display:none}body .panel{max-height:calc(100dvh - 294px - env(safe-area-inset-bottom))}body .legend{bottom:calc(194px + env(safe-area-inset-bottom))}}
 
 :root{--accent:#cdff93}
 :root[data-ui-theme="cyber"]{--accent:#62e5ff}
 #panel-coord .submit,body #studioLaunch{background:var(--accent)}
 #atlasNav button:hover{color:var(--accent)}
 @media(pointer:coarse){
- body :is(button,select,input:not([type=checkbox]),summary){min-width:44px;min-height:44px}
- body .searchbox{top:60px}
- body .hud{top:122px}
- body .timeline{bottom:58px}
- body #atlasNav{bottom:126px}
+ body :is(button,a[href],select,input:not([type=checkbox]):not([type=radio]),summary,[role="button"]){min-width:44px;min-height:44px}
+ body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px}
+ body .searchbox{top:calc(60px + env(safe-area-inset-top))}
+ body .hud{top:calc(116px + env(safe-area-inset-top))}
+ body .timeline{bottom:calc(52px + env(safe-area-inset-bottom))}
+ body #atlasNav{bottom:calc(126px + env(safe-area-inset-bottom))}
  body .panel.ex-managed>header>div{display:flex;flex-wrap:nowrap}
+ body .panel.ex-managed .min,body .panel.ex-managed .x,body .panel.ex-managed .ex-window-focus{min-width:44px;min-height:44px}
+ body .pl-related-link,body .atlas-infocard .ic-tabs button{min-height:44px}
 }
 @media(max-width:1179px){
  body:has(#panel-coord[data-ex-state="visible"]:not([hidden])) :is(.mini,.ex-shell-dock,.carto-legend,.legend,.metrics,.timeline,.edge,.searchbox,.hud,#atlasNav,.ex-contextbar){display:none!important}
@@ -66,15 +69,17 @@
 }
 /* Keep globe controls clear of the workspace strip and timeline. */
 @media(max-width:750px){
- body .mini{grid-template-columns:repeat(2,44px);gap:4px;top:132px;right:8px}
+ body .mini{grid-template-columns:repeat(2,44px);gap:4px;top:calc(132px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
  body .mini button{width:44px;min-height:44px;padding-inline:3px}
- body .carto-legend{bottom:196px;max-width:calc(100vw - 126px)}
- body #atlasNav{bottom:126px}
+ body .carto-legend{bottom:calc(198px + env(safe-area-inset-bottom));max-width:calc(100vw - 126px)}
+ body #atlasNav{bottom:calc(126px + env(safe-area-inset-bottom))}
 }
 @media(min-width:751px) and (max-width:1050px){
  body .carto-legend{left:112px;bottom:140px}
 }
 @media(pointer:coarse){
- body .carto-legend-layers{max-height:96px;align-items:start}
+ body .carto-legend-layers{max-height:110px;align-items:start}
  body .carto-legend-layers button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
+@media(prefers-reduced-transparency:reduce){#atlasNav{backdrop-filter:none;background:#08131f}}
+@media(forced-colors:active){#atlasNav{border:1px solid CanvasText;forced-color-adjust:auto}}

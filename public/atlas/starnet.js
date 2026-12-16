@@ -37,12 +37,26 @@
     }
   }
 
+  // One quiet status line in the existing HUD: loading, then hidden on success.
+  // A failed map request stays written in the HUD instead of only in the console.
+  function setStatus(state,message){
+    try{
+      if(document?.documentElement?.dataset)document.documentElement.dataset.starnetState=state
+      const el=document.getElementById?.('starnetStatus')
+      if(!el)return
+      el.hidden=!message
+      el.textContent=message||''
+      if(el.dataset)el.dataset.state=state
+    }catch{/* statut purement informatif */}
+  }
+
   // StarNet points on the globe: offices, register carriers, real entities and
   // reference cities. Each point carries its own position basis, so the place
   // sheet can state a derived position instead of hiding it.
   async function loadMap(){
     if(mapRequest)return mapRequest
     if(!window.ATLAS_LIVE?.setExternal)return null
+    setStatus('loading','StarNet · chargement de la carte…')
     mapRequest=(async()=>{
       const response=await fetch(MAP_URL,{headers:{Accept:'application/json'},credentials:'same-origin'})
       if(!response.ok)throw Error('StarNet carte HTTP '+response.status)
@@ -56,10 +70,12 @@
         sourceUrl:MAP_URL
       })
       window.ATLAS_STARNET.payload=payload
+      setStatus('ready','')
       return payload
     })()
     try{return await mapRequest}catch(error){
       mapRequest=null
+      setStatus('error','StarNet indisponible · '+(error?.message||'erreur réseau'))
       console.warn('[starnet] carte indisponible',error?.message||error)
       return null
     }

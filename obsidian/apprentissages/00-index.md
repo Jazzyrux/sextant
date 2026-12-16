@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 78. Types : decision (7), best_practice (16), piege (19), fait_verifie (33), fait_non_verifie (3).
+Entrées : 79. Types : decision (7), best_practice (16), piege (19), fait_verifie (34), fait_non_verifie (3).
 
 ## decision
 
@@ -71,6 +71,7 @@ Entrées : 78. Types : decision (7), best_practice (16), piege (19), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche arrêt bus, tram et métro : GTFS-RT urbain découvert dynamiquement | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-arret-bus-tram-et-metro-gtfs-rt-urbain-decouvert]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche stade : clubs P466/P115, ESPN sans clé et entraînement récent | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-stade-clubs-p466-p115-espn-sans-cle-et-entrainem]] |
+| 2026-12-16 | fait_verifie | ATLAS front — passe qualité HIG, mobile tactile et mesure après republication | freebuff/7313222726db7432d79f4b14 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-front-passe-qualite-hig-mobile-tactile-et-mesure-apres]] |
 | 2026-12-16 | fait_verifie | ATLAS — horaires LFLL : API publique Lyon Aéroports découverte par Wikidata, open data 401 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-horaires-lfll-api-publique-lyon-aeroports-decouverte-p]] |
 | 2026-12-16 | fait_verifie | ATLAS — Open Taxi Data : API ouverte réelle mais aucune couverture France | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-open-taxi-data-api-ouverte-reelle-mais-aucune-couvertu]] |
 | 2026-12-16 | fait_verifie | ATLAS — OpenSky : délai relais 12 s rendu en 504 chiffré, front 20 s, 429 affiché et avions dessinés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-opensky-delai-relais-12-s-rendu-en-504-chiffre-front-2]] |

@@ -3005,7 +3005,7 @@
   async function attach(card, p, origin = {}) {
     if (!card || !p) return;
     const hostLive = card.querySelector?.('[data-ps-live]');
-    if (hostLive && !p.wikidataId) hostLive.innerHTML = '<p class="pl-muted">Lecture des sources en direct (Wikidata, Wikipédia, météo, actualités, flux GTFS-RT)…</p>';
+    if (hostLive && !p.wikidataId) hostLive.innerHTML = '<p class="pl-muted pl-loading" role="status">Lecture des sources en direct (Wikidata, Wikipédia, météo, actualités, flux GTFS-RT)…</p>';
     const ctx = entityContext(p);
     if (!Number.isFinite(ctx.lat) && Number.isFinite(Number(origin.lat))) ctx.lat = Number(origin.lat);
     if (!Number.isFinite(ctx.lon) && Number.isFinite(Number(origin.lon))) ctx.lon = Number(origin.lon);

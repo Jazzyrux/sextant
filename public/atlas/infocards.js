@@ -131,7 +131,7 @@
         <button type="button" role="tab" id="ic-tab-links" aria-controls="ic-panel-links" aria-selected="false" data-ic-tab="links">Liens</button>
       </div>
       <div class="ic-tabpanels">
-        <section class="ic-tabpanel" id="ic-panel-live" role="tabpanel" aria-labelledby="ic-tab-live" data-ic-panel="live"><div data-ps-live><p class="pl-muted">Lecture des sources du lieu…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-live" role="tabpanel" aria-labelledby="ic-tab-live" data-ic-panel="live"><div data-ps-live><p class="pl-muted pl-loading" role="status">Lecture des sources du lieu…</p></div></section>
         <section class="ic-tabpanel" id="ic-panel-identity" role="tabpanel" aria-labelledby="ic-tab-identity" data-ic-panel="identity" hidden>
           <div data-ps-identity></div>
           <h3>Source et fraîcheur</h3>
@@ -140,10 +140,10 @@
             ${pair('Chargement',timestamp(p.loadedAt))}${pair('Licence',label(p.license))}${pair('Crédit',p.attribution)}</dl>
           ${sourceLink(p.sourceUrl)}${fields(p)}
         </section>
-        <section class="ic-tabpanel" id="ic-panel-history" role="tabpanel" aria-labelledby="ic-tab-history" data-ic-panel="history" hidden><div data-ps-history><p class="pl-muted">Recherche de l’histoire dans Wikidata et Wikipédia…</p></div></section>
-        <section class="ic-tabpanel" id="ic-panel-news" role="tabpanel" aria-labelledby="ic-tab-news" data-ic-panel="news" hidden><div data-ps-news><p class="pl-muted">Lecture des actualités…</p></div></section>
-        <section class="ic-tabpanel" id="ic-panel-around" role="tabpanel" aria-labelledby="ic-tab-around" data-ic-panel="around" hidden><div data-ps-around><p class="pl-muted">Recherche des entités liées et proches…</p></div><div class="ic-place" data-ic-place></div></section>
-        <section class="ic-tabpanel" id="ic-panel-links" role="tabpanel" aria-labelledby="ic-tab-links" data-ic-panel="links" hidden><div data-ps-links><p class="pl-muted">Collecte des liens et sources…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-history" role="tabpanel" aria-labelledby="ic-tab-history" data-ic-panel="history" hidden><div data-ps-history><p class="pl-muted pl-loading" role="status">Recherche de l’histoire dans Wikidata et Wikipédia…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-news" role="tabpanel" aria-labelledby="ic-tab-news" data-ic-panel="news" hidden><div data-ps-news><p class="pl-muted pl-loading" role="status">Lecture des actualités…</p></div></section>
+        <section class="ic-tabpanel" id="ic-panel-around" role="tabpanel" aria-labelledby="ic-tab-around" data-ic-panel="around" hidden><div data-ps-around><p class="pl-muted pl-loading" role="status">Recherche des entités liées et proches…</p></div><div class="ic-place" data-ic-place></div></section>
+        <section class="ic-tabpanel" id="ic-panel-links" role="tabpanel" aria-labelledby="ic-tab-links" data-ic-panel="links" hidden><div data-ps-links><p class="pl-muted pl-loading" role="status">Collecte des liens et sources…</p></div></section>
       </div>
     </article>`;
     const el = panel('infocard','Fiche du lieu',html);
@@ -179,6 +179,22 @@
       } catch {
         status.textContent=button.dataset.icAction==='copy'?'Copie impossible. Sélectionnez les coordonnées.':'Action indisponible. Réessayez.';
       } finally { button.disabled=false; }
+    };
+    card.onkeydown=event=>{
+      const tab=event.target.closest?.('[data-ic-tab]');
+      if(!tab||!card.querySelectorAll)return;
+      const tabs=[...card.querySelectorAll('[data-ic-tab]')];
+      const index=tabs.indexOf(tab);
+      if(index<0)return;
+      let next=null;
+      if(event.key==='ArrowRight'||event.key==='ArrowDown')next=tabs[(index+1)%tabs.length];
+      else if(event.key==='ArrowLeft'||event.key==='ArrowUp')next=tabs[(index-1+tabs.length)%tabs.length];
+      else if(event.key==='Home')next=tabs[0];
+      else if(event.key==='End')next=tabs[tabs.length-1];
+      if(!next)return;
+      event.preventDefault();
+      next.focus();
+      next.click();
     };
     card.querySelector('h2').focus({preventScroll:true});
     if (hasPosition && typeof window.ATLAS_PLACE?.attach==='function') {
