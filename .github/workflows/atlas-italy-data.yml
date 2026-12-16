@@ -8,6 +8,7 @@ on:
     paths: ['.github/workflows/atlas-italy-data.yml']
 permissions:
   contents: read
+  deployments: write
 concurrency:
   group: atlas-italy-data
   cancel-in-progress: false
@@ -19,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 22ea334da9fec3dc37ecd37b3158470433845eac
+          ref: 39d74104200df4da92817e690428df59b6481820
           persist-credentials: false
           sparse-checkout: |
             scripts
@@ -41,6 +42,8 @@ jobs:
           key: italy-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: italy-v1-
       - id: collect
+        env:
+          ATLAS_DEPLOY_TOKEN: ${{ github.token }}
         run: python scripts/italy-pass.py
       - uses: actions/cache/save@v4
         if: always() && hashFiles('.gev/it-progress/checkpoint.json') != ''
