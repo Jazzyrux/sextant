@@ -200,6 +200,8 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'lignes-canals': msg('Canals'),
   'lignes-france-waterways': msg('France watercourses'),
   'lignes-france-lakes': msg('France water bodies'),
+  'lignes-france-roads': msg('France roads'),
+  'lignes-france-limites': msg('France administrative boundaries'),
   'lignes-france-rail': msg('France railways'),
   'lignes-france-risques': msg('France risk zones'),
   'lignes-trajets': msg('Journeys'),

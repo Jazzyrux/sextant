@@ -34,9 +34,9 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
-    if(!['/api/atlas/inventory','/api/atlas/zones','/api/catalogue/asset','/api/atlas/wfs','/api/atlas/news','/api/atlas/air','/api/atlas/roads','/api/atlas/taxis','/api/atlas/gtfs','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
+    if(!['/api/atlas/inventory','/api/atlas/zones','/api/atlas/wfs-zone','/api/catalogue/asset','/api/atlas/wfs','/api/atlas/news','/api/atlas/air','/api/atlas/roads','/api/atlas/taxis','/api/atlas/gtfs','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
   try {
-    if(path==='/api/atlas/inventory'||path==='/api/atlas/zones'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'||path==='/api/atlas/news'||path==='/api/atlas/air'||path==='/api/atlas/roads'||path==='/api/atlas/taxis'||path==='/api/atlas/gtfs'){
+    if(path==='/api/atlas/inventory'||path==='/api/atlas/zones'||path==='/api/atlas/wfs-zone'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'||path==='/api/atlas/news'||path==='/api/atlas/air'||path==='/api/atlas/roads'||path==='/api/atlas/taxis'||path==='/api/atlas/gtfs'){
       if(!['GET','HEAD'].includes(req.method))return reply(res,405,{error:'Lecture uniquement'});
       const env={ASSETS:{fetch:asset}};
       if(process.env.OPENSKY_CLIENT_ID&&process.env.OPENSKY_CLIENT_SECRET){env.OPENSKY_CLIENT_ID=process.env.OPENSKY_CLIENT_ID;env.OPENSKY_CLIENT_SECRET=process.env.OPENSKY_CLIENT_SECRET;}

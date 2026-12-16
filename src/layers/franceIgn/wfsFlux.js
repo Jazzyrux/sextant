@@ -1,0 +1,1201 @@
+/**
+ * Flux WFS par zone pour les couches France (IGN et tout autre WFS).
+ *
+ * Le module ne connaît aucun typeName par cœur : il lit GetCapabilities,
+ * choisit la couche par son titre/édition, lit DescribeFeatureType pour la
+ * géométrie et les champs utiles, puis interroge GetFeature avec la bbox et
+ * la pagination annoncées par le service. Aucune ligne n'est pré-téléchargée :
+ * chaque réponse ne porte que les objets de la zone demandée, et le cache
+ * mémoire est borné à quelques zones pendant quelques minutes.
+ *
+ * Une limite technique n'est jamais un publié tronqué : elle lève une erreur
+ * `WfsFluxError` dont `details` porte les chiffres du blocage (objets lus,
+ * nombre annoncé, demande, réponse, octets, latence, pages).
+ */
+
+export const DEFAULT_WFS_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
+
+export const FLUX_CACHE_TTL_MS = 5 * 60 * 1000;
+export const DISCOVERY_TTL_MS = 10 * 60 * 1000;
+export const FLUX_MAX_OBJECTS = 100_000;
+export const FLUX_MAX_PAGES = 100;
+export const FLUX_MAX_BYTES = 64 * 1024 * 1024;
+export const FLUX_MAX_CACHE_ENTRIES = 24;
+
+/**
+ * Couches fournies par défaut. Seuls des mots de titre (et jamais un typeName
+ * complet) sont écrits ici : le nom réel vient toujours de GetCapabilities.
+ * Pour un autre pays ou un autre service WFS, `layerId` accompagne `title`.
+ */
+export const FLUX_LAYERS = Object.freeze({
+  waterways: Object.freeze({
+    key: 'waterways',
+    id: 'lignes-france-waterways',
+    label: "Cours d'eau (France, IGN — flux WFS)",
+    family: 'river',
+    unit: 'tracés',
+    fallbackLayer: 'rivers',
+    asLines: false,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([/cours\s+d['’]eau/i, /BD TOPO/i]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|différentiel|\bdiff\b/i]),
+    }),
+  }),
+  lakes: Object.freeze({
+    key: 'lakes',
+    id: 'lignes-france-lakes',
+    label: 'Lacs (France, IGN — flux WFS)',
+    family: 'lake',
+    unit: 'tracés',
+    fallbackLayer: 'lakes',
+    asLines: false,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([/surfaces?\s+hydrographiques?/i, /BD TOPO/i]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|différentiel|\bdiff\b/i]),
+    }),
+  }),
+  roads: Object.freeze({
+    key: 'roads',
+    id: 'lignes-france-roads',
+    label: 'Routes (France, IGN — flux WFS)',
+    family: 'road',
+    unit: 'tracés',
+    fallbackLayer: null,
+    asLines: false,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([/tronçons?\s+de\s+route/i, /BD TOPO/i]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|différentiel|\bdiff\b/i]),
+    }),
+  }),
+  limites: Object.freeze({
+    key: 'limites',
+    id: 'lignes-france-limites',
+    label: 'Limites administratives (France, IGN — flux WFS)',
+    family: 'boundary',
+    unit: 'tracés',
+    fallbackLayer: null,
+    asLines: true,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([
+        /limites?\s+administratives?/i,
+        /-\s*d[ée]partement\s*$/i,
+      ]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|chef[- ]lieu/i]),
+    }),
+  }),
+});
+
+/** Hôtes WFS publics déjà relayés par le Worker du site, plus l'IGN. */
+export const WFS_ALLOWED_HOSTS = Object.freeze(new Set([
+  'data.geopf.fr',
+  'ogc.geo-ide.developpement-durable.gouv.fr',
+  'datacarto.open-datara.fr',
+  'atom.geo-ide.developpement-durable.gouv.fr',
+  'data.grandlyon.com',
+  'ministere-culture.s3.sbg.io.cloud.ovh.net',
+  'api.oura3.cityway.fr',
+  'www.pigma.org',
+  'tsi.grandest2.cityway.fr',
+  'mobi-iti-pdl.okina.fr',
+  'www.korrigo.bzh',
+  'fr.ftp.opendatasoft.com',
+  'static.data.gouv.fr',
+  'eu.ftp.opendatasoft.com',
+  'www.vigicrues.gouv.fr',
+  'france-chaleur-urbaine.beta.gouv.fr',
+]));
+
+/** Une erreur de flux WFS, toujours accompagnée de son blocage chiffré. */
+export class WfsFluxError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = 'WfsFluxError';
+    this.details = details;
+    this.blocked = details;
+  }
+}
+
+const encodeXml = (text) => String(text ?? '');
+
+function decodeXml(value) {
+  return decodeXmlText(encodeXml(value));
+}
+
+function decodeXmlText(text) {
+  return String(text ?? '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity) => {
+    const low = entity.toLowerCase();
+    if (low === 'amp') return '&';
+    if (low === 'lt') return '<';
+    if (low === 'gt') return '>';
+    if (low === 'quot') return '"';
+    if (low === 'apos') return "'";
+    if (low.startsWith('#x')) return String.fromCodePoint(parseInt(low.slice(2), 16));
+    if (low.startsWith('#')) return String.fromCodePoint(Number(low.slice(1)));
+    return match;
+  });
+}
+
+function tagText(block, names) {
+  for (const name of names) {
+    const re = new RegExp(
+      `<(?:[A-Za-z0-9_-]+:)?${name}\\b[^>]*>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?${name}>`,
+      'i',
+    );
+    const match = re.exec(block);
+    if (match) return decodeXml(match[1].replace(/<[^>]+>/g, '').trim());
+  }
+  return null;
+}
+
+function allTagText(block, name) {
+  const re = new RegExp(
+    `<(?:[A-Za-z0-9_-]+:)?${name}\\b[^>]*>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?${name}>`,
+    'gi',
+  );
+  const out = [];
+  for (const match of block.matchAll(re)) {
+    const value = decodeXml(match[1].replace(/<[^>]+>/g, '').trim());
+    if (value) out.push(value);
+  }
+  return out;
+}
+
+function attrsOf(tag) {
+  const out = {};
+  for (const match of String(tag || '').matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*"([^"]*)"/g)) {
+    out[match[1].toLowerCase()] = decodeXml(match[2]);
+  }
+  return out;
+}
+
+function extractEditionDate(text) {
+  const match = /(\d{4})-(\d{2})-(\d{2})/.exec(String(text || ''));
+  if (!match) return 0;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/** Lit le XML GetCapabilities sans dépendre d'un parseur DOM. */
+export function parseCapabilities(xml, { endpoint = DEFAULT_WFS_ENDPOINT } = {}) {
+  if (typeof xml !== 'string' || !/<(?:[A-Za-z0-9_-]+:)?WFS_Capabilities\b/i.test(xml)) {
+    throw new WfsFluxError('Réponse GetCapabilities WFS illisible', blockage('Réponse GetCapabilities WFS illisible', {
+      request: capabilitiesUrl(endpoint),
+      response: String(xml || '').slice(0, 300),
+      bytes: new TextEncoder().encode(String(xml || '')).byteLength,
+    }));
+  }
+  const root = /<(?:[A-Za-z0-9_-]+:)?WFS_Capabilities\b[^>]*>/i.exec(xml)?.[0] || '';
+  const version = /\bversion="([^"]+)"/i.exec(root)?.[1] || null;
+
+  const featureTypes = [];
+  const featureRe = /<(?:[A-Za-z0-9_-]+:)?FeatureType\b[^>]*>[\s\S]*?<\/(?:[A-Za-z0-9_-]+:)?FeatureType>/gi;
+  for (const match of xml.matchAll(featureRe)) {
+    const block = match[0];
+    const name = tagText(block, ['Name']);
+    if (!name) continue;
+    const title = tagText(block, ['Title']) || '';
+    const abstract = tagText(block, ['Abstract']) || '';
+    const keywords = allTagText(block, 'Keyword');
+    const defaultCrs = tagText(block, ['DefaultCRS', 'DefaultSRS']) || '';
+    const crs = [...new Set([
+      defaultCrs,
+      ...allTagText(block, ['OtherCRS', 'OtherSRS']),
+    ].filter(Boolean))];
+    const lower = tagText(block, ['LowerCorner']);
+    const upper = tagText(block, ['UpperCorner']);
+    const bbox = lower && upper
+      ? [lower, upper].map((pair) => pair.split(/\s+/).map(Number)).flat()
+      : null;
+    featureTypes.push({ name, title, abstract, keywords, defaultCrs, crs, bbox });
+  }
+
+  const opRe = /<(?:[A-Za-z0-9_-]+:)?Operation\b[^>]*\bname="GetFeature"[^>]*>[\s\S]*?<\/(?:[A-Za-z0-9_-]+:)?Operation>/i;
+  const opBlock = opRe.exec(xml)?.[0] || '';
+  const getBlock = /<(?:[A-Za-z0-9_-]+:)?Get\b[^>]*>/i.exec(opBlock)?.[0] || '';
+  const getHref = /\bxlink:href="([^"]+)"/i.exec(getBlock)?.[1]
+    || /\bhref="([^"]+)"/i.exec(getBlock)?.[1]
+    || null;
+  const outputParam = /<(?:[A-Za-z0-9_-]+:)?Parameter\b[^>]*\bname="outputFormat"[^>]*>[\s\S]*?<\/(?:[A-Za-z0-9_-]+:)?Parameter>/i.exec(opBlock)?.[0] || '';
+  const outputFormats = allTagText(outputParam, 'Value');
+  const countConstraint = /<(?:[A-Za-z0-9_-]+:)?Constraint\b[^>]*\bname="CountDefault"[^>]*>[\s\S]*?<\/(?:[A-Za-z0-9_-]+:)?Constraint>/i.exec(opBlock)?.[0]
+    || /<(?:[A-Za-z0-9_-]+:)?Constraint\b[^>]*\bname="CountDefault"[^>]*\/>/i.exec(opBlock)?.[0]
+    || '';
+  const countText = tagText(countConstraint, ['DefaultValue']);
+  const countDefault = countText != null && Number.isFinite(Number(countText)) ? Number(countText) : null;
+
+  let getFeatureUrl = endpoint;
+  if (getHref) {
+    try {
+      getFeatureUrl = new URL(getHref, endpoint).href;
+    } catch {
+      getFeatureUrl = endpoint;
+    }
+  }
+  return {
+    version,
+    getFeatureUrl,
+    outputFormats,
+    countDefault,
+    featureTypes,
+    capabilitiesUrl: capabilitiesUrl(endpoint),
+  };
+}
+
+/** Lit DescribeFeatureType : propriété géométrique, type et champs. */
+export function parseDescribeFeatureType(xml) {
+  if (typeof xml !== 'string' || !/<(?:[A-Za-z0-9_-]+:)?schema\b|<\w+:schema\b/i.test(xml)) {
+    throw new WfsFluxError('DescribeFeatureType illisible', blockage('DescribeFeatureType illisible', {
+      response: String(xml || '').slice(0, 300),
+      bytes: new TextEncoder().encode(String(xml || '')).byteLength,
+    }));
+  }
+  const propertyNames = [];
+  let geometryProperty = null;
+  let geometryType = null;
+  for (const match of xml.matchAll(/<(?:[A-Za-z0-9_-]+:)?element\b[^>]*>/gi)) {
+    const attrs = attrsOf(match[0]);
+    const name = attrs.name;
+    const type = attrs.type || '';
+    if (!name) continue;
+    if (attrs.substitutiongroup) continue;
+    if (type.startsWith('gml:') || /PropertyType$/.test(type)) {
+      if (!geometryProperty) {
+        geometryProperty = name;
+        geometryType = type;
+      }
+      continue;
+    }
+    if (!type) continue;
+    if (name !== 'geometrie' && propertyNames.includes(name)) continue;
+    propertyNames.push(name);
+  }
+  if (!geometryProperty) {
+    for (const match of xml.matchAll(/<(?:[A-Za-z0-9_-]+:)?element\b[^>]*>/gi)) {
+      const attrs = attrsOf(match[0]);
+      if (/^(geometrie|geometry|geom|the_geom)$/i.test(attrs.name || '') && attrs.type) {
+        geometryProperty = attrs.name;
+        geometryType = attrs.type;
+        break;
+      }
+    }
+  }
+  let geometryKind = 'unknown';
+  if (/point/i.test(geometryType || '')) geometryKind = 'point';
+  else if (/curve|linestring|multiline/i.test(geometryType || '')) geometryKind = 'line';
+  else if (/surface|polygon|multisurface/i.test(geometryType || '')) geometryKind = 'surface';
+  return { geometryProperty, geometryType, geometryKind, properties: propertyNames };
+}
+
+function capabilitiesUrl(endpoint) {
+  const url = new URL(endpoint);
+  url.searchParams.set('service', 'WFS');
+  url.searchParams.set('request', 'GetCapabilities');
+  return url.href;
+}
+
+function describeUrl(endpoint, typeName, version) {
+  const url = new URL(endpoint);
+  url.searchParams.set('service', 'WFS');
+  if (version) url.searchParams.set('version', version);
+  url.searchParams.set('request', 'DescribeFeatureType');
+  url.searchParams.set('typeNames', typeName);
+  return url.href;
+}
+
+function hitsUrl(service) {
+  const url = new URL(service.getFeatureUrl);
+  url.searchParams.set('service', 'WFS');
+  if (service.version) url.searchParams.set('version', service.version);
+  url.searchParams.set('request', 'GetFeature');
+  url.searchParams.set('typeNames', service.typeName);
+  url.searchParams.set('resultType', 'hits');
+  return url.href;
+}
+
+function blockage(reason, fields = {}) {
+  return {
+    reason,
+    request: fields.request ?? null,
+    responseStatus: fields.responseStatus ?? null,
+    response: fields.response ?? null,
+    objectsRead: fields.objectsRead ?? 0,
+    matched: fields.matched ?? null,
+    pages: fields.pages ?? 0,
+    bytes: fields.bytes ?? 0,
+    latencyMs: fields.latencyMs ?? 0,
+    limit: fields.limit ?? null,
+    layer: fields.layer ?? null,
+    typeName: fields.typeName ?? null,
+    at: fields.at ?? null,
+  };
+}
+
+const nowMs = (clock) => {
+  if (typeof clock === 'function') return Number(clock());
+  return Date.now();
+};
+
+const plusSignal = (timeoutMs) => {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+    return AbortSignal.timeout(timeoutMs);
+  return undefined;
+};
+
+function byteLength(text) {
+  return new TextEncoder().encode(String(text ?? '')).byteLength;
+}
+
+async function readTextResponse(url, fetchImpl, clock, timeoutMs = 30000) {
+  const started = nowMs(clock);
+  try {
+    const response = await fetchImpl(url, {
+      headers: {
+        Accept: 'application/json, application/xml, text/xml, */*',
+        'User-Agent': 'Sextant-ATLAS/1.0 (WFS par zone)',
+      },
+      signal: plusSignal(timeoutMs),
+    });
+    let text = '';
+    if (typeof response?.text === 'function') text = await response.text();
+    else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
+    const latencyMs = Math.max(0, Math.round(nowMs(clock) - started));
+    return {
+      response,
+      ok: Boolean(response?.ok),
+      status: Number.isFinite(Number(response?.status)) ? Number(response.status) : null,
+      text: String(text ?? ''),
+      bytes: byteLength(text),
+      latencyMs,
+    };
+  } catch (error) {
+    const latencyMs = Math.max(0, Math.round(nowMs(clock) - started));
+    throw new WfsFluxError('Requête WFS échouée', blockage('Requête WFS échouée', {
+      request: url,
+      responseStatus: null,
+      response: String(error?.message || error),
+      bytes: 0,
+      latencyMs,
+    }));
+  }
+}
+
+/** Cache court des capabilities et des schémas, par endpoint. */
+const CAPABILITIES_CACHE = new Map();
+const DISCOVERY_CACHE = new Map();
+const ZONE_CACHE = new Map();
+
+export function resetWfsFluxCaches() {
+  CAPABILITIES_CACHE.clear();
+  DISCOVERY_CACHE.clear();
+  ZONE_CACHE.clear();
+}
+
+function cacheGet(map, key, clock) {
+  const entry = map.get(key);
+  if (!entry) return null;
+  if (nowMs(clock) >= entry.expiresAt) {
+    map.delete(key);
+    return null;
+  }
+  // LRU simple : une lecture remet l'entrée en tête.
+  map.delete(key);
+  map.set(key, entry);
+  return entry.value;
+}
+
+function cacheSet(map, key, value, ttlMs, maxEntries, clock) {
+  map.delete(key);
+  map.set(key, { value, expiresAt: nowMs(clock) + ttlMs });
+  while (map.size > maxEntries) map.delete(map.keys().next().value);
+}
+
+async function readCapabilities(endpoint, { fetchImpl, clock }) {
+  const key = String(endpoint);
+  const cached = cacheGet(CAPABILITIES_CACHE, key, clock);
+  if (cached) return cached;
+  const url = capabilitiesUrl(endpoint);
+  const res = await readTextResponse(url, fetchImpl, clock, 30000);
+  if (!res.ok) {
+    throw new WfsFluxError('GetCapabilities WFS en échec', blockage('GetCapabilities WFS en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.text.slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+    }));
+  }
+  let parsed;
+  try {
+    parsed = parseCapabilities(res.text, { endpoint });
+  } catch (error) {
+    if (error instanceof WfsFluxError) {
+      error.details = {
+        ...error.details,
+        request: url,
+        responseStatus: res.status,
+        bytes: res.bytes,
+        latencyMs: res.latencyMs,
+      };
+    }
+    throw error;
+  }
+  const value = {
+    ...parsed,
+    endpoint,
+    requestUrl: url,
+    status: res.status,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    fetchedAtMs: nowMs(clock),
+  };
+  cacheSet(CAPABILITIES_CACHE, key, value, DISCOVERY_TTL_MS, 8, clock);
+  return value;
+}
+
+function escapeRegExp(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function layerSpec(layerId, title) {
+  if (layerId && FLUX_LAYERS[layerId]) return FLUX_LAYERS[layerId];
+  if (title) {
+    const key = String(layerId || 'custom').replace(/[^a-z0-9_-]/gi, '_');
+    return Object.freeze({
+      key,
+      id: `lignes-flux-${key}`,
+      label: String(title),
+      family: 'route',
+      unit: 'tracés',
+      fallbackLayer: null,
+      asLines: false,
+      discovery: Object.freeze({
+        anyTitles: Object.freeze([new RegExp(escapeRegExp(String(title)), 'i')]),
+        excludeTitles: Object.freeze([]),
+      }),
+    });
+  }
+  throw new WfsFluxError('Couche WFS inconnue', blockage('Couche WFS inconnue : précisez layer ou title', {
+    layer: layerId || null,
+  }));
+}
+
+/** Choisit un FeatureType par titre et édition, jamais par typeName écrit. */
+export function selectFeatureType(capabilities, spec) {
+  const rules = spec?.discovery || spec || {};
+  const scored = [];
+  for (const ft of capabilities?.featureTypes || []) {
+    const text = ft.title || ft.name || '';
+    if (rules.allTitles && !rules.allTitles.every((re) => re.test(text))) continue;
+    if (rules.anyTitles && !rules.anyTitles.some((re) => re.test(text))) continue;
+    if (rules.excludeTitles?.some((re) => re.test(`${ft.title} ${ft.abstract} ${ft.name}`))) continue;
+    let score = extractEditionDate(ft.abstract) || extractEditionDate(ft.title) || 0;
+    if (/\bLATEST\b/i.test(ft.name)) score += 10_000_000_000_000;
+    if (/mises?\s+[aà]\s+jour\s+en\s+continu/i.test(ft.title)) score += 1_000_000_000_000;
+    scored.push({ ft, score });
+  }
+  scored.sort((a, b) => b.score - a.score || String(a.ft.name).localeCompare(String(b.ft.name)));
+  return scored[0]?.ft || null;
+}
+
+function chooseCrs(ft) {
+  const list = [ft.defaultCrs, ...(ft.crs || [])].filter(Boolean);
+  return list.find((crs) => /EPSG(?::|::)+4326\b|CRS:?84/i.test(crs))
+    || ft.defaultCrs
+    || list[0]
+    || '';
+}
+
+function bboxCrsFor(crs) {
+  const text = String(crs || '');
+  const epsg = /EPSG(?::|::|%3A)+(\d+)/i.exec(text);
+  if (epsg) return `EPSG:${epsg[1]}`;
+  if (/CRS:?84/i.test(text)) return 'CRS:84';
+  return text;
+}
+
+function chooseOutputFormat(formats) {
+  const list = Array.isArray(formats) ? formats : [];
+  return list.find((fmt) => /^application\/json$/i.test(fmt))
+    || list.find((fmt) => /json/i.test(fmt))
+    || null;
+}
+
+function pickPropertyNames(schema) {
+  if (!schema?.geometryProperty) return null;
+  const preferred = [];
+  const seen = new Set();
+  const add = (name) => {
+    if (!name || seen.has(name) || name === schema.geometryProperty) return;
+    seen.add(name);
+    preferred.push(name);
+  };
+  const pattern = /^(cleabs|id|gid|code_insee|code_insee_de_la_region|code_siren|code_hydrographique|code_du_pays|nom|nom_officiel|nom_officiel_en_majuscules|toponyme|nom_collaboratif.*|cpx_toponyme.*|nature|nature_detaillee|importance|type|statut|classe|nom_voie_ban.*|insee_commune.*)$/i;
+  for (const name of schema.properties || []) {
+    if (pattern.test(name)) add(name);
+    if (preferred.length >= 12) break;
+  }
+  if (!preferred.length) {
+    for (const name of schema.properties || []) {
+      add(name);
+      if (preferred.length >= 3) break;
+    }
+  }
+  if (!seen.has(schema.geometryProperty)) preferred.push(schema.geometryProperty);
+  return preferred.join(',');
+}
+
+async function discoverLayer({ layerId, endpoint, title, fetchImpl, clock }) {
+  const spec = layerSpec(layerId, title);
+  const cacheKey = `${endpoint}|${spec.key}|${spec.discovery.anyTitles?.[0]?.source || ''}`;
+  const cached = cacheGet(DISCOVERY_CACHE, cacheKey, clock);
+  if (cached) return cached;
+
+  const capabilities = await readCapabilities(endpoint, { fetchImpl, clock });
+  const ft = selectFeatureType(capabilities, spec);
+  if (!ft) {
+    throw new WfsFluxError('Couche introuvable dans GetCapabilities', blockage('Couche introuvable dans GetCapabilities', {
+      request: capabilities.requestUrl,
+      responseStatus: capabilities.status,
+      response: `GetCapabilities (${capabilities.featureTypes.length} couches) ne contient aucun titre correspondant à ${spec.label}`,
+      bytes: capabilities.bytes,
+      latencyMs: capabilities.latencyMs,
+      layer: spec.key,
+    }));
+  }
+  const crs = chooseCrs(ft);
+  if (!crs) {
+    throw new WfsFluxError('CRS introuvable dans GetCapabilities', blockage('CRS introuvable dans GetCapabilities', {
+      request: capabilities.requestUrl,
+      responseStatus: capabilities.status,
+      response: `FeatureType ${ft.name} sans CRS`,
+      bytes: capabilities.bytes,
+      latencyMs: capabilities.latencyMs,
+      layer: spec.key,
+      typeName: ft.name,
+    }));
+  }
+  const outputFormat = chooseOutputFormat(capabilities.outputFormats);
+  if (!outputFormat) {
+    throw new WfsFluxError('Format JSON absent de GetCapabilities', blockage('Format JSON absent de GetCapabilities', {
+      request: capabilities.requestUrl,
+      responseStatus: capabilities.status,
+      response: `Formats proposés : ${capabilities.outputFormats.join(', ')}`,
+      bytes: capabilities.bytes,
+      latencyMs: capabilities.latencyMs,
+      layer: spec.key,
+      typeName: ft.name,
+    }));
+  }
+
+  let schema = null;
+  let schemaMeasure = null;
+  const schemaRequest = describeUrl(endpoint, ft.name, capabilities.version);
+  try {
+    const schemaRes = await readTextResponse(schemaRequest, fetchImpl, clock, 20000);
+    schemaMeasure = {
+      request: schemaRequest,
+      status: schemaRes.status,
+      bytes: schemaRes.bytes,
+      latencyMs: schemaRes.latencyMs,
+    };
+    if (schemaRes.ok) {
+      try {
+        schema = parseDescribeFeatureType(schemaRes.text);
+      } catch {
+        schema = null;
+      }
+    }
+  } catch (error) {
+    schemaMeasure = {
+      request: schemaRequest,
+      status: null,
+      bytes: 0,
+      latencyMs: error?.details?.latencyMs ?? 0,
+      error: String(error?.message || error),
+    };
+  }
+
+  let totalCount = null;
+  let hitsMeasure = null;
+  const totalRequest = hitsUrl({
+    ...ft,
+    getFeatureUrl: capabilities.getFeatureUrl,
+    version: capabilities.version,
+    typeName: ft.name,
+  });
+  try {
+    const hitsRes = await readTextResponse(totalRequest, fetchImpl, clock, 20000);
+    hitsMeasure = {
+      request: totalRequest,
+      status: hitsRes.status,
+      bytes: hitsRes.bytes,
+      latencyMs: hitsRes.latencyMs,
+    };
+    if (hitsRes.ok) {
+      const match = /numberMatched="(\d+)"/i.exec(hitsRes.text);
+      if (match) totalCount = Number(match[1]);
+    }
+  } catch (error) {
+    hitsMeasure = {
+      request: totalRequest,
+      status: null,
+      bytes: 0,
+      latencyMs: error?.details?.latencyMs ?? 0,
+      error: String(error?.message || error),
+    };
+  }
+
+  const value = {
+    key: spec.key,
+    layerId: spec.id,
+    label: spec.label,
+    family: spec.family,
+    unit: spec.unit,
+    fallbackLayer: spec.fallbackLayer,
+    asLines: Boolean(spec.asLines),
+    endpoint,
+    getFeatureUrl: capabilities.getFeatureUrl,
+    version: capabilities.version,
+    typeName: ft.name,
+    title: ft.title,
+    abstract: ft.abstract,
+    crs,
+    bboxCrs: bboxCrsFor(crs),
+    outputFormat,
+    countDefault: capabilities.countDefault,
+    geometryProperty: schema?.geometryProperty || null,
+    geometryType: schema?.geometryType || null,
+    geometryKind: schema?.geometryKind || 'unknown',
+    propertyName: pickPropertyNames(schema),
+    totalCount,
+    capabilities: {
+      request: capabilities.requestUrl,
+      status: capabilities.status,
+      bytes: capabilities.bytes,
+      latencyMs: capabilities.latencyMs,
+      fetchedAt: new Date(capabilities.fetchedAtMs).toISOString(),
+      featureTypes: capabilities.featureTypes.length,
+    },
+    schema: schemaMeasure,
+    hits: hitsMeasure,
+  };
+  cacheSet(DISCOVERY_CACHE, cacheKey, value, DISCOVERY_TTL_MS, 32, clock);
+  return value;
+}
+
+export function parseBbox(value) {
+  const parts = Array.isArray(value)
+    ? value.map(Number)
+    : String(value ?? '').split(',').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return null;
+  let [west, south, east, north] = parts;
+  if (west < -180 || east > 180 || south < -90 || north > 90) return null;
+  if (west >= east || south >= north) return null;
+  return [west, south, east, north];
+}
+
+export function buildFeatureUrl(service, { bbox, startIndex = 0, count } = {}) {
+  const url = new URL(service.getFeatureUrl);
+  url.searchParams.set('service', 'WFS');
+  if (service.version) url.searchParams.set('version', service.version);
+  url.searchParams.set('request', 'GetFeature');
+  url.searchParams.set('typeNames', service.typeName);
+  url.searchParams.set('srsName', service.crs);
+  url.searchParams.set('outputFormat', service.outputFormat);
+  if (service.propertyName) url.searchParams.set('propertyName', service.propertyName);
+  url.searchParams.set('bbox', `${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]},${service.bboxCrs}`);
+  const pageCount = count ?? service.countDefault;
+  if (pageCount != null) url.searchParams.set('count', String(pageCount));
+  url.searchParams.set('startIndex', String(startIndex));
+  return url.href;
+}
+
+function roundCoord(n) {
+  return Math.round(n * 1e6) / 1e6;
+}
+
+function closeRing(ring) {
+  if (!Array.isArray(ring) || ring.length < 2) return ring;
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  if (first[0] === last[0] && first[1] === last[1]) return ring;
+  return [...ring, [first[0], first[1]]];
+}
+
+function geometryToParts(geometry, service) {
+  if (!geometry || typeof geometry !== 'object') return { parts: [], geometryKind: 'none' };
+  const type = String(geometry.type || '');
+  const coords = geometry.coordinates;
+  const isPolygon = /^(Multi)?Polygon$/i.test(type);
+  const isLine = /^(Multi)?LineString$/i.test(type);
+  if (!isPolygon && !isLine && !/^MultiCurve$/i.test(type)) {
+    throw new Error(`Géométrie ${type || 'inconnue'} non linéaire ou surfacique`);
+  }
+  let rings = [];
+  if (type === 'LineString') rings = [coords];
+  else if (type === 'MultiLineString' || type === 'MultiCurve') rings = Array.isArray(coords) ? coords : [];
+  else if (type === 'Polygon') rings = Array.isArray(coords) ? coords : [];
+  else if (type === 'MultiPolygon') rings = Array.isArray(coords) ? coords.flat() : [];
+  const parts = [];
+  for (const ring of rings) {
+    if (!Array.isArray(ring)) continue;
+    const part = [];
+    for (const point of ring) {
+      if (!Array.isArray(point) || point.length < 2) continue;
+      const lon = Number(point[0]);
+      const lat = Number(point[1]);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90)
+        throw new Error('Coordonnée hors limites [-180,180] × [-90,90]');
+      part.push([lon, lat]);
+    }
+    if (!part.length) continue;
+    const asPolygon = isPolygon && !service.asLines;
+    parts.push(asPolygon ? closeRing(part) : part);
+  }
+  return {
+    parts,
+    geometryKind: isPolygon ? (service.asLines ? 'line' : 'surface') : 'line',
+  };
+}
+
+function haversineKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad;
+  const dLon = (b[0] - a[0]) * rad;
+  const lat1 = a[1] * rad;
+  const lat2 = b[1] * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function titleOf(props, fallback) {
+  const ordered = ['nom_officiel', 'toponyme', 'nom_collaboratif_gauche', 'nom_collaboratif_droite', 'nom_voie_ban_gauche', 'nom', 'libelle'];
+  for (const key of ordered) {
+    const value = props?.[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  for (const [key, value] of Object.entries(props || {})) {
+    if (/^(cpx_toponyme|nom_|libelle)/i.test(key) && typeof value === 'string' && value.trim()) return value.trim();
+  }
+  for (const value of Object.values(props || {})) {
+    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 160);
+  }
+  return fallback;
+}
+
+function compactProperties(props) {
+  const out = {};
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value == null) continue;
+    if (['string', 'number', 'boolean'].includes(typeof value)) out[key] = value;
+  }
+  return out;
+}
+
+/** Convertit un Feature GeoJSON en tracé complet, sans retirer un sommet. */
+export function featureToRecord(row, service, { index = 0 } = {}) {
+  const feature = row || {};
+  const props = compactProperties(feature.properties || {});
+  const id = String(feature.id || props.cleabs || props.code_insee || `${service.typeName}:${index}`);
+  const title = titleOf(props, id);
+  const record = {
+    id,
+    title,
+    kind: service.family,
+    source: service.sourceName || 'IGN — WFS',
+    sourceUrl: service.endpoint,
+    geometry: service.asLines || service.geometryKind !== 'surface' ? 'line' : 'polygon',
+    parts: [],
+    vertices: 0,
+    lengthKm: 0,
+    bounds: null,
+    derived: false,
+    properties: props,
+  };
+  if (!feature.geometry) {
+    return { ...record, unplaced: true };
+  }
+  let converted;
+  try {
+    converted = geometryToParts(feature.geometry, service);
+  } catch (error) {
+    throw new Error(`Géométrie invalide pour ${id} : ${error.message}`);
+  }
+  if (converted.geometryKind === 'surface' && !service.asLines) record.geometry = 'polygon';
+  record.parts = converted.parts;
+  let vertices = 0;
+  let lengthKm = 0;
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const part of converted.parts) {
+    vertices += part.length;
+    for (let i = 0; i < part.length; i += 1) {
+      const [lon, lat] = part[i];
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+      if (i > 0) lengthKm += haversineKm(part[i - 1], part[i]);
+    }
+  }
+  record.vertices = vertices;
+  record.lengthKm = Math.round(lengthKm * 1000) / 1000;
+  record.bounds = vertices
+    ? [roundCoord(minLon), roundCoord(minLat), roundCoord(maxLon), roundCoord(maxLat)]
+    : null;
+  return record;
+}
+
+export function zoneCacheKey(layerKey, endpoint, bbox, zoom) {
+  const box = bbox.map((n) => Number(n).toFixed(4)).join(',');
+  const z = Number(zoom).toFixed(2);
+  return `${layerKey}|${endpoint}|${box}|z${z}`;
+}
+
+/** Filtre le repli local existant sur la zone visible, sans couper ses lignes. */
+export function filterRecordsToBbox(records, bbox) {
+  if (!Array.isArray(records)) return [];
+  const [west, south, east, north] = bbox;
+  const overlaps = (record) => {
+    let bounds = record?.bounds;
+    if (!Array.isArray(bounds) || bounds.length !== 4) {
+      let minLon = Infinity;
+      let minLat = Infinity;
+      let maxLon = -Infinity;
+      let maxLat = -Infinity;
+      for (const part of record?.parts || []) {
+        for (const point of part || []) {
+          if (!Array.isArray(point)) continue;
+          const lon = Number(point[0]);
+          const lat = Number(point[1]);
+          if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+          if (lon < minLon) minLon = lon;
+          if (lon > maxLon) maxLon = lon;
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+        }
+      }
+      if (!Number.isFinite(minLon)) return false;
+      bounds = [minLon, minLat, maxLon, maxLat];
+    }
+    return bounds[2] >= west && bounds[0] <= east && bounds[3] >= south && bounds[1] <= north;
+  };
+  return records.filter(overlaps);
+}
+
+/**
+ * Interroge une couche WFS pour une seule zone visible, page par page.
+ * Retourne les tracés complets et les mesures ; lève WfsFluxError chiffrée
+ * au moindre échec, plafond explicite ou pagination incomplète.
+ */
+export async function queryZone({
+  layerId = 'roads',
+  title = null,
+  endpoint = DEFAULT_WFS_ENDPOINT,
+  bbox,
+  zoom = 1,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+  cache = ZONE_CACHE,
+  cacheTtlMs = FLUX_CACHE_TTL_MS,
+  maxObjects = FLUX_MAX_OBJECTS,
+  maxPages = FLUX_MAX_PAGES,
+  maxBytes = FLUX_MAX_BYTES,
+  forceRefresh = false,
+} = {}) {
+  const zone = parseBbox(bbox);
+  if (!zone) {
+    throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', {
+      layer: layerId || null,
+    }));
+  }
+  const zoomValue = Number(zoom);
+  const safeZoom = Number.isFinite(zoomValue) && zoomValue > 0 ? zoomValue : 1;
+  const startedAt = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0;
+  const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock });
+  service.sourceName = `IGN WFS — ${service.title || service.typeName}`;
+  const cacheKey = zoneCacheKey(service.key, endpoint, zone, safeZoom);
+  if (!forceRefresh && cache) {
+    const cached = cacheGet(cache, cacheKey, clock);
+    if (cached) {
+      const hitLatency = typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? Math.max(0, Math.round(performance.now() - startedAt))
+        : 0;
+      return {
+        ...cached,
+        cached: true,
+        latencyMs: hitLatency,
+        sourceLatencyMs: cached.latencyMs,
+        cacheAgeMs: Math.max(0, nowMs(clock) - cached.fetchedAtMs),
+      };
+    }
+  }
+
+  let firstRequest = null;
+  let lastRequest = null;
+  let lastStatus = null;
+  let lastResponseText = '';
+  let totalBytes = 0;
+  let totalLatency = 0;
+  let pages = 0;
+  let rowsRead = 0;
+  let matched = null;
+  let startIndex = 0;
+  const records = [];
+  const pageLimit = Math.max(1, Number(maxPages) || FLUX_MAX_PAGES);
+  const objectLimit = Math.max(1, Number(maxObjects) || FLUX_MAX_OBJECTS);
+  const byteLimit = Math.max(1, Number(maxBytes) || FLUX_MAX_BYTES);
+
+  for (;;) {
+    pages += 1;
+    if (pages > pageLimit) {
+      throw new WfsFluxError('Plafond technique de pages WFS atteint', blockage('Plafond technique de pages WFS atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages: pages - 1,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxPages: pageLimit },
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    const request = buildFeatureUrl(service, { bbox: zone, startIndex });
+    if (!firstRequest) firstRequest = request;
+    lastRequest = request;
+    const started = nowMs(clock);
+    let response = null;
+    let text = '';
+    let pageLatency = 0;
+    try {
+      response = await fetchImpl(request, {
+        headers: {
+          Accept: 'application/geo+json, application/json',
+          'User-Agent': 'Sextant-ATLAS/1.0 (WFS par zone)',
+        },
+        signal: plusSignal(30000),
+      });
+      if (typeof response?.text === 'function') text = await response.text();
+      else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
+      pageLatency = Math.max(0, Math.round(nowMs(clock) - started));
+    } catch (error) {
+      pageLatency = Math.max(0, Math.round(nowMs(clock) - started));
+      totalLatency += pageLatency;
+      throw new WfsFluxError('Requête GetFeature WFS échouée', blockage('Requête GetFeature WFS échouée', {
+        request,
+        responseStatus: null,
+        response: String(error?.message || error),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    totalLatency += pageLatency;
+    const pageBytes = byteLength(text);
+    totalBytes += pageBytes;
+    lastStatus = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
+    lastResponseText = String(text || '');
+    if (!response?.ok) {
+      throw new WfsFluxError('GetFeature WFS en échec', blockage('GetFeature WFS en échec', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    let body;
+    try {
+      body = JSON.parse(lastResponseText);
+    } catch {
+      throw new WfsFluxError('Réponse GetFeature non JSON', blockage('Réponse GetFeature non JSON', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    if (!Array.isArray(body?.features)) {
+      throw new WfsFluxError('Réponse GetFeature sans features', blockage('Réponse GetFeature sans features', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    const pageMatched = Number(body.numberMatched);
+    if (matched === null && Number.isFinite(pageMatched)) matched = pageMatched;
+    const rows = body.features;
+    const nextRowsRead = rowsRead + rows.length;
+    if ((matched !== null && matched > objectLimit) || nextRowsRead > objectLimit) {
+      throw new WfsFluxError('Plafond technique d’objets WFS atteint', blockage('Plafond technique d’objets WFS atteint', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: nextRowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxObjects: objectLimit },
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    if (totalBytes > byteLimit) {
+      throw new WfsFluxError('Plafond technique d’octets WFS atteint', blockage('Plafond technique d’octets WFS atteint', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: nextRowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxBytes: byteLimit },
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
+    for (let i = 0; i < rows.length; i += 1) {
+      try {
+        records.push(featureToRecord(rows[i], service, { index: startIndex + i }));
+      } catch (error) {
+        throw new WfsFluxError('Géométrie WFS invalide', blockage(String(error?.message || error), {
+          request,
+          responseStatus: lastStatus,
+          response: JSON.stringify(rows[i]?.geometry || null).slice(0, 300),
+          objectsRead: nextRowsRead,
+          matched,
+          pages,
+          bytes: totalBytes,
+          latencyMs: Math.round(totalLatency),
+          layer: service.key,
+          typeName: service.typeName,
+        }));
+      }
+    }
+    rowsRead = nextRowsRead;
+    if (rows.length === 0) {
+      if (matched !== null && rowsRead < matched) {
+        throw new WfsFluxError('Pagination WFS incomplète', blockage('Pagination WFS incomplète : page vide avant le nombre annoncé', {
+          request,
+          responseStatus: lastStatus,
+          response: `numberMatched=${matched} · objets lus=${rowsRead}`,
+          objectsRead: rowsRead,
+          matched,
+          pages,
+          bytes: totalBytes,
+          latencyMs: Math.round(totalLatency),
+          layer: service.key,
+          typeName: service.typeName,
+        }));
+      }
+      if (matched === null) matched = rowsRead;
+      break;
+    }
+    if (matched !== null) {
+      if (rowsRead >= matched) break;
+      startIndex += rows.length;
+      continue;
+    }
+    // Sans nombre annoncé, on s'arrête dès que le serveur rend moins que sa
+    // page par défaut ; sinon on continue page par page, sans plafond caché.
+    if (service.countDefault != null && rows.length >= service.countDefault) {
+      startIndex += rows.length;
+      continue;
+    }
+    matched = rowsRead;
+    break;
+  }
+  if (matched !== null && rowsRead !== matched) {
+    throw new WfsFluxError('Pagination WFS incomplète', blockage('Pagination WFS incomplète', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      response: `numberMatched=${matched} · objets lus=${rowsRead}`,
+      objectsRead: rowsRead,
+      matched,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency),
+      layer: service.key,
+      typeName: service.typeName,
+    }));
+  }
+
+  const fetchedAtMs = nowMs(clock);
+  const unplaced = records.filter((record) => record.unplaced).length;
+  const result = {
+    ok: true,
+    layer: service.key,
+    layerId: service.layerId,
+    label: service.label,
+    family: service.family,
+    unit: service.unit,
+    asLines: service.asLines,
+    geometryKind: service.geometryKind,
+    geometryProperty: service.geometryProperty,
+    typeName: service.typeName,
+    title: service.title,
+    abstract: service.abstract,
+    crs: service.crs,
+    bboxCrs: service.bboxCrs,
+    countDefault: service.countDefault,
+    totalCount: service.totalCount,
+    zone: { bbox: zone, zoom: safeZoom, key: cacheKey },
+    objects: records.length,
+    objectsRead: rowsRead,
+    placed: records.length - unplaced,
+    unplaced,
+    matched: matched ?? rowsRead,
+    pages,
+    bytes: totalBytes,
+    latencyMs: Math.round(totalLatency),
+    complete: true,
+    cached: false,
+    fetchedAtMs,
+    fetchedAt: new Date(fetchedAtMs).toISOString(),
+    cacheTtlMs,
+    request: { first: firstRequest, last: lastRequest },
+    responseStatus: lastStatus,
+    fallback: false,
+    source: {
+      name: service.sourceName,
+      endpoint,
+      license: 'Licence Ouverte 2.0',
+    },
+    discovery: {
+      capabilities: service.capabilities,
+      schema: service.schema,
+      hits: service.hits,
+    },
+    features: records,
+  };
+  if (cache) cacheSet(cache, cacheKey, result, cacheTtlMs, FLUX_MAX_CACHE_ENTRIES, clock);
+  return result;
+}

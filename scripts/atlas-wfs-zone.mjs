@@ -1,0 +1,176 @@
+/**
+ * Route HTTP du flux WFS par zone.
+ *
+ * `GET /api/atlas/wfs-zone?layer=roads&bbox=2.3,48.84,2.36,48.87&zoom=500`
+ * lit GetCapabilities, interroge la seule zone visible page par page, renvoie
+ * les tracés complets et les mesures. En cas d'échec WFS, la couche locale
+ * existante (`rivers`, `lakes`) sert de repli sans être modifiée ; sinon la
+ * réponse est un blocage chiffré (objets lus, demande, réponse, octets,
+ * latence), jamais une couche tronquée en silence.
+ */
+import {
+  DEFAULT_WFS_ENDPOINT,
+  FLUX_LAYERS,
+  WFS_ALLOWED_HOSTS,
+  WfsFluxError,
+  filterRecordsToBbox,
+  parseBbox,
+  queryZone,
+} from '../src/layers/franceIgn/wfsFlux.js';
+
+export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
+
+function json(status, body, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  });
+}
+
+export function allowedWfsEndpoint(value) {
+  let url;
+  try {
+    url = new URL(String(value || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (!WFS_ALLOWED_HOSTS.has(url.hostname)) return null;
+  return url.href;
+}
+
+async function readLocalFallback(env, requestUrl, layerKey, bbox, { clock, fetcher }) {
+  const spec = FLUX_LAYERS[layerKey];
+  const fallbackId = spec?.fallbackLayer;
+  if (!fallbackId || typeof fetcher !== 'function') return null;
+  const path = `/data/layers/${fallbackId}.json`;
+  const request = new Request(new URL(path, requestUrl), { method: 'GET' });
+  const started = clock();
+  try {
+    const response = await fetcher(request);
+    if (!response?.ok) return null;
+    const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+    const payload = JSON.parse(text);
+    const features = filterRecordsToBbox(Array.isArray(payload?.features) ? payload.features : [], bbox);
+    return {
+      id: fallbackId,
+      features,
+      bytes: new TextEncoder().encode(text).byteLength,
+      latencyMs: Math.max(0, Math.round(clock() - started)),
+      geometry: payload?.features?.some((f) => f.geometry === 'polygon') ? 'polygon' : 'line',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function wfsZoneRoute(request, env, options = {}) {
+  const url = new URL(request.url);
+  if (url.pathname !== WFS_ZONE_ROUTE) return null;
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return json(405, { ok: false, error: 'Lecture uniquement' });
+  }
+  const layer = String(url.searchParams.get('layer') || '').trim();
+  const title = String(url.searchParams.get('title') || '').trim();
+  if (!FLUX_LAYERS[layer] && !title) {
+    return json(400, {
+      ok: false,
+      error: `Couche WFS inconnue : utilisez ${Object.keys(FLUX_LAYERS).join(', ')} ou le paramètre title`,
+    });
+  }
+  const bbox = parseBbox(url.searchParams.get('bbox'));
+  if (!bbox) return json(400, { ok: false, error: 'bbox invalide : w,s,e,n attendus' });
+  const zoom = Number(url.searchParams.get('zoom') || 1);
+  if (!Number.isFinite(zoom) || zoom <= 0) return json(400, { ok: false, error: 'zoom invalide' });
+  const endpoint = allowedWfsEndpoint(url.searchParams.get('endpoint') || DEFAULT_WFS_ENDPOINT);
+  if (!endpoint) return json(400, { ok: false, error: 'Endpoint WFS refusé' });
+
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const clock = options.clock || (() => Date.now());
+  const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
+
+  try {
+    const result = await queryZone({
+      layerId: layer || undefined,
+      title: title || null,
+      endpoint,
+      bbox,
+      zoom,
+      fetchImpl,
+      clock,
+      cache: options.cache,
+      cacheTtlMs: options.cacheTtlMs,
+      maxObjects: options.maxObjects,
+      maxPages: options.maxPages,
+      maxBytes: options.maxBytes,
+      forceRefresh: Boolean(options.forceRefresh),
+    });
+    const body = request.method === 'HEAD' ? {} : result;
+    return json(200, body, {
+      'Cache-Control': 'public, max-age=60',
+      'X-WFS-Flux-Cache': result.cached ? 'hit' : 'miss',
+    });
+  } catch (error) {
+    const details = error instanceof WfsFluxError
+      ? error.details
+      : {
+          reason: String(error?.message || error),
+          request: null,
+          responseStatus: null,
+          response: String(error?.message || error).slice(0, 300),
+          objectsRead: 0,
+          matched: null,
+          pages: 0,
+          bytes: 0,
+          latencyMs: 0,
+        };
+    const spec = FLUX_LAYERS[layer];
+    const fallback = await readLocalFallback(env, request.url, layer, bbox, { clock, fetcher });
+    if (fallback) {
+      const body = {
+        ok: true,
+        fallback: true,
+        fallbackLayer: fallback.id,
+        blocked: details,
+        layer: layer || null,
+        label: spec?.label || layer,
+        typeName: null,
+        crs: null,
+        geometryKind: fallback.geometry === 'polygon' ? 'surface' : 'line',
+        asLines: Boolean(spec?.asLines),
+        objects: fallback.features.length,
+        objectsRead: fallback.features.length,
+        placed: fallback.features.length,
+        unplaced: 0,
+        matched: fallback.features.length,
+        pages: 0,
+        bytes: fallback.bytes,
+        latencyMs: fallback.latencyMs,
+        cached: false,
+        complete: true,
+        fetchedAt: new Date(clock()).toISOString(),
+        source: {
+          name: `Repli local existant (${fallback.id})`,
+          endpoint: `/data/layers/${fallback.id}.json`,
+          license: 'Licence Ouverte 2.0',
+        },
+        features: fallback.features,
+      };
+      return json(200, request.method === 'HEAD' ? {} : body, { 'Cache-Control': 'no-store' });
+    }
+    const summary = `${details.reason || 'blocage WFS'} · objets lus ${details.objectsRead ?? 0}${details.matched != null ? `/${details.matched}` : ''} · ${details.bytes ?? 0} o · ${details.latencyMs ?? 0} ms`;
+    return json(503, {
+      ok: false,
+      error: summary,
+      blocked: details,
+      layer: layer || null,
+      fallbackLayer: spec?.fallbackLayer || null,
+    });
+  }
+}
+
+export default wfsZoneRoute;

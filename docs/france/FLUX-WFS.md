@@ -1,0 +1,89 @@
+# Flux WFS par zone — routes, cours d'eau, lacs et limites France
+
+Mesure du 16 décembre 2026. Le WFS reste la source : aucun jeu entier n'est
+téléchargé, versionné ni publié. Chaque demande porte la seule zone visible
+(`bbox` + `zoom`), page par page, et le front dessine les tracés complets reçus.
+
+## Découverte dynamique (GetCapabilities)
+
+Endpoint public : `https://data.geopf.fr/wfs/ows` (relayé aussi par
+`https://data.geopf.fr/wfs`). `GetCapabilities` fait 5 537 478 octets, 885
+`FeatureType`, en 2 053 ms environ. Le module ne contient aucun `typeName` : il
+choisit le `FeatureType` par titre et édition, lit le CRS, le format JSON,
+`CountDefault` (5 000) et le total par `resultType=hits`.
+
+| Couche | `typeName` découvert | Titre | CRS | Total annoncé |
+| --- | --- | --- | --- | ---: |
+| Cours d'eau | `BDTOPO_V3:cours_d_eau` | BD TOPO® : Cours d'eau | `urn:ogc:def:crs:EPSG::4326` | 155 748 |
+| Lacs | `BDTOPO_V3:surface_hydrographique` | BD TOPO® : Surfaces hydrographiques | `urn:ogc:def:crs:EPSG::4326` | 992 259 |
+| Routes | `BDTOPO_V3:troncon_de_route` | BD TOPO® : Tronçons de route | `urn:ogc:def:crs:EPSG::4326` | 20 569 083 |
+| Limites | `LIMITES_ADMINISTRATIVES_EXPRESS.LATEST:departement` | Limites administratives mises à jour en continu — département | `urn:ogc:def:crs:EPSG::4326` | 101 |
+
+Aucune couche linéaire administrative actuelle distincte n'est proposée par le
+WFS IGN : `BDCARTO_ETAT-MAJOR...a_1_limite_administrative` est un relevé du
+19e siècle, écarté. La couche départementale Admin Express courante (MultiPolygon,
+édition 2026-12-15) est donc choisie par titre, et ses anneaux sont convertis en
+lignes complètes (`asLines: true`), jamais en points. Pour un autre pays ou un
+autre service WFS autorisé, `layerId` + `title` (ou `title` seul) déclenche la
+même découverte ; aucun `typeName` n'est deviné.
+
+## Mesures par zone
+
+Requêtes réelles du 16 décembre 2026, cache vidé avant chaque première mesure.
+`octets` = octets GetFeature reçus pour la seule zone ; la latence est celle des
+appels GetFeature (la découverte GetCapabilities/DescribeFeatureType/hits est
+mise en cache 10 minutes).
+
+| Couche | Zone `bbox` (lon/lat) | Objets = annoncés | Pages | Octets zone | Latence | Cache (même zone) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Cours d'eau | `2.25,48.82,2.40,48.90` | 16 / 16 | 1 | 925 382 | 352 ms | 0 ms |
+| Lacs | `2.25,48.82,2.40,48.90` | 134 / 134 | 1 | 299 383 | 231 ms | 0 ms |
+| Routes | `2.30,48.85,2.305,48.853` | 38 / 38 | 1 | 25 804 | 247 ms | 0 ms |
+| Limites | `1.5,48.5,3.5,49.2` | 14 / 14 | 1 | 4 164 852 | 746 ms | 0 ms |
+
+Pour comparaison, la route HTTP réelle `GET
+/api/atlas/wfs-zone?layer=waterways&bbox=2.30,48.85,2.31,48.855&zoom=500`
+répond 200, `Cache-Control: public, max-age=60`, 2 objets (« la Seine »),
+1 page, 686 763 octets, 266 ms. Une requête de zone ne lit qu'une page utile
+quand la zone tient sous `CountDefault=5000` ; le jeu entier (20,5 M routes,
+155 k cours d'eau, 992 k surfaces, 101 départements) n'est jamais parcouru.
+
+## Garde-fous
+
+- **Pagination complète** : `numberMatched` et `numberHits` guident
+  `startIndex`/`count` ; une page vide avant le total annoncé ou un compte
+  différent lève `WfsFluxError`. Aucune troncature silencieuse.
+- **Plafonds explicites** : 100 000 objets, 100 pages, 64 Mo par zone. Les
+  dépasser lève un blocage chiffré (`objectsRead`, `matched`, `request`,
+  `responseStatus`, `response`, `bytes`, `latencyMs`, `pages`, `limit`), jamais
+  une couche coupée. Une erreur réseau ou HTTP est remontée de la même façon.
+- **Cache court par zone** : mémoire, TTL 5 minutes, 24 entrées au plus
+  (LRU), clé `couche|endpoint|bbox arrondie 4 décimales|zoom`. Jamais le jeu
+  entier. La réponse HTTP porte aussi `max-age=60`.
+- **Repli local** : si le WFS échoue, `waterways` retombe sur
+  `public/data/layers/rivers.json` et `lakes` sur `public/data/layers/lakes.json`,
+  filtrés à la bbox sans couper les lignes, avec le blocage chiffré dans
+  `blocked`. `roads` et `limites` n'ont pas d'équivalent local : réponse 503
+  chiffrée (`fallbackLayer: null`). Les fichiers locaux existants ne sont pas
+  modifiés.
+- **Jamais de gros jeux publiés** : `france-waterways`, `france-lakes` et
+  `france-roads` restent absents de `public/data/layers/` et ne sont ni
+  versionnés ni publiés (1,43 Go / 1,01 Go / 6,78 Go évités).
+
+## Branchement
+
+- Cœur : `src/layers/franceIgn/wfsFlux.js` (découverte, pagination, cache,
+  conversion GeoJSON → tracés complets, blocages chiffrés).
+- Serveur : `scripts/atlas-wfs-zone.mjs` → `GET /api/atlas/wfs-zone`,
+  branché dans `scripts/site-worker.mjs` (hôte `data.geopf.fr`) et autorisé
+  dans `scripts/atlas-http.mjs` (dev/preview).
+- Front canvas ATLAS : `public/atlas/wfs-flux.js` + `public/atlas/live-layers.js`
+  + `index.html` ; l'app Cesium passe par `src/layers/worldFeeds/lines.js`
+  (option `flux`) et ses manifestes (`geometryManifest.js`, `constructCatalog.js`,
+  `layerNames.js`, `voice/layerManifest.js`).
+- Tests : `tests/atlas-etape9-flux-wfs.test.mjs` — découverte dynamique et
+  zéro `typeName` en dur, pagination complète, plafond chiffré, cache court,
+  route + repli local, preuve d'une seule page utile, et **nbval 100/100 sur
+  les objets français des 4 couches** (400 tirages vérifiés : lignes/anneaux
+  complets, jamais un point, `vertices` = somme des sommets, coordonnées en
+  France, objets intersectant la zone).

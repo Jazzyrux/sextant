@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 91. Types : decision (7), best_practice (23), piege (20), fait_verifie (38), fait_non_verifie (3).
+Entrées : 92. Types : decision (7), best_practice (23), piege (20), fait_verifie (39), fait_non_verifie (3).
 
 ## decision
 
@@ -91,6 +91,7 @@ Entrées : 91. Types : decision (7), best_practice (23), piege (20), fait_verifi
 | 2026-12-16 | fait_verifie | Étape 6 ATLAS : chaque objet sans coordonnée reçoit un point dérivé et une preuve complète | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-6-atlas-chaque-objet-sans-coordonnee-recoit-un-point-d]] |
 | 2026-12-16 | fait_verifie | Étape 7 ATLAS : 15 blocages nommés résolus par recherche officielle, 2 MRDS sans donnée localisante restent nommés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-7-atlas-15-blocages-nommes-resolus-par-recherche-offic]] |
 | 2026-12-16 | fait_verifie | Étape 8 ATLAS : audit France des 126 couches, corrections et trous nommés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-8-atlas-audit-france-des-126-couches-et-preuves]] |
+| 2026-12-16 | fait_verifie | Étape 9 ATLAS : flux WFS par zone pour routes, eaux, lacs et limites France | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-9-atlas-flux-wfs-par-zone-pour-routes-eaux-lacs-et-lim]] |
 | 2026-12-16 | fait_verifie | Watchdog des couches : un échec de lecture est indisponible, pas chargé ni vide | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-watchdog-des-couches-un-echec-de-lecture-est-indisponible-pa]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |

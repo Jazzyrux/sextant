@@ -42,8 +42,8 @@ test('all acquisition sources may be absent, and enable fails before initializin
   // français (adresses, ventes, cadastre, risques, véhicules GTFS-RT), plus la
   // couche mondiale des sites miniers.
   // 177 + the seven linear layers (rivers, lakes, canals, France water and
-  // rail, journeys).
-  assert.equal(actual.layers.length, 185);
+  // rail, journeys) + France roads and administrative boundaries in WFS flux.
+  assert.equal(actual.layers.length, 187);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

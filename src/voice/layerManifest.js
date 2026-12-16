@@ -479,6 +479,10 @@ export const VOICE_OFF_LAYERS = Object.freeze({
     'line geometry; no analyst record fields to filter by voice',
   'lignes-france-lakes':
     'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-roads':
+    'line geometry; no analyst record fields to filter by voice',
+  'lignes-france-limites':
+    'line geometry; no analyst record fields to filter by voice',
   'lignes-france-rail':
     'line geometry; no analyst record fields to filter by voice',
   'lignes-france-risques':

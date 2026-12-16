@@ -1,5 +1,6 @@
 import { zonesRoute } from './atlas-zones.mjs';
 import { taxisRoute } from './atlas-taxis.mjs';
+import { wfsZoneRoute, WFS_ZONE_ROUTE } from './atlas-wfs-zone.mjs';
 
 /**
  * Le Worker du site publié.
@@ -24,6 +25,7 @@ const ROUTE_ROADS = '/api/atlas/roads';
 const ROUTE_TAXIS = '/api/atlas/taxis';
 const ROUTE_GTFS = '/api/atlas/gtfs';
 const HOTES_WFS = new Set([
+  'data.geopf.fr',
   'ogc.geo-ide.developpement-durable.gouv.fr',
   'datacarto.open-datara.fr',
   'atom.geo-ide.developpement-durable.gouv.fr',
@@ -70,6 +72,7 @@ export function donneesUrl(value) {
   if (url.hostname === 'data.grandlyon.com' && !/^\/geoserver\//.test(url.pathname)) return null;
   if (url.hostname === 'atom.geo-ide.developpement-durable.gouv.fr' && !/^\/atomArchive\/GetResource$/.test(url.pathname))
     return null;
+  if (url.hostname === 'data.geopf.fr' && !/^\/wfs(?:\/ows)?$/.test(url.pathname)) return null;
   if (url.hostname === 'datacarto.open-datara.fr' && !/^\/(?:wfs(?:\/[0-9a-f-]{36})?|cgi-bin\/mapservwfs)$/.test(url.pathname))
     return null;
   if (url.hostname === 'ogc.geo-ide.developpement-durable.gouv.fr' && !/^\/wxs$/.test(url.pathname)) return null;
@@ -861,6 +864,11 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relay(request, url);
+    }
+    if (url.pathname === WFS_ZONE_ROUTE) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return wfsZoneRoute(request, env);
     }
     if (url.pathname === ROUTE_WFS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')

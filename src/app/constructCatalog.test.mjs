@@ -46,8 +46,8 @@ test('catalogs construct distinct layers and classification from their supplied 
   // les cinq indicateurs français (adresses, ventes, cadastre, risques,
   // véhicules GTFS-RT), plus la couche mondiale des sites miniers.
   // plus les sept couches linéaires (rivières, lacs, canaux, France eau et
-  // rail, trajets).
-  assert.equal(first.layers.length, 185);
+  // rail, trajets), plus les routes et limites France en flux WFS par zone.
+  assert.equal(first.layers.length, 187);
   assert.ok(first.get('local-adsb'), 'Local ADS-B is registered');
   assert.deepEqual(
     first.metadata.find(({ id }) => id === 'osm-places'),
@@ -194,7 +194,7 @@ test('Mapillary can be omitted or replaced without changing catalog membership',
   };
   const catalog = createApplicationCatalog(options);
   // Même compte : la couche retirée n'est pas remplacée par Mapillary.
-  assert.equal(catalog.layers.length, 185);
+  assert.equal(catalog.layers.length, 187);
   assert.deepEqual(catalog.get('street-level').providerIds, []);
   assert.equal(
     catalogControlServices(catalog).streetLevelLayer,

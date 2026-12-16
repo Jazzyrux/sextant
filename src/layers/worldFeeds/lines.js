@@ -27,6 +27,7 @@ export const FAMILY_COLORS = Object.freeze({
   road: '#f59e0b',
   rail: '#a78bfa',
   route: '#f472b6',
+  boundary: '#c4b5fd',
 });
 
 /** La couleur d'une famille ; le bleu des rivières sert de repli. */
@@ -279,6 +280,7 @@ export function createGeometryLinesLayer({
   color = '',
   icon = 'timeline',
   source = '',
+  flux = null,
   fetchImpl = (...args) => fetch(...args),
   onSelect = null,
 } = {}) {
@@ -298,6 +300,9 @@ export function createGeometryLinesLayer({
   let widthTimer = null;
   let cameraListener = null;
   let clickHandler = null;
+  let fluxMeta = null;
+  let fluxKey = null;
+  let fluxTimer = null;
   const shade = safeColor(color || familyColor(family));
 
   const entryId = String(entry || id);
@@ -487,19 +492,155 @@ export function createGeometryLinesLayer({
    * le build a lue. La route ne prend sa place que quand le fichier manque —
    * un site publié sans serveur n'a pas d'autre relevé.
    */
-  async function readSnapshot() {
+  async function readSnapshot(name = entryId) {
     const base = import.meta?.env?.BASE_URL || '/';
     // Une couche découpée s'annonce par son index : un relevé de 70 Mo ne
     // passe pas la limite de 25 Mo par fichier du déploiement.
-    const index = await readJsonAt(snapshotUrl(`${entryId}.parts`, base), fetchImpl);
+    const index = await readJsonAt(snapshotUrl(`${name}.parts`, base), fetchImpl);
     if (index && Array.isArray(index.parts))
       return await readSplitSnapshot(index, { fetchImpl, base });
-    const single = await readJsonAt(snapshotUrl(entryId, base), fetchImpl);
+    const single = await readJsonAt(snapshotUrl(name, base), fetchImpl);
     return single && typeof single === 'object' ? single : null;
+  }
+
+  /** La bbox visible et un niveau de zoom, pour la seule zone de l'écran. */
+  function cameraZone() {
+    const cam = viewer?.camera;
+    if (!cam) return null;
+    let bbox = [-180, -85, 180, 85];
+    try {
+      const ellipsoid = viewer.scene?.globe?.ellipsoid || Cesium.Ellipsoid.WGS84;
+      const rect = cam.computeViewRectangle?.(ellipsoid);
+      if (rect) {
+        const west = Cesium.Math.toDegrees(rect.west);
+        const south = Cesium.Math.toDegrees(rect.south);
+        const east = Cesium.Math.toDegrees(rect.east);
+        const north = Cesium.Math.toDegrees(rect.north);
+        if ([west, south, east, north].every(Number.isFinite)) {
+          const span = east >= west ? east - west : east + 360 - west;
+          if (span >= 350) bbox = [-180, -85, 180, 85];
+          else if (east >= west) bbox = [Math.max(-180, west), Math.max(-85, south), Math.min(180, east), Math.min(85, north)];
+          else bbox = [Math.max(-180, west), Math.max(-85, south), 180, Math.min(85, north)];
+        }
+      }
+    } catch {
+      // Sans rectangle de vue, la bbox mondiale reste une zone explicite.
+    }
+    const height = Number(cam.positionCartographic?.height);
+    const zoom = Number.isFinite(height) && height > 0 ? Math.max(1, 40_000_000 / height) : 1;
+    return { bbox, zoom };
+  }
+
+  function fluxRequestUrl(zone) {
+    const params = new URLSearchParams({
+      layer: String(flux.layer || flux.key || ''),
+      bbox: zone.bbox.map((n) => n.toFixed(5)).join(','),
+      zoom: zone.zoom.toFixed(2),
+    });
+    return `/api/atlas/wfs-zone?${params}`;
+  }
+
+  async function loadFluxView() {
+    const zone = cameraZone();
+    if (!zone) throw new Error('Zone visible indisponible');
+    const key = `${zone.bbox.map((n) => n.toFixed(4)).join(',')}|${zone.zoom.toFixed(2)}`;
+    const url = fluxRequestUrl(zone);
+    try {
+      const response = await fetchImpl(url, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      const body = await response.json().catch(() => null);
+      if (!response?.ok || !body || body.ok === false) {
+        const blocked = body?.blocked || {
+          reason: `HTTP ${response?.status ?? 'réseau'}`,
+          request: url,
+          responseStatus: response?.status ?? null,
+          response: null,
+          objectsRead: 0,
+          matched: null,
+          pages: 0,
+          bytes: 0,
+          latencyMs: 0,
+        };
+        throw Object.assign(
+          new Error(`Flux WFS bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`),
+          { blocked },
+        );
+      }
+      const list = Array.isArray(body.features) ? body.features : [];
+      payload = {
+        ok: true,
+        count: body.objects ?? list.length,
+        features: list,
+        provider: body.source?.name || 'IGN WFS',
+        attribution: body.source?.name || 'IGN WFS',
+        license: body.source?.license || 'Licence Ouverte 2.0',
+        sourceUrl: body.source?.endpoint || '',
+        readAt: Number.isFinite(Date.parse(body.fetchedAt)) ? Date.parse(body.fetchedAt) : Date.now(),
+        flux: body,
+        fallback: Boolean(body.fallback),
+      };
+      features = list;
+      error = null;
+      fluxMeta = body;
+      fluxKey = key;
+      statusMessage = body.fallback ? msg('Repli sur le relevé local') : LOADED;
+      render();
+      return true;
+    } catch (fluxError) {
+      if (flux?.fallbackEntry) {
+        try {
+          const fallback = await readSnapshot(flux.fallbackEntry);
+          if (fallback && Array.isArray(fallback.features)) {
+            payload = { ...fallback, ok: true, fallback: true };
+            features = fallback.features;
+            error = null;
+            fluxMeta = { fallback: true, fallbackLayer: flux.fallbackEntry, blocked: fluxError.blocked || null, objects: features.length };
+            fluxKey = key;
+            statusMessage = msg('Repli sur le relevé local');
+            render();
+            return true;
+          }
+        } catch {
+          // Le repli local absent laisse le blocage nommé ci-dessous.
+        }
+      }
+      payload = null;
+      features = [];
+      error = fluxError;
+      fluxMeta = { blocked: fluxError.blocked || null };
+      fluxKey = key;
+      statusMessage = UNAVAILABLE;
+      render();
+      return false;
+    } finally {
+      lastRead = Date.now();
+      if (enabled && flux) {
+        const current = cameraZone();
+        const currentKey = current ? `${current.bbox.map((n) => n.toFixed(4)).join(',')}|${current.zoom.toFixed(2)}` : null;
+        if (currentKey && currentKey !== fluxKey && !fluxTimer) {
+          fluxTimer = setTimeout(() => {
+            fluxTimer = null;
+            if (enabled) void load();
+          }, 180);
+        }
+      }
+    }
   }
 
   async function load() {
     if (inflight) return inflight;
+    if (flux) {
+      inflight = (async () => {
+        try {
+          return await loadFluxView();
+        } finally {
+          inflight = null;
+        }
+      })();
+      return inflight;
+    }
     inflight = (async () => {
       try {
         const snapshot = await readSnapshot();
@@ -570,7 +711,15 @@ export function createGeometryLinesLayer({
       collection = new Cesium.PolylineCollection();
       collection.show = false;
       viewer.scene.primitives.add(collection);
-      cameraListener = () => refreshWidth();
+      cameraListener = () => {
+        refreshWidth();
+        if (flux && enabled && !fluxTimer) {
+          fluxTimer = setTimeout(() => {
+            fluxTimer = null;
+            if (enabled) void load();
+          }, 220);
+        }
+      };
       viewer.camera.changed.addEventListener(cameraListener);
       installPicking();
     },
@@ -600,6 +749,10 @@ export function createGeometryLinesLayer({
       if (widthTimer) {
         clearTimeout(widthTimer);
         widthTimer = null;
+      }
+      if (fluxTimer) {
+        clearTimeout(fluxTimer);
+        fluxTimer = null;
       }
       if (cameraListener && viewer?.camera?.changed)
         viewer.camera.changed.removeEventListener(cameraListener);
@@ -665,6 +818,7 @@ export function createGeometryLinesLayer({
         lastRead,
         error: error ? error.message : null,
         statusMessage,
+        flux: fluxMeta,
         selected: selected ? describeFeature(selected) : null,
       };
     },

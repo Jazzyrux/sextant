@@ -1,0 +1,275 @@
+/* ATLAS — flux WFS par zone (IGN France).
+ *
+ * Chaque couche demande au serveur la seule bbox visible et le zoom courant :
+ * GET /api/atlas/wfs-zone?layer=…&bbox=w,s,e,n&zoom=… . Le serveur lit
+ * GetCapabilities, pagine toute la zone sans la tronquer et renvoie les tracés
+ * complets ; le front les dessine en polylignes (ou contours fermés pour les
+ * lacs). Si le WFS ne répond pas, la couche locale existante (rivers, lakes)
+ * reste le repli. Aucun jeu entier n'est téléchargé ni stocké ici.
+ */
+(function () {
+  'use strict';
+
+  const RAD = Math.PI / 180;
+  const LAYERS = {
+    'lignes-france-waterways': {
+      id: 'lignes-france-waterways',
+      key: 'waterways',
+      label: "Cours d'eau (France, IGN — flux WFS)",
+      unit: 'tracés (flux WFS)',
+      fallback: 'rivers',
+      color: 'rgba(110,180,245,.82)',
+      geometry: 'line',
+      source: 'IGN BD TOPO — WFS data.geopf.fr, requête par zone visible (Licence Ouverte 2.0)',
+    },
+    'lignes-france-lakes': {
+      id: 'lignes-france-lakes',
+      key: 'lakes',
+      label: 'Lacs (France, IGN — flux WFS)',
+      unit: 'tracés (flux WFS)',
+      fallback: 'lakes',
+      color: 'rgba(90,190,235,.55)',
+      geometry: 'polygon',
+      source: 'IGN BD TOPO — WFS data.geopf.fr, requête par zone visible (Licence Ouverte 2.0)',
+    },
+    'lignes-france-roads': {
+      id: 'lignes-france-roads',
+      key: 'roads',
+      label: 'Routes (France, IGN — flux WFS)',
+      unit: 'tracés (flux WFS)',
+      fallback: null,
+      color: 'rgba(245,180,100,.62)',
+      geometry: 'line',
+      source: 'IGN BD TOPO — WFS data.geopf.fr, requête par zone visible (Licence Ouverte 2.0)',
+    },
+    'lignes-france-limites': {
+      id: 'lignes-france-limites',
+      key: 'limites',
+      label: 'Limites administratives (France, IGN — flux WFS)',
+      unit: 'tracés (flux WFS)',
+      fallback: null,
+      color: 'rgba(196,181,253,.62)',
+      geometry: 'line',
+      source: 'IGN Admin Express — WFS data.geopf.fr, anneaux dessinés en lignes complètes (Licence Ouverte 2.0)',
+    },
+  };
+
+  const has = (id) => Object.prototype.hasOwnProperty.call(LAYERS, id);
+  const layer = (id) => LAYERS[id] || null;
+  const color = (id) => LAYERS[id]?.color || null;
+
+  function catalog() {
+    const readAt = new Date().toISOString();
+    return Object.values(LAYERS).map((item) => ({
+      id: item.id,
+      label: item.label,
+      unit: item.unit,
+      count: 0,
+      bytes: 0,
+      readAt,
+      source: item.source,
+      license: 'Licence Ouverte 2.0',
+      geometry: item.geometry,
+      flux: true,
+    }));
+  }
+
+  function unprojectAt(cam, x, y) {
+    const R = Math.min(cam.W * 0.46, cam.H * (cam.W < 750 ? 0.32 : 0.43)) * cam.zoom;
+    const flat = cam.lens === 'Carte';
+    const qx = (x - cam.CX) / R;
+    const qy = (cam.CY - y) / R;
+    if (flat) {
+      const la = cam.lat * RAD + (qy * Math.PI) / 1.92;
+      const lo = (qx * Math.PI) / 1.85 + cam.lon * RAD;
+      if (Math.abs(qx) > 1.85 || Math.abs(la) > Math.PI / 2) return null;
+      return { lat: la / RAD, lon: ((lo / RAD + 540) % 360) - 180 };
+    }
+    const r2 = qx * qx + qy * qy;
+    if (r2 > 1) return null;
+    const z = Math.sqrt(Math.max(0, 1 - r2));
+    const sl = Math.sin(cam.lat * RAD);
+    const cl = Math.cos(cam.lat * RAD);
+    const la = Math.asin(Math.max(-1, Math.min(1, qy * cl + z * sl)));
+    const lo = cam.lon * RAD + Math.atan2(qx, z * cl - qy * sl);
+    return { lat: la / RAD, lon: ((lo / RAD + 540) % 360) - 180 };
+  }
+
+  function viewBBox(cam) {
+    if (!cam || cam.zoom <= 1.15) return [-180, -85, 180, 85];
+    const pts = [];
+    for (let j = 0; j <= 4; j += 1) {
+      for (let i = 0; i <= 4; i += 1) {
+        const p = unprojectAt(cam, (cam.W * i) / 4, (cam.H * j) / 4);
+        if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) pts.push(p);
+      }
+    }
+    if (pts.length < 4) return [-180, -85, 180, 85];
+    let w = Infinity;
+    let s = Infinity;
+    let e = -Infinity;
+    let n = -Infinity;
+    for (const p of pts) {
+      w = Math.min(w, p.lon);
+      e = Math.max(e, p.lon);
+      s = Math.min(s, p.lat);
+      n = Math.max(n, p.lat);
+    }
+    if (e - w > 300) return [-180, -85, 180, 85];
+    return [Math.max(-180, w), Math.max(-85, s), Math.min(180, e), Math.min(85, n)];
+  }
+
+  function viewKey(id, cam) {
+    const bbox = viewBBox(cam);
+    const round = (n) => Number(n).toFixed(4);
+    return `${id}|${bbox.map(round).join(',')}|z${Number(cam?.zoom || 1).toFixed(2)}`;
+  }
+
+  function recordBounds(record) {
+    if (Array.isArray(record?.bounds) && record.bounds.length === 4) return record.bounds;
+    let minLon = Infinity;
+    let minLat = Infinity;
+    let maxLon = -Infinity;
+    let maxLat = -Infinity;
+    for (const part of record?.parts || []) {
+      for (const point of part || []) {
+        const lon = Number(point?.[0]);
+        const lat = Number(point?.[1]);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        minLon = Math.min(minLon, lon);
+        maxLon = Math.max(maxLon, lon);
+        minLat = Math.min(minLat, lat);
+        maxLat = Math.max(maxLat, lat);
+      }
+    }
+    return Number.isFinite(minLon) ? [minLon, minLat, maxLon, maxLat] : null;
+  }
+
+  function filterRecords(features, bbox) {
+    const [w, s, e, n] = bbox;
+    return (Array.isArray(features) ? features : []).filter((record) => {
+      const bounds = recordBounds(record);
+      if (!bounds) return false;
+      return bounds[2] >= w && bounds[0] <= e && bounds[3] >= s && bounds[1] <= n;
+    });
+  }
+
+  async function readFallback(def, bbox, { signal } = {}) {
+    if (!def.fallback) return null;
+    try {
+      const response = await fetch(`/data/layers/${def.fallback}.json`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-cache',
+        signal,
+      });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      const records = filterRecords(payload?.features, bbox);
+      if (!records.length) return null;
+      return {
+        kind: def.fallback === 'lakes' ? 'polygons' : 'lines',
+        records,
+        count: records.length,
+        readAt: payload?.readAt ?? new Date().toISOString(),
+        provider: `Repli local existant (${def.fallback})`,
+        sourceUrl: `/data/layers/${def.fallback}.json`,
+        license: payload?.license || 'Licence Ouverte 2.0',
+        attribution: payload?.attribution || `Repli local ${def.fallback}`,
+        fallback: true,
+        meta: {
+          fallback: true,
+          fallbackLayer: def.fallback,
+          objects: records.length,
+          pages: 0,
+          bytes: payload?.bytes || 0,
+          latencyMs: 0,
+          cached: false,
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async function read(id, cam, options = {}) {
+    const def = LAYERS[id];
+    if (!def) throw new Error(`Couche flux inconnue : ${id}`);
+    const bbox = options.bbox || viewBBox(cam);
+    const zoom = Number(cam?.zoom || 1);
+    const url = `/api/atlas/wfs-zone?layer=${encodeURIComponent(def.key)}&bbox=${bbox.map((n) => Number(n).toFixed(5)).join(',')}&zoom=${Number(zoom.toFixed(2))}`;
+    let response = null;
+    let payload = null;
+    try {
+      response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: options.signal,
+      });
+      payload = await response.json().catch(() => null);
+    } catch {
+      response = null;
+      payload = null;
+    }
+    if (!response?.ok || !payload || payload.ok === false) {
+      const blocked = payload?.blocked || {
+        reason: payload?.error || `HTTP ${response?.status || 'réseau'}`,
+        request: url,
+        responseStatus: response?.status ?? null,
+        response: null,
+        objectsRead: 0,
+        matched: null,
+        pages: 0,
+        bytes: 0,
+        latencyMs: 0,
+      };
+      if (payload?.fallbackLayer || def.fallback) {
+        const fallback = await readFallback(def, bbox, options);
+        if (fallback) return fallback;
+      }
+      const error = new Error(
+        `Flux WFS bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`,
+      );
+      error.blocked = blocked;
+      throw error;
+    }
+    const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
+    return {
+      kind,
+      records: Array.isArray(payload.features) ? payload.features : [],
+      count: payload.objects ?? payload.features?.length ?? 0,
+      readAt: payload.fetchedAt,
+      provider: payload.source?.name || 'IGN WFS',
+      sourceUrl: payload.source?.endpoint || '',
+      license: payload.source?.license || 'Licence Ouverte 2.0',
+      attribution: payload.source?.name || 'IGN WFS',
+      fallback: Boolean(payload.fallback),
+      blocked: payload.blocked || null,
+      meta: payload,
+    };
+  }
+
+  function statusText(entry) {
+    const meta = entry?.fluxMeta;
+    if (!meta) return '';
+    const parts = [
+      `${entry.count ?? 0} objets`,
+      `${meta.pages ?? 0} page(s)`,
+      `${meta.bytes ?? 0} o`,
+      `${meta.latencyMs ?? 0} ms`,
+    ];
+    if (meta.cached) parts.push('cache');
+    if (meta.fallback) parts.push(`repli local ${meta.fallbackLayer || ''}`.trim());
+    return parts.join(' · ');
+  }
+
+  window.ATLAS_WFS_FLUX = {
+    catalog,
+    has,
+    layer,
+    color,
+    read,
+    viewBBox,
+    viewKey,
+    statusText,
+  };
+})();
