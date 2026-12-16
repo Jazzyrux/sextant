@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 62. Types : decision (7), best_practice (11), piege (18), fait_verifie (23), fait_non_verifie (3).
+Entrées : 66. Types : decision (7), best_practice (12), piege (19), fait_verifie (25), fait_non_verifie (3).
 
 ## decision
 
@@ -21,6 +21,7 @@ Entrées : 62. Types : decision (7), best_practice (11), piege (18), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
 | 2026-12-14 | best_practice | ATLAS — retirer une couche de points par le dessin, sans toucher aux données | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-retirer-une-couche-de-points-par-le-dessin-sans-touche]] |
 | 2026-12-09 | best_practice | LECTURE-01 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-01]] | [[apprentissages/2026-12-09-lecture-01-cadrer-une-capacite-verifiable]] |
 | 2026-12-09 | best_practice | LECTURE-02 — cadrer une capacité vérifiable | conversion-atlas-obsidian-20261209 | [[execution/conception/corrections/LECTURE-02]] | [[apprentissages/2026-12-09-lecture-02-cadrer-une-capacite-verifiable]] |
@@ -37,6 +38,7 @@ Entrées : 62. Types : decision (7), best_practice (11), piege (18), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | piege | ATLAS — ESPN : résoudre une équipe par alias Wikidata avant les alias dérivés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-espn-resoudre-une-equipe-par-alias-wikidata-avant-les-]] |
 | 2026-12-16 | piege | JavaScript — \b ne borne pas un mot accentué comme équipe | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-javascript-b-ne-borne-pas-un-mot-accentue-comme-equipe]] |
 | 2026-12-16 | piege | refDir.csv Cerema : en-tête 20 colonnes pour 19 champs par ligne (décalage à détecter) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-refdir-csv-cerema-en-tete-20-colonnes-pour-19-champs-par-lig]] |
 | 2026-12-16 | piege | Relais fetch Node : ne jamais recopier Content-Length après décompression automatique | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-relais-fetch-node-ne-jamais-recopier-content-length-apres-de]] |
@@ -63,6 +65,8 @@ Entrées : 62. Types : decision (7), best_practice (11), piege (18), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche arrêt bus, tram et métro : GTFS-RT urbain découvert dynamiquement | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-arret-bus-tram-et-metro-gtfs-rt-urbain-decouvert]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche stade : clubs P466/P115, ESPN sans clé et entraînement récent | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-stade-clubs-p466-p115-espn-sans-cle-et-entrainem]] |
+| 2026-12-16 | fait_verifie | ATLAS — OpenSky : délai relais 12 s rendu en 504 chiffré, front 20 s, 429 affiché et avions dessinés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-opensky-delai-relais-12-s-rendu-en-504-chiffre-front-2]] |
+| 2026-12-16 | fait_verifie | ATLAS — SNCF ne publie aucun VehiclePosition : trains estimés entre arrêts avec le GTFS statique découvert | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-sncf-ne-publie-aucun-vehicleposition-trains-estimes-en]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
 | 2026-12-14 | fait_verifie | ATLAS — la grille verte du zoom rue vient de la couche Adresses, pas des Parcelles cadastrales | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-la-grille-verte-du-zoom-rue-vient-de-la-couche-adresse]] |
