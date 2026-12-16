@@ -31,10 +31,13 @@
         signal: options.signal || controller.signal,
       });
       const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('json')) {
+      const raw = await response.text();
+      let data;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch {
         throw Error(`réponse non JSON (HTTP ${response.status}, ${contentType || 'sans type'})`);
       }
-      const data = await response.json();
       if (!response.ok) {
         const detail = data?.error || data?.reason || data?.message || `HTTP ${response.status}`;
         throw Error(typeof detail === 'string' ? detail.slice(0, 200) : `HTTP ${response.status}`);
