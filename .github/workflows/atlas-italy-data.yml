@@ -19,13 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a8a550a1286cd651945eedecb6b908bd17e14e16
+          ref: 22ea334da9fec3dc37ecd37b3158470433845eac
           persist-credentials: false
           sparse-checkout: |
             scripts
             services
             server
             src
+            public/data
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
