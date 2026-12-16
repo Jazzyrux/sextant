@@ -1,0 +1,50 @@
+name: sync-dom-terrain
+
+on:
+  push:
+    paths: ['.qa-dom/go']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dom-terrain
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Télécharger le relief des départements hors plan
+        run: node scripts/terrain/dom-terrarium.mjs --out=.tiles-dom --report=.tiles-dom/rapport.json --parallel=24
+      - name: Publier les tuiles sur la branche terrain-data
+        run: |
+          set -e
+          git config --global user.name 'Buffy'
+          git config --global user.email 'buffy@local'
+          git fetch origin terrain-data
+          git worktree add /tmp/terrain-data FETCH_HEAD
+          cd /tmp/terrain-data
+          git checkout -B terrain-data
+          for z in 7 9 11; do
+            if [ -d "$GITHUB_WORKSPACE/.tiles-dom/$z" ]; then
+              for f in "$GITHUB_WORKSPACE/.tiles-dom/$z"/*.png; do
+                base=$(basename "$f")
+                cp "$f" "t${z}_${base}"
+              done
+            fi
+          done
+          cp "$GITHUB_WORKSPACE/.tiles-dom/rapport.json" rapport-terrain-dom.json
+          node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("$GITHUB_WORKSPACE/.tiles-dom/rapport.json","utf8")); let t=fs.readFileSync("LISEZMOI.md","utf8"); const marker="Départements hors plan métropolitain"; if(!t.includes(marker)){ t += "\n\n" + marker + " : " + r.departements.map(d=>d.nom + " (" + d.code + ") · " + d.resolutionMetresParPixelZ11 + " m/px au z11").join(", ") + ".\n"; fs.writeFileSync("LISEZMOI.md", t); }'
+          git add -A
+          git commit -m "ATLAS - relief des départements hors plan métropolitain (tuiles Terrarium z7/z9/z11)"
+          git push origin HEAD:terrain-data
+          echo "terrain-data $(git rev-parse HEAD)"
+          node -e 'const r=require("./rapport-terrain-dom.json"); console.log(JSON.stringify({departements:r.departementsHorsPlan, tuiles:r.tuiles, detail:r.departements.map(d=>({code:d.code,nom:d.nom,resolution:d.resolutionMetresParPixelZ11,tuiles:d.tuilesDemandees,disponibles:d.tuilesDisponibles}))},null,1))'
