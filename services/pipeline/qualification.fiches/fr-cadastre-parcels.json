@@ -6,7 +6,7 @@
     "echelle": "objet",
     "maille": null
   },
-  "couverture": "Une fenêtre de 0,04° autour du centre publié de Montpellier (34172). Le WFS annonce 17 537 parcelles dans cette fenêtre ; les 17 537 sont lues en 4 pages et posées à leur centroïde. La fenêtre est un carré autour du centre, pas la limite communale. Mesure nationale du 2026-12-13 : 102 départements, 13 065 750 289 o d'archives publiées, 85 274 915 parcelles annoncées sur les 87 départements dont le WFS donne le compte (01 à 09 et 971 à 976 rendent 0 au filtre code_dep). La France entière n'est pas publiée : voir docs/france/CADASTRE.md, blocage daté.",
+  "couverture": "La France entière publiée : 101 départements, 94 796 585 parcelles posées avec leur géométrie complète (0 sans géométrie), 29 374 007 656 octets de géométrie en 1 447 morceaux dans les assets de Release, chaque morceau portant son sha256 dans index.json. Saint-Pierre-et-Miquelon (975) ne reçoit aucune archive Etalab (HTTP 404) : les 101 départements publiés sont tous là. Le lecteur relit chaque morceau et vérifie son empreinte avant de dessiner.",
   "periode": "État courant du PCI. La réponse WFS ne date pas chaque parcelle ; la fiche donne la date de lecture.",
   "cadence": "Trimestrielle : le PCI est republié chaque trimestre ; la couche relit toutes les 168 h.",
   "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",

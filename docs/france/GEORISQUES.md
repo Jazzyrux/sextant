@@ -39,8 +39,9 @@ fois avant d'être déclarée en échec.
   erreur nommée dans le lecteur de relevé découpé, jamais un dessin partiel.
 - **Zones ponctuelles** : `public/data/layers/fr-georisques-risks.json` porte
   263 827 zones réelles, regroupées en 54 439 mailles de 0,02° qui comptent des
-  zones réelles. `count` = 380 033 : c'est le nombre de zones lues, jamais le
-  nombre de mailles.
+  zones réelles. `count` = 54 439 (le nombre de mailles) ; `zones` = 380 033
+  (le nombre de zones lues) et `posed` = 263 827 (les zones ponctuelles
+  réellement portées par ces mailles).
 - La couche `lignes-france-risques` dessine le relevé découpé des polygones.
 
 ## Ce que la fabrique a changé, et qu'elle dit

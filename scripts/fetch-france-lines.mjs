@@ -35,7 +35,10 @@ const USER_AGENT = 'Sextant/ATLAS (https://github.com/Jazzyrux/sextant)';
 const SOURCE = 'IGN — BD TOPO (WFS Géoplateforme)';
 const ATTRIBUTION = 'BD TOPO® — IGN, Licence Ouverte 2.0 (Etalab)';
 const LICENSE = 'Licence Ouverte 2.0';
-const SOURCE_URL = `${ENDPOINT}?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:cours_d_eau`;
+/** L'adresse WFS d'une couche, celle qui porte son type et jamais un autre. */
+export function sourceUrlFor(typeName) {
+  return `${ENDPOINT}?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:${typeName}`;
+}
 
 /** Les quatre lectures, décrites une fois : type WFS, genre, famille, champs. */
 export const FRANCE_LAYERS = Object.freeze({
@@ -139,7 +142,7 @@ export async function readFranceLayer(name, { fetchImpl = fetch, onPage = null }
       const object = readGeometryObject({
         kind: spec.kind,
         source: SOURCE,
-        sourceUrl: SOURCE_URL,
+        sourceUrl: sourceUrlFor(spec.typeName),
         feature: row.geometry,
         id: row.id || props.cleabs || '',
         title: spec.title(props),
@@ -165,11 +168,8 @@ export async function readFranceLayer(name, { fetchImpl = fetch, onPage = null }
     if (rows.length < PAGE_SIZE) break;
     if (total != null && read >= total) break;
   }
-  if (total != null && features.length < total) {
-    // Des objets sans géométrie existent dans certaines tables ; on ne les
-    // compte pas comme perdus, mais un écart de plus de 0,5 % est une erreur.
-    if (features.length < total * 0.995)
-      throw new Error(`${spec.typeName} : ${features.length} objets lus sur ${total} annoncés`);
+  if (total != null && features.length !== total) {
+    throw new Error(`${spec.typeName} : ${features.length} objets lus sur ${total} annoncés`);
   }
   return layerPayload({
     id: spec.id,
@@ -178,7 +178,7 @@ export async function readFranceLayer(name, { fetchImpl = fetch, onPage = null }
     provider: 'IGN — BD TOPO',
     attribution: ATTRIBUTION,
     license: LICENSE,
-    sourceUrl: SOURCE_URL,
+    sourceUrl: sourceUrlFor(spec.typeName),
     features,
     meta: {
       'Source WFS': `BDTOPO_V3:${spec.typeName}`,

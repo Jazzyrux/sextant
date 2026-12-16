@@ -1,6 +1,6 @@
 {
  "version": "qualification-snapshot/1",
- "generatedAt": "2026-12-13T21:45:56.849Z",
+ "generatedAt": "2026-12-16T19:39:44.096Z",
  "compte": {
   "sources": 210,
   "fiches": 179,
@@ -763,7 +763,7 @@
    "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
    "motif": null,
    "fiche": true,
-   "sha256": "35df3fa68cc2e7e53b367eee2d6bcf9eab0fe064f5d56cc0267f537bbeedc0e0"
+   "sha256": "ba60d8586016654164394a89fced6e6cf74fe2e2ac79517b7e1aff7052098184"
   },
   {
    "source": "fr-cadastre-parcels",
@@ -772,7 +772,7 @@
    "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
    "motif": null,
    "fiche": true,
-   "sha256": "856db38880a7ab87955403ea987686a13209e6871f53c5bb6b40b688af8aae70"
+   "sha256": "cd4dbf040c7d266976fa4a66a2bf2aaf75722c6887ecabcb852b39822359e150"
   },
   {
    "source": "fr-dvf-sales",
@@ -790,7 +790,7 @@
    "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
    "motif": null,
    "fiche": true,
-   "sha256": "abc5bceb852831d889f209b18e6bdfe1609323e81808246dd864a1923ce3bf12"
+   "sha256": "8b1cd465605154229e6eff0b3d6f78c52b931bb323544fe51337f63c094c3f8b"
   },
   {
    "source": "fr-gtfsrt-vehicles",
@@ -799,7 +799,7 @@
    "raison": "fiche versionnée dans le dépôt : elle passe avant toute dérivation.",
    "motif": null,
    "fiche": true,
-   "sha256": "cb0d6b65b4bc5fa91fc7ec956df8443923313b4f0f0d4c10d182b525817ca778"
+   "sha256": "bab45adc84c443c5c9970582dcfa3c5eddb6cd6efda86e423b01309068790dfa"
   },
   {
    "source": "fr-paris-public-parking",

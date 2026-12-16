@@ -1,0 +1,222 @@
+{
+ "ok": true,
+ "id": "france-georisques",
+ "count": 116206,
+ "parts": [
+  {
+   "file": "france-georisques.part-01.json",
+   "objects": 1621,
+   "bytes": 20971363,
+   "sha256": "a35c529622e01e63ac674cfcecbceee7b10859763bbda170bad21a3723ce6a4a"
+  },
+  {
+   "file": "france-georisques.part-02.json",
+   "objects": 4125,
+   "bytes": 20969764,
+   "sha256": "c3d5688da5988e40629539cd46de6b4ae896bee1cfc3fe8264c51e05c24e05ee"
+  },
+  {
+   "file": "france-georisques.part-03.json",
+   "objects": 3894,
+   "bytes": 20968421,
+   "sha256": "b4246a4b4cd8c77d925b343506191d21ac9949ada23a2ebb356467b99ca663f3"
+  },
+  {
+   "file": "france-georisques.part-04.json",
+   "objects": 4757,
+   "bytes": 20970124,
+   "sha256": "24353901970f4fee510db9120e69be17262e35a5684e9fc361b630b447c95fdf"
+  },
+  {
+   "file": "france-georisques.part-05.json",
+   "objects": 4349,
+   "bytes": 20969331,
+   "sha256": "2869d575d013e56c856fab44c390c49d04e8cbdbd9ee450ffb746d0b7dad377e"
+  },
+  {
+   "file": "france-georisques.part-06.json",
+   "objects": 4649,
+   "bytes": 20961410,
+   "sha256": "f3ba402f3f444adae7577fc524e5301ea22e1c884963fc71990c18880bc582f5"
+  },
+  {
+   "file": "france-georisques.part-07.json",
+   "objects": 5510,
+   "bytes": 20967389,
+   "sha256": "17957dabc8629d0ac9697602b5d89793246306f3960a68244c9c2c7963c881c6"
+  },
+  {
+   "file": "france-georisques.part-08.json",
+   "objects": 5125,
+   "bytes": 20968958,
+   "sha256": "f68f0927d7f82ac1113f6c9cea74db973a833d9693bc99529997c2559ffe61f2"
+  },
+  {
+   "file": "france-georisques.part-09.json",
+   "objects": 6818,
+   "bytes": 20971277,
+   "sha256": "705cc5db85dac6fce069ac709e72969d7383a5b9e2f4b35ff99e84609c7c010a"
+  },
+  {
+   "file": "france-georisques.part-10.json",
+   "objects": 24214,
+   "bytes": 20970964,
+   "sha256": "6abd8c87ff78ba68c3066bbc95d6730738763c2bca9d7011ec502014b46cad0a"
+  },
+  {
+   "file": "france-georisques.part-11.json",
+   "objects": 25475,
+   "bytes": 20971186,
+   "sha256": "65cbcacc21ed32848da20ac22079a67179d7dcb81d4eb83afbfa1b6e3401b9c0"
+  },
+  {
+   "file": "france-georisques.part-12.json",
+   "objects": 22572,
+   "bytes": 20970602,
+   "sha256": "75afcd38f25e666c357090d209a7627ab29b5c0568130892d727c9ccad4f293d"
+  },
+  {
+   "file": "france-georisques.part-13.json",
+   "objects": 3097,
+   "bytes": 3597508,
+   "sha256": "cbcdc07c99c687838a6f4477373ac3237980ad32592d72ba94882ea8a7ed0dc1"
+  }
+ ],
+ "totalBytes": 255228297,
+ "maxPartBytes": 20971363,
+ "splitAt": "2026-12-13T18:15:01.573Z",
+ "header": {
+  "ok": true,
+  "id": "france-georisques",
+  "label": "Zonages de risque localisés (Géorisques)",
+  "family": "route",
+  "geometry": "polygon",
+  "provider": "Géorisques — WFS ouvert",
+  "attribution": "Géorisques — WFS ouvert (https://www.georisques.gouv.fr), Licence Ouverte 2.0 ; 116206 zonages lus en entier, géométrie d'origine gardée, sommets arrondis à 5 décimales (environ 1 m)",
+  "license": "Licence Ouverte 2.0",
+  "sourceUrl": "https://www.georisques.gouv.fr/services",
+  "readAt": 1797185701573,
+  "count": 116206,
+  "byRisk": {
+   "naturel": 36830,
+   "technologique": 79376
+  },
+  "layers": [
+   {
+    "id": "zonage-sismique",
+    "label": "Zonage sismique de la France",
+    "alea": "Séisme",
+    "risque": "naturel",
+    "objets": 36719,
+    "anneaux": 37220,
+    "sommets": 8341981,
+    "read": 36719,
+    "bytes": 200012352,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "cavites",
+    "label": "Cavités souterraines localisées",
+    "alea": "Mouvement de terrain — cavité",
+    "risque": "naturel",
+    "objets": 0,
+    "anneaux": 0,
+    "sommets": 0,
+    "read": 172934,
+    "bytes": 70378784,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "mouvements-terrain",
+    "label": "Mouvements de terrain localisés",
+    "alea": "Mouvement de terrain",
+    "risque": "naturel",
+    "objets": 0,
+    "anneaux": 0,
+    "sommets": 0,
+    "read": 67539,
+    "bytes": 63595215,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "tri",
+    "label": "Territoires à risque important d’inondation (TRI)",
+    "alea": "Inondation",
+    "risque": "naturel",
+    "objets": 111,
+    "anneaux": 833,
+    "sommets": 778956,
+    "read": 111,
+    "bytes": 17987726,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "gaz",
+    "label": "Zones d’effet létal des canalisations de gaz",
+    "alea": "Transport de gaz",
+    "risque": "technologique",
+    "objets": 66721,
+    "anneaux": 71342,
+    "sommets": 1874940,
+    "read": 66721,
+    "bytes": 65784864,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "hydrocarbures",
+    "label": "Zones d’effet létal des canalisations d’hydrocarbures",
+    "alea": "Transport d’hydrocarbures",
+    "risque": "technologique",
+    "objets": 10610,
+    "anneaux": 11788,
+    "sommets": 421521,
+    "read": 10610,
+    "bytes": 13064251,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "produits-chimiques",
+    "label": "Zones d’effet létal des canalisations de produits chimiques",
+    "alea": "Transport de produits chimiques",
+    "risque": "technologique",
+    "objets": 2045,
+    "anneaux": 2493,
+    "sommets": 99357,
+    "read": 2045,
+    "bytes": 2958666,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "installations-nucleaires",
+    "label": "Installations nucléaires de base",
+    "alea": "Nucléaire",
+    "risque": "technologique",
+    "objets": 0,
+    "anneaux": 0,
+    "sommets": 0,
+    "read": 85,
+    "bytes": 86863,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   },
+   {
+    "id": "etablissements-pollueurs",
+    "label": "Établissements pollueurs",
+    "alea": "Pollution des sols",
+    "risque": "technologique",
+    "objets": 0,
+    "anneaux": 0,
+    "sommets": 0,
+    "read": 23269,
+    "bytes": 6425943,
+    "readAt": "2026-12-13T18:15:01.573Z"
+   }
+  ],
+  "meta": {
+   "Zone": "France entière",
+   "Objets": "116206",
+   "Objets lus": "380033",
+   "Morceaux": "13",
+   "Octets": "255228297"
+  }
+ }
+}

@@ -6,13 +6,13 @@
     "echelle": "objet",
     "maille": null
   },
-  "couverture": "Réseau Atoumod, agrégat des réseaux urbains et interurbains de Normandie : 187 véhicules positionnés à la lecture du 2026-12-12T17:40Z. Les autres réseaux français ne sont pas lus.",
+  "couverture": "Réseau Atoumod, agrégat des réseaux urbains et interurbains de Normandie : le snapshot de la couche, écrit le 2026-12-12T23:11:23Z, porte 28 véhicules positionnés (0 sans coordonnée). Le flux est dynamique : une lecture antérieure du même flux le 2026-12-12T17:40Z en portait 187 ; le nombre varie à chaque requête. Les autres réseaux français ne sont pas lus.",
   "periode": "Instant du flux : le flux ne contient que les véhicules en service à cet instant. La date de fraîcheur est celle que le flux publie dans son en-tête (champ `header.timestamp`), pas la date de lecture.",
   "cadence": "Temps réel : le flux est réémis en continu ; la couche relit toutes les heures.",
   "licence": "Licence Ouverte 2.0, licence du jeu transport.data.gouv.fr : réutilisation libre avec mention de la source.",
   "fraicheur": {
     "type": "date",
-    "valeur": "2026-12-12T17:57:59Z"
+    "valeur": "2026-12-12T23:11:23Z"
   },
   "rendus": [
     {
@@ -48,9 +48,9 @@
   "aArbitrer": [],
   "lecture": {
     "url": "https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-vehicle-position",
-    "luLe": "2026-12-12T17:40:00Z",
+    "luLe": "2026-12-12T23:11:23Z",
     "http": 200,
-    "octets": 37895,
+    "octets": 5624,
     "echantillon": "protobuf GTFS-Realtime : FeedMessage, champ 2 (entity) répété ; chaque entité porte le champ 4 (vehicle) et sa position (champ 2 : latitude, longitude).",
     "contentType": "application/x-protobuf",
     "tronque": false,

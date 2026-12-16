@@ -40,7 +40,7 @@
   "provider": "IGN — BD TOPO",
   "attribution": "BD TOPO® — IGN, Licence Ouverte 2.0 (Etalab)",
   "license": "Licence Ouverte 2.0",
-  "sourceUrl": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:cours_d_eau",
+  "sourceUrl": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:troncon_de_voie_ferree",
   "readAt": 1797140708486,
   "count": 104400,
   "vertices": 1179755,

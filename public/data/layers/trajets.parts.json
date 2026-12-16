@@ -1,36 +1,36 @@
 {
  "ok": true,
  "id": "trajets",
- "count": 36907,
+ "count": 36936,
  "parts": [
   {
    "file": "trajets.part-01.json",
-   "objects": 10048,
-   "bytes": 18872623,
-   "sha256": "a3abd4dd4d76ecb2d710f567b863dd4cdf8535cb0dfbc7389aa1834e60085008"
+   "objects": 10046,
+   "bytes": 18874201,
+   "sha256": "4cb683431028308577090b317ea81b1de698cf5b515122fd957b6b951eee0def"
   },
   {
    "file": "trajets.part-02.json",
    "objects": 10069,
-   "bytes": 18872969,
-   "sha256": "8a32f07ac2e13b0c78e544366237da73d14140993c047f7f27c83ab1d90fa34d"
+   "bytes": 18874278,
+   "sha256": "d72a520d22df8780a2d552742d22e915461a2f3c8109d01f17055233a1b234d8"
   },
   {
    "file": "trajets.part-03.json",
    "objects": 10084,
-   "bytes": 18873577,
-   "sha256": "46c0909df9404ee97d39e9d43ed419fb551a88ab460d9af34c2b7a19b2889f1f"
+   "bytes": 18873284,
+   "sha256": "e0b5d02889b08c32607f89372579b013c27508c3f76f79548f970230843cd292"
   },
   {
    "file": "trajets.part-04.json",
-   "objects": 6706,
-   "bytes": 12546763,
-   "sha256": "e29724e0bb301408391331ab7aeef0725c74ec4e09ef55602504639c729bdcd5"
+   "objects": 6737,
+   "bytes": 12618794,
+   "sha256": "f3e5d67f68a03a03d37bf3f4e51a8b3b3414f4c1b3a63aa0353cada4fdb65330"
   }
  ],
- "totalBytes": 69165932,
- "maxPartBytes": 18873577,
- "splitAt": "2026-12-13T14:03:42.844Z",
+ "totalBytes": 69240557,
+ "maxPartBytes": 18874278,
+ "splitAt": "2026-12-16T19:48:54.627Z",
  "header": {
   "ok": true,
   "id": "trajets",
@@ -38,13 +38,13 @@
   "family": "route",
   "geometry": "line",
   "provider": "OpenFlights",
-  "attribution": "OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison",
+  "attribution": "OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison ; 4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public), preuve dans la fiche",
   "license": "ODbL 1.0 (OpenFlights)",
   "sourceUrl": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
-  "readAt": 1797165880455,
-  "count": 36907,
-  "vertices": 1217931,
-  "lengthKm": 64963080.425,
+  "readAt": 1797450531651,
+  "count": 36936,
+  "vertices": 1218888,
+  "lengthKm": 64991514.801,
   "bounds": [
    -179.99912516464286,
    -61.74049807090877,
@@ -53,8 +53,10 @@
   ],
   "meta": {
    "Lignes publiées": "67663",
-   "Couples départ/arrivée": "36907",
-   "Lignes sans aéroport localisé": "892",
+   "Couples départ/arrivée": "36936",
+   "Lignes sans aéroport localisé": "861",
+   "Lignes localisées par complément": "31",
+   "Aéroports complétés": "4",
    "Tracé": "arc géodésique, 33 sommets, dérivé des deux extrémités"
   }
  }

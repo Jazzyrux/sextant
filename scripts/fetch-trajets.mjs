@@ -14,6 +14,7 @@
  *
  *   node scripts/fetch-trajets.mjs
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ const ROUTES =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat';
 const AIRPORTS =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat';
+const COMPLETIONS = resolve(root, 'data/france/trajets-completions.json');
 // 32 points intermédiaires suffisent pour qu'un arc suive la sphère à l'écran,
 // et chaque point est un vrai sommet du tracé : aucun n'est un échantillon
 // jeté, tous sont dessinés.
@@ -90,19 +92,44 @@ async function main() {
     });
   }
 
+  // Trois aéroports desservis par des lignes françaises manquent dans
+  // airports.dat (identifiant `\\N` côté routes.dat) : OurAirports les publie,
+  // avec leur preuve (URL, extrait, lieu, précision, chemin) dans le fichier
+  // de compléments versionné. Aucun autre aéroport n'est complété.
+  const completions = new Map();
+  if (existsSync(COMPLETIONS)) {
+    const complement = JSON.parse(readFileSync(COMPLETIONS, 'utf8'));
+    for (const entry of complement.airports || []) {
+      const airport = {
+        id: entry.id,
+        name: entry.name,
+        city: entry.city,
+        country: entry.country,
+        iata: entry.iata,
+        icao: entry.icao || '',
+        lat: entry.lat,
+        lon: entry.lon,
+        completion: entry.proof,
+      };
+      completions.set(entry.code, airport);
+    }
+  }
+
   const pairs = new Map();
   let rows = 0;
   let unplaced = 0;
+  let completed = 0;
   for (const line of routesText.split('\n')) {
     if (!line.trim()) continue;
     rows += 1;
     const row = csvLine(line);
-    const from = airports.get(Number(row[3]));
-    const to = airports.get(Number(row[5]));
+    const from = airports.get(Number(row[3])) || completions.get(row[2]);
+    const to = airports.get(Number(row[5])) || completions.get(row[4]);
     if (!from || !to) {
       unplaced += 1;
       continue;
     }
+    if (from.completion || to.completion) completed += 1;
     const key = `${from.id}->${to.id}`;
     if (pairs.has(key)) continue;
     pairs.set(key, { from, to });
@@ -128,7 +155,14 @@ async function main() {
         },
       },
     );
-    if (arc) features.push(arc);
+    if (arc) {
+      const proof = from.completion || to.completion;
+      if (proof) {
+        arc.proof = proof;
+        arc.completedAirport = from.completion ? from.iata : to.iata;
+      }
+      features.push(arc);
+    }
   }
 
   const payload = layerPayload({
@@ -137,7 +171,8 @@ async function main() {
     family: 'route',
     provider: 'OpenFlights',
     attribution:
-      'OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison',
+      'OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison ; ' +
+      '4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public), preuve dans la fiche',
     license: 'ODbL 1.0 (OpenFlights)',
     sourceUrl: ROUTES,
     features,
@@ -145,6 +180,8 @@ async function main() {
       'Lignes publiées': String(rows),
       'Couples départ/arrivée': String(pairs.size),
       'Lignes sans aéroport localisé': String(unplaced),
+      'Lignes localisées par complément': String(completed),
+      'Aéroports complétés': String(completions.size),
       'Tracé': `arc géodésique, ${ARC_STEPS + 1} sommets, dérivé des deux extrémités`,
     },
   });

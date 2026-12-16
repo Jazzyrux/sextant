@@ -2,12 +2,18 @@
   "source": "fr-georisques-risks",
   "mesure": "Les zonages de risque naturels et technologiques localisés du WFS ouvert de Géorisques : aléa, niveau, géométrie d'origine (polygone ou point), département et source, pour la France entière.",
   "forme": "surface",
-  "granularite": { "echelle": "objet", "maille": null },
-  "couverture": "Neuf couches lues en entier le 2026-12-13 : zonage sismique (36 719 polygones), TRI (111), zones d'effet létal des canalisations de gaz (66 721), d'hydrocarbures (10 610) et de produits chimiques (2 045), cavités souterraines (172 934), mouvements de terrain (67 539), établissements pollueurs (23 269) et installations nucléaires (85). Total : 380 033 zones, dont 116 206 en polygone et 263 827 ponctuelles. Aucune page n'est laissée de côté : la lecture pagine par STARTINDEX jusqu'à une page incomplète, et un objet rendu deux fois lève. Le serveur refuse SORTBY sur cinq couches (HTTP 400) : elles se lisent sans tri, et une page pleine suivie d'une page vide reste une erreur.",
+  "granularite": {
+    "echelle": "objet",
+    "maille": null
+  },
+  "couverture": "Neuf couches lues en entier le 2026-12-13 : 380 033 zones, dont 116 206 en polygone et 263 827 ponctuelles (zonage sismique 36 719, TRI 111, gaz 66 721, hydrocarbures 10 610, produits chimiques 2 045, cavités 172 934, mouvements de terrain 67 539, établissements pollueurs 23 269, installations nucléaires 85). La lecture pagine par STARTINDEX jusqu’à une page incomplète ; une page pleine suivie d’une page vide lève. La couche posée fr-georisques-risks porte 54 439 mailles de 0,02° (count = 54 439, zones = 380 033, posed = 263 827) ; les 116 206 polygones sont dans france-georisques.parts.json.",
   "periode": "État courant du WFS de Géorisques ; la réponse ne date pas chaque zone, la fiche donne la date de lecture.",
   "cadence": "Continue : Géorisques met ses couches à jour en continu ; la couche relit toutes les 720 h.",
   "licence": "Licence Ouverte 2.0 : réutilisation libre avec mention de la source.",
-  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T18:15:01.573Z" },
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-13T18:15:01.573Z"
+  },
   "rendus": [
     {
       "mode": "polygones entiers (relevé découpé)",
@@ -41,8 +47,7 @@
   ],
   "aArbitrer": [],
   "lecture": {
-    "url": "https://www.georisques.gouv.fr/services?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:risq_zonage_sismique&COUNT=500&STARTINDEX=0"
-  ,
+    "url": "https://www.georisques.gouv.fr/services?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:risq_zonage_sismique&COUNT=500&STARTINDEX=0",
     "luLe": "2026-12-13T18:15:01.573Z",
     "http": 200,
     "octets": 255228297,

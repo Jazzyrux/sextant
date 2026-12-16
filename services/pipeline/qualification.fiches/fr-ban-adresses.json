@@ -2,12 +2,18 @@
   "source": "fr-ban-adresses",
   "mesure": "Les adresses de la Base Adresse Nationale : numéro, répétition, voie, commune, code postal, type de position et coordonnée publiée.",
   "forme": "point",
-  "granularite": { "echelle": "adresse", "maille": null },
-  "couverture": "La France entière : les 102 fichiers départementaux publiés par la BAN (96 métropolitains, 6 d'outre-mer) sont lus en entier le 2026-12-13. 26 056 276 adresses sont lues et 26 056 276 sont posées ; aucune ligne n'est écartée faute de coordonnée. Le département 59 (Nord) en porte 1 011 965, le 975 (Saint-Pierre-et-Miquelon) 3 049. Le site publié sans serveur dessine une maille de 2 226 m (0,02°) calculée sur ces adresses : 144 895 cellules, chacune portant son compte. Le point exact se lit par fenêtre dans le service ; la maille de 500 m y est servie, jamais recopiée dans le fichier statique.",
+  "granularite": {
+    "echelle": "adresse",
+    "maille": null
+  },
+  "couverture": "La France entière : les 102 fichiers départementaux BAN sont lus en entier le 2026-12-13. 26 056 276 adresses sont lues et 26 056 276 sont posées ; aucune ligne sans coordonnée, aucun département en échec. La couche publiée porte la maille de 0,0045° (501 m) calculée sur ces adresses : 1 242 127 cellules dans 5 morceaux (91 041 955 o ; index 29 677 o), chacune avec son compte réel. Les points exacts restent dans le magasin compact « ban », servi par fenêtre, page ou maille, jamais recopiés dans le fichier statique.",
   "periode": "État courant de la base : les fichiers « latest » sont remplacés à chaque mise à jour. Le CSV ne date pas chaque ligne ; la fiche donne la date de lecture.",
   "cadence": "Quotidienne : la BAN met à jour ses fichiers chaque jour ; la couche relit toutes les 24 h.",
   "licence": "Licence Ouverte 2.0 (Etalab) : réutilisation libre, y compris commerciale, avec mention de la source.",
-  "fraicheur": { "type": "lu-le", "valeur": "2026-12-13T02:18:39Z" },
+  "fraicheur": {
+    "type": "lu-le",
+    "valeur": "2026-12-13T02:18:39Z"
+  },
   "rendus": [
     {
       "mode": "points",

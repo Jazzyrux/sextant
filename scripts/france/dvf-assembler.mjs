@@ -165,7 +165,7 @@ const points = [...grille.entries()]
           ? `${cellule.c} vente${cellule.c > 1 ? 's' : ''}`
           : `${cellule.c} vente${cellule.c > 1 ? 's' : ''} · ${prixM2.toLocaleString('fr-FR')} €/m²`,
       meta:
-        `DVF 2014–${annees.at(-1)} · maille ${Math.round(PAS * 111000)} m` +
+        `DVF ${annees[0]}–${annees.at(-1)} · maille ${Math.round(PAS * 111000)} m` +
         (prixM2 === null ? ' · surface non renseignée' : ' · prix au m² des ventes de la maille'),
     };
   })

@@ -57,6 +57,7 @@ public/data/catalogue.json
 # page publiée contient, reste dans le dépôt.
 public/data/layers/*.json
 !public/data/layers/index.json
+!public/data/layers/france-georisques.parts.json
 
 # Clé de déploiement locale : jamais versionnée.
 .ssh-github/

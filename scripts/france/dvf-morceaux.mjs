@@ -129,6 +129,7 @@ async function principal() {
     : { ok: false, id: 'france-dvf', departments: [], millesimes: [] };
   index.departments ||= [];
   const faits = new Set(index.departments.map((d) => `${d.code}-${d.annee}`));
+  let echecs = 0;
 
   for (const dept of departements()) {
     for (const annee of millesimes()) {
@@ -149,10 +150,21 @@ async function principal() {
             `${entree.bytes} o, ${entree.sansCoordonnee} sans coordonnée`,
         );
       } catch (error) {
+        echecs += 1;
         console.log(`${dept}-${annee} ÉCHEC : ${String(error?.message || error).slice(0, 200)}`);
       }
     }
   }
+  const manquants = index.departments.flatMap((d) =>
+    d.parts.filter((p) => !existsSync(path.join(OUT, p.file))).map((p) => p.file),
+  );
+  index.ventes = index.departments.reduce((somme, d) => somme + d.ventes, 0);
+  index.sansCoordonnee = index.departments.reduce((somme, d) => somme + d.sansCoordonnee, 0);
+  index.octets = index.departments.reduce((somme, d) => somme + d.bytes, 0);
+  index.millesimes = [...new Set(index.departments.map((d) => d.annee))].sort();
+  index.ok = echecs === 0 && manquants.length === 0 && index.departments.length > 0;
+  index.updatedAt = new Date().toISOString();
+  await writeFile(INDEX, `${JSON.stringify(index, null, 1)}\n`);
   console.log(
     JSON.stringify(
       { ventes: index.ventes, octets: index.octets, morceaux: index.departments.reduce((s, d) => s + d.parts.length, 0) },

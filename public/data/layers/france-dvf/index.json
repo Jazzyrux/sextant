@@ -1,5 +1,5 @@
 {
- "ok": false,
+ "ok": true,
  "id": "france-dvf",
  "departments": [
   {
@@ -9908,5 +9908,5 @@
  "ventes": 21588439,
  "sansCoordonnee": 0,
  "octets": 1589779544,
- "updatedAt": "2026-12-13T21:29:43.691Z"
+ "updatedAt": "2026-12-16T19:38:03.984Z"
 }

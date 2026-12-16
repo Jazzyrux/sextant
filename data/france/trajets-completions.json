@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "id": "trajets-completions",
+  "source": "OurAirports — airports.csv",
+  "sourceUrl": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+  "license": "Public Domain",
+  "readAt": "2026-12-16T19:45:56.094Z",
+  "airports": [
+    {
+      "code": "MLH",
+      "id": "oa-4226",
+      "name": "EuroAirport Basel–Mulhouse–Freiburg",
+      "iata": "MLH",
+      "city": "Bâle / Mulhouse",
+      "country": "France",
+      "lat": 47.60068,
+      "lon": 7.521117,
+      "location": "Bâle / Mulhouse (FR-GES), France",
+      "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code MLH porté dans keywords de la ligne LFSB",
+      "path": "ligne CSV id=4226, ident=LFSB, keywords=\"MLH, EAP, LSZM, Bâle, Basle\"",
+      "proof": {
+        "kind": "web-research",
+        "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+        "excerpt": "4226,\"LFSB\",\"large_airport\",\"EuroAirport Basel–Mulhouse–Freiburg\",47.60068,7.521117,885,\"EU\",\"FR\",\"FR-GES\",\"Bâle / Mulhouse\",\"yes\",\"LFSB\",\"BSL\",\"LFSB\",,\"http://www.euroairport.com/\",\"https://en.wikipedia.org/wiki/EuroAirport_Basel-Mulhouse-Freiburg\",\"MLH, EAP, LSZM, Bâle, Basle\"",
+        "source": "OurAirports — airports.csv (domaine public)",
+        "location": "Bâle / Mulhouse (FR-GES), France",
+        "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code MLH porté dans keywords de la ligne LFSB",
+        "path": "ligne CSV id=4226, ident=LFSB, keywords=\"MLH, EAP, LSZM, Bâle, Basle\"",
+        "checkedAt": "2026-12-16"
+      }
+    },
+    {
+      "code": "CFK",
+      "id": "oa-2068",
+      "name": "Chlef Aboubakr Belkaid International Airport",
+      "iata": "CFK",
+      "city": "Chlef",
+      "country": "Algeria",
+      "lat": 36.216614,
+      "lon": 1.341114,
+      "location": "Chlef (DZ-02), Algérie",
+      "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code IATA CFK de la ligne",
+      "path": "ligne CSV id=2068, ident=DAOI, iata_code=CFK",
+      "proof": {
+        "kind": "web-research",
+        "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+        "excerpt": "2068,\"DAOI\",\"large_airport\",\"Chlef Aboubakr Belkaid International Airport\",36.216614,1.341114,463,\"AF\",\"DZ\",\"DZ-02\",\"Chlef\",\"yes\",\"DAOI\",\"CFK\",\"DAOI\",,,\"https://en.wikipedia.org/wiki/Chlef_International_Airport\",\"Ech Cheliff Airport\"",
+        "source": "OurAirports — airports.csv (domaine public)",
+        "location": "Chlef (DZ-02), Algérie",
+        "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code IATA CFK de la ligne",
+        "path": "ligne CSV id=2068, ident=DAOI, iata_code=CFK",
+        "checkedAt": "2026-12-16"
+      }
+    },
+    {
+      "code": "MCM",
+      "id": "oa-30153",
+      "name": "Monaco Heliport",
+      "iata": "MCM",
+      "city": "Fontvieille",
+      "country": "Monaco",
+      "lat": 43.725798,
+      "lon": 7.419673,
+      "location": "Fontvieille, Monaco",
+      "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code IATA MCM de la ligne",
+      "path": "ligne CSV id=30153, ident=LNMC, iata_code=MCM",
+      "proof": {
+        "kind": "web-research",
+        "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+        "excerpt": "30153,\"LNMC\",\"heliport\",\"Monaco Heliport\",43.725798,7.419673,20,\"EU\",\"MC\",\"MC-U-A\",\"Fontvieille\",\"yes\",\"LNMC\",\"MCM\",\"LNMC\",,,\"https://en.wikipedia.org/w/index.php?title=Monaco_Heliport&oldid=1139229385\",\"Monte Carlo Heliport, Heli Air Monaco\"",
+        "source": "OurAirports — airports.csv (domaine public)",
+        "location": "Fontvieille, Monaco",
+        "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code IATA MCM de la ligne",
+        "path": "ligne CSV id=30153, ident=LNMC, iata_code=MCM",
+        "checkedAt": "2026-12-16"
+      }
+    },
+    {
+      "code": "TZL",
+      "id": "oa-4470",
+      "name": "Tuzla International Airport",
+      "iata": "TZL",
+      "city": "Dubrave Gornje",
+      "country": "Bosnia and Herzegovina",
+      "lat": 44.459858,
+      "lon": 18.723627,
+      "proof": {
+        "kind": "web-research",
+        "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+        "excerpt": "4470,\"LQTZ\",\"large_airport\",\"Tuzla International Airport\",44.459858,18.723627,784,\"EU\",\"BA\",\"BA-BIH\",\"Dubrave Gornje\",\"yes\",\"LQTZ\",\"TZL\",\"LQTZ\",,\"http://www.tuzla-airport.ba/\",\"https://en.wikipedia.org/wiki/Tuzla_International_Airport\",",
+        "source": "OurAirports — airports.csv (domaine public)",
+        "location": "Tuzla, Bosnie-Herzégovine",
+        "precision": "coordonnées publiées (latitude_deg, longitude_deg) ; code IATA TZL de la ligne",
+        "path": "ligne CSV id=4470, ident=LQTZ, iata_code=TZL",
+        "checkedAt": "2026-12-16"
+      }
+    }
+  ]
+}
