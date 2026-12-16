@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 39d74104200df4da92817e690428df59b6481820
+          ref: 6f76428a673dba3a42230435dd8c5467f07cabfd
           persist-credentials: false
           sparse-checkout: |
             scripts
