@@ -318,6 +318,26 @@ async function exerciseHub(browser, vp) {
           && card.querySelector('.ic-position bdi')?.textContent === lat.toFixed(5)+', '+lon.toFixed(5);
       }, {}, {...origin, name:point.name});
       await page.screenshot({path:path.join(outDir,'infocard-'+vp.name+'.png'),captureBeyondViewport:false});
+      step = 'Fiche / reconstruction 3D';
+      await activate('.atlas-infocard [data-ic-action="replay"]');
+      await page.waitForSelector('#atlas-replay[open]',{visible:true});
+      const choose=async name=>{
+        const id=await page.$eval('#atlas-replay [data-site]',(s,name)=>Array.from(s.options).find(o=>o.text.includes(name)).value,name);
+        await page.select('#atlas-replay [data-site]',id);
+      };
+      await choose('Asiana');
+      await activate('#atlas-replay [data-next]');
+      await page.waitForSelector('#atlas-replay .ar-empty svg circle:nth-of-type(2)');
+      await choose('Tōhoku');
+      await page.waitForFunction(()=>document.querySelector('#atlas-replay canvas')?.clientWidth>0 &&
+        document.querySelector('#atlas-replay .ar-empty').hidden &&
+        document.querySelector('#atlas-replay output').textContent==='1 / 13');
+      await activate('#atlas-replay [data-next]');
+      await page.waitForFunction(()=>document.querySelector('#atlas-replay output').textContent==='2 / 13');
+      await page.screenshot({path:path.join(outDir,'reconstruction-'+vp.name+'.png'),captureBeyondViewport:false});
+      await activate('#atlas-replay [data-close]');
+      await page.waitForFunction(()=>!document.querySelector('#atlas-replay'));
+      console.log('ATLAS reconstruction OK',vp.name);
       step = 'Carte / transmission du point au laboratoire';
       await activate('.atlas-infocard [data-ic-action="analyze"]');
       await page.waitForFunction(({name, lat, lon, layerId}) => {

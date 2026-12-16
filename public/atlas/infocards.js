@@ -85,6 +85,8 @@
     }
     const buttons = [];
     if (hasPosition) {
+      if (typeof window.atlasReconstruction==='function')
+        buttons.push(add('replay','Reconstruction 3D',()=>window.atlasReconstruction({...origin})));
       if (typeof window.atlasAnalyzeAt==='function')
         buttons.push(add('analyze','Analyser ici',()=>window.atlasAnalyzeAt({...origin})));
       if (typeof window.atlasMissionAt==='function')

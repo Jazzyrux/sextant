@@ -13,7 +13,7 @@
  hub.id='atlasHub'
  hub.setAttribute('aria-labelledby','atlasHubTitle')
  document.body.append(hub)
- const groups={insights:'Explorer',twin:'Modéliser',operations:'Agir ensemble',assistant:'Autres outils'}
+ const groups={insights:'Explorer',replay:'Modéliser',operations:'Agir ensemble',assistant:'Autres outils'}
  const tools=[
   ['insights','Analyser les environs','Distances, sources et limites des observations','M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 10v4',()=>window.atlasInsights()],
   ['geofiles','Importer sur la carte','GPX et GeoJSON · fichiers locaux','M4 15v5h16v-5M12 16V3m-6 6 6-6 6 6',()=>window.atlasGeoFiles()],
@@ -24,6 +24,7 @@
     if(box){box.open=true;box.scrollIntoView({block:'nearest'})}
   }],
   ['imagery','Imagerie de terrain','Photos de rue et catalogue des caméras','M3 6h5l2-3h4l2 3h5v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',()=>window.atlasImagery()],
+  ['replay','Reconstruction 3D','Archives, observations et phases Revit','M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10',()=>window.atlasReconstruction()],
   ['twin','Historique territorial','Captures datées, comparaison et rejeu','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l4 2',()=>window.atlasTwin()],
   ['scenarios','Tester des scénarios','Prévisions sur tes séries et facteurs','M3 4v16h18M6 15l5-6 4 3 6-8',()=>window.atlasScenarios()],
   ['compute','Calcul spatial local','Répartition par distance et calcul parallèle','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',()=>window.atlasCompute()],
