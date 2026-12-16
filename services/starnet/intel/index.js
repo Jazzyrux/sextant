@@ -49,6 +49,17 @@ export function createIntel({ env = process.env, getBook } = {}) {
       'createIntel needs getBook(): the company book is injected, never imported',
     );
   const book = getBook;
+  const bookPath = env.GEV_BUSINESS_DB || '.gev/business.sqlite';
+  const realRows = (options = {}) => {
+    const rows = book().search(options);
+    const real = rows.filter((row) => !row?.demo);
+    return { rows: real, excludedDemoRows: rows.length - real.length };
+  };
+  const emptyBookBlocker = (excludedDemoRows) => ({
+    count: 0,
+    source: bookPath,
+    reason: `0 fiche réelle observée dans ${bookPath}${excludedDemoRows ? ` (${excludedDemoRows} ligne(s) DÉMO exclue(s))` : ''} ; aucune maille ni part observée n'est calculée.`,
+  });
 
   return {
     store,
@@ -134,8 +145,24 @@ export function createIntel({ env = process.env, getBook } = {}) {
     similar(subject, limit = 10) {
       return similarEntities({ store: book(), subject, limit });
     },
+    bookSummary() {
+      let totalRows = 0;
+      let demoRows = 0;
+      try {
+        totalRows = book().count();
+        demoRows = book().count('WHERE demo = 1');
+      } catch {
+        // A missing book is reported as 0 real rows, never as a fake row.
+      }
+      return {
+        totalRows,
+        demoRows,
+        realRows: Math.max(0, totalRows - demoRows),
+        source: bookPath,
+      };
+    },
     territory({ sector = null, country = null, cellKm = 2 } = {}) {
-      const rows = book().search({ sector, limit: 5000 });
+      const { rows, excludedDemoRows } = realRows({ sector, limit: 5000 });
       const scoped = country
         ? rows.filter((row) => row.country === country)
         : rows;
@@ -148,11 +175,13 @@ export function createIntel({ env = process.env, getBook } = {}) {
         gaps,
         core: radiusForShare(scoped, 0.8),
         basis: 'observed',
-        note: 'Maille calculée sur les fiches localisées ; les fiches sans coordonnées sont comptées, jamais placées au hasard.',
+        excludedDemoRows,
+        blockers: rows.length ? [] : [emptyBookBlocker(excludedDemoRows)],
+        note: 'Maille calculée sur les fiches localisées ; les fiches sans coordonnées sont comptées, jamais placées au hasard. Les lignes DÉMO sont exclues et comptées à part.',
       };
     },
     reference({ sector = null, country = null, weight = 'population' } = {}) {
-      const rows = book().search({ sector, limit: 5000 });
+      const { rows, excludedDemoRows } = realRows({ sector, limit: 5000 });
       const scoped = country
         ? rows.filter((row) => row.country === country)
         : rows;
@@ -171,17 +200,29 @@ export function createIntel({ env = process.env, getBook } = {}) {
         weight,
       });
       const coordinates = new Map(CITIES.map((city) => [city.name, city]));
+      const rowsWithCoordinates = comparison.rows.map((row) => ({
+        ...row,
+        lat: coordinates.get(row.name)?.lat ?? null,
+        lon: coordinates.get(row.name)?.lon ?? null,
+      }));
       return {
         sector,
         country,
         ...comparison,
         // Coordinates travel with the comparison so a map layer can draw it
         // without keeping its own copy of the gazetteer.
-        rows: comparison.rows.map((row) => ({
-          ...row,
-          lat: coordinates.get(row.name)?.lat ?? null,
-          lon: coordinates.get(row.name)?.lon ?? null,
-        })),
+        rows: rowsWithCoordinates,
+        source: 'services/starnet/intel/reference.js',
+        observedRows: rows.length,
+        locatedObservedRows: rows.filter(
+          (row) => Number.isFinite(row.lat) && Number.isFinite(row.lon),
+        ).length,
+        excludedDemoRows,
+        referenceCities: comparison.rows.length,
+        locatedReferenceCities: rowsWithCoordinates.filter(
+          (row) => row.lat != null && row.lon != null,
+        ).length,
+        blockers: rows.length ? [] : [emptyBookBlocker(excludedDemoRows)],
       };
     },
     tour({
@@ -194,9 +235,16 @@ export function createIntel({ env = process.env, getBook } = {}) {
       returnToStart = false,
     } = {}) {
       let rows;
-      if (Array.isArray(ids) && ids.length)
-        rows = ids.map((id) => book().get(id)).filter(Boolean);
-      else rows = book().search({ sector, city, limit: 400 });
+      let excludedDemoRows = 0;
+      if (Array.isArray(ids) && ids.length) {
+        const selected = ids.map((id) => book().get(id)).filter(Boolean);
+        excludedDemoRows = selected.filter((row) => row.demo).length;
+        rows = selected.filter((row) => !row.demo);
+      } else {
+        const real = realRows({ sector, city, limit: 400 });
+        rows = real.rows;
+        excludedDemoRows = real.excludedDemoRows;
+      }
       const result = planTour(rows, {
         start,
         speedKmH,
@@ -206,6 +254,7 @@ export function createIntel({ env = process.env, getBook } = {}) {
       return {
         ...result,
         stopsRequested: rows.length,
+        excludedDemoRows,
         basis: result.basis || 'estimated',
       };
     },

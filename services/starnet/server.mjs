@@ -20,6 +20,10 @@ import http from 'node:http';
 import { HOST, PORT, ROOT } from './api/config.mjs';
 import { createRouter } from './api/router.mjs';
 
+// Un carnet vide reste vide : StarNet ne seede aucune ligne DÉMO par défaut.
+// Le seed explicite reste possible avec GEV_BUSINESS_DEMO=1 ou l'action `seed`.
+if (process.env.GEV_BUSINESS_DEMO === undefined) process.env.GEV_BUSINESS_DEMO = '0';
+
 const { stack, ensureProviders } = createRouter({ root: ROOT });
 
 const server = http.createServer((req, res) => stack.handle(req, res));

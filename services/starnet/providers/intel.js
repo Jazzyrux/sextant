@@ -26,13 +26,44 @@ export function intelProxy() {
       const segments = route.split('/').filter(Boolean);
       const query = Object.fromEntries(url.searchParams);
       try {
-        if (req.method === 'GET' && route === '/summary')
+        if (req.method === 'GET' && route === '/summary') {
+          const intelInstance = intel();
+          const graphs = intelInstance.graphs(10);
+          const sources = intelInstance.sources();
+          const studies = intelInstance.studies({ limit: 10 }).studies;
+          const counters = intelInstance.studyCounters();
+          const book = intelInstance.bookSummary();
+          const reference = intelInstance.reference();
+          const blockers = [];
+          if (book.realRows === 0)
+            blockers.push({
+              count: 0,
+              source: book.source,
+              reason: `0 fiche réelle dans le carnet${book.demoRows ? ` (${book.demoRows} ligne(s) DÉMO exclue(s))` : ''} ; les séries de référence du dépôt restent servies.`,
+            });
+          if (!graphs.length && !studies.length && !sources.sources.length)
+            blockers.push({
+              count: 0,
+              source: '.gev/intel.sqlite',
+              reason: '0 graphe, 0 étude et 0 source déclarée dans le dépôt intel.',
+            });
           return sendJson(res, 200, {
-            graphs: intel().graphs(10),
-            sources: intel().sources(),
-            studies: intel().studies({ limit: 10 }).studies,
-            counters: intel().studyCounters(),
+            graphs,
+            sources,
+            studies,
+            counters,
+            book,
+            reference: {
+              cities: reference.referenceCities,
+              locatedCities: reference.locatedReferenceCities,
+              observedRows: reference.observedRows,
+              excludedDemoRows: reference.excludedDemoRows,
+              label: reference.label,
+              source: reference.source,
+            },
+            blockers,
           });
+        }
 
         if (req.method === 'GET' && route === '/graphs')
           return sendJson(res, 200, {
