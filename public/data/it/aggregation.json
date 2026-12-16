@@ -1,0 +1,107 @@
+{
+  "country": "IT",
+  "variant": "detail",
+  "vintage": "2026-01-01",
+  "istat": "https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip",
+  "attribution": "Istat, Confini delle unità amministrative a fini statistici",
+  "catalogue": {
+    "url": "https://www.dati.gov.it/opendata/api/3/action/package_search?rows=0&facet.field=%5B%22organization%22%5D&facet.limit=1000",
+    "at": "2026-12-16T14:24:02.640Z",
+    "sha256": "897f05237b38d4f6988f531a2f18da1fd3b5c393e5b5513d03fd6228a36532b6"
+  },
+  "nationalEntries": 76195,
+  "regionalPublisherEntries": 38872,
+  "layers": [
+    {
+      "file": "addresses-015146.geojson",
+      "sha256": "83ff0e738f9d97a957b2c7a1aa426bfd3119b56c2100e0ea0154f432315c6c8e",
+      "count": 65226,
+      "located": 65226,
+      "unmatched": 0
+    },
+    {
+      "file": "buildings-120221323.geojson",
+      "sha256": "13c110d7925f2c93b028455f07a670b2479d5771caca4264b03cf2af77f403e3",
+      "count": 309866,
+      "located": 309866,
+      "unmatched": 0
+    },
+    {
+      "file": "fuel.geojson",
+      "sha256": "205c1ff1ca97af6a4f36dcf40565c99c9f05313467112b313230a8d0094de2e0",
+      "count": 24002,
+      "located": 23987,
+      "unmatched": 15
+    },
+    {
+      "file": "lombardia.geojson",
+      "sha256": "9f157a8b8098776612f19f6cf9a187c3c6c87c276e4b610c0e0f8a50f574b4b8",
+      "count": 1692,
+      "located": 1692,
+      "unmatched": 0
+    },
+    {
+      "file": "parcels-015146.geojson",
+      "sha256": "bec2f008ecf491529821c13f914388e0d05a9a7fc0e7ec5a356d3b7218263b4d",
+      "count": 131674,
+      "located": 131674,
+      "unmatched": 0
+    },
+    {
+      "file": "stops.geojson",
+      "sha256": "085bfaf3bf39f1781f76145a6fa4a2a4115480747f5ff8c10cb3ad9aabb8b1ce",
+      "count": 363,
+      "located": 363,
+      "unmatched": 0
+    }
+  ],
+  "services": [
+    {
+      "id": "it-farmacie",
+      "url": "https://www.dati.salute.gov.it/sites/default/files/opendata/FRM_FARMA_5_20261216.csv",
+      "unit": "Farmacia",
+      "observedAt": "2026-12-16",
+      "license": "IODL 2.0",
+      "sha256": "52ada0cc4f0ff4741260740b7f2d305e00190b5446152d8104de1422e210f050",
+      "count": 20782,
+      "rows": 59413,
+      "duplicates": 0,
+      "historicalOrFuture": 38631,
+      "invalid": 0,
+      "located": 18940
+    },
+    {
+      "id": "it-parafarmacie",
+      "url": "https://www.dati.salute.gov.it/sites/default/files/opendata/FRM_PFARMA_7_20261216.csv",
+      "unit": "Parafarmacia",
+      "observedAt": "2026-12-16",
+      "license": "IODL 2.0",
+      "sha256": "f0cbbb74b43040beaae6eecba73d68ba27972e365265d2c3ed68b225bb72801b",
+      "count": 7165,
+      "rows": 13948,
+      "duplicates": 0,
+      "historicalOrFuture": 6783,
+      "invalid": 0,
+      "located": 7120
+    },
+    {
+      "id": "it-scuole",
+      "url": "https://dati.istruzione.it/opendata/opendata/catalogo/elements1/SCUANAGRAFESTAT20262720260901.csv",
+      "unit": "Scuola statale",
+      "observedAt": "2026-09-01",
+      "license": "IODL 2.0",
+      "sha256": "d27524bad636b07932f0abcc78336f5b0b7be7d93f47729c4b72e875694ae818",
+      "count": 50273,
+      "rows": 50273,
+      "duplicates": 0,
+      "historicalOrFuture": 0,
+      "invalid": 0,
+      "located": 0
+    }
+  ],
+  "regions": {
+    "file": "regions-catalogues.geojson",
+    "count": 20,
+    "sha256": "2fc7817978834f026943d1505b357e60625160e2fa69c79def841a9df60851ec"
+  }
+}
