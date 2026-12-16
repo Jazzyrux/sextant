@@ -476,14 +476,16 @@ test('sanctions UE : programme officiel ou entité résolus par recherche, sinon
   assert.equal(countryMentions("Russia's destabilizing activities", index)[0].entry.iso3, 'RUS');
 });
 
-test('registre officiel UE : adresse publiée résolue, adresses multiples bloquées, titre CELEX ciblé', async () => {
+test('registre officiel UE : plusieurs adresses ou nationalités -> un point par pays publié, preuve complète, sans pays bloqué', async () => {
   const index = await localIndex();
   const listing = `<export>
     <sanctionEntity euReferenceNumber="EU.1"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/><address city="Belgrade" countryIso2Code="RS" countryDescription="SERBIA"/></sanctionEntity>
     <sanctionEntity euReferenceNumber="EU.2"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/><address countryIso2Code="RS" countryDescription="SERBIA"/><address countryIso2Code="TR" countryDescription="TURKEY"/></sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.3"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="person"/><citizenship countryIso2Code="RS" countryDescription="SERBIA"/><citizenship countryIso2Code="TR" countryDescription="TURKEY"/></sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.4"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/></sanctionEntity>
   </export>`;
   const parsed = parseEuOfficialList(listing);
-  assert.equal(parsed.entities.size, 2);
+  assert.equal(parsed.entities.size, 4);
   assert.equal(parsed.docs.get('TAQA · 34/2012 (OJ L15)'), 'https://example.test/oj');
   const res = (text) => targetCountryFromOfficialTitle(text, index);
   assert.equal(res('restrictive measures in view of the situation in South Korea').entry.iso3, 'KOR');
@@ -495,6 +497,8 @@ test('registre officiel UE : adresse publiée résolue, adresses multiples bloqu
     records: [
       { id: 'EU.1', name: 'Registry Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
       { id: 'EU.2', name: 'Ambiguous Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+      { id: 'EU.3', name: 'Dual National', subjectType: 'person', regime: 'TAQA · 34/2012 (OJ L15)' },
+      { id: 'EU.4', name: 'No Place Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
     ],
   };
   const research = fakeResearch({
@@ -512,13 +516,42 @@ test('registre officiel UE : adresse publiée résolue, adresses multiples bloqu
   });
   const resolutions = new Map([...investigated.resolved, ...investigated.failures]);
   const result = deriveGroups('sanctions-eu', payload, index, { authority: { ok: false }, resolutions });
-  assert.equal(result.placed, 1);
-  assert.equal(result.points[0].label, 'Serbia');
-  assert.equal(result.points[0].proof.kind, 'web-search');
-  assert.equal(result.points[0].proof.url, payload.sourceUrl);
-  assert.match(result.points[0].proof.precision, /adresse publiée par la source/);
+  assert.equal(result.placed, 3);
   assert.equal(result.blocked.count, 1);
-  assert.match(result.blocked.entries[0].cause, /plusieurs adresses publiées \(Serbia, Turkey\)/);
+  assert.equal(result.points.length, 2);
+  const serbia = result.points.find((point) => point.label === 'Serbia');
+  const turkey = result.points.find((point) => point.label === 'Turkey');
+  assert.ok(serbia && turkey);
+  assert.equal(serbia.count, 3);
+  assert.equal(turkey.count, 2);
+  for (const point of [serbia, turkey]) {
+    assert.equal(point.proof.kind, 'web-search');
+    assert.equal(point.proof.url, payload.sourceUrl);
+    assert.equal(point.basis, 'pays-derive');
+    assert.equal(point.proofs.length, point.count);
+    for (const proof of point.proofs) {
+      for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision']) {
+        assert.ok(typeof proof[field] === 'string' && proof[field].length > 0, `${point.label} proof.${field}`);
+      }
+      assert.equal(proof.kind, 'web-search');
+      assert.equal(proof.url, payload.sourceUrl);
+      assert.ok(proof.entityRef);
+      assert.equal(proof.noticeRef, 'TAQA · 34/2012 (OJ L15)');
+      assert.equal(proof.noticeUrl, 'https://example.test/oj');
+      assert.ok(['adresse', 'nationalité', 'adresse et nationalité'].includes(proof.sourceField));
+      assert.equal(proof.country, point.label);
+    }
+  }
+  assert.deepEqual(
+    serbia.proofs.map((proof) => [proof.entityRef, proof.sourceField]),
+    [['EU.1', 'adresse'], ['EU.2', 'adresse'], ['EU.3', 'nationalité']],
+  );
+  assert.deepEqual(
+    turkey.proofs.map((proof) => [proof.entityRef, proof.sourceField]),
+    [['EU.2', 'adresse'], ['EU.3', 'nationalité']],
+  );
+  assert.match(result.blocked.entries[0].cause, /No Place Entity/);
+  assert.match(result.blocked.entries[0].cause, /aucun pays publié \(adresse ou nationalité\)/);
 });
 
 test('page OMS directe : h1 numérique décodé, titre régional bloqué avec cause nommée', async () => {
@@ -554,7 +587,116 @@ test('page OMS directe : h1 numérique décodé, titre régional bloqué avec ca
   );
   assert.equal(blocked.placed, 0);
   assert.equal(searched, false);
-  assert.match(blocked.blocked.causes[0].cause, /page OMS sans pays unique identifiable/);
+  assert.equal(blocked.blocked.count, 1);
+  assert.match(blocked.blocked.causes[0].cause, /région sans pays nommé \(Global situation\)/);
+});
+
+test('page OMS multi-pays : un point par pays réellement cité, avec titre, URL, extrait et pays', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Hemorrhagic fever – multi-country',
+    PublicationDate: '2020-07-01T00:00:00Z',
+    UrlName: '2020_07_01-en',
+    Summary: '',
+    Overview: '<p>Several countries reported cases.</p>',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async () =>
+      '<html><h1>2020</h1><div class="don-content"><p>The outbreak affected Serbia, South Korea and Turkey.</p></div><div class="don-content"><p>No other place.</p></div></html>',
+  });
+  const result = await deriveDiseaseFromRows([row], index, {
+    geocode: async () => ({ ok: false }),
+    research,
+  });
+  assert.equal(result.placed, 1);
+  assert.equal(result.blocked.count, 0);
+  assert.equal(result.points.length, 3);
+  assert.equal(result.points.reduce((sum, point) => sum + point.count, 0), 3);
+  const byLabel = new Map(result.points.map((point) => [point.label, point]));
+  for (const label of ['Serbia', 'South Korea', 'Turkey']) {
+    const point = byLabel.get(label);
+    assert.ok(point, label);
+    assert.equal(point.derived, true);
+    assert.equal(point.basis, 'pays-derive');
+    assert.equal(point.count, 1);
+    assert.equal(point.proof.kind, 'web-search');
+    assert.equal(point.proof.title, row.Title);
+    assert.equal(point.proof.text, row.Title);
+    assert.equal(point.proof.url, 'https://www.who.int/emergencies/disease-outbreak-news/item/2020_07_01-en');
+    assert.equal(point.proof.source, point.proof.url);
+    assert.equal(point.proof.country, label);
+    assert.match(point.proof.excerpt, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(point.proof.precision, /page OMS lue directement/);
+    for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision', 'excerpt', 'country', 'title']) {
+      assert.ok(typeof point.proof[field] === 'string' && point.proof[field].length > 0, `${label} proof.${field}`);
+    }
+  }
+});
+
+test('page OMS même titre et même date : cache distinct par URL, preuve de la bonne page', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Multi-country update',
+    PublicationDate: '2020-09-01T00:00:00Z',
+    Summary: '',
+    Overview: '',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async (url) =>
+      url.endsWith('/page-a')
+        ? '<html><div class="don-content"><p>Cases were reported in Serbia.</p></div></html>'
+        : '<html><div class="don-content"><p>Cases were reported in Turkey.</p></div></html>',
+  });
+  const result = await deriveDiseaseFromRows(
+    [
+      { ...row, UrlName: 'page-a' },
+      { ...row, UrlName: 'page-b' },
+    ],
+    index,
+    { geocode: async () => ({ ok: false }), research, now: '2026-12-16T00:00:00.000Z' },
+  );
+  assert.equal(result.placed, 2);
+  assert.deepEqual(result.points.map((point) => point.label).sort(), ['Serbia', 'Turkey']);
+  const serbia = result.points.find((point) => point.label === 'Serbia');
+  const turkey = result.points.find((point) => point.label === 'Turkey');
+  assert.match(serbia.proof.url, /page-a$/);
+  assert.match(turkey.proof.url, /page-b$/);
+  assert.equal(serbia.proof.country, 'Serbia');
+  assert.equal(turkey.proof.country, 'Turkey');
+});
+
+test('page OMS régionale : pays nommés dans la région posés, région seule bloquée', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: 'Measles – European Region',
+    PublicationDate: '2020-08-01T00:00:00Z',
+    UrlName: '2020_08_01-en',
+    Summary: '',
+    Overview: '',
+  };
+  const withCountries = fakeResearch({
+    fetchOfficialText: async () =>
+      '<html><h1>Measles – European Region</h1><div class="don-content"><p>Cases were reported in Serbia and Turkey.</p></div></html>',
+  });
+  const ok = await deriveDiseaseFromRows([row], index, {
+    geocode: async () => ({ ok: false }),
+    research: withCountries,
+  });
+  assert.equal(ok.placed, 1);
+  assert.deepEqual(ok.points.map((point) => point.label).sort(), ['Serbia', 'Turkey']);
+  assert.ok(ok.points.every((point) => point.proof.kind === 'web-search'));
+
+  const regionOnly = fakeResearch({
+    fetchOfficialText: async () =>
+      '<html><h1>Measles – European Region</h1><div class="don-content"><p>Cases were reported in the European Region.</p></div></html>',
+  });
+  const blocked = await deriveDiseaseFromRows([{ ...row, UrlName: '2020_08_02-en' }], index, {
+    geocode: async () => ({ ok: false }),
+    research: regionOnly,
+  });
+  assert.equal(blocked.placed, 0);
+  assert.equal(blocked.points.length, 0);
+  assert.match(blocked.blocked.causes[0].cause, /région sans pays nommé \(Measles – European Region\)/);
 });
 
 test('client de recherche : cache persistant, 429 réessayé, aucun appel réseau au second passage', async () => {
@@ -651,6 +793,22 @@ test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonn�
         );
       }
       assert.notEqual(point.proof.kind, 'point-lu', `${id} ne doit jamais être publié par la source`);
+      for (const proof of point.proofs || []) {
+        for (const field of ['kind', 'text', 'geocoder', 'matched', 'precision']) {
+          assert.ok(
+            typeof proof[field] === 'string' && proof[field].length > 0,
+            `${id} proof[].${field}`,
+          );
+        }
+        assert.notEqual(proof.kind, 'point-lu', `${id} preuve[] ne doit jamais être publiée par la source`);
+        if (['web-search', 'ai-analysis'].includes(proof.kind)) {
+          assert.ok(
+            typeof (proof.url || proof.source) === 'string' &&
+              (proof.url || proof.source).length > 0,
+            `${id} proof[].url ou source`,
+          );
+        }
+      }
       if (['web-search', 'ai-analysis'].includes(point.proof.kind)) {
         assert.ok(
           typeof (point.proof.url || point.proof.source) === 'string' &&
