@@ -1436,13 +1436,12 @@ test('déplacement : pays d’origine sans point -> repli pays d’asile avec pr
     ],
   };
   const result = deriveDisplacement(index, payload, { now: '2026-12-16T00:00:00.000Z' });
-  assert.equal(result.drawn, 2);
-  assert.equal(result.derived.blocked.count, 1);
-  assert.match(result.derived.blocked.entries[0].cause, /pays unique/);
-  assert.equal(result.derived.fallbacks.count, 2);
+  assert.equal(result.drawn, 3);
+  assert.equal(result.derived.blocked.count, 0);
+  assert.equal(result.derived.fallbacks.count, 3);
   assert.equal(result.derived.fallbacks.withoutOrigin, 3);
   assert.ok(result.derived.fallbacks.byOrigin.some((item) => item.origin === 'French Guiana' && item.count === 1));
-  assert.equal(result.points.length, 2);
+  assert.equal(result.points.length, 3);
   const france = result.points.find((item) => item.label === 'United Kingdom');
   assert.ok(france);
   assert.equal(france.method, "pays d'asile");
@@ -1454,9 +1453,16 @@ test('déplacement : pays d’origine sans point -> repli pays d’asile avec pr
   assert.equal(korea.method, "pays d'asile");
   assert.equal(korea.proof.fallback, true);
   assert.match(result.records[0].position, /pays d'asile/);
-  assert.match(result.records[2].position, /pays unique/);
+  assert.match(result.records[2].position, /zone S\/RES\/1244/);
+  const kosovo = result.points.find((item) => item.label === 'Kosovo');
+  assert.ok(kosovo);
+  assert.equal(kosovo.method, "zone d'asile");
+  assert.equal(kosovo.basis, 'zone-derive');
+  assert.equal(kosovo.proof.kind, 'zone');
+  assert.equal(kosovo.proof.fallback, true);
+  assert.match(kosovo.proof.precision, /zone S\/RES\/1244, pas un pays reconnu/);
   assert.equal(result.meta['Fiches sans point de pays'], '3');
-  assert.equal(result.meta['Repli pays d’asile'], '2');
+  assert.equal(result.meta['Repli pays d’asile'], '3');
 });
 
 test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonnées et preuve valides', (t) => {

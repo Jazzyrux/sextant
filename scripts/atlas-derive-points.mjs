@@ -4390,10 +4390,36 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
     return index.lookupName?.(normalizeName(cleaned)) || null;
   };
 
+  // Zone d'asile composée (ex. « Serbia and Kosovo: S/RES/1244 (1999) ») :
+  // le pays d'asile n'est pas un pays unique, mais la zone nommée par le
+  // libellé existe dans Natural Earth. On essaie chaque nom cité, on garde le
+  // dernier reconnu (le nom propre cité en dernier, pas le qualificatif), et
+  // la preuve dit que c'est une zone, pas un pays reconnu.
+  const zoneLookup = (name) => {
+    const raw = String(name || '');
+    if (!raw.trim()) return null;
+    const cleaned = raw.replace(/\([^)]*\)/g, ' ').replace(/\bRep\b\.?/gi, 'Republic');
+    const pieces = cleaned
+      .split(/[:;\/,]|\band\b/i)
+      .map((piece) => piece.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    const candidates = [cleaned, ...pieces];
+    let last = null;
+    for (const candidate of candidates) {
+      const found = lookup(null, candidate);
+      if (found && validCoordinates(found)) last = found;
+    }
+    if (!last) return null;
+    const resolution = /S\/RES\/\s*\d+/i.exec(raw)?.[0] || null;
+    return { place: last, resolution };
+  };
+
   for (const record of records) {
     const origin = lookup(record.originIso, record.origin);
     const originMissing = !origin || !validCoordinates(origin);
-    const asylum = originMissing ? lookup(record.asylumIso, record.asylum) : null;
+    const directAsylum = originMissing ? lookup(record.asylumIso, record.asylum) : null;
+    const zoneAsylum = originMissing && !directAsylum ? zoneLookup(record.asylum) : null;
+    const asylum = directAsylum || zoneAsylum?.place || null;
     if (originMissing) {
       withoutOriginCount += 1;
       const originKey = `${record.origin || 'origine inconnue'}|${record.originIso || ''}`;
@@ -4412,36 +4438,63 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
       });
       continue;
     }
-    const method = origin ? "pays d'origine" : "pays d'asile";
+    const zoneMode = originMissing && Boolean(zoneAsylum);
+    const method = origin ? "pays d'origine" : zoneMode ? "zone d'asile" : "pays d'asile";
     if (originMissing) {
       fallbackCount += 1;
-      record.position =
-        "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile";
+      if (zoneMode) {
+        const label = zoneAsylum.resolution
+          ? `zone S/RES/1244 (${place.name}, Natural Earth), pas un pays reconnu`
+          : `zone publiée (${place.name}, Natural Earth), pas un pays unique`;
+        record.position =
+          `pays d'origine sans point dans le référentiel Natural Earth — point posé sur la ${label}`;
+      } else {
+        record.position =
+          "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile";
+      }
     } else {
       record.position = "point dérivé du pays d'origine · référentiel Natural Earth 1:10m admin-0";
     }
     const proof = {
-      kind: 'pays',
+      kind: zoneMode ? 'zone' : 'pays',
       text: origin
         ? String(record.origin || record.originIso || '')
         : String(record.asylum || record.asylumIso || ''),
-      geocoder: 'Natural Earth (nom/ISO du pays)',
+      geocoder: zoneMode
+        ? 'Natural Earth (zone nommée par le libellé du pays d’asile)'
+        : 'Natural Earth (nom/ISO du pays)',
       matched: place.name,
       precision: origin
         ? 'centre du pays (Natural Earth)'
-        : "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile (pas le pays d'origine)",
+        : zoneMode
+          ? zoneAsylum.resolution
+            ? `point de la zone ${place.name} (Natural Earth) — zone S/RES/1244, pas un pays reconnu`
+            : `point de la zone ${place.name} (Natural Earth) — point de zone, pas l'objet`
+          : "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile (pas le pays d'origine)",
       source: place.centerSource,
+      url: 'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/',
+      excerpt: `${record.year || '?'} · ${record.origin || record.originIso || 'origine inconnue'} → ${record.asylum || record.asylumIso || 'asile inconnu'} · point Natural Earth : ${place.name}`,
       ...(origin
         ? {}
         : {
             fallback: true,
             origin: String(record.origin || record.originIso || ''),
             originIso: String(record.originIso || ''),
+            ...(zoneMode
+              ? {
+                  zone: String(record.asylum || ''),
+                  zoneName: place.name,
+                  ...(zoneAsylum.resolution ? { resolution: zoneAsylum.resolution } : {}),
+                  note: zoneAsylum.resolution
+                    ? 'zone S/RES/1244, pas un pays reconnu'
+                    : "point de zone, pas l'objet",
+                }
+              : {}),
           }),
     };
     const code = [place.iso2, place.iso3].find((value) => value && !String(value).startsWith('-')) || place.name;
     const groupKey = `${code}|${method}`;
-    const group = groups.get(groupKey) || { place, method, proof, count: 0 };
+    const group = groups.get(groupKey) || { place, method, proof, count: 0, basis: zoneMode ? 'zone-derive' : 'pays-derive' };
     group.count += 1;
     groups.set(groupKey, group);
   }
@@ -4455,8 +4508,9 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
     iso3: group.place.iso3,
     method: group.method,
     derived: true,
-    basis: 'pays-derive',
+    basis: group.basis || 'pays-derive',
     proof: group.proof,
+    proofs: [group.proof],
   }));
   const placed = points.reduce((sum, point) => sum + point.count, 0);
   const summary = blockedSummary(blocked);
@@ -4477,7 +4531,8 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
   };
   payload.derived = {
     at: now,
-    method: "centre du pays d'origine de la fiche ; à défaut, centre du pays d'asile (Natural Earth)",
+    method:
+      "centre du pays d'origine de la fiche ; à défaut, centre du pays d'asile ou de la zone d'asile nommée (Natural Earth)",
     total: records.length,
     placed,
     unmatched: blocked.length,
@@ -4489,7 +4544,7 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
       count: fallbackCount,
       withoutOrigin: withoutOriginCount,
       cause:
-        "pays d'origine absent du référentiel Natural Earth 1:10m (territoires non indexés, apatrides ou inconnus) — point posé au centre du pays d'asile, pas au pays d'origine",
+        "pays d'origine absent du référentiel Natural Earth 1:10m (territoires non indexés, apatrides ou inconnus) — point posé au centre du pays d'asile, ou sur la zone d'asile nommée (ex. zone S/RES/1244, pas un pays reconnu), pas au pays d'origine",
       byOrigin: fallbacks,
     },
     note: blocked.length

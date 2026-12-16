@@ -189,10 +189,10 @@
    "label": "Displacement Flows",
    "unit": "fiches",
    "count": 6198,
-   "points": 303,
+   "points": 304,
    "records": 6198,
    "readAt": 1797035105377,
-   "bytes": 1720927
+   "bytes": 1911259
   },
   {
    "id": "minerals",
@@ -221,11 +221,12 @@
    "id": "bases",
    "label": "Military bases",
    "unit": "bases",
-   "count": 11329,
-   "points": 11329,
+   "count": 13039,
+   "points": 13039,
    "records": 0,
-   "readAt": 1797131541910,
-   "bytes": 1728595
+   "readAt": 1797442541060,
+   "bytes": 16785945,
+   "updatedAt": "2026-12-16T17:35:41.060Z"
   },
   {
    "id": "nuclear-plants",
@@ -247,41 +248,45 @@
    "id": "accelerators",
    "label": "Business incubators",
    "unit": "incubateurs",
-   "count": 51,
-   "points": 51,
+   "count": 173,
+   "points": 173,
    "records": 0,
-   "readAt": 1797114567579,
-   "bytes": 8388
+   "readAt": 1797442541222,
+   "bytes": 242129,
+   "updatedAt": "2026-12-16T17:35:41.222Z"
   },
   {
    "id": "startup-hubs",
    "label": "Innovation hubs",
    "unit": "hubs",
-   "count": 5,
-   "points": 5,
+   "count": 16,
+   "points": 16,
    "records": 0,
-   "readAt": 1797114580646,
-   "bytes": 1675
+   "readAt": 1797442541228,
+   "bytes": 23041,
+   "updatedAt": "2026-12-16T17:35:41.228Z"
   },
   {
    "id": "trade-routes",
    "label": "Trade routes",
    "unit": "détroits",
-   "count": 4435,
-   "points": 4435,
+   "count": 4793,
+   "points": 4793,
    "records": 0,
-   "readAt": 1797131544840,
-   "bytes": 626537
+   "readAt": 1797442541257,
+   "bytes": 5875004,
+   "updatedAt": "2026-12-16T17:35:41.257Z"
   },
   {
    "id": "waterways",
    "label": "Navigable canals",
    "unit": "canaux",
-   "count": 43247,
-   "points": 43247,
+   "count": 66137,
+   "points": 66137,
    "records": 0,
-   "readAt": 1797131534799,
-   "bytes": 6333625
+   "readAt": 1797442541822,
+   "bytes": 83534524,
+   "updatedAt": "2026-12-16T17:35:41.822Z"
   },
   {
    "id": "sanctions",
@@ -447,11 +452,12 @@
    "id": "basel-ev-charging",
    "label": "Bornes de recharge électrique",
    "unit": "points",
-   "count": 166,
-   "points": 166,
+   "count": 233,
+   "points": 233,
    "records": 0,
-   "readAt": 1797116843231,
-   "bytes": 25462
+   "readAt": 1797443776445,
+   "bytes": 324356,
+   "updatedAt": "2026-12-16T17:56:16.445Z"
   },
   {
    "id": "basel-waste",
@@ -477,11 +483,12 @@
    "id": "basel-climate",
    "label": "Stations microclimat",
    "unit": "points",
-   "count": 171,
-   "points": 171,
+   "count": 181,
+   "points": 181,
    "records": 0,
-   "readAt": 1797116844032,
-   "bytes": 22341
+   "readAt": 1797443776442,
+   "bytes": 180063,
+   "updatedAt": "2026-12-16T17:56:16.442Z"
   },
   {
    "id": "basel-climate-de",
@@ -490,8 +497,9 @@
    "count": 15,
    "points": 15,
    "records": 0,
-   "readAt": 1797116844812,
-   "bytes": 2650
+   "readAt": 1797443776437,
+   "bytes": 15216,
+   "updatedAt": "2026-12-16T17:56:16.437Z"
   },
   {
    "id": "basel-climate-fr",
@@ -500,8 +508,9 @@
    "count": 2,
    "points": 2,
    "records": 0,
-   "readAt": 1797116845535,
-   "bytes": 910
+   "readAt": 1797443776440,
+   "bytes": 3141,
+   "updatedAt": "2026-12-16T17:56:16.440Z"
   },
   {
    "id": "hk-gpa-properties",
@@ -647,11 +656,12 @@
    "id": "ua-chernivtsi-advertising",
    "label": "Supports publicitaires",
    "unit": "points",
-   "count": 773,
-   "points": 773,
+   "count": 775,
+   "points": 775,
    "records": 0,
-   "readAt": 1797116949691,
-   "bytes": 140940
+   "readAt": 1797443776506,
+   "bytes": 1303197,
+   "updatedAt": "2026-12-16T17:56:16.506Z"
   },
   {
    "id": "us-boston-park-entrances",
@@ -687,11 +697,12 @@
    "id": "br-belo-horizonte-urban-projects",
    "label": "Projets urbains (EIV)",
    "unit": "points",
-   "count": 665,
-   "points": 665,
+   "count": 774,
+   "points": 774,
    "records": 0,
-   "readAt": 1797116950428,
-   "bytes": 171327
+   "readAt": 1797443776458,
+   "bytes": 1470810,
+   "updatedAt": "2026-12-16T17:56:16.458Z"
   },
   {
    "id": "ca-artm-sectors",
@@ -797,11 +808,12 @@
    "id": "us-boston-population-tracts",
    "label": "Population par secteur de recensement",
    "unit": "points",
-   "count": 207,
-   "points": 207,
+   "count": 208,
+   "points": 208,
    "records": 0,
-   "readAt": 1797117077571,
-   "bytes": 31042
+   "readAt": 1797443776521,
+   "bytes": 255216,
+   "updatedAt": "2026-12-16T17:56:16.521Z"
   },
   {
    "id": "us-boston-population-neighborhoods",
@@ -837,11 +849,12 @@
    "id": "no-stavanger-resident-parking",
    "label": "Stationnement résidentiel",
    "unit": "points",
-   "count": 154,
-   "points": 154,
+   "count": 155,
+   "points": 155,
    "records": 0,
-   "readAt": 1797117077996,
-   "bytes": 31952
+   "readAt": 1797443776524,
+   "bytes": 217642,
+   "updatedAt": "2026-12-16T17:56:16.524Z"
   },
   {
    "id": "no-stavanger-postal-areas",
@@ -867,11 +880,12 @@
    "id": "ar-community-actors",
    "label": "Acteurs communautaires",
    "unit": "points",
-   "count": 82,
-   "points": 82,
+   "count": 83,
+   "points": 83,
    "records": 0,
-   "readAt": 1797117078653,
-   "bytes": 17296
+   "readAt": 1797443776527,
+   "bytes": 113205,
+   "updatedAt": "2026-12-16T17:56:16.527Z"
   },
   {
    "id": "ch-zug-parking-rules",
@@ -887,11 +901,12 @@
    "id": "ch-zug-richtplan",
    "label": "Plan directeur communal",
    "unit": "points",
-   "count": 1156,
-   "points": 1156,
+   "count": 1166,
+   "points": 1166,
    "records": 0,
-   "readAt": 1797117079388,
-   "bytes": 212584
+   "readAt": 1797443776489,
+   "bytes": 1263798,
+   "updatedAt": "2026-12-16T17:56:16.489Z"
   },
   {
    "id": "us-santa-monica-asthma",
@@ -992,13 +1007,14 @@
    "count": 54439,
    "points": 54439,
    "records": 0,
-   "readAt": 1797185701573,
-   "bytes": 7523042,
+   "readAt": 1797444021933,
+   "bytes": 43969205,
    "maille": {
     "pas": 0.02,
     "cellules": 54439
    },
-   "zones": 380033
+   "zones": 380033,
+   "updatedAt": "2026-12-16T18:00:21.933Z"
   },
   {
    "id": "fr-gtfsrt-vehicles",
@@ -1224,14 +1240,15 @@
    "id": "rivers",
    "label": "Rivières",
    "unit": "tracés",
-   "count": 1454,
+   "count": 1455,
    "points": 0,
    "records": 0,
-   "features": 1454,
+   "features": 1455,
    "vertices": 256386,
    "geometry": "line",
-   "readAt": 1797140738445,
-   "bytes": 6378453
+   "readAt": 1797442973883,
+   "bytes": 7868344,
+   "updatedAt": "2026-12-16T17:42:53.883Z"
   },
   {
    "id": "lakes",
@@ -1250,14 +1267,15 @@
    "id": "canals",
    "label": "Canaux",
    "unit": "tracés",
-   "count": 1217,
+   "count": 1226,
    "points": 0,
    "records": 0,
-   "features": 1217,
+   "features": 1226,
    "vertices": 444075,
    "geometry": "line",
-   "readAt": 1797141930731,
-   "bytes": 11198325
+   "readAt": 1797443572880,
+   "bytes": 12181021,
+   "updatedAt": "2026-12-16T17:52:52.880Z"
   },
   {
    "id": "france-rail",

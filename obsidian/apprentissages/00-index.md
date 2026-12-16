@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 87. Types : decision (7), best_practice (23), piege (19), fait_verifie (35), fait_non_verifie (3).
+Entrées : 89. Types : decision (7), best_practice (23), piege (20), fait_verifie (36), fait_non_verifie (3).
 
 ## decision
 
@@ -51,6 +51,7 @@ Entrées : 87. Types : decision (7), best_practice (23), piege (19), fait_verifi
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-16 | piege | ATLAS — ESPN : résoudre une équipe par alias Wikidata avant les alias dérivés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-espn-resoudre-une-equipe-par-alias-wikidata-avant-les-]] |
 | 2026-12-16 | piege | JavaScript — \b ne borne pas un mot accentué comme équipe | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-javascript-b-ne-borne-pas-un-mot-accentue-comme-equipe]] |
+| 2026-12-16 | piege | OSM API : /relation/{id}/full.json peut rendre une version antérieure de la relation | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-osm-api-relation-id-full-json-peut-rendre-une-version-anteri]] |
 | 2026-12-16 | piege | refDir.csv Cerema : en-tête 20 colonnes pour 19 champs par ligne (décalage à détecter) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-refdir-csv-cerema-en-tete-20-colonnes-pour-19-champs-par-lig]] |
 | 2026-12-16 | piege | Relais fetch Node : ne jamais recopier Content-Length après décompression automatique | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-relais-fetch-node-ne-jamais-recopier-content-length-apres-de]] |
 | 2026-12-16 | piege | Wikidata geosearch : un score plancher de proximité suffit à associer une entité sans rapport | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-wikidata-geosearch-un-score-plancher-de-proximite-suffit-a-a]] |
@@ -87,6 +88,7 @@ Entrées : 87. Types : decision (7), best_practice (23), piege (19), fait_verifi
 | 2026-12-16 | fait_verifie | ATLAS — Waze : seul le programme partenaire Waze for Cities Data Program donne accès aux données | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-waze-seul-le-programme-partenaire-waze-for-cities-data]] |
 | 2026-12-16 | fait_verifie | ATLAS — zones : heatmap par zone avec nbval exact, aucune couche lourde au démarrage | chat freebuff/1064b3c7c5aa1482b85c07e9 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-16-atlas-zones-heatmap-par-zone-avec-nbval-exact-aucune-couche-]] |
 | 2026-12-16 | fait_verifie | Correction des totaux Autour et Liens de la recette 20 points (graine 20261217) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-correction-des-totaux-autour-et-liens-de-la-recette-20-point]] |
+| 2026-12-16 | fait_verifie | Étape 6 ATLAS : chaque objet sans coordonnée reçoit un point dérivé et une preuve complète | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-etape-6-atlas-chaque-objet-sans-coordonnee-recoit-un-point-d]] |
 | 2026-12-16 | fait_verifie | Watchdog des couches : un échec de lecture est indisponible, pas chargé ni vide | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-watchdog-des-couches-un-echec-de-lecture-est-indisponible-pa]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
