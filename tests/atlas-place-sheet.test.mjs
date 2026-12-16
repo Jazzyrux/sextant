@@ -493,8 +493,10 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   };
   const context = loadSheet(fetchImpl);
   const opened = [];
+  const drawn = [];
   context.atlasInfoCard = payload => opened.push(payload);
   context.focus = () => {};
+  context.ATLAS_LIVE = { setExternal: (id, points, options) => drawn.push({ id, count: points.length, label: options?.label || '', first: points[0] || null }) };
   const S = context.ATLAS_PLACE_SHEET;
   const { card, hosts, listeners } = mockCard();
   const result = await S.attach(card, { kind: 'live', name: 'Aéroport de Paris-Charles-de-Gaulle', id: 'ap1', lat: 49.0097, lon: 2.5479, source: 'Test', attributes: { icao: 'LFPG', iata: 'CDG' } }, {});
@@ -504,6 +506,11 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   assert.match(hosts.live.innerHTML, /BAW2/);
   assert.match(hosts.live.innerHTML, /Aéronefs en direct/);
   assert.match(hosts.live.innerHTML, /Hélicoptères|hélicoptère/);
+  assert.match(hosts.live.innerHTML, /2 avion\(s\) en vol dessiné\(s\)/);
+  const aircraftDraw = drawn.find(item => item.id === 'place-sheet-aircraft');
+  assert.ok(aircraftDraw, 'les aéronefs en vol sont dessinés');
+  assert.equal(aircraftDraw.count, 2);
+  assert.equal(aircraftDraw.first.label, 'AFR1 (abc123)');
   assert.match(hosts.live.innerHTML, /Capteurs de trafic \(30 km\)/);
   assert.match(hosts.live.innerHTML, /N1104/);
   assert.match(hosts.live.innerHTML, /Évènements routiers actifs \(30 km\)/);
@@ -659,4 +666,113 @@ test('fiche arrêt bus/tram/métro complète : passages, lignes cliquables, aler
   handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psQid: '', psName: 'Ligne T1 — Arrêt de tram SETRAM 1057 Le Mans', psLat: '48.0061', psLon: '0.1996', psSource: 'GTFS-RT — arrêt', psAttrs: encodeURIComponent(JSON.stringify({ routeId: 'T1', stopId: '1057' })) } }) } });
   assert.equal(opened[0].name, 'Ligne T1 — Arrêt de tram SETRAM 1057 Le Mans');
   assert.equal(opened[0].attributes.routeId, 'T1');
+});
+
+test('découverte GTFS-RT : un jeu VLS/Vélib n’est jamais retenu pour une gare, SNCF passe avant une navette', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const datasets = [
+    { id: 'velib', title: 'VLS Vélib Paris et communes limitrophes', publisher: { name: 'Ville de Paris' }, page_url: 'https://transport.example/velib', covered_area: [{ nom: 'Île-de-France' }], resources: [
+      { title: 'velib-disponibilite-en-temps-reel.csv', format: 'csv', url: 'https://flux.example/velib.csv' },
+      { title: 'Flux GBFS', format: 'gbfs', url: 'https://flux.example/velib-gbfs' },
+      { title: 'velib-disponibilite-en-temps-reel.json', format: 'json', url: 'https://flux.example/velib.json' },
+      { title: 'velib-disponibilite-en-temps-reel.geojson', format: 'geojson', url: 'https://flux.example/velib.geojson' },
+    ] },
+    { id: 'navette', title: 'Navette estivale SNGO! Giverny Vernon - Gare SNCF', publisher: { name: 'Syndicat mixte Atoumod' }, covered_area: [{ nom: 'Giverny' }], resources: [
+      { title: 'Données en temps réel de la ligne Giverny Vernon Gare SNCF', format: 'gtfs-rt', url: 'https://flux.example/navette.pb' },
+    ] },
+    { id: 'sncf', title: 'Réseau SNCF TGV, Intercités et TER', publisher: { name: 'SNCF' }, page_url: 'https://transport.example/sncf', covered_area: [{ nom: 'France' }], resources: [
+      { title: 'GTFS-RT service alerts', format: 'gtfs-rt', url: 'https://flux.example/sncf-alerts.pb' },
+      { title: 'GTFS-RT trip updates', format: 'gtfs-rt', url: 'https://flux.example/sncf-trips.pb' },
+      { title: 'Export GTFS', format: 'GTFS', url: 'https://flux.example/sncf-gtfs.zip' },
+    ] },
+  ];
+  const T = S.__test;
+  assert.equal(T.isGtfsRt(datasets[0].resources[0]), false);
+  assert.equal(T.isGtfsRt(datasets[0].resources[1]), false);
+  assert.equal(T.isGtfsRt(datasets[2].resources[0]), true);
+  const found = S.discoverGtfsFeeds(datasets, ['Gare de Paris Gare de Lyon', 'SNCF', 'Paris', 'France'], { profile: 'rail', operators: ['SNCF'], places: ['Paris', 'France'] });
+  assert.equal(found.selected.dataset.id, 'sncf');
+  assert.equal(found.selected.staticGtfs.url, 'https://flux.example/sncf-gtfs.zip');
+  assert.deepEqual(Array.from(found.selected.resources.map(r => r.kind)), ['alerts', 'tripUpdates']);
+  assert.ok(!found.ranked.some(entry => /v[eé]lib/i.test(entry.dataset.title)));
+  const transit = S.discoverGtfsFeeds(datasets, ['Arrêt de tram', 'Paris', 'tram'], { profile: 'transit', places: ['Paris'] });
+  assert.notEqual(transit.selected?.dataset?.id, 'velib');
+});
+
+test('trains SNCF : stops.txt GTFS, estimation entre arrêts et libellé de circulation', async () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  const stops = T.parseStopsCsv('stop_id,stop_name,stop_lat,stop_lon\nStopPoint:OCETrain TER-1,"Gare, Nord",48.8,2.3\nStopPoint:OCETrain TER-2,Gare Sud,48.9,2.4\nStopPoint:OCETrain TER-3,Sans coordonnées,,2.5\n');
+  assert.equal(stops.size, 2);
+  assert.equal(stops.get('StopPoint:OCETrain TER-1').name, 'Gare, Nord');
+  const now = 1797398100;
+  const stopUpdate = (stopId, arr, dep, delay = 0) => fieldBytes(2, concat(
+    fieldBytes(2, concat(fieldVarint(1, delay), fieldVarint(2, arr))),
+    fieldBytes(3, concat(fieldVarint(1, delay), fieldVarint(2, dep))),
+    fieldBytes(4, text(stopId)),
+  ));
+  const update = fieldBytes(2, fieldBytes(3, concat(
+    fieldBytes(1, concat(fieldBytes(1, text('OCESN1234F1187_F:TER:FR:Line::x')))),
+    stopUpdate('StopPoint:OCETrain TER-1', now - 600, now - 300, 180),
+    stopUpdate('StopPoint:OCETrain TER-2', now + 300, now + 360, 0),
+  )));
+  const decoded = S.decodeGtfsRt(feed([update], now));
+  const trains = T.estimateTrainPositions([decoded], stops, now);
+  assert.equal(trains.length, 1);
+  assert.equal(trains[0].label, 'TER 1234 → Gare Sud');
+  assert.equal(trains[0].delayText, 'retard 3 min');
+  assert.ok(Math.abs(trains[0].lat - 48.85) < 0.0001 && Math.abs(trains[0].lon - 2.35) < 0.0001);
+  assert.equal(T.trainNumber('OCESN5300F1187_F:OUI:FR'), '5300');
+});
+
+test('ESPN : alias Wikidata (Lyon, OL) et ville dérivée (Nantes) choisissent l’équipe masculine', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  const lyonQueries = Array.from(T.teamQueries('Olympique lyonnais', ['OL', 'Lyon', 'O. Lyonnais']));
+  assert.ok(lyonQueries.includes('Lyon'));
+  assert.ok(!lyonQueries.includes('OL'));
+  assert.ok(lyonQueries.indexOf('Lyon') < lyonQueries.indexOf('lyonnais'));
+  const nantesQueries = Array.from(T.teamQueries('Football Club de Nantes', ['FCN']));
+  assert.ok(nantesQueries.includes('Nantes'));
+  const teams = [
+    { uid: 's:600~t:19256', displayName: 'OL Lyonnes', subtitle: 'Première Ligue', sport: 'soccer', defaultLeagueSlug: 'fra.w.1' },
+    { uid: 's:600~t:18101', displayName: 'Hauts Lyonnais', subtitle: 'Coupe de France', sport: 'soccer', defaultLeagueSlug: 'fra.coupe_de_france' },
+    { uid: 's:600~t:167', displayName: 'Lyon', subtitle: 'Ligue 1', sport: 'soccer', defaultLeagueSlug: 'fra.1' },
+    { uid: 's:600~t:22328', displayName: 'Nantes', subtitle: 'Première Ligue', sport: 'soccer', defaultLeagueSlug: 'fra.w.1' },
+    { uid: 's:600~t:165', displayName: 'Nantes', subtitle: 'Ligue 2', sport: 'soccer', defaultLeagueSlug: 'fra.2' },
+  ];
+  assert.equal(T.chooseEspnTeam(teams, 'Olympique lyonnais', 'club de football français', lyonQueries).uid, 's:600~t:167');
+  assert.equal(T.chooseEspnTeam(teams, 'Football Club de Nantes', 'club de football français basé à Nantes', nantesQueries).uid, 's:600~t:165');
+});
+
+test('fiche aéroport : un 429 et un 504 OpenSky sont affichés avec code, quota et délai', async () => {
+  for (const scenario of [
+    { code: 429, body: { ok: false, error: 'amont_http', status: 429, reason: 'quota amont épuisé — réessayer après 3600 s' }, expect: [/HTTP 429/, /quota amont épuisé/, /3600 s/] },
+    { code: 504, body: { ok: false, error: 'amont_delai', status: 504, reason: 'délai dépassé après 12 s — amont sans réponse' }, expect: [/HTTP 504/, /délai dépassé après 12 s/] },
+  ]) {
+    const fetchImpl = async (url) => {
+      const href = String(url);
+      const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+      const failed = () => ({ ok: false, status: scenario.code, text: async () => JSON.stringify(scenario.body), json: async () => scenario.body });
+      if (href.startsWith('/api/atlas/air?kind=opensky')) return failed();
+      if (href.startsWith('/api/atlas/air?kind=stations')) return json([]);
+      if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) return json([]);
+      if (href.includes('list=geosearch')) return json({ query: { geosearch: [] } });
+      if (href.includes('wbgetentities')) return json({ entities: {} });
+      if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [] } });
+      if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 7, weather_code: 2, wind_speed_10m: 10, precipitation: 0, time: '2026-12-16T08:00' } });
+      if (href.startsWith('/api/atlas/news')) return json({ ok: true, source: 'Google News RSS', articles: [] });
+      throw new Error('URL inattendue : ' + href);
+    };
+    const context = loadSheet(fetchImpl);
+    const drawn = [];
+    context.ATLAS_LIVE = { setExternal: (id, points) => drawn.push({ id, count: points.length }) };
+    context.atlasInfoCard = () => {};
+    context.focus = () => {};
+    const S = context.ATLAS_PLACE_SHEET;
+    const { card, hosts } = mockCard();
+    await S.attach(card, { kind: 'live', name: 'Aéroport de Lyon-Saint-Exupéry', id: 'ap-err', lat: 45.7256, lon: 5.0811, source: 'Test', attributes: { icao: 'LFLL', iata: 'LYS' } }, {});
+    for (const pattern of scenario.expect) assert.match(hosts.live.innerHTML, pattern);
+    assert.equal(drawn.filter(item => item.id === 'place-sheet-aircraft').length, 0);
+  }
 });

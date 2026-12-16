@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T04:55:44.481Z",
+  "readAt": "2026-12-16T05:30:53.025Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -27,13 +27,13 @@
         {
           "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
           "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-          "bytes": 1082613,
-          "trips": 1552,
-          "stops": 14044,
-          "timestamp": 1797396901
+          "bytes": 1375508,
+          "trips": 1977,
+          "stops": 17779,
+          "timestamp": 1797399052
         }
       ],
-      "population": 14044,
+      "population": 17779,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -51,12 +51,12 @@
     "espn-evenements": {
       "id": "espn-evenements",
       "label": "ESPN — scoreboards, événements, scores et états (lecture et parsing)",
-      "total": 168,
-      "population": 168,
+      "total": 161,
+      "population": 161,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "scannedDates": 84,
+      "scannedDates": 81,
       "url": "https://site.web.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"
     },
     "espn-classements": {
@@ -82,8 +82,8 @@
     "opensky-etats": {
       "id": "opensky-etats",
       "label": "OpenSky Network — états étendus des aéronefs (position, catégorie ADS-B, hélicoptère, vitesse)",
-      "total": 211,
-      "population": 211,
+      "total": 319,
+      "population": 319,
       "draws": 100,
       "valid": 100,
       "failures": [],
@@ -101,35 +101,35 @@
         {
           "op": "departure",
           "airport": "LFPG",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797353761&end=1797396961"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797355866&end=1797399066"
         },
         {
           "op": "arrival",
           "airport": "LFPG",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPG&begin=1797353761&end=1797396961"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPG&begin=1797355866&end=1797399066"
         },
         {
           "op": "departure",
           "airport": "LFPO",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPO&begin=1797353761&end=1797396961"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPO&begin=1797355866&end=1797399066"
         },
         {
           "op": "arrival",
           "airport": "LFPO",
-          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPO&begin=1797353761&end=1797396961"
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPO&begin=1797355866&end=1797399066"
         }
       ],
-      "url": "https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797353761&end=1797396961"
+      "url": "https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797355866&end=1797399066"
     },
     "bison-qtv-capteurs": {
       "id": "bison-qtv-capteurs",
       "label": "Bison Futé / Cerema — QTV DATEX II et référentiel (capteurs localisés, vitesse, débit)",
-      "total": 1371,
+      "total": 1369,
       "population": 749,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "referenceRows": 1371,
+      "referenceRows": 1369,
       "referenceWithCoords": 736,
       "withRef": 749,
       "withPosition": 749,
@@ -139,13 +139,13 @@
     "bison-evenements-routiers": {
       "id": "bison-evenements-routiers",
       "label": "Bison Futé / DIR — évènements routiers DATEX II (type, route, coordonnées, période active)",
-      "total": 166,
-      "population": 166,
+      "total": 170,
+      "population": 170,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "parsed": 166,
-      "active": 136,
+      "parsed": 170,
+      "active": 135,
       "url": "https://transport.data.gouv.fr/resources/79174/download",
       "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
     },
@@ -162,13 +162,40 @@
       "resources": 1,
       "feed": {
         "url": "https://www.data.gouv.fr/api/1/datasets/r/b2343456-4e73-4e5e-bf0f-e8cab63357a8",
-        "bytes": 1207863,
-        "trips": 1243,
-        "stops": 21064,
+        "bytes": 1489635,
+        "trips": 1524,
+        "stops": 26245,
         "alerts": 55,
         "vehicles": 0
       },
-      "population": 20920,
+      "population": 26065,
+      "draws": 100,
+      "valid": 100,
+      "failures": []
+    },
+    "gtfsrt-sncf-trains": {
+      "id": "gtfsrt-sncf-trains",
+      "label": "GTFS-Realtime SNCF + GTFS statique — positions estimées des trains entre arrêts (mode, retard, destination)",
+      "dataset": {
+        "id": "6853c089b3ed5781f6adfdf7",
+        "title": "Réseau SNCF TGV, Intercités et TER",
+        "pageUrl": "https://transport.data.gouv.fr/datasets/horaires-sncf",
+        "publisher": "SNCF",
+        "updatedAt": null
+      },
+      "resources": 2,
+      "staticGtfs": {
+        "title": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+        "url": "https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942"
+      },
+      "feed": {
+        "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+        "bytes": 1375508,
+        "trips": 1977,
+        "timestamp": 1797399052
+      },
+      "stops": 8426,
+      "population": 15785,
       "draws": 100,
       "valid": 100,
       "failures": []

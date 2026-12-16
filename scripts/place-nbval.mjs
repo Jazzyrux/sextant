@@ -15,7 +15,8 @@ const WFS_GARES = 'https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUE
 const N = 100;
 
 const context = {
-  window: null, fetch, URL, AbortController, TextDecoder, Uint8Array, ArrayBuffer, Intl, console,
+  window: null, fetch, URL, AbortController, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer, Intl, console,
+  Blob, Response, DecompressionStream, DataView,
   setTimeout, clearTimeout,
   navigator: { languages: ['fr-FR'] },
   document: { documentElement: { lang: 'fr' } },
@@ -79,7 +80,7 @@ async function nbvalGares() {
 
 async function nbvalGtfsrt() {
   const datasets = await json('https://transport.data.gouv.fr/api/datasets');
-  const discovery = S.discoverGtfsFeeds(datasets, ['SNCF']);
+  const discovery = S.discoverGtfsFeeds(datasets, ['SNCF', 'France'], { profile: 'rail', operators: ['SNCF'], places: ['France'] });
   const selected = discovery.selected;
   if (!selected) throw new Error('aucun jeu GTFS-RT SNCF découvert');
   const resources = selected.resources.filter(resource => resource.kind === 'tripUpdates');
@@ -439,10 +440,84 @@ async function nbvalBisonEvenements() {
   };
 }
 
+async function nbvalGtfsrtTrains() {
+  const datasets = await json('https://transport.data.gouv.fr/api/datasets');
+  const discovery = S.discoverGtfsFeeds(datasets, ['Gare de Paris Gare de Lyon', 'SNCF', 'France'], { profile: 'rail', operators: ['SNCF'], places: ['France'] });
+  const selected = discovery.selected;
+  if (!selected) throw new Error('aucun jeu GTFS-RT ferroviaire découvert');
+  const tripResource = selected.resources.find(resource => resource.kind === 'tripUpdates');
+  if (!tripResource) throw new Error('aucune ressource TripUpdate dans le jeu ferroviaire découvert');
+  if (!selected.staticGtfs?.url) throw new Error('aucun GTFS statique découvert dans le jeu ferroviaire');
+  const [feedResponse, zipResponse] = await Promise.all([
+    fetch(tripResource.url, { headers: { Accept: 'application/x-protobuf, application/octet-stream, */*' } }),
+    fetch(selected.staticGtfs.url, { headers: { Accept: 'application/zip, application/octet-stream, */*' } }),
+  ]);
+  if (!feedResponse.ok) throw new Error(`HTTP ${feedResponse.status} pour ${tripResource.url}`);
+  if (!zipResponse.ok) throw new Error(`HTTP ${zipResponse.status} pour ${selected.staticGtfs.url}`);
+  const feedBytes = new Uint8Array(await feedResponse.arrayBuffer());
+  const zipBytes = new Uint8Array(await zipResponse.arrayBuffer());
+  const decoded = S.decodeGtfsRt(feedBytes);
+  const stops = await S.__test.parseGtfsStopsZip(zipBytes);
+  if (stops.size < 100) throw new Error(`${stops.size} arrêt(s) localisé(s) seulement dans le GTFS statique`);
+  const segments = [];
+  for (const update of decoded.tripUpdates) {
+    const tripId = update.trip?.tripId || '';
+    const filtered = [];
+    for (const stop of update.stopTimeUpdates || []) {
+      const coord = stops.get(String(stop.stopId || ''));
+      const arr = stop.arrival?.time ?? stop.departure?.time ?? null;
+      const dep = stop.departure?.time ?? stop.arrival?.time ?? null;
+      if (!coord || arr == null || dep == null) continue;
+      filtered.push({ stop, coord, arr: Number(arr), dep: Number(dep) });
+    }
+    for (let i = 0; i < filtered.length - 1; i += 1) {
+      const from = filtered[i], to = filtered[i + 1];
+      if (!(to.arr > from.dep)) continue;
+      segments.push({ update: { ...update, stopTimeUpdates: filtered.map(item => item.stop) }, from, to });
+    }
+  }
+  const draws = sample(segments, N);
+  const failures = [];
+  let valid = 0;
+  for (const { update, from, to } of draws) {
+    const mid = Math.floor((from.dep + to.arr) / 2);
+    const trains = S.__test.estimateTrainPositions([{ tripUpdates: [update] }], stops, mid);
+    const train = trains[0];
+    const fraction = (mid - from.dep) / (to.arr - from.dep);
+    const expectedLat = from.coord.lat + (to.coord.lat - from.coord.lat) * fraction;
+    const expectedLon = from.coord.lon + (to.coord.lon - from.coord.lon) * fraction;
+    const stopText = update.stopTimeUpdates.map(stop => String(stop.stopId || '')).join(' ');
+    const mode = /OCETGV|OUIGO/.test(stopText) ? 'TGV' : /OCETrain TER|OCECar TER/.test(stopText) ? 'TER' : /OCEINTERCITES|OCELyria/.test(stopText) ? 'Intercités' : 'Train';
+    const tripId = update.trip?.tripId || '';
+    const number = S.__test.trainNumber(tripId);
+    const destination = to.coord.name || '';
+    const expectedLabel = `${mode} ${number || tripId.slice(0, 20)}${destination ? ' → ' + destination : ''}`.trim();
+    const delay = from.stop.arrival?.delay ?? from.stop.departure?.delay ?? update.delay ?? null;
+    const expectedDelay = delay != null && delay > 0 ? delayLabel(delay) : '';
+    const ok = trains.length === 1 && train.tripId === tripId
+      && Number.isFinite(train.lat) && Number.isFinite(train.lon)
+      && Math.abs(train.lat - expectedLat) < 1e-6 && Math.abs(train.lon - expectedLon) < 1e-6
+      && train.mode === mode && train.label === expectedLabel && train.from === (from.coord.name || '') && train.to === destination
+      && train.atStop === false && train.delayText === expectedDelay;
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ tripId, from: from.stop.stopId, to: to.stop.stopId, expected: { expectedLat, expectedLon, expectedLabel, expectedDelay }, trains });
+  }
+  return {
+    id: 'gtfsrt-sncf-trains',
+    label: 'GTFS-Realtime SNCF + GTFS statique — positions estimées des trains entre arrêts (mode, retard, destination)',
+    dataset: selected.dataset,
+    resources: selected.resources.length,
+    staticGtfs: selected.staticGtfs,
+    feed: { url: tripResource.url, bytes: feedBytes.length, trips: decoded.tripUpdates.length, timestamp: decoded.header.timestamp },
+    stops: stops.size,
+    population: segments.length, draws: draws.length, valid, failures,
+  };
+}
+
 const startedAt = new Date().toISOString();
 const checks = [];
 const wanted = new Set(process.argv.slice(2));
-for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
+for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-sncf-trains', nbvalGtfsrtTrains], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
   if (wanted.size && !wanted.has(id)) continue;
   try { checks.push(await run()); }
   catch (error) { checks.push({ id, draws: 0, valid: 0, failures: [{ error: String(error?.message || error) }] }); }
