@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cesium from 'vite-plugin-cesium';
 import vue from '@vitejs/plugin-vue';
@@ -169,6 +169,25 @@ export function apiResponseHeadersPlugin() {
 }
 
 /**
+ * Inline the ATLAS stylesheets in the built pages: the head then paints at
+ * the first HTML pass instead of waiting for eleven render-blocking files.
+ * The CSS sources stay the single reference; only the build output changes.
+ */
+function inlineAtlasCss(html) {
+  return html.replace(
+    /<link rel="stylesheet" href="(\/atlas\/[\w.-]+\.css)(?:\?[^"]*)?">/g,
+    (whole, href) => {
+      const file = `${REPO_ROOT}/public${href}`;
+      if (!existsSync(file)) return whole;
+      const css = readFileSync(file, 'utf8')
+        .replace(/url\(assets\//g, 'url(/atlas/assets/')
+        .replace(/<\/style/gi, '<\\/style');
+      return `<style data-source="${href}">${css}</style>`;
+    },
+  );
+}
+
+/**
  * Cesium's script and stylesheet stay out of the ATLAS and cadastre pages:
  * neither uses the Cesium API, and the plugin's blocking head tags add 1.7 MB
  * to their first paint. Other documents keep the plugin unchanged.
@@ -179,8 +198,12 @@ function browserCesiumPlugin() {
   return {
     ...plugin,
     transformIndexHtml(html, ctx) {
-      if (/<html[^>]*\bdata-sextant\b/i.test(html) || /<title>Cadastre à la demande/i.test(html)) return [];
-      return inject.call(plugin, html, ctx);
+      const page = !ctx.server ? inlineAtlasCss(html) : html;
+      if (/<html[^>]*\bdata-sextant\b/i.test(page) || /<title>Cadastre à la demande/i.test(page)) {
+        return ctx.server ? page : { html: page, tags: [] };
+      }
+      const tags = inject.call(plugin, page, ctx);
+      return Array.isArray(tags) ? { html: page, tags } : page;
     },
   };
 }
