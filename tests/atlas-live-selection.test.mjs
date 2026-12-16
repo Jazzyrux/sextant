@@ -84,6 +84,21 @@ test('line uses closest segment, not its bounding box or nearest endpoint',async
   assert.equal(pick(500,390,4),null);
   assert.equal(pick(500,400,-1).name,'Creek');
 });
+test('external point under a line: a click on the trace opens the line, nearest pointer wins', async()=>{
+  const {api,draw,pick}=await scene();
+  api.setExternal('starnet',[{name:'Lyon',lat:0,lon:0}],{label:'StarNet'});
+  api.setExternal('line-test',[],{label:'Ligne',lines:[[[-5,0],[5,0]]]});
+  draw();
+  // Clic sur le tracé, à moins de 2,2 px du point : la ligne est plus proche.
+  const onLine=pick(500.7,400.15,8);
+  assert.equal(onLine.geometry,'line');
+  assert.equal(onLine.name,'Ligne');
+  assert.equal(onLine.layerId,'line-test');
+  // À distance égale (centre du point sur le tracé), le calque du dessus, la ligne, gagne.
+  const atCenter=pick(500,400,8);
+  assert.equal(atCenter.geometry,'line');
+  assert.equal(atCenter.name,'Ligne');
+});
 const ring=n=>[[-n,-n],[n,-n],[n,n],[-n,n],[-n,-n]];
 test('fills and selects polygon shells, preserves same-winding holes and distinct parts',async()=>{
   const {api,draw,pick,calls}=await scene({'lakes.json':{

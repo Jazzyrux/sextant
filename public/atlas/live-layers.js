@@ -388,8 +388,8 @@
     if(![x,y,tolerance].every(Number.isFinite)||x<0||y<0||x>cam.W||y>cam.H)return null;
     const limit=Math.min(40,Math.max(0,tolerance)), project=projection(cam);
     const candidates=[];
-    function consider(distance,entry,record,index,geometry,coords,area){
-      if(distance<=limit)
+    function consider(hitDistance,distance,entry,record,index,geometry,coords,area){
+      if(hitDistance<=limit)
         candidates.push({distance,entry,record,index,geometry,coords,area:geometry==='polygon'&&Number.isFinite(area)?area:0});
     }
     function points(job,entry,rows,external){
@@ -403,14 +403,15 @@
             const [cx,cy]=project(lat,lon);
             const half=external?2.2:pointSize(job,lat,lon,cx)/2;
             const dx=Math.abs(cx-x),dy=Math.abs(cy-y);
-            const d=external?Math.max(0,Math.hypot(dx,dy)-half):Math.hypot(Math.max(0,dx-half),Math.max(0,dy-half));
-            if(d<=limit)consider(d,entry,p,index,'point',{lat,lon},0);
+            const reach=Math.hypot(dx,dy);
+            const d=external?Math.max(0,reach-half):Math.hypot(Math.max(0,dx-half),Math.max(0,dy-half));
+            if(d<=limit)consider(d,reach,entry,p,index,'point',{lat,lon},0);
           }
         }
     }
     function path(entry,record,index,parts,polygon,closed,area){
       const {distance,px,py}=nearestPath(parts,polygon,closed,cam,project,x,y);
-      if(distance<=limit)consider(distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py),polygon?area:0);
+      if(distance<=limit)consider(distance,distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py),polygon?area:0);
     }
     for(const id of state.enabled){
       const zoneEntry=state.layers.get(id);
