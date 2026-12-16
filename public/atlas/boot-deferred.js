@@ -1,9 +1,10 @@
-/* ATLAS — chargement différé des modules et des bases ouvertes.
+/* ATLAS — chargement différé des styles, scripts et bases ouvertes.
  *
- * Les modules hors du premier écran sont chargés après DOMContentLoaded et
- * après la première image, dans l'ordre d'origine. Les scripts sont insérés
- * avec async=false : le réseau les télécharge en parallèle et le navigateur
- * les exécute dans l'ordre, sans bloquer l'analyse de la page ni DCL.
+ * Le document ne porte que les styles critiques ; les feuilles secondaires
+ * (pensées pour les panneaux et ateliers) et tous les scripts cœur sont
+ * chargés après la première image, dans l'ordre d'origine. Les scripts sont
+ * insérés avec async=false : le réseau les télécharge en parallèle et le
+ * navigateur les exécute dans l'ordre, sans bloquer le premier rendu ni DCL.
  * Les bases ouvertes (85 fichiers) ne partent qu'à la première demande
  * (tiroir Couches, recherche de couches, catalogue ou restauration de scène).
  */
@@ -11,6 +12,25 @@
   'use strict';
 
   const loaded = new Map();
+  const styled = new Set();
+
+  function loadStyles() {
+    for (const placeholder of document.querySelectorAll('link[rel="atlas-stylesheet"][href]')) {
+      const href = placeholder.getAttribute('href');
+      if (!href || styled.has(href)) continue;
+      styled.add(href);
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.append(link);
+    }
+  }
+
+  function coreSources() {
+    return [...document.querySelectorAll('script[type="text/plain"][src^="/atlas/"]')]
+      .map((placeholder) => placeholder.getAttribute('src'))
+      .filter(Boolean);
+  }
 
   function loadSources(sources, version = '') {
     return Promise.all(sources.map((source) => {
@@ -160,10 +180,11 @@
   }
 
   function startDeferred() {
-    loadSources(DEFERRED);
+    loadStyles();
+    loadSources([...coreSources(), ...DEFERRED]);
   }
 
-  window.ATLAS_SCRIPT_LOADER = { load: loadSources, openBases };
+  window.ATLAS_SCRIPT_LOADER = { load: loadSources, styles: loadStyles, openBases };
   window.ATLAS_LOAD_OPEN_BASES = openBases;
 
   // Les bases ouvertes partent à la première demande locale au tiroir.
@@ -174,6 +195,6 @@
   }
 
   const begin = () => requestAnimationFrame(() => setTimeout(startDeferred, 0));
-  if (document.readyState === 'complete') begin();
-  else document.addEventListener('DOMContentLoaded', begin, { once: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true });
+  else begin();
 })();
