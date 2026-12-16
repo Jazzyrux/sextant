@@ -14,9 +14,30 @@
   "layers": [
     {
       "file": "addresses-015146.geojson",
-      "sha256": "83ff0e738f9d97a957b2c7a1aa426bfd3119b56c2100e0ea0154f432315c6c8e",
-      "count": 65226,
-      "located": 65226,
+      "sha256": "ec9c664b34863d0ac850b8bb1fa5f652d042f3dea539115ba99d06ca4b4bf4d1",
+      "count": 66461,
+      "located": 66461,
+      "unmatched": 0
+    },
+    {
+      "file": "addresses-037006.geojson",
+      "sha256": "93378438cbba6f6cf5b85b239610872a196d8ebfa368233398b5c5dc55b90a6d",
+      "count": 77618,
+      "located": 77618,
+      "unmatched": 0
+    },
+    {
+      "file": "addresses-048017.geojson",
+      "sha256": "31c7edb8310596dc14cdb5cb8d342b0596ce6c7e47b18c776a193ed366814355",
+      "count": 109124,
+      "located": 109124,
+      "unmatched": 0
+    },
+    {
+      "file": "addresses-072006.geojson",
+      "sha256": "d244b29aee4cd3ee109b7002fa8bcee156c78b15c6ea35258eba71e2eee3d1d0",
+      "count": 75,
+      "located": 75,
       "unmatched": 0
     },
     {
@@ -35,7 +56,7 @@
     },
     {
       "file": "lombardia.geojson",
-      "sha256": "9f157a8b8098776612f19f6cf9a187c3c6c87c276e4b610c0e0f8a50f574b4b8",
+      "sha256": "76c3705a3252ad97cff1862c09f3cdae00f8cbb3c79ebb72261d9f1d8babf956",
       "count": 1692,
       "located": 1692,
       "unmatched": 0
@@ -46,6 +67,27 @@
       "count": 131674,
       "located": 131674,
       "unmatched": 0
+    },
+    {
+      "file": "parcels-037006.geojson",
+      "sha256": "0e58086564d3c30ff5041802f505a7b103904ac3293d2e1baa2937c3d5047776",
+      "count": 77498,
+      "located": 77498,
+      "unmatched": 0
+    },
+    {
+      "file": "parcels-048017.geojson",
+      "sha256": "17a5fd224e4f7ddc72b34cd081dd98e1524782be21284f44bab3a42e665a1334",
+      "count": 110804,
+      "located": 110804,
+      "unmatched": 0
+    },
+    {
+      "file": "parcels-072006.geojson",
+      "sha256": "0dc6512d6f363871f12c9eee71a56ab6b6ebbaa94e18ecdf0f5160ed86352591",
+      "count": 84853,
+      "located": 84717,
+      "unmatched": 136
     },
     {
       "file": "stops.geojson",
@@ -102,6 +144,6 @@
   "regions": {
     "file": "regions-catalogues.geojson",
     "count": 20,
-    "sha256": "2fc7817978834f026943d1505b357e60625160e2fa69c79def841a9df60851ec"
+    "sha256": "52f0a7d025c7dbb6645ac31f9e5a60df03fed9c5cae6646a706c22517c554c08"
   }
 }

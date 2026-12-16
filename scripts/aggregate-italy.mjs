@@ -44,3 +44,5 @@ report.regions={file:'regions-catalogues.geojson',count:geo.features.length,sha2
 writeFileSync(root+'/'+report.regions.file,out);
 writeFileSync(root+'/aggregation.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report.layers));
+const rows=geo.features.map(({properties:{name,it_regione,catalogue_entries,observed_layers}})=>({name,it_regione,catalogue_entries,observed_layers}));
+writeFileSync(root+'/regional-summary.json',JSON.stringify(rows)+'\n');
