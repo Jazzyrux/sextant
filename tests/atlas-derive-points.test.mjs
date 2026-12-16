@@ -10,6 +10,7 @@ import {
   createResearchClient,
   deriveAuthoritySeat,
   deriveDiseaseFromRows,
+  deriveDisplacement,
   deriveGroups,
   extractPlaceCandidates,
   normalizeName,
@@ -1368,6 +1369,94 @@ test('sanctions UE étape 4 : preuve Internet acceptée seulement depuis une sou
   assert.equal(blockedResult.blocked.count, 1);
   assert.match(blockedResult.blocked.entries[0].cause, /Global Entity/);
   assert.match(blockedResult.blocked.entries[0].cause, /point programme indisponible/);
+});
+
+test('OMS étape 5 : une fiche bloquée en étape 4 est relue sur la page officielle et reste bloquée avec cause nommée', async () => {
+  const index = await localIndex();
+  const row = {
+    Title: '1997 - Transmissible spongiform encephalopathies (TSEs)',
+    PublicationDate: '1997-10-02T00:00:00Z',
+    UrlName: '1997_10_02a-en',
+    Summary: '',
+    Overview: '',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async () =>
+      '<html><h1>1997</h1><div class="don-content"><p>WHO organized jointly with the Office International des Epizooties on 24-26 March 1997 a consultation on medicinal products.</p></div></html>',
+    search: async () => ({ ok: true, results: [], provider: 'test' }),
+  });
+  research.setResolution(
+    'who:1997 transmissible spongiform encephalopathies tses|1997-10-02|1997_10_02a-en',
+    { ok: false, policy: 'step4', reason: 'ancien blocage étape 4' },
+  );
+  const zones = buildZoneCatalogue({
+    ne110: { type: 'FeatureCollection', features: [] },
+    localPack: null,
+    afroSlugs: [],
+  });
+  const result = await deriveDiseaseFromRows([row], index, {
+    geocode: async () => ({ ok: false, reason: 'stub' }),
+    research,
+    zones,
+    now: '2026-12-16T00:00:00.000Z',
+  });
+  assert.equal(result.placed, 0);
+  assert.equal(result.blocked.count, 1);
+  assert.match(result.blocked.entries[0].cause, /page OMS relue/);
+  assert.match(result.blocked.entries[0].cause, /aucun pays, lieu ou zone nommé/);
+  const stored = research.getResolution(
+    'who:1997 transmissible spongiform encephalopathies tses|1997-10-02|1997_10_02a-en',
+  );
+  assert.equal(stored.policy, 'step5');
+});
+
+test('déplacement : pays d’origine sans point -> repli pays d’asile avec preuve explicite', async () => {
+  const index = await localIndex();
+  const payload = {
+    records: [
+      {
+        year: '2024',
+        origin: 'French Guiana',
+        originIso: 'GUF',
+        asylum: 'United Kingdom',
+        asylumIso: 'GB',
+      },
+      {
+        year: '2024',
+        origin: 'Stateless',
+        originIso: 'XXA',
+        asylum: 'Rep. of Korea',
+      },
+      {
+        year: '2024',
+        origin: 'Unknown',
+        originIso: 'UNK',
+        asylum: 'Serbia and Kosovo: S/RES/1244 (1999)',
+      },
+    ],
+  };
+  const result = deriveDisplacement(index, payload, { now: '2026-12-16T00:00:00.000Z' });
+  assert.equal(result.drawn, 2);
+  assert.equal(result.derived.blocked.count, 1);
+  assert.match(result.derived.blocked.entries[0].cause, /pays unique/);
+  assert.equal(result.derived.fallbacks.count, 2);
+  assert.equal(result.derived.fallbacks.withoutOrigin, 3);
+  assert.ok(result.derived.fallbacks.byOrigin.some((item) => item.origin === 'French Guiana' && item.count === 1));
+  assert.equal(result.points.length, 2);
+  const france = result.points.find((item) => item.label === 'United Kingdom');
+  assert.ok(france);
+  assert.equal(france.method, "pays d'asile");
+  assert.equal(france.proof.fallback, true);
+  assert.match(france.proof.precision, /pays d'asile/);
+  assert.match(france.proof.precision, /pas le pays d'origine/);
+  const korea = result.points.find((item) => item.label === 'South Korea');
+  assert.ok(korea);
+  assert.equal(korea.method, "pays d'asile");
+  assert.equal(korea.proof.fallback, true);
+  assert.match(result.records[0].position, /pays d'asile/);
+  assert.match(result.records[2].position, /pays unique/);
+  assert.equal(result.meta['Fiches sans point de pays'], '3');
+  assert.equal(result.meta['Repli pays d’asile'], '2');
 });
 
 test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonnées et preuve valides', (t) => {

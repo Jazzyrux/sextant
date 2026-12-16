@@ -7,11 +7,17 @@
  * un seuil, il est découpé en morceaux et le fichier principal porte la liste
  * `parts[].file` ; le front lit le principal puis chaque morceau.
  *
+ * Une ligne sans coordonnée mais dont le pays est publié est posée au centre
+ * de ce pays (Natural Earth), avec sa preuve ; sinon elle est bloquée avec sa
+ * cause exacte. Aucun pays, aucune ville et aucun siège ne sont écrits ici.
+ *
  *   node scripts/atlas-read-complete.mjs minerals renewable-installations
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildCountryIndex } from './atlas-derive-points.mjs';
+import { validCoordinates } from '../services/pipeline/cataloguePoint.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LAYERS = path.join(ROOT, 'public/data/layers');
@@ -30,6 +36,7 @@ const SOURCES = {
     lon: 'longitude',
     title: 'site_name',
     meta: ['country', 'state', 'county', 'commod1', 'dev_stat', 'dep_type'],
+    countryFallback: true,
   },
   'renewable-installations': {
     url: 'https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv',
@@ -84,13 +91,94 @@ async function* csvRows(url) {
   if (field.length || row.length) { row.push(field); yield row; }
 }
 
-async function readFull(id) {
+function blockedSummary(blocked) {
+  const causes = new Map();
+  for (const item of blocked) {
+    const entry = causes.get(item.cause) || { cause: item.cause, count: 0, examples: [] };
+    entry.count += 1;
+    if (entry.examples.length < 5) entry.examples.push(item.key);
+    causes.set(item.cause, entry);
+  }
+  return {
+    count: blocked.length,
+    causes: [...causes.values()].sort((left, right) => right.count - left.count),
+    entries: blocked,
+  };
+}
+
+/**
+ * Ligne MRDS sans coordonnée : si le champ `country` est publié et reconnu
+ * dans Natural Earth, le point est le centre de ce pays (jamais le gisement) ;
+ * sinon la ligne est bloquée avec sa cause exacte. Fonction pure, testable.
+ */
+export function mineralFallbackPoint({ header, row, spec, countryIndex }) {
+  const cell = (name) => {
+    const index = header.indexOf(name);
+    return index < 0 ? '' : String(row[index] ?? '').trim();
+  };
+  const depId = cell('dep_id') || cell('mrds_id') || cell(spec.title) || 'ligne sans identifiant';
+  const site = cell(spec.title) || cell('mrds_id') || cell('dep_id') || 'MRDS';
+  const country = cell('country');
+  if (!country) {
+    return {
+      blocked: {
+        key: depId,
+        cause: `ligne MRDS ${depId}${site !== depId ? ` (${site})` : ''} sans latitude/longitude ni pays publié (champ country vide)`,
+      },
+    };
+  }
+  const entry = countryIndex?.matchText?.(country, { allowIso2: false, allowIso3: true })?.entry || null;
+  if (!entry || !validCoordinates(entry)) {
+    return {
+      blocked: {
+        key: depId,
+        cause: `ligne MRDS ${depId}${site !== depId ? ` (${site})` : ''} : pays « ${country} » sans centre Natural Earth valide`,
+      },
+    };
+  }
+  const state = cell('state');
+  const county = cell('county');
+  const url = cell('url') || spec.url;
+  const proof = {
+    kind: 'pays',
+    text: site,
+    query: `${depId} ${site}`,
+    url,
+    source: url,
+    geocoder: 'Natural Earth (nom du pays) + USGS MRDS',
+    matched: `${country} → ${entry.name}`,
+    precision:
+      "centre du pays (Natural Earth) d'après le champ « country » de la ligne MRDS ; pas le gisement",
+    excerpt: [depId, site, country, state, county].filter(Boolean).join(' · '),
+    field: 'country',
+    country: entry.name,
+    iso3: entry.iso3 || null,
+  };
+  return {
+    point: {
+      lat: Number(entry.lat),
+      lon: Number(entry.lon),
+      title: site,
+      meta: [...spec.meta.map(cell).filter(Boolean), 'position : centre du pays (Natural Earth)'].join(' · '),
+      count: 1,
+      derived: true,
+      basis: 'pays-derive',
+      proof,
+      proofs: [proof],
+    },
+  };
+}
+
+export async function readFull(id, { countryIndex = null } = {}) {
   const spec = SOURCES[id];
   if (!spec) throw new Error(`source inconnue : ${id}`);
   const points = [];
+  const blocked = [];
   let header = null;
   let rows = 0;
   let withoutCoords = 0;
+  let derivedPoints = 0;
+  let index = countryIndex;
   for await (const row of csvRows(spec.url)) {
     if (!header) { header = row.map((h) => h.trim()); continue; }
     rows += 1;
@@ -101,7 +189,20 @@ async function readFull(id) {
     };
     const lat = Number(cell(spec.lat));
     const lon = Number(cell(spec.lon));
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) { withoutCoords += 1; continue; }
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) {
+      withoutCoords += 1;
+      if (spec.countryFallback) {
+        if (!index) index = await buildCountryIndex();
+        const fallback = mineralFallbackPoint({ header, row, spec, countryIndex: index });
+        if (fallback.point) {
+          points.push(fallback.point);
+          derivedPoints += 1;
+        } else {
+          blocked.push(fallback.blocked);
+        }
+      }
+      continue;
+    }
     points.push({
       lat,
       lon,
@@ -109,6 +210,7 @@ async function readFull(id) {
       meta: spec.meta.map(cell).filter(Boolean).join(' · '),
     });
   }
+  const summary = blockedSummary(blocked);
   const payload = {
     ok: true,
     id,
@@ -124,8 +226,29 @@ async function readFull(id) {
     meta: {
       'Lignes lues': String(rows),
       'Sans coordonnée': String(withoutCoords),
+      ...(derivedPoints ? { 'Points dérivés': String(derivedPoints) } : {}),
+      ...(blocked.length ? { Bloqués: String(blocked.length) } : {}),
       Plafond: 'aucun',
     },
+    ...(spec.countryFallback
+      ? {
+          derived: {
+            at: NOW,
+            method:
+              "ligne MRDS sans coordonnée mais avec pays publié : centre du pays (Natural Earth) ; sinon blocage nommé",
+            total: rows,
+            placed: points.length,
+            unmatched: blocked.length,
+            points: points.length,
+            derivedPoints,
+            blocked: summary,
+            unplacedTitles: blocked.map((item) => item.key),
+            note: blocked.length
+              ? `${points.length} lignes sur ${rows} posées en ${points.length} points (${derivedPoints} dérivées) ; ${blocked.length} bloquées (${summary.causes.slice(0, 3).map((item) => `${item.count} × ${item.cause}`).join(' · ')})`
+              : `${points.length} lignes sur ${rows} posées en ${points.length} points (${derivedPoints} dérivées).`,
+          },
+        }
+      : {}),
     points,
     snapshot: { entry: id, path: `data/layers/${id}.json`, writtenAt: NOW },
   };
@@ -156,10 +279,16 @@ function writeLayer(id, payload) {
   return { files: files.length + 1, bytes: Buffer.byteLength(body) };
 }
 
-const ids = process.argv.slice(2);
-if (!ids.length) { console.error('usage : atlas-read-complete.mjs <id…>'); process.exit(1); }
-for (const id of ids) {
-  const payload = await readFull(id);
-  const out = writeLayer(id, payload);
-  console.log(`${id} · ${payload.count} ${payload.unit} · ${out.files} fichier(s) · ${(out.bytes / 1048576).toFixed(1)} Mo · plafond aucun`);
+async function main() {
+  const ids = process.argv.slice(2);
+  if (!ids.length) { console.error('usage : atlas-read-complete.mjs <id…>'); process.exit(1); }
+  for (const id of ids) {
+    const payload = await readFull(id);
+    const out = writeLayer(id, payload);
+    console.log(`${id} · ${payload.count} ${payload.unit} · ${out.files} fichier(s) · ${(out.bytes / 1048576).toFixed(1)} Mo · plafond aucun`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  await main();
 }

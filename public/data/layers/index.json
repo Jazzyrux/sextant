@@ -1,5 +1,5 @@
 {
- "writtenAt": "2026-12-13T17:10:05.977Z",
+ "writtenAt": "2026-12-16T16:52:39.195Z",
  "layers": [
   {
    "id": "radiation-watch",
@@ -19,7 +19,7 @@
    "points": 11,
    "records": 0,
    "readAt": 1797035080093,
-   "bytes": 2748
+   "bytes": 5363
   },
   {
    "id": "military",
@@ -95,11 +95,11 @@
    "id": "gps-jamming",
    "label": "Navigation Interference",
    "unit": "cellules",
-   "count": 648,
-   "points": 49039,
+   "count": 48631,
+   "points": 48631,
    "records": 0,
    "readAt": 1797035091728,
-   "bytes": 7666856
+   "bytes": 16842828
   },
   {
    "id": "renewable-installations",
@@ -118,11 +118,11 @@
    "id": "disease-outbreaks",
    "label": "Disease Outbreaks",
    "unit": "avis",
-   "count": 3211,
-   "points": 165,
+   "count": 3212,
+   "points": 201,
    "records": 0,
    "readAt": 1797035093081,
-   "bytes": 64221
+   "bytes": 3215892
   },
   {
    "id": "spaceports",
@@ -162,7 +162,7 @@
    "points": 23,
    "records": 6475,
    "readAt": 1797035103499,
-   "bytes": 1846204
+   "bytes": 3496634
   },
   {
    "id": "nuclear",
@@ -189,20 +189,20 @@
    "label": "Displacement Flows",
    "unit": "fiches",
    "count": 6198,
-   "points": 297,
+   "points": 303,
    "records": 6198,
    "readAt": 1797035105377,
-   "bytes": 1614691
+   "bytes": 1720927
   },
   {
    "id": "minerals",
    "label": "Critical Minerals",
    "unit": "gisements",
-   "count": 304613,
-   "points": 304613,
+   "count": 304621,
+   "points": 304621,
    "records": 0,
-   "readAt": 1797244663232,
-   "bytes": 40934393,
+   "readAt": 1797439635915,
+   "bytes": 40960542,
    "features": 0,
    "parts": 3,
    "updatedAt": "2026-12-14T10:37:43.232Z"
@@ -212,10 +212,10 @@
    "label": "EU consolidated sanctions list",
    "unit": "fiches",
    "count": 6443,
-   "points": 25,
+   "points": 70,
    "records": 6443,
    "readAt": 1797035130726,
-   "bytes": 1366687
+   "bytes": 3514618
   },
   {
    "id": "bases",
@@ -291,7 +291,7 @@
    "points": 15,
    "records": 19635,
    "readAt": 1797114205525,
-   "bytes": 3373154
+   "bytes": 8414338
   },
   {
    "id": "world-ports",
@@ -1295,7 +1295,7 @@
    "points": 15,
    "records": 0,
    "readAt": 1797120000000,
-   "bytes": 3498
+   "bytes": 7475
   },
   {
    "id": "france-georisques",

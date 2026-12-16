@@ -42,6 +42,7 @@ const WHO_AFRO_COUNTRIES_URL = 'https://www.afro.who.int/countries';
 const WHO_AFRO_COUNTRIES_CACHE = path.join(ROOT, '.gev/pipeline/atlas/who_afro_countries.html');
 const EU_PUBLICATIONS_CONTACT_URL = 'https://op.europa.eu/en/web/about-us/contact-us';
 const STEP4_POLICY = 'step4';
+const STEP5_POLICY = 'step5';
 const PARALLEL_MCP_URL = 'https://mcp.parallel.ai/mcp';
 const EXA_MCP_URL = 'https://mcp.exa.ai/mcp';
 const RESEARCH_WEB_LABEL = 'Parallel MCP (web_search) / Exa MCP (web_search_exa)';
@@ -1863,7 +1864,10 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
   const cached =
     research?.getResolution?.(cacheKey) ||
     (legacyKey !== cacheKey ? research?.getResolution?.(legacyKey) : null);
-  if (cached && (cached.policy === STEP4_POLICY || cached.ok)) return cached;
+  // Étape 5 : une fiche bloquée à l'étape 4 est relue une dernière fois sur
+  // la page officielle. Les succès restent en cache ; seuls les échecs de
+  // l'étape 4 sont réévalués, puis figés avec la politique de l'étape 5.
+  if (cached && (cached.policy === STEP5_POLICY || cached.ok)) return cached;
 
   if (summary) {
     const mentions = countryMentions(summary, index);
@@ -1992,18 +1996,18 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
       if (zoneRequest?.kind === 'multi') {
         const failure = {
           ok: false,
-          policy: STEP4_POLICY,
-          reason: `multi-pays sans zone géographique unique (${snippet(zoneRequest.label || title, 140)} ; pays non nommés dans la page) — aucun point de pays ni de zone inventé`,
+          policy: STEP5_POLICY,
+          reason: `multi-pays sans zone géographique unique (${snippet(zoneRequest.label || title, 100)} ; pays non nommés dans la page officielle relue) — aucun point de pays ni de zone inventé`,
         };
         return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
       }
       if (zoneRequest) {
         const zone = resolveZonePoint({ request: zoneRequest, zones, title, url });
         if (zone.ok) {
-          zone.policy = STEP4_POLICY;
+          zone.policy = STEP5_POLICY;
           return research?.setResolution ? research.setResolution(cacheKey, zone) : zone;
         }
-        const failure = { ok: false, policy: STEP4_POLICY, reason: zone.reason };
+        const failure = { ok: false, policy: STEP5_POLICY, reason: zone.reason };
         return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
       }
       if (typeof geocode === 'function') {
@@ -2034,7 +2038,7 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
               precision: 'ville ou lieu de la réunion lu dans la page OMS et géocodé, pas un pays',
               excerpt: snippet(item.excerpt, 240),
             },
-            policy: STEP4_POLICY,
+            policy: STEP5_POLICY,
           };
           return research?.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
         }
@@ -2062,11 +2066,11 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
             provider: found.provider || RESEARCH_WEB_LABEL,
           });
           if (searched.ok) {
-            searched.policy = STEP4_POLICY;
+            searched.policy = STEP5_POLICY;
             searched.searchQuery = query;
             return research?.setResolution ? research.setResolution(cacheKey, searched) : searched;
           }
-          const failure = { ok: false, policy: STEP4_POLICY, reason: searched.reason };
+          const failure = { ok: false, policy: STEP5_POLICY, reason: searched.reason };
           return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
         }
         if (found?.transient) {
@@ -2074,7 +2078,7 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
         }
         const failure = {
           ok: false,
-          policy: STEP4_POLICY,
+          policy: STEP5_POLICY,
           reason: found?.reason || 'recherche Internet indisponible',
         };
         return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
@@ -2088,10 +2092,10 @@ async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
     });
     const failure = {
       ok: false,
-      policy: STEP4_POLICY,
+      policy: STEP5_POLICY,
       reason: region
-        ? `région sans pays nommé (${snippet(region, 140)})`
-        : `aucun pays résolu dans la page OMS (${snippet(title, 140)})`,
+        ? `région sans pays nommé (${snippet(region, 140)}) — page officielle OMS relue`
+        : `aucun pays résolu dans la page OMS relue (${snippet(title, 80)}) — aucun pays, lieu ou zone nommé`,
     };
     return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
   }
@@ -4297,7 +4301,7 @@ export async function deriveDiseaseFromRows(
             key: title,
             cause: `recherche Internet sans lieu fiable (${String(
               investigated.reason || 'pays résolu sans centre valide',
-            ).slice(0, 180)})`,
+            ).slice(0, 260)})`,
           });
           continue;
         }
@@ -4305,7 +4309,7 @@ export async function deriveDiseaseFromRows(
           key: title,
           cause: `recherche Internet sans lieu fiable (${String(
             investigated?.reason || 'aucune réponse',
-          ).slice(0, 180)})`,
+          ).slice(0, 260)})`,
         });
         continue;
       }
@@ -4367,25 +4371,55 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
   const records = payload.records || [];
   const groups = new Map();
   const blocked = [];
+  const fallbackOrigins = new Map();
+  let fallbackCount = 0;
+  let withoutOriginCount = 0;
 
   const lookup = (iso, name) => {
     const byIso = index.countryByCode(iso);
     if (byIso) return byIso;
-    return index.matchText(name || '', { allowIso2: false, allowIso3: true })?.entry || null;
+    // Normalisation générique : qualificatif entre parenthèses retiré et
+    // abréviation « Rep. » développée, puis correspondance exacte seulement.
+    // Le repli par mot-clé ferait passer « French Guiana » pour « Guyana »
+    // ou « Rep. of Moldova » pour la Corée du Sud.
+    const cleaned = String(name || '')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\bRep\b\.?/gi, 'Republic')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return index.lookupName?.(normalizeName(cleaned)) || null;
   };
 
   for (const record of records) {
     const origin = lookup(record.originIso, record.origin);
-    const asylum = origin ? null : lookup(record.asylumIso, record.asylum);
+    const originMissing = !origin || !validCoordinates(origin);
+    const asylum = originMissing ? lookup(record.asylumIso, record.asylum) : null;
+    if (originMissing) {
+      withoutOriginCount += 1;
+      const originKey = `${record.origin || 'origine inconnue'}|${record.originIso || ''}`;
+      fallbackOrigins.set(originKey, (fallbackOrigins.get(originKey) || 0) + 1);
+    }
     const place = origin || asylum;
     if (!place || !validCoordinates(place)) {
+      record.position = originMissing
+        ? "pays d'origine sans point — pays d'asile non reconnu en un pays unique"
+        : "pays d'origine non reconnu dans le référentiel Natural Earth";
       blocked.push({
         key: `${record.year || '?'} · ${record.origin || 'origine inconnue'} → ${record.asylum || 'asile inconnu'}`,
-        cause: `pays d’origine « ${record.origin || record.originIso || '?'} » et d’asile « ${record.asylum || record.asylumIso || '?'} » non reconnus`,
+        cause: originMissing
+          ? `pays d’origine « ${record.origin || record.originIso || '?'} » sans point et pays d’asile « ${record.asylum || record.asylumIso || '?'} » non reconnu en un pays unique`
+          : `pays d’origine « ${record.origin || record.originIso || '?'} » non reconnu`,
       });
       continue;
     }
     const method = origin ? "pays d'origine" : "pays d'asile";
+    if (originMissing) {
+      fallbackCount += 1;
+      record.position =
+        "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile";
+    } else {
+      record.position = "point dérivé du pays d'origine · référentiel Natural Earth 1:10m admin-0";
+    }
     const proof = {
       kind: 'pays',
       text: origin
@@ -4393,8 +4427,17 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
         : String(record.asylum || record.asylumIso || ''),
       geocoder: 'Natural Earth (nom/ISO du pays)',
       matched: place.name,
-      precision: 'centre du pays (Natural Earth)',
+      precision: origin
+        ? 'centre du pays (Natural Earth)'
+        : "pays d'origine sans point dans le référentiel Natural Earth — point posé au centre du pays d'asile (pas le pays d'origine)",
       source: place.centerSource,
+      ...(origin
+        ? {}
+        : {
+            fallback: true,
+            origin: String(record.origin || record.originIso || ''),
+            originIso: String(record.originIso || ''),
+          }),
     };
     const code = [place.iso2, place.iso3].find((value) => value && !String(value).startsWith('-')) || place.name;
     const groupKey = `${code}|${method}`;
@@ -4417,8 +4460,21 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
   }));
   const placed = points.reduce((sum, point) => sum + point.count, 0);
   const summary = blockedSummary(blocked);
+  const fallbacks = [...fallbackOrigins.entries()]
+    .map(([key, count]) => {
+      const [origin, iso] = key.split('|');
+      return { origin, iso: iso || null, count };
+    })
+    .sort((left, right) => right.count - left.count || left.origin.localeCompare(right.origin));
   payload.points = points;
   payload.drawn = placed;
+  payload.meta = {
+    ...(payload.meta || {}),
+    'Référentiel de position': 'référentiel Natural Earth 1:10m admin-0',
+    'Fiches sans point de pays': String(withoutOriginCount),
+    'Repli pays d’asile': String(fallbackCount),
+    'Points de pays': String(points.length),
+  };
   payload.derived = {
     at: now,
     method: "centre du pays d'origine de la fiche ; à défaut, centre du pays d'asile (Natural Earth)",
@@ -4429,9 +4485,16 @@ export function deriveDisplacement(index, payload, { now = NOW } = {}) {
     derivedPoints: points.length,
     unplacedTitles: blocked.map((item) => item.key),
     blocked: summary,
+    fallbacks: {
+      count: fallbackCount,
+      withoutOrigin: withoutOriginCount,
+      cause:
+        "pays d'origine absent du référentiel Natural Earth 1:10m (territoires non indexés, apatrides ou inconnus) — point posé au centre du pays d'asile, pas au pays d'origine",
+      byOrigin: fallbacks,
+    },
     note: blocked.length
       ? `${placed} fiches sur ${records.length} posées en ${points.length} points ; ${blocked.length} fiches bloquées : ${summary.causes.slice(0, 3).map((item) => `${item.count} × ${item.cause}`).join(' · ')}`
-      : `${placed} fiches sur ${records.length} posées en ${points.length} points ; chaque fiche a un pays.`,
+      : `${placed} fiches sur ${records.length} posées en ${points.length} points ; chaque fiche a un pays${fallbackCount ? ` (${fallbackCount} fiches sans point d'origine repliées sur le pays d'asile)` : ''}.`,
   };
   return payload;
 }
@@ -4642,6 +4705,7 @@ async function main() {
   {
     const payload = read('gps-jamming');
     payload.points = jam.points;
+    payload.count = jam.points.length;
     payload.drawn = jam.points.length;
     payload.date = jam.date;
     payload.derived = {
