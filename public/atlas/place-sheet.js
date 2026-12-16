@@ -101,12 +101,14 @@
   registerSource({ id: 'wikidata-sparql', label: 'Wikidata SPARQL — clubs dont le lieu est le stade (P115 inverse)', url: 'https://query.wikidata.org/sparql', family: 'Stade' });
   registerSource({ id: 'espn', label: 'ESPN — recherche d’équipes, calendriers, classements, résultats et scoreboards (sans clé)', url: 'https://site.web.api.espn.com', family: 'Stade' });
   registerSource({ id: 'aviationweather', label: 'Aviation Weather Center (NOAA/NWS) — stations et aéroports (stationinfo)', url: 'https://aviationweather.gov/api/data/stationinfo', family: 'Aérien' });
-  registerSource({ id: 'opensky', label: 'OpenSky Network — aéronefs en direct et vols par aéroport (via relais du site)', url: 'https://opensky-network.org/api/states/all', family: 'Aérien' });
+  registerSource({ id: 'adsb', label: 'ADS-B ouvert sans clé — aéronefs en direct (candidats ordonnés : adsb.lol, adsb.fi, airplanes.live via relais du site)', url: AIR_ROUTE, family: 'Aérien' });
+  registerSource({ id: 'flights', label: 'Horaires de vols — API publique du site aéroport avec repli OpenSky (via relais du site)', url: AIR_ROUTE, family: 'Aérien' });
+  registerSource({ id: 'opensky', label: 'OpenSky Network — repli des vols par aéroport (via relais du site)', url: 'https://opensky-network.org/api/flights/departure', family: 'Aérien' });
   registerSource({ id: 'roads-discovery', label: 'transport.data.gouv.fr — découverte des jeux de trafic routier temps réel', url: TRANSPORT_API, family: 'Trafic routier' });
   registerSource({ id: 'roads-qtv', label: 'Bison Futé / Cerema — capteurs QTV-DIR (vitesses et débits DATEX II, via relais du site)', url: 'https://transport.data.gouv.fr/datasets/etat-de-circulation-en-temps-reel-sur-le-reseau-national-routier-non-concede', family: 'Trafic routier' });
   registerSource({ id: 'roads-events', label: 'Bison Futé / DIR — évènements routiers DATEX II (via relais du site)', url: 'https://transport.data.gouv.fr/datasets/evenements-routiers-sur-le-reseau-routier-national-non-concede', family: 'Trafic routier' });
-  registerSource({ id: 'taxi', label: 'Taxi — disponibilités ouvertes (blocage nommé si aucun flux public)', url: 'https://transport.data.gouv.fr/datasets', family: 'Trafic routier' });
-  registerSource({ id: 'waze', label: 'Waze — trafic temps réel (aucune API publique ouverte sans partenariat)', url: 'https://www.waze.com/', family: 'Trafic routier' });
+  registerSource({ id: 'taxi', label: 'Open Taxi Data — disponibilités taxis et VTC (API GeoJSON ouverte sans clé, via relais du site)', url: ROADS_ROUTE, family: 'Trafic routier' });
+  registerSource({ id: 'waze', label: 'Waze for Cities Data Program — accès partenaire seulement (aucune API publique ouverte)', url: 'https://www.waze.com/wazeforcities/', family: 'Trafic routier' });
 
   async function fetchJson(url, { timeoutMs = 12000, cache = false, sourceId = null } = {}) {
     const key = url;
@@ -1588,55 +1590,134 @@
       arrivalCandidates: Number(raw.arrivalAirportCandidatesCount) || 0,
     };
   }
-  function openskyFlightUrl(op, icao, begin, end) {
-    return `${AIR_ROUTE}?kind=opensky&op=${op}&airport=${encodeURIComponent(icao)}&begin=${begin}&end=${end}`;
+  function parseAdsbAircraft(row) {
+    if (!row || typeof row !== 'object') return null;
+    const icao24 = String(row.icao24 || '').trim().toLowerCase();
+    const lat = Number(row.lat), lon = Number(row.lon);
+    if (!/^[0-9a-z~]{6,10}$/.test(icao24) || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    const num = value => (value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
+    const category = row.category != null && row.category !== '' && Number.isInteger(Number(row.category)) ? Number(row.category) : null;
+    return {
+      icao24, callsign: String(row.callsign || '').trim(), country: String(row.country || '').trim(),
+      positionTime: num(row.positionTime), lastContact: num(row.lastContact), lon, lat,
+      altitudeM: num(row.altitudeM), onGround: row.onGround === true, velocityMs: num(row.velocityMs), heading: num(row.heading),
+      verticalRate: num(row.verticalRate), geoAltitudeM: num(row.geoAltitudeM), squawk: row.squawk != null ? String(row.squawk) : '',
+      registration: String(row.registration || '').trim(), aircraftType: String(row.type || '').trim(),
+      source: 'adsb', category, categoryLabel: category == null ? 'catégorie non publiée' : (OPENSKY_CATEGORIES[category] || `catégorie ${category}`),
+      helicopter: category === 8 || row.helicopter === true,
+    };
   }
-  async function fetchOpenskyFlights(op, icao, begin, end) {
-    const url = openskyFlightUrl(op, icao, begin, end);
-    const data = await fetchJson(url, { timeoutMs: 20000, sourceId: 'opensky' });
-    const items = (Array.isArray(data) ? data : []).map(parseOpenskyFlight).filter(Boolean);
-    items.sort((a, b) => (op === 'arrival' ? b.lastSeen - a.lastSeen : b.firstSeen - a.firstSeen));
-    recordSource('opensky', { status: items.length ? 'branché' : 'vide', url, count: items.length, detail: `${op === 'arrival' ? 'arrivées' : 'départs'} ${icao} · ${items.length} vol(s) sur 6 h` });
-    return { ok: true, items, url, windowHours: 6 };
+  function parseScheduleItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const callsign = String(raw.callsign || '').trim();
+    const time = Number(raw.time), firstSeen = Number(raw.firstSeen), lastSeen = Number(raw.lastSeen), endTime = Number(raw.endTime);
+    if (!callsign || (!Number.isFinite(time) && !Number.isFinite(firstSeen))) return null;
+    const numOrNull = value => (value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
+    return {
+      id: String(raw.id || '').trim(), icao24: String(raw.icao24 || '').trim(), callsign,
+      flightNumber: String(raw.flightNumber || '').trim(),
+      scheduledTime: String(raw.scheduledTime || '').trim(), time: Number.isFinite(time) ? time : firstSeen,
+      endTime: Number.isFinite(endTime) ? endTime : null,
+      firstSeen: Number.isFinite(firstSeen) ? firstSeen : (Number.isFinite(time) ? time : null),
+      lastSeen: Number.isFinite(lastSeen) ? lastSeen : (Number.isFinite(endTime) ? endTime : (Number.isFinite(time) ? time : null)),
+      delayMinutes: numOrNull(raw.delayMinutes), status: String(raw.status || '').trim(),
+      terminal: String(raw.terminal || '').trim(), gate: String(raw.gate || '').trim(),
+      departure: String(raw.departure || '').trim(), arrival: String(raw.arrival || '').trim(),
+      city: String(raw.city || '').trim(), airline: String(raw.airline || '').trim(),
+      airportCode: String(raw.airportCode || '').trim(),
+      departureCandidates: Number(raw.departureCandidates) || 0, arrivalCandidates: Number(raw.arrivalCandidates) || 0,
+      source: String(raw.source || '').trim() || null, scheduled: String(raw.scheduled || '').trim(),
+    };
   }
-  async function fetchOpenskyStates(lat, lon, radiusKm = 40) {
-    const url = `${AIR_ROUTE}?kind=opensky&op=states&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
-    const data = await fetchJson(url, { timeoutMs: 20000, sourceId: 'opensky' });
-    const rawStates = Array.isArray(data?.states) ? data.states : [];
-    const states = rawStates.map(parseOpenskyState).filter(Boolean)
+  function parseScheduleResponse(data) {
+    if (!data || data.ok !== true || !Array.isArray(data.items)) throw new Error('réponse horaires illisible');
+    const items = data.items.map(parseScheduleItem).filter(Boolean);
+    return {
+      ok: true, items, read: Number.isFinite(Number(data.read)) ? Number(data.read) : items.length,
+      provider: data.provider && typeof data.provider === 'object' ? data.provider : null,
+      attempts: Array.isArray(data.attempts) ? data.attempts : [], windowHours: Number(data.windowHours) || 6,
+    };
+  }
+  function flightScheduleUrl(op, icao, begin, end, site = '') {
+    return `${AIR_ROUTE}?kind=flights&op=${op}&airport=${encodeURIComponent(icao)}&begin=${begin}&end=${end}${site ? `&site=${encodeURIComponent(site)}` : ''}`;
+  }
+  async function fetchFlightSchedule(op, icao, begin, end, site = '') {
+    const url = flightScheduleUrl(op, icao, begin, end, site);
+    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'flights' });
+    const parsed = parseScheduleResponse(data);
+    parsed.url = url;
+    const provider = parsed.provider || { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' };
+    parsed.provider = provider;
+    parsed.items.sort((a, b) => (op === 'arrival' ? b.time - a.time : a.time - b.time));
+    recordSource('flights', { status: parsed.items.length ? 'branché' : 'vide', url, count: parsed.items.length, detail: `${provider.name} · ${op === 'arrival' ? 'arrivées' : 'départs'} ${icao} · ${parsed.items.length} vol(s) normalisé(s) sur ${parsed.read} ligne(s) lue(s)` });
+    if (provider.id === 'opensky') recordSource('opensky', { status: parsed.items.length ? 'branché' : 'vide', url, count: parsed.items.length, detail: `repli OpenSky · ${op === 'arrival' ? 'arrivées' : 'départs'} ${icao} · ${parsed.items.length} vol(s)` });
+    return parsed;
+  }
+  async function fetchAdsbStates(lat, lon, radiusKm = 40) {
+    const url = `${AIR_ROUTE}?kind=adsb&op=states&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'adsb' });
+    if (!data?.ok || !Array.isArray(data.aircraft)) throw new Error('réponse ADS-B illisible');
+    const states = data.aircraft.map(parseAdsbAircraft).filter(Boolean)
       .map(state => ({ ...state, distanceKm: distanceKm(lat, lon, state.lat, state.lon) }))
       .filter(state => state.distanceKm <= radiusKm)
       .sort((a, b) => a.distanceKm - b.distanceKm);
     const helicopters = states.filter(state => state.helicopter).length;
     const categoryPublished = states.filter(state => state.category != null && state.category !== 0).length;
-    recordSource('opensky', { status: states.length ? 'branché' : 'vide', url, count: states.length, detail: `${states.length} aéronef(s) dans ${radiusKm} km sur ${rawStates.length} état(s) lus · ${helicopters} hélicoptère(s) · ${categoryPublished} catégorie(s) publiée(s)` });
-    return { ok: true, states, rawRead: rawStates.length, helicopters, categoryPublished, radiusKm, url, readAt: data?.time != null ? new Date(Number(data.time) * 1000).toISOString() : nowIso() };
+    const provider = data.provider && typeof data.provider === 'object' ? data.provider : { id: 'adsb', name: 'ADS-B ouvert', url: '' };
+    const rawRead = Number.isFinite(Number(data.rawRead)) ? Number(data.rawRead) : data.aircraft.length;
+    recordSource('adsb', { status: states.length ? 'branché' : 'vide', url, count: states.length, detail: `${states.length} aéronef(s) dans ${radiusKm} km sur ${rawRead} état(s) lus · ${helicopters} hélicoptère(s) · ${categoryPublished} catégorie(s) publiée(s) · ${provider.name}` });
+    return { ok: true, states, rawRead, helicopters, categoryPublished, radiusKm, url, provider, attempts: Array.isArray(data.attempts) ? data.attempts : [], readAt: data.fetchedAt || nowIso() };
   }
   function renderAirportLive(ctx, data) {
     const parts = [];
     const codesText = [data.icao ? `OACI ${data.icao}` : '', data.iata ? `IATA ${data.iata}` : ''].filter(Boolean).join(' · ') || 'code OACI absent';
-    parts.push(`<p class="pl-muted">${esc(ctx.name)} · ${esc(codesText)} · 6 dernières heures pour les vols, ${data.aircraft?.radiusKm || 40} km pour les aéronefs.</p>`);
+    parts.push(`<p class="pl-muted">${esc(ctx.name)} · ${esc(codesText)} · vols sur 6 h autour de maintenant, ${data.aircraft?.radiusKm || 40} km pour les aéronefs.</p>`);
     if (data.note) parts.push(`<p class="pl-detail">${esc(data.note)}</p>`);
     for (const [key, title, label] of [['departures', 'Départs', 'départ'], ['arrivals', 'Arrivées', 'arrivée']]) {
       const section = data[key];
       if (!section?.ok) continue;
       if (!section.items.length) continue;
-      const rows = section.items.map(flight => `<li><b>${esc(flight.callsign)}</b> <span class="pl-date">${esc(clock(flight.firstSeen))} → ${esc(clock(flight.lastSeen))}</span><div class="pl-detail">${esc(flight.icao24)} · ${esc(flight.departure || 'origine inconnue')} → ${esc(flight.arrival || 'destination inconnue')}${flight.departureCandidates > 1 || flight.arrivalCandidates > 1 ? ` · estimation d’aéroport ambiguë (${esc(flight.departureCandidates || 0)} départ / ${esc(flight.arrivalCandidates || 0)} arrivée candidat(s))` : ''} · vol ${esc(label)}</div></li>`).join('');
-      parts.push(`<section data-ps-air-flights="${key}"><h4>${title} — ${esc(data.icao)} sur 6 h (${section.items.length})</h4><ul class="pl-live-items">${rows}</ul><div class="pl-schema">${section.items.length} vol(s) ${label}(s) lus · ${link(section.url, 'relais OpenSky')} · ${link(section.datasetUrl || 'https://opensky-network.org/', 'OpenSky Network')}</div></section>`);
+      const rows = section.items.map(flight => {
+        const scheduled = Boolean(flight.scheduledTime && flight.source === 'lyon-aeroports');
+        const detail = [];
+        if (scheduled) {
+          if (flight.airline) detail.push(flight.airline);
+          detail.push(`${key === 'departures' ? '→' : '←'} ${flight.city || (key === 'departures' ? flight.arrival : flight.departure) || 'lieu inconnu'}`);
+          if (flight.terminal) detail.push(`terminal ${flight.terminal}`);
+          if (flight.gate) detail.push(`porte ${flight.gate}`);
+          if (flight.status) detail.push(flight.status);
+          if (flight.delayMinutes != null && flight.delayMinutes > 0) detail.push(`retard ${flight.delayMinutes} min`);
+          detail.push(`vol ${label}`);
+          return `<li><b>${esc(flight.callsign)}</b> <span class="pl-date">${esc(flight.scheduledTime)} heure locale</span><div class="pl-detail">${esc(detail.join(' · '))}</div></li>`;
+        }
+        detail.push(flight.icao24 || '', `${flight.departure || 'origine inconnue'} → ${flight.arrival || 'destination inconnue'}`);
+        if (flight.departureCandidates > 1 || flight.arrivalCandidates > 1) detail.push(`estimation d’aéroport ambiguë (${flight.departureCandidates || 0} départ / ${flight.arrivalCandidates || 0} arrivée candidat(s))`);
+        detail.push(`vol ${label}`);
+        return `<li><b>${esc(flight.callsign)}</b> <span class="pl-date">${esc(clock(flight.firstSeen))} → ${esc(clock(flight.lastSeen))}</span><div class="pl-detail">${esc(detail.filter(Boolean).join(' · '))}</div></li>`;
+      }).join('');
+      const provider = section.provider || { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' };
+      const provLink = provider.url ? link(provider.url, `${provider.name}${provider.id === 'lyon-aeroports' ? ' — temps réel' : ' — vols'}`) : esc(provider.name);
+      const attempts = (section.attempts || []).map(entry => `${entry.name || entry.id || 'candidat'}${entry.ok ? ' OK' : ' KO'}${entry.status != null ? ` HTTP ${entry.status}` : ''}${entry.ms != null ? ` ${Math.round(Number(entry.ms))} ms` : ''}${entry.error ? ` (${entry.error})` : ''}`).join(', ');
+      const fallbackNote = section.provider?.id === 'opensky' ? ' · repli OpenSky après site indisponible' : '';
+      parts.push(`<section data-ps-air-flights="${key}"><h4>${title} — ${esc(data.icao)} sur 6 h (${section.items.length})</h4><ul class="pl-live-items">${rows}</ul><div class="pl-schema">${section.items.length} vol(s) ${label}(s) dans la fenêtre sur ${section.read ?? section.items.length} lu(s) · ${link(section.url, 'relais du site')} · ${provLink}${esc(fallbackNote)}${attempts ? ` · candidats : ${esc(attempts)}` : ''}</div></section>`);
     }
     const aircraft = data.aircraft;
     if (aircraft?.ok && aircraft.states.length) {
       const inFlight = aircraft.states.filter(s => !s.onGround).length;
       const summary = `${aircraft.states.length} aéronef(s) dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) lus · ${inFlight} en vol · ${aircraft.states.filter(s => s.onGround).length} au sol · ${data.drawnAircraft ?? 0} avion(s) en vol dessiné(s) · ${aircraft.categoryPublished} catégorie(s) ADS-B publiée(s) · ${aircraft.helicopters} hélicoptère(s) (catégorie 8)`;
+      const provider = aircraft.provider || { name: 'ADS-B ouvert', url: '' };
+      const sourceName = provider.name || 'ADS-B ouvert';
+      const attempts = (aircraft.attempts || []).map(entry => `${entry.name || entry.id || 'candidat'}${entry.ok ? ' OK' : ' KO'}${entry.status != null ? ` HTTP ${entry.status}` : ''}${entry.ms != null ? ` ${Math.round(Number(entry.ms))} ms` : ''}${entry.error ? ` (${entry.error})` : ''}`).join(' → ');
       const rows = aircraft.states.map(state => {
         const name = `${state.callsign || 'sans indicatif'} (${state.icao24})`;
         const alt = state.altitudeM != null ? `${Math.round(state.altitudeM)} m` : 'altitude non publiée';
         const speed = state.velocityMs != null ? `${Math.round(state.velocityMs * 3.6)} km/h` : 'vitesse non publiée';
         const heading = state.heading != null ? ` · cap ${Math.round(state.heading)}°` : '';
         const attr = attrsData({ icao24: state.icao24, callsign: state.callsign, category: state.category, categoryLabel: state.categoryLabel, altitudeM: state.altitudeM, velocityMs: state.velocityMs, heading: state.heading, onGround: state.onGround, country: state.country });
-        return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${state.lat}" data-ps-lon="${state.lon}" data-ps-source="OpenSky Network"${attr}>${esc(name)}</button> <span class="pl-date">${state.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(state.categoryLabel)} · ${esc(state.onGround ? 'au sol' : 'en vol')} · ${esc(alt)} · ${esc(speed)}${esc(heading)}${state.country ? ' · ' + esc(state.country) : ''}</div></li>`;
+        return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${state.lat}" data-ps-lon="${state.lon}" data-ps-source="${esc(sourceName)}"${attr}>${esc(name)}</button> <span class="pl-date">${state.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(state.categoryLabel)} · ${esc(state.onGround ? 'au sol' : 'en vol')} · ${esc(alt)} · ${esc(speed)}${esc(heading)}${state.country ? ' · ' + esc(state.country) : ''}</div></li>`;
       }).join('');
-      parts.push(`<section data-ps-aircraft><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail">${esc(summary)}</p><ul class="pl-live-items">${rows}</ul><div class="pl-schema">Lu ${esc(time(aircraft.readAt))} · ${link(aircraft.url, 'relais OpenSky')} · ${link('https://opensky-network.org/', 'OpenSky Network — états étendus')}</div></section>`);
+      const provLink = provider.url ? link(provider.url, provider.name) : esc(sourceName);
+      parts.push(`<section data-ps-aircraft><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail">${esc(summary)}</p><ul class="pl-live-items">${rows}</ul><div class="pl-schema">Lu ${esc(time(aircraft.readAt))} · ${link(aircraft.url, 'relais du site')} · ${provLink}${attempts ? ` · candidats essayés : ${esc(attempts)}` : ''}</div></section>`);
     }
     return `<section class="pl-section" data-ps-airport data-ps-airport-status="${data.icao || aircraft?.ok ? 'ok' : 'empty'}">
       <h4>Aéroport — départs, arrivées, avions et hélicoptères en direct</h4>
@@ -1666,13 +1747,19 @@
     if (!icao) {
       for (const label of ['Départs', 'Arrivées']) blockers.push({ label: `${label} — ${ctx.name}`, count: 0, detail: '0 code OACI trouvé (attributs, Wikidata P239 ou stationinfo) ; aucun vol interrogé, aucune donnée inventée', sourceUrl: wd?.id ? `https://www.wikidata.org/wiki/${wd.id}` : AIR_ROUTE });
     }
-    const now = Math.floor(Date.now() / 1000), begin = now - 6 * 3600;
+    const site = claimStrings(wd?.entity, 'P856').map(safeUrl).find(Boolean) || '';
+    const now = Math.floor(Date.now() / 1000), begin = now - 2 * 3600, end = now + 4 * 3600;
     const flights = icao
-      ? await Promise.allSettled([fetchOpenskyFlights('departure', icao, begin, now), fetchOpenskyFlights('arrival', icao, begin, now)])
+      ? await Promise.allSettled([fetchFlightSchedule('departure', icao, begin, end, site), fetchFlightSchedule('arrival', icao, begin, end, site)])
       : [null, null];
+    const statesUrl = `${AIR_ROUTE}?kind=adsb&op=states&lat=${ctx.lat}&lon=${ctx.lon}&radiusKm=40`;
     const statesPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
-      ? fetchOpenskyStates(ctx.lat, ctx.lon, 40).then(value => value).catch(error => ({ ok: false, states: [], error: String(error?.message || error).slice(0, 140), radiusKm: 40, url: `${AIR_ROUTE}?kind=opensky&op=states&lat=${ctx.lat}&lon=${ctx.lon}&radiusKm=40`, rawRead: 0, categoryPublished: 0, helicopters: 0 }))
-      : Promise.resolve({ ok: false, states: [], error: 'position absente', radiusKm: 40, url: AIR_ROUTE, rawRead: 0, categoryPublished: 0, helicopters: 0 });
+      ? fetchAdsbStates(ctx.lat, ctx.lon, 40).then(value => value).catch(error => {
+        const reason = String(error?.message || error).slice(0, 180);
+        recordSource('adsb', { status: 'indisponible', url: statesUrl, count: 0, detail: reason });
+        return { ok: false, states: [], error: reason, radiusKm: 40, url: statesUrl, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [] };
+      })
+      : Promise.resolve({ ok: false, states: [], error: 'position absente', radiusKm: 40, url: statesUrl, rawRead: 0, categoryPublished: 0, helicopters: 0, provider: null, attempts: [] });
     const aircraft = await statesPromise;
     const data = { icao, iata, note: stationNote, blockers, aircraft };
     for (const [index, key] of [[0, 'departures'], [1, 'arrivals']]) {
@@ -1681,27 +1768,32 @@
       if (!icao || !settlement) continue;
       if (settlement.status === 'fulfilled') {
         const value = settlement.value;
-        data[key] = { ...value, datasetUrl: 'https://opensky-network.org/' };
-        if (!value.items.length) blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `0 vol ${key === 'departures' ? 'au départ' : 'à l’arrivée'} de ${icao} sur les 6 dernières heures (${value.items.length} vol(s) lus)`, sourceUrl: value.url });
+        if (value.provider?.id === 'lyon-aeroports') {
+          value.items = value.items.filter(item => !item.scheduledTime || (item.time >= now - 2 * 3600 && item.time <= now + 4 * 3600));
+        }
+        data[key] = value;
+        if (!value.items.length) blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `0 vol ${key === 'departures' ? 'au départ' : 'à l’arrivée'} de ${icao} dans la fenêtre de 6 h (${value.read ?? 0} ligne(s) lue(s), ${value.items.length} retenue(s))`, sourceUrl: value.url });
       } else {
-        const reason = String(settlement.reason?.message || settlement.reason).slice(0, 140);
-        blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `flux OpenSky en échec : ${reason}`, sourceUrl: openskyFlightUrl(key === 'departures' ? 'departure' : 'arrival', icao, begin, now) });
+        const reason = String(settlement.reason?.message || settlement.reason).slice(0, 180);
+        recordSource('flights', { status: 'indisponible', url: flightScheduleUrl(key === 'departures' ? 'departure' : 'arrival', icao, begin, end, site), count: 0, detail: `${label} ${icao} : ${reason}` });
+        blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `flux horaires en échec : ${reason}`, sourceUrl: flightScheduleUrl(key === 'departures' ? 'departure' : 'arrival', icao, begin, end, site) });
       }
     }
     let drawnAircraft = [];
     if (aircraft.ok) {
-      if (!aircraft.states.length) blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) OpenSky lus`, sourceUrl: aircraft.url });
+      if (!aircraft.states.length) blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) ADS-B lus`, sourceUrl: aircraft.url });
       else {
         const inFlight = aircraft.states.filter(s => !s.onGround);
         drawnAircraft = inFlight.map(s => ({ lat: s.lat, lon: s.lon, label: `${s.callsign || 'sans indicatif'} (${s.icao24})` }));
+        const providerName = aircraft.provider?.name || 'ADS-B ouvert';
         if (drawnAircraft.length) {
-          try { root.ATLAS_LIVE?.setExternal?.('place-sheet-aircraft', drawnAircraft, { color: 'rgba(255,214,102,.95)', label: `Aéronefs en vol (OpenSky, ${drawnAircraft.length})` }); } catch { /* dessin opportuniste */ }
+          try { root.ATLAS_LIVE?.setExternal?.('place-sheet-aircraft', drawnAircraft, { color: 'rgba(255,214,102,.95)', label: `Aéronefs en vol (${providerName}, ${drawnAircraft.length})` }); } catch { /* dessin opportuniste */ }
         } else blockers.push({ label: `Avions en vol — ${ctx.name}`, count: 0, detail: `0 aéronef en vol sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.states.filter(s => s.onGround).length} au sol)`, sourceUrl: aircraft.url });
         if (aircraft.categoryPublished === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 catégorie ADS-B publiée sur ${aircraft.rawRead} état(s) lus : distinction avion/hélicoptère impossible`, sourceUrl: aircraft.url });
         else if (aircraft.helicopters === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 hélicoptère (catégorie ADS-B 8) sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.categoryPublished} catégorie(s) publiée(s))`, sourceUrl: aircraft.url });
       }
     } else {
-      blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `états OpenSky illisibles : ${aircraft.error}`, sourceUrl: aircraft.url });
+      blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `états ADS-B illisibles : ${aircraft.error}`, sourceUrl: aircraft.url });
     }
     data.drawnAircraft = drawnAircraft.length;
     return { liveHtml: renderAirportLive(ctx, data), context: { airport: { icao, iata, name: ctx.name, drawnAircraft: drawnAircraft.length } } };
@@ -1924,6 +2016,62 @@
     }
     return { read: situations.length, parsed: rows.length, active: rows.filter(row => row.active).length, rows };
   }
+  function epochSeconds(value) {
+    if (value == null || value === '') return null;
+    const numeric = Number(value);
+    if (Number.isFinite(numeric)) return numeric > 1e12 ? Math.floor(numeric / 1000) : numeric;
+    const parsed = Date.parse(String(value));
+    return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : null;
+  }
+  function parseTaxiGeoJson(data, lat, lon, radiusKm = 30) {
+    if (!data || !Array.isArray(data.features)) return { items: [], read: 0, expired: 0, invalid: 0, sources: [] };
+    const nowSec = Math.floor(Date.now() / 1000);
+    const sourceList = Array.isArray(data.sources) ? data.sources : [];
+    const byId = new Map(sourceList.map(source => [String(source?.id || ''), source]));
+    let expired = 0, invalid = 0;
+    const items = [];
+    for (const feature of data.features) {
+      const coords = feature?.geometry?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2) { invalid += 1; continue; }
+      const fLon = Number(coords[0]), fLat = Number(coords[1]);
+      if (!Number.isFinite(fLon) || !Number.isFinite(fLat) || Math.abs(fLat) > 90 || Math.abs(fLon) > 180) { invalid += 1; continue; }
+      const distance = distanceKm(lat, lon, fLat, fLon);
+      if (!Number.isFinite(distance) || distance > radiusKm) { invalid += 1; continue; }
+      const props = feature.properties || {};
+      const observedAt = epochSeconds(props.observed_at);
+      const expiresAt = epochSeconds(props.expires_at);
+      const availabilityExpiresAt = epochSeconds(props.availability_expires_at);
+      if ((expiresAt != null && expiresAt < nowSec) || (availabilityExpiresAt != null && availabilityExpiresAt < nowSec)) { expired += 1; continue; }
+      if (observedAt != null && nowSec - observedAt > 24 * 3600) { expired += 1; continue; }
+      const availabilityRaw = String(props.availability || '').trim().toLowerCase();
+      const availability = ['available', 'unavailable', 'unknown'].includes(availabilityRaw) ? availabilityRaw : 'unknown';
+      const sourceId = String(props.source || '').trim();
+      const meta = byId.get(sourceId) || null;
+      items.push({
+        id: String(feature.id || `${sourceId || 'taxi'}-${fLat.toFixed(5)}-${fLon.toFixed(5)}`),
+        lat: fLat, lon: fLon, distanceKm: distance, availability,
+        sourceId, source: String(meta?.name || sourceId || 'source inconnue'),
+        attribution: String(meta?.attribution || ''), licenseUrl: String(meta?.license_url || ''),
+        documentation: String(meta?.documentation || ''), region: String(meta?.region || ''),
+        taxiType: String(props.taxi_type || '').trim(), passengerCapacity: props.passenger_capacity != null && Number.isFinite(Number(props.passenger_capacity)) ? Number(props.passenger_capacity) : null,
+        observedAt, expiresAt, availabilityExpiresAt, motionId: String(props.motion_id || '').trim(),
+      });
+    }
+    items.sort((a, b) => a.distanceKm - b.distanceKm);
+    return { items, read: data.features.length, expired, invalid, sources: sourceList };
+  }
+  async function fetchTaxisLive(lat, lon, radiusKm = 30) {
+    const url = `${ROADS_ROUTE}?kind=taxis&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    const data = await fetchJson(url, { timeoutMs: 12000, sourceId: 'taxi' });
+    if (!data?.ok || !Array.isArray(data.features)) throw new Error('réponse Open Taxi Data illisible');
+    const parsed = parseTaxiGeoJson(data, lat, lon, radiusKm);
+    const provider = data.provider && typeof data.provider === 'object' ? data.provider : { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
+    return {
+      ok: true, items: parsed.items, read: parsed.read, expired: parsed.expired, invalid: parsed.invalid,
+      sources: parsed.sources, registry: data.registry || null, provider, url,
+      docs: provider.docs || 'https://opentaxidata.org/docs/', readAt: data.fetchedAt || nowIso(), radiusKm, bbox: data.bbox || null,
+    };
+  }
   function discoverTaxiWaze(datasets) {
     const taxi = [], waze = [];
     for (const dataset of datasets || []) {
@@ -1937,6 +2085,14 @@
   function renderRoadLive(ctx, data) {
     const blockers = data.blockers || [];
     const sensors = data.sensors || [], events = data.events || [];
+    const taxis = data.taxis?.items || [];
+    const availabilityLabel = value => (value === 'available' ? 'disponible' : value === 'unavailable' ? 'indisponible' : 'disponibilité inconnue');
+    const taxiRows = taxis.map(taxi => {
+      const title = `Taxi / VTC — ${taxi.source}`;
+      const attr = attrsData({ taxiId: taxi.id, availability: taxi.availability, source: taxi.source, taxiType: taxi.taxiType, observedAt: taxi.observedAt, expiresAt: taxi.expiresAt });
+      const detail = [availabilityLabel(taxi.availability), taxi.taxiType || '', taxi.passengerCapacity != null ? `${taxi.passengerCapacity} place(s)` : '', `source ${taxi.source}`, taxi.observedAt ? `observé ${time(taxi.observedAt * 1000)}` : '', taxi.expiresAt ? `expire ${time(taxi.expiresAt * 1000)}` : ''].filter(Boolean).join(' · ');
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(title)}" data-ps-lat="${taxi.lat}" data-ps-lon="${taxi.lon}" data-ps-source="Open Taxi Data"${attr}>${esc(taxi.source)}</button> <span class="pl-date">${taxi.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(detail)}</div></li>`;
+    }).join('');
     const sensorRows = sensors.map(sensor => {
       const name = `Capteur routier ${sensor.axe || sensor.codePme}`;
       const attr = attrsData({ codePme: sensor.codePme, axe: sensor.axe, road: sensor.axe, flowVehH: sensor.flowVehH, speedKmh: sensor.speedKmh, traficolor: sensor.traficolor });
@@ -1953,6 +2109,7 @@
       ${data.discoveryLine ? `<div class="pl-schema">${data.discoveryLine}</div>` : ''}
       ${sensorRows ? `<section data-ps-road-sensors><h4>Capteurs de trafic (30 km)</h4><ul class="pl-live-items">${sensorRows}</ul><div class="pl-schema">${data.qtvDetail || ''}</div></section>` : ''}
       ${eventRows ? `<section data-ps-road-events><h4>Évènements routiers actifs (30 km)</h4><ul class="pl-live-items">${eventRows}</ul><div class="pl-schema">${data.eventsDetail || ''}</div></section>` : ''}
+      ${taxiRows ? `<section data-ps-road-taxis><h4>Taxis et VTC — disponibilités (Open Taxi Data, 30 km)</h4><p class="pl-detail">${esc(data.taxiSummary || '')}</p><ul class="pl-live-items">${taxiRows}</ul><div class="pl-schema">${data.taxiDetail || ''}</div></section>` : ''}
       ${blockers.map(blockerHtml).join('')}
     </section>`;
   }
@@ -1974,10 +2131,12 @@
     const roles = roadDiscovery?.roles || { measures: null, events: null, reference: null };
     let sensors = [], events = [];
     let qtvDetail = '', eventsDetail = '';
-    const [refR, qtvR, eventsR] = await Promise.allSettled([
+    const taxiUrl = `${ROADS_ROUTE}?kind=taxis&lat=${encodeURIComponent(ctx.lat)}&lon=${encodeURIComponent(ctx.lon)}&radiusKm=30`;
+    const [refR, qtvR, eventsR, taxiR] = await Promise.allSettled([
       roles.reference ? fetchRoadResource(roles.reference.resource) : Promise.reject(new Error('0 ressource référentiel découverte')),
       roles.measures ? fetchRoadResource(roles.measures.resource) : Promise.reject(new Error('0 ressource QTV découverte')),
       roles.events ? fetchRoadResource(roles.events.resource) : Promise.reject(new Error('0 ressource évènements découverte')),
+      fetchTaxisLive(ctx.lat, ctx.lon, 30),
     ]);
     let reference = null;
     if (refR.status === 'fulfilled') {
@@ -2014,24 +2173,41 @@
     if (!datasets.length) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: '0 jeu de trafic routier temps réel examiné : transport.data.gouv.fr indisponible', sourceUrl: TRANSPORT_API });
     else if (!roles.measures && !roles.events && !roles.reference) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: `0 ressource routière temps réel découverte sur ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés (${roadDiscovery.roadDatasets} jeux routiers)`, sourceUrl: TRANSPORT_API });
     const taxiInfo = discovery || { examined: 0, taxiDatasets: 0, taxiRealtime: 0, wazeDatasets: 0, wazeRealtime: 0 };
-    if (!taxiInfo.taxiRealtime) {
-      const detail = taxiInfo.examined
-        ? `${taxiInfo.taxiDatasets} jeu(x) taxi/VTC examiné(s) sur ${nf.format(taxiInfo.examined)} jeux ; 0 flux temps réel de disponibilité exploitable ; aucune position simulée`
-        : '0 jeu examiné (catalogue indisponible) ; aucune position simulée';
-      blockers.push({ label: 'Taxi — disponibilités', count: 0, detail, sourceUrl: TRANSPORT_API });
-      recordSource('taxi', { status: 'bloqué', url: TRANSPORT_API, count: 0, detail });
+    let taxis = { items: [], read: 0, sources: [], registry: null, provider: null, url: taxiUrl, docs: 'https://opentaxidata.org/docs/' };
+    let taxiSummary = '', taxiDetail = '';
+    if (taxiR.status === 'fulfilled') {
+      taxis = taxiR.value;
+      const available = taxis.items.filter(item => item.availability === 'available').length;
+      const unavailable = taxis.items.filter(item => item.availability === 'unavailable').length;
+      const unknown = taxis.items.length - available - unavailable;
+      const provider = taxis.provider || { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
+      if (taxis.items.length) {
+        taxiSummary = `${taxis.items.length} taxi(s) ou VTC dans 30 km · ${available} disponible(s) · ${unavailable} indisponible(s) · ${unknown} disponibilité inconnue · ${taxis.sources.length} source(s) couvrante(s) · ${taxis.read} point(s) lu(s) · ${taxis.expired} expiré(s) écarté(s)`;
+        const sourceLinks = taxis.sources.map(source => `${esc(source.name || source.id || 'source')}${source.license_url ? ` (${link(source.license_url, 'licence')})` : ''}${source.attribution ? ` — ${esc(source.attribution)}` : ''}`).join(' · ');
+        taxiDetail = `${link(provider.url || 'https://opentaxidata.org/v1/taxis', 'Open Taxi Data — API GeoJSON ouverte sans clé')} · ${link(taxiUrl, 'relais du site')} · ${link(taxis.docs, 'documentation')}${sourceLinks ? ` · sources : ${sourceLinks}` : ''}`;
+        recordSource('taxi', { status: 'branché', url: taxiUrl, count: taxis.items.length, detail: `${taxis.items.length} taxi(s)/VTC dans 30 km · ${available} disponible(s) · ${taxis.sources.length} source(s) · ${taxis.read} point(s) lu(s)` });
+      } else if (taxis.sources.length) {
+        const detail = `0 taxi dans 30 km sur ${taxis.read} point(s) lu(s) et ${taxis.sources.length} source(s) couvrant la zone (${taxis.sources.map(source => source.name || source.id).filter(Boolean).join(', ')}) · aucune position simulée`;
+        blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail, sourceUrl: taxiUrl });
+        recordSource('taxi', { status: 'vide', url: taxiUrl, count: 0, detail });
+      } else {
+        const reg = taxis.registry;
+        const regText = reg ? ` sur ${reg.count} source(s) au registre Open Taxi Data${Array.isArray(reg.regions) && reg.regions.length ? ` (${reg.regions.join(', ')})` : ''}` : ' (registre Open Taxi Data indisponible)';
+        const detail = `0 taxi dans 30 km · 0 source couvrant la zone${regText} · ${taxis.read} point(s) lu(s) · aucune position simulée`;
+        blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail, sourceUrl: taxis.docs });
+        recordSource('taxi', { status: 'bloqué', url: taxiUrl, count: 0, detail });
+      }
     } else {
-      const detail = `${taxiInfo.taxiRealtime} flux temps réel taxi/VTC détecté(s) sur ${taxiInfo.taxiDatasets} jeu(x) (${nf.format(taxiInfo.examined)} jeux examinés) mais aucun format branché pour une disponibilité taxi/VTC ; aucune position simulée`;
-      blockers.push({ label: 'Taxi — disponibilités', count: 0, detail, sourceUrl: TRANSPORT_API });
-      recordSource('taxi', { status: 'bloqué', url: TRANSPORT_API, count: 0, detail });
+      const reason = String(taxiR.reason?.message || taxiR.reason).slice(0, 180);
+      blockers.push({ label: 'Taxis et VTC — disponibilités (30 km)', count: 0, detail: `flux Open Taxi Data en échec : ${reason}`, sourceUrl: taxiUrl });
+      recordSource('taxi', { status: 'indisponible', url: taxiUrl, count: 0, detail: reason });
     }
-    const wazeDetail = taxiInfo.examined
-      ? `${taxiInfo.wazeDatasets} jeu(x) Waze sur ${nf.format(taxiInfo.examined)} jeux ; 0 flux Waze accessible sans API publique ouverte ni partenariat ; aucune donnée Waze simulée`
-      : '0 jeu examiné ; 0 flux Waze ; aucune API publique ouverte sans partenariat ; aucune donnée Waze simulée';
-    blockers.push({ label: 'Waze — trafic temps réel', count: 0, detail: wazeDetail, sourceUrl: 'https://www.waze.com/' });
-    recordSource('waze', { status: 'bloqué', url: 'https://www.waze.com/', count: 0, detail: wazeDetail });
+    const wazeUrl = 'https://www.waze.com/wazeforcities/';
+    const wazeDetail = `0 donnée Waze ouverte : accès réservé aux partenaires du programme Waze for Cities Data Program (collectivités et exploitants routiers, flux GeoRSS toutes les 2 min via le Partner Hub)${taxiInfo.examined ? ` · ${taxiInfo.wazeDatasets} jeu(x) Waze sur ${nf.format(taxiInfo.examined)} jeux examinés` : ''} · aucune donnée Waze simulée`;
+    blockers.push({ label: 'Waze — trafic temps réel', count: 0, detail: wazeDetail, sourceUrl: wazeUrl });
+    recordSource('waze', { status: 'bloqué', url: wazeUrl, count: 0, detail: wazeDetail });
     const discoveryLine = roadDiscovery ? `Découverte : ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés · ${roadDiscovery.roadDatasets} jeu(x) routier(s) ouvert(s) · ${roles.measures ? 'QTV : ' + esc(roles.measures.datasetTitle) : 'QTV absent'} · ${roles.events ? 'évènements : ' + esc(roles.events.datasetTitle) : 'évènements absents'} · ${link(TRANSPORT_API, 'catalogue transport.data.gouv.fr')}` : '';
-    return { liveHtml: renderRoadLive(ctx, { sensors, events, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length } } };
+    return { liveHtml: renderRoadLive(ctx, { sensors, events, taxis, taxiSummary, taxiDetail, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length, taxis: taxis.items.length } } };
   }
 
   /* ---------- fournisseur bus / tram / métro (arrêt GTFS-RT découvert dynamiquement) ---------- */
@@ -2431,8 +2607,11 @@
     if (station?.selection?.dataset?.pageUrl) add(station.selection.dataset.pageUrl, 'transport.data.gouv.fr — jeu GTFS-RT découvert');
     if (station?.selection?.resources) for (const r of station.selection.resources) add(r.url, `Flux GTFS-RT — ${/^https?:/i.test(r.title || '') ? r.kind : (r.title || r.kind)}`);
     if (!links.length) links.push(blockerHtml({ label: 'Liens', count: 0, detail: 'aucun lien officiel trouvé dans Wikidata/Wikipédia', sourceUrl: 'https://www.wikidata.org/' }));
+    const ticketNote = station?.ticketKind === 'sncf-connect'
+      ? 'Page de vente SNCF Connect de cette gare précise (recherche de billets pour la gare). ATLAS ne vend aucun billet et ne traite aucun paiement.'
+      : 'Lien sortant vers la page officielle de cette gare ou de son opérateur. ATLAS ne vend aucun billet et ne traite aucun paiement.';
     const ticket = !station ? '' : station.ticketUrl
-      ? `<div class="pl-ticket"><a class="pl-ticket-link" href="${esc(station.ticketUrl)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(station.ticketLabel || 'Billetterie — page officielle de l’opérateur')} ↗</a><p class="pl-muted">Lien sortant vers une page officielle (gare ou opérateur) lue dans Wikidata, sans lien direct de vente vérifié. ATLAS ne vend aucun billet et ne traite aucun paiement.</p></div>`
+      ? `<div class="pl-ticket"><a class="pl-ticket-link" href="${esc(station.ticketUrl)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(station.ticketLabel || 'Billetterie — page officielle de l’opérateur')} ↗</a><p class="pl-muted">${esc(ticketNote)}</p></div>`
       : `<p class="pl-empty"><b>Billetterie</b> · 0 lien de vente trouvé dans Wikidata pour cette gare${station?.ticketBlocker ? ' — ' + esc(station.ticketBlocker) : ''}.</p>`;
     return `<ul class="pl-links">${links.join('')}</ul>${ticket}${extraLinks || ''}`;
   }
@@ -2465,20 +2644,98 @@
     load: async args => loadTransitLive(args),
   });
 
-  async function stationTicket(ctx, wd) {
-    const websites = wd?.entity ? [...claimStrings(wd.entity, 'P856'), ...claimStrings(wd.entity, 'P973')] : [];
-    const candidates = websites.map(url => ({ url, label: 'Billetterie — page officielle de la gare' }));
-    const operatorIds = wd?.entity ? claimEntityIds(wd.entity, 'P137') : [];
-    if (operatorIds.length) {
-      const operatorMap = await loadLightEntities(operatorIds);
-      for (const id of operatorIds) {
-        const op = operatorMap.get(id);
-        for (const url of (op ? [...claimStrings(op, 'P856'), ...claimStrings(op, 'P973')] : [])) candidates.push({ url, label: `Billetterie — site officiel ${entityLabel(op, id)}` });
+  function stationSlug(value) {
+    return norm(value)
+      .replace(/^gare\s+(?:de\s+|d['’]\s*)?/, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+  function stationCitySlugs(ctx, wd, cityLabels) {
+    const out = [];
+    const add = text => {
+      let cleaned = norm(text).replace(/^\d+(?:er|e|eme)?\s+arrondissement\s+(?:de\s+|d['’]\s*)?/, '').replace(/^.*\barrondissement\s+of\s+/, '');
+      cleaned = stationSlug(cleaned);
+      if (cleaned && cleaned.length >= 3 && !/^\d+$/.test(cleaned) && !out.includes(cleaned)) out.push(cleaned);
+    };
+    (cityLabels || []).forEach(add);
+    if (!out.length) {
+      for (const name of stationNameCandidates(ctx, wd)) {
+        const first = stationSlug(name).split('-')[0];
+        if (first && first.length >= 3 && !out.includes(first)) out.push(first);
       }
     }
-    const good = candidates.filter(c => safeUrl(c.url));
-    if (good.length) return { ticketUrl: safeUrl(good[0].url), ticketLabel: good[0].label, ticketBlocker: null };
-    return { ticketUrl: null, ticketLabel: null, ticketBlocker: `0 page de vente parmi ${candidates.length} lien(s) candidat(s)` };
+    return out;
+  }
+  function stationNameCandidates(ctx, wd) {
+    const list = [ctx?.name, entityLabel(wd?.entity), wd?.entity?.labels?.en?.value, wd?.entity?.sitelinks?.frwiki?.title];
+    for (const alias of entityAliases(wd?.entity, 12)) list.push(typeof alias === 'string' ? alias : (alias?.value || ''));
+    return [...new Set(list.map(value => String(value || '').trim()).filter(Boolean))];
+  }
+  function sncfConnectStationUrl(ctx, wd, cityLabels = []) {
+    const cities = stationCitySlugs(ctx, wd, cityLabels);
+    const slugs = [...new Set(stationNameCandidates(ctx, wd).map(stationSlug).filter(slug => slug.length >= 4))];
+    for (const city of cities) {
+      const options = [];
+      for (const raw of slugs) {
+        if (!(raw === city || raw.startsWith(city + '-'))) continue;
+        let slug = raw;
+        if (slug.endsWith('-ville') && slug.slice(0, -6) === city) slug = city;
+        if (slug === city && ctx?.name && stationSlug(ctx.name) !== city && !/ville/.test(norm(ctx.name))) continue;
+        if (!options.includes(slug)) options.push(slug);
+      }
+      if (!options.length) continue;
+      options.sort((a, b) => b.length - a.length);
+      const slug = options[0];
+      const url = slug === city ? `https://www.sncf-connect.com/gares/${city}` : `https://www.sncf-connect.com/gares/${city}/${slug}`;
+      return { url, city, slug };
+    }
+    return null;
+  }
+  function isSpecificStationPage(url) {
+    try {
+      const parsed = new URL(String(url));
+      if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('sncf.com') && !parsed.hostname.endsWith('sncf-connect.com')) return false;
+      const path = parsed.pathname.replace(/\/+$/, '');
+      return /\/gares?(?:-services)?\/[^/]+/.test(path);
+    } catch { return false; }
+  }
+  async function stationTicket(ctx, wd) {
+    const websites = wd?.entity ? [...claimStrings(wd.entity, 'P856'), ...claimStrings(wd.entity, 'P973')] : [];
+    const operatorIds = wd?.entity ? claimEntityIds(wd.entity, 'P137') : [];
+    const cityIds = wd?.entity ? claimEntityIds(wd.entity, 'P131') : [];
+    const lookupIds = [...new Set([...operatorIds, ...cityIds])];
+    const map = lookupIds.length ? await loadLightEntities(lookupIds) : new Map();
+    const operatorLabels = operatorIds.map(id => entityLabel(map.get(id), id)).filter(Boolean);
+    const cityLabels = cityIds.map(id => entityLabel(map.get(id), '')).filter(Boolean);
+    const operatorSites = operatorIds.flatMap(id => {
+      const op = map.get(id);
+      return op ? [...claimStrings(op, 'P856'), ...claimStrings(op, 'P973')] : [];
+    });
+    const stationName = entityLabel(wd?.entity, ctx?.name || 'gare');
+    const sncfOperator = operatorLabels.some(label => /\bsncf\b/.test(norm(label)))
+      || [...websites, ...operatorSites].some(url => /(^|\/\/|\.)sncf(?:-connect)?\.com/i.test(String(url)))
+      || /\bsncf\b/.test(norm(`${ctx?.name || ''} ${stationName}`));
+    if (sncfOperator) {
+      const sale = sncfConnectStationUrl(ctx, wd, cityLabels);
+      if (sale) return { ticketUrl: sale.url, ticketLabel: `Billetterie SNCF Connect — ${stationName}`, ticketKind: 'sncf-connect', ticketCity: sale.city, ticketSlug: sale.slug, ticketBlocker: null };
+    }
+    const specific = [];
+    for (const website of websites) {
+      const href = safeUrl(website);
+      if (href && isSpecificStationPage(href)) specific.push({ url: href, label: `Page officielle de la gare — ${stationName}`, kind: 'station-page' });
+    }
+    for (const id of operatorIds) {
+      const op = map.get(id);
+      for (const url of (op ? [...claimStrings(op, 'P856'), ...claimStrings(op, 'P973')] : [])) {
+        const href = safeUrl(url);
+        if (href && isSpecificStationPage(href)) specific.push({ url: href, label: `Billetterie — site officiel ${entityLabel(op, id)}`, kind: 'operator-station-page' });
+      }
+    }
+    if (specific.length) return { ...specific[0], ticketBlocker: null };
+    const count = websites.length + operatorSites.length;
+    return {
+      ticketUrl: null, ticketLabel: null, ticketBlocker: `${count} lien(s) candidat(s) (site de la gare et opérateurs) mais aucun ne pointe vers la page de cette gare précise pour SNCF Connect`,
+    };
   }
 
   async function openRelated(options = {}) {
@@ -2640,6 +2897,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, parseScheduleItem, parseScheduleResponse, parseTaxiGeoJson, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

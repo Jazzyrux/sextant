@@ -224,6 +224,8 @@ test('fiche gare complète : six catégories, gare, retard, blocage positions, t
   assert.match(hosts.news.innerHTML, /Travaux en gare de Strasbourg/);
   assert.match(hosts.around.innerHTML, /data-ps-open/);
   assert.match(hosts.links.innerHTML, /pl-ticket-link/);
+  assert.match(hosts.links.innerHTML, /https:\/\/www\.sncf-connect\.com\/gares\/strasbourg/);
+  assert.match(hosts.links.innerHTML, /Billetterie SNCF Connect/);
   assert.match(hosts.links.innerHTML, /ne vend aucun billet/);
   assert.match(hosts.links.innerHTML, /https:\/\/flux\.example\/trips\.pb/);
   assert.ok(S.sources().some(source => source.id === 'gtfsrt' && source.status === 'branché'));
@@ -436,6 +438,50 @@ test('aérien et routier : parseurs OpenSky, stationinfo, Lambert-93, QTV, évè
   assert.equal(taxi.taxiDatasets, 1);
   assert.equal(taxi.taxiRealtime, 1);
   assert.equal(taxi.wazeDatasets, 0);
+  const adsb = T.parseAdsbAircraft({ icao24: 'abc123', callsign: 'AFR1 ', lat: 45.73, lon: 5.08, altitudeM: 10668, onGround: false, velocityMs: 231.5, heading: 90, category: 6, helicopter: false });
+  assert.equal(adsb.callsign, 'AFR1');
+  assert.equal(adsb.categoryLabel, 'gros porteur');
+  assert.equal(adsb.helicopter, false);
+  const adsbHeli = T.parseAdsbAircraft({ icao24: 'heli01', callsign: 'FHT', lat: 45.72, lon: 5.09, category: 8 });
+  assert.equal(adsbHeli.helicopter, true);
+  assert.equal(T.parseAdsbAircraft({ icao24: 'bad', lat: 45, lon: 5 }), null);
+  const schedule = T.parseScheduleResponse({ ok: true, provider: { id: 'lyon-aeroports', name: 'Lyon Aéroports — API publique temps réel', url: 'https://www.lyonaeroports.com/' }, read: 2, attempts: [{ id: 'site-officiel', ok: true, status: 200, ms: 2500 }], windowHours: 6, items: [
+    { callsign: 'AFR1234', scheduledTime: '07:00', time: 1797397200, endTime: 1797398100, delayMinutes: 15, status: 'RETARD', terminal: 'T1', gate: 'A12', city: 'Paris CDG', airline: 'Air France', departure: 'LFLL', arrival: 'CDG', source: 'lyon-aeroports' },
+    { icao24: 'abc123', callsign: 'BAW2', firstSeen: 100, lastSeen: 200, departure: 'EGLL', arrival: 'LFLL', source: 'opensky' },
+  ] });
+  assert.equal(schedule.items.length, 2);
+  assert.equal(schedule.read, 2);
+  assert.equal(schedule.provider.id, 'lyon-aeroports');
+  assert.equal(schedule.attempts.length, 1);
+  assert.equal(schedule.items[0].scheduledTime, '07:00');
+  assert.equal(schedule.items[0].delayMinutes, 15);
+  assert.equal(schedule.items[0].terminal, 'T1');
+  assert.equal(schedule.items[0].gate, 'A12');
+  assert.equal(schedule.items[1].callsign, 'BAW2');
+  assert.throws(() => T.parseScheduleResponse({ ok: false }), /illisible/);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const taxiGeo = T.parseTaxiGeoJson({ features: [
+    { type: 'Feature', id: 'near-free', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-a', observed_at: nowSec - 60, expires_at: nowSec + 600, taxi_type: 'sedan', passenger_capacity: 4 } },
+    { type: 'Feature', id: 'near-expired', geometry: { type: 'Point', coordinates: [4.86, 45.77] }, properties: { availability: 'unavailable', source: 'src-a', observed_at: nowSec - 60, availability_expires_at: nowSec - 10 } },
+    { type: 'Feature', id: 'near-unknown', geometry: { type: 'Point', coordinates: [4.9, 45.8] }, properties: { availability: 'weird', source: 'src-b', observed_at: nowSec - 30 } },
+    { type: 'Feature', id: 'far', geometry: { type: 'Point', coordinates: [10, 50] }, properties: { availability: 'available', source: 'src-a', observed_at: nowSec - 10 } },
+  ], sources: [{ id: 'src-a', name: 'Source A', license_url: 'https://license.example/a', attribution: 'A' }] }, 45.7256, 5.0811, 30);
+  assert.equal(taxiGeo.read, 4);
+  assert.equal(taxiGeo.items.length, 2);
+  assert.equal(taxiGeo.expired, 1);
+  assert.equal(taxiGeo.invalid, 1);
+  assert.equal(taxiGeo.items[0].id, 'near-unknown');
+  assert.equal(taxiGeo.items[0].availability, 'unknown');
+  assert.equal(taxiGeo.items[0].source, 'src-b');
+  assert.equal(taxiGeo.items[1].id, 'near-free');
+  assert.equal(taxiGeo.items[1].availability, 'available');
+  assert.equal(taxiGeo.items[1].source, 'Source A');
+  assert.equal(taxiGeo.items[1].licenseUrl, 'https://license.example/a');
+  const wdLyon = { entity: { labels: { fr: { value: 'Paris-Lyon' } }, aliases: { fr: [{ value: 'Paris-Gare-de-Lyon' }, { value: 'Gare de Lyon' }] }, sitelinks: { frwiki: { title: 'Paris-Gare-de-Lyon' } } } };
+  assert.equal(T.sncfConnectStationUrl({ name: 'Gare de Lyon' }, wdLyon, ['12e arrondissement de Paris']).url, 'https://www.sncf-connect.com/gares/paris/paris-gare-de-lyon');
+  const wdPartDieu = { entity: { labels: { fr: { value: 'Lyon-Part-Dieu' } }, aliases: { fr: [{ value: 'Gare de Lyon-Part-Dieu' }] } } };
+  assert.equal(T.sncfConnectStationUrl({ name: 'Gare de Lyon-Part-Dieu' }, wdPartDieu, ['Lyon']).url, 'https://www.sncf-connect.com/gares/lyon/lyon-part-dieu');
+  assert.equal(T.sncfConnectStationUrl({ name: 'Gare de Strasbourg' }, { entity: { labels: { fr: { value: 'Gare de Strasbourg-Ville' } } } }, []).url, 'https://www.sncf-connect.com/gares/strasbourg');
 });
 
 test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptères, capteurs, évènements, blocages taxi/Waze et clic entité', async () => {
@@ -448,17 +494,22 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
         { id: 'LFPB', icaoId: 'LFPB', iataId: 'LBG', site: 'Paris/Le Bourge Arpt', lat: 48.967, lon: 2.428, country: 'FR' },
       ]);
     }
-    if (href.startsWith('/api/atlas/air?kind=opensky&op=states')) {
-      return json({ time: 1797395000, states: [
-        ['abc123', 'AFR1  ', 'France', 1797394900, 1797394950, 2.55, 49.01, 350, false, 80, 90, null, null, 380, '1234', false, 0, 6],
-        ['heli01', 'FHT', 'France', 1797394900, 1797394950, 2.53, 49.02, 250, false, 30, 45, null, null, 300, '1200', false, 0, 8],
+    if (href.startsWith('/api/atlas/air?kind=adsb&op=states')) {
+      return json({ ok: true, provider: { id: 'adsb.lol', name: 'adsb.lol', url: 'https://adsb.lol/' }, time: Math.floor(Date.now() / 1000), fetchedAt: new Date().toISOString(), radiusKm: 40, radiusNm: 22, rawRead: 3, count: 2, attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: true, status: 200, ms: 420, read: 3, kept: 2 }], aircraft: [
+        { icao24: 'abc123', callsign: 'AFR1', lat: 49.01, lon: 2.55, altitudeM: 350, onGround: false, velocityMs: 80, heading: 90, category: 6, helicopter: false },
+        { icao24: 'heli01', callsign: 'FHT', lat: 49.02, lon: 2.53, altitudeM: 250, onGround: false, velocityMs: 30, heading: 45, category: 8, helicopter: true },
       ] });
     }
-    if (href.startsWith('/api/atlas/air?kind=opensky&op=departure')) {
-      return json([{ icao24: 'abc123', callsign: 'AFR1  ', firstSeen: 1797390000, lastSeen: 1797393600, estDepartureAirport: 'LFPG', estArrivalAirport: 'LFPO', departureAirportCandidatesCount: 1, arrivalAirportCandidatesCount: 1 }]);
+    if (href.startsWith('/api/atlas/air?kind=flights&op=departure')) {
+      const now = Math.floor(Date.now() / 1000);
+      return json({ ok: true, provider: { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' }, read: 1, count: 1, windowHours: 6, attempts: [{ id: 'opensky', name: 'OpenSky Network', ok: true, status: 200, ms: 300 }], items: [{ callsign: 'AFR1', icao24: 'abc123', firstSeen: now - 3600, lastSeen: now - 3000, time: now - 3600, departure: 'LFPG', arrival: 'LFPO', departureCandidates: 1, arrivalCandidates: 1, source: 'opensky' }] });
     }
-    if (href.startsWith('/api/atlas/air?kind=opensky&op=arrival')) {
-      return json([{ icao24: 'def456', callsign: 'BAW2  ', firstSeen: 1797390000, lastSeen: 1797393500, estDepartureAirport: 'EGLL', estArrivalAirport: 'LFPG', departureAirportCandidatesCount: 1, arrivalAirportCandidatesCount: 1 }]);
+    if (href.startsWith('/api/atlas/air?kind=flights&op=arrival')) {
+      const now = Math.floor(Date.now() / 1000);
+      return json({ ok: true, provider: { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' }, read: 1, count: 1, windowHours: 6, attempts: [{ id: 'opensky', name: 'OpenSky Network', ok: true, status: 200, ms: 250 }], items: [{ callsign: 'BAW2', icao24: 'def456', firstSeen: now - 3600, lastSeen: now - 3500, time: now - 3600, departure: 'EGLL', arrival: 'LFPG', departureCandidates: 1, arrivalCandidates: 1, source: 'opensky' }] });
+    }
+    if (href.startsWith('/api/atlas/roads?kind=taxis')) {
+      return json({ ok: true, provider: { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' }, fetchedAt: new Date().toISOString(), radiusKm: 30, bbox: [2.1, 48.7, 2.8, 49.2], features: [], sources: [], registry: { count: 4, regions: ['Hong Kong', 'Singapore', 'Italy'], sources: [] } });
     }
     if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) {
       return json([
@@ -500,6 +551,7 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   const S = context.ATLAS_PLACE_SHEET;
   const { card, hosts, listeners } = mockCard();
   const result = await S.attach(card, { kind: 'live', name: 'Aéroport de Paris-Charles-de-Gaulle', id: 'ap1', lat: 49.0097, lon: 2.5479, source: 'Test', attributes: { icao: 'LFPG', iata: 'CDG' } }, {});
+  assert.match(hosts.live.innerHTML, /candidats essayés : adsb\.lol OK HTTP 200 420 ms/);
   assert.match(hosts.live.innerHTML, /Départs — LFPG sur 6 h/);
   assert.match(hosts.live.innerHTML, /AFR1/);
   assert.match(hosts.live.innerHTML, /Arrivées — LFPG sur 6 h/);
@@ -515,15 +567,18 @@ test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptèr
   assert.match(hosts.live.innerHTML, /N1104/);
   assert.match(hosts.live.innerHTML, /Évènements routiers actifs \(30 km\)/);
   assert.match(hosts.live.innerHTML, /Limitation temporaire/);
-  assert.match(hosts.live.innerHTML, /Taxi — disponibilités/);
+  assert.match(hosts.live.innerHTML, /Taxis et VTC — disponibilités \(30 km\)/);
+  assert.match(hosts.live.innerHTML, /0 taxi dans 30 km · 0 source couvrant la zone sur 4 source\(s\) au registre Open Taxi Data \(Hong Kong, Singapore, Italy\)/);
   assert.match(hosts.live.innerHTML, /Waze — trafic temps réel/);
+  assert.match(hosts.live.innerHTML, /Waze for Cities Data Program/);
   assert.match(hosts.live.innerHTML, /aucune position simulée/);
   assert.match(hosts.identity.innerHTML, /Code OACI \(source aéroport\)/);
   assert.match(hosts.identity.innerHTML, /LFPG/);
   assert.match(hosts.identity.innerHTML, /CDG/);
   assert.match(hosts.around.innerHTML, /LFPB/);
   assert.match(hosts.around.innerHTML, /data-ps-attrs=/);
-  assert.ok(S.sources().some(source => source.id === 'opensky' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'adsb' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'flights' && source.status === 'branché'));
   assert.ok(S.sources().some(source => source.id === 'aviationweather' && source.status === 'branché'));
   assert.ok(S.sources().some(source => source.id === 'roads-qtv' && source.count === 1));
   assert.ok(S.sources().some(source => source.id === 'roads-events' && source.count === 1));
@@ -745,16 +800,151 @@ test('ESPN : alias Wikidata (Lyon, OL) et ville dérivée (Nantes) choisissent l
   assert.equal(T.chooseEspnTeam(teams, 'Football Club de Nantes', 'club de football français basé à Nantes', nantesQueries).uid, 's:600~t:165');
 });
 
-test('fiche aéroport : un 429 et un 504 OpenSky sont affichés avec code, quota et délai', async () => {
+test('fiche LFLL : site Wikidata découvert, horaires réels filtrés sur 6 h, ADS-B dessiné et taxis couverts', async () => {
+  const requested = [];
+  const now = Math.floor(Date.now() / 1000);
+  const parisClock = epoch => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(epoch * 1000));
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.startsWith('/api/atlas/air?kind=stations')) return json([]);
+    if (href.startsWith('/api/atlas/air?kind=adsb&op=states')) {
+      return json({ ok: true, provider: { id: 'adsb.fi', name: 'adsb.fi', url: 'https://adsb.fi/' }, time: now, fetchedAt: new Date().toISOString(), radiusKm: 40, radiusNm: 22, rawRead: 4, count: 3, attempts: [{ id: 'adsb.lol', name: 'adsb.lol', ok: false, status: 503, ms: 120, error: 'HTTP 503' }, { id: 'adsb.fi', name: 'adsb.fi', ok: true, status: 200, ms: 240, read: 4, kept: 3 }], aircraft: [
+        { icao24: 'abc123', callsign: 'AFR1', lat: 45.73, lon: 5.08, altitudeM: 3000, onGround: false, velocityMs: 220, heading: 90, category: 6, helicopter: false },
+        { icao24: 'heli01', callsign: 'FHT', lat: 45.72, lon: 5.09, altitudeM: 600, onGround: false, velocityMs: 60, heading: 45, category: 8, helicopter: true },
+        { icao24: 'ground1', callsign: '', lat: 45.725, lon: 5.081, altitudeM: 0, onGround: true, velocityMs: 5, heading: 10, category: 2, helicopter: false },
+      ] });
+    }
+    if (href.startsWith('/api/atlas/air?kind=flights&op=departure')) {
+      return json({ ok: true, provider: { id: 'lyon-aeroports', name: 'Lyon Aéroports — API publique temps réel', url: 'https://www.lyonaeroports.com/', pageUrl: 'https://www.lyonaeroports.com/vols-et-destinations/les-vols-temps-reel' }, read: 2, count: 2, windowHours: 6, attempts: [{ id: 'site-officiel', name: 'Lyon Aéroports — API publique', ok: true, status: 200, ms: 2300, read: 108, kept: 2 }], items: [
+        { callsign: 'AFR123', flightNumber: 'AF123', airline: 'Air France', city: 'Paris', scheduled: '2026-12-16 10:00:00', scheduledTime: parisClock(now + 3600), time: now + 3600, endTime: now + 3600 + 900, delayMinutes: 15, status: 'RETARD', terminal: 'T1', gate: 'A12', departure: 'LFLL', arrival: 'CDG', source: 'lyon-aeroports' },
+        { callsign: 'OUT999', airline: 'Hors Fenêtre', city: 'Loin', scheduledTime: parisClock(now + 8 * 3600), time: now + 8 * 3600, source: 'lyon-aeroports', departure: 'LFLL', arrival: 'XXX' },
+      ] });
+    }
+    if (href.startsWith('/api/atlas/air?kind=flights&op=arrival')) {
+      return json({ ok: true, provider: { id: 'lyon-aeroports', name: 'Lyon Aéroports — API publique temps réel', url: 'https://www.lyonaeroports.com/' }, read: 1, count: 1, windowHours: 6, attempts: [{ id: 'site-officiel', name: 'Lyon Aéroports — API publique', ok: true, status: 200, ms: 2100, read: 110, kept: 1 }], items: [
+        { callsign: 'BAW456', airline: 'British Airways', city: 'Londres', scheduledTime: parisClock(now + 1800), time: now + 1800, status: 'ESTIME A 10:30', terminal: 'T1', gate: 'B7', departure: 'LHR', arrival: 'LFLL', source: 'lyon-aeroports' },
+      ] });
+    }
+    if (href.startsWith('/api/atlas/roads?kind=taxis')) {
+      return json({ ok: true, provider: { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' }, fetchedAt: new Date().toISOString(), radiusKm: 30, bbox: [4.68, 45.46, 5.48, 45.99], features: [
+        { type: 'Feature', id: 't1', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-test', observed_at: now - 60, expires_at: now + 600, taxi_type: 'sedan', passenger_capacity: 4 } },
+        { type: 'Feature', id: 't2', geometry: { type: 'Point', coordinates: [4.84, 45.75] }, properties: { availability: 'unavailable', source: 'src-test', observed_at: now - 60, expires_at: now + 600 } },
+      ], sources: [{ id: 'src-test', name: 'Source Test', region: 'Lyon', license_url: 'https://license.example/t', attribution: 'Attribution Test' }], registry: null });
+    }
+    if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) return json([]);
+    if (href.includes('list=geosearch')) return json({ query: { geosearch: [{ title: 'Q1547', lat: 45.7256, lon: 5.0811, dist: 10 }] } });
+    if (href.includes('wbgetentities') && href.includes('Q1547')) {
+      return json({ entities: { Q1547: {
+        labels: { fr: { value: 'Aéroport de Lyon-Saint-Exupéry' } }, descriptions: { fr: { value: 'aéroport international français' } },
+        sitelinks: { frwiki: { title: 'Aéroport de Lyon-Saint-Exupéry' } },
+        claims: {
+          P239: [{ mainsnak: { datavalue: { value: 'LFLL' } } }], P238: [{ mainsnak: { datavalue: { value: 'LYS' } } }],
+          P856: [{ mainsnak: { datavalue: { value: 'https://www.lyonaeroports.com/' } } }],
+          P625: [{ mainsnak: { datavalue: { value: { latitude: 45.7256, longitude: 5.0811 } } } }],
+        },
+      } } });
+    }
+    if (href.includes('wbgetentities')) return json({ entities: {} });
+    if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [] } });
+    if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 7, weather_code: 2, wind_speed_10m: 10, precipitation: 0, time: '2026-12-16T08:00' } });
+    if (href.startsWith('/api/atlas/news')) return json({ ok: true, source: 'Google News RSS', articles: [] });
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  const drawn = [];
+  context.atlasInfoCard = () => {};
+  context.focus = () => {};
+  context.ATLAS_LIVE = { setExternal: (id, points, options) => drawn.push({ id, count: points.length, label: options?.label || '' }) };
+  const S = context.ATLAS_PLACE_SHEET;
+  const { card, hosts } = mockCard();
+  const result = await S.attach(card, { kind: 'live', name: 'Aéroport de Lyon-Saint-Exupéry', id: 'ap-lfll', lat: 45.7256, lon: 5.0811, source: 'Test', attributes: { wikidataId: 'Q1547', icao: 'LFLL', iata: 'LYS' } }, {});
+  assert.equal(result.ctx.airport.icao, 'LFLL');
+  const flightUrls = requested.filter(url => url.startsWith('/api/atlas/air?kind=flights'));
+  assert.equal(flightUrls.length, 2);
+  assert.ok(flightUrls.every(url => url.includes('site=https%3A%2F%2Fwww.lyonaeroports.com')));
+  assert.ok(flightUrls.some(url => url.includes('op=departure') && url.includes('airport=LFLL')));
+  assert.ok(flightUrls.some(url => url.includes('op=arrival') && url.includes('airport=LFLL')));
+  assert.match(hosts.live.innerHTML, /Départs — LFLL sur 6 h \(1\)/);
+  assert.match(hosts.live.innerHTML, /AFR123/);
+  assert.match(hosts.live.innerHTML, /heure locale/);
+  assert.match(hosts.live.innerHTML, /Air France/);
+  assert.match(hosts.live.innerHTML, /Paris/);
+  assert.match(hosts.live.innerHTML, /terminal T1/);
+  assert.match(hosts.live.innerHTML, /porte A12/);
+  assert.match(hosts.live.innerHTML, /retard 15 min/);
+  assert.doesNotMatch(hosts.live.innerHTML, /OUT999/);
+  assert.match(hosts.live.innerHTML, /Arrivées — LFLL sur 6 h \(1\)/);
+  assert.match(hosts.live.innerHTML, /BAW456/);
+  assert.match(hosts.live.innerHTML, /Londres/);
+  assert.match(hosts.live.innerHTML, /Lyon Aéroports — API publique temps réel/);
+  assert.match(hosts.live.innerHTML, /Aéronefs en direct/);
+  assert.match(hosts.live.innerHTML, /3 aéronef\(s\) dans 40 km sur 4 état\(s\) lus/);
+  assert.match(hosts.live.innerHTML, /2 avion\(s\) en vol dessiné\(s\)/);
+  assert.match(hosts.live.innerHTML, /candidats essayés : adsb\.lol KO HTTP 503 120 ms .*adsb\.fi OK HTTP 200 240 ms/);
+  const aircraftDraw = drawn.find(item => item.id === 'place-sheet-aircraft');
+  assert.equal(aircraftDraw.count, 2);
+  assert.match(aircraftDraw.label, /adsb\.fi, 2/);
+  assert.match(hosts.live.innerHTML, /Taxis et VTC — disponibilités \(Open Taxi Data, 30 km\)/);
+  assert.match(hosts.live.innerHTML, /2 taxi\(s\) ou VTC dans 30 km · 1 disponible\(s\) · 1 indisponible\(s\)/);
+  assert.match(hosts.live.innerHTML, /Source Test/);
+  assert.match(hosts.live.innerHTML, /https:\/\/license\.example\/t/);
+  assert.match(hosts.live.innerHTML, /Waze for Cities Data Program/);
+  assert.ok(S.sources().some(source => source.id === 'adsb' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'flights' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'taxi' && source.status === 'branché' && source.count === 2));
+});
+
+test('billet gare : SNCF Connect pointe la gare précise, sinon page gare spécifique sans homepage générique', async () => {
+  const entities = {
+    Q171689: { labels: { fr: { value: '12e arrondissement de Paris' } }, claims: {} },
+    Q456: { labels: { fr: { value: 'Lyon' } }, claims: {} },
+    Q13646: { labels: { fr: { value: 'SNCF' } }, claims: { P856: [{ mainsnak: { datavalue: { value: 'https://www.sncf.com/' } } }] } },
+    Q999: { labels: { fr: { value: 'RATP' } }, claims: { P856: [{ mainsnak: { datavalue: { value: 'https://www.ratp.fr/' } } }] } },
+  };
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    if (href.includes('wbgetentities')) {
+      const ids = new URL('https://x.test' + href).searchParams.get('ids')?.split('|') || [];
+      const out = {};
+      for (const id of ids) if (entities[id]) out[id] = entities[id];
+      return { ok: true, status: 200, text: async () => JSON.stringify({ entities: out }), json: async () => ({ entities: out }) };
+    }
+    throw new Error('URL inattendue : ' + href);
+  };
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(fetchImpl);
+  const T = S.__test;
+  const wd = (qid, label, aliases, site, p131, p137) => ({ id: qid, entity: {
+    labels: { fr: { value: label } }, aliases: { fr: aliases.map(value => ({ value })) },
+    claims: {
+      ...(site ? { P856: [{ mainsnak: { datavalue: { value: site } } }] } : {}),
+      ...(p131 ? { P131: [{ mainsnak: { datavalue: { value: { id: p131 } } } }] } : {}),
+      ...(p137 ? { P137: [{ mainsnak: { datavalue: { value: { id: p137 } } } }] } : {}),
+    },
+  } });
+  const lyon = await T.stationTicket({ name: 'Gare de Lyon' }, wd('Q747541', 'Paris-Lyon', ['Paris-Gare-de-Lyon', 'Gare de Lyon'], 'https://www.garesetconnexions.sncf/fr/gares-services/paris-gare-lyon', 'Q171689', 'Q13646'));
+  assert.equal(lyon.ticketUrl, 'https://www.sncf-connect.com/gares/paris/paris-gare-de-lyon');
+  assert.equal(lyon.ticketKind, 'sncf-connect');
+  assert.match(lyon.ticketLabel, /Billetterie SNCF Connect — Paris-Lyon/);
+  const partDieu = await T.stationTicket({ name: 'Gare de Lyon-Part-Dieu' }, wd('Q2008', 'Lyon-Part-Dieu', ['Gare de Lyon-Part-Dieu'], 'https://www.garesetconnexions.sncf/fr/gares-services/lyon-part-dieu', 'Q456', 'Q13646'));
+  assert.equal(partDieu.ticketUrl, 'https://www.sncf-connect.com/gares/lyon/lyon-part-dieu');
+  assert.equal(partDieu.ticketKind, 'sncf-connect');
+  const nonSncf = await T.stationTicket({ name: 'Gare de Test' }, wd('Q1', 'Gare de Test', [], 'https://www.ratp.fr/', 'Q456', 'Q999'));
+  assert.equal(nonSncf.ticketUrl, null);
+  assert.match(nonSncf.ticketBlocker, /aucun ne pointe vers la page de cette gare précise/);
+});
+
+test('fiche aéroport : un 429 et un 504 ADS-B/horaires sont affichés avec code, quota et délai', async () => {
   for (const scenario of [
     { code: 429, body: { ok: false, error: 'amont_http', status: 429, reason: 'quota amont épuisé — réessayer après 3600 s' }, expect: [/HTTP 429/, /quota amont épuisé/, /3600 s/] },
-    { code: 504, body: { ok: false, error: 'amont_delai', status: 504, reason: 'délai dépassé après 12 s — amont sans réponse' }, expect: [/HTTP 504/, /délai dépassé après 12 s/] },
+    { code: 504, body: { ok: false, error: 'amont_delai', status: 504, reason: 'délai dépassé après 9 s — amont sans réponse' }, expect: [/HTTP 504/, /délai dépassé après 9 s/] },
   ]) {
     const fetchImpl = async (url) => {
       const href = String(url);
       const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
       const failed = () => ({ ok: false, status: scenario.code, text: async () => JSON.stringify(scenario.body), json: async () => scenario.body });
-      if (href.startsWith('/api/atlas/air?kind=opensky')) return failed();
+      if (href.startsWith('/api/atlas/air?kind=adsb') || href.startsWith('/api/atlas/air?kind=flights')) return failed();
       if (href.startsWith('/api/atlas/air?kind=stations')) return json([]);
       if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) return json([]);
       if (href.includes('list=geosearch')) return json({ query: { geosearch: [] } });

@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T05:30:53.025Z",
+  "readAt": "2026-12-16T06:16:34.846Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -199,6 +199,173 @@
       "draws": 100,
       "valid": 100,
       "failures": []
+    },
+    "adsb-etats": {
+      "id": "adsb-etats",
+      "label": "ADS-B ouvert sans clé — aéronefs en direct via relais Worker (candidats ordonnés, unités SI, catégorie/hélicoptère)",
+      "total": 485,
+      "population": 485,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "reads": [
+        {
+          "point": "Francfort",
+          "provider": "adsb.lol",
+          "count": 142,
+          "rawRead": 142,
+          "attempts": [
+            {
+              "id": "adsb.lol",
+              "name": "adsb.lol",
+              "ok": true,
+              "status": 200,
+              "ms": 1468,
+              "read": 142,
+              "kept": 142
+            }
+          ]
+        },
+        {
+          "point": "Amsterdam",
+          "provider": "adsb.fi",
+          "count": 140,
+          "rawRead": 140,
+          "attempts": [
+            {
+              "id": "adsb.lol",
+              "name": "adsb.lol",
+              "ok": false,
+              "status": 504,
+              "ms": 3003,
+              "error": "délai dépassé après 3 s"
+            },
+            {
+              "id": "adsb.fi",
+              "name": "adsb.fi",
+              "ok": true,
+              "status": 200,
+              "ms": 380,
+              "read": 140,
+              "kept": 140
+            }
+          ]
+        },
+        {
+          "point": "Paris",
+          "provider": "adsb.fi",
+          "count": 83,
+          "rawRead": 83,
+          "attempts": [
+            {
+              "id": "adsb.lol",
+              "name": "adsb.lol",
+              "ok": false,
+              "status": 504,
+              "ms": 3000,
+              "error": "délai dépassé après 3 s"
+            },
+            {
+              "id": "adsb.fi",
+              "name": "adsb.fi",
+              "ok": true,
+              "status": 200,
+              "ms": 183,
+              "read": 83,
+              "kept": 83
+            }
+          ]
+        },
+        {
+          "point": "Londres",
+          "provider": "adsb.lol",
+          "count": 120,
+          "rawRead": 120,
+          "attempts": [
+            {
+              "id": "adsb.lol",
+              "name": "adsb.lol",
+              "ok": true,
+              "status": 200,
+              "ms": 520,
+              "read": 120,
+              "kept": 120
+            }
+          ]
+        }
+      ],
+      "url": "https://api.adsb.lol/v2/point/50.0379/8.5622/135 (candidats relayés : adsb.lol → adsb.fi → airplanes.live)"
+    },
+    "lyon-aeroport-vols": {
+      "id": "lyon-aeroport-vols",
+      "label": "Lyon Aéroports — API publique des vols (site découvert via Wikidata P856, départs et arrivées normalisés)",
+      "airport": "LFLL",
+      "site": "https://www.lyonaeroports.com/",
+      "qid": "Q1547",
+      "total": 218,
+      "population": 218,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "reads": [
+        {
+          "op": "departure",
+          "provider": "Lyon Aéroports — API publique temps réel",
+          "read": 108,
+          "count": 108,
+          "parsed": 108,
+          "attempts": [
+            {
+              "id": "site-officiel",
+              "name": "Lyon Aéroports — API publique",
+              "ok": true,
+              "status": 200,
+              "ms": 2249,
+              "read": 108,
+              "kept": 108
+            }
+          ]
+        },
+        {
+          "op": "arrival",
+          "provider": "Lyon Aéroports — API publique temps réel",
+          "read": 110,
+          "count": 110,
+          "parsed": 110,
+          "attempts": [
+            {
+              "id": "site-officiel",
+              "name": "Lyon Aéroports — API publique",
+              "ok": true,
+              "status": 200,
+              "ms": 1488,
+              "read": 110,
+              "kept": 110
+            }
+          ]
+        }
+      ],
+      "url": "https://www.lyonaeroports.com//api/flights/list?direction=D (site découvert dynamiquement)",
+      "windowHours": 6
+    },
+    "taxis-opentaxi": {
+      "id": "taxis-opentaxi",
+      "label": "Open Taxi Data — API GeoJSON ouverte sans clé (taxis/VTC, disponibilité, source, licence, fraîcheur)",
+      "total": 4404,
+      "population": 4404,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "sources": 4,
+      "sourceIds": [
+        "hk-amigo",
+        "hk-joie",
+        "it-smart-taxi-merano",
+        "sg-lta"
+      ],
+      "expired": 0,
+      "invalid": 0,
+      "url": "https://opentaxidata.org/v1/taxis?availability=all"
     }
   }
 }

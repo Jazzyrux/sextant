@@ -8,6 +8,7 @@
 import vm from 'node:vm';
 import { randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import worker from '../scripts/site-worker.mjs';
 
 const script = readFileSync(new URL('../public/atlas/place-sheet.js', import.meta.url), 'utf8');
 const statePath = new URL('../public/atlas/place-nbval-state.json', import.meta.url);
@@ -514,10 +515,144 @@ async function nbvalGtfsrtTrains() {
   };
 }
 
+async function workerJson(path) {
+  const response = await worker.fetch(new Request('https://atlas.test' + path), {});
+  const body = await response.json();
+  if (!response.ok || !body?.ok) throw new Error(`HTTP ${response.status} pour ${path} — ${body?.reason || ''}`);
+  return body;
+}
+
+async function nbvalAdsbEtats() {
+  const points = [
+    { name: 'Francfort', lat: 50.0379, lon: 8.5622, radiusKm: 250 },
+    { name: 'Amsterdam', lat: 52.3086, lon: 4.7639, radiusKm: 250 },
+    { name: 'Paris', lat: 49.0097, lon: 2.5479, radiusKm: 250 },
+    { name: 'Londres', lat: 51.4700, lon: -0.4543, radiusKm: 250 },
+  ];
+  const rows = [];
+  const reads = [];
+  for (const point of points) {
+    try {
+      const body = await workerJson(`/api/atlas/air?kind=adsb&op=states&lat=${point.lat}&lon=${point.lon}&radiusKm=${point.radiusKm}`);
+      for (const aircraft of body.aircraft || []) rows.push({ point, aircraft });
+      reads.push({ point: point.name, provider: body.provider?.name, count: body.count, rawRead: body.rawRead, attempts: body.attempts });
+    } catch (error) { reads.push({ point: point.name, error: String(error?.message || error).slice(0, 140) }); }
+  }
+  const draws = sample(rows, N);
+  const failures = [];
+  let valid = 0;
+  for (const { point, aircraft } of draws) {
+    const parsed = S.__test.parseAdsbAircraft(aircraft);
+    const ok = parsed && parsed.icao24 === String(aircraft.icao24 || '').trim().toLowerCase()
+      && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lon) && Math.abs(parsed.lat) <= 90 && Math.abs(parsed.lon) <= 180
+      && parsed.lat === aircraft.lat && parsed.lon === aircraft.lon
+      && parsed.altitudeM === (aircraft.altitudeM ?? null) && parsed.velocityMs === (aircraft.velocityMs ?? null)
+      && typeof parsed.onGround === 'boolean' && parsed.onGround === aircraft.onGround
+      && parsed.category === (aircraft.category ?? null) && parsed.helicopter === (aircraft.category === 8 || aircraft.helicopter === true)
+      && parsed.categoryLabel && typeof parsed.categoryLabel === 'string'
+      && /^[0-9a-z~]{6,10}$/.test(parsed.icao24)
+      && Number.isFinite(point.lat) && Number.isFinite(point.lon);
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ point: point.name, icao24: aircraft?.icao24, parsed });
+  }
+  return {
+    id: 'adsb-etats',
+    label: 'ADS-B ouvert sans clé — aéronefs en direct via relais Worker (candidats ordonnés, unités SI, catégorie/hélicoptère)',
+    total: rows.length, population: rows.length, draws: draws.length, valid, failures, reads,
+    url: 'https://api.adsb.lol/v2/point/50.0379/8.5622/135 (candidats relayés : adsb.lol → adsb.fi → airplanes.live)',
+  };
+}
+
+async function nbvalLyonVols() {
+  const search = await json('https://www.wikidata.org/w/api.php?action=wbsearchentities&search=' + encodeURIComponent('Aéroport Lyon-Saint-Exupéry') + '&language=fr&format=json&origin=*&limit=10');
+  const ids = (search.search || []).map(item => item.id).filter(Boolean);
+  if (!ids.length) throw new Error('aéroport Lyon-Saint-Exupéry introuvable sur Wikidata');
+  const entities = await json(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(ids.join('|'))}&props=claims|labels&languages=fr|en&format=json&origin=*`);
+  let qid = '', entity = null, site = '', airport = '';
+  for (const id of ids) {
+    const candidate = entities.entities?.[id];
+    if (!candidate) continue;
+    const claim = pid => candidate.claims?.[pid]?.[0]?.mainsnak?.datavalue?.value;
+    const candidateSite = String(claim('P856') || '');
+    const candidateAirport = String(claim('P239') || '').trim().toUpperCase();
+    if (/^https:\/\//.test(candidateSite) && /^[A-Z0-9]{4}$/.test(candidateAirport)) { qid = id; entity = candidate; site = candidateSite; airport = candidateAirport; break; }
+  }
+  if (!entity) throw new Error(`site ou code OACI absent sur les ${ids.length} entité(s) Wikidata trouvée(s)`);
+  const now = Math.floor(Date.now() / 1000);
+  const begin = now - 12 * 3600, end = now + 12 * 3600;
+  const rows = [];
+  const reads = [];
+  for (const op of ['departure', 'arrival']) {
+    const body = await workerJson(`/api/atlas/air?kind=flights&op=${op}&airport=${airport}&begin=${begin}&end=${end}&site=${encodeURIComponent(site)}`);
+    const parsed = S.__test.parseScheduleResponse(body);
+    reads.push({ op, provider: body.provider?.name, read: body.read, count: body.count, parsed: parsed.items.length, attempts: body.attempts });
+    for (const raw of body.items || []) rows.push({ op, raw, parsed: parsed.items.find(item => item.id === String(raw.id || '')) });
+    if (parsed.items.length !== (body.items || []).length) throw new Error(`parseScheduleResponse a perdu des vols ${op} (${parsed.items.length}/${body.items.length})`);
+  }
+  const draws = sample(rows, N);
+  const failures = [];
+  let valid = 0;
+  for (const { op, raw, parsed } of draws) {
+    const expectedDelay = raw.delayMinutes != null && Number.isFinite(Number(raw.delayMinutes)) ? Number(raw.delayMinutes) : null;
+    const ok = parsed && parsed.id === String(raw.id || '') && parsed.callsign === String(raw.callsign || '').trim() && parsed.callsign.length > 0
+      && parsed.scheduledTime === String(raw.scheduledTime || '').trim() && /^\d{2}:\d{2}$/.test(parsed.scheduledTime)
+      && Number.isFinite(parsed.time) && parsed.time === raw.time
+      && parsed.city === String(raw.city || '').trim() && parsed.airline === String(raw.airline || '').trim()
+      && parsed.terminal === String(raw.terminal || '').trim() && parsed.gate === String(raw.gate || '').trim()
+      && parsed.status === String(raw.status || '').trim() && parsed.delayMinutes === expectedDelay
+      && parsed.source === 'lyon-aeroports'
+      && (op === 'departure' ? parsed.departure === airport : parsed.arrival === airport);
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ op, raw, parsed });
+  }
+  return {
+    id: 'lyon-aeroport-vols',
+    label: 'Lyon Aéroports — API publique des vols (site découvert via Wikidata P856, départs et arrivées normalisés)',
+    airport, site, qid,
+    total: rows.length, population: rows.length, draws: draws.length, valid, failures, reads,
+    url: `${site}/api/flights/list?direction=D (site découvert dynamiquement)`, windowHours: 6,
+  };
+}
+
+async function nbvalTaxisOpenTaxi() {
+  const url = 'https://opentaxidata.org/v1/taxis?availability=all';
+  const data = await json(url);
+  const rawFeatures = Array.isArray(data.features) ? data.features : [];
+  const rawSources = Array.isArray(data.sources) ? data.sources : [];
+  const parsedAll = S.__test.parseTaxiGeoJson(data, 0, 0, 25000);
+  const rawById = new Map(rawFeatures.map(feature => [String(feature?.id || ''), feature]));
+  const draws = sample(parsedAll.items, N);
+  const failures = [];
+  let valid = 0;
+  for (const item of draws) {
+    const raw = rawById.get(item.id);
+    const props = raw?.properties || {};
+    const coords = raw?.geometry?.coordinates || [];
+    const availabilityRaw = String(props.availability || '').trim().toLowerCase();
+    const expectedAvailability = ['available', 'unavailable', 'unknown'].includes(availabilityRaw) ? availabilityRaw : 'unknown';
+    const ok = raw && Number.isFinite(item.lat) && Number.isFinite(item.lon) && item.lat === Number(coords[1]) && item.lon === Number(coords[0])
+      && item.availability === expectedAvailability && ['available', 'unavailable', 'unknown'].includes(item.availability)
+      && item.source && item.sourceId === String(props.source || '').trim()
+      && Number.isFinite(item.distanceKm) && item.distanceKm >= 0
+      && (item.observedAt == null || Number.isFinite(item.observedAt))
+      && (item.expiresAt == null || Number.isFinite(item.expiresAt) || item.expiresAt === null)
+      && item.id.length > 0;
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ id: item.id, raw: props, coords, item });
+  }
+  return {
+    id: 'taxis-opentaxi',
+    label: 'Open Taxi Data — API GeoJSON ouverte sans clé (taxis/VTC, disponibilité, source, licence, fraîcheur)',
+    total: rawFeatures.length, population: parsedAll.items.length, draws: draws.length, valid, failures,
+    sources: rawSources.length, sourceIds: rawSources.map(source => source?.id), expired: parsedAll.expired, invalid: parsedAll.invalid,
+    url,
+  };
+}
+
 const startedAt = new Date().toISOString();
 const checks = [];
 const wanted = new Set(process.argv.slice(2));
-for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-sncf-trains', nbvalGtfsrtTrains], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
+for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['gtfsrt-sncf-trains', nbvalGtfsrtTrains], ['gtfsrt-transit-arrets', nbvalGtfsrtTransit], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['adsb-etats', nbvalAdsbEtats], ['lyon-aeroport-vols', nbvalLyonVols], ['taxis-opentaxi', nbvalTaxisOpenTaxi], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
   if (wanted.size && !wanted.has(id)) continue;
   try { checks.push(await run()); }
   catch (error) { checks.push({ id, draws: 0, valid: 0, failures: [{ error: String(error?.message || error) }] }); }

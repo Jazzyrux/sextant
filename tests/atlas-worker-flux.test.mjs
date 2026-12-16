@@ -261,6 +261,213 @@ test('worker air : un délai amont dépassé est rendu en 504 chiffré avec le d
   assert.match(body.reason, /délai dépassé après 12 s/);
 });
 
+test('worker ADS-B : candidats essayés dans l’ordre, repli adsb.fi, unités converties et catégorie hélicoptère', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    seen.push(target);
+    if (target.includes('api.adsb.lol')) return new Response('unavailable', { status: 503 });
+    if (target.includes('opendata.adsb.fi')) {
+      return new Response(JSON.stringify({ now: 1797400000, ac: [
+        { hex: 'ABC123', flight: 'AFR1 ', lat: 45.73, lon: 5.08, alt_baro: 35000, gs: 450, track: 90, baro_rate: 1000, category: 'A5', seen_pos: 1, seen: 2, r: 'F-GABC', t: 'A320', squawk: '1234' },
+        { hex: 'HELI01', flight: 'FHT', lat: 45.72, lon: 5.09, alt_baro: 'ground', gs: 5, track: 180, category: 'A7', seen_pos: 2, seen: 3 },
+        { hex: 'bad', lat: 45.7, lon: 5.1 },
+      ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('not found', { status: 404 });
+  });
+  const response = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.provider.id, 'adsb.fi');
+  assert.equal(body.radiusKm, 40);
+  assert.equal(body.radiusNm, 22);
+  assert.equal(body.rawRead, 3);
+  assert.equal(body.count, 2);
+  assert.equal(body.attempts.length, 2);
+  assert.equal(body.attempts[0].id, 'adsb.lol');
+  assert.equal(body.attempts[0].ok, false);
+  assert.equal(body.attempts[0].status, 503);
+  assert.equal(body.attempts[1].id, 'adsb.fi');
+  assert.equal(body.attempts[1].ok, true);
+  assert.ok(seen[0].startsWith('https://api.adsb.lol/v2/point/45.7256/5.0811/22'));
+  assert.ok(seen[1].startsWith('https://opendata.adsb.fi/api/v2/lat/45.7256/lon/5.0811/dist/22'));
+  const plane = body.aircraft.find(item => item.icao24 === 'abc123');
+  assert.ok(Math.abs(plane.altitudeM - 35000 * 0.3048) < 1e-6);
+  assert.ok(Math.abs(plane.velocityMs - 450 * 0.514444) < 1e-6);
+  assert.equal(plane.category, 6);
+  assert.equal(plane.helicopter, false);
+  assert.equal(plane.registration, 'F-GABC');
+  const heli = body.aircraft.find(item => item.icao24 === 'heli01');
+  assert.equal(heli.onGround, true);
+  assert.equal(heli.altitudeM, 0);
+  assert.equal(heli.category, 8);
+  assert.equal(heli.helicopter, true);
+  assert.equal((await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=999&lon=5'), {})).status, 400);
+  assert.equal((await worker.fetch(req('/api/atlas/air?kind=adsb&op=nope&lat=45&lon=5'), {})).status, 400);
+});
+
+test('worker ADS-B : tous candidats en échec rend un 504 chiffré avec la liste des tentatives', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    if (target.includes('api.adsb.lol')) throw new DOMException('timeout', 'TimeoutError');
+    if (target.includes('opendata.adsb.fi')) return new Response('forbidden', { status: 403 });
+    return new Response('boom', { status: 500 });
+  });
+  const response = await worker.fetch(req('/api/atlas/air?kind=adsb&op=states&lat=45.7256&lon=5.0811&radiusKm=40'), {});
+  assert.equal(response.status, 504);
+  const body = await response.json();
+  assert.equal(body.ok, false);
+  assert.equal(body.error, 'amont_delai');
+  assert.equal(body.attempts.length, 3);
+  assert.deepEqual(body.attempts.map(item => item.status), [504, 403, 500]);
+  assert.match(body.reason, /0 source ADS-B joignable sur 3 candidat\(s\)/);
+  assert.match(body.reason, /adsb\.lol/);
+  assert.match(body.reason, /airplanes\.live/);
+});
+
+test('worker vols : API publique Lyon Aéroports normalisée, site hors allowlist ignoré, replis 401/429/504 chiffrés', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    seen.push(target);
+    if (target.startsWith('https://www.lyonaeroports.com/api/flights/list?direction=D')) {
+      return new Response(JSON.stringify([
+        { CLETRF: '1', NUMVOL: 'AF1234', NUMOACI: 'AFR1234', HORAIRE: '2026-12-16 07:00:00', SENS: 'D', STATUTF: 'RETARD', HORAIREHR: '07:00', CIE_LIBELLE: 'Air France', CODEESC1: 'CDG', AERO_SLIBELLE: 'Paris CDG', TERMINAL: 'T1', PORTE: 'A12', EOBT_DTH: '16/12/2026 07:15' },
+        { CLETRF: '2', NUMVOL: 'AF999', NUMOACI: 'AFR999', HORAIRE: '2026-12-16 08:00:00', SENS: 'A', STATUTF: '' },
+      ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.includes('opensky-network.org/api/flights/')) {
+      return new Response(JSON.stringify([{ icao24: 'abc123', callsign: 'AFR1', firstSeen: 100, lastSeen: 200, estDepartureAirport: 'LFLL', estArrivalAirport: 'LFPO' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('', { status: 404 });
+  });
+  const site = encodeURIComponent('https://www.lyonaeroports.com/');
+  const response = await worker.fetch(req(`/api/atlas/air?kind=flights&op=departure&airport=LFLL&begin=1797393600&end=1797415200&site=${site}`), {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.provider.id, 'lyon-aeroports');
+  assert.equal(body.attempts[0].id, 'site-officiel');
+  assert.equal(body.attempts[0].ok, true);
+  assert.equal(body.read, 2);
+  assert.equal(body.count, 1);
+  const item = body.items[0];
+  assert.equal(item.callsign, 'AFR1234');
+  assert.equal(item.scheduledTime, '07:00');
+  assert.equal(item.city, 'Paris CDG');
+  assert.equal(item.terminal, 'T1');
+  assert.equal(item.gate, 'A12');
+  assert.equal(item.status, 'RETARD');
+  assert.equal(item.delayMinutes, 15);
+  assert.equal(item.endTime, item.time + 15 * 60);
+  assert.ok(seen[0].startsWith('https://www.lyonaeroports.com/api/flights/list?direction=D'));
+
+  // Site inconnu : aucune requête vers l’hôte non allowlisté, repli OpenSky.
+  seen.length = 0;
+  const badSite = await worker.fetch(req(`/api/atlas/air?kind=flights&op=departure&airport=LFLL&begin=1000&end=2000&site=${encodeURIComponent('https://exemple.invalid/')}`), {});
+  assert.equal(badSite.status, 200);
+  const badBody = await badSite.json();
+  assert.equal(badBody.provider.id, 'opensky');
+  assert.ok(!seen.some(url => url.includes('exemple.invalid')));
+  assert.ok(seen.some(url => url.includes('opensky-network.org/api/flights/departure')));
+
+  for (const bad of [
+    '/api/atlas/air?kind=flights&op=nope&airport=LFLL&begin=1&end=2',
+    '/api/atlas/air?kind=flights&op=departure&airport=LF&begin=1&end=2',
+    '/api/atlas/air?kind=flights&op=departure&airport=LFLL&begin=2&end=1',
+  ]) assert.equal((await worker.fetch(req(bad), {})).status, 400, bad);
+});
+
+test('worker vols : site 401 puis OpenSky 429 ou délai dépassé rendent le blocage chiffré', async (t) => {
+  let mode = '429';
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    if (target.includes('lyonaeroports.com/api/flights/list')) return new Response('non autorisé', { status: 401 });
+    if (mode === '429') return new Response('Too many requests', { status: 429, headers: { 'x-rate-limit-retry-after-seconds': '3600' } });
+    throw new DOMException('timeout', 'TimeoutError');
+  });
+  const site = encodeURIComponent('https://www.lyonaeroports.com/');
+  const path = `/api/atlas/air?kind=flights&op=arrival&airport=LFLL&begin=1000&end=2000&site=${site}`;
+  const r429 = await worker.fetch(req(path), {});
+  assert.equal(r429.status, 429);
+  const body429 = await r429.json();
+  assert.equal(body429.attempts.length, 2);
+  assert.equal(body429.attempts[0].status, 401);
+  assert.equal(body429.attempts[1].status, 429);
+  assert.match(body429.reason, /quota amont épuisé/);
+  assert.match(body429.reason, /3600 s/);
+  mode = 'timeout';
+  const r504 = await worker.fetch(req(path), {});
+  assert.equal(r504.status, 504);
+  const body504 = await r504.json();
+  assert.equal(body504.ok, false);
+  assert.equal(body504.attempts.length, 2);
+  assert.equal(body504.attempts[0].status, 401);
+  assert.equal(body504.attempts[1].status, 504);
+  assert.match(body504.reason, /délai dépassé/);
+});
+
+test('worker taxis : Open Taxi Data relayé par bbox, registre global si zone vide, erreurs chiffrées', async (t) => {
+  const seen = [];
+  let mode = 'ok';
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const target = String(url);
+    seen.push(target);
+    if (mode === '429') return new Response('quota', { status: 429 });
+    if (mode === 'timeout') throw new DOMException('timeout', 'TimeoutError');
+    if (mode === 'empty' && target.includes('bbox=')) return new Response(JSON.stringify({ type: 'FeatureCollection', features: [], sources: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (mode !== 'empty' && target.includes('bbox=')) {
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: 't1', geometry: { type: 'Point', coordinates: [4.85, 45.76] }, properties: { availability: 'available', source: 'src-a', observed_at: 1797400000 } }], sources: [{ id: 'src-a', name: 'Source A', region: 'Test', license_url: 'https://license.example/a', attribution: 'A' }] }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+    }
+    if (target === 'https://opentaxidata.org/v1/taxis?availability=all') {
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [], sources: [{ id: 'hk-amigo', name: 'HK Amigo', region: 'Hong Kong', status: 'active' }, { id: 'sg', name: 'SG', region: 'Singapore', status: 'active' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('vide', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const ok = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45.7256&lon=5.0811&radiusKm=30'), {});
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.provider.id, 'opentaxidata');
+  assert.equal(body.features.length, 1);
+  assert.equal(body.sources[0].id, 'src-a');
+  assert.equal(body.registry, null);
+  assert.ok(Array.isArray(body.bbox) && body.bbox.length === 4);
+  assert.ok(body.bbox[0] < 5.0811 && body.bbox[2] > 5.0811 && body.bbox[1] < 45.7256 && body.bbox[3] > 45.7256);
+  assert.ok(seen[0].startsWith('https://opentaxidata.org/v1/taxis?availability=all&bbox='));
+
+  // Bbox vide avec sources vides : registre global appelé et mis en cache.
+  mode = 'empty';
+  const empty = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=48.8566&lon=2.3522&radiusKm=30'), {});
+  const emptyBody = await empty.json();
+  assert.equal(empty.status, 200);
+  assert.equal(emptyBody.features.length, 0);
+  assert.equal(emptyBody.sources.length, 0);
+  assert.equal(emptyBody.registry.count, 2);
+  assert.deepEqual(emptyBody.registry.regions, ['Hong Kong', 'Singapore']);
+  assert.equal(emptyBody.registry.sources[0].license_url, '');
+  assert.ok(seen.some(url => url === 'https://opentaxidata.org/v1/taxis?availability=all'));
+
+  for (const bad of [
+    '/api/atlas/roads?kind=taxis&lat=999&lon=2',
+    '/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=0',
+    '/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=99',
+  ]) assert.equal((await worker.fetch(req(bad), {})).status, 400, bad);
+
+  mode = '429';
+  const r429 = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=30'), {});
+  assert.equal(r429.status, 429);
+  const b429 = await r429.json();
+  assert.match(b429.reason, /quota amont épuisé/);
+  mode = 'timeout';
+  const r504 = await worker.fetch(req('/api/atlas/roads?kind=taxis&lat=45&lon=5&radiusKm=30'), {});
+  assert.equal(r504.status, 504);
+  const b504 = await r504.json();
+  assert.match(b504.reason, /délai dépassé après 6 s/);
+});
+
 test('worker GTFS statique : ZIP SNCF découvert relayé, hôtes et chemins refusés', async (t) => {
   const seen = [];
   t.mock.method(globalThis, 'fetch', async (url) => {

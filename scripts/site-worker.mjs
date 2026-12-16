@@ -260,6 +260,303 @@ async function relaisGtfs(request, url) {
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
+/* ---------- ADS-B ouvert sans clé : candidats essayés dans l'ordre ---------- */
+const ADSB_TIMEOUT_MS = 3000;
+const ADSB_BUDGET_MS = 9000;
+const ADSB_CATEGORY_CODES = {
+  A1: 2, A2: 3, A3: 4, A4: 5, A5: 6, A6: 7, A7: 8,
+  B1: 9, B2: 10, B3: 11, B4: 12, B6: 14, B7: 15,
+  C1: 16, C2: 20, C3: 20, C4: 20, C5: 20,
+};
+export const ADSB_CANDIDATES = [
+  {
+    id: 'adsb.lol', name: 'adsb.lol', docs: 'https://adsb.lol/',
+    build: (lat, lon, nm) => `https://api.adsb.lol/v2/point/${lat}/${lon}/${nm}`,
+  },
+  {
+    id: 'adsb.fi', name: 'adsb.fi', docs: 'https://adsb.fi/',
+    build: (lat, lon, nm) => `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${nm}`,
+  },
+  {
+    id: 'airplanes.live', name: 'airplanes.live', docs: 'https://airplanes.live/',
+    build: (lat, lon, nm) => `https://api.airplanes.live/v2/point/${lat}/${lon}/${nm}`,
+  },
+];
+function finiteNumber(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+export function normalizeAdsbAircraft(row) {
+  if (!row || typeof row !== 'object') return null;
+  const icao24 = String(row.hex || '').trim().toLowerCase();
+  if (!/^[0-9a-z~]{6,10}$/.test(icao24)) return null;
+  const lat = finiteNumber(row.lat), lon = finiteNumber(row.lon);
+  if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const altRaw = row.alt_baro;
+  const onGround = altRaw === 'ground' || row.on_ground === true;
+  const altBaroFt = onGround ? 0 : finiteNumber(altRaw);
+  const altGeomFt = finiteNumber(row.alt_geom);
+  const gsKt = finiteNumber(row.gs);
+  const track = finiteNumber(row.track) ?? finiteNumber(row.true_heading) ?? finiteNumber(row.mag_heading);
+  const rateFpm = finiteNumber(row.baro_rate) ?? finiteNumber(row.geom_rate);
+  const categoryCode = typeof row.category === 'string' ? row.category.trim().toUpperCase() : '';
+  const category = ADSB_CATEGORY_CODES[categoryCode] ?? (categoryCode ? 0 : null);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const seen = finiteNumber(row.seen), seenPos = finiteNumber(row.seen_pos);
+  return {
+    icao24, callsign: String(row.flight || '').trim(), country: '',
+    positionTime: seenPos != null ? Math.floor(nowSec - seenPos) : null,
+    lastContact: seen != null ? Math.floor(nowSec - seen) : null,
+    lat, lon,
+    altitudeM: altBaroFt != null ? altBaroFt * 0.3048 : null,
+    onGround,
+    velocityMs: gsKt != null ? gsKt * 0.514444 : null,
+    heading: track,
+    verticalRate: rateFpm != null ? rateFpm * 0.00508 : null,
+    geoAltitudeM: altGeomFt != null ? altGeomFt * 0.3048 : null,
+    squawk: row.squawk != null ? String(row.squawk).trim() : '',
+    registration: String(row.r || '').trim(), type: String(row.t || row.desc || '').trim(),
+    category, helicopter: category === 8, categoryCode,
+  };
+}
+async function relaisAdsb(url) {
+  const op = String(url.searchParams.get('op') || 'states');
+  if (op !== 'states') return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states' });
+  const p = airParams(url, { maxRadiusKm: 250 });
+  if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
+  const radiusNm = Math.min(250, Math.max(1, Math.ceil(p.radiusKm / 1.852)));
+  const started = Date.now();
+  const attempts = [];
+  let winner = null;
+  for (const candidate of ADSB_CANDIDATES) {
+    const remaining = ADSB_BUDGET_MS - (Date.now() - started);
+    if (remaining < 400) {
+      attempts.push({ id: candidate.id, name: candidate.name, ok: false, status: 504, ms: 0, error: `budget de ${Math.round(ADSB_BUDGET_MS / 1000)} s épuisé` });
+      continue;
+    }
+    const timeoutMs = Math.min(ADSB_TIMEOUT_MS, remaining);
+    const cible = candidate.build(p.lat, p.lon, radiusNm);
+    const t0 = Date.now();
+    try {
+      const amont = await fetch(cible, {
+        headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const text = await amont.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+      if (!amont.ok) throw Object.assign(new Error(`HTTP ${amont.status}`), { status: amont.status });
+      const list = Array.isArray(data?.ac) ? data.ac : Array.isArray(data?.aircraft) ? data.aircraft : Array.isArray(data) ? data : null;
+      if (!list) throw new Error('réponse sans liste d’aéronefs');
+      const aircraft = list.map(normalizeAdsbAircraft).filter(Boolean);
+      attempts.push({ id: candidate.id, name: candidate.name, ok: true, status: amont.status, ms: Date.now() - t0, read: list.length, kept: aircraft.length });
+      winner = { candidate, data, list, aircraft, status: amont.status };
+      break;
+    } catch (error) {
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
+      attempts.push({
+        id: candidate.id, name: candidate.name, ok: false,
+        status: timedOut ? 504 : (Number.isInteger(error?.status) ? error.status : 502),
+        ms: Date.now() - t0,
+        error: timedOut ? `délai dépassé après ${Math.round(timeoutMs / 1000)} s` : String(error?.message || error).slice(0, 120),
+      });
+    }
+  }
+  if (!winner) {
+    const timedOut = attempts.some(entry => entry.status === 504);
+    return json(timedOut ? 504 : 502, {
+      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
+      reason: `0 source ADS-B joignable sur ${attempts.length} candidat(s) : ${attempts.map(entry => `${entry.id} ${entry.error}`).join(' ; ')}`,
+      attempts,
+    });
+  }
+  const provider = { id: winner.candidate.id, name: winner.candidate.name, url: winner.candidate.docs, attribution: `${winner.candidate.name} — données ADS-B ouvertes` };
+  return json(200, {
+    ok: true,
+    provider,
+    time: Math.floor(finiteNumber(winner.data?.now) ?? Date.now() / 1000),
+    fetchedAt: new Date().toISOString(),
+    radiusKm: p.radiusKm, radiusNm,
+    rawRead: winner.list.length,
+    count: winner.aircraft.length,
+    aircraft: winner.aircraft,
+    attempts,
+  });
+}
+
+/* ---------- horaires : API publique du site aéroport, repli OpenSky chiffré ---------- */
+const SCHEDULE_SITE_HOSTS = new Set(['www.lyonaeroports.com', 'lyonaeroports.com']);
+const SCHEDULE_SITE_TIMEOUT_MS = 7000;
+const SCHEDULE_TOTAL_BUDGET_MS = 10000;
+function parisLocalEpoch(value) {
+  if (typeof value !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
+  if (!m) return null;
+  const base = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+  if (!Number.isFinite(base)) return null;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', timeZoneName: 'shortOffset' }).formatToParts(new Date(base));
+  const label = parts.find(part => part.type === 'timeZoneName')?.value || 'GMT+1';
+  const offset = /^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/.exec(label);
+  const offsetMinutes = offset ? (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3] || 0)) : 60;
+  return Math.floor((base - offsetMinutes * 60000) / 1000);
+}
+function frDateTimeEpoch(value) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})$/.exec(String(value || '').trim());
+  if (!m) return null;
+  return parisLocalEpoch(`${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}:00`);
+}
+export function normalizeScheduleRow(row, op, airport) {
+  if (!row || typeof row !== 'object') return null;
+  const direction = String(row.SENS || '').trim().toUpperCase();
+  if (direction && direction !== (op === 'departure' ? 'D' : 'A')) return null;
+  const scheduled = String(row.HORAIRE || '').trim();
+  const time = parisLocalEpoch(scheduled);
+  if (time == null) return null;
+  const callsign = String(row.NUMOACI || row.NUMVOL || row.NUMVOL_PRINCIPAL || '').trim();
+  if (!callsign) return null;
+  const status = String(row.STATUTF || '').trim();
+  const estimateText = op === 'departure' ? row.EOBT_DTH : row.EIBT_DTH;
+  const endTime = frDateTimeEpoch(estimateText);
+  const delayMinutes = endTime != null && endTime > time ? Math.round((endTime - time) / 60) : null;
+  const code = String(row.CODEESC1 || '').trim().toUpperCase();
+  return {
+    id: String(row.CLETRF || `${callsign}-${scheduled}`),
+    callsign,
+    flightNumber: String(row.NUMVOL || '').trim(),
+    airline: String(row.CIE_LIBELLE || '').trim(),
+    city: String(row.AERO_SLIBELLE || '').trim(),
+    airportCode: code,
+    scheduled,
+    scheduledTime: String(row.HORAIREHR || scheduled.slice(11, 16)).trim(),
+    time, endTime, delayMinutes, status,
+    terminal: String(row.TERMINAL || '').trim(),
+    gate: String(row.PORTE || '').trim(),
+    departure: op === 'departure' ? airport : code,
+    arrival: op === 'departure' ? code : airport,
+    firstSeen: time, lastSeen: endTime ?? time,
+    source: 'lyon-aeroports',
+  };
+}
+function normalizeOpenSkyFlightItem(raw, op, airport) {
+  if (!raw || typeof raw !== 'object' || !raw.icao24) return null;
+  const firstSeen = Number(raw.firstSeen), lastSeen = Number(raw.lastSeen);
+  if (!Number.isFinite(firstSeen) || !Number.isFinite(lastSeen)) return null;
+  const dep = raw.estDepartureAirport ? String(raw.estDepartureAirport).toUpperCase() : '';
+  const arr = raw.estArrivalAirport ? String(raw.estArrivalAirport).toUpperCase() : '';
+  return {
+    id: String(raw.icao24).trim(),
+    callsign: String(raw.callsign || '').trim() || 'sans indicatif',
+    flightNumber: String(raw.callsign || '').trim(),
+    airline: '', city: '', airportCode: op === 'departure' ? arr : dep,
+    scheduled: '', scheduledTime: '', time: firstSeen, endTime: lastSeen, delayMinutes: null, status: '',
+    terminal: '', gate: '',
+    departure: dep, arrival: arr,
+    departureCandidates: Number(raw.departureAirportCandidatesCount) || 0,
+    arrivalCandidates: Number(raw.arrivalAirportCandidatesCount) || 0,
+    firstSeen, lastSeen, source: 'opensky',
+  };
+}
+async function relaisFlights(url) {
+  const op = String(url.searchParams.get('op') || '');
+  if (!['departure', 'arrival'].includes(op)) return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : departure ou arrival' });
+  const airport = String(url.searchParams.get('airport') || '').trim().toUpperCase();
+  const beginRaw = url.searchParams.get('begin'), endRaw = url.searchParams.get('end');
+  const begin = Number(beginRaw), end = Number(endRaw);
+  if (!/^[A-Z0-9]{4}$/.test(airport)) return json(400, { ok: false, error: 'aeroport_invalide', reason: 'airport attendu : code OACI de 4 caractères' });
+  if (beginRaw == null || endRaw == null || !Number.isInteger(begin) || !Number.isInteger(end) || begin <= 0 || end <= begin)
+    return json(400, { ok: false, error: 'periode_invalide', reason: 'begin et end attendus : secondes Unix entières, end > begin' });
+  if (end - begin > 7 * 86400) return json(400, { ok: false, error: 'periode_invalide', reason: 'fenêtre limitée à 7 jours' });
+  let site = null;
+  const siteRaw = url.searchParams.get('site');
+  if (siteRaw) {
+    try {
+      const parsed = new URL(siteRaw);
+      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password && SCHEDULE_SITE_HOSTS.has(parsed.hostname)) site = parsed.origin;
+    } catch { /* site ignoré */ }
+  }
+  const started = Date.now();
+  const attempts = [];
+  if (site) {
+    const cible = `${site}/api/flights/list?direction=${op === 'departure' ? 'D' : 'A'}`;
+    const t0 = Date.now();
+    try {
+      const amont = await fetch(cible, {
+        headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(Math.min(SCHEDULE_SITE_TIMEOUT_MS, SCHEDULE_TOTAL_BUDGET_MS)),
+      });
+      const text = await amont.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+      if (!amont.ok) throw Object.assign(new Error(`HTTP ${amont.status}`), { status: amont.status });
+      if (!Array.isArray(data)) throw new Error('réponse sans liste de vols');
+      const items = data.map(row => normalizeScheduleRow(row, op, airport)).filter(Boolean);
+      if (!items.length) throw new Error(`0 vol normalisable sur ${data.length} ligne(s)`);
+      attempts.push({ id: 'site-officiel', name: 'Lyon Aéroports — API publique', ok: true, status: amont.status, ms: Date.now() - t0, read: data.length, kept: items.length });
+      return json(200, {
+        ok: true,
+        provider: { id: 'lyon-aeroports', name: 'Lyon Aéroports — API publique temps réel', url: site, pageUrl: `${site}/vols-et-destinations/les-vols-temps-reel` },
+        airport, op, time: Math.floor(Date.now() / 1000), fetchedAt: new Date().toISOString(),
+        read: data.length, count: items.length, items, windowHours: 6, attempts,
+      });
+    } catch (error) {
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
+      attempts.push({
+        id: 'site-officiel', name: 'Lyon Aéroports — API publique', ok: false,
+        status: timedOut ? 504 : (Number.isInteger(error?.status) ? error.status : 502),
+        ms: Date.now() - t0,
+        error: timedOut ? 'délai dépassé' : String(error?.message || error).slice(0, 120),
+      });
+    }
+  }
+  const remaining = Math.max(1000, Math.min(4000, SCHEDULE_TOTAL_BUDGET_MS - (Date.now() - started)));
+  const cible = `https://opensky-network.org/api/flights/${op}?airport=${airport}&begin=${begin}&end=${end}`;
+  const t0 = Date.now();
+  try {
+    const amont = await fetch(cible, {
+      headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(remaining),
+    });
+    const text = await amont.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+    if (!amont.ok) {
+      const retry = amont.headers.get('x-rate-limit-retry-after-seconds');
+      const reason = amont.status === 429
+        ? `quota amont épuisé${retry ? ` — réessayer après ${retry} s` : ''}`
+        : `réponse HTTP amont ${amont.status}`;
+      attempts.push({ id: 'opensky', name: 'OpenSky Network', ok: false, status: amont.status === 429 ? 429 : 502, ms: Date.now() - t0, error: reason });
+      return json(amont.status === 429 ? 429 : 502, {
+        ok: false, error: 'amont_http', status: amont.status,
+        reason: `${attempts.map(entry => `${entry.name} : ${entry.error}`).join(' ; ')}`,
+        ...(retry ? { retryAfterSeconds: Number(retry) || null } : {}), attempts,
+      });
+    }
+    const rows = Array.isArray(data) ? data : [];
+    const items = rows.map(row => normalizeOpenSkyFlightItem(row, op, airport)).filter(Boolean);
+    attempts.push({ id: 'opensky', name: 'OpenSky Network', ok: true, status: amont.status, ms: Date.now() - t0, read: rows.length, kept: items.length });
+    return json(200, {
+      ok: true,
+      provider: { id: 'opensky', name: 'OpenSky Network', url: 'https://opensky-network.org/' },
+      airport, op, time: Math.floor(Date.now() / 1000), fetchedAt: new Date().toISOString(),
+      read: rows.length, count: items.length, items, windowHours: 6, attempts,
+    });
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
+    attempts.push({
+      id: 'opensky', name: 'OpenSky Network', ok: false, status: timedOut ? 504 : 502, ms: Date.now() - t0,
+      error: timedOut ? `délai dépassé après ${Math.round(remaining / 1000)} s — amont sans réponse` : String(error?.message || error).slice(0, 120),
+    });
+    return json(timedOut ? 504 : 502, {
+      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
+      reason: attempts.map(entry => `${entry.name} : ${entry.error}`).join(' ; '), attempts,
+    });
+  }
+}
+
 async function relaisAir(url) {
   const kind = String(url.searchParams.get('kind') || '');
   if (kind === 'stations') {
@@ -268,7 +565,9 @@ async function relaisAir(url) {
     const cible = `https://aviationweather.gov/api/data/stationinfo?bbox=${p.bboxText}&format=json`;
     return relaisJson(cible);
   }
-  if (kind !== 'opensky') return json(400, { ok: false, error: 'kind_inconnu', reason: 'kind attendu : stations ou opensky' });
+  if (kind === 'adsb') return relaisAdsb(url);
+  if (kind === 'flights') return relaisFlights(url);
+  if (kind !== 'opensky') return json(400, { ok: false, error: 'kind_inconnu', reason: 'kind attendu : stations, opensky, adsb ou flights' });
   const op = String(url.searchParams.get('op') || '');
   if (op === 'states') {
     const p = airParams(url, { maxRadiusKm: 250 });
@@ -291,7 +590,88 @@ async function relaisAir(url) {
   return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states, departure ou arrival' });
 }
 
+/* ---------- taxis et VTC : Open Taxi Data, API GeoJSON ouverte sans clé ---------- */
+const TAXI_PROVIDER = { id: 'opentaxidata', name: 'Open Taxi Data', url: 'https://opentaxidata.org/v1/taxis', docs: 'https://opentaxidata.org/docs/' };
+const TAXI_TIMEOUT_MS = 6000;
+const TAXI_REGISTRY_TTL_MS = 30 * 60_000;
+let taxiRegistryCache = null;
+function taxiBbox(lat, lon, radiusKm) {
+  const dLat = radiusKm / 110.574;
+  const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+  return [
+    Math.max(-180, lon - dLon), Math.max(-85, lat - dLat),
+    Math.min(180, lon + dLon), Math.min(85, lat + dLat),
+  ].map(value => Number(value.toFixed(4)));
+}
+async function loadTaxiRegistry() {
+  const now = Date.now();
+  if (taxiRegistryCache && now - taxiRegistryCache.at < TAXI_REGISTRY_TTL_MS) return taxiRegistryCache.value;
+  try {
+    const response = await fetch(`${TAXI_PROVIDER.url}?availability=all`, {
+      headers: { Accept: 'application/geo+json, application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow', signal: AbortSignal.timeout(TAXI_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const sources = Array.isArray(data?.sources) ? data.sources : [];
+    const value = {
+      count: sources.length,
+      regions: [...new Set(sources.map(source => source?.region).filter(Boolean))],
+      sources: sources.map(source => ({
+        id: source?.id || '', name: source?.name || source?.id || '', region: source?.region || '',
+        status: source?.status || '', bounds: Array.isArray(source?.bounds) ? source.bounds : null,
+        documentation: source?.documentation || '', attribution: source?.attribution || '', license_url: source?.license_url || '',
+      })),
+    };
+    taxiRegistryCache = { at: now, value };
+    return value;
+  } catch { return null; }
+}
+async function relaisTaxis(url) {
+  const latRaw = url.searchParams.get('lat'), lonRaw = url.searchParams.get('lon');
+  const lat = Number(latRaw), lon = Number(lonRaw);
+  const radiusKm = Number(url.searchParams.get('radiusKm') || 30);
+  if (latRaw == null || lonRaw == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return json(400, { ok: false, error: 'parametres_invalides', reason: 'lat et lon sont requis (degrés décimaux)' });
+  if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 50)
+    return json(400, { ok: false, error: 'parametres_invalides', reason: 'radiusKm attendu entre 1 et 50' });
+  const bbox = taxiBbox(lat, lon, radiusKm);
+  const cible = `${TAXI_PROVIDER.url}?availability=all&bbox=${bbox.join(',')}`;
+  let response;
+  try {
+    response = await fetch(cible, {
+      headers: { Accept: 'application/geo+json, application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow', signal: AbortSignal.timeout(TAXI_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timeout|aborted|délai/i.test(String(error?.message || ''));
+    return json(timedOut ? 504 : 502, {
+      ok: false, error: timedOut ? 'amont_delai' : 'amont_injoignable', status: timedOut ? 504 : 502,
+      reason: timedOut ? `délai dépassé après ${Math.round(TAXI_TIMEOUT_MS / 1000)} s — Open Taxi Data sans réponse` : String(error?.message || error).slice(0, 140),
+      source: cible,
+    });
+  }
+  const text = await response.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* corps non JSON */ }
+  if (!response.ok || !data || !Array.isArray(data.features) || !Array.isArray(data.sources)) {
+    const status = response.status === 429 ? 429 : 502;
+    return json(status, {
+      ok: false, error: 'amont_http', status: response.status,
+      reason: response.status === 429 ? 'quota amont épuisé — Open Taxi Data' : `réponse Open Taxi Data illisible (HTTP ${response.status})`,
+      source: cible,
+    });
+  }
+  const registry = data.sources.length ? null : await loadTaxiRegistry();
+  return json(200, {
+    ok: true, provider: TAXI_PROVIDER, fetchedAt: new Date().toISOString(),
+    radiusKm, center: { lat, lon }, bbox,
+    features: data.features, sources: data.sources, registry,
+  });
+}
+
 async function relaisRoutes(request, url) {
+  if (url.searchParams.get('kind') === 'taxis') return relaisTaxis(url);
   const cible = routeUrl(url.searchParams.get('url'));
   if (!cible) return json(400, { ok: false, reason: 'URL de données routières refusée' });
   let amont;
