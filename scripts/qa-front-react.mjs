@@ -334,6 +334,8 @@ async function exerciseHub(browser, vp) {
         document.querySelector('#atlas-replay output').textContent==='1 / 13');
       await activate('#atlas-replay [data-next]');
       await page.waitForFunction(()=>document.querySelector('#atlas-replay output').textContent==='2 / 13');
+      const footprint=await page.$eval('#atlas-replay .ar-view',v=>v.querySelector('footer').offsetHeight/v.clientHeight);
+      if(footprint>0.3)throw Error('La légende masque la reconstruction 3D');
       await page.screenshot({path:path.join(outDir,'reconstruction-'+vp.name+'.png'),captureBeyondViewport:false});
       await activate('#atlas-replay [data-close]');
       await page.waitForFunction(()=>!document.querySelector('#atlas-replay'));

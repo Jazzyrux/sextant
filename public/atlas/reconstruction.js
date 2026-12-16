@@ -15,7 +15,18 @@
       if(i===highlight)picked.push(...end);
     }
     return rows.length?[line(rows,'#55cabc'),line(tips,'#a7f8db','points'),
-      ...(picked.length?[line(picked,'#ffac50','points')]:[])]:[];
+      ...(picked.length?[{...line(picked,'#ffac50','points'),pointSize:13}]:[])]:[];
+  }
+  function gridFor(observations){
+    // Grid on the relative zero plane. No terrain or coastline is inferred.
+    const x=[],z=[],grid=[];
+    for(let i=0;i<observations.length;i+=3){x.push(observations[i]);z.push(observations[i+2])}
+    const step=10000;
+    const bounds=values=>[Math.floor(Math.min(...values)/step)-1,Math.ceil(Math.max(...values)/step)+1];
+    const [a,b]=bounds(x),[c,d]=bounds(z);
+    for(let i=a;i<=b;i++)grid.push(i*step,0,c*step,i*step,0,d*step);
+    for(let j=c;j<=d;j++)grid.push(a*step,0,j*step,b*step,0,j*step);
+    return line(grid,'#275062');
   }
   function track(events){
     // No line across gaps. Point cloud only, in a local tangent approximation.
@@ -185,7 +196,7 @@
       q('[data-source]').innerHTML=site.source?cite(site):'';
       q('[data-import]').open=site.id==='project';
       q('[data-date]').value=site.date?.slice(0,10)||'';
-      q('[data-scale] select').value='1';
+      q('[data-scale] select').value=site.points?'1000':'1';
       compare=false;
       timeline(models.length?'models':'records');
     }
@@ -239,8 +250,9 @@
         }
       }else if(site.points&&item){
         meshes=survey(rows,site,scale,index);
-        tag='Relevés de terrain · verticale × '+scale;
-        key='Orange · station sélectionnée. Cotes mesurées, sans propagation simulée.';
+        meshes.unshift(gridFor(meshes[1].positions));
+        tag='Verticale × '+scale+' · '+item.height+' m mesurés';
+        key='Grille ≈ 10 km · orange = station choisie · aucune vague simulée';
         note=[item.kind==='runup'?'Altitude maximale atteinte':'Cote d’inondation',item.height+' m',item.datum,finite(item.depth)?'Profondeur locale '+item.depth+' m':''].filter(Boolean).join(' · ');
       }else{
         meshes=track(rows.slice(0,index+1));tag='Chronologie · '+(site.date||'dossier local');

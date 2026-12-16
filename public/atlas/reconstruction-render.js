@@ -101,9 +101,9 @@
         return b;
       }
       try{
-        for(const {positions:p,indices:i,color,mode} of meshes){
+        for(const {positions:p,indices:i,color,mode,pointSize} of meshes){
           if(!p.length)continue;
-          const item={kind:mode==='points'?gl.POINTS:mode==='lines'?gl.LINES:gl.TRIANGLES,
+          const item={pointSize:clamp(pointSize||6,2,16),kind:mode==='points'?gl.POINTS:mode==='lines'?gl.LINES:gl.TRIANGLES,
             count:i?.length||p.length/3,color:/^#[a-f0-9]{6}$/i.test(color)?
               color.slice(1).match(/../g).map(v=>parseInt(v,16)/255):[.63,.84,.89]};
           next.push(item);
@@ -143,11 +143,12 @@
       const [x,y,z]=fit&&viewFit?fit.center.map((v,i)=>v-viewFit.center[i]):[0,0,0];
       gl.uniform2f(locations.scale,size/w,size/h);
       gl.uniform2f(locations.offset,(panX*2+unit*(c*x-s*z))/w,(-panY*2+unit*(-s*t*x+u*y-c*t*z))/h);
-      gl.uniform1f(locations.pixelSize,3*ratio);
+
       gl.enableVertexAttribArray(0);
       for(const item of objects){
         gl.bindBuffer(gl.ARRAY_BUFFER,item.vertex);
         gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+        gl.uniform1f(locations.pixelSize,item.pointSize*ratio);
         gl.uniform3fv(locations.color,item.color);
         gl.uniform1i(locations.surface,item.kind===gl.TRIANGLES?1:0);
         if(item.index){
