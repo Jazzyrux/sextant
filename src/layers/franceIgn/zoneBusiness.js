@@ -1,0 +1,2496 @@
+/**
+ * Flux par zone des sources B2B françaises (étape 11) :
+ *  - entreprises : API Recherche d’Entreprises (SIRENE), découverte dans
+ *    data.gouv.fr dataservices + OpenAPI (endpoint, paramètres, plafonds) ;
+ *  - population : INSEE Melodi, jeu découvert dans le catalogue, dimensions
+ *    et code de population municipale lus dans les réponses et le catalogue ;
+ *  - permis : SDES DiDo / Sitadel, ressources CSV découvertes dans data.gouv.fr,
+ *    lignes filtrées par commune et paginées, adresses géocodées ;
+ *  - géocodage / itinéraire / matrice : API Géoplateforme découverte dans
+ *    data.gouv.fr dataservices, opérations lues dans getcapabilities.
+ *
+ * Aucun code NAF, aucun nom de champ, aucune URL de couche ni aucun pays ne
+ * sont écrits en dur. Chaque limite ou panne remonte dans `ZoneFluxError`
+ * avec ses chiffres ; le cache est court et remis à zéro avec celui du flux.
+ */
+import {
+  ZONE_FLUX_LAYERS,
+  ZoneFluxError,
+  blockage,
+  parseCsv,
+  requestText,
+  resolveCommunes,
+  registerZoneCacheReset,
+  ZONE_FLUX_DISCOVERY_TTL_MS,
+} from './zoneFlux.js';
+
+const DATAGOUV_DATASERVICES = 'https://www.data.gouv.fr/api/1/dataservices/?';
+const DATAGOUV_DATASETS = 'https://www.data.gouv.fr/api/1/datasets/?';
+const TRAVEL_CACHE_TTL_MS = 5 * 60 * 1000;
+const GEOCODE_CACHE_TTL_MS = 5 * 60 * 1000;
+const PERMIS_PAGE_SIZE = 100;
+const DEFAULT_MAX_GEOCODE = 100;
+const DEFAULT_MAX_MATRIX_POINTS = 6;
+
+const CACHE = new Map();
+let clocks = () => Date.now();
+
+export function resetZoneBusinessCaches() {
+  CACHE.clear();
+}
+registerZoneCacheReset(resetZoneBusinessCaches);
+
+const nowMs = (clock) => (typeof clock === 'function' ? Number(clock()) : Date.now());
+const byteLength = (text) => new TextEncoder().encode(String(text ?? '')).byteLength;
+const round6 = (n) => Math.round(Number(n) * 1e6) / 1e6;
+const plusSignal = (ms) => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+  ? AbortSignal.timeout(ms)
+  : undefined);
+
+function cacheGet(key, clock) {
+  const entry = CACHE.get(key);
+  if (!entry) return null;
+  if (nowMs(clock) >= entry.expiresAt) {
+    CACHE.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function cacheSet(key, value, ttlMs, clock, maxEntries = 64) {
+  CACHE.delete(key);
+  CACHE.set(key, { value, expiresAt: nowMs(clock) + ttlMs });
+  while (CACHE.size > maxEntries) CACHE.delete(CACHE.keys().next().value);
+}
+
+function localizedText(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(localizedText).filter(Boolean).join(' ');
+  if (value && typeof value === 'object') {
+    return localizedText(value.fr ?? value.en ?? value.content ?? value.label ?? Object.values(value));
+  }
+  return '';
+}
+
+function haversineKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad;
+  const dLon = (b[0] - a[0]) * rad;
+  const lat1 = a[1] * rad;
+  const lat2 = b[1] * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function compactScalar(value) {
+  return ['string', 'number', 'boolean'].includes(typeof value) || value == null ? value : JSON.stringify(value);
+}
+
+function compactObject(obj) {
+  const out = {};
+  for (const [key, value] of Object.entries(obj || {})) {
+    if (value == null) continue;
+    if (['string', 'number', 'boolean'].includes(typeof value)) {
+      out[key] = value;
+    } else if (!Array.isArray(value) && typeof value === 'object') {
+      const entries = Object.entries(value);
+      if (entries.length > 0 && entries.length <= 30 && entries.every(([, item]) => ['string', 'number', 'boolean'].includes(typeof item))) {
+        out[key] = Object.fromEntries(entries);
+      }
+    }
+  }
+  return out;
+}
+
+function pickKey(obj, patterns, preferred = []) {
+  if (!obj || typeof obj !== 'object') return null;
+  const keys = Object.keys(obj);
+  for (const pattern of preferred) {
+    const found = keys.find((key) => pattern.test(key));
+    if (found) return found;
+  }
+  return keys.find((key) => patterns.some((pattern) => pattern.test(key))) || null;
+}
+
+function valueOf(obj, key) {
+  return key && obj && typeof obj === 'object' ? obj[key] : undefined;
+}
+
+function scalarOf(obj, patterns, preferred = []) {
+  const key = pickKey(obj, patterns, preferred);
+  const value = valueOf(obj, key);
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
+}
+
+function parsePair(text) {
+  if (Array.isArray(text) && text.length >= 2) {
+    const lon = Number(text[0]);
+    const lat = Number(text[1]);
+    if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90) return { lon, lat };
+    return null;
+  }
+  const match = String(text || '').trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/);
+  if (!match) return null;
+  const a = Number(String(match[1]).replace(',', '.'));
+  const b = Number(String(match[2]).replace(',', '.'));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  if (Math.abs(a) <= 180 && Math.abs(b) <= 90) return { lon: a, lat: b };
+  return null;
+}
+
+function joinServiceUrl(base, path) {
+  const raw = String(path || '').trim();
+  if (!raw) return String(base || '').replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const baseUrl = new URL(String(base).replace(/\/+$/, ''));
+  if (raw.startsWith('/')) {
+    const basePath = baseUrl.pathname.replace(/\/+$/, '');
+    if (basePath && basePath !== '/' && (raw === basePath || raw.startsWith(`${basePath}/`) || raw.startsWith(`${basePath}?`))) {
+      return `${baseUrl.origin}${raw}`;
+    }
+    if (basePath && basePath !== '/') return `${baseUrl.origin}${basePath}${raw}`;
+    return `${baseUrl.origin}${raw}`;
+  }
+  return `${baseUrl.href.replace(/\/+$/, '')}/${raw}`;
+}
+
+async function fetchChecked(url, fetchImpl, clock, {
+  timeoutMs = 25000,
+  accept = 'application/json, */*',
+  layer,
+  provider,
+  objectsRead = 0,
+  matched = null,
+  pages = 0,
+  bytes = 0,
+  latencyMs = 0,
+} = {}) {
+  try {
+    return await requestText(url, fetchImpl, clock, {
+      timeoutMs,
+      accept,
+      layer,
+      provider,
+      objectsRead,
+      matched,
+      pages,
+      bytes,
+      latencyMs,
+    });
+  } catch (error) {
+    if (error instanceof ZoneFluxError) {
+      return {
+        ok: false,
+        status: error.details?.responseStatus ?? null,
+        text: '',
+        bytes: error.details?.bytes ?? 0,
+        latencyMs: error.details?.latencyMs ?? 0,
+        url,
+        error: String(error.details?.response || error.message || error),
+      };
+    }
+    throw error;
+  }
+}
+
+function parseJsonResult(res, { url, layer, provider, fields = {} }) {
+  if (!res.ok) {
+    throw new ZoneFluxError('Source par zone en échec', blockage('Source par zone en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      objectsRead: fields.objectsRead ?? 0,
+      matched: fields.matched ?? null,
+      pages: fields.pages ?? 1,
+      bytes: (fields.bytes ?? 0) + (res.bytes ?? 0),
+      latencyMs: (fields.latencyMs ?? 0) + (res.latencyMs ?? 0),
+      layer,
+      provider,
+    }));
+  }
+  try {
+    return JSON.parse(res.text);
+  } catch {
+    throw new ZoneFluxError('Réponse non JSON', blockage('Réponse non JSON', {
+      request: url,
+      responseStatus: res.status,
+      response: String(res.text || '').slice(0, 300),
+      objectsRead: fields.objectsRead ?? 0,
+      matched: fields.matched ?? null,
+      pages: fields.pages ?? 1,
+      bytes: (fields.bytes ?? 0) + (res.bytes ?? 0),
+      latencyMs: (fields.latencyMs ?? 0) + (res.latencyMs ?? 0),
+      layer,
+      provider,
+    }));
+  }
+}
+
+async function searchDatasets(query, { fetchImpl, clock, layer, provider }) {
+  const url = `${DATAGOUV_DATASETS}q=${encodeURIComponent(query)}&page_size=12`;
+  const res = await fetchChecked(url, fetchImpl, clock, { timeoutMs: 20000, layer, provider });
+  if (!res.ok) {
+    throw new ZoneFluxError('Annuaire data.gouv.fr en échec', blockage('Annuaire data.gouv.fr en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  const json = parseJsonResult(res, { url, layer, provider });
+  const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json?.results) ? json.results : [];
+  return { rows, url, bytes: res.bytes, latencyMs: res.latencyMs };
+}
+
+async function discoverDataservice({
+  query,
+  match,
+  label,
+  fetchImpl,
+  clock,
+  layer,
+  provider,
+  forceRefresh = false,
+}) {
+  const key = `dataservice|${query}`;
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const url = `${DATAGOUV_DATASERVICES}q=${encodeURIComponent(query)}&page_size=12`;
+  const res = await fetchChecked(url, fetchImpl, clock, { timeoutMs: 20000, layer, provider });
+  if (!res.ok) {
+    throw new ZoneFluxError('Annuaire des services en échec', blockage('Annuaire des services en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  const json = parseJsonResult(res, { url, layer, provider });
+  const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json?.results) ? json.results : [];
+  const found = rows.find((row) => {
+    const base = String(row?.base_api_url || '').trim();
+    if (!/^https:\/\//i.test(base)) return false;
+    const title = localizedText(row?.title ?? row?.name);
+    return typeof match === 'function' ? match(row, title, base) : match.test(title);
+  });
+  if (!found) {
+    throw new ZoneFluxError(`${label} introuvable dans l’annuaire`, blockage(`${label} introuvable dans l’annuaire`, {
+      request: url,
+      responseStatus: res.status,
+      response: `${rows.length} services examinés`,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  const value = {
+    base: String(found.base_api_url).replace(/\/+$/, ''),
+    title: localizedText(found.title ?? found.name),
+    documentationUrl: found.business_documentation_url || found.technical_documentation_url || null,
+    row: found,
+    request: url,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 32);
+  return value;
+}
+
+function normalizeHeaderToKey(headers) {
+  return new Map(headers.map((header, index) => [String(header || '').trim().toLowerCase(), index]));
+}
+
+function parseReferencePayload(res, url, layer, provider) {
+  const text = String(res.text || '').replace(/^\uFEFF/, '');
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  let entries = null;
+  let headers = [];
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    let json;
+    try { json = JSON.parse(trimmed); } catch { json = null; }
+    if (json) {
+      const list = Array.isArray(json) ? json
+        : [json.values, json.results, json.data, json.records, json.items].find((candidate) => Array.isArray(candidate)) || [];
+      if (Array.isArray(list) && list.length && typeof list[0] === 'object' && !Array.isArray(list[0])) {
+        entries = list;
+        headers = Object.keys(list[0]);
+      } else if (Array.isArray(list) && list.length && Array.isArray(list[0])) {
+        headers = list[0].map((h) => String(h));
+        entries = list.slice(1).map((row) => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
+      }
+    }
+  }
+  if (!entries) {
+    const parsed = parseCsv(trimmed);
+    headers = parsed.headers;
+    entries = parsed.rows.map((row) => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
+  }
+  if (!Array.isArray(entries) || !entries.length) {
+    throw new ZoneFluxError('Référentiel illisible', blockage('Référentiel illisible', {
+      request: url,
+      responseStatus: res.status,
+      response: text.slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  const codeHeader = headers.find((h) => /^code$|^code_?naf|^code_?ape|^code_/i.test(h))
+    || headers.find((h) => /code/i.test(h));
+  const labelHeader = headers.find((h) => /libell|label|intitul|d[ée]signation/i.test(h))
+    || headers.find((h) => h !== codeHeader && typeof entries[0]?.[h] === 'string');
+  if (!codeHeader || !labelHeader) {
+    throw new ZoneFluxError('Colonnes du référentiel absentes', blockage('Colonnes du référentiel absentes', {
+      request: url,
+      responseStatus: res.status,
+      response: `colonnes=${headers.join(',')}`,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  const map = new Map();
+  for (const entry of entries) {
+    const code = String(entry?.[codeHeader] ?? '').trim().toUpperCase();
+    const label = String(entry?.[labelHeader] ?? '').trim();
+    if (!code || !label) continue;
+    if (!map.has(code)) map.set(code, label);
+  }
+  return [...map.entries()].map(([code, label]) => ({ code, label }));
+}
+
+export async function loadNafReferential({ fetchImpl = (...args) => fetch(...args), clock = () => Date.now(), forceRefresh = false } = {}) {
+  const key = 'referential|naf';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const search = await searchDatasets('codes NAF INSEE', { fetchImpl, clock, layer: 'entreprises', provider: 'entreprises' });
+  const blockages = [];
+  let totalBytes = search.bytes;
+  let totalLatency = search.latencyMs;
+  for (const dataset of search.rows) {
+    const title = localizedText(dataset?.title);
+    if (!/naf|nomenclature/i.test(`${title} ${localizedText(dataset?.slug)}`)) continue;
+    for (const resource of dataset?.resources || []) {
+      const format = String(resource?.format || '').toLowerCase();
+      if (!/csv|json/.test(format)) continue;
+      const url = String(resource?.url || '').trim();
+      if (!/^https:\/\//i.test(url)) continue;
+      if (/xls|parquet|pdf|html/i.test(format)) continue;
+      const res = await fetchChecked(url, fetchImpl, clock, {
+        timeoutMs: 25000,
+        accept: 'application/json, text/csv, */*',
+        layer: 'entreprises',
+        provider: 'entreprises',
+      });
+      totalBytes += res.bytes;
+      totalLatency += res.latencyMs;
+      if (!res.ok) {
+        blockages.push({ source: url, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, reason: res.error || 'Réponse non valide' });
+        continue;
+      }
+      try {
+        const categories = parseReferencePayload(res, url, 'entreprises', 'entreprises');
+        if (categories.length < 2) {
+          blockages.push({ source: url, reason: `Référentiel trop court : ${categories.length} catégories`, bytes: res.bytes, latencyMs: res.latencyMs });
+          continue;
+        }
+        const value = {
+          count: categories.length,
+          categories,
+          byCode: new Map(categories.map((c) => [c.code, c.label])),
+          source: {
+            name: `${title} — ${localizedText(resource?.title) || 'référentiel NAF'}`,
+            endpoint: url,
+            dataset: title,
+            license: 'Licence Ouverte 2.0',
+          },
+          request: url,
+          searchRequest: search.url,
+          bytes: totalBytes,
+          latencyMs: totalLatency,
+          blockages,
+          cached: false,
+        };
+        cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 8);
+        return value;
+      } catch (error) {
+        blockages.push({
+          source: url,
+          status: res.status,
+          bytes: res.bytes,
+          latencyMs: res.latencyMs,
+          reason: String(error?.message || error),
+          response: String(res.text || '').slice(0, 200),
+        });
+      }
+    }
+  }
+  throw new ZoneFluxError('Référentiel NAF introuvable', blockage('Référentiel NAF introuvable', {
+    request: search.url,
+    responseStatus: null,
+    response: blockages.length ? JSON.stringify(blockages).slice(0, 300) : 'Aucune ressource CSV/JSON lisible',
+    bytes: totalBytes,
+    latencyMs: totalLatency,
+    layer: 'entreprises',
+    provider: 'entreprises',
+  }));
+}
+
+function normalizeFilterValues(value) {
+  if (value == null) return null;
+  const raw = Array.isArray(value) ? value : String(value).split(',');
+  const list = raw.map((item) => String(item || '').trim()).filter(Boolean);
+  return list.length ? [...new Set(list)] : null;
+}
+
+function resolveNafFilter(value, reference, serviceRequest) {
+  const values = normalizeFilterValues(value);
+  if (!values) return null;
+  const codes = values.map((v) => v.toUpperCase());
+  const unknown = codes.filter((code) => !reference.byCode.has(code));
+  if (unknown.length) {
+    throw new ZoneFluxError('Code NAF absent du référentiel', blockage('Code NAF absent du référentiel', {
+      request: reference.request,
+      responseStatus: 200,
+      response: `code(s) inconnu(s) : ${unknown.join(', ')} · référentiel${serviceRequest ? ` ${serviceRequest}` : ''}`,
+      objectsRead: reference.count,
+      matched: reference.count,
+      bytes: reference.bytes,
+      latencyMs: reference.latencyMs,
+      limit: { maxReferenceCategories: reference.count },
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  return {
+    codes,
+    labels: Object.fromEntries(codes.map((code) => [code, reference.byCode.get(code)])),
+    raw: codes.join(','),
+  };
+}
+
+async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = false }) {
+  const key = 'service|entreprises';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const ds = await discoverDataservice({
+    query: 'recherche entreprises',
+    match: (row, title, base) => /recherche.*entreprises?|annuaire.*entreprises?/i.test(title) && /^https:\/\//i.test(base),
+    label: 'API Recherche d’Entreprises',
+    fetchImpl,
+    clock,
+    layer: 'entreprises',
+    provider: 'entreprises',
+    forceRefresh,
+  });
+  const openapiUrl = `${ds.base}/openapi.json`;
+  const res = await fetchChecked(openapiUrl, fetchImpl, clock, {
+    timeoutMs: 25000,
+    layer: 'entreprises',
+    provider: 'entreprises',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('OpenAPI entreprises en échec', blockage('OpenAPI entreprises en échec', {
+      request: openapiUrl,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  const openapi = parseJsonResult(res, { url: openapiUrl, layer: 'entreprises', provider: 'entreprises' });
+  let geo = null;
+  let textSearch = null;
+  for (const [path, operations] of Object.entries(openapi?.paths || {})) {
+    const op = operations?.get;
+    if (!op) continue;
+    const params = Array.isArray(op.parameters) ? op.parameters : [];
+    const names = params.map((p) => String(p?.name || ''));
+    const lat = names.find((n) => /^(lat|latitude)$/i.test(n)) || params.find((p) => /latitude/i.test(`${p?.description || ''}`))?.name;
+    const lon = names.find((n) => /^(lon|lng|long|longitude)$/i.test(n)) || params.find((p) => /longitude/i.test(`${p?.description || ''}`))?.name;
+    const radius = names.find((n) => /radius|rayon/i.test(n)) || params.find((p) => /radius|rayon/i.test(`${p?.description || ''}`))?.name;
+    const activity = names.find((n) => /activit|naf|ape/i.test(n))
+      || params.find((p) => /naf|ape|activit[ée]/i.test(`${p?.description || ''}`))?.name;
+    const effectif = names.find((n) => /tranche.*effectif|effectif/i.test(n))
+      || params.find((p) => /tranche.*effectif|effectif/i.test(`${p?.description || ''}`))?.name;
+    const page = names.find((n) => /^page$/i.test(n)) || 'page';
+    const perPage = names.find((n) => /^(per_?page|page_?size|limit)$/i.test(n)) || 'per_page';
+    const matchingLimit = names.find((n) => /limite.*matching|matching.*etab/i.test(n));
+    if (lat && lon && radius && !geo) {
+      const radiusParam = params.find((p) => p.name === radius);
+      const radiusText = `${radiusParam?.description || ''} ${radiusParam?.schema?.description || ''}`;
+      const radiusNumbers = [...radiusText.matchAll(/(\d+(?:[.,]\d+)?)/g)].map((m) => Number(m[1].replace(',', '.')));
+      const maxRadiusKm = Math.max(...radiusNumbers.filter((n) => n > 0 && n <= 1000), 50);
+      const perPageParam = params.find((p) => p.name === perPage);
+      const perPageText = `${perPageParam?.description || ''} ${perPageParam?.schema?.description || ''}`;
+      const perPageNumbers = [...perPageText.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+      const maxPerPage = Math.min(
+        Number(perPageParam?.schema?.maximum) || 0 || Math.max(...perPageNumbers.filter((n) => n > 1 && n <= 1000), 25),
+        1000,
+      );
+      const matchParam = matchingLimit ? params.find((p) => p.name === matchingLimit) : null;
+      const matchText = `${matchParam?.description || ''}`;
+      const matchNumbers = [...matchText.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+      const maxMatching = Math.max(...matchNumbers.filter((n) => n > 0 && n <= 1000), 100);
+      geo = {
+        path,
+        url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href,
+        params: { lat, lon, radius, activity, effectif, page, perPage, matchingLimit },
+        maxRadiusKm,
+        maxPerPage,
+        maxMatching,
+      };
+    } else if ((activity || names.some((n) => /code_commune|code_postal/i.test(n))) && !textSearch) {
+      textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif } };
+    }
+  }
+  if (!geo) {
+    throw new ZoneFluxError('Endpoint géographique entreprises introuvable', blockage('Endpoint géographique entreprises introuvable', {
+      request: openapiUrl,
+      responseStatus: res.status,
+      response: `chemins=${Object.keys(openapi?.paths || {}).join(',')}`,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  const value = {
+    base: ds.base,
+    openapiUrl,
+    endpointUrl: geo.url,
+    path: geo.path,
+    params: geo.params,
+    maxRadiusKm: geo.maxRadiusKm,
+    maxPerPage: geo.maxPerPage,
+    maxMatching: geo.maxMatching,
+    textSearch,
+    discovery: {
+      service: { request: ds.request, title: ds.title, bytes: ds.bytes, latencyMs: ds.latencyMs },
+      openapi: { request: openapiUrl, bytes: res.bytes, latencyMs: res.latencyMs, paths: Object.keys(openapi?.paths || {}) },
+    },
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 16);
+  return value;
+}
+
+function findArrayKey(obj, preferred) {
+  if (!obj || typeof obj !== 'object') return null;
+  for (const key of preferred) {
+    if (Array.isArray(obj[key])) return key;
+  }
+  return Object.keys(obj).find((key) => Array.isArray(obj[key]) && obj[key].length && typeof obj[key][0] === 'object') || null;
+}
+
+function findTotalValue(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  const key = Object.keys(obj).find((k) => /^(total_results|totalResults|total|count)$/i.test(k) && Number.isFinite(Number(obj[k])));
+  return key ? { key, value: Number(obj[key]) } : null;
+}
+
+function findTotalPages(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  const key = Object.keys(obj).find((k) => /^(total_pages|totalPages|pages)$/i.test(k) && Number.isFinite(Number(obj[k])));
+  return key ? Number(obj[key]) : null;
+}
+
+function coordOf(obj, patterns) {
+  const key = pickKey(obj, patterns);
+  if (!key) return null;
+  const n = Number(obj[key]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function coordinatesOf(obj) {
+  let lat = coordOf(obj, [/^latitude$|^lat$/i]);
+  let lon = coordOf(obj, [/^longitude$|^lon$|^lng$/i]);
+  if ((lat == null || lon == null) && obj?.coordonnees) {
+    const pair = parsePair(obj.coordonnees);
+    if (pair) { lon = pair.lon; lat = pair.lat; }
+  }
+  if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { lat, lon };
+}
+
+function makePointRecord({
+  id,
+  title,
+  kind,
+  lat,
+  lon,
+  properties,
+  sourceName,
+  sourceUrl,
+}) {
+  return {
+    id: String(id),
+    title: String(title || id),
+    kind,
+    source: sourceName,
+    sourceUrl,
+    geometry: 'point',
+    lat,
+    lon,
+    parts: [],
+    vertices: 1,
+    lengthKm: 0,
+    bounds: [round6(lon), round6(lat), round6(lon), round6(lat)],
+    properties: compactObject(properties),
+    derived: false,
+  };
+}
+
+function makeUnplacedRecord({ id, title, kind, properties, sourceName, sourceUrl }) {
+  return {
+    id: String(id),
+    title: String(title || id),
+    kind,
+    source: sourceName,
+    sourceUrl,
+    geometry: 'none',
+    unplaced: true,
+    parts: [],
+    vertices: 0,
+    lengthKm: 0,
+    bounds: null,
+    properties: compactObject(properties),
+    derived: false,
+  };
+}
+
+function exclusionBlockage(reason, base, count, extra = {}) {
+  return blockage(reason, {
+    request: base.request ?? null,
+    responseStatus: base.responseStatus ?? null,
+    response: `${reason} : ${count}${extra.detail ? ` · ${extra.detail}` : ''}`,
+    objectsRead: base.objectsRead ?? 0,
+    matched: base.matched ?? count,
+    pages: base.pages ?? 0,
+    bytes: base.bytes ?? 0,
+    latencyMs: base.latencyMs ?? 0,
+    limit: extra.limit ?? null,
+    layer: base.layer ?? null,
+    provider: base.provider ?? null,
+  });
+}
+
+async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, naf, effectif, forceRefresh = false }) {
+  const spec = ZONE_FLUX_LAYERS.entreprises;
+  const objectLimit = Math.max(1, Number(maxObjects) || 20000);
+  const pageLimit = Math.max(1, Number(maxPages) || 20);
+  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const [reference, service] = await Promise.all([
+    loadNafReferential({ fetchImpl, clock, forceRefresh }),
+    discoverEntreprisesService({ fetchImpl, clock, forceRefresh }),
+  ]);
+  const nafFilter = resolveNafFilter(naf, reference, service.endpointUrl);
+  const effectifValues = normalizeFilterValues(effectif);
+  const effectifFilter = effectifValues
+    ? { codes: effectifValues.map((v) => v.toUpperCase()), raw: effectifValues.join(',') }
+    : null;
+  const [west, south, east, north] = bbox;
+  const center = { lon: (west + east) / 2, lat: (south + north) / 2 };
+  const corners = [[west, south], [east, south], [east, north], [west, north]];
+  const requiredRadius = Math.max(...corners.map((corner) => haversineKm([center.lon, center.lat], corner)));
+  if (requiredRadius > service.maxRadiusKm) {
+    throw new ZoneFluxError('Zone trop grande pour le service entreprises', blockage('Zone trop grande pour le service entreprises', {
+      request: service.endpointUrl,
+      responseStatus: null,
+      response: `rayon requis ${Math.round(requiredRadius * 100) / 100} km · rayon maximal ${service.maxRadiusKm} km`,
+      objectsRead: 0,
+      matched: 0,
+      pages: 0,
+      bytes: 0,
+      latencyMs: 0,
+      limit: { maxRadiusKm: service.maxRadiusKm, requiredRadiusKm: Math.round(requiredRadius * 100) / 100 },
+      layer: spec.key,
+      provider: spec.key,
+    }));
+  }
+  const radiusKm = Math.max(0.001, Math.ceil(requiredRadius * 1000) / 1000);
+  const pageSize = Math.max(1, Math.min(service.maxPerPage, 25));
+  let page = 1;
+  let pages = 0;
+  let bytes = 0;
+  let latencyMs = 0;
+  let rowsRead = 0;
+  let totalResults = null;
+  const records = [];
+  const unplacedRecords = [];
+  const excluded = { inactive: 0, outsideBbox: 0, naf: 0, effectif: 0 };
+  let unplaced = 0;
+  let lastRequest = service.endpointUrl;
+  let lastStatus = null;
+  let lastText = '';
+
+  for (;;) {
+    if (pages >= pageLimit) {
+      throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched: totalResults,
+        pages,
+        bytes,
+        latencyMs,
+        limit: { maxPages: pageLimit },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    const url = new URL(service.endpointUrl);
+    url.searchParams.set(service.params.lat, String(center.lat));
+    url.searchParams.set(service.params.lon, String(center.lon));
+    url.searchParams.set(service.params.radius, String(radiusKm));
+    if (service.params.page) url.searchParams.set(service.params.page, String(page));
+    if (service.params.perPage) url.searchParams.set(service.params.perPage, String(pageSize));
+    if (service.params.matchingLimit) url.searchParams.set(service.params.matchingLimit, String(service.maxMatching));
+    if (nafFilter && service.params.activity) url.searchParams.set(service.params.activity, nafFilter.raw);
+    lastRequest = url.href;
+    const res = await fetchChecked(url.href, fetchImpl, clock, {
+      timeoutMs: 30000,
+      layer: spec.key,
+      provider: spec.key,
+      objectsRead: rowsRead,
+      matched: totalResults,
+      pages,
+      bytes,
+      latencyMs,
+    });
+    pages += 1;
+    bytes += res.bytes;
+    latencyMs += res.latencyMs;
+    lastStatus = res.status;
+    lastText = res.text;
+    if (bytes > byteLimit) {
+      throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched: totalResults,
+        pages,
+        bytes,
+        latencyMs,
+        limit: { maxBytes: byteLimit },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    const body = parseJsonResult(res, {
+      url: lastRequest,
+      layer: spec.key,
+      provider: spec.key,
+      fields: { objectsRead: rowsRead, matched: totalResults, pages, bytes: bytes - res.bytes, latencyMs: latencyMs - res.latencyMs },
+    });
+    const totalInfo = findTotalValue(body);
+    if (totalResults == null && totalInfo) totalResults = totalInfo.value;
+    if (totalResults != null && totalResults > objectLimit) {
+      throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched: totalResults,
+        pages,
+        bytes,
+        latencyMs,
+        limit: { maxObjects: objectLimit },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    const resultsKey = findArrayKey(body, ['results', 'items', 'data']);
+    const rows = resultsKey ? body[resultsKey] : [];
+    if (!Array.isArray(rows)) {
+      throw new ZoneFluxError('Réponse entreprises sans résultats', blockage('Réponse entreprises sans résultats', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched: totalResults,
+        pages,
+        bytes,
+        latencyMs,
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    rowsRead += rows.length;
+    if (rowsRead > objectLimit) {
+      throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched: totalResults,
+        pages,
+        bytes,
+        latencyMs,
+        limit: { maxObjects: objectLimit },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+      const legal = rows[rowIndex] || {};
+      const legalName = scalarOf(legal, [/nom.*complet/i, /nom_raison|raison_sociale|denomination/i, /^nom$/i]) || 'Entreprise';
+      const legalNaf = String(scalarOf(legal, [/activit|^naf$|^ape$|^code.*naf/i]) || '').trim().toUpperCase();
+      const legalEffectif = String(scalarOf(legal, [/tranche|effectif/i]) || '').trim().toUpperCase();
+      const legalEtat = String(scalarOf(legal, [/etat|statut/i]) || '').trim().toUpperCase();
+      const siren = String(scalarOf(legal, [/^siren$/i]) || '').trim();
+      const etabKey = Object.keys(legal).find((k) => /matching.*etab|etablissements/i.test(k) && Array.isArray(legal[k]));
+      let etabs = etabKey ? legal[etabKey] : [];
+      if (!etabs.length) {
+        const siege = legal.siege && typeof legal.siege === 'object' ? legal.siege : null;
+        if (siege) etabs = [siege];
+        else if (coordinatesOf(legal)) etabs = [legal];
+        else etabs = [{}];
+      }
+      for (let etabIndex = 0; etabIndex < etabs.length; etabIndex += 1) {
+        const etab = etabs[etabIndex] || {};
+        const etat = String(scalarOf(etab, [/etat|statut/i]) || legalEtat || '').trim().toUpperCase();
+        if (etat && etat !== 'A') {
+          excluded.inactive += 1;
+          continue;
+        }
+        const etabNaf = String(scalarOf(etab, [/activit|^naf$|^ape$|^code.*naf/i]) || legalNaf || '').trim().toUpperCase();
+        if (nafFilter && !nafFilter.codes.includes(etabNaf)) {
+          excluded.naf += 1;
+          continue;
+        }
+        const etabEffectif = String(scalarOf(etab, [/tranche|effectif/i]) || legalEffectif || '').trim().toUpperCase();
+        if (effectifFilter && !effectifFilter.codes.includes(etabEffectif)) {
+          excluded.effectif += 1;
+          continue;
+        }
+        const coords = coordinatesOf(etab) || coordinatesOf(legal);
+        const siret = String(scalarOf(etab, [/^siret$/i]) || scalarOf(legal, [/^siret$/i]) || '').trim();
+        const id = siret || `${siren || 'entreprise'}:${rowIndex}:${etabIndex}`;
+        const address = String(scalarOf(etab, [/adresse/i]) || '').trim();
+        const nomCommercial = String(scalarOf(etab, [/commercial|enseigne/i]) || '').trim();
+        const properties = {
+          ...compactObject(legal),
+          ...compactObject(etab),
+          siren: siren || null,
+          siret: siret || null,
+          naf: etabNaf || null,
+          naf_label: etabNaf ? reference.byCode.get(etabNaf) || null : null,
+          tranche_effectif: etabEffectif || null,
+          etat_administratif: etat || null,
+          etablissement_actif: true,
+          adresse: address || null,
+          nom_commercial: nomCommercial || null,
+        };
+        if (!coords) {
+          unplaced += 1;
+          unplacedRecords.push(makeUnplacedRecord({
+            id,
+            title: `${nomCommercial || legalName} — coordonnées absentes`,
+            kind: 'business',
+            properties,
+            sourceName: spec.source.name,
+            sourceUrl: service.endpointUrl,
+          }));
+          continue;
+        }
+        if (coords.lon < west || coords.lon > east || coords.lat < south || coords.lat > north) {
+          excluded.outsideBbox += 1;
+          continue;
+        }
+        records.push(makePointRecord({
+          id,
+          title: `${nomCommercial || legalName}${address ? ` — ${address}` : ''}`,
+          kind: 'business',
+          lat: coords.lat,
+          lon: coords.lon,
+          properties,
+          sourceName: spec.source.name,
+          sourceUrl: service.endpointUrl,
+        }));
+      }
+    }
+    const totalPages = findTotalPages(body);
+    if (!rows.length) break;
+    if (totalResults != null && rowsRead >= totalResults) break;
+    if (totalPages != null && page >= totalPages) break;
+    if (totalResults == null && totalPages == null && rows.length < pageSize) break;
+    if (rows.length < pageSize && totalResults == null) break;
+    page += 1;
+  }
+  const recordsById = new Map(records.map((record) => [record.id, record]));
+  const placed = [...recordsById.values()];
+  const blockages = [];
+  if (!placed.length) {
+    blockages.push(exclusionBlockage('Zone vide : aucun établissement actif localisé dans la bbox', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      objectsRead: rowsRead,
+      matched: totalResults ?? rowsRead,
+      pages,
+      bytes,
+      latencyMs,
+      layer: spec.key,
+      provider: spec.key,
+    }, excluded.outsideBbox + unplaced + excluded.effectif + excluded.naf + excluded.inactive, {
+      detail: `inactifs=${excluded.inactive}, hors_bbox=${excluded.outsideBbox}, effectif=${excluded.effectif}, naf=${excluded.naf}, sans_coordonnées=${unplaced}`,
+    }));
+  }
+  if (unplaced) {
+    blockages.push(exclusionBlockage('Établissements sans coordonnées', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      objectsRead: rowsRead,
+      matched: totalResults,
+      pages,
+      bytes,
+      latencyMs,
+      layer: spec.key,
+      provider: spec.key,
+    }, unplaced));
+  }
+  return {
+    records: placed,
+    unplacedRecords,
+    objects: placed.length,
+    objectsRead: rowsRead,
+    unplaced,
+    matched: totalResults ?? rowsRead,
+    pages,
+    bytes,
+    latencyMs: Math.round(latencyMs),
+    complete: true,
+    geometryKind: 'point',
+    typeName: null,
+    title: 'API Recherche d’Entreprises — établissements actifs par zone',
+    crs: 'EPSG:4326',
+    bboxCrs: 'EPSG:4326',
+    source: {
+      name: spec.source.name,
+      endpoint: service.endpointUrl,
+      license: spec.source.license,
+    },
+    provider: spec.key,
+    layer: spec.key,
+    layerId: spec.id,
+    label: spec.label,
+    unit: spec.unit,
+    filters: {
+      naf: nafFilter ? { codes: nafFilter.codes, labels: nafFilter.labels } : null,
+      effectif: effectifFilter ? { codes: effectifFilter.codes } : null,
+    },
+    excluded,
+    blockages,
+    empty: placed.length === 0,
+    api: {
+      endpoint: service.endpointUrl,
+      radiusKm,
+      center,
+      pageSize,
+      pages,
+      totalResults,
+      params: service.params,
+      maxRadiusKm: service.maxRadiusKm,
+    },
+    discovery: {
+      naf: {
+        count: reference.count,
+        source: reference.source,
+        request: reference.request,
+        bytes: reference.bytes,
+        latencyMs: reference.latencyMs,
+        cached: Boolean(reference.cached),
+      },
+      service: service.discovery,
+    },
+  };
+}
+
+async function discoverMelodi({ fetchImpl, clock, forceRefresh = false }) {
+  const key = 'service|melodi';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const ds = await discoverDataservice({
+    query: 'melodi',
+    match: (row, title) => /melodi/i.test(title),
+    label: 'API Melodi',
+    fetchImpl,
+    clock,
+    layer: 'population',
+    provider: 'population',
+    forceRefresh,
+  });
+  const base = `${ds.base}/`;
+  const catalogUrl = `${base}catalog/all`;
+  const catalogRes = await fetchChecked(catalogUrl, fetchImpl, clock, {
+    timeoutMs: 30000,
+    layer: 'population',
+    provider: 'population',
+  });
+  if (!catalogRes.ok) {
+    throw new ZoneFluxError('Catalogue Melodi en échec', blockage('Catalogue Melodi en échec', {
+      request: catalogUrl,
+      responseStatus: catalogRes.status,
+      response: catalogRes.error || String(catalogRes.text || '').slice(0, 300),
+      bytes: catalogRes.bytes,
+      latencyMs: catalogRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const catalog = parseJsonResult(catalogRes, { url: catalogUrl, layer: 'population', provider: 'population' });
+  const entries = Array.isArray(catalog) ? catalog
+    : Array.isArray(catalog?.datasets) ? catalog.datasets
+      : Array.isArray(catalog?.data) ? catalog.data : [];
+  const scored = entries.map((item) => {
+    const title = localizedText(item?.title);
+    const abstract = localizedText(item?.abstract);
+    const keywords = localizedText(item?.keyword);
+    const id = String(item?.identifier || '');
+    const text = `${title} ${abstract} ${keywords} ${id}`;
+    if (!/population/i.test(text)) return { item, score: -99 };
+    let score = 0;
+    if (/r[ée]f[ée]rence|l[ée]gales?/i.test(`${title} ${keywords}`)) score += 4;
+    if (/r[ée]f[ée]rence/i.test(id)) score += 2;
+    if (/population municipale|population compt[ée]e [àa] part|population totale/i.test(abstract)) score += 2;
+    if (/commune|communal/i.test(`${abstract} ${keywords}`)) score += 1;
+    if (/historique|estimation|s[ée]ries? longues?/i.test(title)) score -= 3;
+    return { item, score };
+  }).filter((candidate) => candidate.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const entry = scored[0]?.item || entries.find((item) => /population/i.test(`${localizedText(item?.title)} ${localizedText(item?.abstract)} ${localizedText(item?.identifier)}`));
+  if (!entry?.identifier) {
+    throw new ZoneFluxError('Jeu de populations introuvable dans Melodi', blockage('Jeu de populations introuvable dans Melodi', {
+      request: catalogUrl,
+      responseStatus: catalogRes.status,
+      response: `catalogue=${entries.length} jeux`,
+      bytes: catalogRes.bytes,
+      latencyMs: catalogRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const datasetId = String(entry.identifier);
+  const productIds = Array.isArray(entry.product) ? entry.product.map((p) => String(p?.id || p || '')) : [];
+  let millesime = null;
+  for (const productId of productIds) {
+    const m = productId.match(/(?:^|_)(20\d{2})(?:_|$)/);
+    if (m) millesime = Math.max(Number(millesime || 0), Number(m[1]));
+  }
+  const dataBase = `${base}data/${encodeURIComponent(datasetId)}`;
+  const sampleUrl = `${dataBase}?maxResult=60`;
+  const sampleRes = await fetchChecked(sampleUrl, fetchImpl, clock, {
+    timeoutMs: 30000,
+    layer: 'population',
+    provider: 'population',
+  });
+  if (!sampleRes.ok) {
+    throw new ZoneFluxError('Échantillon Melodi en échec', blockage('Échantillon Melodi en échec', {
+      request: sampleUrl,
+      responseStatus: sampleRes.status,
+      response: sampleRes.error || String(sampleRes.text || '').slice(0, 300),
+      bytes: sampleRes.bytes,
+      latencyMs: sampleRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const sample = parseJsonResult(sampleRes, { url: sampleUrl, layer: 'population', provider: 'population' });
+  const observations = Array.isArray(sample?.observations) ? sample.observations : [];
+  if (!observations.length) {
+    throw new ZoneFluxError('Dimensions Melodi absentes', blockage('Dimensions Melodi absentes', {
+      request: sampleUrl,
+      responseStatus: sampleRes.status,
+      response: String(sampleRes.text || '').slice(0, 300),
+      bytes: sampleRes.bytes,
+      latencyMs: sampleRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const dims = observations[0]?.dimensions || {};
+  const dimKeys = Object.keys(dims);
+  const geoKey = dimKeys.find((k) => /^geo$/i.test(k))
+    || dimKeys.find((k) => /-\d{4}-|-[A-Z]+-/.test(String(dims[k] || '')))
+    || dimKeys.find((k) => /geo|territ|commune/i.test(k));
+  const timeKey = dimKeys.find((k) => /time|period|annee|year/i.test(k))
+    || dimKeys.find((k) => /^\d{4}$/.test(String(dims[k] || '')));
+  const measureKey = dimKeys.find((k) => k !== geoKey && k !== timeKey && !/^freq$/i.test(k))
+    || dimKeys.find((k) => /measure|mesure/i.test(k));
+  if (!geoKey || !measureKey) {
+    throw new ZoneFluxError('Dimensions Melodi non identifiées', blockage('Dimensions Melodi non identifiées', {
+      request: sampleUrl,
+      responseStatus: sampleRes.status,
+      response: `dimensions=${dimKeys.join(',')}`,
+      bytes: sampleRes.bytes,
+      latencyMs: sampleRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const prefixCounts = new Map();
+  let hasPlainGeo = false;
+  for (const obs of observations) {
+    const value = String(obs?.dimensions?.[geoKey] || '');
+    const prefixMatch = value.match(/(?:^|\d{4}-)([A-Z]{2,})-\d/);
+    if (prefixMatch) prefixCounts.set(prefixMatch[1], (prefixCounts.get(prefixMatch[1]) || 0) + 1);
+    else if (/^\d/.test(value)) hasPlainGeo = true;
+  }
+  const geoPrefixes = [...prefixCounts.entries()].sort((a, b) => b[1] - a[1]).map(([prefix]) => prefix);
+  if (hasPlainGeo) geoPrefixes.push(null);
+  const geoPrefix = geoPrefixes[0] ?? null;
+  const measureCodes = [...new Set(observations.map((obs) => String(obs?.dimensions?.[measureKey] || '')).filter(Boolean))];
+  const populationCode = measureCodes.find((code) => /MUN/i.test(code)) || measureCodes[0] || null;
+  if (!populationCode) {
+    throw new ZoneFluxError('Mesure de population absente', blockage('Mesure de population absente', {
+      request: sampleUrl,
+      responseStatus: sampleRes.status,
+      response: `dimensions=${dimKeys.join(',')}`,
+      bytes: sampleRes.bytes,
+      latencyMs: sampleRes.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  if (!millesime && timeKey) {
+    const years = observations.map((obs) => Number(obs?.dimensions?.[timeKey])).filter(Number.isFinite);
+    if (years.length) millesime = Math.max(...years);
+  }
+  const value = {
+    base,
+    datasetId,
+    title: localizedText(entry.title),
+    productIds,
+    millesime,
+    geoKey,
+    timeKey,
+    measureKey,
+    populationCode,
+    measureCodes,
+    geoPrefixes,
+    sampleObservation: observations[0],
+    discovery: {
+      service: { request: ds.request, title: ds.title, bytes: ds.bytes, latencyMs: ds.latencyMs },
+      catalog: { request: catalogUrl, bytes: catalogRes.bytes, latencyMs: catalogRes.latencyMs, datasets: entries.length },
+      sample: { request: sampleUrl, bytes: sampleRes.bytes, latencyMs: sampleRes.latencyMs, observations: observations.length },
+    },
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 16);
+  return value;
+}
+
+function extractMeasureValue(observation) {
+  const measures = observation?.measures || {};
+  for (const value of Object.values(measures)) {
+    if (typeof value === 'number') return value;
+    if (value && typeof value === 'object') {
+      if (typeof value.value === 'number') return value.value;
+      for (const nested of Object.values(value)) {
+        if (typeof nested === 'number') return nested;
+        if (nested && typeof nested === 'object' && typeof nested.value === 'number') return nested.value;
+      }
+    }
+  }
+  return null;
+}
+
+async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, forceRefresh = false }) {
+  const spec = ZONE_FLUX_LAYERS.population;
+  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const service = await discoverMelodi({ fetchImpl, clock, forceRefresh });
+  const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
+  const [west, south, east, north] = bbox;
+  let pages = 0;
+  let bytes = 0;
+  let latencyMs = 0;
+  let lastRequest = service.base;
+  let lastStatus = null;
+  const records = [];
+  const missingCommunes = [];
+  const blockages = [];
+  const requests = [];
+
+  async function queryCommune(commune, prefix) {
+    const url = new URL(`${service.base}data/${encodeURIComponent(service.datasetId)}`);
+    const geoValue = prefix ? `${prefix}-${commune.code}` : commune.code;
+    url.searchParams.set(service.geoKey, geoValue);
+    if (service.timeKey && service.millesime != null) url.searchParams.set(service.timeKey, String(service.millesime));
+    url.searchParams.set(service.measureKey, service.populationCode);
+    url.searchParams.set('maxResult', '10');
+    const res = await fetchChecked(url.href, fetchImpl, clock, {
+      timeoutMs: 30000,
+      layer: spec.key,
+      provider: spec.key,
+      objectsRead: records.length,
+      matched: resolved.communes.length,
+      pages,
+      bytes,
+      latencyMs,
+    });
+    pages += 1;
+    bytes += res.bytes;
+    latencyMs += res.latencyMs;
+    lastRequest = url.href;
+    lastStatus = res.status;
+    if (!res.ok) {
+      if ([400, 404, 422].includes(Number(res.status))) {
+        return { empty: true, why: 'refus', attempt: { url: url.href, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, text: String(res.text || '').slice(0, 200) } };
+      }
+      throw new ZoneFluxError('Melodi en échec', blockage('Melodi en échec', {
+        request: url.href,
+        responseStatus: res.status,
+        response: res.error || String(res.text || '').slice(0, 300),
+        objectsRead: records.length,
+        matched: resolved.communes.length,
+        pages,
+        bytes,
+        latencyMs,
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    if (bytes > byteLimit) {
+      throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+        request: lastRequest,
+        responseStatus: res.status,
+        response: String(res.text || '').slice(0, 300),
+        objectsRead: records.length,
+        matched: resolved.communes.length,
+        pages,
+        bytes,
+        latencyMs,
+        limit: { maxBytes: byteLimit },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    const body = parseJsonResult(res, {
+      url: lastRequest,
+      layer: spec.key,
+      provider: spec.key,
+      fields: { objectsRead: records.length, matched: resolved.communes.length, pages: pages - 1, bytes: bytes - res.bytes, latencyMs: latencyMs - res.latencyMs },
+    });
+    const observations = Array.isArray(body?.observations) ? body.observations : [];
+    const attempt = { url: url.href, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, text: '' };
+    if (!observations.length) return { empty: true, why: 'observations absentes', attempt };
+    const inYear = service.timeKey && service.millesime != null
+      ? observations.filter((obs) => String(obs?.dimensions?.[service.timeKey] ?? service.millesime) === String(service.millesime))
+      : observations;
+    const chosen = inYear.length ? inYear : observations;
+    const measures = {};
+    let value = null;
+    let year = service.millesime;
+    for (const obs of chosen) {
+      const code = String(obs?.dimensions?.[service.measureKey] || '');
+      const v = extractMeasureValue(obs);
+      if (code && v != null) measures[code] = v;
+      if (code === service.populationCode && v != null) value = v;
+      const obsYear = service.timeKey ? Number(obs?.dimensions?.[service.timeKey]) : null;
+      if (Number.isFinite(obsYear)) year = year == null ? obsYear : Math.max(Number(year), obsYear);
+    }
+    if (value == null) return { empty: true, why: 'mesure de population absente', attempt, measures };
+    return { value, measures, year, ...attempt, attempt };
+  }
+
+  const resultsFor = [];
+  let geoMode = null;
+  let candidates = service.geoPrefixes && service.geoPrefixes.length ? [...service.geoPrefixes] : [null];
+  for (let i = 0; i < resolved.communes.length; i += 1) {
+    const commune = resolved.communes[i];
+    let outcome = null;
+    const attempts = [];
+    const tryCandidates = geoMode != null ? [geoMode] : (i === 0 ? candidates : [geoMode]);
+    for (const prefix of tryCandidates) {
+      outcome = await queryCommune(commune, prefix);
+      if (outcome.attempt) attempts.push(outcome.attempt);
+      if (!outcome.empty) {
+        geoMode = prefix;
+        break;
+      }
+      if (outcome.why === 'mesure de population absente') break;
+    }
+    if (!outcome) outcome = { empty: true, why: 'aucun essai', attempts };
+    if (!outcome.attempts) outcome.attempts = attempts;
+    if (outcome.empty && geoMode == null) outcome.lastAttempt = attempts.at(-1) || null;
+    resultsFor.push(outcome);
+  }
+  let unplaced = 0;
+  let matched = 0;
+  for (let i = 0; i < resolved.communes.length; i += 1) {
+    const commune = resolved.communes[i];
+    const outcome = resultsFor[i];
+    matched += 1;
+    for (const attempt of outcome?.attempts || []) {
+      requests.push({ url: attempt.url || null, status: attempt.status ?? null, bytes: attempt.bytes ?? 0, latencyMs: attempt.latencyMs ?? 0, commune: commune.code, empty: Boolean(outcome.empty) });
+    }
+    if (!outcome || outcome.empty || outcome.value == null) {
+      const reason = 'Population absente pour la commune dans Melodi';
+      const lastAttempt = (outcome?.attempts || []).at(-1) || outcome?.lastAttempt || null;
+      missingCommunes.push({
+        code: commune.code,
+        name: commune.name,
+        reason,
+        detail: outcome?.why || null,
+        request: lastAttempt?.url || lastRequest,
+        attempts: (outcome?.attempts || []).length,
+      });
+      blockages.push(blockage(reason, {
+        request: lastAttempt?.url || lastRequest,
+        responseStatus: lastAttempt?.status ?? null,
+        response: `commune=${commune.code} · ${outcome?.why || 'absente'}${lastAttempt?.text ? ` · ${lastAttempt.text}` : ''} · millésime=${outcome?.year ?? service.millesime ?? '?'}`,
+        objectsRead: records.length,
+        matched,
+        pages,
+        bytes,
+        latencyMs,
+        layer: spec.key,
+        provider: spec.key,
+      }));
+      continue;
+    }
+    const bounds = Array.isArray(commune.bounds) && commune.bounds.length === 4 ? commune.bounds : null;
+    const center = commune.center || (bounds ? [
+      round6((bounds[0] + bounds[2]) / 2),
+      round6((bounds[1] + bounds[3]) / 2),
+    ] : null);
+    if (!center) {
+      unplaced += 1;
+      continue;
+    }
+    const [lon, lat] = center;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      unplaced += 1;
+      continue;
+    }
+    // La commune est retenue si son territoire intersecte la bbox ; son point
+    // est le centre de son emprise (aucune coordonnée inventée). Une commune
+    // dont le centre sort de la bbox reste donc visible pour une zone urbaine.
+    const intersects = bounds
+      ? bounds[2] >= west && bounds[0] <= east && bounds[3] >= south && bounds[1] <= north
+      : (lon >= west && lon <= east && lat >= south && lat <= north);
+    if (!intersects) {
+      unplaced += 1;
+      continue;
+    }
+    records.push(makePointRecord({
+      id: `insee:${commune.code}`,
+      title: `${commune.name} — ${outcome.value} habitants`,
+      kind: 'commune-population',
+      lat,
+      lon,
+      properties: {
+        code_insee: commune.code,
+        nom: commune.name,
+        population: outcome.value,
+        population_municipale: outcome.value,
+        mesures: outcome.measures,
+        millesime: outcome.year ?? service.millesime,
+        departement: commune.department,
+        source_dataset: service.datasetId,
+      },
+      sourceName: spec.source.name,
+      sourceUrl: service.base,
+    }));
+  }
+  if (!records.length) {
+    blockages.push(exclusionBlockage('Zone vide : aucune commune peuplée localisée dans la bbox', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      objectsRead: requests.length,
+      matched,
+      pages,
+      bytes,
+      latencyMs,
+      layer: spec.key,
+      provider: spec.key,
+    }, resolved.communes.length));
+  }
+  return {
+    records,
+    unplacedRecords: [],
+    objects: records.length,
+    objectsRead: requests.length,
+    unplaced,
+    matched,
+    pages,
+    bytes,
+    latencyMs: Math.round(latencyMs),
+    complete: true,
+    geometryKind: 'point',
+    typeName: null,
+    title: 'INSEE Melodi — population légale par commune',
+    crs: 'EPSG:4326',
+    bboxCrs: 'EPSG:4326',
+    source: {
+      name: spec.source.name,
+      endpoint: service.base,
+      license: spec.source.license,
+    },
+    provider: spec.key,
+    layer: spec.key,
+    layerId: spec.id,
+    label: spec.label,
+    unit: spec.unit,
+    millesime: service.millesime,
+    dataset: service.datasetId,
+    populationMeasure: service.populationCode,
+    geoMode,
+    communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
+    missingCommunes,
+    requests,
+    blockages,
+    empty: records.length === 0,
+    discovery: {
+      melodi: service.discovery,
+      dimensions: {
+        dataset: service.datasetId,
+        geo: service.geoKey,
+        time: service.timeKey,
+        measure: service.measureKey,
+        population: service.populationCode,
+        measures: service.measureCodes,
+      },
+      communes: resolved.discovery,
+    },
+  };
+}
+
+function stripTagsAndEntities(text) {
+  return String(text || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function normalizeColumns(meta) {
+  const raw = Array.isArray(meta?.columns) ? meta.columns : [];
+  return raw.map((column) => (typeof column === 'string' ? column : column?.name || column?.column || column?.id || ''))
+    .map((name) => String(name).trim())
+    .filter(Boolean);
+}
+
+function selectPermitColumns(columns, communeColumn) {
+  // Colonnes utiles conservées pour la découverte des champs (les lignes DiDo
+  // sont lues sans liste `columns` : le serveur renvoie la ligne complète).
+  const patterns = [/commune|insee|^comm/i, /type.*dau/i, /num.*dau/i, /etat.*dau/i, /date.*autor/i, /denom|demand|siret/i, /^adr_/i, /nb.*lgt|surface|surf/i, /destinationprincipale|destination/i];
+  const selected = columns.filter((column) => column === communeColumn || patterns.some((pattern) => pattern.test(column)));
+  return selected.slice(0, 24);
+}
+
+function deriveDidUrls(resourceUrl) {
+  const clean = String(resourceUrl || '').trim();
+  const match = clean.match(/^(https:\/\/[^?#]+\/datafiles\/[^/?#]+)\/(csv|json|rows)(\/?)(\?.*)?$/i);
+  if (!match) return null;
+  const base = match[1];
+  return {
+    metadataUrl: base,
+    rowsUrl: `${base}/rows`,
+    csvUrl: `${base}/csv`,
+  };
+}
+
+async function discoverPermisResources({ fetchImpl, clock, forceRefresh = false }) {
+  const key = 'permis|resources';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const search = await searchDatasets('liste des permis de construire et autres autorisations d urbanisme', {
+    fetchImpl,
+    clock,
+    layer: 'permis',
+    provider: 'permis',
+  });
+  const dataset = search.rows.find((row) => {
+    const org = localizedText(row?.organization?.name);
+    const title = localizedText(row?.title);
+    return /permis.*construire|autorisations.*urbanisme/i.test(title)
+      && (/SDES|statistiques|donn[ée]es et [ée]tudes/i.test(org) || !search.rows.some((r) => /SDES/i.test(localizedText(r?.organization?.name))));
+  }) || search.rows.find((row) => /permis.*construire/i.test(localizedText(row?.title)));
+  if (!dataset) {
+    throw new ZoneFluxError('Jeu de permis de construire introuvable', blockage('Jeu de permis de construire introuvable', {
+      request: search.url,
+      responseStatus: null,
+      response: `${search.rows.length} jeux examinés`,
+      bytes: search.bytes,
+      latencyMs: search.latencyMs,
+      layer: 'permis',
+      provider: 'permis',
+    }));
+  }
+  const csvResources = (dataset.resources || []).filter((r) => /csv/i.test(String(r?.format || '')) && /^https:\/\//i.test(String(r?.url || '')));
+  const preferred = csvResources.filter((r) => /logements|locaux non r[ée]sidentiels|permis de construire/i.test(localizedText(r?.title)));
+  const chosen = (preferred.length ? preferred : csvResources).slice(0, 4);
+  if (!chosen.length) {
+    throw new ZoneFluxError('Aucune ressource CSV de permis', blockage('Aucune ressource CSV de permis', {
+      request: search.url,
+      responseStatus: null,
+      response: localizedText(dataset.title),
+      bytes: search.bytes,
+      latencyMs: search.latencyMs,
+      layer: 'permis',
+      provider: 'permis',
+    }));
+  }
+  const resources = [];
+  const blockages = [];
+  let totalBytes = search.bytes;
+  let totalLatency = search.latencyMs;
+  for (const resource of chosen) {
+    const urls = deriveDidUrls(resource.url);
+    if (!urls) {
+      blockages.push({ reason: 'URL de ressource DiDo non reconnue', url: resource.url, bytes: 0, latencyMs: 0 });
+      continue;
+    }
+    const metaRes = await fetchChecked(urls.metadataUrl, fetchImpl, clock, {
+      timeoutMs: 25000,
+      layer: 'permis',
+      provider: 'permis',
+    });
+    totalBytes += metaRes.bytes;
+    totalLatency += metaRes.latencyMs;
+    if (!metaRes.ok) {
+      blockages.push({ reason: metaRes.error || 'Métadonnées DiDo en échec', request: urls.metadataUrl, status: metaRes.status, bytes: metaRes.bytes, latencyMs: metaRes.latencyMs });
+      continue;
+    }
+    let meta;
+    try {
+      meta = parseJsonResult(metaRes, { url: urls.metadataUrl, layer: 'permis', provider: 'permis' });
+    } catch (error) {
+      blockages.push({ reason: String(error?.message || error), request: urls.metadataUrl, status: metaRes.status, bytes: metaRes.bytes, latencyMs: metaRes.latencyMs });
+      continue;
+    }
+    const columns = normalizeColumns(meta);
+    const communeColumn = columns.find((name) => /^COMM$|commune.*insee|code.*comm|^insee$/i.test(name))
+      || columns.find((name) => /commune/i.test(name));
+    if (!communeColumn) {
+      blockages.push({ reason: 'Champ commune absent des colonnes DiDo', request: urls.metadataUrl, response: `colonnes=${columns.slice(0, 20).join(',')}`, bytes: metaRes.bytes, latencyMs: metaRes.latencyMs });
+      continue;
+    }
+    const millesime = meta.millesime
+      || (Array.isArray(meta.millesimes) ? meta.millesimes[0]?.id || meta.millesimes[0]?.value : null)
+      || (typeof meta.temporal_coverage?.end === 'string' ? meta.temporal_coverage.end.slice(0, 7) : null)
+      || (typeof meta.last_modified === 'string' ? meta.last_modified.slice(0, 7) : null);
+    if (!millesime) {
+      blockages.push({ reason: 'Millésime absent des métadonnées DiDo', request: urls.metadataUrl, bytes: metaRes.bytes, latencyMs: metaRes.latencyMs });
+      continue;
+    }
+    resources.push({
+      rid: meta.rid || urls.metadataUrl.split('/').pop(),
+      title: localizedText(meta.title) || localizedText(resource.title) || 'Permis',
+      millesime,
+      rows: Number(meta.rows) || null,
+      columns,
+      selectedColumns: selectPermitColumns(columns, communeColumn),
+      communeColumn,
+      urls,
+      metadataRequest: urls.metadataUrl,
+      metadataBytes: metaRes.bytes,
+      metadataLatencyMs: metaRes.latencyMs,
+    });
+  }
+  if (!resources.length) {
+    throw new ZoneFluxError('Aucune ressource DiDo exploitable', blockage('Aucune ressource DiDo exploitable', {
+      request: search.url,
+      responseStatus: null,
+      response: blockages.length ? JSON.stringify(blockages).slice(0, 300) : 'Aucune métadonnée lisible',
+      bytes: totalBytes,
+      latencyMs: totalLatency,
+      layer: 'permis',
+      provider: 'permis',
+    }));
+  }
+  const value = {
+    datasetTitle: localizedText(dataset.title),
+    organization: localizedText(dataset?.organization?.name),
+    request: search.url,
+    resources,
+    blockages,
+    discovery: {
+      dataset: { request: search.url, bytes: search.bytes, latencyMs: search.latencyMs, resources: chosen.length },
+      metadata: resources.map((r) => ({ rid: r.rid, title: r.title, millesime: r.millesime, bytes: r.metadataBytes, latencyMs: r.metadataLatencyMs })),
+    },
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 8);
+  return value;
+}
+
+async function discoverGeocoding({ fetchImpl, clock, forceRefresh = false }) {
+  const key = 'service|geocodage';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const ds = await discoverDataservice({
+    query: 'geocodage',
+    match: (row, title) => /g[ée]ocodage/i.test(title),
+    label: 'API Géocodage',
+    fetchImpl,
+    clock,
+    layer: 'geocodage',
+    provider: 'geocodage',
+    forceRefresh,
+  });
+  const capsUrl = `${ds.base}/getcapabilities`;
+  const capsRes = await fetchChecked(capsUrl, fetchImpl, clock, {
+    timeoutMs: 20000,
+    layer: 'geocodage',
+    provider: 'geocodage',
+  });
+  let endpointUrl = `${ds.base}/search`;
+  let qParam = 'q';
+  let limitParam = 'limit';
+  let operations = [];
+  let capsBytes = capsRes.bytes;
+  let capsLatency = capsRes.latencyMs;
+  if (capsRes.ok) {
+    try {
+      const caps = JSON.parse(capsRes.text);
+      operations = Array.isArray(caps?.operations) ? caps.operations : [];
+      const op = operations.find((o) => /search|recherche/i.test(`${o?.id || ''} ${o?.description || ''}`)) || operations[0];
+      if (op?.url) endpointUrl = joinServiceUrl(ds.base, op.url);
+      const params = Array.isArray(op?.parameters) ? op.parameters : [];
+      const q = params.find((p) => /^q$/i.test(p?.name || ''))
+        || params.find((p) => /cha[îi]ne|adresse|recherch/i.test(p?.description || ''));
+      const limit = params.find((p) => /^limit$|max/i.test(p?.name || ''));
+      if (q?.name) qParam = q.name;
+      if (limit?.name) limitParam = limit.name;
+    } catch {
+      /* getcapabilities illisible : endpoint de service /search conservé */
+    }
+  }
+  const value = {
+    base: ds.base,
+    endpointUrl,
+    qParam,
+    limitParam,
+    operations,
+    discovery: {
+      service: { request: ds.request, title: ds.title, bytes: ds.bytes, latencyMs: ds.latencyMs },
+      capabilities: { request: capsUrl, status: capsRes.status, bytes: capsBytes, latencyMs: capsLatency, operations: operations.map((o) => o.id) },
+    },
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 16);
+  return value;
+}
+
+async function geocodeInternal(query, { fetchImpl, clock, forceRefresh = false, service = null, allowCache = true }) {
+  const clean = String(query || '').trim();
+  if (!clean) {
+    throw new ZoneFluxError('Adresse vide', blockage('Adresse vide', { layer: 'geocodage', provider: 'geocodage' }));
+  }
+  const key = `geocode|${clean.toLowerCase()}`;
+  if (allowCache && !forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true, latencyMs: 0, bytes: 0 };
+  }
+  const svc = service || await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+  const url = new URL(svc.endpointUrl);
+  url.searchParams.set(svc.qParam, clean);
+  if (svc.limitParam) url.searchParams.set(svc.limitParam, '1');
+  const res = await fetchChecked(url.href, fetchImpl, clock, {
+    timeoutMs: 25000,
+    accept: 'application/json',
+    layer: 'geocodage',
+    provider: 'geocodage',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('Géocodage en échec', blockage('Géocodage en échec', {
+      request: url.href,
+      responseStatus: res.status,
+      response: res.error || String(res.text || '').slice(0, 300),
+      pages: 1,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'geocodage',
+      provider: 'geocodage',
+    }));
+  }
+  const body = parseJsonResult(res, {
+    url: url.href,
+    layer: 'geocodage',
+    provider: 'geocodage',
+    fields: { pages: 1, bytes: 0, latencyMs: 0 },
+  });
+  const features = Array.isArray(body?.features) ? body.features : [];
+  if (!features.length) {
+    throw new ZoneFluxError('Adresse introuvable', blockage('Adresse introuvable', {
+      request: url.href,
+      responseStatus: res.status,
+      response: clean,
+      pages: 1,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'geocodage',
+      provider: 'geocodage',
+    }));
+  }
+  const feature = features[0];
+  const coords = feature?.geometry?.coordinates;
+  const lon = Number(coords?.[0]);
+  const lat = Number(coords?.[1]);
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) {
+    throw new ZoneFluxError('Coordonnées de géocodage invalides', blockage('Coordonnées de géocodage invalides', {
+      request: url.href,
+      responseStatus: res.status,
+      response: JSON.stringify(coords ?? null).slice(0, 200),
+      pages: 1,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'geocodage',
+      provider: 'geocodage',
+    }));
+  }
+  const props = feature?.properties || {};
+  const value = {
+    ok: true,
+    query: clean,
+    label: props.label || props.name || clean,
+    lon: round6(lon),
+    lat: round6(lat),
+    score: Number.isFinite(Number(props.score)) ? Number(props.score) : null,
+    type: props.type || null,
+    citycode: props.citycode || null,
+    postcode: props.postcode || null,
+    city: props.city || null,
+    source: {
+      name: 'API Géoplateforme — Géocodage',
+      endpoint: svc.endpointUrl,
+      license: 'Licence Ouverte 2.0',
+    },
+    pages: 1,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    cached: false,
+  };
+  if (allowCache) cacheSet(key, value, GEOCODE_CACHE_TTL_MS, clock, 512);
+  return value;
+}
+
+export async function geocodeQuery(query, { fetchImpl = (...args) => fetch(...args), clock = () => Date.now(), forceRefresh = false } = {}) {
+  return geocodeInternal(query, { fetchImpl, clock, forceRefresh });
+}
+
+async function discoverNavigation({ fetchImpl, clock, forceRefresh = false }) {
+  const key = 'service|navigation';
+  if (!forceRefresh) {
+    const cached = cacheGet(key, clock);
+    if (cached) return { ...cached, cached: true };
+  }
+  const ds = await discoverDataservice({
+    query: 'itineraire',
+    match: (row, title) => /itin[ée]raire/i.test(title)
+      && (/^api\b/i.test(title) || /calcul/i.test(title) || /navigation/i.test(String(row?.base_api_url || '')))
+      && !/cyclable|randonn|balade|piste/i.test(title),
+    label: 'API Calcul d’itinéraire',
+    fetchImpl,
+    clock,
+    layer: 'itineraire',
+    provider: 'itineraire',
+    forceRefresh,
+  });
+  const capsUrl = `${ds.base}/getcapabilities`;
+  const capsRes = await fetchChecked(capsUrl, fetchImpl, clock, {
+    timeoutMs: 20000,
+    layer: 'itineraire',
+    provider: 'itineraire',
+  });
+  let operations = [];
+  let resourceId = null;
+  let profileDefault = 'car';
+  if (capsRes.ok) {
+    try {
+      const caps = JSON.parse(capsRes.text);
+      operations = Array.isArray(caps?.operations) ? caps.operations : [];
+      const resources = Array.isArray(caps?.resources) ? caps.resources : [];
+      const routeResource = resources.find((r) => Array.isArray(r?.availableOperations)
+        && r.availableOperations.some((o) => /route/i.test(String(o?.id || '')))) || resources[0];
+      resourceId = routeResource?.id || null;
+      const routeOp = caps?.resources?.flatMap((r) => r.availableOperations || [])
+        .find((o) => /route/i.test(String(o?.id || '')));
+      const profileParam = (routeOp?.availableParameters || []).find((p) => /profile/i.test(String(p?.id || '')));
+      if (profileParam?.defaultValue) profileDefault = String(profileParam.defaultValue);
+    } catch {
+      /* getcapabilities illisible : paramètres de service par défaut */
+    }
+  }
+  if (!resourceId) {
+    resourceId = operations.find((o) => /route/i.test(String(o?.id || '')))?.parameters?.find((p) => /resource/i.test(String(p?.name || '')))?.example || null;
+  }
+  if (!resourceId && capsRes.ok) {
+    try {
+      const caps = JSON.parse(capsRes.text);
+      const routeOp = (Array.isArray(caps?.resources) ? caps.resources : [])
+        .flatMap((r) => (Array.isArray(r?.availableOperations) ? r.availableOperations : []))
+        .find((o) => /route/i.test(String(o?.id || '')));
+      const resourceParam = (routeOp?.availableParameters || []).find((p) => /resource/i.test(String(p?.id || p?.name || '')));
+      if (Array.isArray(resourceParam?.values) && resourceParam.values.length) resourceId = String(resourceParam.values[0]);
+    } catch {
+      /* ressource facultative : le service sera interrogé sans elle */
+    }
+  }
+  const candidates = [];
+  if (ds.documentationUrl) {
+    const docRes = await fetchChecked(ds.documentationUrl, fetchImpl, clock, {
+      timeoutMs: 15000,
+      accept: 'text/html, */*',
+      layer: 'itineraire',
+      provider: 'itineraire',
+    });
+    if (docRes.ok) {
+      const found = [...String(docRes.text || '').matchAll(/\/[a-z0-9_-]*itin[ée]raire[a-z0-9/_-]*/gi)]
+        .map((m) => m[0])
+        .filter((path) => !/openapi|getcapabilities/i.test(path));
+      for (const path of found) {
+        const href = joinServiceUrl(ds.base, path);
+        if (!candidates.includes(href)) candidates.push(href);
+      }
+    }
+  }
+  for (const op of operations) {
+    if (!/route|itin/i.test(`${op?.id || ''} ${op?.description || ''}`) || !op?.url) continue;
+    const href = joinServiceUrl(ds.base, op.url);
+    if (!candidates.includes(href)) candidates.push(href);
+    const originHref = new URL(op.url, `${ds.base}/`).href;
+    if (!candidates.includes(originHref)) candidates.push(originHref);
+  }
+  const fallback = joinServiceUrl(ds.base, 'itineraire');
+  if (!candidates.includes(fallback)) candidates.push(fallback);
+  const value = {
+    base: ds.base,
+    resourceId,
+    profileDefault,
+    candidates,
+    parameters: {
+      resource: 'resource',
+      start: 'start',
+      end: 'end',
+      profile: 'profile',
+      optimization: 'optimization',
+    },
+    title: ds.title,
+    discovery: {
+      service: { request: ds.request, title: ds.title, bytes: ds.bytes, latencyMs: ds.latencyMs },
+      capabilities: {
+        request: capsUrl,
+        status: capsRes.status,
+        bytes: capsRes.bytes,
+        latencyMs: capsRes.latencyMs,
+        operations: operations.map((o) => o.id),
+        resources: resourceId ? [resourceId] : [],
+      },
+      documentation: ds.documentationUrl,
+    },
+    cached: false,
+  };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 16);
+  return value;
+}
+
+async function routeOnce(service, start, end, { profile, optimization, fetchImpl, clock }) {
+  const blocked = [];
+  let totalBytes = 0;
+  let totalLatency = 0;
+  let lastRequest = null;
+  let lastStatus = null;
+  let lastText = '';
+  const candidates = service.candidates.length ? service.candidates : [service.base];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const url = new URL(candidates[i]);
+    if (service.resourceId) url.searchParams.set(service.parameters.resource, service.resourceId);
+    url.searchParams.set(service.parameters.start, `${start.lon},${start.lat}`);
+    url.searchParams.set(service.parameters.end, `${end.lon},${end.lat}`);
+    if (service.parameters.profile) url.searchParams.set(service.parameters.profile, profile || service.profileDefault);
+    if (service.parameters.optimization) url.searchParams.set(service.parameters.optimization, optimization || 'fastest');
+    lastRequest = url.href;
+    const res = await fetchChecked(url.href, fetchImpl, clock, {
+      timeoutMs: 30000,
+      layer: 'itineraire',
+      provider: 'itineraire',
+    });
+    totalBytes += res.bytes;
+    totalLatency += res.latencyMs;
+    lastStatus = res.status;
+    lastText = res.text;
+    if (res.ok) {
+      const body = parseJsonResult(res, {
+        url,
+        layer: 'itineraire',
+        provider: 'itineraire',
+        fields: { pages: 1, bytes: totalBytes - res.bytes, latencyMs: totalLatency - res.latencyMs },
+      });
+      const bodyCode = body?.code;
+      const distance = Number(body?.distance);
+      const duration = Number(body?.duration);
+      if ((bodyCode && !/^ok$/i.test(String(bodyCode))) || !Number.isFinite(distance) || !Number.isFinite(duration)) {
+        throw new ZoneFluxError('Réponse d’itinéraire invalide', blockage('Réponse d’itinéraire invalide', {
+          request: url.href,
+          responseStatus: res.status,
+          response: res.text.slice(0, 300),
+          pages: 1,
+          bytes: totalBytes,
+          latencyMs: totalLatency,
+          layer: 'itineraire',
+          provider: 'itineraire',
+        }));
+      }
+      const geometry = body?.geometry;
+      const coords = geometry?.type === 'LineString' && Array.isArray(geometry.coordinates)
+        ? geometry.coordinates
+        : Array.isArray(geometry?.coordinates) ? geometry.coordinates : [];
+      return {
+        ok: true,
+        endpoint: url.href,
+        distance,
+        distanceUnit: body?.distanceUnit || 'meter',
+        duration,
+        timeUnit: body?.timeUnit || 'second',
+        geometry: { type: 'LineString', coordinates: coords },
+        resource: body?.resource || service.resourceId,
+        resourceVersion: body?.resourceVersion || null,
+        profile: body?.profile || profile || service.profileDefault,
+        optimization: body?.optimization || optimization || 'fastest',
+        crs: body?.crs || 'EPSG:4326',
+        bytes: totalBytes,
+        latencyMs: totalLatency,
+        status: res.status,
+      };
+    }
+    if (![404, 405].includes(Number(res.status)) || i === candidates.length - 1) {
+      throw new ZoneFluxError('Itinéraire en échec', blockage('Itinéraire en échec', {
+        request: url.href,
+        responseStatus: res.status,
+        response: res.error || res.text.slice(0, 300),
+        pages: 1,
+        bytes: totalBytes,
+        latencyMs: totalLatency,
+        layer: 'itineraire',
+        provider: 'itineraire',
+      }));
+    }
+    blocked.push({ request: url.href, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs });
+  }
+  throw new ZoneFluxError('Itinéraire en échec', blockage('Itinéraire en échec', {
+    request: lastRequest,
+    responseStatus: lastStatus,
+    response: String(lastText || '').slice(0, 300),
+    pages: 1,
+    bytes: totalBytes,
+    latencyMs: totalLatency,
+    layer: 'itineraire',
+    provider: 'itineraire',
+  }));
+}
+
+function parseTravelInputs(input) {
+  const from = input.from;
+  const to = input.to;
+  if (from && to) {
+    const a = parsePair(from);
+    const b = parsePair(to);
+    if (!a || !b) {
+      throw new ZoneFluxError('Coordonnées invalides', blockage('Coordonnées invalides : lon,lat attendus pour from et to', {
+        layer: 'itineraire',
+        provider: 'itineraire',
+      }));
+    }
+    return { mode: 'route', origin: { ...a, label: null }, destination: { ...b, label: null } };
+  }
+  const pointsRaw = input.points;
+  const list = Array.isArray(pointsRaw) ? pointsRaw
+    : typeof pointsRaw === 'string' ? pointsRaw.split(';').map((s) => s.trim()).filter(Boolean) : [];
+  if (list.length >= 2) {
+    const points = list.map(parsePair);
+    if (points.some((p) => !p)) {
+      throw new ZoneFluxError('Coordonnées invalides', blockage('Coordonnées invalides : points=lon,lat;lon,lat attendus', {
+        layer: 'itineraire',
+        provider: 'itineraire',
+      }));
+    }
+    return { mode: 'matrix', points };
+  }
+  throw new ZoneFluxError('Paramètres d’itinéraire manquants', blockage('Paramètres d’itinéraire manquants : from/to ou points', {
+    layer: 'itineraire',
+    provider: 'itineraire',
+  }));
+}
+
+export async function queryZoneTravel({
+  from = null,
+  to = null,
+  points = null,
+  fromAddress = null,
+  toAddress = null,
+  profile = null,
+  optimization = null,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+  cache = null,
+  cacheTtlMs = TRAVEL_CACHE_TTL_MS,
+  maxPoints = DEFAULT_MAX_MATRIX_POINTS,
+  forceRefresh = false,
+} = {}) {
+  const svc = await discoverNavigation({ fetchImpl, clock, forceRefresh });
+  const geocodeCache = new Map();
+  const geocodeMeta = { requests: 0, bytes: 0, latencyMs: 0 };
+  async function resolvePoint(value, explicitAddress) {
+    const raw = explicitAddress || value;
+    if (!raw) return null;
+    const pair = parsePair(raw);
+    if (pair) return { ...pair, label: null, geocoded: false };
+    if (geocodeCache.has(raw)) return geocodeCache.get(raw);
+    const res = await geocodeInternal(raw, { fetchImpl, clock, service: null, allowCache: false });
+    geocodeMeta.requests += 1;
+    geocodeMeta.bytes += res.bytes;
+    geocodeMeta.latencyMs += res.latencyMs;
+    const point = { lon: res.lon, lat: res.lat, label: res.label, geocoded: true, geocode: res };
+    geocodeCache.set(raw, point);
+    return point;
+  }
+  let parsed;
+  if (fromAddress || toAddress || (from && to && (!parsePair(from) || !parsePair(to)))) {
+    const origin = await resolvePoint(from, fromAddress);
+    const destination = await resolvePoint(to, toAddress);
+    if (!origin || !destination) {
+      throw new ZoneFluxError('Adresses d’itinéraire manquantes', blockage('Adresses d’itinéraire manquantes', {
+        layer: 'itineraire',
+        provider: 'itineraire',
+      }));
+    }
+    parsed = { mode: 'route', origin, destination };
+  } else {
+    parsed = parseTravelInputs({ from, to, points });
+  }
+  if (parsed.mode === 'matrix' && parsed.points.length > Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS)) {
+    throw new ZoneFluxError('Plafond technique de matrice atteint', blockage('Plafond technique de matrice atteint', {
+      request: svc.candidates[0] || svc.base,
+      responseStatus: null,
+      response: `points=${parsed.points.length} · maximum=${maxPoints}`,
+      limit: { maxPoints: Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS) },
+      layer: 'itineraire',
+      provider: 'itineraire',
+    }));
+  }
+  const cacheKey = `travel|${parsed.mode}|${JSON.stringify(parsed)}|${profile || ''}|${optimization || ''}`;
+  if (!forceRefresh) {
+    const cached = cacheGet(cacheKey, clock);
+    if (cached) return { ...cached, cached: true, latencyMs: 0 };
+  }
+  if (parsed.mode === 'route') {
+    const route = await routeOnce(svc, parsed.origin, parsed.destination, { profile, optimization, fetchImpl, clock });
+    const value = {
+      ok: true,
+      mode: 'route',
+      origin: { lon: parsed.origin.lon, lat: parsed.origin.lat, label: parsed.origin.label || null },
+      destination: { lon: parsed.destination.lon, lat: parsed.destination.lat, label: parsed.destination.label || null },
+      distance: route.distance,
+      distanceUnit: route.distanceUnit,
+      duration: route.duration,
+      timeUnit: route.timeUnit,
+      geometry: route.geometry,
+      resource: route.resource,
+      resourceVersion: route.resourceVersion,
+      profile: route.profile,
+      optimization: route.optimization,
+      crs: route.crs,
+      pages: 1 + geocodeMeta.requests,
+      bytes: route.bytes + geocodeMeta.bytes,
+      latencyMs: route.latencyMs + geocodeMeta.latencyMs,
+      geocoding: geocodeMeta,
+      source: {
+        name: 'API Géoplateforme — Calcul d’itinéraire',
+        endpoint: route.endpoint,
+        license: 'Licence Ouverte 2.0',
+      },
+      discovery: svc.discovery,
+      cached: false,
+    };
+    cacheSet(cacheKey, value, cacheTtlMs, clock, 128);
+    return value;
+  }
+  const n = parsed.points.length;
+  const distances = Array.from({ length: n }, () => Array(n).fill(0));
+  const durations = Array.from({ length: n }, () => Array(n).fill(0));
+  let pages = 0;
+  let bytes = 0;
+  let latencyMs = 0;
+  let endpoint = null;
+  let resourceVersion = null;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      if (i === j) continue;
+      const leg = await routeOnce(svc, parsed.points[i], parsed.points[j], { profile, optimization, fetchImpl, clock });
+      pages += 1;
+      bytes += leg.bytes;
+      latencyMs += leg.latencyMs;
+      endpoint = endpoint || leg.endpoint;
+      resourceVersion = leg.resourceVersion;
+      distances[i][j] = leg.distance;
+      durations[i][j] = leg.duration;
+    }
+  }
+  const value = {
+    ok: true,
+    mode: 'matrix',
+    points: parsed.points.map((p) => ({ lon: p.lon, lat: p.lat })),
+    matrix: { distances, durations },
+    distanceUnit: 'meter',
+    timeUnit: 'second',
+    profile: profile || svc.profileDefault,
+    optimization: optimization || 'fastest',
+    resource: svc.resourceId,
+    resourceVersion,
+    pairs: n * (n - 1),
+    pages: pages + geocodeMeta.requests,
+    routeCalls: pages,
+    bytes: bytes + geocodeMeta.bytes,
+    latencyMs: latencyMs + geocodeMeta.latencyMs,
+    geocoding: geocodeMeta,
+    source: {
+      name: 'API Géoplateforme — Calcul d’itinéraire (matrice par paires)',
+      endpoint: endpoint || svc.candidates[0] || svc.base,
+      license: 'Licence Ouverte 2.0',
+    },
+    discovery: svc.discovery,
+    cached: false,
+  };
+  cacheSet(cacheKey, value, cacheTtlMs, clock, 128);
+  return value;
+}
+
+async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
+  const spec = ZONE_FLUX_LAYERS.permis;
+  const objectLimit = Math.max(1, Number(maxObjects) || 20000);
+  const pageLimit = Math.max(1, Number(maxPages) || 20);
+  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
+  const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
+  const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
+  const [west, south, east, north] = bbox;
+  let pages = 0;
+  let bytes = 0;
+  let latencyMs = 0;
+  let rowsRead = 0;
+  let totalRows = 0;
+  let lastRequest = null;
+  let lastStatus = null;
+  const rows = [];
+  const requests = [];
+  const blockages = [...(resourcesInfo.blockages || [])];
+
+  for (const resource of resourcesInfo.resources) {
+    for (const commune of resolved.communes) {
+      let page = 1;
+      let handled = 0;
+      for (;;) {
+        if (pages >= pageLimit) {
+          throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
+            request: lastRequest,
+            responseStatus: lastStatus,
+            response: `pages=${pages} · ressource=${resource.title} · commune=${commune.code} · millésime=${resource.millesime}`,
+            objectsRead: rowsRead,
+            matched: totalRows || null,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxPages: pageLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        const url = new URL(resource.urls.rowsUrl);
+        url.searchParams.set('millesime', String(resource.millesime));
+        url.searchParams.set('page', String(page));
+        url.searchParams.set('pageSize', String(PERMIS_PAGE_SIZE));
+        url.searchParams.set(resource.communeColumn, `eq:${commune.code}`);
+        lastRequest = url.href;
+        const res = await fetchChecked(url.href, fetchImpl, clock, {
+          timeoutMs: 30000,
+          layer: spec.key,
+          provider: spec.key,
+          objectsRead: rowsRead,
+          matched: totalRows || null,
+          pages,
+          bytes,
+          latencyMs,
+        });
+        pages += 1;
+        bytes += res.bytes;
+        latencyMs += res.latencyMs;
+        lastStatus = res.status;
+        if (bytes > byteLimit) {
+          throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+            request: lastRequest,
+            responseStatus: lastStatus,
+            response: String(res.text || '').slice(0, 300),
+            objectsRead: rowsRead,
+            matched: totalRows || null,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxBytes: byteLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        const body = parseJsonResult(res, {
+          url: lastRequest,
+          layer: spec.key,
+          provider: spec.key,
+          fields: { objectsRead: rowsRead, matched: totalRows || null, pages: pages - 1, bytes: bytes - res.bytes, latencyMs: latencyMs - res.latencyMs },
+        });
+        const pageTotal = Number(body?.total);
+        if (Number.isFinite(pageTotal)) totalRows += handled === 0 ? pageTotal : 0;
+        const data = Array.isArray(body?.data) ? body.data : [];
+        requests.push({ url: url.href, status: res.status, page, bytes: res.bytes, latencyMs: res.latencyMs, rows: data.length, resource: resource.rid, commune: commune.code });
+        rowsRead += data.length;
+        if (rowsRead > objectLimit) {
+          throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+            request: lastRequest,
+            responseStatus: lastStatus,
+            response: String(res.text || '').slice(0, 300),
+            objectsRead: rowsRead,
+            matched: totalRows || rowsRead,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxObjects: objectLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        for (const row of data) {
+          rows.push({ row, resource, commune });
+        }
+        handled += data.length;
+        if (!data.length) break;
+        if (Number.isFinite(pageTotal) && handled >= pageTotal) break;
+        if (!body?.nextPage && data.length < PERMIS_PAGE_SIZE) break;
+        page += 1;
+      }
+    }
+  }
+  if (rows.length > geocodeLimit) {
+    throw new ZoneFluxError('Plafond technique de géocodage atteint', blockage('Plafond technique de géocodage atteint', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      response: `autorisations=${rows.length} · maximum géocodable=${geocodeLimit}`,
+      objectsRead: rowsRead,
+      matched: totalRows || rows.length,
+      pages,
+      bytes,
+      latencyMs,
+      limit: { maxGeocode: geocodeLimit },
+      layer: spec.key,
+      provider: spec.key,
+    }));
+  }
+  let geocodeSvc = null;
+  if (rows.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+  const records = [];
+  const unplacedRecords = [];
+  let unplaced = 0;
+  let missingAddress = 0;
+  let missingGeocode = 0;
+  let outsideBbox = 0;
+  let geocodeRequests = 0;
+
+  function addressOf(row) {
+    const numberKey = pickKey(row, [/NUM.*TER/i, /NUM.*VOIE/i]);
+    const streetKey = pickKey(row, [/LIBVOIE/i, /ADR_.*VOIE/i, /^VOIE$/i]);
+    const localityKey = pickKey(row, [/LOCALITE.*TER/i, /ADR_.*LOCALITE/i, /^LOCALITE$/i]);
+    const postcodeKey = pickKey(row, [/CODPOST.*TER/i, /ADR_.*CODPOST/i, /^CODPOST/i]);
+    const number = valueOf(row, numberKey) != null ? String(valueOf(row, numberKey)).trim() : '';
+    const street = valueOf(row, streetKey) != null ? String(valueOf(row, streetKey)).trim() : '';
+    const locality = valueOf(row, localityKey) != null ? String(valueOf(row, localityKey)).trim() : '';
+    const postcode = valueOf(row, postcodeKey) != null ? String(valueOf(row, postcodeKey)).trim() : '';
+    return [number, street, locality, postcode].filter(Boolean).join(' ').trim();
+  }
+
+  for (let index = 0; index < rows.length; index += 1) {
+    const { row, resource, commune } = rows[index];
+    const address = addressOf(row);
+    const typeKey = pickKey(row, [/type.*dau|type.*autor/i]);
+    const numKey = pickKey(row, [/num.*dau/i]);
+    const denomKey = pickKey(row, [/denom|demand/i]);
+    const dateKey = pickKey(row, [/date.*autor/i]);
+    const type = valueOf(row, typeKey) != null ? String(valueOf(row, typeKey)) : '';
+    const num = valueOf(row, numKey) != null ? String(valueOf(row, numKey)) : '';
+    const denom = valueOf(row, denomKey) != null ? String(valueOf(row, denomKey)).trim() : '';
+    const date = valueOf(row, dateKey) != null ? String(valueOf(row, dateKey)) : '';
+    const id = `${resource.rid}:${num || index}`;
+    const properties = {
+      ...compactObject(row),
+      commune_insee: commune.code,
+      commune_nom: commune.name,
+      departement: commune.department,
+      millesime: resource.millesime,
+      source_resource: resource.title,
+      source_dataset: resourcesInfo.datasetTitle,
+      type_autorisation: type || null,
+      numero_dossier: num || null,
+      demandeur: denom || null,
+      date_autorisation: date || null,
+      adresse: address || null,
+    };
+    if (!address) {
+      missingAddress += 1;
+      unplaced += 1;
+      unplacedRecords.push(makeUnplacedRecord({
+        id,
+        title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — adresse absente`,
+        kind: 'permit',
+        properties,
+        sourceName: spec.source.name,
+        sourceUrl: resource.urls.rowsUrl,
+      }));
+      continue;
+    }
+    let geocode = null;
+    const geocodeService = geocodeSvc || await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+    try {
+      geocode = await geocodeInternal(address, { fetchImpl, clock, service: geocodeService, allowCache: true });
+    } catch (error) {
+      if (error instanceof ZoneFluxError && error.message === 'Adresse introuvable') {
+        missingGeocode += 1;
+        bytes += Number(error.details?.bytes) || 0;
+        latencyMs += Number(error.details?.latencyMs) || 0;
+        geocodeRequests += 1;
+        unplaced += 1;
+        unplacedRecords.push(makeUnplacedRecord({
+          id,
+          title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — ${address} (non géocodée)`,
+          kind: 'permit',
+          properties,
+          sourceName: spec.source.name,
+          sourceUrl: resource.urls.rowsUrl,
+        }));
+        continue;
+      }
+      throw error;
+    }
+    if (!geocode.cached) geocodeRequests += 1;
+    bytes += geocode.bytes || 0;
+    latencyMs += geocode.latencyMs || 0;
+    if (geocode.lon < west || geocode.lon > east || geocode.lat < south || geocode.lat > north) {
+      outsideBbox += 1;
+      continue;
+    }
+    properties.adresse_geocodee = geocode.label;
+    records.push(makePointRecord({
+      id,
+      title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — ${denom || address}`,
+      kind: 'permit',
+      lat: geocode.lat,
+      lon: geocode.lon,
+      properties,
+      sourceName: spec.source.name,
+      sourceUrl: resource.urls.rowsUrl,
+    }));
+  }
+  if (missingAddress || missingGeocode || outsideBbox) {
+    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, hors_bbox=${outsideBbox}`;
+    blockages.push(exclusionBlockage('Permis non localisés dans la bbox', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      objectsRead: rowsRead,
+      matched: totalRows || rows.length,
+      pages,
+      bytes,
+      latencyMs,
+      layer: spec.key,
+      provider: spec.key,
+    }, missingAddress + missingGeocode + outsideBbox, { detail }));
+  }
+  if (!records.length) {
+    blockages.push(exclusionBlockage('Zone vide : aucune autorisation localisée dans la bbox', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      objectsRead: rowsRead,
+      matched: totalRows || rows.length,
+      pages,
+      bytes,
+      latencyMs,
+      layer: spec.key,
+      provider: spec.key,
+    }, rows.length));
+  }
+  return {
+    records,
+    unplacedRecords,
+    objects: records.length,
+    objectsRead: rowsRead,
+    unplaced,
+    matched: totalRows || rows.length,
+    pages,
+    bytes,
+    latencyMs: Math.round(latencyMs),
+    complete: true,
+    geometryKind: 'point',
+    typeName: null,
+    title: 'SDES DiDo / Sitadel — autorisations d’urbanisme par commune',
+    crs: 'EPSG:4326',
+    bboxCrs: 'EPSG:4326',
+    source: {
+      name: spec.source.name,
+      endpoint: resourcesInfo.resources[0]?.urls.rowsUrl || resourcesInfo.request,
+      license: spec.source.license,
+    },
+    provider: spec.key,
+    layer: spec.key,
+    layerId: spec.id,
+    label: spec.label,
+    unit: spec.unit,
+    dataset: resourcesInfo.datasetTitle,
+    millesime: resourcesInfo.resources[0]?.millesime || null,
+    communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
+    resources: resourcesInfo.resources.map((r) => ({ rid: r.rid, title: r.title, millesime: r.millesime, rows: r.rows })),
+    requests,
+    excluded: { missingAddress, missingGeocode, outsideBbox },
+    geocoding: { requests: geocodeRequests, limit: geocodeLimit },
+    blockages,
+    empty: records.length === 0,
+    discovery: {
+      range: resourcesInfo.discovery,
+      geo: geocodeSvc ? geocodeSvc.discovery : null,
+      communes: resolved.discovery,
+    },
+  };
+}
+
+export async function queryBusinessZone(layerKey, options) {
+  const opts = { ...options, forceRefresh: false };
+  if (layerKey === 'entreprises') return queryEntreprises(opts);
+  if (layerKey === 'population') return queryPopulation(opts);
+  if (layerKey === 'permis') return queryPermis(opts);
+  throw new ZoneFluxError('Flux métier inconnu', blockage('Flux métier inconnu', {
+    layer: layerKey || null,
+    provider: layerKey || null,
+    response: `Couches : ${Object.values(ZONE_FLUX_LAYERS).map((s) => s.key).join(', ')}`,
+  }));
+}
+
+export default queryBusinessZone;

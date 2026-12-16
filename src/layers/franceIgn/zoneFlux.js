@@ -117,6 +117,48 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
     endpoint: GEORISQUES_ENDPOINT,
     dangers: GEORISQUES_DANGERS,
   }),
+  entreprises: Object.freeze({
+    key: 'entreprises',
+    id: 'fr-entreprises',
+    label: 'Entreprises et établissements actifs (SIRENE — API Recherche d’Entreprises, flux par zone)',
+    unit: 'établissements',
+    fallbackLayer: 'fr-entreprises',
+    geometry: 'point',
+    minZoom: 250,
+    source: Object.freeze({
+      name: 'API Recherche d’Entreprises (SIRENE) — flux par zone',
+      endpoint: 'découvert dans data.gouv.fr dataservices',
+      license: 'Licence Ouverte 2.0',
+    }),
+  }),
+  population: Object.freeze({
+    key: 'population',
+    id: 'fr-population-communes',
+    label: 'Population légale par commune (INSEE Melodi — flux par zone)',
+    unit: 'communes',
+    fallbackLayer: 'fr-population-communes',
+    geometry: 'point',
+    minZoom: 80,
+    source: Object.freeze({
+      name: 'INSEE Melodi — populations de référence par commune',
+      endpoint: 'découvert dans data.gouv.fr dataservices',
+      license: 'Licence Ouverte 2.0',
+    }),
+  }),
+  permis: Object.freeze({
+    key: 'permis',
+    id: 'fr-permis-construire',
+    label: 'Permis de construire et autorisations d’urbanisme (Sitadel / SDES — flux par commune)',
+    unit: 'autorisations',
+    fallbackLayer: 'fr-permis-construire',
+    geometry: 'point',
+    minZoom: 160,
+    source: Object.freeze({
+      name: 'SDES DiDo — Sitadel, autorisations d’urbanisme par commune',
+      endpoint: 'découvert dans data.gouv.fr datasets',
+      license: 'Licence Ouverte 2.0',
+    }),
+  }),
 });
 
 const ALIASES = Object.freeze({
@@ -125,6 +167,9 @@ const ALIASES = Object.freeze({
   'fr-dvf-sales': 'dvf',
   'fr-georisques-risks': 'georisques',
   'france-georisques': 'georisques',
+  'fr-entreprises': 'entreprises',
+  'fr-population-communes': 'population',
+  'fr-permis-construire': 'permis',
 });
 
 export const ZONE_FLUX_ALLOWED_HOSTS = Object.freeze(new Set([
@@ -175,11 +220,20 @@ const round6 = (n) => Math.round(Number(n) * 1e6) / 1e6;
 const CAPS_CACHE = new Map();
 const DISCOVERY_CACHE = new Map();
 const ZONE_CACHE = new Map();
+const EXTRA_CACHE_RESETS = new Set();
+
+/** Permet aux modules de flux spécialisés d’enregistrer leur remise à zéro. */
+export function registerZoneCacheReset(resetFn) {
+  if (typeof resetFn === 'function') EXTRA_CACHE_RESETS.add(resetFn);
+}
 
 export function resetZoneFluxCaches() {
   CAPS_CACHE.clear();
   DISCOVERY_CACHE.clear();
   ZONE_CACHE.clear();
+  for (const resetFn of EXTRA_CACHE_RESETS) {
+    try { resetFn(); } catch { /* une remise à zéro ne doit pas bloquer le flux */ }
+  }
 }
 
 function cacheGet(map, key, clock) {
@@ -205,7 +259,7 @@ function layerSpec(layerId) {
   return key ? ZONE_FLUX_LAYERS[key] : null;
 }
 
-async function requestText(url, fetchImpl, clock, {
+export async function requestText(url, fetchImpl, clock, {
   timeoutMs = 30000,
   accept = 'application/json, application/xml, text/xml, */*',
   layer = null,
@@ -885,7 +939,7 @@ async function queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes
   };
 }
 
-async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
+export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
   const caps = await readCapabilities(GEOPF_ENDPOINT, { fetchImpl, clock, layer: 'communes', provider: 'admin-express' });
   const ft = selectWfsFeatureType(caps, COMMUNE_DISCOVERY, 'Limites administratives — commune', {
     layer: 'communes',
@@ -929,11 +983,16 @@ async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
     if (!code) continue;
     const department = String(props.code_insee_du_departement || '').trim()
       || (code.length === 5 && code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2));
+    const bounds = Array.isArray(record.bounds) && record.bounds.length === 4 ? record.bounds : null;
+    const center = bounds
+      ? [round6((bounds[0] + bounds[2]) / 2), round6((bounds[1] + bounds[3]) / 2)]
+      : null;
     communes.push({
       code,
       name: props.nom_officiel || props.nom || code,
       department,
-      bounds: record.bounds,
+      bounds,
+      center,
     });
   }
   if (!communes.length) {
@@ -2245,8 +2304,11 @@ async function queryGeorisques({ bbox, fetchImpl, clock, maxObjects, maxPages, m
   };
 }
 
-function zoneKey(layerKey, bbox) {
-  return `${layerKey}|${bbox.map((n) => Number(n).toFixed(4)).join(',')}`;
+function zoneKey(layerKey, bbox, filters = {}) {
+  const extra = [];
+  if (filters.naf) extra.push(`naf=${String(filters.naf).trim().toLowerCase()}`);
+  if (filters.effectif) extra.push(`eff=${String(filters.effectif).trim().toLowerCase()}`);
+  return `${layerKey}|${bbox.map((n) => Number(n).toFixed(4)).join(',')}${extra.length ? `|${extra.join('|')}` : ''}`;
 }
 
 /**
@@ -2257,6 +2319,8 @@ export async function queryZoneFlux({
   layerId,
   bbox,
   zoom = 1,
+  naf = null,
+  effectif = null,
   fetchImpl = (...args) => fetch(...args),
   clock = () => Date.now(),
   cache = ZONE_CACHE,
@@ -2265,6 +2329,7 @@ export async function queryZoneFlux({
   maxPages = ZONE_FLUX_MAX_PAGES,
   maxBytes = ZONE_FLUX_MAX_BYTES,
   maxCommunes = ZONE_FLUX_MAX_COMMUNES,
+  maxGeocode = undefined,
   forceRefresh = false,
 } = {}) {
   const spec = layerSpec(layerId);
@@ -2283,7 +2348,8 @@ export async function queryZoneFlux({
   }
   const zoomValue = Number(zoom);
   const safeZoom = Number.isFinite(zoomValue) && zoomValue > 0 ? zoomValue : 1;
-  const key = zoneKey(spec.key, zone);
+  const filters = { naf: naf == null ? null : String(naf).trim(), effectif: effectif == null ? null : String(effectif).trim() };
+  const key = zoneKey(spec.key, zone, filters);
   const startedAt = nowMs(clock);
   if (!forceRefresh && cache) {
     const cached = cacheGet(cache, key, clock);
@@ -2297,13 +2363,30 @@ export async function queryZoneFlux({
       };
     }
   }
-  const options = { bbox: zone, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes };
+  const options = {
+    bbox: zone,
+    fetchImpl,
+    clock,
+    maxObjects,
+    maxPages,
+    maxBytes,
+    maxCommunes,
+    maxGeocode,
+    naf: filters.naf,
+    effectif: filters.effectif,
+    spec,
+    resolveCommunes,
+  };
   let result;
   try {
     if (spec.key === 'ban') result = await queryBan(options);
     else if (spec.key === 'cadastre') result = await queryCadastre(options);
     else if (spec.key === 'dvf') result = await queryDvf(options);
-    else result = await queryGeorisques(options);
+    else if (spec.key === 'georisques') result = await queryGeorisques(options);
+    else {
+      const { queryBusinessZone } = await import('./zoneBusiness.js');
+      result = await queryBusinessZone(spec.key, options);
+    }
   } catch (error) {
     if (error instanceof ZoneFluxError) throw error;
     throw new ZoneFluxError('Flux par zone en échec', blockage(String(error?.message || error), {
@@ -2339,6 +2422,7 @@ export async function queryZoneFlux({
     cacheTtlMs,
     fallback: false,
     source: result.source || spec.source,
+    filters: result.filters || filters,
     features: result.records || [],
     unplacedRecords: result.unplacedRecords || [],
     ...Object.fromEntries(Object.entries(result).filter(([k]) => ![

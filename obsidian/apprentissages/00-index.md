@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 93. Types : decision (7), best_practice (23), piege (20), fait_verifie (40), fait_non_verifie (3).
+Entrées : 95. Types : decision (7), best_practice (23), piege (21), fait_verifie (41), fait_non_verifie (3).
 
 ## decision
 
@@ -52,6 +52,7 @@ Entrées : 93. Types : decision (7), best_practice (23), piege (20), fait_verifi
 | 2026-12-16 | piege | ATLAS — ESPN : résoudre une équipe par alias Wikidata avant les alias dérivés | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-espn-resoudre-une-equipe-par-alias-wikidata-avant-les-]] |
 | 2026-12-16 | piege | JavaScript — \b ne borne pas un mot accentué comme équipe | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-javascript-b-ne-borne-pas-un-mot-accentue-comme-equipe]] |
 | 2026-12-16 | piege | OSM API : /relation/{id}/full.json peut rendre une version antérieure de la relation | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-osm-api-relation-id-full-json-peut-rendre-une-version-anteri]] |
+| 2026-12-16 | piege | Piège flux B2B — DiDo CSV national, geocoding et champs découverts | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-piege-flux-b2b-dido-csv-national-geocoding-et-champs-decouve]] |
 | 2026-12-16 | piege | refDir.csv Cerema : en-tête 20 colonnes pour 19 champs par ligne (décalage à détecter) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-refdir-csv-cerema-en-tete-20-colonnes-pour-19-champs-par-lig]] |
 | 2026-12-16 | piege | Relais fetch Node : ne jamais recopier Content-Length après décompression automatique | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-relais-fetch-node-ne-jamais-recopier-content-length-apres-de]] |
 | 2026-12-16 | piege | Wikidata geosearch : un score plancher de proximité suffit à associer une entité sans rapport | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-wikidata-geosearch-un-score-plancher-de-proximite-suffit-a-a]] |
@@ -77,6 +78,7 @@ Entrées : 93. Types : decision (7), best_practice (23), piege (20), fait_verifi
 | 2026-12-16 | fait_verifie | Actualités 20 points graine 20261217 : 118 articles pertinents sur 20 fiches, zéro hors sujet | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-20-points-graine-20261217-118-articles-pertinents]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B : cache Worker 45 s, registre serveur de 7 sources, quarantaine 180 s et dernier état connu | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-cache-worker-45-s-registre-serveur-de-7-sources-]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B ouvert sans clé : candidats ordonnés et budget mesuré | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ouvert-sans-cle-candidats-ordonnes-et-budget-mes]] |
+| 2026-12-16 | fait_verifie | ATLAS étape 11 — flux B2B par zone : découvertes et pièges des 4 APIs | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-etape-11-flux-b2b-par-zone-decouvertes-et-pieges-des-4]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche arrêt bus, tram et métro : GTFS-RT urbain découvert dynamiquement | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-arret-bus-tram-et-metro-gtfs-rt-urbain-decouvert]] |
 | 2026-12-16 | fait_verifie | ATLAS — fiche stade : clubs P466/P115, ESPN sans clé et entraînement récent | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-stade-clubs-p466-p115-espn-sans-cle-et-entrainem]] |

@@ -602,12 +602,15 @@ test('étape 10 — front : le module zone-flux expose les 4 couches et demande 
   const flux = sandbox.window.ATLAS_ZONE_FLUX;
   assert.ok(flux);
   const catalog = flux.catalog();
-  assert.equal(catalog.length, 4);
+  assert.equal(catalog.length, 7);
   assert.deepEqual(catalog.map((entry) => entry.id), [
     'fr-ban-adresses',
     'fr-cadastre-parcels',
     'fr-dvf-sales',
     'fr-georisques-risks',
+    'fr-entreprises',
+    'fr-population-communes',
+    'fr-permis-construire',
   ]);
   assert.equal(flux.has('fr-ban-adresses'), true);
   assert.equal(flux.layer('fr-ban-adresses').fallback, 'fr-ban-adresses');

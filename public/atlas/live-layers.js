@@ -181,7 +181,7 @@
       const zoneFlux = window.ATLAS_ZONE_FLUX;
       if (zoneFlux?.has?.(id) && zoneFlux.use?.(id, camera())) {
         const cam = camera();
-        const snapshot = await zoneFlux.read(id, cam, { signal });
+        const snapshot = await zoneFlux.read(id, cam, { signal, filters: state.zoneFilters?.get?.(id) });
         const entry = {
           id,
           desc,
@@ -1293,7 +1293,7 @@
   function refreshTray() {
     const rows = $('liveTray');
     if (!rows) return;
-    const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail', 'lignes-france-waterways', 'lignes-france-lakes', 'lignes-france-roads', 'lignes-france-limites'];
+    const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'fr-entreprises', 'fr-population-communes', 'fr-permis-construire', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail', 'lignes-france-waterways', 'lignes-france-lakes', 'lignes-france-roads', 'lignes-france-limites'];
     const known = new Set(state.catalog.map((d) => d.id));
     const ordered = [...main.filter((id) => !known.size || known.has(id)), ...state.catalog.map((d) => d.id).filter((id) => !main.includes(id))];
     const ids = ordered.length ? ordered : main;
@@ -1584,13 +1584,29 @@
       return { drawn: job.drawn, total: entry ? entry.records.length : 0, done: job.done };
     },
     refreshCatalog() {
-      state.catalog = [...(state.repoCatalog || []), ...(window.ATLAS_OPEN_BASES?.catalog?.() || []), ...(window.ATLAS_WFS_FLUX?.catalog?.() || [])];
+      state.catalog = mergedCatalog();
       refreshTray();
       setStatus();
       openCatalogRender?.();
       return state.catalog.length;
     }
   };
+
+  function mergedCatalog() {
+    const base = [...(state.repoCatalog || [])];
+    const seen = new Set(base.map((entry) => entry.id));
+    const extras = [
+      ...(window.ATLAS_OPEN_BASES?.catalog?.() || []),
+      ...(window.ATLAS_WFS_FLUX?.catalog?.() || []),
+      ...(window.ATLAS_ZONE_FLUX?.catalog?.() || []),
+    ];
+    for (const entry of extras) {
+      if (!entry?.id || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      base.push(entry);
+    }
+    return base;
+  }
 
   window.ATLAS_LIVE = api;
 
@@ -1613,14 +1629,14 @@
       // Une seule liste : les relevés du dépôt et les bases ouvertes lues en
       // direct y figurent côte à côte, sous la même case.
       state.repoCatalog = data.layers || [];
-      state.catalog = [...state.repoCatalog, ...(window.ATLAS_OPEN_BASES?.catalog?.() || []), ...(window.ATLAS_WFS_FLUX?.catalog?.() || [])];
+      state.catalog = mergedCatalog();
       if (invRes?.ok) {
         state.inventory = await invRes.json();
         state.weights = new Map((state.inventory.layers || []).map((l) => [l.id, l]));
       }
     } catch (error) {
       console.warn('ATLAS_LIVE catalogue', error);
-      state.catalog = [...(window.ATLAS_OPEN_BASES?.catalog?.() || []), ...(window.ATLAS_WFS_FLUX?.catalog?.() || [])];
+      state.catalog = mergedCatalog();
     }
     await loadPluReadState();
     state.ready = true;

@@ -1,5 +1,7 @@
 # Flux par zone — BAN, cadastre, DVF, Géorisques et découverte générique
 
+> Étape 11 (entreprises, population, permis, géocodage/itinéraire/matrice) : voir [FLUX-ZONE-B2B.md](FLUX-ZONE-B2B.md).
+
 Mesure du 16 décembre 2026. Les quatre grosses couches françaises ne sont plus
 interrogées par téléchargement global : chaque demande porte la seule `bbox`
 visible, les réponses sont filtrées et dessinées en entier, et les replis

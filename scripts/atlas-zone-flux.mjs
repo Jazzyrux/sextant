@@ -23,9 +23,17 @@ import {
   discoverZoneSources,
   resetZoneDiscoveryCaches,
 } from '../src/layers/franceIgn/zoneDiscovery.js';
+import {
+  geocodeQuery,
+  loadNafReferential,
+  queryZoneTravel,
+  resetZoneBusinessCaches,
+} from '../src/layers/franceIgn/zoneBusiness.js';
 
 export const ZONE_FLUX_ROUTE = '/api/atlas/zone-flux';
 export const ZONE_SOURCES_ROUTE = '/api/atlas/zone-sources';
+export const ZONE_TRAVEL_ROUTE = '/api/atlas/zone-travel';
+export const ZONE_REFERENTIALS_ROUTE = '/api/atlas/zone-referentials';
 
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -182,6 +190,10 @@ export async function zoneFluxRoute(request, env, options = {}) {
   const zoom = zoomRaw == null ? 1 : Number(zoomRaw);
   if (!Number.isFinite(zoom) || zoom <= 0) return json(400, { ok: false, error: 'zoom invalide' });
 
+  const maxGeocodeRaw = url.searchParams.has('maxGeocode') ? Number(url.searchParams.get('maxGeocode')) : options.maxGeocode;
+  if (maxGeocodeRaw != null && (!Number.isFinite(maxGeocodeRaw) || maxGeocodeRaw <= 0)) {
+    return json(400, { ok: false, error: 'maxGeocode invalide' });
+  }
   const clock = options.clock || (() => Date.now());
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
@@ -190,6 +202,8 @@ export async function zoneFluxRoute(request, env, options = {}) {
       layerId: spec.key,
       bbox,
       zoom,
+      naf: url.searchParams.get('naf'),
+      effectif: url.searchParams.get('effectif'),
       fetchImpl,
       clock,
       cache: options.cache,
@@ -198,6 +212,7 @@ export async function zoneFluxRoute(request, env, options = {}) {
       maxPages: options.maxPages,
       maxBytes: options.maxBytes,
       maxCommunes: options.maxCommunes,
+      maxGeocode: maxGeocodeRaw,
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
     });
     return json(200, request.method === 'HEAD' ? {} : result, {
@@ -343,5 +358,104 @@ export async function zoneSourcesRoute(request, env, options = {}) {
   }
 }
 
-export { resetZoneDiscoveryCaches };
+export async function zoneTravelRoute(request, env, options = {}) {
+  const url = new URL(request.url);
+  if (url.pathname !== ZONE_TRAVEL_ROUTE) return null;
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return json(405, { ok: false, error: 'Lecture uniquement' });
+  }
+  const clock = options.clock || (() => Date.now());
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const forceRefresh = Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1');
+  const q = url.searchParams.get('q');
+  const maxPointsRaw = url.searchParams.has('maxPoints') ? Number(url.searchParams.get('maxPoints')) : options.maxPoints;
+  if (maxPointsRaw != null && (!Number.isFinite(maxPointsRaw) || maxPointsRaw < 2)) {
+    return json(400, { ok: false, error: 'maxPoints invalide (>= 2)' });
+  }
+  try {
+    let result;
+    if (q != null) {
+      if (!q.trim()) return json(400, { ok: false, error: 'q vide' });
+      result = await geocodeQuery(q, { fetchImpl, clock, forceRefresh });
+      return json(200, request.method === 'HEAD' ? {} : result, {
+        'Cache-Control': 'public, max-age=60',
+        'X-Zone-Travel-Cache': result.cached ? 'hit' : 'miss',
+      });
+    }
+    const pointsParam = url.searchParams.getAll('points').filter(Boolean);
+    const points = pointsParam.length > 1 ? pointsParam : (pointsParam[0] || url.searchParams.getAll('point').join(';') || null);
+    const fromAddress = url.searchParams.get('fromAddress') || url.searchParams.get('from_address');
+    const toAddress = url.searchParams.get('toAddress') || url.searchParams.get('to_address');
+    result = await queryZoneTravel({
+      from: url.searchParams.get('from'),
+      to: url.searchParams.get('to'),
+      points,
+      fromAddress,
+      toAddress,
+      profile: url.searchParams.get('profile'),
+      optimization: url.searchParams.get('optimization'),
+      fetchImpl,
+      clock,
+      cache: options.travelCache || options.cache,
+      maxPoints: maxPointsRaw,
+      forceRefresh,
+    });
+    return json(200, request.method === 'HEAD' ? {} : result, {
+      'Cache-Control': 'public, max-age=60',
+      'X-Zone-Travel-Cache': result.cached ? 'hit' : 'miss',
+    });
+  } catch (error) {
+    const details = blockedFromError(error);
+    return json(503, {
+      ok: false,
+      error: summary(details),
+      blocked: details,
+      route: ZONE_TRAVEL_ROUTE,
+    });
+  }
+}
+
+export async function zoneReferentialsRoute(request, env, options = {}) {
+  const url = new URL(request.url);
+  if (url.pathname !== ZONE_REFERENTIALS_ROUTE) return null;
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return json(405, { ok: false, error: 'Lecture uniquement' });
+  }
+  const name = String(url.searchParams.get('name') || 'naf').trim().toLowerCase();
+  if (name !== 'naf') return json(400, { ok: false, error: 'name=naf attendu' });
+  const clock = options.clock || (() => Date.now());
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  try {
+    const result = await loadNafReferential({
+      fetchImpl,
+      clock,
+      forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
+    });
+    const body = {
+      ok: true,
+      name: 'naf',
+      count: result.count,
+      categories: result.categories,
+      source: result.source,
+      request: result.request,
+      bytes: result.bytes,
+      latencyMs: result.latencyMs,
+      cached: result.cached,
+    };
+    return json(200, request.method === 'HEAD' ? {} : body, {
+      'Cache-Control': 'public, max-age=300',
+      'X-Zone-Flux-Cache': result.cached ? 'hit' : 'miss',
+    });
+  } catch (error) {
+    const details = blockedFromError(error);
+    return json(503, {
+      ok: false,
+      error: summary(details),
+      blocked: details,
+      name: 'naf',
+    });
+  }
+}
+
+export { resetZoneDiscoveryCaches, resetZoneBusinessCaches };
 export default zoneFluxRoute;

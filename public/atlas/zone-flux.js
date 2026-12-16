@@ -1,4 +1,4 @@
-/* ATLAS — flux par zone BAN, Cadastre, DVF et Géorisques.
+/* ATLAS — flux par zone BAN, Cadastre, DVF, Géorisques, Entreprises, Population, Permis.
  *
  * Chaque couche demande au serveur la seule bbox visible :
  * GET /api/atlas/zone-flux?layer=…&bbox=w,s,e,n&zoom=… . Le serveur interroge
@@ -55,6 +55,40 @@
       geometry: 'mixed',
       minZoom: 120,
       source: 'Géorisques WFS — dangers par zone (Licence Ouverte 2.0)',
+    },
+    'fr-entreprises': {
+      id: 'fr-entreprises',
+      key: 'entreprises',
+      label: 'Entreprises et établissements actifs (SIRENE — flux par zone)',
+      unit: 'établissements',
+      fallback: 'fr-entreprises',
+      color: 'rgba(255,186,107,.9)',
+      geometry: 'points',
+      minZoom: 250,
+      filters: ['naf', 'effectif'],
+      source: 'API Recherche d’Entreprises (SIRENE) — flux par zone, filtres NAF/effectif (Licence Ouverte 2.0)',
+    },
+    'fr-population-communes': {
+      id: 'fr-population-communes',
+      key: 'population',
+      label: 'Population légale par commune (INSEE Melodi — flux par zone)',
+      unit: 'communes',
+      fallback: 'fr-population-communes',
+      color: 'rgba(180,196,255,.9)',
+      geometry: 'points',
+      minZoom: 80,
+      source: 'INSEE Melodi — populations légales par commune, millésime le plus récent (Licence Ouverte 2.0)',
+    },
+    'fr-permis-construire': {
+      id: 'fr-permis-construire',
+      key: 'permis',
+      label: 'Permis de construire et autorisations d’urbanisme (Sitadel / SDES — flux par commune)',
+      unit: 'autorisations',
+      fallback: 'fr-permis-construire',
+      color: 'rgba(242,143,183,.9)',
+      geometry: 'points',
+      minZoom: 160,
+      source: 'SDES DiDo / Sitadel — autorisations d’urbanisme par commune (Licence Ouverte 2.0)',
     },
   };
 
@@ -252,8 +286,13 @@
     if (!def) throw new Error(`Couche zone inconnue : ${id}`);
     const bbox = options.bbox || viewBBox(cam);
     const zoom = Number(cam?.zoom || 1);
-    const url = `/api/atlas/zone-flux?layer=${encodeURIComponent(def.key)}`
+    const filters = options.filters || {};
+    const naf = filters.naf ?? options.naf;
+    const effectif = filters.effectif ?? options.effectif;
+    let url = `/api/atlas/zone-flux?layer=${encodeURIComponent(def.key)}`
       + `&bbox=${bbox.map((n) => Number(n).toFixed(5)).join(',')}&zoom=${Number(zoom.toFixed(2))}`;
+    if (naf != null && String(naf).trim()) url += `&naf=${encodeURIComponent(String(naf).trim())}`;
+    if (effectif != null && String(effectif).trim()) url += `&effectif=${encodeURIComponent(String(effectif).trim())}`;
     let response = null;
     let payload = null;
     try {
