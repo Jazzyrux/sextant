@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 85. Types : decision (7), best_practice (21), piege (19), fait_verifie (35), fait_non_verifie (3).
+Entrées : 86. Types : decision (7), best_practice (22), piege (19), fait_verifie (35), fait_non_verifie (3).
 
 ## decision
 
@@ -26,6 +26,7 @@ Entrées : 85. Types : decision (7), best_practice (21), piege (19), fait_verifi
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |
 | 2026-12-16 | best_practice | ATLAS — découverte GTFS-RT stricte : un jeu VLS/Vélib n’est jamais candidat pour une gare | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-decouverte-gtfs-rt-stricte-un-jeu-vls-velib-n-est-jama]] |
 | 2026-12-16 | best_practice | ATLAS — dérive des points : zéro table figée, pays Natural Earth et géocodage Nominatim | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-derive-points-zero-table-figee-pays-ne-geocodage-nominatim]] |
+| 2026-12-16 | best_practice | ATLAS — étape 4 : zones OMS, point programme UE et recherche officielle stricte | freebuff/edb911c78c67b5c114ce57c1 | [[CONTEXTE]] [[INDEX]] | [[apprentissages/2026-12-16-atlas-etape-4-zones-oms-point-programme-ue-et-recherche-offi]] |
 | 2026-12-16 | best_practice | ATLAS — fiches multi-pays OMS et UE : un point par pays cité, preuve complète, région seule bloquée | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiches-multi-pays-oms-et-ue-un-point-par-pays-cite-pre]] |
 | 2026-12-16 | best_practice | ATLAS — fiches bloquées OMS et UE : lieu prouvé par page officielle, registre et notices CELEX | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-recherche-web-analyse-ia-lieux-bloques]] |
 | 2026-12-16 | best_practice | Autour et Liens : rendre cliquables les lieux réels proches des couches déclarées et de Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-autour-et-liens-rendre-cliquables-les-lieux-reels-proches-de]] |

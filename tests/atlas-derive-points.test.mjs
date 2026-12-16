@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   buildCountryIndex,
+  buildZoneCatalogue,
   countryMentions,
   createGeocoder,
   createResearchClient,
@@ -452,7 +453,7 @@ test('sanctions UE : programme officiel ou entité résolus par recherche, sinon
           query: '"Global Entity" TAQA sanctions',
           results: [
             {
-              url: 'https://example.test/entity/2',
+              url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32012R0034',
               title: 'Global Entity — EU sanctions list',
               text: 'Country of the addresses: Philippines. First listed in 2012.',
             },
@@ -754,6 +755,619 @@ test('client de recherche : cache persistant, 429 réessayé, aucun appel résea
   assert.equal(third.ok, true);
   assert.equal(third.fromCache, true);
   fs.rmSync(cacheFile, { force: true });
+});
+
+test('zones OMS étape 4 : région, AFRO et échelle mondiale depuis géométries officielles, multi-pays bloqué', async () => {
+  const index = await localIndex();
+  const ne110 = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: {
+          NAME: 'Senegal',
+          CONTINENT: 'Africa',
+          SUBREGION: 'Western Africa',
+          REGION_UN: 'Africa',
+          REGION_WB: 'Sub-Saharan Africa',
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [[[0, 10], [10, 10], [10, 20], [0, 20], [0, 10]]],
+        },
+      },
+      {
+        type: 'Feature',
+        properties: {
+          NAME: 'Laos',
+          CONTINENT: 'Asia',
+          SUBREGION: 'South-Eastern Asia',
+          REGION_UN: 'Asia',
+          REGION_WB: 'East Asia & Pacific',
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [[[100, 10], [110, 10], [110, 20], [100, 20], [100, 10]]],
+        },
+      },
+    ],
+  };
+  const localPack = {
+    meta: { decimals: 3, url: 'https://example.test/ne10m' },
+    features: [
+      {
+        name: 'Kenya',
+        iso: 'KEN',
+        polygons: [[[0, 0, 10000, 0, 0, 10000, -10000, 0]]],
+      },
+    ],
+  };
+  const zones = buildZoneCatalogue({ ne110, localPack, afroSlugs: ['kenya'] });
+  assert.ok(zones.zones.some((zone) => zone.kind === 'world'));
+  assert.ok(zones.zones.some((zone) => zone.kind === 'who-region'));
+
+  const rows = [
+    {
+      Title: '1998 - Cholera in West Africa',
+      PublicationDate: '1998-10-14T00:00:00Z',
+      UrlName: '1998_10_14-en',
+      Summary: '',
+      Overview: '',
+    },
+    {
+      Title: 'Monkeypox - African Region (AFRO)',
+      PublicationDate: '1997-04-24T00:00:00Z',
+      UrlName: '1997_04_24b-en',
+      Summary: '',
+      Overview: '',
+    },
+    {
+      Title: 'Influenza update',
+      PublicationDate: '2010-09-10T00:00:00Z',
+      UrlName: '2010_09_10-en',
+      Summary: '',
+      Overview: '',
+    },
+    {
+      Title: 'Severe acute respiratory syndrome - Multi-country',
+      PublicationDate: '2003-05-01T00:00:00Z',
+      UrlName: '2003DON156-en',
+      Summary: '',
+      Overview: '',
+    },
+  ];
+  const pages = {
+    'https://www.who.int/emergencies/disease-outbreak-news/item/1998_10_14-en':
+      '<html><h1>1998 - Cholera in West Africa</h1><div class="don-content"><p>The outbreak spread across the West Africa region.</p></div></html>',
+    'https://www.who.int/emergencies/disease-outbreak-news/item/1997_04_24b-en':
+      '<html><h1>Monkeypox - African Region (AFRO)</h1><div class="don-content"><p>Cases were reported in the AFRO region.</p></div></html>',
+    'https://www.who.int/emergencies/disease-outbreak-news/item/2010_09_10-en':
+      '<html><h1>Influenza update</h1><div class="don-content"><p>The global influenza programme reported worldwide activity.</p></div></html>',
+    'https://www.who.int/emergencies/disease-outbreak-news/item/2003DON156-en':
+      '<html><h1>Severe acute respiratory syndrome - Multi-country</h1><div class="don-content"><p>Several countries reported cases.</p></div></html>',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (pages[url]) return pages[url];
+      throw new Error('HTTP 404');
+    },
+    search: async () => ({ ok: true, results: [], provider: 'test' }),
+  });
+  const result = await deriveDiseaseFromRows(rows, index, {
+    geocode: async () => ({ ok: false, reason: 'stub' }),
+    research,
+    zones,
+    now: '2026-12-16T00:00:00.000Z',
+  });
+  assert.equal(result.total, 4);
+  assert.equal(result.placed, 3);
+  assert.equal(result.blocked.count, 1);
+  assert.deepEqual(result.points.map((point) => point.label).sort(), [
+    'African Region (AFRO)',
+    'Western Africa',
+    'Échelle mondiale',
+  ]);
+
+  const region = result.points.find((point) => point.label === 'Western Africa');
+  assert.ok(region);
+  assert.equal(region.basis, 'point-derive');
+  assert.equal(region.regionPoint, true);
+  assert.equal(region.worldPoint, undefined);
+  assert.equal(region.lat, 15);
+  assert.equal(region.lon, 5);
+  assert.equal(region.proof.kind, 'zone');
+  assert.equal(region.proof.zone, 'Western Africa');
+  assert.equal(region.proof.zoneSourceLabel, 'West Africa');
+  assert.equal(region.proof.zoneKind, 'region');
+  assert.match(region.proof.precision, /point de région, pas de pays/);
+  assert.deepEqual(region.proof.geometryExtent, [0, 10, 10, 20]);
+  assert.equal(
+    region.proof.url,
+    'https://www.who.int/emergencies/disease-outbreak-news/item/1998_10_14-en',
+  );
+  assert.match(region.proof.excerpt, /West Africa/);
+  for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision', 'excerpt']) {
+    assert.ok(typeof region.proof[field] === 'string' && region.proof[field].length > 0, `zone ${field}`);
+  }
+
+  const afro = result.points.find((point) => point.label === 'African Region (AFRO)');
+  assert.ok(afro);
+  assert.equal(afro.regionPoint, true);
+  assert.equal(afro.basis, 'point-derive');
+  assert.equal(afro.lat, 5);
+  assert.equal(afro.lon, 5);
+  assert.equal(afro.proof.kind, 'zone');
+  assert.equal(afro.proof.zoneKind, 'who-region');
+  assert.match(afro.proof.precision, /point de région, pas de pays/);
+  assert.match(afro.proof.geometrySource, /Natural Earth 1:10m/);
+  assert.equal(afro.proof.zoneCountries, 1);
+
+  const world = result.points.find((point) => point.label === 'Échelle mondiale');
+  assert.ok(world);
+  assert.equal(world.basis, 'point-derive');
+  assert.equal(world.worldPoint, true);
+  assert.equal(world.regionPoint, undefined);
+  assert.equal(world.lat, 15);
+  assert.equal(world.lon, 55);
+  assert.equal(world.proof.kind, 'zone');
+  assert.equal(world.proof.zoneKind, 'world');
+  assert.match(world.proof.precision, /point d’échelle mondiale/);
+  assert.match(world.proof.precision, /pas un pays/);
+  assert.match(world.proof.method || world.method, /point d’échelle mondiale/);
+  assert.equal(result.blocked.entries[0].key, 'Severe acute respiratory syndrome - Multi-country');
+  assert.match(result.blocked.entries[0].cause, /multi-pays sans zone géographique unique/);
+});
+
+test('OMS zone : un point de région officiel ne fusionne pas avec un lieu du même nom géocodé', async () => {
+  const index = await localIndex();
+  const zones = buildZoneCatalogue({
+    ne110: {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {
+            NAME: 'Laos',
+            CONTINENT: 'Asia',
+            SUBREGION: 'South-Eastern Asia',
+            REGION_UN: 'Asia',
+            REGION_WB: 'East Asia & Pacific',
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[[100, 10], [110, 10], [110, 20], [100, 20], [100, 10]]],
+          },
+        },
+      ],
+    },
+    localPack: null,
+    afroSlugs: [],
+  });
+  const rows = [
+    {
+      Title: 'Dengue in Asia',
+      PublicationDate: '1998-01-01T00:00:00Z',
+      UrlName: '1998_01_01-en',
+      Summary: '',
+      Overview: '',
+    },
+    {
+      Title: 'Avian influenza in Asian countries',
+      PublicationDate: '2004-07-16T00:00:00Z',
+      UrlName: '2004_07_16-en',
+      Summary: '',
+      Overview: '',
+    },
+  ];
+  const research = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url.endsWith('/2004_07_16-en')) {
+        return '<html><h1>Avian influenza in Asian countries</h1><div class="don-content"><p>Several Asian countries reported outbreaks.</p></div></html>';
+      }
+      throw new Error('HTTP 404');
+    },
+    search: async () => ({ ok: true, results: [], provider: 'test' }),
+  });
+  const result = await deriveDiseaseFromRows(rows, index, {
+    geocode: async (query) => {
+      if (normalizeName(query) === 'asia') {
+        return {
+          ok: true,
+          lat: 1,
+          lon: 2,
+          name: 'Asia',
+          label: 'Asia',
+          geocoder: 'géocodeur de test',
+          matched: 'Asia',
+        };
+      }
+      return { ok: false, reason: 'stub' };
+    },
+    research,
+    zones,
+    now: '2026-12-16T00:00:00.000Z',
+  });
+  assert.equal(result.placed, 2);
+  assert.equal(result.blocked.count, 0);
+  const asiaPoints = result.points.filter((point) => point.label === 'Asia');
+  assert.equal(asiaPoints.length, 2);
+  const place = asiaPoints.find((point) => point.proof.kind === 'lieu');
+  const zone = asiaPoints.find((point) => point.proof.kind === 'zone');
+  assert.ok(place && zone);
+  assert.equal(place.lat, 1);
+  assert.equal(place.lon, 2);
+  assert.equal(place.regionPoint, undefined);
+  assert.equal(zone.lat, 15);
+  assert.equal(zone.lon, 105);
+  assert.equal(zone.regionPoint, true);
+  assert.equal(zone.count, 1);
+  assert.match(zone.method, /point de région, pas de pays/);
+  assert.equal(zone.proof.zone, 'Asia');
+  assert.match(zone.proof.precision, /point de région, pas de pays/);
+});
+
+test('OMS étape 4 : Côte d’Ivoire retrouvée par recherche officielle OMS, BSE à Genève par le corps de la page', async () => {
+  const index = await localIndex();
+  const emptyZones = buildZoneCatalogue({
+    ne110: { type: 'FeatureCollection', features: [] },
+    localPack: null,
+    afroSlugs: [],
+  });
+  const ivory = {
+    Title: "2002 - Cholera in Côte d'Ivoir",
+    PublicationDate: '2002-08-13T00:00:00Z',
+    UrlName: '2002_08_13a-en',
+    Summary: '',
+    Overview: '',
+  };
+  const bse = {
+    Title: '1996 - Bovine Spongiform Encephalopathy (BSE) - Update',
+    PublicationDate: '1996-04-04T00:00:00Z',
+    UrlName: '1996_04_04a-en',
+    Summary: '',
+    Overview: '',
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url.endsWith('/2002_08_13a-en')) {
+        return '<html><h1>2002 - Cholera in Côte d\'Ivoir</h1><div class="don-content"><p>A cholera outbreak was reported in Abidjan. Institut Pasteur is assisting.</p></div></html>';
+      }
+      if (url.endsWith('/1996_04_04a-en')) {
+        return '<html><h1>1996 - Bovine Spongiform Encephalopathy (BSE) - Update</h1><div class="don-content"><p>A WHO Consultation was held in Geneva on 2-3 April 1996.</p></div></html>';
+      }
+      throw new Error('HTTP 404');
+    },
+    search: async (key, opts) => {
+      assert.match(key, /2002_08_13a-en$/);
+      assert.match(opts.query, /Côte d'Ivoir/);
+      return {
+        ok: true,
+        provider: 'Parallel MCP (web_search)',
+        query: opts.query,
+        results: [
+          {
+            url: 'https://www.who.int/api/emergencies/diseaseoutbreaknews?$filter=Title',
+            title: "Cholera - Côte d'Ivoire",
+            text: "Cholera - Côte d'Ivoire",
+          },
+          {
+            url: 'https://www.who.int/emergencies/disease-outbreak-news/item/2003DON148',
+            title: "Cholera - Côte d'Ivoire",
+            text: "Cholera - Côte d'Ivoire\n1. Home / Disease Outbreak News. A cholera outbreak was reported in Abidjan, Côte d'Ivoire.",
+          },
+        ],
+      };
+    },
+  });
+  const geocode = async (query) => {
+    if (normalizeName(query) === 'geneva') {
+      return {
+        ok: true,
+        lat: 46.2256509,
+        lon: 6.1439209,
+        name: 'Geneva',
+        label: 'Geneva, Switzerland',
+        geocoder: 'géocodeur de test',
+        matched: 'Geneva, Switzerland',
+      };
+    }
+    return { ok: false, reason: 'aucun résultat géographique' };
+  };
+  const result = await deriveDiseaseFromRows([ivory, bse], index, {
+    geocode,
+    research,
+    zones: emptyZones,
+    now: '2026-12-16T00:00:00.000Z',
+  });
+  assert.equal(result.total, 2);
+  assert.equal(result.placed, 2);
+  assert.equal(result.blocked.count, 0);
+  const ivoryPoint = result.points.find((point) => point.iso3 === 'CIV');
+  assert.ok(ivoryPoint);
+  assert.equal(ivoryPoint.basis, 'pays-derive');
+  assert.equal(ivoryPoint.proof.kind, 'web-search');
+  assert.equal(
+    ivoryPoint.proof.url,
+    'https://www.who.int/emergencies/disease-outbreak-news/item/2003DON148',
+  );
+  assert.match(ivoryPoint.proof.excerpt, /Côte d'Ivoire/);
+  assert.match(ivoryPoint.proof.precision, /résultat officiel OMS/);
+  assert.match(ivoryPoint.method, /recherche Internet/);
+
+  const geneva = result.points.find((point) => point.label === 'Geneva');
+  assert.ok(geneva);
+  assert.equal(geneva.basis, 'point-derive');
+  assert.equal(geneva.lat, 46.2256509);
+  assert.equal(geneva.lon, 6.1439209);
+  assert.equal(geneva.proof.kind, 'lieu');
+  assert.match(geneva.proof.precision, /pas un pays/);
+  assert.match(geneva.method, /ville ou lieu de la réunion/);
+  assert.equal(geneva.proof.url, 'https://www.who.int/emergencies/disease-outbreak-news/item/1996_04_04a-en');
+});
+
+test('registre UE étape 4 : lieu de naissance, adresse et remarque localisée ; géocodage sans pays', async () => {
+  const index = await localIndex();
+  const listing = `<export>
+    <sanctionEntity euReferenceNumber="EU.10"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/>
+      <address city="Belgrade" countryDescription="SERBIA"/>
+      <birthdate year="1970" month="1" day="1" city="Belgrade" countryDescription="SERBIA"/>
+      <remark>Place of registration: Belgrade, Serbia</remark>
+    </sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.11"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="person"/>
+      <birthdate year="1980" month="1" day="1" city="Springfield" countryDescription="UNKNOWN"/>
+    </sanctionEntity>
+  </export>`;
+  const parsed = parseEuOfficialList(listing);
+  assert.equal(parsed.entities.get('EU.10').birthdate.length, 1);
+  assert.deepEqual(parsed.entities.get('EU.10').remarks, ['Place of registration: Belgrade, Serbia']);
+  const payload = {
+    sourceUrl: 'https://example.test/list.xml',
+    records: [
+      { id: 'EU.10', name: 'Registry Full Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+      { id: 'EU.11', name: 'Registry Birth Entity', subjectType: 'person', regime: 'TAQA · 34/2012 (OJ L15)' },
+    ],
+  };
+  const research = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url === payload.sourceUrl) return listing;
+      const error = new Error('HTTP 404');
+      error.status = 404;
+      throw error;
+    },
+    search: async () => ({ ok: true, results: [], provider: 'test' }),
+  });
+  const geocode = async (query) => {
+    if (normalizeName(query) === 'springfield') {
+      return {
+        ok: true,
+        lat: 51.5,
+        lon: -0.1,
+        countryCode: 'GB',
+        name: 'Springfield',
+        label: 'Springfield, United Kingdom',
+        geocoder: 'géocodeur de test',
+      };
+    }
+    return { ok: false, reason: 'stub' };
+  };
+  const authority = { ok: false, reason: 'European Union non résolue' };
+  const investigated = await researchSanctionsBlocked('sanctions-eu', payload, index, {
+    authority,
+    research,
+    geocode,
+  });
+  const resolutions = new Map([...investigated.resolved, ...investigated.failures]);
+  const result = deriveGroups('sanctions-eu', payload, index, { authority, resolutions });
+  assert.equal(result.placed, 2);
+  assert.equal(result.blocked.count, 0);
+  assert.equal(result.points.length, 2);
+  const serbia = result.points.find((point) => point.label === 'Serbia');
+  const uk = result.points.find((point) => point.label === 'United Kingdom');
+  assert.ok(serbia && uk);
+  assert.equal(serbia.proof.kind, 'web-search');
+  assert.equal(serbia.proof.url, payload.sourceUrl);
+  assert.match(serbia.proof.precision, /lieu de naissance/);
+  assert.match(serbia.proof.precision, /pas un siège/);
+  assert.match(serbia.proof.sourceField, /adresse/);
+  assert.match(serbia.proof.sourceField, /lieu de naissance/);
+  assert.match(serbia.proof.sourceField, /lieu d’enregistrement/);
+  assert.equal(serbia.proof.entityRef, 'EU.10');
+  assert.equal(serbia.proof.noticeRef, 'TAQA · 34/2012 (OJ L15)');
+  assert.match(serbia.proof.matched, /Belgrade/);
+  assert.match(serbia.proof.geocoder, /Registre officiel UE/);
+  for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision']) {
+    assert.ok(typeof serbia.proof[field] === 'string' && serbia.proof[field].length > 0, `serbia ${field}`);
+  }
+  assert.equal(uk.proof.kind, 'web-search');
+  assert.equal(uk.proof.url, payload.sourceUrl);
+  assert.equal(uk.proof.sourceField, 'lieu de naissance');
+  assert.match(uk.proof.geocoder, /géocodeur de test/);
+  assert.match(uk.proof.matched, /Springfield/);
+  assert.match(uk.proof.precision, /lieu de naissance/);
+  assert.match(uk.proof.precision, /pas un siège/);
+});
+
+test('sanctions UE étape 4 : preuve Internet acceptée seulement depuis une source officielle, sinon point programme', async () => {
+  const index = await localIndex();
+  const payload = {
+    sourceUrl: 'https://example.test/list.xml',
+    records: [
+      { id: 'EU.30', name: 'Global Entity', subjectType: 'enterprise', regime: 'TAQA · 34/2012 (OJ L15)' },
+    ],
+  };
+  const listing = `<export>
+    <sanctionEntity euReferenceNumber="EU.30"><regulation programme="TAQA" numberTitle="34/2012 (OJ L15)"><publicationUrl>https://example.test/oj</publicationUrl></regulation><subjectType code="enterprise"/></sanctionEntity>
+  </export>`;
+  const contactHtml =
+    '<html><body><p>Physical address for visitors Publications Office of the European Union 20, rue de Reims L-2985 Luxembourg LUXEMBOURG</p></body></html>';
+  const geocode = async (query, { kind } = {}) => {
+    if (
+      kind === 'authority' &&
+      normalizeName(query) === 'publications office of the european union'
+    ) {
+      return {
+        ok: true,
+        lat: 49.5997375,
+        lon: 6.1304695,
+        countryCode: 'LU',
+        name: 'Publications Office of the European Union',
+        label: 'Luxembourg, Luxembourg',
+        geocoder: 'géocodeur de test',
+      };
+    }
+    return { ok: false, reason: 'stub' };
+  };
+
+  const searchResearch = fakeResearch({
+    search: async (key) => {
+      if (key === 'eu:entity:EU.30') {
+        return {
+          ok: true,
+          provider: 'Parallel MCP (web_search)',
+          query: '"Global Entity" TAQA sanctions EU official seat country',
+          results: [
+            {
+              url: 'https://opensanctions.org/entities/Q60499905/',
+              title: 'Global Entity — OpenSanctions',
+              text: 'Address: Philippines.',
+            },
+            {
+              url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32012R0034',
+              title: 'Global Entity — EU sanctions list',
+              text: 'Address: Serbia. First listed in 2012.',
+            },
+          ],
+        };
+      }
+      return { ok: true, provider: 'test', query: key, results: [] };
+    },
+  });
+  const authority = { ok: false, reason: 'European Union non résolue' };
+  const searched = await researchSanctionsBlocked('sanctions-eu', payload, index, {
+    authority,
+    research: searchResearch,
+    geocode: null,
+  });
+  const resolution = searched.resolved.get('EU.30');
+  assert.ok(resolution?.ok);
+  assert.equal(resolution.places.length, 1);
+  assert.equal(resolution.places[0].place.name, 'Serbia');
+  assert.equal(resolution.proof.kind, 'web-search');
+  assert.match(resolution.proof.url, /^https:\/\/eur-lex\.europa\.eu\//);
+  assert.match(resolution.proof.precision, /champ « adresse »/);
+  assert.match(resolution.proof.precision, /recherche officiel/);
+  assert.equal(resolution.proof.sourceField, 'adresse');
+  const searchedResult = deriveGroups(
+    'sanctions-eu',
+    payload,
+    index,
+    { authority, resolutions: new Map([...searched.resolved, ...searched.failures]) },
+  );
+  assert.equal(searchedResult.placed, 1);
+  assert.equal(searchedResult.points[0].label, 'Serbia');
+  assert.equal(searchedResult.points[0].proof.url, resolution.proof.url);
+
+  const programmeResearch = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url === payload.sourceUrl) return listing;
+      if (url === 'https://op.europa.eu/en/web/about-us/contact-us') return contactHtml;
+      const error = new Error('HTTP 404');
+      error.status = 404;
+      throw error;
+    },
+    search: async (key) => {
+      if (key === 'eu:entity:EU.30') {
+        return {
+          ok: true,
+          provider: 'test',
+          query: 'Global Entity TAQA',
+          results: [
+            {
+              url: 'https://stratlink.meci.gov.cy/sanction/eu?page=1',
+              title: 'Global Entity — StratLink',
+              text: 'Address: Philippines.',
+            },
+          ],
+        };
+      }
+      return { ok: true, provider: 'test', query: key, results: [] };
+    },
+  });
+  const programmed = await researchSanctionsBlocked('sanctions-eu', payload, index, {
+    authority,
+    research: programmeResearch,
+    geocode,
+  });
+  const programme = programmed.resolved.get('EU.30');
+  assert.ok(programme?.ok);
+  assert.equal(programme.basis, 'point-derive');
+  assert.equal(programme.programmePoint, true);
+  assert.equal(programme.place.programmePoint, true);
+  assert.match(programme.place.name, /Publications Office of the European Union \(point programme UE\)/);
+  assert.match(programme.method, /point programme/);
+  assert.equal(programme.proof.kind, 'programme');
+  assert.equal(programme.proof.url, 'https://op.europa.eu/en/web/about-us/contact-us');
+  assert.equal(programme.proof.source, programme.proof.url);
+  assert.equal(programme.proof.programmePoint, true);
+  assert.match(programme.proof.matched, /Publications Office of the European Union/);
+  assert.match(programme.proof.matched, /20, rue de Reims/);
+  assert.match(programme.proof.excerpt, /Physical address for visitors/);
+  assert.match(programme.proof.geocoder, /adresse officielle UE/);
+  assert.match(programme.proof.precision, /point programme/);
+  assert.match(programme.proof.precision, /pas le siège de l’entité/);
+  assert.match(programme.proof.searchStatus, /aucun champ de lieu/);
+  for (const field of ['kind', 'text', 'url', 'source', 'geocoder', 'matched', 'precision', 'excerpt']) {
+    assert.ok(typeof programme.proof[field] === 'string' && programme.proof[field].length > 0, `programme ${field}`);
+  }
+  const programmeResult = deriveGroups(
+    'sanctions-eu',
+    payload,
+    index,
+    { authority, resolutions: new Map([...programmed.resolved, ...programmed.failures]) },
+  );
+  assert.equal(programmeResult.placed, 1);
+  assert.equal(programmeResult.blocked.count, 0);
+  const point = programmeResult.points[0];
+  assert.equal(point.basis, 'point-derive');
+  assert.equal(point.programmePoint, true);
+  assert.match(point.label, /Publications Office of the European Union \(point programme UE\)/);
+  assert.equal(point.proof.kind, 'programme');
+  assert.equal(point.count, 1);
+
+  const brokenResearch = fakeResearch({
+    fetchOfficialText: async (url) => {
+      if (url === payload.sourceUrl) return listing;
+      throw new Error('HTTP 503');
+    },
+    search: async (key) => ({ ok: true, provider: 'test', query: key, results: [] }),
+  });
+  const blockedInvestigation = await researchSanctionsBlocked('sanctions-eu', payload, index, {
+    authority,
+    research: brokenResearch,
+    geocode,
+  });
+  const failed = blockedInvestigation.failures.get('EU.30');
+  assert.ok(failed && failed.ok === false);
+  assert.match(failed.reason, /aucun pays publié/);
+  assert.match(failed.reason, /recherche Internet sans lieu fiable/);
+  assert.match(failed.reason, /point programme indisponible/);
+  const blockedResult = deriveGroups(
+    'sanctions-eu',
+    payload,
+    index,
+    {
+      authority,
+      resolutions: new Map([
+        ...blockedInvestigation.resolved,
+        ...blockedInvestigation.failures,
+      ]),
+    },
+  );
+  assert.equal(blockedResult.placed, 0);
+  assert.equal(blockedResult.points.length, 0);
+  assert.equal(blockedResult.blocked.count, 1);
+  assert.match(blockedResult.blocked.entries[0].cause, /Global Entity/);
+  assert.match(blockedResult.blocked.entries[0].cause, /point programme indisponible/);
 });
 
 test('nbval 100/100 : 100 points tirés au hasard par couche touchée, coordonnées et preuve valides', (t) => {

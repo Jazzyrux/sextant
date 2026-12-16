@@ -38,6 +38,10 @@ const NE110_URL =
 const NE110_CACHE = path.join(ROOT, '.gev/pipeline/atlas/ne_110m_admin_0_countries.geojson');
 const GEOCODE_CACHE = path.join(ROOT, '.gev/pipeline/atlas/geocode-cache.json');
 const RESEARCH_CACHE = path.join(ROOT, '.gev/pipeline/atlas/place-research-cache.json');
+const WHO_AFRO_COUNTRIES_URL = 'https://www.afro.who.int/countries';
+const WHO_AFRO_COUNTRIES_CACHE = path.join(ROOT, '.gev/pipeline/atlas/who_afro_countries.html');
+const EU_PUBLICATIONS_CONTACT_URL = 'https://op.europa.eu/en/web/about-us/contact-us';
+const STEP4_POLICY = 'step4';
 const PARALLEL_MCP_URL = 'https://mcp.parallel.ai/mcp';
 const EXA_MCP_URL = 'https://mcp.exa.ai/mcp';
 const RESEARCH_WEB_LABEL = 'Parallel MCP (web_search) / Exa MCP (web_search_exa)';
@@ -1726,7 +1730,129 @@ function whoResolutionKey(row) {
   return slug ? `${base}|${slug}` : base;
 }
 
-async function resolveWhoRow(row, index, { geocode, research }) {
+/* ---------- recherche ciblée et lieux lus dans une page OMS (étape 4) ---------- */
+
+function excerptAround(raw, start, end, radius = 130) {
+  const text = String(raw ?? '');
+  const from = Math.max(0, start - radius);
+  const to = Math.min(text.length, Math.max(end + radius, start + radius * 2));
+  let out = text.slice(from, to).replace(/\s+/g, ' ').trim();
+  if (from > 0) out = `… ${out}`;
+  if (to < text.length) out = `${out} …`;
+  return out.slice(0, 300);
+}
+
+function bodyPlaceCandidates(raw) {
+  const text = String(raw ?? '');
+  const out = [];
+  const patterns = [
+    /\b(?:held|meeting|consultation|conference|workshop|seminar|symposium)\b[^.]{0,120}?\bin\s+([A-Z][\p{L}.'-]+(?:\s+[A-Z][\p{L}.'-]+){0,3})/gu,
+    /\b(?:was\s+)?held\s+in\s+([A-Z][\p{L}.'-]+(?:\s+[A-Z][\p{L}.'-]+){0,3})/gu,
+  ];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const candidate = cleanCandidate(match[1]);
+      if (!candidate || /^\d/.test(candidate)) continue;
+      if (out.some((item) => normalizeName(item.candidate) === normalizeName(candidate))) continue;
+      out.push({
+        candidate,
+        excerpt: excerptAround(text, match.index || 0, (match.index || 0) + match[0].length, 120),
+      });
+    }
+  }
+  return out;
+}
+
+function searchTokens(value) {
+  const stop = new Set([
+    'the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under',
+    'about', 'update', 'report', 'reported', 'disease', 'outbreak', 'health',
+    'world', 'who', 'are', 'was', 'were', 'has', 'have', 'had', 'its', 'their',
+    'not', 'but', 'you', 'all', 'new', 'more', 'into', 'among', 'across',
+  ]);
+  return normalizeName(value)
+    .split(' ')
+    .filter((token) => token.length >= 3 && !/^\d+$/.test(token) && !stop.has(token));
+}
+
+function tokenMatches(left, right) {
+  if (left === right) return true;
+  const min = Math.min(left.length, right.length);
+  return min >= 4 && (left.startsWith(right) || right.startsWith(left));
+}
+
+function shouldSearchUnresolvedPage({ title, pageContent }) {
+  const text = String(title || '');
+  const locative = /\b(?:in|from|of|across|among|affecting)\s+[\p{Lu}]/u.test(text);
+  const statement = /\bstatement\b/i.test(text) && /\bWHO\b/i.test(text);
+  const emptyBody = !String(pageContent?.body || '').trim();
+  return locative || statement || emptyBody;
+}
+
+function whoLiveOfficialUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (url.pathname.includes('/api/')) return false;
+    return host === 'who.int' || host.endsWith('.who.int');
+  } catch {
+    return false;
+  }
+}
+
+function resolveWhoFromOfficialSearch({ title, query, results, index, provider }) {
+  const list = Array.isArray(results) ? results : [];
+  const live = list.filter((result) => whoLiveOfficialUrl(result?.url));
+  const rowTokens = searchTokens(title);
+  const eligible = [];
+  for (const result of live) {
+    const rawText = String(result.text || '').slice(0, 3500);
+    if (/^\s*\{/.test(rawText.trim())) continue;
+    const text = `${result.title || ''}\n${rawText}`;
+    const citations = countryCitations(text, index);
+    if (!citations.length || citations.length > 6) continue;
+    const resultTokens = searchTokens(text);
+    const overlap = rowTokens.filter((token) => resultTokens.some((word) => tokenMatches(token, word))).length;
+    if (overlap < 2) continue;
+    eligible.push({ result, text, citations });
+  }
+  if (!eligible.length) {
+    return {
+      ok: false,
+      reason: `aucune preuve de pays dans les résultats officiels OMS (${live.length} pages OMS sur ${list.length} résultats)`,
+    };
+  }
+  const chosen = eligible[0];
+  const items = chosen.citations.map(({ entry, excerpt }) => ({
+    entry,
+    proof: {
+      kind: 'web-search',
+      text: title,
+      title,
+      query,
+      url: chosen.result.url,
+      source: chosen.result.url,
+      geocoder: provider || RESEARCH_WEB_LABEL,
+      matched: `${entry.name} — ${snippet(excerpt, 200)}`,
+      precision: `pays lu dans un résultat officiel OMS (${chosen.result.title || chosen.result.url}) retrouvé par recherche Internet`,
+      excerpt: snippet(excerpt, 240),
+      country: entry.name,
+      resultTitle: chosen.result.title || '',
+    },
+  }));
+  const resolution = multiPlaceResolution(items, {
+    method:
+      items.length > 1
+        ? 'pays cités dans un résultat officiel OMS retrouvé par recherche Internet (un point par pays)'
+        : 'pays lu dans un résultat officiel OMS retrouvé par recherche Internet',
+    basis: 'pays-derive',
+  });
+  resolution.policy = STEP4_POLICY;
+  resolution.searchQuery = query;
+  return resolution;
+}
+
+async function resolveWhoRow(row, index, { geocode, research, zones = null }) {
   const title = String(row?.Title || '');
   const date = String(row?.PublicationDate || '').slice(0, 10);
   const url = whoPageUrl(row);
@@ -1737,7 +1863,7 @@ async function resolveWhoRow(row, index, { geocode, research }) {
   const cached =
     research?.getResolution?.(cacheKey) ||
     (legacyKey !== cacheKey ? research?.getResolution?.(legacyKey) : null);
-  if (cached) return cached;
+  if (cached && (cached.policy === STEP4_POLICY || cached.ok)) return cached;
 
   if (summary) {
     const mentions = countryMentions(summary, index);
@@ -1855,6 +1981,105 @@ async function resolveWhoRow(row, index, { geocode, research }) {
       );
       return research?.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
     }
+    if (zones) {
+      const pageBody = [pageContent.body, overview, summary].filter(Boolean).join('\n');
+      const zoneRequest = zoneRequestFromPage({
+        title,
+        pageHeadings: pageContent.pageHeadings,
+        headings: pageContent.headings,
+        text: pageBody,
+      });
+      if (zoneRequest?.kind === 'multi') {
+        const failure = {
+          ok: false,
+          policy: STEP4_POLICY,
+          reason: `multi-pays sans zone géographique unique (${snippet(zoneRequest.label || title, 140)} ; pays non nommés dans la page) — aucun point de pays ni de zone inventé`,
+        };
+        return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
+      }
+      if (zoneRequest) {
+        const zone = resolveZonePoint({ request: zoneRequest, zones, title, url });
+        if (zone.ok) {
+          zone.policy = STEP4_POLICY;
+          return research?.setResolution ? research.setResolution(cacheKey, zone) : zone;
+        }
+        const failure = { ok: false, policy: STEP4_POLICY, reason: zone.reason };
+        return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
+      }
+      if (typeof geocode === 'function') {
+        for (const item of bodyPlaceCandidates(pageBody)) {
+          const hit = await geocode(item.candidate, { kind: 'place' });
+          if (!hit?.ok || !validCoordinates(hit)) continue;
+          const place = {
+            lat: Number(hit.lat),
+            lon: Number(hit.lon),
+            name: hit.name || hit.label || item.candidate,
+            label: hit.label || hit.name || item.candidate,
+            iso2: null,
+            iso3: null,
+          };
+          const resolution = {
+            ok: true,
+            place,
+            basis: 'point-derive',
+            method: 'ville ou lieu de la réunion lu dans la page OMS (pas un pays)',
+            proof: {
+              kind: 'lieu',
+              text: title,
+              query: title,
+              url,
+              source: url || 'who.int',
+              geocoder: hit.geocoder || GEOCODER_NAME,
+              matched: `${place.name} — ${snippet(item.excerpt, 180)}`,
+              precision: 'ville ou lieu de la réunion lu dans la page OMS et géocodé, pas un pays',
+              excerpt: snippet(item.excerpt, 240),
+            },
+            policy: STEP4_POLICY,
+          };
+          return research?.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
+        }
+      }
+      if (research?.search && shouldSearchUnresolvedPage({ title, pageContent })) {
+        const slugDate = String(url || '').match(/\/(\d{4})_(\d{2})_(\d{2})/);
+        const queryDate = slugDate ? `${slugDate[1]}-${slugDate[2]}-${slugDate[3]}` : date;
+        const query = `WHO "${title}" ${queryDate}`.trim();
+        let found = null;
+        try {
+          found = await research.search(cacheKey, {
+            query,
+            objective: `Find the official WHO page or document for "${title}" (${queryDate}) and identify the country or countries named in it.`,
+            searchQueries: [query, `site:who.int "${title}" ${queryDate}`],
+          });
+        } catch (error) {
+          found = { ok: false, reason: String(error?.message || error) };
+        }
+        if (found?.ok) {
+          const searched = resolveWhoFromOfficialSearch({
+            title,
+            query,
+            results: found.results || [],
+            index,
+            provider: found.provider || RESEARCH_WEB_LABEL,
+          });
+          if (searched.ok) {
+            searched.policy = STEP4_POLICY;
+            searched.searchQuery = query;
+            return research?.setResolution ? research.setResolution(cacheKey, searched) : searched;
+          }
+          const failure = { ok: false, policy: STEP4_POLICY, reason: searched.reason };
+          return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
+        }
+        if (found?.transient) {
+          return { ok: false, reason: found.reason || 'recherche indisponible', transient: true };
+        }
+        const failure = {
+          ok: false,
+          policy: STEP4_POLICY,
+          reason: found?.reason || 'recherche Internet indisponible',
+        };
+        return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
+      }
+    }
     const region = whoRegionLabel({
       title,
       pageHeadings: pageContent.pageHeadings,
@@ -1863,6 +2088,7 @@ async function resolveWhoRow(row, index, { geocode, research }) {
     });
     const failure = {
       ok: false,
+      policy: STEP4_POLICY,
       reason: region
         ? `région sans pays nommé (${snippet(region, 140)})`
         : `aucun pays résolu dans la page OMS (${snippet(title, 140)})`,
@@ -2000,13 +2226,22 @@ export function parseEuOfficialList(xml) {
     if (regimeKey && publicationUrl && !docs.has(regimeKey)) docs.set(regimeKey, publicationUrl);
     const address = [...chunk.matchAll(/<address\b([^>]*)\/?>/g)].map((match) => xmlAttributes(match[1]));
     const citizenship = [...chunk.matchAll(/<citizenship\b([^>]*)\/?>/g)].map((match) => xmlAttributes(match[1]));
+    const birthdate = [...chunk.matchAll(/<birthdate\b([^>]*)\/?>/g)].map((match) => xmlAttributes(match[1]));
+    const contactInfo = [...chunk.matchAll(/<contactInfo\b([^>]*)\/?>/g)].map((match) => xmlAttributes(match[1]));
+    const remarks = [...chunk.matchAll(/<remark>([\s\S]*?)<\/remark>/g)]
+      .map((match) => decodeXmlEntities(match[1]).replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
     entities.set(id, {
       address,
       citizenship,
+      birthdate,
+      contactInfo,
+      remarks,
       regimeKey,
       publicationUrl,
       programme: regAttrs.programme || '',
       numberTitle: regAttrs.numberTitle || '',
+      organisationType: regAttrs.organisationType || '',
     });
   }
   return { entities, docs };
@@ -2031,10 +2266,53 @@ function officialCountryFromTag(tag, index) {
   return null;
 }
 
-function officialPlaceFromTags(tags, index, field) {
+function officialTagDetail(tag, field) {
+  const parts =
+    field === 'lieu de naissance'
+      ? [tag?.city, tag?.place, tag?.region, tag?.zipCode]
+      : [tag?.street, tag?.city, tag?.place, tag?.region, tag?.zipCode];
+  return parts
+    .map((value) => String(value ?? '').trim())
+    .filter((value) => value && value !== '-')
+    .join(', ');
+}
+
+async function officialPlaceFromTags(tags, index, field, { geocode } = {}) {
   const resolved = new Map();
   for (const tag of tags || []) {
-    const hit = officialCountryFromTag(tag, index);
+    let hit = officialCountryFromTag(tag, index);
+    let matchedOverride = null;
+    let geocodedVia = null;
+    const detail = officialTagDetail(tag, field);
+    if (!hit && detail) {
+      const candidates = [tag?.city, tag?.place, tag?.region, detail]
+        .map((value) => String(value ?? '').trim())
+        .filter((value, position, list) => value && value !== '-' && list.indexOf(value) === position);
+      for (const candidate of candidates) {
+        const byIndex = index.matchText(candidate, { allowIso2: false, allowIso3: true });
+        if (
+          byIndex?.entry &&
+          validCoordinates(byIndex.entry) &&
+          !TITLE_GENERIC.has(normalizeName(byIndex.matched))
+        ) {
+          hit = { entry: byIndex.entry, matched: byIndex.matched };
+          matchedOverride = candidate;
+          break;
+        }
+        if (typeof geocode === 'function') {
+          const result = await geocode(candidate, { kind: 'place' });
+          if (result?.ok && validCoordinates(result)) {
+            const entry = countryFromGeocodeResult(result, index);
+            if (entry && validCoordinates(entry)) {
+              hit = { entry, matched: result.name || result.label || candidate };
+              matchedOverride = candidate;
+              geocodedVia = result.geocoder || GEOCODER_NAME;
+              break;
+            }
+          }
+        }
+      }
+    }
     if (!hit) continue;
     const key = hit.entry.iso3 || hit.entry.iso2 || hit.entry.name;
     const item = resolved.get(key) || {
@@ -2042,43 +2320,121 @@ function officialPlaceFromTags(tags, index, field) {
       fields: [],
       matches: [],
       details: [],
+      geocoders: [],
     };
     if (!item.fields.includes(field)) item.fields.push(field);
-    const raw = String(hit.matched || '').trim();
-    const detail = [String(tag?.street || '').trim(), String(tag?.city || tag?.place || '').trim()]
-      .filter(Boolean)
-      .join(', ');
+    const raw = String(matchedOverride || hit.matched || '').trim();
     if (raw && !item.matches.includes(raw)) item.matches.push(raw);
     if (detail && !item.details.includes(detail)) item.details.push(detail);
+    if (geocodedVia && !item.geocoders.includes(geocodedVia)) item.geocoders.push(geocodedVia);
     resolved.set(key, item);
   }
   return [...resolved.values()];
 }
 
+function countryFromRemarkPhrase(phrase, index) {
+  const clean = String(phrase || '').replace(/\s+/g, ' ').replace(/[.;,]+$/g, '').trim();
+  if (!clean) return null;
+  const mentions = countryMentions(clean, index);
+  if (mentions.length === 1 && validCoordinates(mentions[0].entry)) {
+    return { entry: mentions[0].entry, matched: clean };
+  }
+  if (mentions.length > 1) return null;
+  const hit = index.matchText(clean, { allowIso2: false, allowIso3: true });
+  if (hit?.entry && validCoordinates(hit.entry) && !TITLE_GENERIC.has(normalizeName(hit.matched))) {
+    return { entry: hit.entry, matched: clean };
+  }
+  return null;
+}
+
 /**
- * Tous les pays réellement publiés par une entité du registre UE : adresses
- * et nationalités, sans siège forcé ni pays unique exigé.
+ * Lit uniquement les lieux explicitement publiés dans les remarques du
+ * registre officiel UE (lieu d'enregistrement, lieu d'activité principal,
+ * siège déclaré, formule « X-based »). Une zone d'opérations ou une simple
+ * liste de pays n'est pas prise pour un siège.
  */
-function officialEntityPlaces(meta, index) {
+function officialRemarkPlaces(meta, index) {
+  const resolved = new Map();
+  const seenRemarks = new Set();
+  const patterns = [
+    {
+      field: 'lieu d’enregistrement',
+      regex: /Place of registration\s*:\s*(.+?)(?=\s*(?:Date of registration|Principal place of business|Other information|Associated individuals|UNLI|$))/gi,
+    },
+    {
+      field: 'lieu d’enregistrement',
+      regex: /Principal place of business\s*:\s*(.+?)(?=\s*(?:Date of registration|Place of registration|Other information|Associated individuals|UNLI|$))/gi,
+    },
+    {
+      field: 'adresse (remarque)',
+      regex: /Address\s*:\s*(.+?)(?=\s*(?:Listed on|Other information|Nationality|Passport|$))/gi,
+    },
+    {
+      field: 'lieu publié (basée à)',
+      regex: /\b([A-Z][A-Za-zÀ-ÿ' -]{2,40})-based\b/g,
+    },
+    {
+      field: 'lieu publié (basée à)',
+      regex: /\b(?:based|located|headquartered|registered|domiciled|incorporated)\s+in\s+([^.;]+)/gi,
+    },
+  ];
+  for (const remark of meta?.remarks || []) {
+    const text = String(remark || '').trim();
+    if (!text || seenRemarks.has(text)) continue;
+    seenRemarks.add(text);
+    for (const { field, regex } of patterns) {
+      for (const match of text.matchAll(regex)) {
+        const phrase = String(match[1] || '').replace(/\s+/g, ' ').trim();
+        const hit = countryFromRemarkPhrase(phrase, index);
+        if (!hit) continue;
+        const key = hit.entry.iso3 || hit.entry.iso2 || hit.entry.name;
+        const item = resolved.get(key) || {
+          entry: hit.entry,
+          fields: [],
+          matches: [],
+          details: [],
+          geocoders: [],
+        };
+        if (!item.fields.includes(field)) item.fields.push(field);
+        if (hit.matched && !item.matches.includes(hit.matched)) item.matches.push(hit.matched);
+        if (!item.details.includes(phrase)) item.details.push(phrase);
+        resolved.set(key, item);
+      }
+    }
+  }
+  return [...resolved.values()];
+}
+
+/**
+ * Tous les pays réellement publiés par une entité du registre UE : adresses,
+ * nationalités, lieux de naissance et lieux explicitement publiés dans les
+ * remarques, sans siège forcé ni pays unique exigé.
+ */
+async function officialEntityPlaces(meta, index, { geocode } = {}) {
   const merged = new Map();
+  const add = (item) => {
+    const key = item.entry.iso3 || item.entry.iso2 || item.entry.name;
+    const current = merged.get(key) || {
+      entry: item.entry,
+      fields: [],
+      matches: [],
+      details: [],
+      geocoders: [],
+    };
+    for (const value of item.fields || []) if (!current.fields.includes(value)) current.fields.push(value);
+    for (const value of item.matches || []) if (!current.matches.includes(value)) current.matches.push(value);
+    for (const value of item.details || []) if (!current.details.includes(value)) current.details.push(value);
+    for (const value of item.geocoders || []) if (!current.geocoders.includes(value)) current.geocoders.push(value);
+    merged.set(key, current);
+  };
   for (const [field, tags] of [
     ['adresse', meta?.address],
     ['nationalité', meta?.citizenship],
+    ['lieu de naissance', meta?.birthdate],
   ]) {
-    for (const item of officialPlaceFromTags(tags, index, field)) {
-      const key = item.entry.iso3 || item.entry.iso2 || item.entry.name;
-      const current = merged.get(key) || {
-        entry: item.entry,
-        fields: [],
-        matches: [],
-        details: [],
-      };
-      for (const value of item.fields) if (!current.fields.includes(value)) current.fields.push(value);
-      for (const value of item.matches) if (!current.matches.includes(value)) current.matches.push(value);
-      for (const value of item.details) if (!current.details.includes(value)) current.details.push(value);
-      merged.set(key, current);
-    }
+    for (const item of await officialPlaceFromTags(tags, index, field, { geocode })) add(item);
   }
+  for (const item of officialRemarkPlaces(meta, index)) add(item);
   if (!merged.size) return { ok: false, reason: null };
   return { ok: true, places: [...merged.values()] };
 }
@@ -2232,37 +2588,275 @@ async function resolveEuProgramme(regimeKey, index, { geocode, research, officia
   return research.setResolution ? research.setResolution(cacheKey, failure) : failure;
 }
 
-async function resolveEuEntity(record, regimeKey, index, { geocode, research, official, sourceUrl }) {
+/* ---------- preuves UE par recherche Internet et point programme officiel ---------- */
+
+function euOfficialHost(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    return (
+      host === 'europa.eu' ||
+      host.endsWith('.europa.eu') ||
+      host === 'un.org' ||
+      host.endsWith('.un.org') ||
+      host === 'who.int' ||
+      host.endsWith('.who.int')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function entityMentionedIn(text, name) {
+  const key = normalizeName(name);
+  if (!key) return false;
+  const normalizedText = normalizeName(text);
+  if (normalizedText.includes(key)) return true;
+  const tokens = key
+    .split(' ')
+    .filter((token) => token.length >= 3 && !['entity', 'group', 'inc', 'ltd', 'sa', 'sarl', 'llc'].includes(token));
+  if (!tokens.length) return false;
+  const textTokens = normalizedText.split(' ');
+  return tokens.every((token) => textTokens.some((word) => tokenMatches(token, word)));
+}
+
+function euEntityFromSearch({ name, id, regimeKey, results, index, provider, query, noticeUrl = null }) {
+  const list = Array.isArray(results) ? results : [];
+  const fieldPatterns = [
+    {
+      label: 'pays des adresses',
+      regex: /\bCountry of (?:the )?addresses?\s*:\s*([^\n;]{2,160}?)(?=\s*(?:\.\s|\n|First listed|Other information|$))/gi,
+    },
+    {
+      label: 'adresse',
+      regex: /\bAddress\s*:\s*([^\n;]{2,200}?)(?=\s*(?:\.\s|\n|Listed on|Other information|Nationality|Passport|National identification|Date of birth|Place of birth|Gender|Title|Program|Regime|$))/gi,
+    },
+    {
+      label: 'nationalité',
+      regex: /\b(?:Nationality|Citizenship|Country of nationality)\s*:\s*([^\n;]{2,140}?)(?=\s*(?:\.\s|\n|Address|Passport|National identification|Listed on|Other information|Date of birth|Place of birth|$))/gi,
+    },
+    {
+      label: 'lieu de naissance',
+      regex: /\b(?:Place of birth|Country of birth)\s*:\s*([^\n;]{2,160}?)(?=\s*(?:\.\s|\n|Nationality|Passport|Address|Date of birth|Gender|Listed on|Other information|Place of residence|$))/gi,
+    },
+    {
+      label: 'lieu d’enregistrement',
+      regex: /\b(?:Place of registration|Registered (?:office|seat)|Principal place of business|Headquarters)\s*:\s*([^\n;]{2,160}?)(?=\s*(?:\.\s|\n|Listed on|Other information|Nationality|Address|$))/gi,
+    },
+  ];
+  const sorted = [...list].sort(
+    (left, right) => Number(euOfficialHost(right?.url)) - Number(euOfficialHost(left?.url)),
+  );
+  const byCountry = new Map();
+  for (const result of sorted) {
+    if (!result?.url) continue;
+    const title = String(result.title || '');
+    const rawText = String(result.text || '').slice(0, 6000);
+    const text = `${title}\n${rawText}`;
+    const official = euOfficialHost(result.url);
+    if (!official) continue;
+    if (!entityMentionedIn(title, name)) continue;
+    let host = '';
+    try {
+      host = new URL(result.url).hostname.replace(/^www\./, '');
+    } catch {
+      host = 'source consultée';
+    }
+    for (const { label, regex } of fieldPatterns) {
+      regex.lastIndex = 0;
+      let match;
+      while ((match = regex.exec(text))) {
+        const value = String(match[1] || '').trim();
+        if (!value || /^(?:unknown|na|n\/a|none)$/i.test(value)) continue;
+        const contextStart = Math.max(0, (match.index || 0) - 1200);
+        const context = text.slice(contextStart, (match.index || 0) + match[0].length + 200);
+        if (!entityMentionedIn(context, name)) continue;
+        const mentions = countryMentions(value, index);
+        if (!mentions.length) {
+          const hit = index.matchText(value, { allowIso2: false, allowIso3: true });
+          if (
+            hit?.entry &&
+            validCoordinates(hit.entry) &&
+            !TITLE_GENERIC.has(normalizeName(hit.matched))
+          ) {
+            mentions.push({ entry: hit.entry, count: 1 });
+          }
+        }
+        if (mentions.length !== 1) continue;
+        const entry = mentions[0].entry;
+        if (!validCoordinates(entry)) continue;
+        const key = entry.iso3 || entry.iso2 || entry.name;
+        if (byCountry.has(key)) continue;
+        const excerpt = excerptAround(text, match.index || 0, (match.index || 0) + match[0].length, 120);
+        byCountry.set(key, {
+          entry,
+          proof: {
+            kind: 'web-search',
+            text: `${name} (${regimeKey})`,
+            title: name,
+            query,
+            url: result.url,
+            source: result.url,
+            geocoder: provider || RESEARCH_WEB_LABEL,
+            matched: `${entry.name} — ${label} : ${snippet(value, 160)}`,
+            precision: `pays de l’entité lu dans le champ « ${label} » d’un résultat de recherche officiel (${host})`,
+            excerpt: snippet(excerpt, 240),
+            entityRef: id,
+            noticeRef: regimeKey,
+            noticeUrl,
+            field: label,
+            sourceField: label,
+            country: entry.name,
+          },
+        });
+      }
+    }
+  }
+  if (!byCountry.size) {
+    return {
+      ok: false,
+      reason: 'aucun champ de lieu (adresse, nationalité, naissance) rattaché à l’entité dans les résultats consultés',
+    };
+  }
+  const items = [...byCountry.values()];
+  const resolution = multiPlaceResolution(items, {
+    method:
+      items.length > 1
+        ? 'pays de l’entité lus par recherche Internet (un point par pays)'
+        : `pays de l’entité lu par recherche Internet (${items[0].proof.sourceField})`,
+    basis: 'pays-derive',
+  });
+  resolution.policy = STEP4_POLICY;
+  resolution.searchProvider = provider || null;
+  return resolution;
+}
+
+async function resolveEuProgrammeAnchor(research, index, { geocode } = {}) {
+  const cacheKey = 'eu:programme:anchor:publications-office';
+  const cached = research?.getResolution?.(cacheKey);
+  if (cached && cached.policy === STEP4_POLICY) return cached;
+  if (typeof research?.fetchOfficialText !== 'function') {
+    return { ok: false, reason: 'lecture de la page officielle UE indisponible' };
+  }
+  let html = null;
+  try {
+    html = await research.fetchOfficialText(EU_PUBLICATIONS_CONTACT_URL);
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `page officielle UE illisible (${String(error?.message || error).slice(0, 120)})`,
+    };
+  }
+  if (!html) return { ok: false, reason: 'page officielle UE vide' };
+  const text = stripHtml(html);
+  const pattern =
+    /Physical address for visitors\s+([^0-9]{3,120}?)\s+(\d+[^]{1,20}?,\s*[^]{2,60}?)\s+([A-Z]{1,3}-\d{3,6})\s+([A-Z][a-zà-ÿ'-]+(?:\s+[a-zà-ÿ'-]+)*)\s+([A-ZÀ-Ÿ][A-ZÀ-Ÿ' -]{2,40})\b/;
+  const match = text.match(pattern);
+  if (!match) {
+    return { ok: false, reason: 'adresse officielle UE introuvable dans la page de contact' };
+  }
+  const institution = match[1].trim();
+  const street = match[2].trim();
+  const postal = match[3].trim();
+  const city = match[4].trim();
+  const countryLabel = match[5].trim();
+  const address = `${street}, ${postal} ${city}`;
+  const excerpt = match[0].replace(/\s+/g, ' ').trim();
+  let place = null;
+  let geocoderLabel = null;
+  let countryName = null;
+  if (typeof geocode === 'function') {
+    const result = await geocode(institution, { kind: 'authority' });
+    if (result?.ok && validCoordinates(result)) {
+      const country = countryFromGeocodeResult(result, index);
+      place = {
+        lat: Number(result.lat),
+        lon: Number(result.lon),
+        name: `${institution} (point programme UE)`,
+        label: `${institution} (point programme UE)`,
+        iso2: country?.iso2 || null,
+        iso3: country?.iso3 || null,
+        programmePoint: true,
+      };
+      geocoderLabel = `${result.geocoder || GEOCODER_NAME} (adresse officielle UE)`;
+      countryName = country?.name || countryLabel;
+    }
+  }
+  if (!place) {
+    const countryHit =
+      index.matchText(countryLabel, { allowIso2: false, allowIso3: true })?.entry ||
+      index.matchText(city, { allowIso2: false, allowIso3: true })?.entry ||
+      null;
+    if (countryHit && validCoordinates(countryHit)) {
+      place = {
+        lat: countryHit.lat,
+        lon: countryHit.lon,
+        name: `${institution} (point programme UE)`,
+        label: `${institution} (point programme UE)`,
+        iso2: countryHit.iso2 || null,
+        iso3: countryHit.iso3 || null,
+        programmePoint: true,
+      };
+      geocoderLabel = 'Natural Earth (pays de l’adresse officielle UE)';
+      countryName = countryHit.name;
+    }
+  }
+  if (!place) return { ok: false, reason: 'adresse officielle UE non géocodée' };
+  const anchor = {
+    ok: true,
+    url: EU_PUBLICATIONS_CONTACT_URL,
+    address: `${address}, ${countryLabel}`,
+    excerpt: excerpt.slice(0, 260),
+    geocoder: geocoderLabel,
+    place,
+    countryName,
+    institution,
+    policy: STEP4_POLICY,
+  };
+  return research?.setResolution ? research.setResolution(cacheKey, anchor) : anchor;
+}
+
+async function resolveEuEntity(record, regimeKey, index, { geocode, research, official, sourceUrl, programmeAnchor = null }) {
   const name = String(record?.name || '').trim();
   const id = String(record?.id || name || '').trim();
   const cacheKey = `eu:entity:${id}`;
   const cached = research?.getResolution?.(cacheKey);
-  if (cached) return cached;
+  if (cached && (cached.policy === STEP4_POLICY || cached.ok)) return cached;
   if (!name) return { ok: false, reason: 'entité sans nom' };
   const prefix = (String(regimeKey || '').split('·')[0] || '').trim();
+  const meta = official?.entities?.get(id) || null;
+  const noticeRef = meta?.regimeKey || regimeKey || null;
+  const noticeUrl = meta?.publicationUrl || null;
 
-  if (official?.entities && typeof research.fetchOfficialText === 'function') {
-    const meta = official.entities.get(id);
-    const found = officialEntityPlaces(meta, index);
+  let officialFailure = null;
+  if (official?.entities) {
+    const found = await officialEntityPlaces(meta, index, { geocode });
     if (found.ok) {
-      const noticeRef = meta?.regimeKey || regimeKey || null;
-      const noticeUrl = meta?.publicationUrl || null;
       const items = found.places.map((item) => {
         const fields = item.fields.join(' et ');
         const where = item.details[0] || item.matches[0] || item.entry.name;
+        const hasBirth = item.fields.includes('lieu de naissance');
+        const locatedRemark = item.fields.some((field) => /enregistrement|remarque|basée/.test(field));
         const precision =
           fields === 'adresse'
-            ? `pays de l’adresse publiée par la source (registre UE, ${id} ; notice ${noticeRef || regimeKey})`
+            ? `pays de l’adresse publiée par la source (registre UE, ${id} ; notice ${noticeRef || regimeKey}) — pas un siège vérifié`
             : fields === 'nationalité'
               ? `pays de nationalité publié par la source (registre UE, ${id} ; notice ${noticeRef || regimeKey})`
-              : `pays publiés par la source (${fields} ; registre UE, ${id} ; notice ${noticeRef || regimeKey})`;
+              : fields === 'lieu de naissance'
+                ? `pays de naissance publié par la source (registre UE, ${id} ; notice ${noticeRef || regimeKey}) — lieu de naissance, pas un siège`
+                : hasBirth
+                  ? `pays publiés par la source (${fields} ; registre UE, ${id} ; notice ${noticeRef || regimeKey}) — dont lieu de naissance, pas un siège`
+                  : locatedRemark
+                    ? `pays du lieu publié par la source (${fields} ; registre UE, ${id} ; notice ${noticeRef || regimeKey}) — pas un siège vérifié`
+                    : `pays publiés par la source (${fields} ; registre UE, ${id} ; notice ${noticeRef || regimeKey}) — pas un siège vérifié`;
         const proof = {
           kind: 'web-search',
           text: `${name} (${regimeKey})`,
           query: `${id} · ${name}`,
           url: sourceUrl,
           source: sourceUrl,
-          geocoder: 'Registre officiel UE (liste consolidée XML)',
+          geocoder: item.geocoders?.length
+            ? `Registre officiel UE (liste consolidée XML) + ${item.geocoders.join(', ')}`
+            : 'Registre officiel UE (liste consolidée XML)',
           matched: `${item.entry.name} — ${where}`,
           precision,
           entityRef: id,
@@ -2276,59 +2870,101 @@ async function resolveEuEntity(record, regimeKey, index, { geocode, research, of
       });
       const method =
         found.places.length > 1
-          ? 'pays publiés par la source (registre UE, adresses et nationalités)'
+          ? 'pays publiés par la source (registre UE, adresses, nationalités et lieux)'
           : `pays de l’entité publié par la source (registre UE, ${found.places[0].fields.join(' et ')})`;
       const resolution = multiPlaceResolution(items, { method, basis: 'pays-derive' });
-      return research.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
+      resolution.policy = STEP4_POLICY;
+      return research?.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
     }
-    if (found.reason) {
-      const failure = { ok: false, reason: `entité « ${name} » : ${found.reason} dans le registre UE` };
-      return research.setResolution ? research.setResolution(cacheKey, failure) : failure;
-    }
-    const failure = {
-      ok: false,
-      reason: `entité « ${name} » : aucun pays publié (adresse ou nationalité) dans le registre officiel UE`,
-    };
-    return research.setResolution ? research.setResolution(cacheKey, failure) : failure;
+    officialFailure = found.reason ||
+      'aucun pays publié (adresse ou nationalité), lieu de naissance ou lieu publié dans le registre officiel UE';
   }
 
-  if (!research?.search) return { ok: false, reason: 'entité sans nom ou client de recherche absent' };
-  const query = `"${name}" ${prefix} sanctions EU official seat country`;
-  const found = await research.search(cacheKey, {
-    query,
-    objective: `Find the registered seat, nationality or country of the sanctioned person or entity "${name}" listed under EU sanctions programme ${prefix} (${regimeKey}). Use official sanctions lists, registers or reliable press sources.`,
-    searchQueries: [`"${name}" ${prefix} sanctions`, `"${name}" ${regimeKey}`],
-  });
-  if (!found?.ok) return { ok: false, reason: found?.reason || 'recherche indisponible', transient: true };
-  const results = (found.results || [])
-    .slice(0, 3)
-    .map((item) => ({ ...item, text: String(item.text || '').slice(0, 900) }));
-  const resolved = await resolvePlaceFromEvidence({
-    title: `${name} — ${regimeKey}`,
-    url: results[0]?.url || null,
-    text: results.map((item) => `${item.title || ''}\n${item.text || ''}`).join('\n').slice(0, 2400),
-    results,
-    index,
-    geocode,
-    research,
-    cacheKey,
-    geocoderLabel: found.provider || RESEARCH_WEB_LABEL,
-  });
-  if (resolved.ok) {
-    resolved.method = 'pays identifié pour l’entité par recherche Internet';
-    resolved.proof.text = `${name} (${regimeKey})`;
-    resolved.proof.query = found.query || query;
-    resolved.proof.url = resolved.proof.url || results[0]?.url || null;
-    resolved.proof.source = resolved.proof.url || found.provider || 'liste ou registre consulté';
-    resolved.proof.precision = `${resolved.proof.precision} (entité sanctionnée)`;
-    return research.setResolution ? research.setResolution(cacheKey, resolved) : resolved;
+  let searchFailure = null;
+  if (research?.search) {
+    const query = `"${name}" ${prefix} sanctions EU official seat country`;
+    let found = null;
+    try {
+      found = await research.search(cacheKey, {
+        query,
+        objective: `Find the registered seat, nationality or country of the sanctioned person or entity "${name}" listed under EU sanctions programme ${prefix} (${regimeKey}). Use official sanctions lists, registers or reliable sources with an explicit address, nationality or place field.`,
+        searchQueries: [`"${name}" ${prefix} sanctions`, `"${name}" ${regimeKey}`],
+      });
+    } catch (error) {
+      searchFailure = String(error?.message || error);
+    }
+    if (found?.ok) {
+      const resolved = euEntityFromSearch({
+        name,
+        id,
+        regimeKey,
+        results: found.results || [],
+        index,
+        provider: found.provider || RESEARCH_WEB_LABEL,
+        query: found.query || query,
+        noticeUrl,
+      });
+      if (resolved.ok) {
+        resolved.policy = STEP4_POLICY;
+        return research?.setResolution ? research.setResolution(cacheKey, resolved) : resolved;
+      }
+      searchFailure = resolved.reason;
+    } else if (found) {
+      searchFailure = found.reason || 'recherche indisponible';
+    }
   }
-  if (resolved.transient) return resolved;
+
+  if (programmeAnchor?.ok && validCoordinates(programmeAnchor.place)) {
+    const proof = {
+      kind: 'programme',
+      text: `${name} (${regimeKey})`,
+      title: name,
+      query: `${id} · ${name}`,
+      url: programmeAnchor.url,
+      source: programmeAnchor.url,
+      geocoder: programmeAnchor.geocoder,
+      matched: `${programmeAnchor.institution} — ${programmeAnchor.address}`,
+      precision: `point programme : adresse officielle publiée par l’UE (${programmeAnchor.address}), lieu officiel de publication des actes UE ; pas le siège de l’entité sanctionnée`,
+      excerpt: programmeAnchor.excerpt,
+      entityRef: id,
+      noticeRef,
+      noticeUrl,
+      programme: prefix,
+      programmePoint: true,
+      sourceField: 'adresse officielle UE (Office des publications)',
+      authorityUrl: programmeAnchor.url,
+      country: programmeAnchor.countryName || null,
+      ...(searchFailure ? { searchStatus: snippet(searchFailure, 160) } : {}),
+    };
+    const place = { ...programmeAnchor.place, programmePoint: true };
+    const resolution = {
+      ok: true,
+      place,
+      basis: 'point-derive',
+      method: 'point programme : lieu officiel de publication des actes UE (pas le siège de l’entité)',
+      proof,
+      programmePoint: true,
+      policy: STEP4_POLICY,
+    };
+    return research?.setResolution ? research.setResolution(cacheKey, resolution) : resolution;
+  }
+
+  const programmeReason = programmeAnchor?.reason
+    ? `point programme indisponible (${snippet(programmeAnchor.reason, 140)})`
+    : 'point programme indisponible';
+  const pieces = [
+    officialFailure,
+    searchFailure
+      ? `recherche Internet sans lieu fiable (${snippet(searchFailure, 160)})`
+      : null,
+    programmeReason,
+  ].filter(Boolean);
   const failure = {
     ok: false,
-    reason: `entité « ${name} » : ${resolved.reason || 'aucun pays identifiable dans les sources consultées'}`,
+    policy: STEP4_POLICY,
+    reason: `entité « ${name} » : ${pieces.join(' ; ')}`,
   };
-  return research.setResolution ? research.setResolution(cacheKey, failure) : failure;
+  return research?.setResolution ? research.setResolution(cacheKey, failure) : failure;
 }
 
 /** Résout les programmes puis les entités bloquées des sanctions UE. */
@@ -2345,6 +2981,9 @@ export async function researchSanctionsBlocked(id, payload, index, { authority, 
       official = null;
     }
   }
+  const programmeAnchor = typeof research.fetchOfficialText === 'function'
+    ? await resolveEuProgrammeAnchor(research, index, { geocode })
+    : { ok: false, reason: 'lecture de la page officielle UE indisponible' };
   const programmeCache = new Map();
   const programmeFailures = new Map();
   const resolvedById = new Map();
@@ -2373,6 +3012,7 @@ export async function researchSanctionsBlocked(id, payload, index, { authority, 
         research,
         official,
         sourceUrl: payload?.sourceUrl || null,
+        programmeAnchor,
       });
       if (entity.ok) {
         if (entry.recordId) resolvedById.set(entry.recordId, entity);
@@ -2552,7 +3192,13 @@ export function deriveGroups(id, payload, index, { authority = null, resolutions
       regimes: new Set(),
       count: 0,
       proofs: [],
+      programmePoint: Boolean(place.programmePoint || proof?.programmePoint),
+      regionPoint: Boolean(place.regionPoint || proof?.regionPoint),
+      worldPoint: Boolean(place.worldPoint || proof?.worldPoint),
     };
+    if (place.programmePoint || proof?.programmePoint) group.programmePoint = true;
+    if (place.regionPoint || proof?.regionPoint) group.regionPoint = true;
+    if (place.worldPoint || proof?.worldPoint) group.worldPoint = true;
     const proofKind = String(proof?.kind || '');
     const currentKind = String(group.proof?.kind || '');
     if (
@@ -2724,8 +3370,438 @@ export function deriveGroups(id, payload, index, { authority = null, resolutions
     basis: group.groupKind === 'pays' ? 'pays-derive' : 'point-derive',
     proof: group.proof,
     ...(group.proofs.length > 1 ? { proofs: group.proofs } : {}),
+    ...(group.programmePoint ? { programmePoint: true } : {}),
+    ...(group.regionPoint ? { regionPoint: true } : {}),
+    ...(group.worldPoint ? { worldPoint: true } : {}),
   }));
   return { points, placed: placedRecords, total: records.length, blocked: blockedSummary(blocked) };
+}
+
+/* ---------- zones officielles : Natural Earth + liste officielle OMS AFRO ---------- */
+
+const ZONE_GENERIC_TOKENS = new Set([
+  'countries',
+  'country',
+  'area',
+  'areas',
+  'zone',
+  'zones',
+  'outbreak',
+  'disease',
+  'update',
+  'pandemic',
+  'multi',
+]);
+
+const SLUG_STOP_TOKENS = new Set(['of', 'the', 'and', 'islands', 'island']);
+
+function zoneTokens(value) {
+  return normalizeName(value)
+    .split(' ')
+    .filter((token) => token.length >= 2 && !/^\d+$/.test(token) && !ZONE_GENERIC_TOKENS.has(token));
+}
+
+function zoneTokenMatches(left, right) {
+  if (left === right) return true;
+  const min = Math.min(left.length, right.length);
+  return min >= 4 && (left.startsWith(right) || right.startsWith(left));
+}
+
+function slugTokens(value) {
+  return normalizeName(value)
+    .split(' ')
+    .filter((token) => token.length >= 2 && !SLUG_STOP_TOKENS.has(token));
+}
+
+function slugMatchScore(feature, slug) {
+  const wanted = normalizeName(String(slug || '').replace(/-/g, ' '));
+  const wantedTokens = slugTokens(String(slug || '').replace(/-/g, ' '));
+  if (!wanted || !wantedTokens.length) return -1;
+  const variants = [feature?.name, feature?.country, ...(Array.isArray(feature?.alt) ? feature.alt : [])]
+    .filter(Boolean)
+    .map(normalizeName);
+  if (variants.includes(wanted)) return 1000;
+  let best = -1;
+  for (const variant of variants) {
+    const tokens = slugTokens(variant);
+    if (!tokens.length) continue;
+    const hits = wantedTokens.filter((token) =>
+      tokens.some((other) => zoneTokenMatches(token, other)),
+    ).length;
+    const extra = tokens.filter((token) =>
+      !wantedTokens.some((other) => zoneTokenMatches(token, other)),
+    ).length;
+    const score = (hits / wantedTokens.length) * 100 - extra;
+    if (score > best) best = score;
+  }
+  return best;
+}
+
+function geometryPolygons(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === 'Polygon') return [geometry.coordinates];
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates;
+  return [];
+}
+
+function localPackPolygons(feature, decimals) {
+  return (feature?.polygons || []).map((polygon) =>
+    (polygon || []).map((ring) => decodeRing(ring, feature.d ?? decimals)),
+  );
+}
+
+function emptyGeometryStats() {
+  return {
+    total: 0,
+    cx: 0,
+    cy: 0,
+    minLon: Infinity,
+    maxLon: -Infinity,
+    minLat: Infinity,
+    maxLat: -Infinity,
+  };
+}
+
+function addPolygonsToStats(polygons, stats) {
+  for (const polygon of polygons || []) {
+    const ring = Array.isArray(polygon) ? polygon[0] : null;
+    if (!Array.isArray(ring) || ring.length < 4) continue;
+    let area = 0;
+    let x = 0;
+    let y = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [x0, y0] = ring[j];
+      const [x1, y1] = ring[i];
+      if (![x0, y0, x1, y1].every(Number.isFinite)) continue;
+      if (x1 < stats.minLon) stats.minLon = x1;
+      if (x1 > stats.maxLon) stats.maxLon = x1;
+      if (y1 < stats.minLat) stats.minLat = y1;
+      if (y1 > stats.maxLat) stats.maxLat = y1;
+      const cross = x0 * y1 - x1 * y0;
+      area += cross;
+      x += (x0 + x1) * cross;
+      y += (y0 + y1) * cross;
+    }
+    area /= 2;
+    const absolute = Math.abs(area);
+    if (absolute > 1e-12) {
+      stats.total += absolute;
+      stats.cx += (x / (6 * area)) * absolute;
+      stats.cy += (y / (6 * area)) * absolute;
+    }
+  }
+}
+
+function finalizeGeometryStats(stats) {
+  if (!stats || !(stats.total > 0)) return null;
+  const lat = stats.cy / stats.total;
+  const lon = stats.cx / stats.total;
+  if (!validCoordinates({ lat, lon })) return null;
+  if (![stats.minLon, stats.maxLon, stats.minLat, stats.maxLat].every(Number.isFinite)) return null;
+  const round = (value, digits) => Math.round(value * 10 ** digits) / 10 ** digits;
+  return {
+    lat: round(lat, 4),
+    lon: round(lon, 4),
+    extent: [
+      round(stats.minLon, 3),
+      round(stats.minLat, 3),
+      round(stats.maxLon, 3),
+      round(stats.maxLat, 3),
+    ],
+  };
+}
+
+function geometryStatsFromGeojsonFeatures(features) {
+  const stats = emptyGeometryStats();
+  for (const feature of features || []) {
+    addPolygonsToStats(geometryPolygons(feature?.geometry), stats);
+  }
+  return finalizeGeometryStats(stats);
+}
+
+function geometryStatsFromPolygons(polygonsList) {
+  const stats = emptyGeometryStats();
+  for (const polygons of polygonsList || []) addPolygonsToStats(polygons, stats);
+  return finalizeGeometryStats(stats);
+}
+
+async function readWhoAfroSlugs({
+  fetchImpl = fetch,
+  cacheFile = WHO_AFRO_COUNTRIES_CACHE,
+  html = null,
+} = {}) {
+  let page = html;
+  if (page === null && cacheFile && fs.existsSync(cacheFile)) {
+    try {
+      const cached = fs.readFileSync(cacheFile, 'utf8');
+      if (cached.length > 1000) page = cached;
+    } catch {
+      /* cache illisible : on relit la page OMS */
+    }
+  }
+  if (page === null) {
+    try {
+      const response = await fetchImpl(WHO_AFRO_COUNTRIES_URL, {
+        headers: {
+          'User-Agent': 'Sextant-ATLAS/1.0 (https://github.com/Jazzyrux/sextant)',
+          Accept: 'text/html',
+        },
+        signal: AbortSignal.timeout(30000),
+      });
+      if (response?.ok) {
+        page = await response.text();
+        if (cacheFile && page.length > 1000) {
+          fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+          fs.writeFileSync(cacheFile, page);
+        }
+      }
+    } catch {
+      page = null;
+    }
+  }
+  if (!page) return [];
+  return [...new Set([...String(page).matchAll(/\/countries\/([a-z0-9-]+)/gi)].map((match) => match[1].toLowerCase()))];
+}
+
+export function buildZoneCatalogue({ ne110, localPack, afroSlugs = [] } = {}) {
+  const zones = [];
+  const features = Array.isArray(ne110?.features) ? ne110.features : [];
+  const decimals = localPack?.meta?.decimals ?? 3;
+
+  const world = geometryStatsFromGeojsonFeatures(features);
+  if (world) {
+    zones.push({
+      id: 'world',
+      kind: 'world',
+      label: 'World',
+      displayName: 'Échelle mondiale',
+      geometrySource: 'Natural Earth 1:110m admin_0_countries (union des polygones pays)',
+      geometryUrl: NE110_URL,
+      countries: features.length,
+      ...world,
+    });
+  }
+
+  for (const [field, priority] of [
+    ['CONTINENT', 4],
+    ['SUBREGION', 3],
+    ['REGION_UN', 2],
+    ['REGION_WB', 1],
+  ]) {
+    const groups = new Map();
+    for (const feature of features) {
+      const value = String(feature?.properties?.[field] || '').trim();
+      if (!value) continue;
+      if (!groups.has(value)) groups.set(value, []);
+      groups.get(value).push(feature);
+    }
+    for (const [value, group] of groups) {
+      const stats = geometryStatsFromGeojsonFeatures(group);
+      if (!stats) continue;
+      zones.push({
+        id: `${field.toLowerCase()}:${normalizeName(value)}`,
+        kind: field === 'CONTINENT' ? 'continent' : 'region',
+        label: value,
+        priority,
+        geometrySource: `Natural Earth 1:110m admin_0_countries (champ ${field} = ${value})`,
+        geometryUrl: NE110_URL,
+        countries: group.length,
+        ...stats,
+      });
+    }
+  }
+
+  const afroFeatures = new Map();
+  const packFeatures = Array.isArray(localPack?.features) ? localPack.features : [];
+  for (const slug of afroSlugs || []) {
+    let best = null;
+    for (const feature of packFeatures) {
+      const score = slugMatchScore(feature, slug);
+      if (!best || score > best.score) best = { feature, score };
+    }
+    if (!best || best.score < 20) continue;
+    const key = best.feature.iso || best.feature.iso2 || best.feature.name;
+    if (key) afroFeatures.set(key, best.feature);
+  }
+  if (afroFeatures.size) {
+    const stats = geometryStatsFromPolygons(
+      [...afroFeatures.values()].map((feature) => localPackPolygons(feature, decimals)),
+    );
+    if (stats) {
+      zones.push({
+        id: 'who-afro',
+        kind: 'who-region',
+        label: 'African Region (AFRO)',
+        displayName: 'Région africaine de l’OMS (AFRO)',
+        priority: 5,
+        geometrySource: `Natural Earth 1:10m admin_0_countries (paquet local, ${afroFeatures.size} pays) + liste officielle OMS AFRO`,
+        geometryUrl: localPack?.meta?.url || null,
+        pageUrl: WHO_AFRO_COUNTRIES_URL,
+        countries: afroFeatures.size,
+        ...stats,
+      });
+    }
+  }
+
+  return {
+    zones,
+    sources: {
+      ne110: NE110_URL,
+      localPack: localPack?.meta?.url || null,
+      whoAfro: WHO_AFRO_COUNTRIES_URL,
+    },
+  };
+}
+
+export async function loadZoneCatalogue({
+  fetchImpl = fetch,
+  ne110 = null,
+  ne110CacheFile = NE110_CACHE,
+  localPackPath = LOCAL_NE,
+  afroCacheFile = WHO_AFRO_COUNTRIES_CACHE,
+  afroHtml = null,
+} = {}) {
+  const ne110Data = ne110 || (await loadNe110({ fetchImpl, cacheFile: ne110CacheFile }));
+  let localPack = null;
+  try {
+    localPack = JSON.parse(fs.readFileSync(localPackPath, 'utf8'));
+  } catch {
+    localPack = null;
+  }
+  const afroSlugs = await readWhoAfroSlugs({ fetchImpl, cacheFile: afroCacheFile, html: afroHtml });
+  return buildZoneCatalogue({ ne110: ne110Data, localPack, afroSlugs });
+}
+
+function zoneRequestFromPage({ title, pageHeadings = [], headings = [], text = '' }) {
+  const topLines = [title, ...pageHeadings, ...headings].filter(Boolean).map(String);
+  const top = topLines.join('\n');
+  const body = String(text || '');
+  const lineMatch = (regex) => {
+    for (const line of topLines) {
+      const match = line.match(regex);
+      if (match) {
+        return {
+          label: match[0].replace(/\s+/g, ' ').trim(),
+          excerpt: snippet(line, 240),
+        };
+      }
+    }
+    return null;
+  };
+  const textMatch = (raw, regex) => {
+    const match = String(raw || '').match(regex);
+    if (!match) return null;
+    return {
+      label: match[0].replace(/\s+/g, ' ').trim(),
+      excerpt: excerptAround(raw, match.index || 0, (match.index || 0) + match[0].length, 140),
+    };
+  };
+  const afro = lineMatch(/\b(?:African\s+Region(?:\s*\(AFRO\))?|AFRO)\b/i) || textMatch(top, /\b(?:African\s+Region(?:\s*\(AFRO\))?|AFRO)\b/i);
+  if (afro) return { kind: 'region', ...afro };
+  const multi = lineMatch(/\bmulti[- ]?country\b/i) || textMatch(top, /\bmulti[- ]?country\b/i);
+  if (multi) return { kind: 'multi', ...multi };
+  const africaRegex = /\b(?:West|Western|East|Eastern|North|Northern|South|Southern|Central)\s+Africa\b/i;
+  const africa = lineMatch(africaRegex) || textMatch(body, africaRegex);
+  if (africa) return { kind: 'region', ...africa };
+  const countriesRegex = /\b(?:Asian|European|African|American|South[- ]East Asian|Western Pacific|Eastern Mediterranean|Eastern|Western|Northern|Southern|Central)\s+countries\b/i;
+  const countries = lineMatch(countriesRegex) || textMatch(body, countriesRegex);
+  if (countries) return { kind: 'region', ...countries };
+  const regionRegex = /\b(?:European|African|American|South[- ]East Asian|Western Pacific|Eastern Mediterranean|Western|Eastern|Northern|Southern|Central)\s+Region\b/i;
+  const region = lineMatch(regionRegex) || textMatch(body, regionRegex);
+  if (region) return { kind: 'region', ...region };
+  const worldRegex = /\b(?:global|worldwide)\b/i;
+  const world = lineMatch(worldRegex) || textMatch(body, worldRegex);
+  if (world) return { kind: 'world', ...world };
+  const fallback = whoRegionLabel({ title, pageHeadings, headings, text: body });
+  if (fallback) return { kind: 'region', label: fallback, excerpt: snippet(body || fallback, 240) };
+  return null;
+}
+
+function findZoneForLabel(label, catalogue) {
+  const tokens = zoneTokens(label);
+  if (!tokens.length) return null;
+  let best = null;
+  for (const zone of catalogue?.zones || []) {
+    if (!zone || zone.kind === 'world' || !validCoordinates(zone)) continue;
+    const zoneLabelTokens = zoneTokens(zone.label);
+    if (!zoneLabelTokens.length) continue;
+    let hits = 0;
+    for (const token of tokens) {
+      if (zoneLabelTokens.some((other) => zoneTokenMatches(token, other))) hits += 1;
+    }
+    if (!hits) continue;
+    const coverage = hits / tokens.length;
+    const extra = zoneLabelTokens.filter(
+      (other) => !tokens.some((token) => zoneTokenMatches(token, other)),
+    ).length;
+    const score = coverage * 100 - extra * 3 + (Number(zone.priority) || 0) * 0.1;
+    if (!best || score > best.score) best = { zone, score };
+  }
+  return best && best.score >= 40 ? best.zone : null;
+}
+
+function resolveZonePoint({ request, zones, title, url }) {
+  const catalogue = Array.isArray(zones) ? { zones } : zones;
+  let zone = null;
+  if (request.kind === 'world') {
+    zone = (catalogue?.zones || []).find((item) => item?.kind === 'world') || null;
+  } else {
+    zone = findZoneForLabel(request.label, catalogue);
+  }
+  if (!zone || !validCoordinates(zone)) {
+    return {
+      ok: false,
+      reason: `zone « ${snippet(request.label || title, 140)} » sans géométrie officielle Natural Earth / OMS`,
+    };
+  }
+  const isWorld = zone.kind === 'world';
+  const displayName = zone.displayName || zone.label;
+  const place = {
+    lat: Number(zone.lat),
+    lon: Number(zone.lon),
+    name: isWorld ? displayName : zone.label,
+    label: isWorld ? displayName : zone.label,
+    iso2: null,
+    iso3: null,
+    ...(isWorld ? { worldPoint: true } : { regionPoint: true }),
+  };
+  const extentText = Array.isArray(zone.extent) ? zone.extent.join(', ') : 'emprise non publiée';
+  const proof = {
+    kind: 'zone',
+    text: title,
+    query: title,
+    url: url || null,
+    source: url || zone.pageUrl || zone.geometryUrl || zone.geometrySource,
+    geocoder: zone.geometrySource,
+    matched: `${zone.label} — emprise [${extentText}]`,
+    precision: isWorld
+      ? `point d’échelle mondiale (centre de gravité des terres ${zone.geometrySource}), pas un pays`
+      : `point de région, pas de pays — ${zone.label} (centre de la géométrie ${zone.geometrySource}, ${zone.countries || 'plusieurs'} pays)`,
+    excerpt: request.excerpt || title,
+    zone: zone.label,
+    zoneKind: zone.kind,
+    zoneCountries: zone.countries || null,
+    ...(request.label && normalizeName(request.label) !== normalizeName(zone.label)
+      ? { zoneSourceLabel: request.label }
+      : {}),
+    geometrySource: zone.geometrySource,
+    geometryUrl: zone.geometryUrl,
+    geometryExtent: zone.extent || null,
+    pageUrl: url || null,
+    ...(zone.pageUrl ? { listUrl: zone.pageUrl } : {}),
+    ...(isWorld ? { worldPoint: true } : { regionPoint: true }),
+  };
+  return {
+    ok: true,
+    place,
+    basis: 'point-derive',
+    method: isWorld
+      ? 'point d’échelle mondiale, pas de pays (zone mondiale lue dans la page OMS)'
+      : `point de région, pas de pays (zone ${zone.label} lue dans la page OMS)`,
+    proof,
+    zonePoint: true,
+    policy: STEP4_POLICY,
+  };
 }
 
 /* ---------- disease-outbreaks : titre -> pays, ville ou zone géocodée ---------- */
@@ -3083,7 +4159,7 @@ export function extractPlaceCandidates(title) {
 export async function deriveDiseaseFromRows(
   rows,
   index,
-  { total = rows.length, geocode, research = null, now = NOW } = {},
+  { total = rows.length, geocode, research = null, now = NOW, zones = null } = {},
 ) {
   const groups = new Map();
   const blocked = [];
@@ -3092,9 +4168,18 @@ export async function deriveDiseaseFromRows(
   const addDiseaseGroup = (place, method, proof, basis, title, preferProof = false) => {
     if (!validCoordinates(place)) return false;
     const code = [place.iso3, place.iso2].find((value) => value && !String(value).startsWith('-')) || place.name;
+    const zonePoint = Boolean(
+      place.regionPoint ||
+        place.worldPoint ||
+        proof?.regionPoint ||
+        proof?.worldPoint ||
+        proof?.zoneKind,
+    );
     const groupKey =
       basis === 'point-derive'
-        ? `lieu:${normalizeName(place.name || place.label || code)}|lieu`
+        ? zonePoint
+          ? `zone:${place.worldPoint || proof?.worldPoint ? 'world' : 'region'}:${normalizeName(place.name || place.label || code)}|point`
+          : `lieu:${normalizeName(place.name || place.label || code)}|lieu`
         : `${code}|pays`;
     const group = groups.get(groupKey) || {
       place,
@@ -3104,7 +4189,11 @@ export async function deriveDiseaseFromRows(
       count: 0,
       titles: [],
       proofs: [],
+      regionPoint: Boolean(place.regionPoint || proof?.regionPoint),
+      worldPoint: Boolean(place.worldPoint || proof?.worldPoint),
     };
+    if (place.regionPoint || proof?.regionPoint) group.regionPoint = true;
+    if (place.worldPoint || proof?.worldPoint) group.worldPoint = true;
     const proofKind = String(proof?.kind || '');
     const currentKind = String(group.proof?.kind || '');
     if (
@@ -3175,7 +4264,7 @@ export async function deriveDiseaseFromRows(
         failures.push(`${candidate}: ${result?.reason || 'non résolu'}`);
       }
       if (!place && research) {
-        const investigated = await resolveWhoRow(row, index, { geocode, research });
+        const investigated = await resolveWhoRow(row, index, { geocode, research, zones });
         if (investigated?.ok) {
           const items =
             Array.isArray(investigated.places) && investigated.places.length
@@ -3250,6 +4339,8 @@ export async function deriveDiseaseFromRows(
     basis: group.basis || (group.method === 'pays du titre' ? 'pays-derive' : 'point-derive'),
     proof: group.proof,
     ...(group.proofs.length > 1 ? { proofs: group.proofs } : {}),
+    ...(group.regionPoint ? { regionPoint: true } : {}),
+    ...(group.worldPoint ? { worldPoint: true } : {}),
   }));
   return {
     total,
@@ -3261,9 +4352,13 @@ export async function deriveDiseaseFromRows(
   };
 }
 
-export async function deriveDisease(index, { geocode, research = null, whoTitlesImpl = whoTitles, now = NOW } = {}) {
+export async function deriveDisease(
+  index,
+  { geocode, research = null, whoTitlesImpl = whoTitles, now = NOW, zones = null, zoneOptions = {} } = {},
+) {
   const { total, rows } = await whoTitlesImpl();
-  return deriveDiseaseFromRows(rows, index, { total, geocode, research, now });
+  const zoneCatalogue = zones || (await loadZoneCatalogue(zoneOptions));
+  return deriveDiseaseFromRows(rows, index, { total, geocode, research, now, zones: zoneCatalogue });
 }
 
 /* ---------- displacement : fiche -> pays d'origine, sinon pays d'asile ---------- */
