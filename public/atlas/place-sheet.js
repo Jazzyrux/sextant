@@ -16,6 +16,8 @@
   const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
   const TRANSPORT_API = 'https://transport.data.gouv.fr/api/datasets';
   const NEWS_ROUTE = '/api/atlas/news';
+  const AIR_ROUTE = '/api/atlas/air';
+  const ROADS_ROUTE = '/api/atlas/roads';
   const SOURCES = [];
   const sourceById = new Map();
   const cacheJson = new Map();
@@ -30,7 +32,9 @@
 
   function safeUrl(raw) {
     try {
-      const url = new URL(String(raw));
+      const value = String(raw);
+      if (value.startsWith('/api/atlas/') && typeof location !== 'undefined' && location?.origin && location.origin !== 'null') return new URL(value, location.origin).href;
+      const url = new URL(value);
       if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
       if (url.username || url.password) return '';
       return url.href;
@@ -93,6 +97,13 @@
   registerSource({ id: 'gtfsrt', label: 'GTFS-Realtime — horaires, alertes et positions (URL découverte à l’exécution)', url: '', family: 'Transports' });
   registerSource({ id: 'wikidata-sparql', label: 'Wikidata SPARQL — clubs dont le lieu est le stade (P115 inverse)', url: 'https://query.wikidata.org/sparql', family: 'Stade' });
   registerSource({ id: 'espn', label: 'ESPN — recherche d’équipes, calendriers, classements, résultats et scoreboards (sans clé)', url: 'https://site.web.api.espn.com', family: 'Stade' });
+  registerSource({ id: 'aviationweather', label: 'Aviation Weather Center (NOAA/NWS) — stations et aéroports (stationinfo)', url: 'https://aviationweather.gov/api/data/stationinfo', family: 'Aérien' });
+  registerSource({ id: 'opensky', label: 'OpenSky Network — aéronefs en direct et vols par aéroport (via relais du site)', url: 'https://opensky-network.org/api/states/all', family: 'Aérien' });
+  registerSource({ id: 'roads-discovery', label: 'transport.data.gouv.fr — découverte des jeux de trafic routier temps réel', url: TRANSPORT_API, family: 'Trafic routier' });
+  registerSource({ id: 'roads-qtv', label: 'Bison Futé / Cerema — capteurs QTV-DIR (vitesses et débits DATEX II, via relais du site)', url: 'https://transport.data.gouv.fr/datasets/etat-de-circulation-en-temps-reel-sur-le-reseau-national-routier-non-concede', family: 'Trafic routier' });
+  registerSource({ id: 'roads-events', label: 'Bison Futé / DIR — évènements routiers DATEX II (via relais du site)', url: 'https://transport.data.gouv.fr/datasets/evenements-routiers-sur-le-reseau-routier-national-non-concede', family: 'Trafic routier' });
+  registerSource({ id: 'taxi', label: 'Taxi — disponibilités ouvertes (blocage nommé si aucun flux public)', url: 'https://transport.data.gouv.fr/datasets', family: 'Trafic routier' });
+  registerSource({ id: 'waze', label: 'Waze — trafic temps réel (aucune API publique ouverte sans partenariat)', url: 'https://www.waze.com/', family: 'Trafic routier' });
 
   async function fetchJson(url, { timeoutMs = 12000, cache = false, sourceId = null } = {}) {
     const key = url;
@@ -819,9 +830,10 @@
   function stadiumEvidence(ctx, wd, wiki) {
     const head = norm(`${ctx.name} ${ctx.layerText} ${wiki?.description || ''}`);
     const desc = norm(`${entityDescription(wd?.entity)} ${wiki?.description || ''}`);
-    const venue = /(stade|stadium|arena|salle omnisports|palais des sports|parc des sports|complexe sportif|complexo desportivo|complexo esportivo|estadio|estádio|estádio|sports complex|sports centre|sports center|gymnase|gymnasium|velodrome|hippodrome|circuit)/.test(`${head} ${desc}`);
+    const venue = /(stade|stadium|arena|salle omnisports|palais des sports|parc des sports|complexe sportif|complexo desportivo|complexo esportivo|estadio|estádio|estádio|sports complex|sports centre|sports center|gymnase|gymnasium|velodrome|hippodrome|circuit|tremplin|saut a ski|ski jump|patinoire|ice rink|terrain de sport|sports venue|sports facility)/.test(`${head} ${desc}`);
+    const occupied = !!(wd?.entity && (claimEntityIds(wd.entity, 'P466').length || claimEntityIds(wd.entity, 'P115').length));
     const clubLike = /(club de|club sportif|equipe de|equipe nationale|franchise|organisation|entreprise|societe|parti politique)/.test(desc);
-    return { active: venue && !clubLike, venue, clubLike };
+    return { active: (venue || occupied) && !clubLike, venue, clubLike, occupied };
   }
   function isClubEntity(description, label) {
     const d = norm(description || '');
@@ -1193,6 +1205,554 @@
     </section>`;
   }
 
+  /* ---------- fournisseur aérien (aéroports, départs/arrivées, avions et hélicoptères) ---------- */
+  const roadTextCache = new Map();
+  const OPENSKY_CATEGORIES = {
+    0: 'catégorie non publiée', 1: 'sans ADS-B', 2: 'léger', 3: 'petit', 4: 'large',
+    5: 'gros porteur à forte turbulence', 6: 'gros porteur', 7: 'haute performance',
+    8: 'hélicoptère (rotorcraft)', 9: 'planeur', 10: 'plus léger que l’air', 11: 'parachutiste',
+    12: 'ultraléger', 13: 'réservé', 14: 'drone', 15: 'spatial', 20: 'véhicule d’urgence au sol',
+  };
+  const AIRPORT_TERM = /(aeroport|airport|aerodrome|airfield|heliport|helipad|arpt|base aerienne|air base|airbase)/;
+  function distanceKm(lat1, lon1, lat2, lon2) {
+    const q = Math.sin((lat2 - lat1) * Math.PI / 360) ** 2 +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin((lon2 - lon1) * Math.PI / 360) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, q)));
+  }
+  function attrsData(attributes) {
+    const clean = {};
+    for (const [key, value] of Object.entries(attributes || {})) {
+      if (value == null || typeof value === 'object') continue;
+      clean[key] = value;
+    }
+    return Object.keys(clean).length ? ` data-ps-attrs="${esc(encodeURIComponent(JSON.stringify(clean)))}"` : '';
+  }
+  function airportCodes(ctx, wd) {
+    const out = { icao: [], iata: [] };
+    const add = (list, value) => { if (value && !list.includes(value)) list.push(value); };
+    for (const [field, value] of Object.entries(ctx.attrs || {})) {
+      if (value == null || typeof value === 'object') continue;
+      const key = norm(field);
+      const text = String(value).trim().toUpperCase();
+      if (/^(icao|oaci|code_icao|code_oaci|icao_code|icao_id)$/.test(key) && /^[A-Z0-9]{4}$/.test(text)) add(out.icao, text);
+      if (/^(iata|code_iata|iata_code|iata_id)$/.test(key) && /^[A-Z0-9]{3}$/.test(text)) add(out.iata, text);
+    }
+    if (wd?.entity) {
+      for (const value of claimStrings(wd.entity, 'P239')) if (/^[A-Za-z0-9]{4}$/.test(value)) add(out.icao, value.toUpperCase());
+      for (const value of claimStrings(wd.entity, 'P238')) if (/^[A-Za-z0-9]{3}$/.test(value)) add(out.iata, value.toUpperCase());
+    }
+    return out;
+  }
+  function airportEvidence(ctx, wd, wiki) {
+    const codes = airportCodes(ctx, wd);
+    const attrText = Object.values(ctx.attrs || {}).filter(v => typeof v === 'string').join(' ');
+    const hay = norm(`${ctx.name} ${ctx.layerText} ${attrText} ${entityDescription(wd?.entity)} ${wiki?.description || ''}`);
+    const term = AIRPORT_TERM.test(hay);
+    const sourceAviation = /(stationinfo|aviationweather|aviation weather center)/.test(norm(ctx.layerText));
+    const conflicting = /(compagnie aerienne|airline|aeronef|aircraft|gare\b|stade\b|stadium\b)/.test(norm(`${ctx.name} ${entityDescription(wd?.entity)}`));
+    const active = !conflicting && (term || (codes.icao.length > 0 && sourceAviation));
+    return { active, term, codes, sourceAviation };
+  }
+  function parseStationInfo(rows) {
+    if (!Array.isArray(rows)) return [];
+    const out = [];
+    for (const row of rows) {
+      const rawIcao = String(row?.icaoId || row?.id || '').trim().toUpperCase();
+      const rawIata = String(row?.iataId || '').trim().toUpperCase();
+      const icao = /^[A-Z0-9]{4}$/.test(rawIcao) ? rawIcao : '';
+      const iata = /^[A-Z0-9]{3}$/.test(rawIata) ? rawIata : '';
+      if (row?.lat == null || row?.lon == null) continue;
+      const lat = Number(row.lat), lon = Number(row.lon);
+      const name = String(row?.site || row?.name || icao || 'Station aviation').replace(/\s+/g, ' ').trim();
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      if (!icao && !iata) continue;
+      out.push({ icao, iata, name, lat, lon, country: String(row?.country || '').slice(0, 4), siteType: Array.isArray(row?.siteType) ? row.siteType : [] });
+    }
+    return out;
+  }
+  async function fetchNearbyAirports(lat, lon, radiusKm = 25) {
+    const url = `${AIR_ROUTE}?kind=stations&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    try {
+      const rows = await fetchJson(url, { timeoutMs: 12000, sourceId: 'aviationweather' });
+      const stations = parseStationInfo(rows);
+      const items = stations.map(station => ({ ...station, distanceKm: distanceKm(lat, lon, station.lat, station.lon) }))
+        .filter(station => station.distanceKm <= radiusKm)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+      recordSource('aviationweather', { status: items.length ? 'branché' : 'vide', url, count: items.length, detail: `${stationSuffix(items.length)} dans ${radiusKm} km sur ${nf.format(stations.length)} station(s) lue(s)` });
+      return { items, read: stations.length, radiusKm, url, error: null };
+    } catch (error) {
+      const reason = String(error?.message || error).slice(0, 140);
+      recordSource('aviationweather', { status: 'indisponible', url, count: 0, detail: reason });
+      return { items: [], read: 0, radiusKm, url, error: reason };
+    }
+  }
+  function stationSuffix(count) { return `${count} station(s) aviation`; }
+  function parseOpenskyState(row) {
+    if (!Array.isArray(row) || row.length < 15) return null;
+    const lat = Number(row[6]), lon = Number(row[5]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    const num = value => (value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
+    const category = row[17] != null && Number.isInteger(Number(row[17])) ? Number(row[17]) : null;
+    return {
+      icao24: String(row[0] || '').trim(), callsign: String(row[1] || '').trim(), country: String(row[2] || '').trim(),
+      positionTime: num(row[3]), lastContact: num(row[4]), lon, lat,
+      altitudeM: num(row[7]), onGround: row[8] === true, velocityMs: num(row[9]), heading: num(row[10]),
+      verticalRate: num(row[11]), geoAltitudeM: num(row[13]), squawk: row[14] != null ? String(row[14]) : '',
+      source: num(row[16]), category, categoryLabel: category == null ? 'catégorie non publiée' : (OPENSKY_CATEGORIES[category] || `catégorie ${category}`),
+      helicopter: category === 8,
+    };
+  }
+  function parseOpenskyFlight(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.icao24) return null;
+    const firstSeen = Number(raw.firstSeen), lastSeen = Number(raw.lastSeen);
+    if (!Number.isFinite(firstSeen) || !Number.isFinite(lastSeen)) return null;
+    return {
+      icao24: String(raw.icao24).trim(), callsign: String(raw.callsign || '').trim() || 'sans indicatif',
+      firstSeen, lastSeen,
+      departure: raw.estDepartureAirport ? String(raw.estDepartureAirport).toUpperCase() : '',
+      arrival: raw.estArrivalAirport ? String(raw.estArrivalAirport).toUpperCase() : '',
+      departureCandidates: Number(raw.departureAirportCandidatesCount) || 0,
+      arrivalCandidates: Number(raw.arrivalAirportCandidatesCount) || 0,
+    };
+  }
+  function openskyFlightUrl(op, icao, begin, end) {
+    return `${AIR_ROUTE}?kind=opensky&op=${op}&airport=${encodeURIComponent(icao)}&begin=${begin}&end=${end}`;
+  }
+  async function fetchOpenskyFlights(op, icao, begin, end) {
+    const url = openskyFlightUrl(op, icao, begin, end);
+    const data = await fetchJson(url, { timeoutMs: 14000, sourceId: 'opensky' });
+    const items = (Array.isArray(data) ? data : []).map(parseOpenskyFlight).filter(Boolean);
+    items.sort((a, b) => (op === 'arrival' ? b.lastSeen - a.lastSeen : b.firstSeen - a.firstSeen));
+    recordSource('opensky', { status: items.length ? 'branché' : 'vide', url, count: items.length, detail: `${op === 'arrival' ? 'arrivées' : 'départs'} ${icao} · ${items.length} vol(s) sur 6 h` });
+    return { ok: true, items, url, windowHours: 6 };
+  }
+  async function fetchOpenskyStates(lat, lon, radiusKm = 40) {
+    const url = `${AIR_ROUTE}?kind=opensky&op=states&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radiusKm=${radiusKm}`;
+    const data = await fetchJson(url, { timeoutMs: 14000, sourceId: 'opensky' });
+    const rawStates = Array.isArray(data?.states) ? data.states : [];
+    const states = rawStates.map(parseOpenskyState).filter(Boolean)
+      .map(state => ({ ...state, distanceKm: distanceKm(lat, lon, state.lat, state.lon) }))
+      .filter(state => state.distanceKm <= radiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    const helicopters = states.filter(state => state.helicopter).length;
+    const categoryPublished = states.filter(state => state.category != null && state.category !== 0).length;
+    recordSource('opensky', { status: states.length ? 'branché' : 'vide', url, count: states.length, detail: `${states.length} aéronef(s) dans ${radiusKm} km sur ${rawStates.length} état(s) lus · ${helicopters} hélicoptère(s) · ${categoryPublished} catégorie(s) publiée(s)` });
+    return { ok: true, states, rawRead: rawStates.length, helicopters, categoryPublished, radiusKm, url, readAt: data?.time != null ? new Date(Number(data.time) * 1000).toISOString() : nowIso() };
+  }
+  function renderAirportLive(ctx, data) {
+    const parts = [];
+    const codesText = [data.icao ? `OACI ${data.icao}` : '', data.iata ? `IATA ${data.iata}` : ''].filter(Boolean).join(' · ') || 'code OACI absent';
+    parts.push(`<p class="pl-muted">${esc(ctx.name)} · ${esc(codesText)} · 6 dernières heures pour les vols, ${data.aircraft?.radiusKm || 40} km pour les aéronefs.</p>`);
+    if (data.note) parts.push(`<p class="pl-detail">${esc(data.note)}</p>`);
+    for (const [key, title, label] of [['departures', 'Départs', 'départ'], ['arrivals', 'Arrivées', 'arrivée']]) {
+      const section = data[key];
+      if (!section?.ok) continue;
+      if (!section.items.length) continue;
+      const rows = section.items.map(flight => `<li><b>${esc(flight.callsign)}</b> <span class="pl-date">${esc(clock(flight.firstSeen))} → ${esc(clock(flight.lastSeen))}</span><div class="pl-detail">${esc(flight.icao24)} · ${esc(flight.departure || 'origine inconnue')} → ${esc(flight.arrival || 'destination inconnue')}${flight.departureCandidates > 1 || flight.arrivalCandidates > 1 ? ` · estimation d’aéroport ambiguë (${esc(flight.departureCandidates || 0)} départ / ${esc(flight.arrivalCandidates || 0)} arrivée candidat(s))` : ''} · vol ${esc(label)}</div></li>`).join('');
+      parts.push(`<section data-ps-air-flights="${key}"><h4>${title} — ${esc(data.icao)} sur 6 h (${section.items.length})</h4><ul class="pl-live-items">${rows}</ul><div class="pl-schema">${section.items.length} vol(s) ${label}(s) lus · ${link(section.url, 'relais OpenSky')} · ${link(section.datasetUrl || 'https://opensky-network.org/', 'OpenSky Network')}</div></section>`);
+    }
+    const aircraft = data.aircraft;
+    if (aircraft?.ok && aircraft.states.length) {
+      const summary = `${aircraft.states.length} aéronef(s) dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) lus · ${aircraft.states.filter(s => s.onGround).length} au sol · ${aircraft.categoryPublished} catégorie(s) ADS-B publiée(s) · ${aircraft.helicopters} hélicoptère(s) (catégorie 8)`;
+      const rows = aircraft.states.map(state => {
+        const name = `${state.callsign || 'sans indicatif'} (${state.icao24})`;
+        const alt = state.altitudeM != null ? `${Math.round(state.altitudeM)} m` : 'altitude non publiée';
+        const speed = state.velocityMs != null ? `${Math.round(state.velocityMs * 3.6)} km/h` : 'vitesse non publiée';
+        const heading = state.heading != null ? ` · cap ${Math.round(state.heading)}°` : '';
+        const attr = attrsData({ icao24: state.icao24, callsign: state.callsign, category: state.category, categoryLabel: state.categoryLabel, altitudeM: state.altitudeM, velocityMs: state.velocityMs, heading: state.heading, onGround: state.onGround, country: state.country });
+        return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${state.lat}" data-ps-lon="${state.lon}" data-ps-source="OpenSky Network"${attr}>${esc(name)}</button> <span class="pl-date">${state.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(state.categoryLabel)} · ${esc(state.onGround ? 'au sol' : 'en vol')} · ${esc(alt)} · ${esc(speed)}${esc(heading)}${state.country ? ' · ' + esc(state.country) : ''}</div></li>`;
+      }).join('');
+      parts.push(`<section data-ps-aircraft><h4>Aéronefs en direct — ${esc(ctx.name)}</h4><p class="pl-detail">${esc(summary)}</p><ul class="pl-live-items">${rows}</ul><div class="pl-schema">Lu ${esc(time(aircraft.readAt))} · ${link(aircraft.url, 'relais OpenSky')} · ${link('https://opensky-network.org/', 'OpenSky Network — états étendus')}</div></section>`);
+    }
+    return `<section class="pl-section" data-ps-airport data-ps-airport-status="${data.icao || aircraft?.ok ? 'ok' : 'empty'}">
+      <h4>Aéroport — départs, arrivées, avions et hélicoptères en direct</h4>
+      ${parts.join('')}
+      ${(data.blockers || []).map(blockerHtml).join('')}
+    </section>`;
+  }
+  async function loadAirportLive({ ctx, wd, wiki }) {
+    const evidence = airportEvidence(ctx, wd, wiki);
+    let icao = evidence.codes.icao[0] || '';
+    let iata = evidence.codes.iata[0] || '';
+    const blockers = [];
+    let stationNote = '';
+    if (!icao && Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)) {
+      const nearby = await fetchNearbyAirports(ctx.lat, ctx.lon, 20);
+      const match = (iata ? nearby.items.find(item => item.iata === iata) : null) || nearby.items[0] || null;
+      if (match?.icao) {
+        icao = match.icao;
+        if (!iata && match.iata) iata = match.iata;
+        stationNote = `code OACI ${icao} repris de stationinfo (${match.name}, ${match.distanceKm.toFixed(1)} km)`;
+      } else if (nearby.error) {
+        blockers.push({ label: 'Code OACI — stationinfo', count: 0, detail: `0 code OACI dans les attributs ou Wikidata P239 ; stationinfo en échec : ${nearby.error}`, sourceUrl: nearby.url });
+      } else {
+        blockers.push({ label: 'Code OACI — stationinfo', count: 0, detail: `0 code OACI dans les attributs ou Wikidata P239 ; ${nearby.read} station(s) lue(s) dans 20 km, aucune ne porte de code OACI`, sourceUrl: nearby.url });
+      }
+    }
+    if (!icao) {
+      for (const label of ['Départs', 'Arrivées']) blockers.push({ label: `${label} — ${ctx.name}`, count: 0, detail: '0 code OACI trouvé (attributs, Wikidata P239 ou stationinfo) ; aucun vol interrogé, aucune donnée inventée', sourceUrl: wd?.id ? `https://www.wikidata.org/wiki/${wd.id}` : AIR_ROUTE });
+    }
+    const now = Math.floor(Date.now() / 1000), begin = now - 6 * 3600;
+    const flights = icao
+      ? await Promise.allSettled([fetchOpenskyFlights('departure', icao, begin, now), fetchOpenskyFlights('arrival', icao, begin, now)])
+      : [null, null];
+    const statesPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
+      ? fetchOpenskyStates(ctx.lat, ctx.lon, 40).then(value => value).catch(error => ({ ok: false, states: [], error: String(error?.message || error).slice(0, 140), radiusKm: 40, url: `${AIR_ROUTE}?kind=opensky&op=states&lat=${ctx.lat}&lon=${ctx.lon}&radiusKm=40`, rawRead: 0, categoryPublished: 0, helicopters: 0 }))
+      : Promise.resolve({ ok: false, states: [], error: 'position absente', radiusKm: 40, url: AIR_ROUTE, rawRead: 0, categoryPublished: 0, helicopters: 0 });
+    const aircraft = await statesPromise;
+    const data = { icao, iata, note: stationNote, blockers, aircraft };
+    for (const [index, key] of [[0, 'departures'], [1, 'arrivals']]) {
+      const label = key === 'departures' ? 'Départs' : 'Arrivées';
+      const settlement = flights[index];
+      if (!icao || !settlement) continue;
+      if (settlement.status === 'fulfilled') {
+        const value = settlement.value;
+        data[key] = { ...value, datasetUrl: 'https://opensky-network.org/' };
+        if (!value.items.length) blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `0 vol ${key === 'departures' ? 'au départ' : 'à l’arrivée'} de ${icao} sur les 6 dernières heures (${value.items.length} vol(s) lus)`, sourceUrl: value.url });
+      } else {
+        const reason = String(settlement.reason?.message || settlement.reason).slice(0, 140);
+        blockers.push({ label: `${label} (6 h) — ${icao}`, count: 0, detail: `flux OpenSky en échec : ${reason}`, sourceUrl: openskyFlightUrl(key === 'departures' ? 'departure' : 'arrival', icao, begin, now) });
+      }
+    }
+    if (aircraft.ok) {
+      if (!aircraft.states.length) blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `0 aéronef dans ${aircraft.radiusKm} km sur ${aircraft.rawRead} état(s) OpenSky lus`, sourceUrl: aircraft.url });
+      else {
+        if (aircraft.categoryPublished === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 catégorie ADS-B publiée sur ${aircraft.rawRead} état(s) lus : distinction avion/hélicoptère impossible`, sourceUrl: aircraft.url });
+        else if (aircraft.helicopters === 0) blockers.push({ label: `Hélicoptères — ${ctx.name}`, count: 0, detail: `0 hélicoptère (catégorie ADS-B 8) sur ${aircraft.states.length} aéronef(s) lu(s) dans ${aircraft.radiusKm} km (${aircraft.categoryPublished} catégorie(s) publiée(s))`, sourceUrl: aircraft.url });
+      }
+    } else {
+      blockers.push({ label: `Avions et hélicoptères — ${ctx.name}`, count: 0, detail: `états OpenSky illisibles : ${aircraft.error}`, sourceUrl: aircraft.url });
+    }
+    return { liveHtml: renderAirportLive(ctx, data), context: { airport: { icao, iata, name: ctx.name } } };
+  }
+
+  /* ---------- fournisseur trafic routier (Bison Futé / Cerema, capteurs publics, taxi et Waze) ---------- */
+  function lambert93ToWgs84(X, Y) {
+    const a = 6378137, e = 0.08181919104281579;
+    const lon0 = 3 * Math.PI / 180, lat0 = 46.5 * Math.PI / 180, lat1 = 49 * Math.PI / 180, lat2 = 44 * Math.PI / 180;
+    const x0 = 700000, y0 = 6600000;
+    const m = phi => Math.cos(phi) / Math.sqrt(1 - e * e * Math.sin(phi) ** 2);
+    const t = phi => Math.tan(Math.PI / 4 - phi / 2) / Math.pow((1 - e * Math.sin(phi)) / (1 + e * Math.sin(phi)), e / 2);
+    const m1 = m(lat1), m2 = m(lat2), t1 = t(lat1), t2 = t(lat2), t0 = t(lat0);
+    const n = (Math.log(m1) - Math.log(m2)) / (Math.log(t1) - Math.log(t2));
+    const F = m1 / (n * Math.pow(t1, n));
+    const rho0 = a * F * Math.pow(t0, n);
+    const dx = X - x0, dy = rho0 - (Y - y0);
+    const rho = Math.hypot(dx, dy), theta = Math.atan2(dx, dy);
+    const tt = Math.pow(rho / (a * F), 1 / n);
+    let phi = Math.PI / 2 - 2 * Math.atan(tt);
+    for (let i = 0; i < 8; i += 1) {
+      const es = Math.sin(phi);
+      phi = Math.PI / 2 - 2 * Math.atan(tt * Math.pow((1 - e * es) / (1 + e * es), e / 2));
+    }
+    const lon = lon0 + theta / n;
+    return { lat: phi * 180 / Math.PI, lon: lon * 180 / Math.PI };
+  }
+  function isRoadDataset(dataset) {
+    const hay = norm(`${dataset?.title || ''} ${dataset?.slug || ''} ${String(dataset?.description || '').slice(0, 600)}`);
+    return /(circulation|trafic|traffic|routier|road|bison|cerema)/.test(hay)
+      && /(temps reel|realtime|real time|datex|cerema|bison|evenements?[- ]routiers?)/.test(hay)
+      && !/(gtfs|scolaire|interurbain|reglementation|stationnement|recharge|covoiturage|zfe|faibles emissions)/.test(hay);
+  }
+  function classifyRoadResource(resource) {
+    const format = norm(resource?.format || '');
+    const hay = norm(`${resource?.title || ''} ${resource?.url || ''}`);
+    if (format === 'csv' || /referentiel|comptage/.test(hay)) return 'reference';
+    if (format === 'xml' || /\.xml\b/.test(hay)) {
+      if (/evenement|agreg|situation|content\.xml/.test(hay)) return 'events';
+      if (/vitesse|debit|circulation|trafic|qtv|mesure/.test(hay)) return 'measures';
+    }
+    return null;
+  }
+  function discoverRoadFeeds(datasets) {
+    const roles = { measures: null, events: null, reference: null };
+    const matched = [];
+    for (const dataset of datasets || []) {
+      if (!isRoadDataset(dataset)) continue;
+      const resources = [...(dataset.resources || []), ...(dataset.community_resources || [])];
+      const meta = { id: dataset.id, title: dataset.title, pageUrl: dataset.page_url || '', slug: dataset.slug || '' };
+      matched.push(meta);
+      for (const resource of resources) {
+        const role = classifyRoadResource(resource);
+        if (!role) continue;
+        const hay = norm(`${resource.title || ''} ${resource.url || ''}`);
+        let score = 1;
+        if (role === 'events') score += /agreg|ensemble/.test(hay) ? 3 : 0;
+        if (role === 'measures') score += /vitesse|debit|qtv/.test(hay) ? 3 : 0;
+        if (role === 'reference') score += /referentiel|station/.test(hay) ? 2 : 0;
+        if (!roles[role] || score > roles[role].score) {
+          roles[role] = { score, dataset: meta, resource: { id: resource.id, title: resource.title || '', format: resource.format || '', url: resource.url || resource.original_url || '' }, datasetTitle: meta.title, pageUrl: meta.pageUrl };
+        }
+      }
+    }
+    return { examinedDatasets: (datasets || []).length, roadDatasets: matched.length, datasets: matched, roles };
+  }
+  async function fetchRoadResource(resource) {
+    const key = resource.url;
+    if (roadTextCache.has(key)) return roadTextCache.get(key);
+    const promise = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const response = await fetch(`${ROADS_ROUTE}?url=${encodeURIComponent(key)}`, {
+          signal: controller.signal,
+          headers: { Accept: 'application/xml, text/xml, text/csv, text/plain, */*' },
+          cache: 'no-store',
+        });
+        const text = await response.text();
+        if (!response.ok) {
+          let reason = text.slice(0, 120);
+          try { const data = JSON.parse(text); reason = data.reason || data.error || reason; } catch { /* texte brut */ }
+          throw new Error(`HTTP ${response.status} — ${String(reason).slice(0, 120)}`);
+        }
+        return { text, contentType: response.headers.get('content-type') || '' };
+      } finally { clearTimeout(timer); }
+    })();
+    roadTextCache.set(key, promise);
+    try { return await promise; }
+    catch (error) { roadTextCache.delete(key); throw error; }
+  }
+  function parseRoadReference(csv) {
+    const lines = String(csv || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
+    const byCode = new Map();
+    if (!lines.length) return { rows: 0, withCoords: 0, failures: 0, byCode, error: 'référentiel vide' };
+    const header = lines[0].split(';').map(cell => norm(cell.trim()));
+    const rawX = header.indexOf('x_deb'), rawY = header.indexOf('y_deb'), rawCode = header.indexOf('code_pme');
+    if (rawCode < 0 || rawX < 0 || rawY < 0) return { rows: 0, withCoords: 0, failures: 0, byCode, error: 'colonnes code_pme,x_deb,y_deb absentes' };
+    // Le référentiel Cerema peut avoir une colonne d'en-tête sans valeur dans les
+    // lignes (ex. code_insee_commune) : tester la décalage qui convertit le plus
+    // de coordonnées Lambert-93 valides dans l'emprise métropolitaine.
+    const sample = lines.slice(1, 80).map(line => line.split(';'));
+    const rowWidth = sample[0]?.length || 0;
+    let missingBefore = header.length;
+    if (rowWidth && rowWidth !== header.length) {
+      const rawSource = header.indexOf('source');
+      for (let k = 0; k <= header.length; k += 1) {
+        const mapped = header.map((_, raw) => raw < k ? raw : raw - 1);
+        const distinct = new Set(mapped.filter(i => i >= 0 && i < rowWidth)).size;
+        if (distinct !== rowWidth) continue;
+        if (mapped[rawCode] !== rawCode || (rawSource >= 0 && mapped[rawSource] >= rawCode + 1 ? false : mapped[rawSource] < 0)) continue;
+        if (rawSource >= 0 && mapped[rawSource] !== rawSource) continue;
+        const ix = mapped[rawX], iy = mapped[rawY];
+        if (ix < 0 || iy < 0) continue;
+        let valid = 0;
+        for (const parts of sample) {
+          const X = Number(parts[ix]), Y = Number(parts[iy]);
+          if (!Number.isFinite(X) || !Number.isFinite(Y) || X <= 0 || Y <= 0) continue;
+          const ll = lambert93ToWgs84(X, Y);
+          if (ll.lat >= 41 && ll.lat <= 52 && ll.lon >= -6 && ll.lon <= 10) valid += 1;
+        }
+        if (valid > 0) { missingBefore = k; break; }
+      }
+    }
+    const index = name => {
+      const raw = header.indexOf(name);
+      if (raw < 0) return -1;
+      return raw < missingBefore ? raw : raw - 1;
+    };
+    const iCode = index('code_pme'), iAxe = index('axe'), iSource = index('source'), iTraficolor = index('code_traficolor'), iX = index('x_deb'), iY = index('y_deb');
+    if (iCode < 0 || iX < 0 || iY < 0) return { rows: 0, withCoords: 0, failures: 0, byCode, error: 'colonnes code_pme,x_deb,y_deb absentes' };
+    let rows = 0, withCoords = 0, failures = 0;
+    for (const line of lines.slice(1)) {
+      const parts = line.split(';');
+      const code = String(parts[iCode] || '').trim();
+      if (!code) continue;
+      rows += 1;
+      const X = Number(parts[iX]), Y = Number(parts[iY]);
+      if (!Number.isFinite(X) || !Number.isFinite(Y) || X <= 0 || Y <= 0) continue;
+      const ll = lambert93ToWgs84(X, Y);
+      if (!Number.isFinite(ll.lat) || !Number.isFinite(ll.lon) || ll.lat < 41 || ll.lat > 52 || ll.lon < -6 || ll.lon > 10) { failures += 1; continue; }
+      withCoords += 1;
+      byCode.set(code.toUpperCase(), { codePme: code, axe: String(parts[iAxe] || '').trim(), source: String(parts[iSource] || '').trim(), traficolor: iTraficolor >= 0 ? String(parts[iTraficolor] || '').trim() : '', lat: ll.lat, lon: ll.lon, lambertX: X, lambertY: Y });
+    }
+    return { rows, withCoords, failures, byCode, error: null };
+  }
+  function parseQtvXml(xml, refMap) {
+    const blocks = [...String(xml || '').matchAll(/<(?:[A-Za-z0-9]+:)?siteMeasurements\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9]+:)?siteMeasurements>/g)];
+    let withRef = 0, withPosition = 0, withValue = 0;
+    const rows = [];
+    for (const match of blocks) {
+      const block = match[1];
+      const id = /<(?:[A-Za-z0-9]+:)?measurementSiteReference\b[^>]*\bid="([^"]+)"/.exec(block)?.[1] || '';
+      const measuredAt = /<(?:[A-Za-z0-9]+:)?measurementTimeDefault>([^<]+)</.exec(block)?.[1] || '';
+      const speedRaw = /<(?:[A-Za-z0-9]+:)?speed>([^<]+)</.exec(block)?.[1];
+      const flowRaw = /<(?:[A-Za-z0-9]+:)?vehicleFlowRate>([^<]+)</.exec(block)?.[1];
+      const ref = refMap?.get(String(id || '').toUpperCase()) || null;
+      if (ref) withRef += 1;
+      if (ref && Number.isFinite(ref.lat) && Number.isFinite(ref.lon)) withPosition += 1;
+      const speed = Number(speedRaw), flow = Number(flowRaw);
+      const speedKmh = speedRaw != null && Number.isFinite(speed) ? speed : null;
+      const flowVehH = flowRaw != null && Number.isFinite(flow) ? flow : null;
+      if (speedKmh != null || flowVehH != null) withValue += 1;
+      rows.push({
+        codePme: id, measuredAt, speedKmh, flowVehH,
+        lat: ref?.lat ?? null, lon: ref?.lon ?? null, axe: ref?.axe || '', source: ref?.source || '', traficolor: ref?.traficolor || '',
+      });
+    }
+    return { read: blocks.length, withRef, withPosition, withValue, rows };
+  }
+  const ROAD_EVENT_TYPES = {
+    RoadOrCarriagewayOrLaneManagement: 'Gestion de voie / circulation', MaintenanceWorks: 'Travaux d’entretien',
+    ConstructionWorks: 'Travaux', Accident: 'Accident', WeatherRelatedRoadConditions: 'Conditions météo',
+    EnvironmentalObstruction: 'Obstacle environnemental', GeneralObstruction: 'Obstacle',
+    VehicleObstruction: 'Véhicule à l’arrêt / obstacle', AnimalPresenceObstruction: 'Animaux sur la route',
+    InfrastructureDamageObstruction: 'Dommage d’infrastructure', ReroutingManagement: 'Déviation',
+    SpeedManagement: 'Limitation de vitesse', GeneralNetworkManagement: 'Gestion du réseau',
+    GeneralInstructionOrMessageToRoadUsers: 'Information aux usagers', RoadsideServiceDisruption: 'Aire de service perturbée',
+  };
+  function decodeXmlText(value) {
+    return String(value || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  }
+  function parseRoadEventsXml(xml) {
+    const situations = [...String(xml || '').matchAll(/<(?:[A-Za-z0-9]+:)?situation\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9]+:)?situation>/g)];
+    const now = Date.now();
+    const rows = [];
+    for (const match of situations) {
+      const block = match[1];
+      const point = /<(?:[A-Za-z0-9]+:)?pointCoordinates>([\s\S]*?)<\/(?:[A-Za-z0-9]+:)?pointCoordinates>/.exec(block);
+      if (!point) continue;
+      const lat = Number(/<(?:[A-Za-z0-9]+:)?latitude>([^<]+)</.exec(point[1])?.[1]);
+      const lon = Number(/<(?:[A-Za-z0-9]+:)?longitude>([^<]+)</.exec(point[1])?.[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      const recordType = /<(?:[A-Za-z0-9]+:)?situationRecord\b[^>]*xsi:type="(?:[A-Za-z0-9]+:)?([^"]+)"/.exec(block)?.[1] || '';
+      const typeLabel = ROAD_EVENT_TYPES[recordType] || recordType || 'Évènement routier';
+      const start = /<(?:[A-Za-z0-9]+:)?overallStartTime>([^<]+)</.exec(block)?.[1] || '';
+      const end = [...block.matchAll(/<(?:[A-Za-z0-9]+:)?overallEndTime>([^<]+)</g)].map(m => m[1]).filter(Boolean).sort().pop() || '';
+      const startMs = Date.parse(start), endMs = Date.parse(end);
+      const active = (!Number.isFinite(startMs) || startMs <= now) && (!Number.isFinite(endMs) || endMs >= now);
+      let road = '';
+      const roadNameMatch = /<(?:[A-Za-z0-9]+:)?roadName>[\s\S]*?<(?:[A-Za-z0-9]+:)?value[^>]*>([^<]+)</.exec(block);
+      if (roadNameMatch) road = decodeXmlText(roadNameMatch[1]);
+      if (!road) {
+        const roadNumber = /<(?:[A-Za-z0-9]+:)?roadNumber>([^<]+)</.exec(block)?.[1];
+        if (roadNumber) road = decodeXmlText(roadNumber).replace(/^([A-Z])(\d+)$/, (m, letter, digits) => letter + String(Number(digits)));
+      }
+      let description = '';
+      const commentBlock = /<(?:[A-Za-z0-9]+:)?generalPublicComment>([\s\S]*?)<\/(?:[A-Za-z0-9]+:)?generalPublicComment>/.exec(block);
+      if (commentBlock) {
+        const valueMatch = /<(?:[A-Za-z0-9]+:)?value[^>]*>([^<]+)</.exec(commentBlock[1]);
+        if (valueMatch) description = decodeXmlText(valueMatch[1]);
+      }
+      if (!description) {
+        const valueMatch = /<(?:[A-Za-z0-9]+:)?value[^>]*>([^<]+)</.exec(block);
+        if (valueMatch) description = decodeXmlText(valueMatch[1]);
+      }
+      const versionTime = /<(?:[A-Za-z0-9]+:)?situationVersionTime>([^<]+)</.exec(block)?.[1] || '';
+      const recordId = /<(?:[A-Za-z0-9]+:)?situationRecord\b[^>]*\bid="([^"]+)"/.exec(block)?.[1] || '';
+      rows.push({ id: recordId, recordType, typeLabel, road, description: description.slice(0, 220), lat, lon, start, end, active, time: versionTime || start });
+    }
+    return { read: situations.length, parsed: rows.length, active: rows.filter(row => row.active).length, rows };
+  }
+  function discoverTaxiWaze(datasets) {
+    const taxi = [], waze = [];
+    for (const dataset of datasets || []) {
+      const hay = norm(`${dataset?.title || ''} ${dataset?.slug || ''} ${String(dataset?.description || '').slice(0, 400)}`);
+      if (/(^|[^a-z])(taxi|taxis|vtc|hackney|chauffeur|autopartage|car sharing)([^a-z]|$)/.test(hay)) taxi.push(dataset);
+      if (/(^|[^a-z])waze([^a-z]|$)/.test(hay)) waze.push(dataset);
+    }
+    const realtimeCount = list => list.flatMap(dataset => [...(dataset.resources || []), ...(dataset.community_resources || [])].filter(resource => /(realtime|temps reel|temps-reel|gtfs.?rt)/.test(norm(`${resource?.title || ''} ${resource?.format || ''} ${resource?.url || ''}`)))).length;
+    return { examined: (datasets || []).length, taxiDatasets: taxi.length, taxiRealtime: realtimeCount(taxi), wazeDatasets: waze.length, wazeRealtime: realtimeCount(waze) };
+  }
+  function renderRoadLive(ctx, data) {
+    const blockers = data.blockers || [];
+    const sensors = data.sensors || [], events = data.events || [];
+    const sensorRows = sensors.map(sensor => {
+      const name = `Capteur routier ${sensor.axe || sensor.codePme}`;
+      const attr = attrsData({ codePme: sensor.codePme, axe: sensor.axe, road: sensor.axe, flowVehH: sensor.flowVehH, speedKmh: sensor.speedKmh, traficolor: sensor.traficolor });
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(name)}" data-ps-lat="${sensor.lat}" data-ps-lon="${sensor.lon}" data-ps-source="Bison Futé / Cerema — QTV-DIR"${attr}>${esc(sensor.axe || sensor.codePme)}</button> <span class="pl-date">${sensor.distanceKm.toFixed(1)} km</span><div class="pl-detail">Vitesse moyenne ${sensor.speedKmh != null ? esc(sensor.speedKmh) + ' km/h' : 'non publiée'} · débit ${sensor.flowVehH != null ? esc(sensor.flowVehH) + ' véh/h' : 'non publié'}${sensor.measuredAt ? ' · mesure ' + esc(time(sensor.measuredAt)) : ''} · ${esc(sensor.codePme)}</div></li>`;
+    }).join('');
+    const eventRows = events.map(event => {
+      const title = `${event.typeLabel}${event.road ? ' — ' + event.road : ''}`;
+      const attr = attrsData({ eventId: event.id, recordType: event.recordType, road: event.road, description: event.description });
+      return `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(title)}" data-ps-lat="${event.lat}" data-ps-lon="${event.lon}" data-ps-source="Bison Futé / DIR — évènements routiers"${attr}>${esc(title)}</button> <span class="pl-date">${event.distanceKm.toFixed(1)} km</span><div class="pl-detail">${esc(event.description || 'description non publiée')}${event.time ? ' · ' + esc(time(event.time)) : ''}</div></li>`;
+    }).join('');
+    return `<section class="pl-section" data-ps-road data-ps-road-status="${sensors.length || events.length ? 'ok' : 'empty'}">
+      <h4>Trafic routier — Bison Futé / Cerema</h4>
+      <p class="pl-muted">${esc(ctx.name)} · ${sensors.length} capteur(s) et ${events.length} évènement(s) actif(s) dans 30 km · réseau routier national non concédé publié en DATEX II (France).</p>
+      ${data.discoveryLine ? `<div class="pl-schema">${data.discoveryLine}</div>` : ''}
+      ${sensorRows ? `<section data-ps-road-sensors><h4>Capteurs de trafic (30 km)</h4><ul class="pl-live-items">${sensorRows}</ul><div class="pl-schema">${data.qtvDetail || ''}</div></section>` : ''}
+      ${eventRows ? `<section data-ps-road-events><h4>Évènements routiers actifs (30 km)</h4><ul class="pl-live-items">${eventRows}</ul><div class="pl-schema">${data.eventsDetail || ''}</div></section>` : ''}
+      ${blockers.map(blockerHtml).join('')}
+    </section>`;
+  }
+  async function loadRoadLive({ ctx }) {
+    const blockers = [];
+    let discovery = null, roadDiscovery = null;
+    let datasets = [];
+    try {
+      datasets = await transportDatasets();
+    } catch (error) {
+      const reason = String(error?.message || error).slice(0, 140);
+      blockers.push({ label: 'Découverte du trafic routier', count: 0, detail: `transport.data.gouv.fr illisible : ${reason}`, sourceUrl: TRANSPORT_API });
+    }
+    if (datasets.length) {
+      roadDiscovery = discoverRoadFeeds(datasets);
+      discovery = discoverTaxiWaze(datasets);
+      recordSource('roads-discovery', { status: roadDiscovery.roadDatasets ? 'branché' : 'vide', url: TRANSPORT_API, count: roadDiscovery.roadDatasets, detail: `${nf.format(roadDiscovery.examinedDatasets)} jeux examinés · ${roadDiscovery.roadDatasets} jeu(x) routier(s) ouvert(s)` });
+    }
+    const roles = roadDiscovery?.roles || { measures: null, events: null, reference: null };
+    let sensors = [], events = [];
+    let qtvDetail = '', eventsDetail = '';
+    const [refR, qtvR, eventsR] = await Promise.allSettled([
+      roles.reference ? fetchRoadResource(roles.reference.resource) : Promise.reject(new Error('0 ressource référentiel découverte')),
+      roles.measures ? fetchRoadResource(roles.measures.resource) : Promise.reject(new Error('0 ressource QTV découverte')),
+      roles.events ? fetchRoadResource(roles.events.resource) : Promise.reject(new Error('0 ressource évènements découverte')),
+    ]);
+    let reference = null;
+    if (refR.status === 'fulfilled') {
+      reference = parseRoadReference(refR.value.text);
+      recordSource('roads-qtv', { status: reference.withCoords ? 'branché' : 'vide', url: roles.reference.resource.url, count: reference.withCoords, detail: `référentiel ${roles.reference.datasetTitle} · ${nf.format(reference.rows)} ligne(s) · ${nf.format(reference.withCoords)} capteur(s) localisé(s)${reference.failures ? ' · ' + nf.format(reference.failures) + ' hors emprise' : ''}${reference.error ? ' · ' + reference.error : ''}` });
+      if (reference.error) blockers.push({ label: 'Référentiel des capteurs QTV', count: 0, detail: reference.error, sourceUrl: roles.reference.resource.url });
+    } else {
+      blockers.push({ label: 'Référentiel des capteurs QTV', count: 0, detail: String(refR.reason?.message || refR.reason).slice(0, 140), sourceUrl: roles.reference?.resource?.url || TRANSPORT_API });
+    }
+    if (qtvR.status === 'fulfilled') {
+      const parsed = parseQtvXml(qtvR.value.text, reference?.byCode);
+      sensors = parsed.rows.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lon))
+        .map(row => ({ ...row, distanceKm: distanceKm(ctx.lat, ctx.lon, row.lat, row.lon) }))
+        .filter(row => row.distanceKm <= 30)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+      qtvDetail = `${nf.format(parsed.read)} site(s) mesuré(s) lu(s) · ${nf.format(parsed.withRef)} rattaché(s) au référentiel · ${nf.format(parsed.withPosition)} localisé(s) · ${nf.format(parsed.withValue)} avec valeur · ${link(roles.measures.pageUrl, 'jeu Bison Futé / Cerema')} · ${link(roles.measures.resource.url, 'fichier DATEX II lu')}`;
+      recordSource('roads-qtv', { status: sensors.length ? 'branché' : 'vide', url: roles.measures.resource.url, count: sensors.length, detail: `${nf.format(parsed.read)} site(s) lus · ${nf.format(parsed.withPosition)} localisé(s) · ${sensors.length} dans 30 km · jeu « ${roles.measures.datasetTitle} »` });
+      if (!sensors.length) blockers.push({ label: 'Capteurs routiers (30 km)', count: 0, detail: `${nf.format(parsed.read)} site(s) lus · ${nf.format(parsed.withPosition)} localisé(s) · 0 dans 30 km autour du point (couverture : réseau routier national non concédé France)`, sourceUrl: roles.measures.resource.url });
+    } else {
+      blockers.push({ label: 'Capteurs routiers — Bison Futé / Cerema', count: 0, detail: String(qtvR.reason?.message || qtvR.reason).slice(0, 140), sourceUrl: roles.measures?.resource?.url || TRANSPORT_API });
+    }
+    if (eventsR.status === 'fulfilled') {
+      const parsed = parseRoadEventsXml(eventsR.value.text);
+      events = parsed.rows.filter(row => row.active && Number.isFinite(row.lat) && Number.isFinite(row.lon))
+        .map(row => ({ ...row, distanceKm: distanceKm(ctx.lat, ctx.lon, row.lat, row.lon) }))
+        .filter(row => row.distanceKm <= 30)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+      eventsDetail = `${nf.format(parsed.read)} situation(s) lue(s) · ${nf.format(parsed.active)} active(s) · ${nf.format(parsed.parsed)} localisée(s) · ${link(roles.events.pageUrl, 'jeu évènements DIR')} · ${link(roles.events.resource.url, 'fichier DATEX II lu')}`;
+      recordSource('roads-events', { status: events.length ? 'branché' : 'vide', url: roles.events.resource.url, count: events.length, detail: `${nf.format(parsed.read)} situation(s) lues · ${nf.format(parsed.active)} active(s) · ${events.length} dans 30 km · jeu « ${roles.events.datasetTitle} »` });
+      if (!events.length) blockers.push({ label: 'Évènements routiers actifs (30 km)', count: parsed.active, detail: `${nf.format(parsed.read)} situation(s) lue(s) · ${nf.format(parsed.active)} active(s) · ${nf.format(parsed.parsed)} localisée(s) · 0 dans 30 km autour du point`, sourceUrl: roles.events.resource.url });
+    } else {
+      blockers.push({ label: 'Évènements routiers — Bison Futé / DIR', count: 0, detail: String(eventsR.reason?.message || eventsR.reason).slice(0, 140), sourceUrl: roles.events?.resource?.url || TRANSPORT_API });
+    }
+    if (!datasets.length) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: '0 jeu de trafic routier temps réel examiné : transport.data.gouv.fr indisponible', sourceUrl: TRANSPORT_API });
+    else if (!roles.measures && !roles.events && !roles.reference) blockers.push({ label: 'Trafic routier — Bison Futé / Cerema', count: 0, detail: `0 ressource routière temps réel découverte sur ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés (${roadDiscovery.roadDatasets} jeux routiers)`, sourceUrl: TRANSPORT_API });
+    const taxiInfo = discovery || { examined: 0, taxiDatasets: 0, taxiRealtime: 0, wazeDatasets: 0, wazeRealtime: 0 };
+    if (!taxiInfo.taxiRealtime) {
+      const detail = taxiInfo.examined
+        ? `${taxiInfo.taxiDatasets} jeu(x) taxi/VTC examiné(s) sur ${nf.format(taxiInfo.examined)} jeux ; 0 flux temps réel de disponibilité exploitable ; aucune position simulée`
+        : '0 jeu examiné (catalogue indisponible) ; aucune position simulée';
+      blockers.push({ label: 'Taxi — disponibilités', count: 0, detail, sourceUrl: TRANSPORT_API });
+      recordSource('taxi', { status: 'bloqué', url: TRANSPORT_API, count: 0, detail });
+    } else {
+      const detail = `${taxiInfo.taxiRealtime} flux temps réel taxi/VTC détecté(s) sur ${taxiInfo.taxiDatasets} jeu(x) mais aucun format de disponibilité taxi n’est branché ; aucune position simulée`;
+      blockers.push({ label: 'Taxi — disponibilités', count: 0, detail, sourceUrl: TRANSPORT_API });
+      recordSource('taxi', { status: 'bloqué', url: TRANSPORT_API, count: 0, detail });
+    }
+    const wazeDetail = taxiInfo.examined
+      ? `${taxiInfo.wazeDatasets} jeu(x) Waze sur ${nf.format(taxiInfo.examined)} jeux ; aucune API publique ouverte sans partenariat ; aucune donnée Waze simulée`
+      : '0 jeu examiné ; aucune API publique ouverte sans partenariat ; aucune donnée Waze simulée';
+    blockers.push({ label: 'Waze — trafic temps réel', count: 0, detail: wazeDetail, sourceUrl: 'https://www.waze.com/' });
+    recordSource('waze', { status: 'bloqué', url: 'https://www.waze.com/', count: 0, detail: wazeDetail });
+    const discoveryLine = roadDiscovery ? `Découverte : ${nf.format(roadDiscovery.examinedDatasets)} jeux examinés · ${roadDiscovery.roadDatasets} jeu(x) routier(s) ouvert(s) · ${roles.measures ? 'QTV : ' + esc(roles.measures.datasetTitle) : 'QTV absent'} · ${roles.events ? 'évènements : ' + esc(roles.events.datasetTitle) : 'évènements absents'} · ${link(TRANSPORT_API, 'catalogue transport.data.gouv.fr')}` : '';
+    return { liveHtml: renderRoadLive(ctx, { sensors, events, blockers, qtvDetail, eventsDetail, discoveryLine }), context: { road: { sensors: sensors.length, events: events.length } } };
+  }
+
   /* ---------- rendu ---------- */
   function pill(status) {
     const cls = status === 'ok' || status === 'branché' ? 'ok' : status === 'empty' || status === 'vide' ? 'empty' : 'off';
@@ -1242,7 +1802,7 @@
     if (wd?.entity) { push('Libellé Wikidata', entityLabel(wd.entity)); push('Description Wikidata', entityDescription(wd.entity)); }
     if (wiki?.description) push('Description Wikipédia', wiki.description);
     const qid = wd?.id;
-    if (qid) for (const pid of ['P239', 'P240', 'P31', 'P137', 'P17', 'P131', 'P81', 'P466', 'P115']) {
+    if (qid) for (const pid of ['P238', 'P239', 'P240', 'P31', 'P137', 'P17', 'P131', 'P81', 'P466', 'P115']) {
       const ids = claimEntityIds(wd.entity, pid);
       const strings = claimStrings(wd.entity, pid);
       if (!ids.length && !strings.length) continue;
@@ -1261,6 +1821,10 @@
     if (extra?.station) {
       const codes = stationCodes(ctx);
       for (const c of codes) push(`Code gare (${c.field})`, c.value);
+    }
+    if (extra?.airport) {
+      if (extra.airport.icao) push('Code OACI (source aéroport)', extra.airport.icao);
+      if (extra.airport.iata) push('Code IATA (source aéroport)', extra.airport.iata);
     }
     const html = fields.length ? `<section class="pl-section" data-ps-identity><h4>Identité enrichie</h4><dl>${fields.join('')}</dl><div class="pl-schema">Sources : ${qid ? link(`https://www.wikidata.org/wiki/${qid}`, 'Wikidata ' + qid) : 'aucune entité Wikidata'}${wiki?.url ? ' · ' + link(wiki.url, 'Wikipédia') : ''}</div></section>` : '<p class="pl-muted">Aucune identité enrichie trouvée dans Wikidata/Wikipédia ; les attributs de la source restent ci-dessous.</p>';
     return html;
@@ -1296,14 +1860,18 @@
     }
     return blockerHtml({ label: 'Actualités', count: news?.articles?.length || 0, detail: news?.reason || 'aucun article récent renvoyé', sourceUrl: news?.sourceUrl });
   }
-  async function renderAround(ctx, wd, wiki, nearby, loaded, linkMap, labels) {
+  async function renderAround(ctx, wd, wiki, nearby, loaded, linkMap, labels, airports) {
     const parts = [];
     const related = wd?.id
       ? relatedEntityLinks(wd, linkMap, labels)
       : '';
     if (related) parts.push(`<section class="pl-section"><h4>Entités liées (graphe du point)</h4>${related}</section>`);
-    const nearbyRows = (nearby || []).map(item => `<li><button type="button" class="pl-related-link" data-ps-open data-ps-qid="${esc(item.qid)}" data-ps-name="${esc(item.label)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}">${esc(item.label)}${item.description ? ' <small>' + esc(item.description) + '</small>' : ''}</button> <span class="pl-date">${item.distanceM != null ? Math.round(item.distanceM) + ' m' : ''}</span></li>`).join('');
-    parts.push(`<section class="pl-section" data-ps-related><h4>Autour — entités proches cliquables</h4>${nearbyRows ? `<ul class="pl-live-items">${nearbyRows}</ul>` : '<p class="pl-muted">Aucune entité Wikidata proche trouvée dans un rayon de 700 m.</p>'}<div class="pl-schema">${nearby?.length || 0} entité(s) proche(s) lue(s) par géorecherche Wikidata · rayon 700 m · source ${link('https://www.wikidata.org/w/api.php?action=query&list=geosearch', 'Wikidata geosearch')}</div></section>`);
+    const nearbyRows = (nearby || []).map(item => `<li><button type="button" class="pl-related-link" data-ps-open data-ps-qid="${esc(item.qid || '')}" data-ps-name="${esc(item.label)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}" data-ps-source="${esc(item.source || 'Wikidata')}"${item.attributes ? attrsData(item.attributes) : ''}>${esc(item.label)}${item.description ? ' <small>' + esc(item.description) + '</small>' : ''}</button> <span class="pl-date">${item.distanceM != null ? (item.distanceM >= 1000 ? (item.distanceM / 1000).toFixed(1) + ' km' : Math.round(item.distanceM) + ' m') : ''}</span></li>`).join('');
+    const ap = airports || { items: [], read: 0, error: null, url: '' };
+    const airportLine = ap.error
+      ? `Aéroports proches : 0 listé — stationinfo en échec (${esc(ap.error)}) · ${link(ap.url || 'https://aviationweather.gov/api/data/stationinfo', 'stationinfo NOAA/NWS')}`
+      : `Aéroports proches : ${ap.items?.length || 0} station(s) dans ${ap.radiusKm || 25} km sur ${nf.format(ap.read || 0)} lue(s) par stationinfo · ${link(ap.url || 'https://aviationweather.gov/api/data/stationinfo', 'Aviation Weather Center NOAA/NWS')}`;
+    parts.push(`<section class="pl-section" data-ps-related><h4>Autour — entités proches cliquables</h4>${nearbyRows ? `<ul class="pl-live-items">${nearbyRows}</ul>` : '<p class="pl-muted">Aucune entité proche trouvée dans un rayon de 700 m (Wikidata) ou 25 km (aéroports).</p>'}<div class="pl-schema">${nearby?.length || 0} entité(s) proche(s) listée(s) · géorecherche Wikidata rayon 700 m · ${link('https://www.wikidata.org/w/api.php?action=query&list=geosearch', 'Wikidata geosearch')}</div><div class="pl-schema">${airportLine}</div></section>`);
     const lp = loaded || { points: [], total: 0, scanned: 0 };
     if (lp.total) {
       parts.push(`<section class="pl-section"><h4>Points des couches chargées à moins de 1,5 km (${nf.format(lp.total)})</h4><ul class="pl-live-items">${lp.points.map(item => `<li><button type="button" class="pl-related-link" data-ps-open data-ps-name="${esc(item.name)}" data-ps-lat="${item.lat}" data-ps-lon="${item.lon}" data-ps-source="${esc(item.source)}" data-ps-layer="${esc(item.layerId)}" data-ps-layer-name="${esc(item.layerName)}">${esc(item.name)} <small>${esc(item.layerName)}</small></button> <span class="pl-date">${Math.round(item.distanceM)} m</span></li>`).join('')}</ul></section>`);
@@ -1359,6 +1927,18 @@
     url: 'https://www.wikidata.org/',
     matches: ({ ctx, wd, wiki, evidence }) => !evidence?.active && stadiumEvidence(ctx, wd, wiki).active,
     load: async args => loadStadiumLive(args),
+  });
+  registerProvider({
+    id: 'airport',
+    url: 'https://opensky-network.org/',
+    matches: ({ ctx, wd, wiki, evidence }) => !evidence?.active && airportEvidence(ctx, wd, wiki).active,
+    load: async args => loadAirportLive(args),
+  });
+  registerProvider({
+    id: 'road',
+    url: TRANSPORT_API,
+    matches: ({ ctx }) => Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon),
+    load: async args => loadRoadLive(args),
   });
 
   async function stationTicket(ctx, wd) {
@@ -1417,6 +1997,10 @@
         const target = event.target.closest?.('[data-ps-open]');
         if (!target) return;
         event.preventDefault();
+        let attributes = {};
+        if (target.dataset.psAttrs) {
+          try { attributes = JSON.parse(decodeURIComponent(target.dataset.psAttrs)) || {}; } catch { attributes = {}; }
+        }
         openRelated({
           qid: target.dataset.psQid || null,
           name: target.dataset.psName || '',
@@ -1425,26 +2009,42 @@
           source: target.dataset.psSource || 'Wikidata',
           layer: target.dataset.psLayer || null,
           layerName: target.dataset.psLayerName || null,
+          attributes,
         });
       });
     }
     const token = (card._psToken || 0) + 1;
     card._psToken = token;
-    const [wdSettled, weatherSettled, newsSettled, nearbySettled] = await Promise.allSettled([
+    const airportsPromise = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon)
+      ? fetchNearbyAirports(ctx.lat, ctx.lon, 25)
+      : Promise.resolve({ items: [], read: 0, radiusKm: 25, url: '', error: 'position absente' });
+    const [wdSettled, weatherSettled, newsSettled, nearbySettled, airportsSettled] = await Promise.allSettled([
       resolveWikidata(ctx),
       fetchWeather(ctx.lat, ctx.lon),
       fetchNews(ctx.name),
       nearbyWikidata(ctx.lat, ctx.lon, ctx.qid),
+      airportsPromise,
     ]);
     const wd = wdSettled.status === 'fulfilled' ? wdSettled.value : { id: null, entity: null, error: String(wdSettled.reason?.message || wdSettled.reason) };
     const weather = weatherSettled.status === 'fulfilled' ? weatherSettled.value : { status: 'unavailable', reason: String(weatherSettled.reason?.message || weatherSettled.reason) };
     const news = newsSettled.status === 'fulfilled' ? newsSettled.value : { status: 'unavailable', articles: [], reason: String(newsSettled.reason?.message || newsSettled.reason), sourceUrl: NEWS_ROUTE };
     const rawNearby = nearbySettled.status === 'fulfilled' ? nearbySettled.value : [];
+    const airports = airportsSettled.status === 'fulfilled' ? airportsSettled.value : { items: [], read: 0, radiusKm: 25, url: '', error: String(airportsSettled.reason?.message || airportsSettled.reason).slice(0, 140) };
     const wikiSettled = await Promise.resolve(resolveWikipedia(ctx, wd)).then(value => ({ status: 'fulfilled', value }), reason => ({ status: 'rejected', reason }));
     const wiki = wikiSettled.status === 'fulfilled' ? wikiSettled.value : { error: String(wikiSettled.reason?.message || wikiSettled.reason) };
     if (token !== card._psToken) return;
 
-    const nearby = rawNearby.filter(item => item.qid !== wd?.id && !(item.distanceM != null && item.distanceM < 60 && overlap(item.label, ctx.name) >= 0.5));
+    const airportNearby = (airports.items || []).filter(item => {
+      if (ctx.attrs?.icao && item.icao === String(ctx.attrs.icao).toUpperCase()) return false;
+      if (item.distanceKm < 1.5 && overlap(item.name, ctx.name) >= 0.35) return false;
+      return true;
+    }).map(item => ({
+      qid: null, label: `${item.name}${item.icao ? ' (' + item.icao + (item.iata ? '/' + item.iata : '') + ')' : item.iata ? ' (' + item.iata + ')' : ''}`,
+      description: 'Aéroport / station aviation', lat: item.lat, lon: item.lon, distanceM: Math.round(item.distanceKm * 1000),
+      source: 'Aviation Weather Center — stationinfo', attributes: { ...(item.icao ? { icao: item.icao } : {}), ...(item.iata ? { iata: item.iata } : {}) },
+    }));
+    const nearby = [...rawNearby.filter(item => item.qid !== wd?.id && !(item.distanceM != null && item.distanceM < 60 && overlap(item.label, ctx.name) >= 0.5)), ...airportNearby]
+      .sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
     const evidence = stationEvidence(ctx, wd, wiki);
     let station = null;
     const domainBlocks = [];
@@ -1475,7 +2075,7 @@
     }));
     if (token !== card._psToken) return;
     const aroundHost = card.querySelector?.('[data-ps-around]');
-    if (aroundHost) aroundHost.innerHTML = await renderAround(ctx, wd, wiki, nearby, loaded, linkMap, labels);
+    if (aroundHost) aroundHost.innerHTML = await renderAround(ctx, wd, wiki, nearby, loaded, linkMap, labels, airports);
     const liveHost = card.querySelector?.('[data-ps-live]');
     if (liveHost) {
       let html = '';
@@ -1487,7 +2087,7 @@
       liveHost.dataset.psLoaded = '1';
     }
     const identityHost = card.querySelector?.('[data-ps-identity]');
-    if (identityHost) identityHost.innerHTML = await renderIdentity(ctx, wd, wiki, { station });
+    if (identityHost) identityHost.innerHTML = await renderIdentity(ctx, wd, wiki, { station, airport: ctx.airport });
     if (token !== card._psToken) return;
     const historyHost = card.querySelector?.('[data-ps-history]');
     if (historyHost) historyHost.innerHTML = await renderHistory(ctx, wd, wiki, news);
@@ -1495,7 +2095,7 @@
     if (newsHost) newsHost.innerHTML = renderNews(ctx, news);
     const linksHost = card.querySelector?.('[data-ps-links]');
     if (linksHost) linksHost.innerHTML = renderLinks(ctx, wd, wiki, station);
-    card._psContext = { ctx, wd, wiki, station, news, weather, nearby, loaded };
+    card._psContext = { ctx, wd, wiki, station, news, weather, nearby, loaded, airports };
     return card._psContext;
   }
 
@@ -1516,6 +2116,6 @@
     fetchNews,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverTaxiWaze, renderRoadLive, renderAirportLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

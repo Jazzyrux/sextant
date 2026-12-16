@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 55. Types : decision (7), best_practice (11), piege (14), fait_verifie (20), fait_non_verifie (3).
+Entrées : 60. Types : decision (7), best_practice (11), piege (17), fait_verifie (22), fait_non_verifie (3).
 
 ## decision
 
@@ -37,6 +37,9 @@ Entrées : 55. Types : decision (7), best_practice (11), piege (14), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | piege | JavaScript — \b ne borne pas un mot accentué comme équipe | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-javascript-b-ne-borne-pas-un-mot-accentue-comme-equipe]] |
+| 2026-12-16 | piege | refDir.csv Cerema : en-tête 20 colonnes pour 19 champs par ligne (décalage à détecter) | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-refdir-csv-cerema-en-tete-20-colonnes-pour-19-champs-par-lig]] |
+| 2026-12-16 | piege | Relais fetch Node : ne jamais recopier Content-Length après décompression automatique | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-relais-fetch-node-ne-jamais-recopier-content-length-apres-de]] |
 | 2026-12-13 | piege | Les assets de Release GitHub n’ont aucun en-tête CORS | chat code cadastre-release | [[volumes/vol-02/01-mandat-et-decisions]] | [[apprentissages/2026-12-13-les-assets-de-release-github-n-ont-aucun-en-tete-cors]] |
 | 2026-12-10 | piege | Regenerer l index du coffre sur le dossier du depot, pas sur le poste | doublons groupe 5, lot 11b | [[sextant]] [[coffre]] | [[apprentissages/2026-12-10-regenerer-l-index-du-coffre-sur-le-dossier-du-depot-pas-sur-]] |
 | 2026-12-10 | piege | Un test sensible au temps ne doit pas faire condamner un lot | doublons groupe 5, lot 11a | [[sextant]] [[tests]] | [[apprentissages/2026-12-10-un-test-sensible-au-temps-ne-doit-pas-faire-condamner-un-lot]] |
@@ -56,6 +59,8 @@ Entrées : 55. Types : decision (7), best_practice (11), piege (14), fait_verifi
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | fait_verifie | ATLAS — fiche aérien et routier : stationinfo, OpenSky, Bison Futé DATEX II et quota 429 | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-aerien-et-routier-stationinfo-opensky-bison-fute]] |
+| 2026-12-16 | fait_verifie | ATLAS — fiche stade : clubs P466/P115, ESPN sans clé et entraînement récent | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-fiche-stade-clubs-p466-p115-espn-sans-cle-et-entrainem]] |
 | 2026-12-15 | fait_verifie | ATLAS — capitales 211/211 au point dérivé et quatre couches Open-Meteo | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] | [[apprentissages/2026-12-15-atlas-capitales-211-211-au-point-derive-et-quatre-couches-op]] |
 | 2026-12-15 | fait_verifie | Couches MCP ATLAS — lecture entière par fenêtres et rattachement des zones NWS | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-15-couches-mcp-atlas-lecture-entiere-par-fenetres-et-rattacheme]] |
 | 2026-12-14 | fait_verifie | ATLAS — la grille verte du zoom rue vient de la couche Adresses, pas des Parcelles cadastrales | chat 684d07bfe1dffee2d7bff236 (globe iPhone / fond lisible) | [[volumes/vol-01/11-une-interface]] | [[apprentissages/2026-12-14-atlas-la-grille-verte-du-zoom-rue-vient-de-la-couche-adresse]] |

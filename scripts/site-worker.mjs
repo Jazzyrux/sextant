@@ -16,6 +16,8 @@ const ROUTE_CATALOGUE = '/api/catalogue/asset';
 // Les services WFS et les archives Atom des PPRN / PLU n'envoient aucun en-tête
 // CORS : même relais côté serveur, limité aux hôtes publics de ces services.
 const ROUTE_WFS = '/api/atlas/wfs';
+const ROUTE_AIR = '/api/atlas/air';
+const ROUTE_ROADS = '/api/atlas/roads';
 const HOTES_WFS = new Set([
   'ogc.geo-ide.developpement-durable.gouv.fr',
   'datacarto.open-datara.fr',
@@ -114,8 +116,8 @@ async function relay(request, url) {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'public, max-age=31536000, immutable',
   });
-  const taille = amont.headers.get('Content-Length');
-  if (taille) entetes.set('Content-Length', taille);
+  // Ne pas recopier Content-Length : fetch décompresse le corps et la longueur
+  // amont (gzip) couperait le flux relayé.
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
@@ -153,6 +155,126 @@ async function relaisDonnees(request, url) {
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: amont.status, headers: entetes });
 }
 
+/** URL de données routières publiques acceptée, ou `null`. */
+export function routeUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (url.username || url.password) return null;
+  if (url.hostname === 'transport.data.gouv.fr') {
+    return /^\/resources\/\d+\/download$/.test(url.pathname) ? url : null;
+  }
+  if (url.hostname === 'tipi.bison-fute.gouv.fr') {
+    return /^\/bison-fute-ouvert\/publicationsDIR\/[A-Za-z0-9._\/-]+$/.test(url.pathname) && !url.pathname.includes('..') ? url : null;
+  }
+  return null;
+}
+
+function airBbox(lat, lon, radiusKm) {
+  const dLat = radiusKm / 110.574;
+  const cos = Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const dLon = radiusKm / (111.32 * cos);
+  return [
+    Math.max(-90, lat - dLat), Math.max(-180, lon - dLon),
+    Math.min(90, lat + dLat), Math.min(180, lon + dLon),
+  ].map(value => Number(value.toFixed(4)));
+}
+
+function airParams(url, { maxRadiusKm = 250 } = {}) {
+  const latRaw = url.searchParams.get('lat'), lonRaw = url.searchParams.get('lon');
+  const lat = Number(latRaw), lon = Number(lonRaw);
+  const radiusKm = Number(url.searchParams.get('radiusKm') || 25);
+  if (latRaw == null || lonRaw == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return { error: 'lat et lon sont requis (degrés décimaux)' };
+  if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > maxRadiusKm)
+    return { error: `radiusKm attendu entre 1 et ${maxRadiusKm}` };
+  const bbox = airBbox(lat, lon, radiusKm);
+  return { lat, lon, radiusKm, bbox, bboxText: bbox.join(',') };
+}
+
+async function relaisJson(cible, { timeoutMs = 15000 } = {}) {
+  let amont;
+  try {
+    amont = await fetch(cible, {
+      headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    return json(502, { ok: false, error: 'amont_injoignable', reason: String(error?.message || error).slice(0, 140), source: cible });
+  }
+  let data = null;
+  try { data = JSON.parse(await amont.text()); } catch { /* corps non JSON */ }
+  if (!amont.ok) {
+    const status = amont.status === 429 ? 429 : 502;
+    const retry = amont.headers.get('x-rate-limit-retry-after-seconds');
+    const reason = status === 429
+      ? `quota amont épuisé${retry ? ` — réessayer après ${retry} s` : ''}`
+      : String(data?.reason || data?.message || `réponse HTTP amont ${amont.status}`).slice(0, 160);
+    return json(status, { ok: false, error: 'amont_http', status: amont.status, reason, source: cible });
+  }
+  if (data == null) return json(502, { ok: false, error: 'reponse_non_json', status: amont.status, source: cible });
+  return json(200, data);
+}
+
+async function relaisAir(url) {
+  const kind = String(url.searchParams.get('kind') || '');
+  if (kind === 'stations') {
+    const p = airParams(url, { maxRadiusKm: 250 });
+    if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
+    const cible = `https://aviationweather.gov/api/data/stationinfo?bbox=${p.bboxText}&format=json`;
+    return relaisJson(cible);
+  }
+  if (kind !== 'opensky') return json(400, { ok: false, error: 'kind_inconnu', reason: 'kind attendu : stations ou opensky' });
+  const op = String(url.searchParams.get('op') || '');
+  if (op === 'states') {
+    const p = airParams(url, { maxRadiusKm: 250 });
+    if (p.error) return json(400, { ok: false, error: 'parametres_invalides', reason: p.error });
+    const [lamin, lomin, lamax, lomax] = p.bbox;
+    const cible = `https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}&extended=1`;
+    return relaisJson(cible);
+  }
+  if (op === 'departure' || op === 'arrival') {
+    const airport = String(url.searchParams.get('airport') || '').trim().toUpperCase();
+    const beginRaw = url.searchParams.get('begin'), endRaw = url.searchParams.get('end');
+    const begin = Number(beginRaw), end = Number(endRaw);
+    if (!/^[A-Z0-9]{4}$/.test(airport)) return json(400, { ok: false, error: 'aeroport_invalide', reason: 'airport attendu : code OACI de 4 caractères' });
+    if (beginRaw == null || endRaw == null || !Number.isInteger(begin) || !Number.isInteger(end) || begin <= 0 || end <= begin)
+      return json(400, { ok: false, error: 'periode_invalide', reason: 'begin et end attendus : secondes Unix entières, end > begin' });
+    if (end - begin > 7 * 86400) return json(400, { ok: false, error: 'periode_invalide', reason: 'fenêtre limitée à 7 jours par la source OpenSky' });
+    const cible = `https://opensky-network.org/api/flights/${op}?airport=${airport}&begin=${begin}&end=${end}`;
+    return relaisJson(cible);
+  }
+  return json(400, { ok: false, error: 'op_inconnue', reason: 'op attendue : states, departure ou arrival' });
+}
+
+async function relaisRoutes(request, url) {
+  const cible = routeUrl(url.searchParams.get('url'));
+  if (!cible) return json(400, { ok: false, reason: 'URL de données routières refusée' });
+  let amont;
+  try {
+    amont = await fetch(cible, {
+      headers: { Accept: 'application/xml, text/xml, text/csv, text/plain, */*', 'User-Agent': 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    return json(502, { ok: false, error: 'amont_injoignable', reason: String(error?.message || error).slice(0, 140) });
+  }
+  if (!amont?.ok || !amont.body) return json(502, { ok: false, error: 'amont_illisible', status: amont?.status ?? null });
+  const entetes = new Headers({
+    'Content-Type': amont.headers.get('Content-Type') || 'application/octet-stream',
+    'Cache-Control': 'no-store',
+  });
+  // Ne pas recopier Content-Length : fetch décompresse le corps et la longueur
+  // amont (gzip) couperait le flux relayé.
+  return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -172,6 +294,16 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
       return relaisDonnees(request, url);
+    }
+    if (url.pathname === ROUTE_AIR) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return relaisAir(url);
+    }
+    if (url.pathname === ROUTE_ROADS) {
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+      return relaisRoutes(request, url);
     }
     if (url.pathname === '/api/firms' || url.pathname === '/api/firms/status') {
       if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });

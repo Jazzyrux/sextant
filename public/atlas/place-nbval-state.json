@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-16T04:01:50.084Z",
+  "readAt": "2026-12-16T04:43:10.309Z",
   "requestedDraws": 100,
   "checks": {
     "gares-wfs-ign": {
@@ -27,13 +27,13 @@
         {
           "url": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
           "title": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
-          "bytes": 416578,
-          "trips": 603,
-          "stops": 5430,
-          "timestamp": 1797393631
+          "bytes": 916087,
+          "trips": 1306,
+          "stops": 11879,
+          "timestamp": 1797396059
         }
       ],
-      "population": 5430,
+      "population": 11879,
       "draws": 100,
       "valid": 100,
       "failures": []
@@ -51,12 +51,12 @@
     "espn-evenements": {
       "id": "espn-evenements",
       "label": "ESPN — scoreboards, événements, scores et états (lecture et parsing)",
-      "total": 182,
-      "population": 182,
+      "total": 146,
+      "population": 146,
       "draws": 100,
       "valid": 100,
       "failures": [],
-      "scannedDates": 79,
+      "scannedDates": 84,
       "url": "https://site.web.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"
     },
     "espn-classements": {
@@ -68,6 +68,86 @@
       "valid": 100,
       "failures": [],
       "url": "https://site.web.api.espn.com/apis/v2/sports/soccer/fra.1/standings"
+    },
+    "aviation-stations": {
+      "id": "aviation-stations",
+      "label": "Aviation Weather Center — stationinfo (stations aéroport, OACI/IATA, coordonnées)",
+      "total": 322,
+      "population": 312,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "url": "https://aviationweather.gov/api/data/stationinfo?bbox=41,-5,51.5,10&format=json"
+    },
+    "opensky-etats": {
+      "id": "opensky-etats",
+      "label": "OpenSky Network — états étendus des aéronefs (position, catégorie ADS-B, hélicoptère, vitesse)",
+      "total": 205,
+      "population": 205,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "url": "https://opensky-network.org/api/states/all?lamin=42&lomin=-5&lamax=52&lomax=11&extended=1"
+    },
+    "opensky-departs-arrivees": {
+      "id": "opensky-departs-arrivees",
+      "label": "OpenSky Network — départs et arrivées d’aéroport (indicatif, heures, aéroports estimés)",
+      "total": 0,
+      "population": 0,
+      "draws": 0,
+      "valid": 0,
+      "failures": [],
+      "reads": [
+        {
+          "op": "departure",
+          "airport": "LFPG",
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797352956&end=1797396156"
+        },
+        {
+          "op": "arrival",
+          "airport": "LFPG",
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPG&begin=1797352956&end=1797396156"
+        },
+        {
+          "op": "departure",
+          "airport": "LFPO",
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/departure?airport=LFPO&begin=1797352956&end=1797396156"
+        },
+        {
+          "op": "arrival",
+          "airport": "LFPO",
+          "error": "HTTP 429 pour https://opensky-network.org/api/flights/arrival?airport=LFPO&begin=1797352956&end=1797396156"
+        }
+      ],
+      "url": "https://opensky-network.org/api/flights/departure?airport=LFPG&begin=1797352956&end=1797396156"
+    },
+    "bison-qtv-capteurs": {
+      "id": "bison-qtv-capteurs",
+      "label": "Bison Futé / Cerema — QTV DATEX II et référentiel (capteurs localisés, vitesse, débit)",
+      "total": 1176,
+      "population": 556,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "referenceRows": 1176,
+      "referenceWithCoords": 544,
+      "withRef": 556,
+      "withPosition": 556,
+      "url": "https://transport.data.gouv.fr/resources/79165/download",
+      "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
+    },
+    "bison-evenements-routiers": {
+      "id": "bison-evenements-routiers",
+      "label": "Bison Futé / DIR — évènements routiers DATEX II (type, route, coordonnées, période active)",
+      "total": 166,
+      "population": 166,
+      "draws": 100,
+      "valid": 100,
+      "failures": [],
+      "parsed": 166,
+      "active": 136,
+      "url": "https://transport.data.gouv.fr/resources/79174/download",
+      "discovery": "transport.data.gouv.fr/api/datasets (découverte dynamique)"
     }
   }
 }

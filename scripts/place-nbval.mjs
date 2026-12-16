@@ -245,9 +245,156 @@ async function nbvalEspnClassements() {
   };
 }
 
+const STATIONS_URL = 'https://aviationweather.gov/api/data/stationinfo?bbox=41,-5,51.5,10&format=json';
+const STATES_URL = 'https://opensky-network.org/api/states/all?lamin=42&lomin=-5&lamax=52&lomax=11&extended=1';
+
+async function nbvalStationsAviation() {
+  const rows = await json(STATIONS_URL);
+  const validRows = rows.filter(row => /^[A-Z0-9]{4}$/.test(String(row?.icaoId || row?.id || '').trim().toUpperCase())
+    && row?.lat != null && row?.lon != null && Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon)));
+  const draws = sample(validRows, N);
+  const failures = [];
+  let valid = 0;
+  for (const row of draws) {
+    const parsed = S.__test.parseStationInfo([row])[0];
+    const icao = String(row.icaoId || row.id || '').trim().toUpperCase();
+    const ok = parsed && parsed.icao === icao && parsed.lat === Number(row.lat) && parsed.lon === Number(row.lon) && parsed.name;
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ id: row.id, icaoId: row.icaoId, parsed });
+  }
+  return {
+    id: 'aviation-stations', label: 'Aviation Weather Center — stationinfo (stations aéroport, OACI/IATA, coordonnées)',
+    total: rows.length, population: validRows.length, draws: draws.length, valid, failures, url: STATIONS_URL,
+  };
+}
+
+async function nbvalOpenskyEtats() {
+  const data = await json(STATES_URL);
+  const rawStates = Array.isArray(data.states) ? data.states : [];
+  const validRows = rawStates.filter(row => {
+    const state = S.__test.parseOpenskyState(row);
+    return state && state.icao24 && Number.isFinite(state.lat) && Number.isFinite(state.lon);
+  });
+  const draws = sample(validRows, N);
+  const failures = [];
+  let valid = 0;
+  for (const row of draws) {
+    const state = S.__test.parseOpenskyState(row);
+    const expectedCategory = row[17] != null && Number.isInteger(Number(row[17])) ? Number(row[17]) : null;
+    const ok = state && state.icao24 === String(row[0] || '').trim()
+      && Number.isFinite(state.lat) && Number.isFinite(state.lon) && Math.abs(state.lat) <= 90 && Math.abs(state.lon) <= 180
+      && typeof state.onGround === 'boolean' && state.category === expectedCategory && state.categoryLabel
+      && state.helicopter === (expectedCategory === 8);
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ icao24: row?.[0], state });
+  }
+  return {
+    id: 'opensky-etats', label: 'OpenSky Network — états étendus des aéronefs (position, catégorie ADS-B, hélicoptère, vitesse)',
+    total: rawStates.length, population: validRows.length, draws: draws.length, valid, failures, url: STATES_URL,
+  };
+}
+
+async function nbvalOpenskyFlights() {
+  const now = Math.floor(Date.now() / 1000);
+  const begin = now - 12 * 3600;
+  const all = [];
+  const reads = [];
+  for (const [op, airport] of [['departure', 'LFPG'], ['arrival', 'LFPG'], ['departure', 'LFPO'], ['arrival', 'LFPO']]) {
+    const url = `https://opensky-network.org/api/flights/${op}?airport=${airport}&begin=${begin}&end=${now}`;
+    try {
+      const rows = await json(url);
+      if (Array.isArray(rows)) for (const raw of rows) if (raw?.icao24) all.push({ op, airport, raw });
+      reads.push({ op, airport, rows: Array.isArray(rows) ? rows.length : 0 });
+    } catch (error) { reads.push({ op, airport, error: String(error?.message || error).slice(0, 120) }); }
+  }
+  const draws = sample(all, N);
+  const failures = [];
+  let valid = 0;
+  for (const { op, airport, raw } of draws) {
+    const flight = S.__test.parseOpenskyFlight(raw);
+    const dep = String(raw.estDepartureAirport || '').trim().toUpperCase();
+    const arr = String(raw.estArrivalAirport || '').trim().toUpperCase();
+    const ok = flight && /^[0-9a-f]{6}$/i.test(flight.icao24) && flight.callsign
+      && Number.isFinite(flight.firstSeen) && Number.isFinite(flight.lastSeen) && flight.firstSeen <= flight.lastSeen
+      && flight.departure === dep && flight.arrival === arr && flight.departureCandidates >= 0 && flight.arrivalCandidates >= 0
+      && (op === 'departure' ? !dep || dep === airport : !arr || arr === airport);
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push({ op, airport, icao24: raw.icao24, dep, arr, flight });
+  }
+  return {
+    id: 'opensky-departs-arrivees', label: 'OpenSky Network — départs et arrivées d’aéroport (indicatif, heures, aéroports estimés)',
+    total: all.length, population: all.length, draws: draws.length, valid, failures, reads,
+    url: `https://opensky-network.org/api/flights/departure?airport=LFPG&begin=${begin}&end=${now}`,
+  };
+}
+
+async function fetchRoadText(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/xml, text/xml, text/csv, */*', 'User-Agent': 'SextantAtlasNbval/1.0 (https://github.com/Jazzyrux/sextant)' } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
+  return response.text();
+}
+
+async function discoverRoadResources() {
+  const datasets = await json('https://transport.data.gouv.fr/api/datasets');
+  const disc = S.__test.discoverRoadFeeds(datasets);
+  if (!disc.roles.measures || !disc.roles.reference || !disc.roles.events) throw new Error('ressources routières Bison Futé / Cerema incomplètes');
+  return disc;
+}
+
+async function nbvalBisonQtv() {
+  const disc = await discoverRoadResources();
+  const reference = S.__test.parseRoadReference(await fetchRoadText(disc.roles.reference.resource.url));
+  const qtv = S.__test.parseQtvXml(await fetchRoadText(disc.roles.measures.resource.url), reference.byCode);
+  const validRows = qtv.rows.filter(row => row.codePme && Number.isFinite(row.lat) && Number.isFinite(row.lon)
+    && row.measuredAt && (row.speedKmh != null || row.flowVehH != null));
+  const draws = sample(validRows, N);
+  const failures = [];
+  let valid = 0;
+  for (const row of draws) {
+    const ok = reference.byCode.has(String(row.codePme).toUpperCase())
+      && row.lat >= 41 && row.lat <= 52 && row.lon >= -6 && row.lon <= 10
+      && Number.isFinite(Date.parse(row.measuredAt))
+      && (row.speedKmh == null || Number.isFinite(row.speedKmh)) && (row.flowVehH == null || Number.isFinite(row.flowVehH))
+      && !!(row.axe || row.codePme);
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push(row);
+  }
+  return {
+    id: 'bison-qtv-capteurs', label: 'Bison Futé / Cerema — QTV DATEX II et référentiel (capteurs localisés, vitesse, débit)',
+    total: qtv.read, population: validRows.length, draws: draws.length, valid, failures,
+    referenceRows: reference.rows, referenceWithCoords: reference.withCoords, withRef: qtv.withRef, withPosition: qtv.withPosition,
+    url: disc.roles.measures.resource.url, discovery: 'transport.data.gouv.fr/api/datasets (découverte dynamique)',
+  };
+}
+
+async function nbvalBisonEvenements() {
+  const disc = await discoverRoadResources();
+  const events = S.__test.parseRoadEventsXml(await fetchRoadText(disc.roles.events.resource.url));
+  const validRows = events.rows.filter(row => row.id && row.typeLabel && Number.isFinite(row.lat) && Number.isFinite(row.lon)
+    && row.lat >= 41 && row.lat <= 52 && row.lon >= -6 && row.lon <= 10);
+  const draws = sample(validRows, N);
+  const failures = [];
+  let valid = 0;
+  for (const row of draws) {
+    const ok = row.id && row.typeLabel && Number.isFinite(row.lat) && Number.isFinite(row.lon)
+      && row.lat >= 41 && row.lat <= 52 && row.lon >= -6 && row.lon <= 10 && typeof row.active === 'boolean'
+      && (row.start === '' || Number.isFinite(Date.parse(row.start))) && (row.end === '' || Number.isFinite(Date.parse(row.end)));
+    if (ok) valid += 1;
+    else if (failures.length < 5) failures.push(row);
+  }
+  return {
+    id: 'bison-evenements-routiers', label: 'Bison Futé / DIR — évènements routiers DATEX II (type, route, coordonnées, période active)',
+    total: events.read, population: validRows.length, draws: draws.length, valid, failures,
+    parsed: events.parsed, active: events.active, url: disc.roles.events.resource.url,
+    discovery: 'transport.data.gouv.fr/api/datasets (découverte dynamique)',
+  };
+}
+
 const startedAt = new Date().toISOString();
 const checks = [];
-for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements]]) {
+const wanted = new Set(process.argv.slice(2));
+for (const [id, run] of [['gares-wfs-ign', nbvalGares], ['gtfsrt-sncf-trip-updates', nbvalGtfsrt], ['stades-wikidata-clubs', nbvalStadesWikidata], ['espn-evenements', nbvalEspnEvenements], ['espn-classements', nbvalEspnClassements], ['aviation-stations', nbvalStationsAviation], ['opensky-etats', nbvalOpenskyEtats], ['opensky-departs-arrivees', nbvalOpenskyFlights], ['bison-qtv-capteurs', nbvalBisonQtv], ['bison-evenements-routiers', nbvalBisonEvenements]]) {
+  if (wanted.size && !wanted.has(id)) continue;
   try { checks.push(await run()); }
   catch (error) { checks.push({ id, draws: 0, valid: 0, failures: [{ error: String(error?.message || error) }] }); }
 }

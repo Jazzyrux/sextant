@@ -165,3 +165,87 @@ test('worker actualités : Google News RSS lu et renvoyé en JSON avec l’URL d
   assert.equal(body.articles[0].url, 'https://exemple.invalid/article-cyclone');
   assert.equal(body.articles[0].publishedAt, '2026-12-15T10:00:00.000Z');
 });
+
+test('worker air : stations aviation, états et vols OpenSky relayés, paramètres refusés', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    const target = String(url);
+    seen.push(target);
+    if (target.includes('aviationweather.gov')) {
+      return new Response(JSON.stringify([{ icaoId: 'LFPG', iataId: 'CDG', site: 'Paris/Charles de Gaulle Arpt', lat: 49.01, lon: 2.55 }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.includes('/states/all')) {
+      return new Response(JSON.stringify({ time: 1797394546, states: [['440118', 'TAY3PO  ', 'Austria', 1, 1, 2.5, 49.01, null, true, 0, 84, null, null, null, null, false, 0, 0]] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify([{ icao24: 'abc123', callsign: 'AFR1', estDepartureAirport: 'LFPG', estArrivalAirport: 'LFPO', firstSeen: 100, lastSeen: 200 }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  const stations = await worker.fetch(req('/api/atlas/air?kind=stations&lat=49&lon=2.5&radiusKm=25'), {});
+  assert.equal(stations.status, 200);
+  const stationsBody = await stations.json();
+  assert.equal(stationsBody[0].icaoId, 'LFPG');
+  assert.ok(seen.some(url => url.includes('aviationweather.gov/api/data/stationinfo?bbox=')));
+
+  const states = await worker.fetch(req('/api/atlas/air?kind=opensky&op=states&lat=48.86&lon=2.35&radiusKm=40'), {});
+  assert.equal(states.status, 200);
+  const statesBody = await states.json();
+  assert.equal(statesBody.states[0][0], '440118');
+  assert.ok(seen.some(url => url.includes('opensky-network.org/api/states/all?lamin=') && url.includes('extended=1')));
+
+  const dep = await worker.fetch(req('/api/atlas/air?kind=opensky&op=departure&airport=lfpg&begin=1000&end=2000'), {});
+  assert.equal(dep.status, 200);
+  const depBody = await dep.json();
+  assert.equal(depBody[0].callsign, 'AFR1');
+  assert.ok(seen.some(url => url.includes('/api/flights/departure?airport=LFPG&begin=1000&end=2000')));
+
+  for (const bad of [
+    '/api/atlas/air?kind=nope',
+    '/api/atlas/air?kind=opensky&op=states&lat=999&lon=2',
+    '/api/atlas/air?kind=opensky&op=states&lat=48&lon=2&radiusKm=9999',
+    '/api/atlas/air?kind=opensky&op=departure&airport=LF&begin=1&end=2',
+    '/api/atlas/air?kind=opensky&op=arrival&airport=LFPG&begin=2000&end=1000',
+    '/api/atlas/air?kind=opensky&op=arrival&airport=LFPG&begin=1&end=999999999',
+  ]) {
+    const response = await worker.fetch(req(bad), {});
+    assert.equal(response.status, 400, bad);
+  }
+  const post = await worker.fetch(req('/api/atlas/air?kind=stations&lat=48&lon=2', { method: 'POST' }), {});
+  assert.equal(post.status, 405);
+});
+
+test('worker air : quota OpenSky 429 non JSON rendu en 429 chiffré avec délai de réessai', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('Too many requests', { status: 429, headers: { 'x-rate-limit-retry-after-seconds': '3600' } }));
+  const response = await worker.fetch(req('/api/atlas/air?kind=opensky&op=departure&airport=LFPG&begin=1000&end=2000'), {});
+  assert.equal(response.status, 429);
+  const body = await response.json();
+  assert.equal(body.ok, false);
+  assert.equal(body.status, 429);
+  assert.match(body.reason, /quota amont épuisé/);
+  assert.match(body.reason, /3600 s/);
+});
+
+test('worker routes : relais des données routières publiques allowlistées et refus du reste', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    seen.push(String(url));
+    return new Response('<d2LogicalModel>ok</d2LogicalModel>', { status: 200, headers: { 'Content-Type': 'application/xml' } });
+  });
+  const resource = 'https://transport.data.gouv.fr/resources/79174/download';
+  const ok = await worker.fetch(req('/api/atlas/roads?url=' + encodeURIComponent(resource)), {});
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get('content-type') || '', /xml/);
+  assert.match(await ok.text(), /d2LogicalModel/);
+  const tipi = 'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/QTV-DIR/qtvDir.xml';
+  const ok2 = await worker.fetch(req('/api/atlas/roads?url=' + encodeURIComponent(tipi)), {});
+  assert.equal(ok2.status, 200);
+  for (const bad of [
+    'https://exemple.invalid/x.xml',
+    'https://transport.data.gouv.fr/datasets/abc',
+    'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/../../secret',
+    'http://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/QTV-DIR/qtvDir.xml',
+  ]) {
+    const response = await worker.fetch(req('/api/atlas/roads?url=' + encodeURIComponent(bad)), {});
+    assert.equal(response.status, 400, bad);
+  }
+  const post = await worker.fetch(req('/api/atlas/roads?url=' + encodeURIComponent(resource), { method: 'POST' }), {});
+  assert.equal(post.status, 405);
+});

@@ -363,3 +363,169 @@ test('fiche stade complète : club cliquable, prochain match, entraînement, cla
   assert.equal(opened[0].name, 'Paris Saint-Germain FC');
   assert.equal(opened[0].sourceUrl, 'https://www.wikidata.org/wiki/Q483020');
 });
+
+test('aérien et routier : parseurs OpenSky, stationinfo, Lambert-93, QTV, évènements et découverte dynamique', () => {
+  const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
+  const T = S.__test;
+  assert.equal(T.airportEvidence({ name: 'Aéroport de Paris-Charles-de-Gaulle', attrs: {} }, { entity: null }, { description: 'aéroport international' }).active, true);
+  assert.equal(T.airportEvidence({ name: 'Parc des Princes', attrs: {} }, { entity: null }, { description: 'stade de football' }).active, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(T.airportCodes({ attrs: { icao: 'lfpg', iata: 'cdg' } }))), { icao: ['LFPG'], iata: ['CDG'] });
+  const stations = T.parseStationInfo([
+    { id: 'LFPG', icaoId: 'LFPG', iataId: 'CDG', site: 'Paris/De Gaulle Arpt', lat: 49.015, lon: 2.534, country: 'FR' },
+    { id: 'BAD', icaoId: '', iataId: '', lat: 0, lon: 0 },
+    { id: 'BAD2', icaoId: 'XXXX', lat: null, lon: 2 },
+  ]);
+  assert.equal(stations.length, 1);
+  assert.equal(stations[0].icao, 'LFPG');
+  assert.equal(stations[0].iata, 'CDG');
+  const state = T.parseOpenskyState(['abc123', 'AFR1  ', 'France', 1797394900, 1797394950, 2.55, 49.01, 350, false, 80, 90, null, null, 380, '1234', false, 0, 6]);
+  assert.equal(state.lat, 49.01);
+  assert.equal(state.category, 6);
+  assert.equal(state.helicopter, false);
+  const heli = T.parseOpenskyState(['heli01', 'FHT', 'France', 1797394900, 1797394950, 2.55, 49.01, 350, false, 30, 90, null, null, 380, '1200', false, 0, 8]);
+  assert.equal(heli.helicopter, true);
+  assert.equal(heli.categoryLabel, 'hélicoptère (rotorcraft)');
+  assert.equal(T.parseOpenskyState([1, 2]), null);
+  const flight = T.parseOpenskyFlight({ icao24: 'abc123', callsign: 'AFR1  ', firstSeen: 1797390000, lastSeen: 1797393600, estDepartureAirport: 'lfpg', estArrivalAirport: 'LFPO', departureAirportCandidatesCount: 1, arrivalAirportCandidatesCount: 2 });
+  assert.equal(flight.departure, 'LFPG');
+  assert.equal(flight.arrival, 'LFPO');
+  assert.equal(flight.arrivalCandidates, 2);
+  const paris = T.lambert93ToWgs84(652469, 6862035);
+  assert.ok(Math.abs(paris.lat - 48.8566) < 0.01 && Math.abs(paris.lon - 2.3522) < 0.01);
+  const refCsv = 'code_pme;source;code_insee_commune;axe;x_deb;y_deb;code_traficolor\nMB1;DIRIF;N1;652469;6862035;TO75\nMB2;DIRNO;;; ;\n';
+  const ref = T.parseRoadReference(refCsv);
+  assert.equal(ref.error, null);
+  assert.equal(ref.rows, 2);
+  assert.equal(ref.withCoords, 1);
+  assert.equal(ref.byCode.get('MB1').axe, 'N1');
+  assert.equal(ref.byCode.get('MB1').traficolor, 'TO75');
+  const qtvXml = `<d2LogicalModel><exchange><payloadPublication><siteMeasurements><measurementSiteReference id="MB1"/><measuredValue><basicData><measurementTimeDefault>2026-12-16T05:00:00+01:00</measurementTimeDefault><speed>88</speed><vehicleFlowRate>1200</vehicleFlowRate></basicData></measuredValue></siteMeasurements><siteMeasurements><measurementSiteReference id="ABSENT"/><measuredValue><basicData><speed>70</speed></basicData></measuredValue></siteMeasurements></payloadPublication></exchange></d2LogicalModel>`;
+  const qtv = T.parseQtvXml(qtvXml, ref.byCode);
+  assert.equal(qtv.read, 2);
+  assert.equal(qtv.withRef, 1);
+  assert.equal(qtv.withPosition, 1);
+  assert.equal(qtv.withValue, 2);
+  assert.equal(qtv.rows[0].speedKmh, 88);
+  assert.ok(Math.abs(qtv.rows[0].lat - paris.lat) < 0.001);
+  const now = Date.now();
+  const iso = ms => new Date(ms).toISOString();
+  const eventsXml = `<d2LogicalModel><payloadPublication><situation id="s1"><situationRecord id="r1" xsi:type="SpeedManagement"><overallStartTime>${iso(now - 3600000)}</overallStartTime><overallEndTime>${iso(now + 3600000)}</overallEndTime><generalPublicComment><value>Limitation temporaire</value></generalPublicComment><roadName><value>N1104</value></roadName><location><pointCoordinates><latitude>48.99</latitude><longitude>2.52</longitude></pointCoordinates></location></situationRecord></situation><situation id="s2"><situationRecord id="r2" xsi:type="Accident"><overallStartTime>${iso(now - 7200000)}</overallStartTime><overallEndTime>${iso(now - 3600000)}</overallEndTime><location><pointCoordinates><latitude>48.8</latitude><longitude>2.3</longitude></pointCoordinates></location></situationRecord></situation></payloadPublication></d2LogicalModel>`;
+  const events = T.parseRoadEventsXml(eventsXml);
+  assert.equal(events.read, 2);
+  assert.equal(events.active, 1);
+  assert.equal(events.rows[0].typeLabel, 'Limitation de vitesse');
+  assert.equal(events.rows[0].road, 'N1104');
+  assert.equal(events.rows[0].active, true);
+  assert.equal(events.rows[1].active, false);
+  const datasets = [
+    { id: 'd1', title: 'Circulation en temps réel - Réseau routier non concédé', resources: [
+      { title: 'Vitesses moyennes et débits', format: 'xml', url: 'https://roads.example/qtv.xml' },
+      { title: 'Référentiel des stations de comptage du réseau routier', format: 'csv', url: 'https://roads.example/ref.csv' },
+    ] },
+    { id: 'd2', title: 'Évènements routiers - Réseau routier non concédé', resources: [{ title: 'Évènements routiers', format: 'xml', url: 'https://roads.example/events.xml' }] },
+    { id: 'd3', title: 'Bus de Toulouse', resources: [{ title: 'GTFS', format: 'gtfs', url: 'https://roads.example/gtfs.zip' }] },
+    { id: 'd4', title: 'Taxis de Paris temps réel', resources: [{ title: 'Disponibilité temps réel', format: 'json', url: 'https://roads.example/taxi.json' }] },
+  ];
+  const disc = T.discoverRoadFeeds(datasets);
+  assert.equal(disc.examinedDatasets, 4);
+  assert.equal(disc.roadDatasets, 2);
+  assert.equal(disc.roles.measures.resource.url, 'https://roads.example/qtv.xml');
+  assert.equal(disc.roles.reference.resource.url, 'https://roads.example/ref.csv');
+  assert.equal(disc.roles.events.resource.url, 'https://roads.example/events.xml');
+  const taxi = T.discoverTaxiWaze(datasets);
+  assert.equal(taxi.taxiDatasets, 1);
+  assert.equal(taxi.taxiRealtime, 1);
+  assert.equal(taxi.wazeDatasets, 0);
+});
+
+test('fiche aéroport complète : départs, arrivées, aéronefs et hélicoptères, capteurs, évènements, blocages taxi/Waze et clic entité', async () => {
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    const json = body => ({ ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body });
+    if (href.startsWith('/api/atlas/air?kind=stations')) {
+      return json([
+        { id: 'LFPG', icaoId: 'LFPG', iataId: 'CDG', site: 'Paris/De Gaulle Arpt', lat: 49.015, lon: 2.534, country: 'FR' },
+        { id: 'LFPB', icaoId: 'LFPB', iataId: 'LBG', site: 'Paris/Le Bourge Arpt', lat: 48.967, lon: 2.428, country: 'FR' },
+      ]);
+    }
+    if (href.startsWith('/api/atlas/air?kind=opensky&op=states')) {
+      return json({ time: 1797395000, states: [
+        ['abc123', 'AFR1  ', 'France', 1797394900, 1797394950, 2.55, 49.01, 350, false, 80, 90, null, null, 380, '1234', false, 0, 6],
+        ['heli01', 'FHT', 'France', 1797394900, 1797394950, 2.53, 49.02, 250, false, 30, 45, null, null, 300, '1200', false, 0, 8],
+      ] });
+    }
+    if (href.startsWith('/api/atlas/air?kind=opensky&op=departure')) {
+      return json([{ icao24: 'abc123', callsign: 'AFR1  ', firstSeen: 1797390000, lastSeen: 1797393600, estDepartureAirport: 'LFPG', estArrivalAirport: 'LFPO', departureAirportCandidatesCount: 1, arrivalAirportCandidatesCount: 1 }]);
+    }
+    if (href.startsWith('/api/atlas/air?kind=opensky&op=arrival')) {
+      return json([{ icao24: 'def456', callsign: 'BAW2  ', firstSeen: 1797390000, lastSeen: 1797393500, estDepartureAirport: 'EGLL', estArrivalAirport: 'LFPG', departureAirportCandidatesCount: 1, arrivalAirportCandidatesCount: 1 }]);
+    }
+    if (href.startsWith('https://transport.data.gouv.fr/api/datasets')) {
+      return json([
+        { id: 'd1', title: 'Circulation en temps réel - Réseau routier non concédé', page_url: 'https://transport.example/road', resources: [
+          { title: 'Vitesses moyennes et débits', format: 'xml', url: 'https://roads.example/qtv.xml' },
+          { title: 'Référentiel des stations de comptage du réseau routier', format: 'csv', url: 'https://roads.example/ref.csv' },
+        ] },
+        { id: 'd2', title: 'Évènements routiers - Réseau routier non concédé', page_url: 'https://transport.example/events', resources: [{ title: 'Évènements routiers', format: 'xml', url: 'https://roads.example/events.xml' }] },
+      ]);
+    }
+    if (href.startsWith('/api/atlas/roads?url=')) {
+      const resource = new URL('https://x.test' + href).searchParams.get('url');
+      const now = Date.now();
+      const iso = ms => new Date(ms).toISOString();
+      const headers = { get: () => 'text/plain; charset=utf-8' };
+      if (resource === 'https://roads.example/ref.csv') {
+        return { ok: true, status: 200, headers, text: async () => 'code_pme;source;code_insee_commune;axe;x_deb;y_deb;code_traficolor\nMB1;DIRIF;N1104;652469;6862035;TO75\n' };
+      }
+      if (resource === 'https://roads.example/qtv.xml') {
+        return { ok: true, status: 200, headers, text: async () => `<d2LogicalModel><siteMeasurements><measurementSiteReference id="MB1"/><measurementTimeDefault>${iso(now)}</measurementTimeDefault><speed>88</speed><vehicleFlowRate>1200</vehicleFlowRate></siteMeasurements></d2LogicalModel>` };
+      }
+      if (resource === 'https://roads.example/events.xml') {
+        return { ok: true, status: 200, headers, text: async () => `<d2LogicalModel><situation><situationRecord id="r1" xsi:type="SpeedManagement"><overallStartTime>${iso(now - 3600000)}</overallStartTime><overallEndTime>${iso(now + 3600000)}</overallEndTime><generalPublicComment><value>Limitation temporaire</value></generalPublicComment><roadName><value>N1104</value></roadName><location><pointCoordinates><latitude>48.99</latitude><longitude>2.52</longitude></pointCoordinates></location></situationRecord></situation></d2LogicalModel>` };
+      }
+    }
+    if (href.includes('list=geosearch')) return json({ query: { geosearch: [] } });
+    if (href.includes('wikipedia.org/w/api.php')) return json({ query: { search: [] } });
+    if (href.includes('wbgetentities')) return json({ entities: {} });
+    if (href.includes('api.open-meteo.com')) return json({ current: { temperature_2m: 7, weather_code: 2, wind_speed_10m: 10, precipitation: 0, time: '2026-12-16T08:00' } });
+    if (href.startsWith('/api/atlas/news')) return json({ ok: true, source: 'Google News RSS', articles: [] });
+    throw new Error('URL inattendue : ' + href);
+  };
+  const context = loadSheet(fetchImpl);
+  const opened = [];
+  context.atlasInfoCard = payload => opened.push(payload);
+  context.focus = () => {};
+  const S = context.ATLAS_PLACE_SHEET;
+  const { card, hosts, listeners } = mockCard();
+  const result = await S.attach(card, { kind: 'live', name: 'Aéroport de Paris-Charles-de-Gaulle', id: 'ap1', lat: 49.0097, lon: 2.5479, source: 'Test', attributes: { icao: 'LFPG', iata: 'CDG' } }, {});
+  assert.match(hosts.live.innerHTML, /Départs — LFPG sur 6 h/);
+  assert.match(hosts.live.innerHTML, /AFR1/);
+  assert.match(hosts.live.innerHTML, /Arrivées — LFPG sur 6 h/);
+  assert.match(hosts.live.innerHTML, /BAW2/);
+  assert.match(hosts.live.innerHTML, /Aéronefs en direct/);
+  assert.match(hosts.live.innerHTML, /Hélicoptères|hélicoptère/);
+  assert.match(hosts.live.innerHTML, /Capteurs de trafic \(30 km\)/);
+  assert.match(hosts.live.innerHTML, /N1104/);
+  assert.match(hosts.live.innerHTML, /Évènements routiers actifs \(30 km\)/);
+  assert.match(hosts.live.innerHTML, /Limitation temporaire/);
+  assert.match(hosts.live.innerHTML, /Taxi — disponibilités/);
+  assert.match(hosts.live.innerHTML, /Waze — trafic temps réel/);
+  assert.match(hosts.live.innerHTML, /aucune position simulée/);
+  assert.match(hosts.identity.innerHTML, /Code OACI \(source aéroport\)/);
+  assert.match(hosts.identity.innerHTML, /LFPG/);
+  assert.match(hosts.identity.innerHTML, /CDG/);
+  assert.match(hosts.around.innerHTML, /LFPB/);
+  assert.match(hosts.around.innerHTML, /data-ps-attrs=/);
+  assert.ok(S.sources().some(source => source.id === 'opensky' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'aviationweather' && source.status === 'branché'));
+  assert.ok(S.sources().some(source => source.id === 'roads-qtv' && source.count === 1));
+  assert.ok(S.sources().some(source => source.id === 'roads-events' && source.count === 1));
+  assert.ok(S.sources().some(source => source.id === 'taxi' && source.status === 'bloqué'));
+  assert.ok(S.sources().some(source => source.id === 'waze' && source.status === 'bloqué'));
+  const handler = listeners[0];
+  const attrs = encodeURIComponent(JSON.stringify({ icao24: 'abc123', callsign: 'AFR1' }));
+  handler({ preventDefault() {}, target: { closest: () => ({ dataset: { psQid: '', psName: 'AFR1 (abc123)', psLat: '49.01', psLon: '2.55', psSource: 'OpenSky Network', psAttrs: attrs } }) } });
+  assert.equal(opened[0].name, 'AFR1 (abc123)');
+  assert.equal(opened[0].attributes.icao24, 'abc123');
+  assert.equal(result.ctx.airport.icao, 'LFPG');
+});
