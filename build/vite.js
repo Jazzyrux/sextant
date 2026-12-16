@@ -168,6 +168,23 @@ export function apiResponseHeadersPlugin() {
   };
 }
 
+/**
+ * Cesium's script and stylesheet stay out of the ATLAS and cadastre pages:
+ * neither uses the Cesium API, and the plugin's blocking head tags add 1.7 MB
+ * to their first paint. Other documents keep the plugin unchanged.
+ */
+function browserCesiumPlugin() {
+  const plugin = cesium();
+  const inject = plugin.transformIndexHtml;
+  return {
+    ...plugin,
+    transformIndexHtml(html, ctx) {
+      if (/<html[^>]*\bdata-sextant\b/i.test(html) || /<title>Cadastre à la demande/i.test(html)) return [];
+      return inject.call(plugin, html, ctx);
+    },
+  };
+}
+
 /** Build browser assets with explicit inputs; never load environment or providers. */
 export function createBrowserViteConfig({
   plugins = [],
@@ -189,7 +206,7 @@ export function createBrowserViteConfig({
       apiResponseHeadersPlugin(),
       // Next, so no provider route answers a Host the server does not allow.
       hostCheckPlugin(),
-      cesium(),
+      browserCesiumPlugin(),
       // Application views are Vue single-file components.
       vue(VUE_PLUGIN_OPTIONS),
       // La feuille unique du front (`src/front/index.css`) : Tailwind et les

@@ -68,7 +68,9 @@
     if (viewChanged()) dirty = true;
     const delta = lastFrame ? Math.min(80,t-lastFrame) : 0;
     lastFrame=t;
-    const moving = settings.motion && settings.enabled.some(x=>movingTypes.has(x)) && !document.hidden;
+    // L'animation démarre après le chargement complet : ses rendus répétés ne
+    // doivent pas retarder l'analyse des scripts ni le DOMContentLoaded.
+    const moving = document.readyState === 'complete' && settings.motion && settings.enabled.some(x=>movingTypes.has(x)) && !document.hidden;
     if (moving) clock += delta * (Number(settings.speed)||1);
     if (moving && t-lastPaint > (W<750?50:33)) {dirty=true;lastPaint=t;}
   }

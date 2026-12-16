@@ -307,7 +307,7 @@
 
   /* ---------- côtes Natural Earth 1:10m, détail progressif ---------- */
   function loadCoasts() {
-    if (state.coast || state.coasts === 'échec') return;
+    if (state.coast || state.coasts === 'échec' || state.coasts === 'chargement') return;
     state.coasts = 'chargement';
     fetch('/data/natural-earth/countries-10m.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
