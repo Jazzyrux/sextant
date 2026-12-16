@@ -378,10 +378,10 @@
     const cam=camera(),key=cacheKey(cam);
     if(![x,y,tolerance].every(Number.isFinite)||x<0||y<0||x>cam.W||y>cam.H)return null;
     const limit=Math.min(40,Math.max(0,tolerance)), project=projection(cam);
-    let best=null;
-    function consider(distance,entry,record,index,geometry,coords){
-      if(distance<=limit && (!best||distance<=best.distance))
-        best={distance,entry,record,index,geometry,coords};
+    const candidates=[];
+    function consider(distance,entry,record,index,geometry,coords,area){
+      if(distance<=limit)
+        candidates.push({distance,entry,record,index,geometry,coords,area:geometry==='polygon'&&Number.isFinite(area)?area:0});
     }
     function points(job,entry,rows,external){
       const reach=limit+13;
@@ -395,13 +395,13 @@
             const half=external?2.2:pointSize(job,lat,lon,cx)/2;
             const dx=Math.abs(cx-x),dy=Math.abs(cy-y);
             const d=external?Math.max(0,Math.hypot(dx,dy)-half):Math.hypot(Math.max(0,dx-half),Math.max(0,dy-half));
-            if(d<=limit)consider(d,entry,p,index,'point',{lat,lon});
+            if(d<=limit)consider(d,entry,p,index,'point',{lat,lon},0);
           }
         }
     }
-    function path(entry,record,index,parts,polygon,closed){
+    function path(entry,record,index,parts,polygon,closed,area){
       const {distance,px,py}=nearestPath(parts,polygon,closed,cam,project,x,y);
-      if(distance<=limit)consider(distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py));
+      if(distance<=limit)consider(distance,entry,record,index,polygon?'polygon':'line',location(cam,px,py),polygon?area:0);
     }
     for(const id of state.enabled){
       const job=state.caches.get(id);
@@ -412,14 +412,18 @@
         const box=job.bounds;
         if(x+limit<box[b]||y+limit<box[b+1]||x-limit>box[b+2]||y-limit>box[b+3])continue;
         const index=box[b+4],record=entry.records[index];
-        path(entry,record,index,paths(record),entry.kind==='polygons',false);
+        const area=Math.max(1,(box[b+2]-box[b])*(box[b+3]-box[b+1]));
+        path(entry,record,index,paths(record),entry.kind==='polygons',false,area);
       }
     }
     for(const item of state.external.values()){
       if(item.job?.cameraKey!==key)continue;
       points(item.job,item,item.points,true);
-      item.lines.forEach((line,index)=>path(item,{},index,[line],false,item.closed));
+      item.lines.forEach((line,index)=>path(item,{},index,[line],false,item.closed,0));
     }
+    const best=window.ATLAS_SELECTION_ORDER?.choose
+      ? window.ATLAS_SELECTION_ORDER.choose(candidates)
+      : candidates.sort((a,b)=>a.distance-b.distance)[0];
     return best?selectedFeature(best):null;
   }
   function pointSize(job,lat,lon,x){

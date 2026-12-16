@@ -111,8 +111,6 @@
   let uiLast = '';
   let uiTrayLast = '';
   let lastCamera = null;
-  let pointerDown = null;
-  let card = null;
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const finite = (n) => Number.isFinite(Number(n));
@@ -1034,53 +1032,53 @@
     return best;
   }
 
-  function hideFiche() {
-    if (card && card.parentNode) card.parentNode.removeChild(card);
-    card = null;
-  }
-
   function showFiche(prism) {
     const item = prism.item;
     const f = ficheOf(item);
-    if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return;
-    hideFiche();
-    card = document.createElement('article');
-    card.id = 'buildings3dCard';
-    card.className = 'b3d-card';
-    const title = document.createElement('h4');
-    title.textContent = 'Bâtiment BD TOPO';
-    const close = document.createElement('button');
-    close.className = 'close';
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Fermer la fiche du bâtiment');
-    close.textContent = '×';
-    close.onclick = hideFiche;
-    const body = document.createElement('div');
-    body.textContent = `Hauteur : ${f.texte}\nUsage : ${f.usage || 'non renseigné'}\nClé ABS : ${item.cleabs || 'non publiée'}${prism.relief !== null && Number.isFinite(prism.relief) ? `\nAltitude du sol (DEM) : ${Math.round(prism.relief)} m` : ''}`;
-    (body.style || {}).whiteSpace = 'pre-line';
-    card.append(title, close, body);
-    document.body.append(card);
+    const place = globalThis.ATLAS_PLACE;
+    if (!place || typeof place.open !== 'function') return;
+    const lat = (item.bbox[0] + item.bbox[2]) / 2;
+    const lon = (item.bbox[1] + item.bbox[3]) / 2;
+    const relief = prism.relief !== null && Number.isFinite(prism.relief) ? Math.round(prism.relief) : null;
+    const attributes = {
+      'Hauteur': f.texte,
+      'Usage': item.usage || 'non renseigné',
+      'Niveaux': f.niveaux ?? 'non renseigné',
+      'Clé ABS': item.cleabs || 'non publiée',
+      'Altitude (BD TOPO)': item.altitude !== null && Number.isFinite(Number(item.altitude)) ? `${Number(item.altitude)} m` : 'non renseignée',
+    };
+    if (relief !== null) attributes['Altitude du sol (DEM)'] = `${relief} m`;
+    const keys = [
+      { type: 'identifiant', value: item.cleabs, label: 'Clé ABS' },
+      { type: 'usage', value: item.usage, label: 'Usage' },
+      { type: 'hauteur', value: f.texte, label: 'Hauteur' },
+      { type: 'niveaux', value: f.niveaux, label: 'Niveaux' },
+      { type: 'altitude', value: item.altitude !== null && Number.isFinite(Number(item.altitude)) ? `${Number(item.altitude)} m` : (relief !== null ? `${relief} m` : null), label: 'Altitude' },
+    ];
+    place.open({
+      lat,
+      lon,
+      name: `Bâtiment BD TOPO${item.usage ? ' · ' + item.usage : ''}`,
+      attributes,
+      keys,
+      source: 'BD TOPO (bâtiments 3D)',
+      keysLabel: 'Attributs du bâtiment (BD TOPO)',
+    });
   }
 
-  function attachPointer() {
-    const over = typeof document !== 'undefined' && document.getElementById ? document.getElementById('overlay') : null;
-    if (!over || over.__b3dBound) return;
-    over.__b3dBound = true;
-    over.addEventListener('pointerdown', (e) => { pointerDown = { x: e.clientX, y: e.clientY }; }, { passive: true });
-    over.addEventListener('click', (e) => {
-      if (!state.enabled) return;
-      if (pointerDown && Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) > 6) return;
-      const prism = pickBuilding(e.clientX, e.clientY);
-      if (!prism) return;
-      const f = ficheOf(prism.item);
-      state.selected = {
-        cleabs: prism.item.cleabs, hauteur: Math.round(f.hauteur * 10) / 10, hauteurSource: f.hauteurSource,
-        niveaux: f.niveaux, usage: prism.item.usage, hauteurDefaut: f.hauteurDefaut,
-        altitude: prism.item.altitude, relief: prism.relief === null ? null : Math.round(prism.relief), texte: f.texte
-      };
-      showFiche(prism);
-      updateUi();
-    });
+  function selectAt(x, y) {
+    if (!state.enabled) return null;
+    const prism = pickBuilding(x, y);
+    if (!prism) return null;
+    const f = ficheOf(prism.item);
+    state.selected = {
+      cleabs: prism.item.cleabs, hauteur: Math.round(f.hauteur * 10) / 10, hauteurSource: f.hauteurSource,
+      niveaux: f.niveaux, usage: prism.item.usage, hauteurDefaut: f.hauteurDefaut,
+      altitude: prism.item.altitude, relief: prism.relief === null ? null : Math.round(prism.relief), texte: f.texte
+    };
+    showFiche(prism);
+    updateUi();
+    return { item: prism.item, relief: prism.relief, selected: state.selected };
   }
 
   /* ---------- interface : compteur et état de couverture ---------- */
@@ -1109,7 +1107,6 @@
       line.setAttribute('aria-live', 'polite');
       hud.append(line);
     }
-    attachPointer();
   }
 
   function updateUi() {
@@ -1277,7 +1274,6 @@
     state.enabled = value !== false;
     if (!state.enabled) {
       releaseTiles();
-      hideFiche();
       state.status = 'désactivé';
       state.error = null;
       state.note = '';
@@ -1338,7 +1334,8 @@
     decodeTile,
     /** Tuiles chargées, pour vérifier la libération hors champ. */
     tiles: () => [...tiles.values()].map((t) => ({ key: t.key, status: t.status, buildings: t.buildings ? t.buildings.length : 0, bytes: t.bytes || 0 })),
-    pick: (x, y) => { const p = pickBuilding(x, y); return p ? { item: p.item, relief: p.relief, box: p.box } : null; }
+    pick: (x, y) => { const p = pickBuilding(x, y); return p ? { item: p.item, relief: p.relief, box: p.box } : null; },
+    selectAt
   };
 
   if (typeof document !== 'undefined') {

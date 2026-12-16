@@ -173,6 +173,9 @@
   function selectAt(x,y,force) {
     if (viewChanged()) return false;
     const hit=engine.pick(x,y);
+    // À l'échelle locale, un contour de pays ne doit jamais masquer le point
+    // cliqué : la fiche de lieu du point prend le relais.
+    if(!force && typeOf(hit)==='borders' && zoom > 40) return false;
     if(!canPick(hit,x,y,force))return false;
     return showFeature(hit);
   }

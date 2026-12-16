@@ -115,9 +115,20 @@ function tick(t){
 }
 function focus(p,z=2.15){window.ATLAS_EXPERIENCE?.beforeCameraChange();selected=p;place=p.name+(p.country?' · '+p.country:'');$('placeLabel').textContent=place;let dl=((p.lon-lon+540)%360)-180;anim={t:performance.now(),a:lat,b:p.lat,c:lon,d:lon+dl,z:zoom,zz:z};updateMetrics();dirty=true}function home(){window.ATLAS_EXPERIENCE?.beforeCameraChange();window.ATLAS_CARTOGRAPHY?.home();selected=null;place='Europe · Atlantique';$('placeLabel').textContent=place;anim={t:performance.now(),a:lat,b:28,c:lon,d:7,z:zoom,zz:1};updateMetrics()}
 // The same selection order applies to a click, pen and tap.
+// Priorité : bâtiment 3D, puis point/ligne, puis plus petit polygone ;
+// un polygone de pays ne passe jamais avant un objet plus local.
 function selectAtlasObject(x,y,force=false){
   const point=getPoint(x,y);
   if(force && window.ATLAS_CARTOGRAPHY?.selectAt(x,y,true))return;
+  if(!force && !point?.imported && window.ATLAS_BUILDINGS?.isEnabled?.() && typeof window.ATLAS_BUILDINGS.selectAt==='function'){
+    const building=window.ATLAS_BUILDINGS.selectAt(x,y);
+    if(building){
+      selected=building.selected||building.item;
+      updateMetrics();
+      dirty=true;
+      return;
+    }
+  }
   const hit=!point?.imported && window.ATLAS_LIVE?.pick?.(x,y,8);
   if(hit){
     selected=hit;
@@ -126,8 +137,8 @@ function selectAtlasObject(x,y,force=false){
     window.atlasInfoCard(hit);
     return;
   }
-  if(!force && !point?.imported && window.ATLAS_CARTOGRAPHY?.selectAt(x,y,false))return;
   if(point){selected=point;pin(point);updateMetrics();dirty=true;return}
+  if(!force && !point?.imported && window.ATLAS_CARTOGRAPHY?.selectAt(x,y,false))return;
   if(typeof window.atlasPlaceAt==='function'){
     const at=unprojectAt(syncAtlasCamera(),x,y);
     if(at&&Number.isFinite(at.lat)&&Number.isFinite(at.lon))window.atlasPlaceAt(at.lat,at.lon,'Lieu cliqué');

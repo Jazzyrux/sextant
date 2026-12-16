@@ -165,7 +165,9 @@
       last.surfaceKey=pointSignature;
       return last;
     }
-    function pick(x,y){const p={x,y};for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(h.type==='circle'){if(Math.hypot(x-h.x,y-h.y)<=h.r+3)return h.info;continue;}const b=h.bounds;if(b&&(x<b.x||x>b.r||y<b.y||y>b.b))continue;if(h.type==='polygon'){let yes=false;for(const ring of h.rings)if(inside(p,ring))yes=!yes;if(yes)return h.info;}else if(h.type==='line'){for(const path of h.paths)for(let j=1;j<path.length;j++)if(segmentDistance(p,path[j-1],path[j])<6)return h.info;}}return null;}
+    function pick(x,y){const p={x,y},candidates=[];const consider=(h,geometry,distance,area)=>candidates.push({hit:h.info,type:geometry==='polygon'?h.info?.type:geometry,geometry,distance,area:geometry==='polygon'&&Number.isFinite(area)?area:0});
+      for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(h.type==='circle'){const d=Math.hypot(x-h.x,y-h.y);if(d<=h.r+3)consider(h,'point',Math.max(0,d-h.r),0);continue;}const b=h.bounds;if(b&&(x<b.x||x>b.r||y<b.y||y>b.b))continue;if(h.type==='polygon'){let yes=false;for(const ring of h.rings)if(inside(p,ring))yes=!yes;if(yes)consider(h,'polygon',0,b?Math.max(1,(b.r-b.x)*(b.b-b.y)):Infinity);}else if(h.type==='line'){let best=Infinity;for(const path of h.paths)for(let j=1;j<path.length;j++){const d=segmentDistance(p,path[j-1],path[j]);if(d<best)best=d;}if(best<6)consider(h,'line',best,0);}}
+      const order=window.ATLAS_SELECTION_ORDER,chosen=order?.choose?order.choose(candidates):candidates.sort((a,b)=>a.distance-b.distance)[0];return chosen?chosen.hit:null;}
     return{render,pick,summary:()=>({...last,counts:{...counts}}),setData(next){dataset=next||{};_countries=dataset.countries||[];_stations=dataset.stations||dataset.samples||[];_routes=dataset.routes||[];countryRings.clear();_countries.forEach(f=>countryRings.set(f.id,ringsOf(f)));cacheKey='';fieldCache=null;staticKey='';pointCache=null;}};
   }
   window.AtlasCartography={create,palette:DEFAULT_PALETTE};
