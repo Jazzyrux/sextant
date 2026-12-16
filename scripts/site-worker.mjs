@@ -31,6 +31,7 @@ const HOTES_WFS = new Set([
   'static.data.gouv.fr',
   'eu.ftp.opendatasoft.com',
   'www.vigicrues.gouv.fr',
+  'france-chaleur-urbaine.beta.gouv.fr',
 ]);
 const HOTE = 'github.com';
 const CHEMIN = /^\/Jazzyrux\/sextant\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.json$/;
@@ -79,6 +80,8 @@ export function donneesUrl(value) {
     return null;
   if (url.hostname === 'eu.ftp.opendatasoft.com' && url.pathname !== '/stif/GTFS/IDFM-gtfs.zip') return null;
   if (url.hostname === 'www.vigicrues.gouv.fr' && !/^\/services\/InfoVigiCru\.geojson$/.test(url.pathname))
+    return null;
+  if (url.hostname === 'france-chaleur-urbaine.beta.gouv.fr' && url.pathname !== '/api/trpc/reseaux.eligibilityStatus')
     return null;
   return url;
 }
