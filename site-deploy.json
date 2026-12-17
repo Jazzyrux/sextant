@@ -13,6 +13,11 @@
       "path": "scripts/site-worker.mjs"
     },
     {
+      "name": "scripts/atlas-ai-catalog.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-ai-catalog.mjs"
+    },
+    {
       "name": "scripts/atlas-zones.mjs",
       "type": "esm",
       "path": "scripts/atlas-zones.mjs"

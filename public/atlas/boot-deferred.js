@@ -70,6 +70,7 @@
     '/atlas/experience-workspaces.js?v=20261215b',
     '/atlas/experience-map-tools.js?v=20261215b',
     '/atlas/experience-integration.js?v=scene5',
+    '/atlas/ai-workspace.js?v=20261217a',
     '/atlas/terrain-dem.js?v=20261216f',
     '/atlas/buildings3d.js?v=20261216d',
     '/atlas/model3d.js?v=20261215b',

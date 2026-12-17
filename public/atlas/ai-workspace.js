@@ -1,0 +1,1528 @@
+/* ATLAS — espace IA : bascule globe <-> chat, outils réels, projets, skills,
+ * connecteurs, archives et reprise de session. Aucune donnée métier n'est
+ * écrite ici : le catalogue vient de /api/ai/catalog et les chiffres des routes
+ * ATLAS réelles. Le globe reste monté sous l'espace IA. */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'atlas.ai.workspace.v1';
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const norm = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const uid = (prefix = 'id') => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const nowIso = () => new Date().toISOString();
+  const fmt = (value, digits = 0) => Number.isFinite(Number(value)) && value !== null && value !== ''
+    ? new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Number(value))
+    : '—';
+  const fmtDate = (value) => {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date) : '';
+  };
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    mode: 'globe',
+    data: loadData(),
+    catalog: null,
+    catalogError: null,
+    storage: { available: false, kind: 'none', checked: false },
+    activeTab: 'sessions',
+    sidebarOpen: false,
+    streaming: null,
+    context: null,
+    connectorId: null,
+    skillId: null,
+    search: '',
+    renderTimer: null,
+    pushTimer: null,
+  };
+
+  function defaultData() {
+    return {
+      version: 1,
+      projects: [],
+      activeProjectId: null,
+      sessions: [],
+      activeSessionId: null,
+      enabledTools: null,
+      ui: { tab: 'sessions' },
+    };
+  }
+
+  function loadData() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!parsed || typeof parsed !== 'object') return defaultData();
+      const base = defaultData();
+      return {
+        ...base,
+        ...parsed,
+        projects: Array.isArray(parsed.projects) ? parsed.projects.filter((p) => p && p.id).slice(0, 40) : [],
+        sessions: Array.isArray(parsed.sessions) ? parsed.sessions.filter((s) => s && s.id && Array.isArray(s.messages)).slice(0, 80) : [],
+        enabledTools: Array.isArray(parsed.enabledTools) ? parsed.enabledTools.filter((id) => typeof id === 'string') : null,
+        ui: parsed.ui && typeof parsed.ui === 'object' ? parsed.ui : base.ui,
+      };
+    } catch {
+      return defaultData();
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    } catch {
+      window.toast?.('Stockage local indisponible : la session reste en mémoire.');
+    }
+    if (state.storage.available) {
+      clearTimeout(state.pushTimer);
+      state.pushTimer = setTimeout(pushServerSessions, 900);
+    }
+  }
+
+  function activeProject() {
+    return state.data.projects.find((project) => project.id === state.data.activeProjectId) || null;
+  }
+
+  function activeSession() {
+    return state.data.sessions.find((session) => session.id === state.data.activeSessionId) || null;
+  }
+
+  function ensureSession() {
+    let session = activeSession();
+    if (session) return session;
+    session = {
+      id: uid('session'),
+      title: 'Nouvelle conversation',
+      projectId: state.data.activeProjectId || null,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      archived: false,
+      messages: [],
+      context: captureContext(),
+    };
+    state.data.sessions.unshift(session);
+    state.data.activeSessionId = session.id;
+    persist();
+    return session;
+  }
+
+  function captureContext() {
+    const exp = window.ATLAS_EXPERIENCE;
+    const ctx = exp?.getContext?.() || {};
+    const camera = ctx.camera || {};
+    const lat = Number(camera.lat);
+    const lon = Number(camera.lon);
+    const zoom = Number(camera.zoom);
+    let bbox = null;
+    try {
+      if (window.ATLAS_ZONE_FLUX?.viewBBox && Number.isFinite(lat) && Number.isFinite(lon)) {
+        bbox = window.ATLAS_ZONE_FLUX.viewBBox({ ...camera, lat, lon, zoom });
+      }
+    } catch { /* bbox calculée par repli */ }
+    if (!bbox && Number.isFinite(lat) && Number.isFinite(lon)) {
+      const span = Math.max(0.002, 12 / Math.pow(2, Math.max(0, zoom || 1)));
+      bbox = [lon - span, lat - span / 2, lon + span, lat + span / 2];
+    }
+    const layers = window.ATLAS_LIVE?.enabledIds?.() || [];
+    const selected = ctx.selected ? {
+      id: ctx.selected.id,
+      name: ctx.selected.name,
+      lat: ctx.selected.lat,
+      lon: ctx.selected.lon,
+      kind: ctx.selected.kind,
+    } : null;
+    const project = activeProject();
+    return {
+      place: ctx.place || 'Vue actuelle',
+      camera: { lat, lon, zoom },
+      bbox,
+      layers,
+      layer: layers[0] || null,
+      selection: selected,
+      project: project ? { id: project.id, name: project.name, zone: project.zone, layers: project.layers } : null,
+    };
+  }
+
+  function contextPayload() {
+    const context = state.context || captureContext();
+    const layer = context.layer || null;
+    const zoneLayer = (state.catalog?.layers?.zone || []).find((entry) => entry.id === layer || entry.key === layer);
+    const project = activeProject();
+    return {
+      ...context,
+      layerKey: zoneLayer?.key || null,
+      zoom: Number(context.camera?.zoom) || 500,
+      project: project ? { id: project.id, name: project.name, zone: project.zone, layers: project.layers } : context.project,
+      skill: state.skillId,
+      connector: state.connectorId,
+    };
+  }
+
+  function enabledTools() {
+    if (!Array.isArray(state.data.enabledTools)) return (state.catalog?.tools || []).map((tool) => tool.id);
+    return state.data.enabledTools;
+  }
+
+  function isToolEnabled(id) {
+    if (!Array.isArray(state.data.enabledTools)) return true;
+    return state.data.enabledTools.includes(id);
+  }
+
+  /* ---------- Markdown sûr ---------- */
+  function inlineMarkdown(text) {
+    return text
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+
+  function renderMarkdown(text) {
+    const blocks = [];
+    let source = String(text ?? '').replace(/\r\n/g, '\n');
+    source = source.replace(/```([\w+-]*)\n([\s\S]*?)```/g, (_match, lang, code) => {
+      const index = blocks.length;
+      blocks.push({ lang: lang || 'code', code });
+      return `\u0000CODE${index}\u0000`;
+    });
+    const lines = escapeHTML(source).split('\n');
+    let html = '';
+    let list = null;
+    let paragraph = [];
+    const flushParagraph = () => {
+      if (paragraph.length) {
+        html += `<p>${inlineMarkdown(paragraph.join('<br>'))}</p>`;
+        paragraph = [];
+      }
+    };
+    const closeList = () => {
+      if (list) {
+        html += `</${list}>`;
+        list = null;
+      }
+    };
+    for (const line of lines) {
+      const codeMatch = /^\u0000CODE(\d+)\u0000$/.exec(line.trim());
+      if (codeMatch) {
+        flushParagraph();
+        closeList();
+        const block = blocks[Number(codeMatch[1])];
+        html += `<pre class="aiw-code"><div class="aiw-code-head"><span>${escapeHTML(block.lang)}</span><button type="button" data-copy-code>Copier</button></div><code>${escapeHTML(block.code)}</code></pre>`;
+        continue;
+      }
+      if (!line.trim()) {
+        flushParagraph();
+        closeList();
+        continue;
+      }
+      const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+      if (heading) {
+        flushParagraph();
+        closeList();
+        const level = heading[1].length + 1;
+        html += `<h${level}>${inlineMarkdown(heading[2])}</h${level}>`;
+        continue;
+      }
+      const unordered = /^\s*[-*]\s+(.+)$/.exec(line);
+      if (unordered) {
+        flushParagraph();
+        if (list !== 'ul') {
+          closeList();
+          html += '<ul>';
+          list = 'ul';
+        }
+        html += `<li>${inlineMarkdown(unordered[1])}</li>`;
+        continue;
+      }
+      const ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+      if (ordered) {
+        flushParagraph();
+        if (list !== 'ol') {
+          closeList();
+          html += '<ol>';
+          list = 'ol';
+        }
+        html += `<li>${inlineMarkdown(ordered[1])}</li>`;
+        continue;
+      }
+      const quote = /^>\s?(.*)$/.exec(line);
+      if (quote) {
+        flushParagraph();
+        closeList();
+        html += `<blockquote>${inlineMarkdown(quote[1])}</blockquote>`;
+        continue;
+      }
+      if (/^---+$/.test(line.trim())) {
+        flushParagraph();
+        closeList();
+        html += '<hr>';
+        continue;
+      }
+      closeList();
+      paragraph.push(line);
+    }
+    flushParagraph();
+    closeList();
+    return html || '<p class="aiw-muted">Réponse vide.</p>';
+  }
+
+  /* ---------- Interface ---------- */
+  function buildShell() {
+    const root = document.createElement('div');
+    root.id = 'atlas-ai';
+    root.className = 'aiw';
+    root.dataset.mode = 'globe';
+    root.setAttribute('aria-hidden', 'true');
+    root.innerHTML = `
+      <div class="aiw-backdrop" data-aiw-close></div>
+      <section class="aiw-shell" role="dialog" aria-modal="false" aria-label="ATLAS IA">
+        <aside class="aiw-sidebar" id="aiw-sidebar" aria-label="Navigation IA">
+          <header class="aiw-brand">
+            <div class="aiw-brand-mark" aria-hidden="true">✦</div>
+            <div><strong>ATLAS IA</strong><small>Globe, données réelles, procédures</small></div>
+            <button type="button" class="aiw-icon-btn aiw-sidebar-close" data-aiw-sidebar-close aria-label="Fermer le menu">×</button>
+          </header>
+          <button type="button" class="aiw-new" id="aiw-new">＋ Nouvelle conversation</button>
+          <div class="aiw-search"><input type="search" id="aiw-session-search" placeholder="Rechercher dans les sessions…" aria-label="Rechercher dans les sessions" autocomplete="off"></div>
+          <nav class="aiw-tabs" role="tablist" aria-label="Espaces IA">
+            <button type="button" role="tab" data-aiw-tab="sessions">Sessions</button>
+            <button type="button" role="tab" data-aiw-tab="projects">Projets</button>
+            <button type="button" role="tab" data-aiw-tab="tools">Outils</button>
+            <button type="button" role="tab" data-aiw-tab="connectors">Connecteurs</button>
+            <button type="button" role="tab" data-aiw-tab="skills">Skills</button>
+            <button type="button" role="tab" data-aiw-tab="archives">Archives</button>
+          </nav>
+          <div class="aiw-side-body" id="aiw-side-body"></div>
+          <footer class="aiw-side-foot" id="aiw-storage-note"></footer>
+        </aside>
+        <main class="aiw-main">
+          <header class="aiw-topbar">
+            <button type="button" class="aiw-icon-btn aiw-menu" id="aiw-menu" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+            <div class="aiw-title"><strong id="aiw-session-title">Nouvelle conversation</strong><small id="aiw-context-line">Contexte du globe</small></div>
+            <div class="aiw-top-actions">
+              <span class="aiw-badge" id="aiw-ai-badge">Mode local</span>
+              <button type="button" class="aiw-globe-btn" id="aiw-globe-btn" title="Revenir au globe · Alt+I">Globe</button>
+            </div>
+          </header>
+          <div class="aiw-context-strip" id="aiw-context-strip" aria-label="Contexte de la carte"></div>
+          <div class="aiw-messages" id="aiw-messages" aria-live="polite"></div>
+          <div class="aiw-composer-wrap">
+            <div class="aiw-suggestions" id="aiw-suggestions"></div>
+            <form class="aiw-composer" id="aiw-form">
+              <textarea id="aiw-input" rows="1" placeholder="Analyse, couche ou trajet…" aria-label="Message à ATLAS IA"></textarea>
+              <button type="submit" class="aiw-send" id="aiw-send">Envoyer</button>
+              <button type="button" class="aiw-stop" id="aiw-stop" hidden>Arrêter</button>
+            </form>
+            <small class="aiw-hint">Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne · Alt+I pour basculer globe / IA</small>
+          </div>
+        </main>
+      </section>`;
+    document.body.append(root);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'aiModeToggle';
+    toggle.className = 'aiw-toggle';
+    toggle.title = 'Basculer globe / chat IA · Alt+I';
+    toggle.setAttribute('aria-label', 'Basculer entre le globe et le chat IA');
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.innerHTML = '<span aria-hidden="true">✦</span><span class="aiw-toggle-label">IA</span>';
+    document.querySelector('.mini')?.append(toggle);
+
+    $('#aiw-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      sendMessage($('#aiw-input').value);
+    });
+    $('#aiw-input').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage($('#aiw-input').value);
+      }
+    });
+    $('#aiw-input').addEventListener('input', () => {
+      const input = $('#aiw-input');
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(180, input.scrollHeight)}px`;
+    });
+    $('#aiw-stop').addEventListener('click', () => state.streaming?.controller?.abort());
+    $('#aiw-new').addEventListener('click', () => newSession());
+    $('#aiw-menu').addEventListener('click', () => setSidebar(!state.sidebarOpen));
+    $('#aiw-globe-btn').addEventListener('click', () => setMode('globe'));
+    toggle.addEventListener('click', () => toggleMode());
+    $$('[data-aiw-close]', root).forEach((el) => el.addEventListener('click', () => setMode('globe')));
+    $$('[data-aiw-sidebar-close]', root).forEach((el) => el.addEventListener('click', () => setSidebar(false)));
+    $('#aiw-session-search').addEventListener('input', (event) => {
+      state.search = event.target.value;
+      if (state.activeTab !== 'sessions') {
+        state.activeTab = 'sessions';
+        renderSidebar();
+      } else renderSideBody();
+    });
+    $$('[data-aiw-tab]', root).forEach((button) => button.addEventListener('click', () => {
+      state.activeTab = button.dataset.aiwTab;
+      state.data.ui = { ...(state.data.ui || {}), tab: state.activeTab };
+      persist();
+      renderSidebar();
+    }));
+    $('#aiw-messages').addEventListener('click', onMessagesClick);
+    $('#aiw-side-body').addEventListener('click', onSidebarClick);
+    $('#aiw-side-body').addEventListener('change', onSidebarChange);
+    $('#aiw-side-body').addEventListener('submit', onSidebarSubmit);
+    $('#aiw-context-strip').addEventListener('click', onContextClick);
+    $('#aiw-suggestions').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-prompt]');
+      if (button) sendMessage(button.dataset.prompt);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.altKey && event.code === 'KeyI' && !event.repeat) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggleMode();
+        return;
+      }
+      if (event.key === 'Escape' && state.mode === 'chat') {
+        if (state.sidebarOpen) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          setSidebar(false);
+          return;
+        }
+        if (!event.target.closest('textarea,input,select')) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          setMode('globe');
+        }
+      }
+    }, true);
+  }
+
+  function setSidebar(open) {
+    state.sidebarOpen = Boolean(open);
+    $('#atlas-ai')?.classList.toggle('aiw-sidebar-open', state.sidebarOpen);
+    $('#aiw-menu')?.setAttribute('aria-expanded', String(state.sidebarOpen));
+  }
+
+  function setMode(mode) {
+    state.mode = mode === 'chat' ? 'chat' : 'globe';
+    const root = $('#atlas-ai');
+    if (!root) return;
+    document.body.classList.toggle('ai-mode-chat', state.mode === 'chat');
+    document.body.classList.toggle('ai-mode-globe', state.mode === 'globe');
+    root.dataset.mode = state.mode;
+    root.setAttribute('aria-hidden', state.mode === 'chat' ? 'false' : 'true');
+    const toggle = $('#aiModeToggle');
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(state.mode === 'chat'));
+      const label = toggle.querySelector('.aiw-toggle-label');
+      if (label) label.textContent = state.mode === 'chat' ? 'Globe' : 'IA';
+    }
+    if (state.mode === 'chat') {
+      state.context = captureContext();
+      renderContextStrip();
+      renderSidebar();
+      renderMessages();
+      renderSuggestions();
+      setTimeout(() => $('#aiw-input')?.focus({ preventScroll: true }), reducedMotion() ? 0 : 140);
+    } else {
+      setSidebar(false);
+    }
+  }
+
+  function toggleMode() {
+    setMode(state.mode === 'chat' ? 'globe' : 'chat');
+  }
+
+  function openChat(prompt = '') {
+    setMode('chat');
+    if (prompt) {
+      const input = $('#aiw-input');
+      if (input) input.value = prompt;
+      sendMessage(prompt);
+    }
+  }
+
+  /* ---------- Catalogue et statut ---------- */
+  async function loadCatalog() {
+    try {
+      const response = await fetch('/api/ai/catalog', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (!payload?.ok) throw new Error(payload?.error || 'Catalogue indisponible');
+      state.catalog = payload;
+      state.catalogError = null;
+      state.storage = payload.storage || { available: false, kind: 'none' };
+      if (!Array.isArray(state.data.enabledTools)) {
+        state.data.enabledTools = (payload.tools || []).map((tool) => tool.id);
+        persist();
+      }
+    } catch (error) {
+      state.catalogError = String(error?.message || error);
+      state.catalog = {
+        tools: [], layers: { zone: [], wfs: [] }, skills: [], connectors: [], mcp: [],
+        storage: { available: false, kind: 'none' }, ai: { keyed: false, missing: [], keyless: [] },
+      };
+      state.storage = state.catalog.storage;
+    }
+    state.storage.checked = true;
+    renderSidebar();
+    renderContextStrip();
+    updateBadge();
+    renderSuggestions();
+    if (state.storage.available) syncServerSessions();
+  }
+
+  function updateBadge() {
+    const badge = $('#aiw-ai-badge');
+    if (!badge) return;
+    const ai = state.catalog?.ai;
+    if (state.catalogError) {
+      badge.textContent = 'Mode local';
+      badge.dataset.mode = 'local';
+      badge.title = `Catalogue indisponible : ${state.catalogError}`;
+    } else if (ai?.keyed) {
+      badge.textContent = `IA · ${ai.provider || 'clé active'}`;
+      badge.dataset.mode = 'key';
+      badge.title = 'Fournisseur à clé configuré dans le Worker.';
+    } else {
+      badge.textContent = 'IA sans clé';
+      badge.dataset.mode = 'keyless';
+      badge.title = `Aucune clé posée (${(ai?.missing || []).join(', ')}). Repli sur les fournisseurs sans clé, puis mode local.`;
+    }
+  }
+
+  async function syncServerSessions() {
+    try {
+      const response = await fetch('/api/ai/sessions', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      if (!payload?.ok || !Array.isArray(payload.sessions)) return;
+      const merged = new Map(state.data.sessions.map((session) => [session.id, session]));
+      for (const session of payload.sessions) {
+        if (!session?.id || !Array.isArray(session.messages)) continue;
+        const current = merged.get(session.id);
+        if (!current || String(session.updatedAt || '') > String(current.updatedAt || '')) merged.set(session.id, session);
+      }
+      state.data.sessions = [...merged.values()].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 80);
+      persist();
+      renderSidebar();
+      renderMessages();
+    } catch { /* le stockage local reste la source */ }
+  }
+
+  async function pushServerSessions() {
+    if (!state.storage.available) return;
+    try {
+      await fetch('/api/ai/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessions: state.data.sessions.slice(0, 80), projects: state.data.projects.slice(0, 40) }),
+      });
+    } catch { /* silencieux : la copie locale est déjà écrite */ }
+  }
+
+  /* ---------- Rendu latéral ---------- */
+  function renderSidebar() {
+    const root = $('#atlas-ai');
+    if (!root) return;
+    $$('[data-aiw-tab]', root).forEach((button) => {
+      const active = button.dataset.aiwTab === state.activeTab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    const note = $('#aiw-storage-note');
+    if (note) {
+      note.innerHTML = state.storage.available
+        ? '<span class="aiw-dot ok"></span> Sessions synchronisées localement et côté serveur (KV).'
+        : '<span class="aiw-dot"></span> Stockage local uniquement — stockage serveur absent du Worker.';
+    }
+    renderSideBody();
+  }
+
+  function sessionRows(sessions) {
+    if (!sessions.length) return '<div class="aiw-empty">Aucune session. Posez une question pour commencer.</div>';
+    return sessions.map((session) => {
+      const project = state.data.projects.find((entry) => entry.id === session.projectId);
+      const active = session.id === state.data.activeSessionId;
+      return `<article class="aiw-session-row ${active ? 'active' : ''}">
+        <button type="button" class="aiw-session-open" data-session-open="${escapeHTML(session.id)}">
+          <strong>${escapeHTML(session.title || 'Nouvelle conversation')}</strong>
+          <small>${escapeHTML(project?.name || 'Sans projet')} · ${session.messages.length} message${session.messages.length > 1 ? 's' : ''} · ${escapeHTML(fmtDate(session.updatedAt))}</small>
+        </button>
+        <div class="aiw-row-actions">
+          <button type="button" data-session-archive="${escapeHTML(session.id)}" title="${session.archived ? 'Restaurer' : 'Archiver'}">${session.archived ? '↩' : '▣'}</button>
+          <button type="button" data-session-delete="${escapeHTML(session.id)}" title="Supprimer">×</button>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  function renderSideBody() {
+    const body = $('#aiw-side-body');
+    if (!body) return;
+    if (state.activeTab === 'sessions') {
+      const needle = norm(state.search);
+      const rows = state.data.sessions
+        .filter((session) => !session.archived)
+        .filter((session) => !needle || norm(`${session.title} ${session.messages.map((message) => message.content).join(' ')}`).includes(needle))
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length} session${rows.length > 1 ? 's' : ''}</span><button type="button" class="aiw-link" data-session-new>Nouvelle</button></div>${sessionRows(rows)}`;
+      return;
+    }
+    if (state.activeTab === 'projects') {
+      const project = activeProject();
+      body.innerHTML = `<form class="aiw-inline-form" data-project-create>
+          <input name="name" maxlength="80" placeholder="Nom du projet…" aria-label="Nom du nouveau projet" required>
+          <button type="submit">Créer</button>
+        </form>
+        ${project ? `<div class="aiw-project-active"><small>Projet actif</small><strong>${escapeHTML(project.name)}</strong><span>${escapeHTML(project.zone?.label || 'Zone non liée')} · ${project.layers?.length || 0} couche${(project.layers?.length || 0) > 1 ? 's' : ''}</span><div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(project.id)}">Lier la zone actuelle</button><button type="button" data-project-delete="${escapeHTML(project.id)}">Supprimer</button></div></div>` : ''}
+        <div class="aiw-list">${state.data.projects.length ? state.data.projects.map((entry) => `<article class="aiw-project-row ${entry.id === state.data.activeProjectId ? 'active' : ''}">
+          <button type="button" class="aiw-session-open" data-project-select="${escapeHTML(entry.id)}"><strong>${escapeHTML(entry.name)}</strong><small>${escapeHTML(entry.zone?.label || 'Zone non liée')} · ${entry.layers?.length || 0} couche${(entry.layers?.length || 0) > 1 ? 's' : ''}</small></button>
+          <div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(entry.id)}" title="Lier la zone et les couches actuelles">⌖</button><button type="button" data-project-delete="${escapeHTML(entry.id)}" title="Supprimer">×</button></div>
+        </article>`).join('') : '<div class="aiw-empty">Créez un projet pour lier une zone, des couches et des sessions.</div>'}</div>`;
+      return;
+    }
+    if (state.activeTab === 'tools') {
+      const tools = state.catalog?.tools || [];
+      body.innerHTML = `<div class="aiw-side-heading"><span>${tools.length} outils ATLAS</span><button type="button" class="aiw-link" data-tools-all>${enabledTools().length === tools.length ? 'Tout désactiver' : 'Tout activer'}</button></div>
+        <div class="aiw-list">${tools.length ? tools.map((tool) => `<label class="aiw-check-row"><input type="checkbox" data-tool-toggle="${escapeHTML(tool.id)}" ${isToolEnabled(tool.id) ? 'checked' : ''}><span><strong>${escapeHTML(tool.label)}</strong><small>${escapeHTML(tool.description)}</small>${tool.route ? `<code>${escapeHTML(tool.route)}</code>` : ''}</span></label>`).join('') : '<div class="aiw-empty">Catalogue d’outils indisponible.</div>'}</div>`;
+      return;
+    }
+    if (state.activeTab === 'connectors') {
+      const native = state.catalog?.connectors || [];
+      const mcp = state.catalog?.mcp || [];
+      body.innerHTML = `<div class="aiw-side-heading"><span>${native.length} natifs · ${mcp.length} MCP</span>${state.connectorId ? '<button type="button" class="aiw-link" data-connector-clear>Retirer</button>' : ''}</div>
+        <div class="aiw-list">${native.map((connector) => `<article class="aiw-connector-row ${state.connectorId === connector.id ? 'active' : ''}"><div><strong>${escapeHTML(connector.label)}</strong><small>${escapeHTML(connector.theme || 'Connecteur natif')} · ${fmt(connector.points)} points${connector.lines ? ` · ${fmt(connector.lines)} lignes` : ''}</small><code>${escapeHTML(connector.endpoint || connector.source || '')}</code></div><button type="button" data-connector-use="${escapeHTML(connector.id)}">${state.connectorId === connector.id ? 'Actif' : 'Utiliser'}</button></article>`).join('')}
+        ${mcp.map((connector) => `<article class="aiw-connector-row ${state.connectorId === connector.id ? 'active' : ''}"><div><strong>${escapeHTML(connector.label)}</strong><small>MCP · ${escapeHTML(connector.transport || 'local')} · ${escapeHTML(connector.source || '')}</small></div><button type="button" data-connector-use="${escapeHTML(connector.id)}">${state.connectorId === connector.id ? 'Actif' : 'Utiliser'}</button></article>`).join('')}
+        ${!native.length && !mcp.length ? '<div class="aiw-empty">Aucun connecteur catalogué.</div>' : ''}</div>`;
+      return;
+    }
+    if (state.activeTab === 'skills') {
+      const skills = state.catalog?.skills || [];
+      body.innerHTML = `<div class="aiw-side-heading"><span>${skills.length} skills</span>${state.skillId ? '<button type="button" class="aiw-link" data-skill-clear>Retirer</button>' : ''}</div>
+        <div class="aiw-list">${skills.length ? skills.map((skill) => `<article class="aiw-skill-row ${state.skillId === skill.id ? 'active' : ''}"><div><strong>${escapeHTML(skill.name)}</strong><small>${escapeHTML(skill.description || '')}</small><code>${escapeHTML(skill.source || '')}</code></div><button type="button" data-skill-use="${escapeHTML(skill.id)}">${state.skillId === skill.id ? 'Active' : 'Activer'}</button></article>`).join('') : '<div class="aiw-empty">Aucun skill catalogué.</div>'}</div>`;
+      return;
+    }
+    if (state.activeTab === 'archives') {
+      const rows = state.data.sessions.filter((session) => session.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length} archive${rows.length > 1 ? 's' : ''}</span></div>${sessionRows(rows)}`;
+    }
+  }
+
+  function onSidebarClick(event) {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.dataset.sessionOpen) return selectSession(target.dataset.sessionOpen);
+    if (target.dataset.sessionNew !== undefined) return newSession();
+    if (target.dataset.sessionArchive) return toggleArchive(target.dataset.sessionArchive);
+    if (target.dataset.sessionDelete) return deleteSession(target.dataset.sessionDelete);
+    if (target.dataset.projectSelect) return selectProject(target.dataset.projectSelect);
+    if (target.dataset.projectLink) return linkProjectZone(target.dataset.projectLink);
+    if (target.dataset.projectDelete) return deleteProject(target.dataset.projectDelete);
+    if (target.dataset.toolsAll !== undefined) {
+      const all = (state.catalog?.tools || []).map((tool) => tool.id);
+      state.data.enabledTools = enabledTools().length === all.length ? [] : all;
+      persist();
+      renderSideBody();
+      return;
+    }
+    if (target.dataset.connectorUse) {
+      state.connectorId = state.connectorId === target.dataset.connectorUse ? null : target.dataset.connectorUse;
+      renderSideBody();
+      renderContextStrip();
+      return;
+    }
+    if (target.dataset.connectorClear !== undefined) {
+      state.connectorId = null;
+      renderSideBody();
+      renderContextStrip();
+      return;
+    }
+    if (target.dataset.skillUse) {
+      state.skillId = state.skillId === target.dataset.skillUse ? null : target.dataset.skillUse;
+      renderSideBody();
+      renderContextStrip();
+      return;
+    }
+    if (target.dataset.skillClear !== undefined) {
+      state.skillId = null;
+      renderSideBody();
+      renderContextStrip();
+    }
+  }
+
+  function onSidebarChange(event) {
+    const checkbox = event.target.closest('[data-tool-toggle]');
+    if (!checkbox) return;
+    const id = checkbox.dataset.toolToggle;
+    const current = new Set(enabledTools());
+    if (checkbox.checked) current.add(id);
+    else current.delete(id);
+    state.data.enabledTools = [...current];
+    persist();
+  }
+
+  function onSidebarSubmit(event) {
+    const form = event.target.closest('[data-project-create]');
+    if (!form) return;
+    event.preventDefault();
+    const name = String(form.elements.name?.value || '').trim().slice(0, 80);
+    if (!name) return;
+    const context = captureContext();
+    const project = {
+      id: uid('project'),
+      name,
+      zone: { label: context.place, bbox: context.bbox, lat: context.camera.lat, lon: context.camera.lon, zoom: context.camera.zoom },
+      layers: context.layers || [],
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    state.data.projects.unshift(project);
+    state.data.activeProjectId = project.id;
+    persist();
+    renderSideBody();
+    renderContextStrip();
+  }
+
+  function selectSession(id) {
+    if (!state.data.sessions.some((session) => session.id === id)) return;
+    state.data.activeSessionId = id;
+    persist();
+    setSidebar(false);
+    renderSidebar();
+    renderMessages();
+    renderSuggestions();
+  }
+
+  function newSession() {
+    const session = {
+      id: uid('session'),
+      title: 'Nouvelle conversation',
+      projectId: state.data.activeProjectId || null,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      archived: false,
+      messages: [],
+      context: captureContext(),
+    };
+    state.data.sessions.unshift(session);
+    state.data.activeSessionId = session.id;
+    persist();
+    setSidebar(false);
+    renderSidebar();
+    renderMessages();
+    renderSuggestions();
+    setTimeout(() => $('#aiw-input')?.focus({ preventScroll: true }), 0);
+  }
+
+  function toggleArchive(id) {
+    const session = state.data.sessions.find((entry) => entry.id === id);
+    if (!session) return;
+    session.archived = !session.archived;
+    session.updatedAt = nowIso();
+    if (session.archived && state.data.activeSessionId === id) {
+      state.data.activeSessionId = state.data.sessions.find((entry) => !entry.archived)?.id || null;
+    }
+    persist();
+    renderSidebar();
+    renderMessages();
+  }
+
+  function deleteSession(id) {
+    state.data.sessions = state.data.sessions.filter((session) => session.id !== id);
+    if (state.data.activeSessionId === id) state.data.activeSessionId = state.data.sessions.find((session) => !session.archived)?.id || null;
+    persist();
+    renderSidebar();
+    renderMessages();
+  }
+
+  function selectProject(id) {
+    if (!state.data.projects.some((project) => project.id === id)) return;
+    state.data.activeProjectId = id;
+    const session = activeSession();
+    if (session && !session.messages.length) session.projectId = id;
+    persist();
+    renderSideBody();
+    renderContextStrip();
+  }
+
+  function linkProjectZone(id) {
+    const project = state.data.projects.find((entry) => entry.id === id);
+    if (!project) return;
+    const context = captureContext();
+    project.zone = { label: context.place, bbox: context.bbox, lat: context.camera.lat, lon: context.camera.lon, zoom: context.camera.zoom };
+    project.layers = context.layers || [];
+    project.updatedAt = nowIso();
+    persist();
+    renderSideBody();
+    renderContextStrip();
+    window.toast?.('Zone et couches liées au projet.');
+  }
+
+  function deleteProject(id) {
+    state.data.projects = state.data.projects.filter((project) => project.id !== id);
+    if (state.data.activeProjectId === id) state.data.activeProjectId = state.data.projects[0]?.id || null;
+    for (const session of state.data.sessions) if (session.projectId === id) session.projectId = null;
+    persist();
+    renderSideBody();
+    renderContextStrip();
+  }
+
+  /* ---------- Contexte, suggestions, messages ---------- */
+  function renderContextStrip() {
+    const strip = $('#aiw-context-strip');
+    if (!strip) return;
+    const context = state.context || captureContext();
+    const bbox = Array.isArray(context.bbox) ? context.bbox.map((value) => Number(value).toFixed(4)).join(', ') : '';
+    const project = activeProject();
+    const skill = (state.catalog?.skills || []).find((entry) => entry.id === state.skillId);
+    const connector = [...(state.catalog?.connectors || []), ...(state.catalog?.mcp || [])].find((entry) => entry.id === state.connectorId);
+    const chips = [
+      `<span class="aiw-chip"><b>Zone</b>${escapeHTML(context.place || 'Vue actuelle')}${bbox ? ` · ${escapeHTML(bbox)}` : ''}</span>`,
+      `<span class="aiw-chip"><b>Couche</b>${escapeHTML(context.layer || 'aucune')}</span>`,
+      context.selection ? `<span class="aiw-chip"><b>Sélection</b>${escapeHTML(context.selection.name || context.selection.id)}</span>` : '',
+      project ? `<span class="aiw-chip"><b>Projet</b>${escapeHTML(project.name)}</span>` : '',
+      skill ? `<span class="aiw-chip aiw-chip-active"><b>Skill</b>${escapeHTML(skill.name)}<button type="button" data-clear-skill aria-label="Retirer le skill">×</button></span>` : '',
+      connector ? `<span class="aiw-chip aiw-chip-active"><b>Connecteur</b>${escapeHTML(connector.label)}<button type="button" data-clear-connector aria-label="Retirer le connecteur">×</button></span>` : '',
+    ].filter(Boolean);
+    strip.innerHTML = chips.join('');
+    const line = $('#aiw-context-line');
+    if (line) line.textContent = `${context.place || 'Vue actuelle'} · ${context.layer ? `couche ${context.layer}` : 'aucune couche active'}${context.selection ? ` · ${context.selection.name}` : ''}`;
+  }
+
+  function onContextClick(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.clearSkill !== undefined) {
+      state.skillId = null;
+      renderContextStrip();
+      renderSideBody();
+    }
+    if (button.dataset.clearConnector !== undefined) {
+      state.connectorId = null;
+      renderContextStrip();
+      renderSideBody();
+    }
+  }
+
+  function renderSuggestions() {
+    const root = $('#aiw-suggestions');
+    if (!root) return;
+    const suggestions = [
+      'Analyse les entreprises de la zone',
+      'Quelles sources couvrent cette zone ?',
+      'Affiche la couche population',
+      'Trajet Lyon -> Grenoble',
+      'Référentiel NAF',
+    ];
+    root.innerHTML = suggestions.map((text) => `<button type="button" data-prompt="${escapeHTML(text)}">${escapeHTML(text)}</button>`).join('');
+  }
+
+  function renderMessages() {
+    const root = $('#aiw-messages');
+    if (!root) return;
+    const session = activeSession();
+    const title = $('#aiw-session-title');
+    if (title) title.textContent = session?.title || 'Nouvelle conversation';
+    if (!session || !session.messages.length) {
+      root.innerHTML = `<div class="aiw-welcome">
+        <div class="aiw-welcome-mark" aria-hidden="true">✦</div>
+        <h2>Le globe reste le contexte.</h2>
+        <p>Posez une question sur la zone vue, une couche, un trajet ou une source. ATLAS IA interroge les routes réelles et peut ramener le globe sur le résultat.</p>
+        <div class="aiw-welcome-grid">
+          <button type="button" data-prompt="Analyse les entreprises de la zone"><strong>Analyser une zone</strong><small>Flux réels, comptes exacts, blocages chiffrés</small></button>
+          <button type="button" data-prompt="Quelles sources couvrent cette zone ?"><strong>Découvrir les sources</strong><small>Services interrogeables autour de la bbox</small></button>
+          <button type="button" data-prompt="Affiche la couche population"><strong>Afficher une couche</strong><small>Le globe reste synchronisé avec le chat</small></button>
+          <button type="button" data-prompt="Trajet Lyon -> Grenoble"><strong>Calculer un trajet</strong><small>Distance et durée depuis la route réelle</small></button>
+        </div>
+        <p class="aiw-welcome-note">Sans clé IA, le mode local exécute les mêmes commandes sur les routes ATLAS et le dit clairement.</p>
+      </div>`;
+      return;
+    }
+    root.innerHTML = session.messages.map((message) => renderMessage(message)).join('');
+    scrollMessages();
+  }
+
+  function renderMessage(message) {
+    if (message.role === 'user') {
+      return `<article class="aiw-msg aiw-msg-user"><div class="aiw-bubble">${escapeHTML(message.content)}</div></article>`;
+    }
+    const modeLabel = message.mode === 'key' ? 'IA · clé' : message.mode === 'keyless' ? 'IA · sans clé' : message.mode === 'local' ? 'Mode local' : 'Réflexion…';
+    const tools = Array.isArray(message.tools) ? message.tools : [];
+    const cards = Array.isArray(message.cards) ? message.cards : [];
+    const fallback = message.fallback ? `<div class="aiw-fallback"><strong>Repli clair</strong><span>${escapeHTML(message.fallback.reason || 'IA indisponible')}</span>${message.fallback.missing?.length ? `<code>clés absentes : ${escapeHTML(message.fallback.missing.join(', '))}</code>` : ''}${message.fallback.attempts?.length ? `<small>${escapeHTML(message.fallback.attempts.map((attempt) => `${attempt.provider}: ${attempt.error || attempt.code}`).join(' · '))}</small>` : ''}</div>` : '';
+    return `<article class="aiw-msg aiw-msg-assistant" data-msg-id="${escapeHTML(message.id)}">
+      <div class="aiw-avatar" aria-hidden="true">✦</div>
+      <div class="aiw-bubble">
+        <div class="aiw-msg-meta"><span class="aiw-mode ${escapeHTML(message.mode || 'pending')}">${escapeHTML(modeLabel)}</span>${message.provider ? `<span>${escapeHTML(message.provider)}</span>` : ''}${message.model ? `<span>${escapeHTML(message.model)}</span>` : ''}</div>
+        ${fallback}
+        ${tools.length ? `<div class="aiw-tool-chips">${tools.map((tool) => `<span class="aiw-tool-chip" title="${escapeHTML(tool.name)}">${escapeHTML(tool.name.replace(/^atlas_/, '').replace(/_/g, ' '))}${tool.result?.ok === false ? ' · échec' : ''}</span>`).join('')}</div>` : ''}
+        <div class="aiw-md">${message.content ? renderMarkdown(message.content) : '<p class="aiw-typing"><span></span><span></span><span></span></p>'}</div>
+        ${cards.length ? `<div class="aiw-cards">${cards.map((card, index) => renderCard(card, index)).join('')}</div>` : ''}
+      </div>
+    </article>`;
+  }
+
+  function renderCard(card, index) {
+    const facts = Array.isArray(card.facts) ? card.facts.filter((fact) => fact && fact.value !== undefined && fact.value !== null && fact.value !== '') : [];
+    return `<article class="aiw-card" data-card-index="${index}">
+      <header><strong>${escapeHTML(card.title || 'Résultat')}</strong><span>${escapeHTML(card.kind || 'ATLAS')}</span></header>
+      ${card.summary ? `<p>${escapeHTML(card.summary)}</p>` : ''}
+      ${facts.length ? `<dl>${facts.map((fact) => `<div><dt>${escapeHTML(fact.label)}</dt><dd>${escapeHTML(fact.value)}</dd></div>`).join('')}</dl>` : ''}
+      ${card.source ? `<small>${escapeHTML(card.source)}</small>` : ''}
+      <div class="aiw-card-actions">
+        ${card.globe ? `<button type="button" data-card-action="focus" data-card-index="${index}">Voir sur le globe</button>` : ''}
+        ${card.layer ? `<button type="button" data-card-action="layer" data-card-index="${index}">Afficher la couche</button>` : ''}
+      </div>
+    </article>`;
+  }
+
+  function scrollMessages() {
+    const root = $('#aiw-messages');
+    if (root) root.scrollTop = root.scrollHeight;
+  }
+
+  function scheduleRender() {
+    if (state.renderTimer) return;
+    state.renderTimer = setTimeout(() => {
+      state.renderTimer = null;
+      renderMessages();
+    }, reducedMotion() ? 0 : 32);
+  }
+
+  function onMessagesClick(event) {
+    const copy = event.target.closest('[data-copy-code]');
+    if (copy) {
+      const code = copy.closest('.aiw-code')?.querySelector('code')?.textContent || '';
+      navigator.clipboard?.writeText(code).then(() => window.toast?.('Code copié.')).catch(() => window.toast?.('Copie impossible.'));
+      return;
+    }
+    const prompt = event.target.closest('[data-prompt]');
+    if (prompt) {
+      sendMessage(prompt.dataset.prompt);
+      return;
+    }
+    const actionButton = event.target.closest('[data-card-action]');
+    if (!actionButton) return;
+    const messageEl = actionButton.closest('[data-msg-id]');
+    const session = activeSession();
+    const message = session?.messages.find((entry) => entry.id === messageEl?.dataset.msgId);
+    const card = message?.cards?.[Number(actionButton.dataset.cardIndex)];
+    if (!card) return;
+    if (actionButton.dataset.cardAction === 'focus' && card.globe) applyAction(card.globe, { background: false });
+    if (actionButton.dataset.cardAction === 'layer' && card.layer) applyAction(card.layer, { background: false });
+  }
+
+  /* ---------- Actions globe ---------- */
+  async function toggleLayer(layerId, on = true) {
+    if (!layerId) return false;
+    const live = window.ATLAS_LIVE;
+    if (live?.toggle) {
+      const currentlyOn = Boolean(live.isOn?.(layerId));
+      if (currentlyOn !== on) {
+        try {
+          await live.toggle(layerId, true);
+          return true;
+        } catch { /* essaie le thème historique */ }
+      } else return true;
+    }
+    if (window.ATLAS_EXPERIENCE?.action) {
+      window.ATLAS_EXPERIENCE.action('legacy-layer', { id: layerId });
+      return true;
+    }
+    return false;
+  }
+
+  async function applyAction(action, { background = false } = {}) {
+    if (!action || typeof action !== 'object') return;
+    if (action.type === 'layer') {
+      const ok = await toggleLayer(action.layerId, action.on !== false);
+      if (ok) window.toast?.(`Couche ${action.on === false ? 'masquée' : 'affichée'} : ${action.layerId}`);
+      if (!background) setMode('globe');
+      state.context = captureContext();
+      renderContextStrip();
+      return;
+    }
+    if (action.type === 'focus') {
+      if (action.layerId) await toggleLayer(action.layerId, true);
+      let lat = Number(action.lat);
+      let lon = Number(action.lon);
+      if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && action.bbox) {
+        const parts = String(action.bbox).split(',').map(Number);
+        if (parts.length === 4 && parts.every(Number.isFinite)) {
+          lon = (parts[0] + parts[2]) / 2;
+          lat = (parts[1] + parts[3]) / 2;
+        }
+      }
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const zoom = Number(action.zoom) > 0 ? Number(action.zoom) : 6;
+      const moved = window.ATLAS_EXPERIENCE?.focusZone?.({ lat, lon, zoom, label: action.label || 'Zone analysée' });
+      if (moved) {
+        state.context = captureContext();
+        renderContextStrip();
+        window.toast?.(`Globe ${background ? 'préparé' : 'centré'} sur ${action.label || 'la zone'}.`);
+      }
+      if (!background) setMode('globe');
+    }
+  }
+
+  /* ---------- Envoi et streaming ---------- */
+  function setSending(sending) {
+    const send = $('#aiw-send');
+    const stop = $('#aiw-stop');
+    if (send) send.hidden = sending;
+    if (stop) stop.hidden = !sending;
+    const input = $('#aiw-input');
+    if (input) input.disabled = false;
+  }
+
+  async function sendMessage(raw) {
+    const content = String(raw || '').trim();
+    if (!content || state.streaming) return;
+    const input = $('#aiw-input');
+    if (input) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+    const session = ensureSession();
+    const history = session.messages
+      .filter((message) => message.role === 'user' || (message.role === 'assistant' && message.content))
+      .map((message) => ({ role: message.role, content: message.content }));
+    const userMessage = { id: uid('msg'), role: 'user', content, createdAt: nowIso() };
+    session.messages.push(userMessage);
+    if (!session.title || session.title === 'Nouvelle conversation') session.title = content.slice(0, 64);
+    session.updatedAt = nowIso();
+    const assistant = {
+      id: uid('msg'), role: 'assistant', content: '', mode: 'pending', tools: [], cards: [], actions: [],
+      createdAt: nowIso(),
+    };
+    session.messages.push(assistant);
+    state.context = captureContext();
+    persist();
+    renderMessages();
+    renderSidebar();
+    scrollMessages();
+    const controller = new AbortController();
+    state.streaming = { controller, assistant, session };
+    setSending(true);
+    const payload = {
+      messages: [...history, { role: 'user', content }].slice(-24),
+      context: contextPayload(),
+      enabledTools: enabledTools(),
+      skill: state.skillId,
+      connector: state.connectorId,
+    };
+    let failed = null;
+    try {
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const type = response.headers.get('content-type') || '';
+      if (!response.ok || !type.includes('text/event-stream')) {
+        const errorPayload = await response.json().catch(() => null);
+        throw Object.assign(new Error(errorPayload?.error || `HTTP ${response.status}`), {
+          code: errorPayload?.code || 'AI_UNAVAILABLE',
+          missing: errorPayload?.missing || [],
+          attempts: errorPayload?.attempts || [],
+          status: response.status,
+        });
+      }
+      await readSse(response, assistant);
+    } catch (error) {
+      if (error?.name === 'AbortError') {
+        assistant.content += assistant.content ? '\n\n*(Réponse interrompue.)*' : '*(Réponse interrompue.)*';
+        assistant.mode = assistant.mode === 'pending' ? 'local' : assistant.mode;
+      } else {
+        failed = error;
+      }
+    }
+    if (failed) {
+      assistant.mode = 'local';
+      assistant.fallback = {
+        reason: failed.message || 'IA indisponible',
+        missing: failed.missing || [],
+        attempts: failed.attempts || [],
+      };
+      const local = await localAnswer(content, contextPayload());
+      assistant.content = local.content;
+      assistant.cards = local.cards || [];
+      assistant.tools = local.tools || [];
+      assistant.actions = local.actions || [];
+      for (const action of assistant.actions) await applyAction(action, { background: true });
+    }
+    if (assistant.mode === 'pending') assistant.mode = 'local';
+    state.streaming = null;
+    setSending(false);
+    session.updatedAt = nowIso();
+    persist();
+    renderMessages();
+    renderSidebar();
+    scrollMessages();
+  }
+
+  async function readSse(response, assistant) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let eventName = 'message';
+    let dataLines = [];
+    const dispatch = async () => {
+      if (!dataLines.length) return;
+      let data = null;
+      try { data = JSON.parse(dataLines.join('\n')); } catch { data = null; }
+      dataLines = [];
+      if (!data) return;
+      if (eventName === 'meta') {
+        assistant.mode = data.keyless ? 'keyless' : 'key';
+        assistant.provider = data.label || data.provider || '';
+        assistant.model = data.model || '';
+        updateBadge();
+      } else if (eventName === 'tool') {
+        assistant.tools.push(data);
+        const card = cardFromTool(data);
+        if (card) assistant.cards.push(card);
+        if (data.result?.action) {
+          assistant.actions.push(data.result.action);
+          await applyAction(data.result.action, { background: true });
+        }
+        scheduleRender();
+      } else if (eventName === 'action') {
+        assistant.actions.push(data);
+        await applyAction(data, { background: true });
+        scheduleRender();
+      } else if (eventName === 'delta') {
+        assistant.content += String(data.text || '');
+        scheduleRender();
+      } else if (eventName === 'done') {
+        assistant.mode = data.mode || assistant.mode;
+        assistant.done = true;
+        scheduleRender();
+      } else if (eventName === 'fallback') {
+        throw Object.assign(new Error(data.error || 'IA indisponible'), {
+          code: data.code || 'AI_UNAVAILABLE', missing: data.missing || [], attempts: data.attempts || [],
+        });
+      }
+    };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary >= 0) {
+        const block = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        eventName = 'message';
+        dataLines = [];
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+        }
+        await dispatch();
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+  }
+
+  /* ---------- Cartes issues des outils réels ---------- */
+  function cardFromTool(tool) {
+    const result = tool?.result || {};
+    const name = tool?.name || '';
+    if (result.ok === false) {
+      return {
+        kind: 'blocage',
+        title: `${name.replace(/^atlas_/, '').replace(/_/g, ' ')} · échec`,
+        summary: result.error || 'Outil en échec',
+        facts: [
+          result.status ? { label: 'Statut', value: String(result.status) } : null,
+          result.blocked?.objectsRead !== undefined ? { label: 'Objets lus', value: fmt(result.blocked.objectsRead) } : null,
+          result.blocked?.pages !== undefined ? { label: 'Pages', value: fmt(result.blocked.pages) } : null,
+        ].filter(Boolean),
+      };
+    }
+    if (name === 'atlas_zone_flux' || name === 'atlas_wfs_zone') {
+      const facts = [
+        { label: 'Objets', value: fmt(result.objects) },
+        { label: 'Lus', value: fmt(result.objectsRead) },
+        { label: 'Pages', value: fmt(result.pages) },
+        { label: 'Source', value: result.source?.name || result.source || '—' },
+        { label: 'Licence', value: result.source?.license || '—' },
+      ];
+      if (result.blocked) facts.push({ label: 'Blocage', value: `${result.blocked.reason || 'blocage'} · ${fmt(result.blocked.objectsRead)} lus · ${fmt(result.blocked.pages)} pages` });
+      return {
+        kind: 'zone',
+        title: result.label || result.layer || 'Flux par zone',
+        summary: `${fmt(result.objects)} ${result.unit || 'objets'} · ${fmt(result.placed ?? result.objects)} placés`,
+        facts,
+        source: result.source?.endpoint || '',
+        globe: result.globe || null,
+        layer: result.layerId ? { type: 'layer', layerId: result.layerId, on: true } : null,
+      };
+    }
+    if (name === 'atlas_zone_sources') {
+      return {
+        kind: 'sources',
+        title: `Sources · ${result.country?.label || result.country?.id || result.country || 'zone'}`,
+        summary: `${fmt(result.counts?.sources ?? result.sources?.length)} source(s) interrogeable(s)`,
+        facts: [
+          { label: 'Sondées', value: fmt(result.counts?.probes) },
+          { label: 'Couches', value: fmt(result.counts?.layers) },
+          { label: 'Blocages', value: fmt(result.counts?.blocked ?? result.blocked?.length) },
+        ],
+        source: result.sources?.[0]?.endpoint || '',
+      };
+    }
+    if (name === 'atlas_zone_travel') {
+      return {
+        kind: 'trajet',
+        title: 'Trajet réel',
+        summary: `${fmt(result.distance, 1)} ${result.distanceUnit || ''} · ${fmt(result.duration, 0)} ${result.timeUnit || ''}`.trim(),
+        facts: [
+          { label: 'Départ', value: result.origin?.label || (result.origin ? `${result.origin.lat}, ${result.origin.lon}` : '—') },
+          { label: 'Arrivée', value: result.destination?.label || (result.destination ? `${result.destination.lat}, ${result.destination.lon}` : '—') },
+          { label: 'Source', value: result.source?.name || '—' },
+        ],
+        source: result.source?.endpoint || '',
+        globe: result.globe || null,
+      };
+    }
+    if (name === 'atlas_zone_referentials') {
+      return {
+        kind: 'référentiel',
+        title: `Référentiel ${result.name || ''}`.trim(),
+        summary: `${fmt(result.count)} catégories`,
+        facts: [
+          { label: 'Source', value: result.source?.name || '—' },
+          { label: 'Octets', value: fmt(result.bytes) },
+          { label: 'Latence', value: `${fmt(result.latencyMs)} ms` },
+        ],
+        source: result.source?.endpoint || '',
+      };
+    }
+    if (name === 'atlas_connector') {
+      return {
+        kind: 'connecteur',
+        title: result.label || result.id || 'Connecteur',
+        summary: `${fmt(result.points)} points · ${fmt(result.lines)} lignes`,
+        facts: [
+          { label: 'Source', value: result.source || '—' },
+          { label: 'Licence', value: result.license || '—' },
+          { label: 'Relevé', value: result.snapshotAt || '—' },
+        ],
+        globe: result.globe || null,
+      };
+    }
+    return null;
+  }
+
+  /* ---------- Mode local : mêmes routes, aucun chiffre inventé ---------- */
+  async function fetchJson(url) {
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const payload = await response.json().catch(() => null);
+      return { ok: response.ok, status: response.status, payload };
+    } catch (error) {
+      return { ok: false, status: 0, payload: { error: String(error?.message || error) } };
+    }
+  }
+
+  function blockedText(blocked) {
+    if (!blocked) return '';
+    const parts = [
+      blocked.reason || 'blocage',
+      blocked.responseStatus ? `HTTP ${blocked.responseStatus}` : '',
+      blocked.objectsRead !== undefined ? `objets lus ${fmt(blocked.objectsRead)}${blocked.matched != null ? `/${fmt(blocked.matched)}` : ''}` : '',
+      blocked.pages !== undefined ? `pages ${fmt(blocked.pages)}` : '',
+      blocked.bytes !== undefined ? `${fmt(blocked.bytes)} o` : '',
+      blocked.latencyMs !== undefined ? `${fmt(blocked.latencyMs)} ms` : '',
+      blocked.request ? `demande ${blocked.request}` : '',
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
+
+  function zoneLayerMatch(text) {
+    const q = norm(text);
+    const layers = state.catalog?.layers?.zone || [];
+    const synonyms = {
+      entreprises: ['entreprise', 'entreprises', 'sirene', 'etablissement', 'etablissements'],
+      permis: ['permis', 'construire', 'urbanisme', 'sitadel'],
+      population: ['population', 'communes', 'insee', 'melodi'],
+      dvf: ['dvf', 'vente', 'ventes', 'immobilier'],
+      cadastre: ['cadastre', 'parcelle', 'parcelles'],
+      ban: ['ban', 'adresse', 'adresses'],
+      georisques: ['georisque', 'georisques', 'risque', 'risques'],
+    };
+    return layers.find((layer) => {
+      const key = norm(layer.key);
+      const id = norm(layer.id);
+      const label = norm(layer.label);
+      if (q.includes(key) || q.includes(id) || q.includes(label)) return true;
+      return (synonyms[layer.key] || []).some((word) => q.includes(word));
+    }) || null;
+  }
+
+  function wfsLayerMatch(text) {
+    const q = norm(text);
+    const layers = state.catalog?.layers?.wfs || [];
+    return layers.find((layer) => q.includes(norm(layer.key)) || q.includes(norm(layer.id)) || q.includes(norm(layer.label))) || null;
+  }
+
+  async function localAnswer(text, context) {
+    const q = norm(text);
+    const bbox = Array.isArray(context.bbox) ? context.bbox.join(',') : String(context.bbox || '');
+    const zoom = Number(context.zoom) || Number(context.camera?.zoom) || 500;
+    const zoneLayers = state.catalog?.layers?.zone || [];
+    const wfsLayers = state.catalog?.layers?.wfs || [];
+    const intro = '**Mode local — aucune IA générative.** Les chiffres ci-dessous viennent des routes ATLAS réelles.';
+    const tools = [];
+    const cards = [];
+    const actions = [];
+
+    if (/\b(couches|liste des couches|catalogue)\b/.test(q)) {
+      const lines = [
+        intro,
+        '',
+        `### ${zoneLayers.length} couches zone-flux`,
+        ...zoneLayers.map((layer) => `- \`${layer.key}\` · ${layer.label} (${layer.unit})`),
+        '',
+        `### ${wfsLayers.length} couches WFS`,
+        ...wfsLayers.map((layer) => `- \`${layer.key}\` · ${layer.label} (${layer.unit})`),
+      ];
+      return { content: lines.join('\n'), cards, tools, actions };
+    }
+
+    if (/\b(sources?|services?)\b/.test(q) && !zoneLayerMatch(text)) {
+      const url = `/api/atlas/zone-sources?country=fr${bbox ? `&bbox=${encodeURIComponent(bbox)}` : ''}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:zone-sources', args: { country: 'fr', bbox }, result: payload });
+      if (!ok || !payload?.ok) {
+        const detail = blockedText(payload?.blocked) || payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLa route \`/api/atlas/zone-sources\` a échoué : ${detail}`, cards, tools, actions };
+      }
+      const sources = Array.isArray(payload.sources) ? payload.sources : [];
+      const content = [
+        intro,
+        '',
+        `**${fmt(payload.counts?.sources ?? sources.length)} source(s) interrogeable(s)** sur la zone · ${fmt(payload.counts?.probes ?? payload.probed)} sonde(s) · ${fmt(payload.counts?.blocked ?? payload.blocked?.length)} blocage(s).`,
+        ...sources.slice(0, 8).map((source) => `- **${source.title || source.id}** · ${source.protocol || 'service'} · ${source.layers?.length || 0} couche(s) · ${source.endpoint || source.url || ''}`),
+      ].join('\n');
+      cards.push({
+        kind: 'sources',
+        title: 'Sources de la zone',
+        summary: `${fmt(payload.counts?.sources ?? sources.length)} source(s) interrogeable(s)`,
+        facts: [
+          { label: 'Sondées', value: fmt(payload.counts?.probes ?? payload.probed) },
+          { label: 'Blocages', value: fmt(payload.counts?.blocked ?? payload.blocked?.length) },
+          { label: 'Bbox', value: bbox || '—' },
+        ],
+        source: sources[0]?.endpoint || '',
+      });
+      return { content, cards, tools, actions };
+    }
+
+    if (/\b(trajet|itineraire|itinéraire|distance)\b/.test(q)) {
+      const match = /(?:de\s+)?(.+?)\s*(?:->|→|vers|a|à)\s*(.+)$/i.exec(text.replace(/^.*?(?:trajet|itineraire|itinéraire|distance)\s*/i, ''));
+      if (!match) {
+        return { content: `${intro}\n\nPrécisez le trajet : \`trajet Lyon -> Grenoble\`.`, cards, tools, actions };
+      }
+      const from = match[1].trim();
+      const to = match[2].trim();
+      const url = `/api/atlas/zone-travel?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:zone-travel', args: { from, to }, result: payload });
+      if (!ok || !payload?.ok) {
+        const detail = blockedText(payload?.blocked) || payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLa route \`/api/atlas/zone-travel\` a échoué : ${detail}`, cards, tools, actions };
+      }
+      const content = [
+        intro,
+        '',
+        `**${from} → ${to}** : ${fmt(payload.distance, 1)} ${payload.distanceUnit || ''} · ${fmt(payload.duration, 0)} ${payload.timeUnit || ''}.`,
+        `Source : ${payload.source?.name || '—'} (${payload.source?.license || 'licence non renseignée'}).`,
+      ].join('\n');
+      const globe = payload.origin && payload.destination ? {
+        type: 'focus',
+        lat: (Number(payload.origin.lat) + Number(payload.destination.lat)) / 2,
+        lon: (Number(payload.origin.lon) + Number(payload.destination.lon)) / 2,
+        zoom: 6,
+        label: `${from} → ${to}`,
+      } : null;
+      cards.push({
+        kind: 'trajet',
+        title: `${from} → ${to}`,
+        summary: `${fmt(payload.distance, 1)} ${payload.distanceUnit || ''} · ${fmt(payload.duration, 0)} ${payload.timeUnit || ''}`,
+        facts: [
+          { label: 'Source', value: payload.source?.name || '—' },
+          { label: 'Licence', value: payload.source?.license || '—' },
+        ],
+        source: payload.source?.endpoint || '',
+        globe,
+      });
+      if (globe) actions.push(globe);
+      return { content, cards, tools, actions };
+    }
+
+    if (/\b(referentiel|référentiel|naf|effectif)\b/.test(q)) {
+      const name = /effectif/.test(q) ? 'effectif' : 'naf';
+      const url = `/api/atlas/zone-referentials?name=${name}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:zone-referentials', args: { name }, result: payload });
+      if (!ok || !payload?.ok) {
+        const detail = blockedText(payload?.blocked) || payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLa route \`/api/atlas/zone-referentials\` a échoué : ${detail}`, cards, tools, actions };
+      }
+      const content = [
+        intro,
+        '',
+        `**Référentiel ${payload.name || name}** : ${fmt(payload.count)} catégories.`,
+        `Source : ${payload.source?.name || '—'} (${payload.source?.license || 'licence non renseignée'}).`,
+        ...(payload.categories || []).slice(0, 8).map((category) => `- \`${category.code}\` · ${category.label}`),
+      ].join('\n');
+      cards.push({
+        kind: 'référentiel',
+        title: `Référentiel ${payload.name || name}`,
+        summary: `${fmt(payload.count)} catégories`,
+        facts: [
+          { label: 'Source', value: payload.source?.name || '—' },
+          { label: 'Octets', value: fmt(payload.bytes) },
+        ],
+        source: payload.source?.endpoint || '',
+      });
+      return { content, cards, tools, actions };
+    }
+
+    if (/\bwfs\b/.test(q)) {
+      const layer = wfsLayerMatch(text);
+      if (!layer) {
+        return { content: `${intro}\n\nCouches WFS disponibles : ${wfsLayers.map((entry) => `\`${entry.key}\``).join(', ') || 'catalogue indisponible'}.`, cards, tools, actions };
+      }
+      const url = `/api/atlas/wfs-zone?layer=${encodeURIComponent(layer.key)}&bbox=${encodeURIComponent(bbox)}&zoom=${encodeURIComponent(zoom)}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:wfs-zone', args: { layer: layer.key, bbox, zoom }, result: payload });
+      if (!ok || !payload?.ok) {
+        const detail = blockedText(payload?.blocked) || payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLa route \`/api/atlas/wfs-zone\` a échoué : ${detail}`, cards, tools, actions };
+      }
+      const content = [
+        intro,
+        '',
+        `**${payload.label || layer.label}** : ${fmt(payload.objects)} ${payload.unit || layer.unit || 'objets'} · ${fmt(payload.pages)} page(s) · ${fmt(payload.bytes)} o · ${fmt(payload.latencyMs)} ms.`,
+        `Source : ${payload.source?.name || '—'}.`,
+        payload.blocked ? `Blocage : ${blockedText(payload.blocked)}` : '',
+      ].filter(Boolean).join('\n');
+      const globe = { type: 'focus', bbox: payload.bbox || bbox, zoom, layerId: payload.layerId || layer.id, label: payload.label || layer.label };
+      const layerAction = { type: 'layer', layerId: payload.layerId || layer.id, on: true };
+      cards.push({
+        kind: 'wfs',
+        title: payload.label || layer.label,
+        summary: `${fmt(payload.objects)} ${payload.unit || layer.unit || 'objets'}`,
+        facts: [
+          { label: 'Pages', value: fmt(payload.pages) },
+          { label: 'Source', value: payload.source?.name || '—' },
+          { label: 'Blocage', value: payload.blocked ? blockedText(payload.blocked) : 'aucun' },
+        ],
+        source: payload.source?.endpoint || '',
+        globe,
+        layer: layerAction,
+      });
+      actions.push(layerAction, globe);
+      return { content, cards, tools, actions };
+    }
+
+    const layer = zoneLayerMatch(text);
+    if (layer) {
+      if (!bbox) return { content: `${intro}\n\nAucune bbox disponible : cadrez le globe puis réessayez.`, cards, tools, actions };
+      const url = `/api/atlas/zone-flux?layer=${encodeURIComponent(layer.key)}&bbox=${encodeURIComponent(bbox)}&zoom=${encodeURIComponent(zoom)}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:zone-flux', args: { layer: layer.key, bbox, zoom }, result: payload });
+      if (!ok || !payload?.ok) {
+        const detail = blockedText(payload?.blocked) || payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLa route \`/api/atlas/zone-flux\` a échoué pour \`${layer.key}\` : ${detail}`, cards, tools, actions };
+      }
+      const blocked = payload.blocked ? blockedText(payload.blocked) : '';
+      const sample = Array.isArray(payload.features) ? payload.features.slice(0, 5) : [];
+      const content = [
+        intro,
+        '',
+        `**${payload.label || layer.label}** sur la zone : **${fmt(payload.objects)} ${payload.unit || layer.unit || 'objets'}** · lus ${fmt(payload.objectsRead)}${payload.matched != null ? `/${fmt(payload.matched)}` : ''} · placés ${fmt(payload.placed)} · ${fmt(payload.pages)} page(s) · ${fmt(payload.bytes)} o · ${fmt(payload.latencyMs)} ms.`,
+        `Source : ${payload.source?.name || '—'} (${payload.source?.license || 'licence non renseignée'}).`,
+        payload.fallback ? `Repli local utilisé : ${payload.fallbackLayer || 'instantané existant'}.` : '',
+        blocked ? `Blocage chiffré : ${blocked}` : '',
+        sample.length ? `\nÉchantillon : ${sample.map((feature) => feature.title || feature.properties?.nom || feature.properties?.name || feature.id).filter(Boolean).slice(0, 5).join(' · ')}` : '',
+      ].filter(Boolean).join('\n');
+      const globe = { type: 'focus', bbox: payload.bbox || bbox, zoom, layerId: payload.layerId || layer.id, label: payload.label || layer.label };
+      const layerAction = { type: 'layer', layerId: payload.layerId || layer.id, on: true };
+      cards.push({
+        kind: 'zone',
+        title: payload.label || layer.label,
+        summary: `${fmt(payload.objects)} ${payload.unit || layer.unit || 'objets'} · ${fmt(payload.placed)} placés`,
+        facts: [
+          { label: 'Lus', value: `${fmt(payload.objectsRead)}${payload.matched != null ? `/${fmt(payload.matched)}` : ''}` },
+          { label: 'Pages', value: fmt(payload.pages) },
+          { label: 'Source', value: payload.source?.name || '—' },
+          { label: 'Licence', value: payload.source?.license || '—' },
+          { label: 'Blocage', value: blocked || 'aucun' },
+        ],
+        source: payload.source?.endpoint || '',
+        globe,
+        layer: layerAction,
+      });
+      actions.push(layerAction, globe);
+      return { content, cards, tools, actions };
+    }
+
+    const content = [
+      intro,
+      '',
+      `Contexte actuel : **${context.place || 'Vue actuelle'}** · bbox \`${bbox || 'indisponible'}\` · couche \`${context.layer || 'aucune'}\`${context.selection ? ` · sélection **${context.selection.name}**` : ''}.`,
+      '',
+      'Commandes locales disponibles :',
+      '- `zone entreprises`, `zone permis`, `zone population`, `zone dvf`, `zone cadastre`, `zone ban`, `zone georisques`',
+      '- `sources`',
+      '- `trajet Lyon -> Grenoble`',
+      '- `référentiel naf` ou `référentiel effectif`',
+      '- `wfs waterways`',
+      '- `couches`',
+    ].join('\n');
+    return { content, cards, tools, actions };
+  }
+
+  /* ---------- Démarrage ---------- */
+  function boot() {
+    if ($('#atlas-ai')) return;
+    buildShell();
+    state.activeTab = ['sessions', 'projects', 'tools', 'connectors', 'skills', 'archives'].includes(state.data.ui?.tab) ? state.data.ui.tab : 'sessions';
+    state.context = captureContext();
+    renderSidebar();
+    renderContextStrip();
+    renderSuggestions();
+    renderMessages();
+    updateBadge();
+    loadCatalog();
+    const exp = window.ATLAS_EXPERIENCE;
+    if (exp) {
+      const originalAction = exp.action;
+      exp.action = function (name, payload) {
+        if (name === 'ai') {
+          openChat(payload?.prompt || '');
+          return;
+        }
+        return originalAction.call(exp, name, payload);
+      };
+    }
+    window.aiPanel = function (pref = '') { openChat(pref); };
+    window.ATLAS_AI_WORKSPACE = {
+      open: openChat,
+      close: () => setMode('globe'),
+      toggle: toggleMode,
+      getState: () => ({ mode: state.mode, context: state.context, catalog: state.catalog, storage: state.storage, session: activeSession() }),
+      focus: (action) => applyAction(action, { background: false }),
+      refreshContext: () => { state.context = captureContext(); renderContextStrip(); },
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})();

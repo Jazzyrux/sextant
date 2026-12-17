@@ -22,6 +22,7 @@ async function asset(req){
   const allowed=/^\/data\/(layers|live-sources)\/[a-zA-Z0-9_.-]+\.json$/.test(path)
     ||/^\/data\/atlas-zones\/[a-zA-Z0-9_./-]+\.json$/.test(path)
     ||/^\/atlas\/referentiels\/[a-zA-Z0-9_./-]+\.json$/.test(path)
+    ||/^\/atlas\/ai\/[a-zA-Z0-9_.-]+\.json$/.test(path)
     ||/^\/atlas\/taxis\/[a-zA-Z0-9_./-]+\.json$/.test(path)
   if(!allowed)return Response.error();
   try{
@@ -34,6 +35,23 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
+  if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat'].includes(path)){
+    try{
+      const env={ASSETS:{fetch:asset}};
+      let body;
+      if(req.method==='POST'){
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>131072)return reply(res,413,{error:'Corps trop grand'});chunks.push(chunk);}
+        body=Buffer.concat(chunks);
+      }
+      const headers={};
+      for(const key of ['content-type','accept','origin'])if(req.headers[key])headers[key]=req.headers[key];
+      const result=await site.fetch(new Request(url,{method:req.method,headers,body}),env);
+      res.writeHead(result.status,Object.fromEntries(result.headers));
+      if(result.body)return Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res);
+      return res.end();
+    }catch{return reply(res,503,{error:'Service IA indisponible'});}
+  }
     if(!['/api/atlas/inventory','/api/atlas/zones','/api/atlas/wfs-zone','/api/atlas/zone-flux','/api/atlas/zone-sources','/api/atlas/zone-travel','/api/atlas/zone-referentials','/api/catalogue/asset','/api/atlas/wfs','/api/atlas/news','/api/atlas/air','/api/atlas/roads','/api/atlas/taxis','/api/atlas/gtfs','/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(path))return next();
   try {
     if(path==='/api/atlas/inventory'||path==='/api/atlas/zones'||path==='/api/atlas/wfs-zone'||path==='/api/atlas/zone-flux'||path==='/api/atlas/zone-sources'||path==='/api/atlas/zone-travel'||path==='/api/atlas/zone-referentials'||path==='/api/catalogue/asset'||path==='/api/atlas/wfs'||path==='/api/atlas/news'||path==='/api/atlas/air'||path==='/api/atlas/roads'||path==='/api/atlas/taxis'||path==='/api/atlas/gtfs'){

@@ -32,13 +32,14 @@
     "visualization"
   ],
   "scripts": {
+    "ai:catalog": "node scripts/build-ai-catalog.mjs",
     "atlas:cockpit": "node scripts/export-atlas-cockpit.mjs",
     "atlas:plu:nbval": "node scripts/plu-nbval.mjs",
     "atlas:plu:read": "node scripts/plu-read-complete.mjs",
     "audit:frontend": "node scripts/frontend-audit.mjs",
     "ban:build": "node scripts/ban-build.mjs",
     "base:up": "npm run build && node scripts/watchdog.mjs --serve=web",
-    "build": "vite build && vite build --config vite.nautique.config.js && node scripts/atlas-integrity.mjs",
+    "build": "node scripts/build-ai-catalog.mjs && vite build && vite build --config vite.nautique.config.js && node scripts/atlas-integrity.mjs",
     "build:panel": "node scripts/build-panel.mjs",
     "business:snapshot": "node scripts/export-business-snapshot.mjs",
     "census:ckan": "node scripts/ckan-census.mjs",

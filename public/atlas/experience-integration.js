@@ -143,6 +143,16 @@
     const ask=()=>{const input=el.querySelector('#exi-question'),q=input.value.trim();if(q){input.value='';assistantReply(q);}};el.querySelector('#exi-ask').onclick=ask;el.querySelector('#exi-question').onkeydown=e=>{if(e.key==='Enter')ask();};el.querySelectorAll('[data-exi-prompt]').forEach(b=>b.onclick=()=>assistantReply(b.dataset.exiPrompt));renderChat();if(pref)assistantReply(pref);
   }
   function restoreCamera(snapshot){if(!snapshot?.camera)return;restoringCamera=true;const cartography=window.ATLAS_CARTOGRAPHY?.getState();if(snapshot.lens&&snapshot.lens!==lens){setLens(snapshot.lens);if(cartography)window.ATLAS_CARTOGRAPHY.restore(cartography);}month=snapshot.month??month;selected=findPoint(snapshot.selectedId)||null;place=snapshot.place||'Votre cadrage';$('placeLabel').textContent=place;const c=snapshot.camera,dl=((c.lon-lon+540)%360)-180;anim={t:performance.now(),a:lat,b:c.lat,c:lon,d:lon+dl,z:zoom,zz:c.zoom};const timeline=$('time');if(timeline)timeline.value=month;updateMetrics();dirty=true;restoringCamera=false;}
+  function focusZone(target={}){
+    const targetLat=Number(target.lat),targetLon=Number(target.lon),targetZoom=Number(target.zoom);
+    if(!Number.isFinite(targetLat)||!Number.isFinite(targetLon)||Math.abs(targetLat)>90||Math.abs(targetLon)>180)return false;
+    window.ATLAS_EXPERIENCE?.beforeCameraChange?.();
+    place=String(target.label||target.place||'Zone analysée').slice(0,120);
+    const labelEl=$('placeLabel');if(labelEl)labelEl.textContent=place;
+    const dl=((targetLon-lon+540)%360)-180;
+    anim={t:performance.now(),a:lat,b:targetLat,c:lon,d:lon+dl,z:zoom,zz:Number.isFinite(targetZoom)&&targetZoom>0?targetZoom:zoom};
+    updateMetrics();dirty=true;return true;
+  }
   function startTool(mode){shell.minimizeAll();mapTools.start(mode);drag=null;anim=null;$('tooltip').style.display='none';over.style.cursor='crosshair';dirty=true;}
   function action(name,payload={}){
     const id=payload.id||payload.entityId,p=findPoint(id)||payload.point||selected;
@@ -225,7 +235,7 @@
   document.querySelectorAll('#cartography-quick,#cartography-legend > button').forEach(b=>b.addEventListener('click',()=>shell.minimizeAll(),true));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapTools.isActive()){mapTools.cancel();over.style.cursor='';e.preventDefault();e.stopImmediatePropagation();}},true);
   window.ATLAS_EXPERIENCE={
-    action,getContext:context,notifyDataChange(){dataVersion++;workspaces?.refresh();dirty=true;},getState:()=>({themes:[...activeThemes],observationYear:year,themeSymbol,spatial:mapTools.getState(),relationId}),
+    action,getContext:context,focusZone,notifyDataChange(){dataVersion++;workspaces?.refresh();dirty=true;},getState:()=>({themes:[...activeThemes],observationYear:year,themeSymbol,spatial:mapTools.getState(),relationId}),
     restore(saved){if(!saved)return;activeThemes=new Set((Array.isArray(saved.themes)?saved.themes:legacy.defaultLayers).filter(id=>legacy.layers.some(l=>l.id===id)));year=Math.max(2018,Math.min(2032,Number(saved.observationYear)||2026));themeSymbol=['points','bubbles','columns'].includes(saved.themeSymbol)?saved.themeSymbol:'points';refreshData();mapTools.restore(saved.spatial||{});relationId=saved.relationId||null;if(relationId)drawRelations(relationId,false);dirty=true;},
     tick(t){shell.tick(t);if(t-lastSync<600)return;lastSync=t;const signature=[month,year,points.length,selected?.id,pins.map(p=>p.id).join(','),[...active].join(',')].join('|');if(signature!==lastSignature){lastSignature=signature;updateWatchStatus();}if(!anim&&!drag)workspaces.refresh();},
     draw(context2d){drawThemeSymbols(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
