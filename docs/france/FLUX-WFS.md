@@ -161,8 +161,8 @@ Mesures du 17 décembre 2026 :
   pages de 5 000 est obligatoire (4 pages pour les 17 464 communes).
 - **Fallback Worker** : pour `limitesEpci` et `limitesCommunes`, la route
   `/api/atlas/wfs-zone` utilise le relais brut GeoJSON :
-  - `queryZoneDirect` (EPCI, une page de 694 objets) relaie le corps amont sans
-    copie JS, en-tête `X-WFS-Mode: raw-direct`.
+  - `queryZoneDirect` (régions 10, départements 65, EPCI 694 : une seule page
+    chacun) relaie le corps amont sans copie JS, en-tête `X-WFS-Mode: raw-direct`.
   - `queryZoneRaw` (communes, pages de 5 000) compte via `resultType=hits`,
     reprend les suffixes `],"totalFeatures"` / `],"numberMatched"` /
     `],"numberReturned"`, tamponne la sortie par blocs de 512 Kio et expose
@@ -178,8 +178,8 @@ Mesures du 17 décembre 2026 :
 
 | Niveau (`layer`) | Mode | Objets | Pages | Octets | Durée | Constat |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Régions (`limitesRegions`) | live Worker transformé | 10 / 10 | 4 | 37 979 970 | 8,2 s | `ok:true`, `complete:true`, JSON valide |
-| Départements (`limites`) | live Worker transformé | 65 / 65 | 3 | 44 564 294 | 6,9 s | `ok:true`, `complete:true`, JSON valide |
+| Régions (`limitesRegions`) | live Worker relais direct | 10 / 10 | 1 | 37 979 970 | 8,2 s (relevé transformé antérieur) | Node transformé `ok:true`, `complete:true` ; Géoplateforme throttlée en fin de séance (0 octet en 35 s) pour le relais direct final |
+| Départements (`limites`) | live Worker relais direct | 65 / 65 | 1 | 44 564 294 | 6,9 s (relevé transformé antérieur) | Node transformé `ok:true`, `complete:true` ; relais direct interrompu par curl à 35 s (22 078 759 o) sous throttling Géoplateforme |
 | EPCI (`limitesEpci`) | live Worker relais direct sans copie | 694 / 694 | 1 | 100 459 130 (Node) ; relais équivalent 100 317 442 | 11,8 s (relais équivalent) | Node transformé : 694/694, `complete:true` ; le relais direct renvoie le GeoJSON brut de Géoplateforme (vérifié partiel à 40 s sous latence Géoplateforme) |
 | Communes (`limitesCommunes`) | live Worker relais brut paginé | 17 464 / 17 464 | 4 | 337 563 570 | — | Node transformé : 17 464/17 464, JSON valide ; la limite CPU Worker ~2–3 s reste le seul point ouvert pour le relais JS en live |
 

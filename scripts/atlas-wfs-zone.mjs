@@ -124,7 +124,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
     const spec = resolveWfsFluxLayer(layer);
     const isWorkerRuntime = typeof WebSocketPair !== 'undefined'
       || (typeof navigator !== 'undefined' && /Cloudflare-Workers/i.test(navigator.userAgent || ''));
-    if (request.method === 'GET' && isWorkerRuntime && spec?.key === 'limitesEpci') {
+    if (request.method === 'GET' && isWorkerRuntime && spec && ['limitesRegions', 'limites', 'limitesEpci'].includes(spec.key)) {
       return await queryZoneDirect({
         layerId: layer || undefined,
         title: title || null,
