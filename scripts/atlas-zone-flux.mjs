@@ -208,6 +208,20 @@ export async function zoneFluxRoute(request, env, options = {}) {
   const clock = options.clock || (() => Date.now());
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
+  const lireEntier = (nom, min) => {
+    if (!url.searchParams.has(nom) || url.searchParams.get(nom) === '') return null;
+    const raw = String(url.searchParams.get(nom));
+    if (!/^\d+$/.test(raw)) return { erreur: `${nom} invalide : entier positif attendu` };
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < min) return { erreur: `${nom} invalide : minimum ${min}` };
+    return { valeur: value };
+  };
+  const startIndexLu = lireEntier('startIndex', 0);
+  if (startIndexLu?.erreur) return json(400, { ok: false, error: startIndexLu.erreur });
+  const slicePagesLu = lireEntier('slicePages', 1);
+  if (slicePagesLu?.erreur) return json(400, { ok: false, error: slicePagesLu.erreur });
+  const startPageLu = lireEntier('startPage', 1);
+  if (startPageLu?.erreur) return json(400, { ok: false, error: startPageLu.erreur });
   try {
     const result = await queryZoneFlux({
       layerId: spec.key,
@@ -226,6 +240,9 @@ export async function zoneFluxRoute(request, env, options = {}) {
       maxGeocode: maxGeocodeRaw,
       aggregate: Boolean(options.aggregate || url.searchParams.get('aggregate') === '1'),
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
+      startIndex: startIndexLu?.valeur ?? options.startIndex ?? 0,
+      slicePages: slicePagesLu?.valeur ?? options.slicePages ?? null,
+      startPage: startPageLu?.valeur ?? options.startPage ?? 1,
     });
     return json(200, request.method === 'HEAD' ? {} : result, {
       'Cache-Control': 'public, max-age=60',

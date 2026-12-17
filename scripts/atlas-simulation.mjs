@@ -956,15 +956,44 @@ function reponseBloqueeZone({ cas, type, recipe, rendu, parms, bbox, blocked, st
 export async function simulationRoute(request, env, options = {}) {
   const url = new URL(request.url);
   if (url.pathname !== SIMULATION_ROUTE) return null;
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return json(405, { ok: false, error: 'Méthode non autorisée', allow: ['GET', 'HEAD'] });
+  const unite = String(url.searchParams.get('unite') || '').trim().toLowerCase();
+  const estAssemblage = unite === 'assemblage';
+  const estPlan = unite === 'plan';
+  const estUniteZone = unite === 'zone-flux';
+  const estUniteWfs = unite === 'wfs';
+  const methodeAutorisee = request.method === 'GET' || request.method === 'HEAD' || (estAssemblage && request.method === 'POST');
+  if (!methodeAutorisee) {
+    return json(405, { ok: false, error: 'Méthode non autorisée', allow: estAssemblage ? ['GET', 'HEAD', 'POST'] : ['GET', 'HEAD'] });
   }
   const format = String(url.searchParams.get('format') || 'json').toLowerCase();
   if (!['json', 'csv', 'texte', 'geojson', 'pdf'].includes(format)) {
     return json(400, { ok: false, error: 'format attendu : json, csv, texte, geojson ou pdf' });
   }
-  const casId = String(url.searchParams.get('cas') || url.searchParams.get('case') || '').trim().toUpperCase();
-  const typeParam = String(url.searchParams.get('type') || '').trim();
+  let corpsAssemblage = null;
+  if (estAssemblage && request.method === 'POST') {
+    try {
+      corpsAssemblage = await request.json();
+    } catch {
+      return json(400, { ok: false, unite: 'assemblage', error: 'Corps JSON invalide' });
+    }
+    if (!corpsAssemblage || typeof corpsAssemblage !== 'object' || Array.isArray(corpsAssemblage)) {
+      return json(400, { ok: false, unite: 'assemblage', error: 'Objet JSON attendu' });
+    }
+  }
+  const sp = new URLSearchParams(url.searchParams);
+  if (corpsAssemblage) {
+    for (const key of ['cas', 'case', 'type', 'zone', 'niveau', 'rendu', 'critere_score']) {
+      if (corpsAssemblage[key] != null && corpsAssemblage[key] !== '') sp.set(key, String(corpsAssemblage[key]));
+    }
+    if (corpsAssemblage.seuils != null) sp.set('seuils', JSON.stringify(corpsAssemblage.seuils));
+    if (corpsAssemblage.filtres != null) sp.set('filtres', JSON.stringify(corpsAssemblage.filtres));
+    if (corpsAssemblage.sources != null) {
+      sp.set('sources', Array.isArray(corpsAssemblage.sources) ? corpsAssemblage.sources.join(',') : String(corpsAssemblage.sources));
+    }
+    if (Array.isArray(corpsAssemblage.bbox)) sp.set('bbox', corpsAssemblage.bbox.join(','));
+  }
+  const casId = String(sp.get('cas') || sp.get('case') || '').trim().toUpperCase();
+  const typeParam = String(sp.get('type') || '').trim();
   if (!casId && !typeParam) {
     return json(400, {
       ok: false,
@@ -1050,7 +1079,7 @@ export async function simulationRoute(request, env, options = {}) {
       },
     });
   }
-  const renduRaw = String(url.searchParams.get('rendu') || caseParams.rendu || recipe.renduDefaut || 'tableau_classe').trim();
+  const renduRaw = String(sp.get('rendu') || caseParams.rendu || recipe.renduDefaut || 'tableau_classe').trim();
   if (!RENDER_MODES.includes(renduRaw)) {
     return json(400, {
       ok: false,
@@ -1065,23 +1094,23 @@ export async function simulationRoute(request, env, options = {}) {
   }
   const seuils = {
     ...(caseParams.seuils && typeof caseParams.seuils === 'object' ? caseParams.seuils : {}),
-    ...normaliserObjetParametre(url.searchParams.get('seuils')),
+    ...normaliserObjetParametre(sp.get('seuils')),
   };
   const filtres = {
     ...(caseParams.filtres && typeof caseParams.filtres === 'object' ? caseParams.filtres : {}),
-    ...normaliserObjetParametre(url.searchParams.get('filtres')),
+    ...normaliserObjetParametre(sp.get('filtres')),
   };
-  const zone = String(url.searchParams.get('zone') || caseParams.zone || caseData?.territoire || '').trim() || null;
-  const niveau = String(url.searchParams.get('niveau') || caseParams.niveau || 'commune').trim();
-  const critereScore = String(url.searchParams.get('critere_score') || caseParams.critere_score || '').trim() || null;
-  const sourcesCas = url.searchParams.get('sources')
-    ? String(url.searchParams.get('sources')).split(',').map((s) => s.trim()).filter(Boolean)
+  const zone = String(sp.get('zone') || caseParams.zone || caseData?.territoire || '').trim() || null;
+  const niveau = String(sp.get('niveau') || caseParams.niveau || 'commune').trim();
+  const critereScore = String(sp.get('critere_score') || caseParams.critere_score || '').trim() || null;
+  const sourcesCas = sp.get('sources')
+    ? String(sp.get('sources')).split(',').map((s) => s.trim()).filter(Boolean)
     : (cas?.sources || []);
   const parms = { zone, niveau, critere_score: critereScore, seuils, filtres, rendu: renduRaw };
   const exportsUrls = exportUrls(url);
 
-  const wfsOnlyParam = String(url.searchParams.get('wfsOnly') || '').toLowerCase();
-  const wfsStartRaw = url.searchParams.get('wfsStartIndex');
+  const wfsOnlyParam = String(sp.get('wfsOnly') || (estUniteWfs ? '1' : '')).toLowerCase();
+  const wfsStartRaw = sp.get('wfsStartIndex') ?? (estUniteWfs ? sp.get('curseur') : null);
   const modeTrancheWfs = ['1', 'true', 'oui'].includes(wfsOnlyParam)
     || (wfsStartRaw != null && wfsStartRaw !== '');
   if (modeTrancheWfs && wfsStartRaw != null && wfsStartRaw !== '' && !/^\d+$/.test(String(wfsStartRaw))) {
@@ -1097,7 +1126,7 @@ export async function simulationRoute(request, env, options = {}) {
       },
     });
   }
-  const bboxRaw = url.searchParams.get('bbox');
+  const bboxRaw = sp.get('bbox');
   const scopeCas = caseData ? territoireScope(caseData) : null;
   const estEtranger = scopeCas?.scope === 'etranger'
     || /^INT-/i.test(String(caseData?.territoire_code || ''))
@@ -1138,6 +1167,75 @@ export async function simulationRoute(request, env, options = {}) {
     monde = Boolean(resolved.monde);
   }
 
+  if (estPlan) {
+    const zonesPublies = Array.isArray(recipe.zones) ? recipe.zones.filter(Boolean) : [];
+    const primitivesVoyage = recipe.primitives.includes('isochrone') || recipe.primitives.includes('tournee');
+    const couchesPlan = (recipe.couches || []).filter(Boolean).map((couche) => ({
+      couche,
+      curseurInitial: couche === 'entreprises' ? 1 : 0,
+    }));
+    const wfsPlan = (recipe.wfs || []).filter(Boolean).map((couche) => ({ couche, curseurInitial: 0 }));
+    if (monde || zonesPublies.length || primitivesVoyage || (!couchesPlan.length && !wfsPlan.length)) {
+      return json(200, {
+        ok: true,
+        unite: 'plan',
+        orchestre: false,
+        cas: cas?.id || null,
+        type,
+        bbox,
+        raison: monde
+          ? 'Territoire étranger : collecte monde hors orchestration par unités'
+          : zonesPublies.length
+            ? 'Couches publiées requises : chemin direct conservé'
+            : primitivesVoyage
+              ? 'Primitive de trajet requise : chemin direct conservé'
+              : 'Aucune couche à orchestrer',
+      });
+    }
+    let nafPlan = null;
+    if (recipe.couches.includes('entreprises') && filtres.activite) {
+      nafPlan = await resoudreNaf(filtres.activite, env, options);
+      if (!nafPlan?.code) {
+        return json(200, {
+          ok: true,
+          unite: 'plan',
+          orchestre: false,
+          cas: cas?.id || null,
+          type,
+          bbox,
+          raison: 'Référentiel NAF sans correspondance : chemin direct conservé',
+          blockage: nafPlan?.blockage || null,
+        });
+      }
+    }
+    return json(200, {
+      ok: true,
+      unite: 'plan',
+      orchestre: true,
+      cas: cas?.id || null,
+      type,
+      libelle: recipe.libelle,
+      bbox,
+      origine,
+      grille: colonnesMaille(filtres.maille),
+      params: {
+        zone,
+        niveau,
+        seuils,
+        filtres,
+        rendu: renduRaw,
+        critere_score: critereScore,
+        sources: sourcesCas,
+      },
+      couches: couchesPlan,
+      wfs: wfsPlan,
+      nafInfo: nafPlan,
+      naf: nafPlan ? { code: nafPlan.code, label: nafPlan.label || null } : null,
+      primitives: recipe.primitives.slice(),
+      formats: ['json', 'csv', 'texte', 'geojson', 'pdf'],
+    });
+  }
+
   if (modeTrancheWfs) {
     const wfsLayers = Array.isArray(recipe.wfs) ? recipe.wfs.filter(Boolean) : [];
     if (!wfsLayers.length) {
@@ -1153,7 +1251,7 @@ export async function simulationRoute(request, env, options = {}) {
         },
       });
     }
-    const wfsLayerParam = String(url.searchParams.get('wfsLayer') || '').trim();
+    const wfsLayerParam = String(sp.get('wfsLayer') || (estUniteWfs ? sp.get('couche') : '') || '').trim();
     if (wfsLayerParam && !wfsLayers.includes(wfsLayerParam)) {
       return json(400, {
         ok: false,
@@ -1242,9 +1340,12 @@ export async function simulationRoute(request, env, options = {}) {
     }
     const body = result.body;
     const features = Array.isArray(body.features) ? body.features : [];
-    const wfsAgrege = ['1', 'true', 'oui'].includes(String(url.searchParams.get('wfsAggregate') || '').toLowerCase());
+    const wfsAgregeRaw = sp.get('wfsAggregate');
+    const wfsAgrege = estUniteWfs
+      ? wfsAgregeRaw !== '0' && wfsAgregeRaw !== 'false'
+      : ['1', 'true', 'oui'].includes(String(wfsAgregeRaw || '').toLowerCase());
     if (wfsAgrege) {
-      const grilleDemandee = Number(url.searchParams.get('wfsGrille') || 5);
+      const grilleDemandee = Number(sp.get('wfsGrille') || sp.get('grille') || 5);
       const colonnes = Number.isFinite(grilleDemandee) ? Math.max(1, Math.min(12, Math.trunc(grilleDemandee))) : 5;
       const agregat = agregerFeaturesWfs({ layer: wfsLayer, features, bbox, colonnes });
       const { features: _featuresBrutes, ...metaSansFeatures } = body;
@@ -1273,6 +1374,18 @@ export async function simulationRoute(request, env, options = {}) {
         grille: { colonnes, lignes: colonnes },
         cellules: agregat.cellules,
         horsBbox: agregat.horsBbox,
+        ...(estUniteWfs ? {
+          unite: 'wfs',
+          couche: wfsLayer,
+          curseur: {
+            depart: startIndex,
+            suivant: body.nextStartIndex ?? null,
+            done: body.chunked === true ? body.done === true : true,
+            pageSize: body.pageSize ?? null,
+            totalPages: body.totalPages ?? null,
+          },
+          nextCurseur: body.nextStartIndex ?? null,
+        } : {}),
       });
     }
     return json(200, {
@@ -1295,12 +1408,170 @@ export async function simulationRoute(request, env, options = {}) {
       latencyMs: Number(body.latencyMs || 0),
       objects: Number(body.objects ?? features.length),
       features,
+      ...(estUniteWfs ? { unite: 'wfs', couche: wfsLayer, nextCurseur: body.nextStartIndex ?? null } : {}),
     });
   }
 
-  const bindingSoi = !monde ? resoudreBindingSoi(env, options) : null;
+  if (estUniteZone) {
+    const couche = String(sp.get('couche') || sp.get('layer') || '').trim();
+    if (!couche || !Array.isArray(recipe.couches) || !recipe.couches.includes(couche)) {
+      return json(400, {
+        ok: false,
+        unite: 'zone-flux',
+        error: `Couche zone-flux absente du type ${type} : ${couche || '(vide)'}`,
+        blocked: {
+          code: 'couche_zone_inconnue',
+          source: 'simulation:zone-flux',
+          raison: `Couche attendue parmi : ${(recipe.couches || []).join(', ')}.`,
+          chiffres: { couches: (recipe.couches || []).length, couche: couche || null },
+        },
+      });
+    }
+    if (!bbox || bbox.length !== 4) {
+      return json(400, {
+        ok: false,
+        unite: 'zone-flux',
+        error: 'bbox requise pour une unité zone-flux',
+        blocked: {
+          code: 'bbox_manquante',
+          source: 'simulation:zone-flux',
+          raison: 'Une unité zone-flux exige une bbox valide (w,s,e,n).',
+          chiffres: { couche },
+        },
+      });
+    }
+    const grilleRaw = Number(sp.get('grille') ?? sp.get('wfsGrille') ?? 5);
+    const grille = Number.isFinite(grilleRaw) ? Math.max(1, Math.min(12, Math.trunc(grilleRaw))) : 5;
+    const curseurRaw = sp.get('curseur') ?? (couche === 'entreprises' ? sp.get('startPage') : sp.get('startIndex'));
+    const curseurMin = couche === 'entreprises' ? 1 : 0;
+    const curseur = curseurRaw == null || curseurRaw === '' ? curseurMin : Number(curseurRaw);
+    if (!Number.isFinite(curseur) || !Number.isInteger(curseur) || curseur < curseurMin) {
+      return json(400, {
+        ok: false,
+        unite: 'zone-flux',
+        error: 'curseur invalide',
+        blocked: {
+          code: 'curseur_invalide',
+          source: 'simulation:zone-flux',
+          raison: `curseur entier attendu (minimum ${curseurMin})`,
+          chiffres: { couche, curseur: String(curseurRaw).slice(0, 40) },
+        },
+      });
+    }
+    const sliceRaw = sp.get('slicePages');
+    let slicePages;
+    if (sliceRaw != null && sliceRaw !== '') {
+      if (!/^\d+$/.test(String(sliceRaw)) || Number(sliceRaw) < 1) {
+        return json(400, {
+          ok: false,
+          unite: 'zone-flux',
+          error: 'slicePages invalide',
+          blocked: { code: 'slice_invalide', source: 'simulation:zone-flux', raison: 'slicePages entier positif attendu' },
+        });
+      }
+      slicePages = Number(sliceRaw);
+    } else {
+      slicePages = couche === 'entreprises' ? 8 : 4;
+    }
+    const nafCode = String(sp.get('nafCode') || '').trim();
+    const paramsRoute = {
+      layer: couche,
+      bbox: bbox.join(','),
+      zoom: 500,
+      slicePages,
+      ...(couche === 'entreprises' ? { startPage: curseur } : { startIndex: curseur }),
+      ...(couche === 'entreprises' && nafCode ? { naf: nafCode } : {}),
+      ...(sp.get('effectif') ? { effectif: sp.get('effectif') } : {}),
+    };
+    const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, paramsRoute, env, options);
+    if (result.status >= 400 || !result.body || result.body.ok === false) {
+      const blocked = blockedDetails(result.body, `Unité zone-flux ${couche} indisponible`);
+      return json(503, {
+        ok: false,
+        unite: 'zone-flux',
+        couche,
+        statut: 'bloque',
+        cas,
+        type,
+        bbox,
+        curseur: { depart: curseur, suivant: null, done: false },
+        blocked,
+        blocages: [{
+          rang: 1,
+          code: 'source_bloquee',
+          source: `zone-flux:${couche}`,
+          raison: blocked.reason,
+          chiffres: {
+            sourcesDemandees: 1,
+            sourcesDisponibles: 0,
+            sourcesManquantes: 1,
+            objetsLus: blocked.objectsRead,
+            matched: blocked.matched,
+            pages: blocked.pages,
+            bytes: blocked.bytes,
+            latencyMs: blocked.latencyMs,
+            responseStatus: blocked.responseStatus,
+          },
+        }],
+      });
+    }
+    const body = result.body;
+    const features = Array.isArray(body.features) ? body.features : [];
+    const agregat = agregerFeaturesWfs({ layer: couche, features, bbox, colonnes: grille });
+    const chunked = body.chunked === true;
+    const done = chunked ? body.done === true : true;
+    let nextCurseur = null;
+    if (!done) {
+      if (couche === 'entreprises') {
+        nextCurseur = body.nextPage ?? (curseur + Number(body.pages || 0));
+      } else {
+        nextCurseur = body.nextStartIndex ?? (curseur + Number(body.pageSize || 0) * Number(body.pages || slicePages));
+      }
+      if (!Number.isFinite(Number(nextCurseur)) || Number(nextCurseur) <= curseur) nextCurseur = null;
+    }
+    return json(200, {
+      ok: true,
+      unite: 'zone-flux',
+      couche,
+      statut: 'unite',
+      cas: cas?.id || null,
+      type,
+      bbox,
+      grille: { colonnes: grille, lignes: grille },
+      agregat: true,
+      cellules: agregat.cellules,
+      horsBbox: agregat.horsBbox,
+      curseur: { depart: curseur, suivant: nextCurseur, done },
+      nextCurseur,
+      done,
+      compteurs: {
+        objets: Number(body.objects ?? features.length),
+        objetsLus: Number(body.objectsRead ?? features.length),
+        matched: body.matched != null ? Number(body.matched) : null,
+        pages: Number(body.pages ?? 0),
+        bytes: Number(body.bytes ?? 0),
+        latencyMs: Number(body.latencyMs ?? 0),
+        unplaced: Number(body.unplaced ?? 0),
+      },
+      source: body.source || null,
+      label: body.label || null,
+      unit: body.unit || null,
+      filters: body.filters || null,
+      ...(couche === 'entreprises'
+        ? { startPage: body.startPage ?? curseur, nextPage: body.nextPage ?? nextCurseur }
+        : {
+          startIndex: body.startIndex ?? curseur,
+          nextStartIndex: body.nextStartIndex ?? nextCurseur,
+          pageSize: body.pageSize ?? null,
+          totalPages: body.totalPages ?? null,
+        }),
+      ...(nafCode ? { filtreNaf: { code: nafCode } } : {}),
+    });
+  }
+
+  const bindingSoi = !monde && !estAssemblage ? resoudreBindingSoi(env, options) : null;
   const agregerTranchesWfs = Boolean(bindingSoi) && typeof options.chargerTrancheWfs !== 'function';
-  const transportTrancheWfs = !monde
+  const transportTrancheWfs = !monde && !estAssemblage
     ? (typeof options.chargerTrancheWfs === 'function'
       ? options.chargerTrancheWfs
       : (bindingSoi
@@ -1318,7 +1589,93 @@ export async function simulationRoute(request, env, options = {}) {
   const zones = {};
   let nafInfo = null;
   let collecteMonde = null;
-  if (monde) {
+  if (estAssemblage) {
+    const agregats = corpsAssemblage?.agregats && typeof corpsAssemblage.agregats === 'object' ? corpsAssemblage.agregats : {};
+    const agrCouches = agregats.couches && typeof agregats.couches === 'object' ? agregats.couches : {};
+    const agrWfs = agregats.wfs && typeof agregats.wfs === 'object' ? agregats.wfs : {};
+    const grille = colonnesMaille(filtres.maille);
+    for (const layer of recipe.couches) {
+      const entry = agrCouches[layer];
+      if (!entry || entry.ok === false || entry.blocked) {
+        couches[layer] = {
+          ok: false,
+          features: [],
+          meta: null,
+          blocked: blockedDetails(entry, `Unité zone-flux ${layer} indisponible`),
+        };
+        continue;
+      }
+      const cellules = Array.isArray(entry.cellules) ? entry.cellules : [];
+      const features = featuresDepuisAgregatWfs({
+        layer,
+        cellules,
+        horsBbox: entry.horsBbox,
+        bbox,
+        colonnes: grille,
+      });
+      const compteurs = entry.compteurs && typeof entry.compteurs === 'object' ? entry.compteurs : {};
+      const totalCellules = cellules.reduce((sum, cell) => sum + (Number(cell?.compte) || 0), 0)
+        + (Number(entry.horsBbox) || 0);
+      const objets = Number(compteurs.objets ?? entry.objets ?? totalCellules);
+      couches[layer] = {
+        ok: true,
+        features,
+        meta: {
+          ok: true,
+          objectsRead: Number(compteurs.objetsLus ?? entry.objetsLus ?? objets),
+          objets,
+          matched: compteurs.matched ?? entry.matched ?? null,
+          pages: Number(compteurs.pages ?? entry.pages ?? 0),
+          bytes: Number(compteurs.bytes ?? entry.bytes ?? 0),
+          latencyMs: Number(compteurs.latencyMs ?? entry.latencyMs ?? 0),
+          source: entry.source || null,
+          fallback: false,
+          ...(entry.label ? { note: entry.label } : {}),
+        },
+      };
+    }
+    for (const layer of recipe.wfs || []) {
+      const entry = agrWfs[layer];
+      if (!entry || entry.ok === false || entry.blocked) {
+        wfs[layer] = {
+          ok: false,
+          features: [],
+          meta: null,
+          blocked: blockedDetails(entry, `Unité WFS ${layer} indisponible`),
+        };
+        continue;
+      }
+      const cellules = Array.isArray(entry.cellules) ? entry.cellules : [];
+      const features = featuresDepuisAgregatWfs({
+        layer,
+        cellules,
+        horsBbox: entry.horsBbox,
+        bbox,
+        colonnes: grille,
+      });
+      const compteurs = entry.compteurs && typeof entry.compteurs === 'object' ? entry.compteurs : {};
+      const totalCellules = cellules.reduce((sum, cell) => sum + (Number(cell?.compte) || 0), 0)
+        + (Number(entry.horsBbox) || 0);
+      const objets = Number(compteurs.objets ?? entry.objets ?? totalCellules);
+      wfs[layer] = {
+        ok: true,
+        features,
+        objets,
+        meta: {
+          ok: true,
+          objectsRead: Number(compteurs.objetsLus ?? entry.objetsLus ?? objets),
+          matched: compteurs.matched ?? entry.matched ?? null,
+          pages: Number(compteurs.pages ?? entry.pages ?? 0),
+          bytes: Number(compteurs.bytes ?? entry.bytes ?? 0),
+          latencyMs: Number(compteurs.latencyMs ?? entry.latencyMs ?? 0),
+          source: entry.source || null,
+          fallback: false,
+        },
+      };
+    }
+    if (corpsAssemblage?.origine && typeof corpsAssemblage.origine === 'object') origine = corpsAssemblage.origine;
+    if (corpsAssemblage?.nafInfo && typeof corpsAssemblage.nafInfo === 'object') nafInfo = corpsAssemblage.nafInfo;
+  } else if (monde) {
     // Territoires étrangers : couches réelles par pays (Eurostat, Banque
     // mondiale, OpenStreetMap/Overpass, Open-Meteo, TED), jamais de couche France.
     collecteMonde = await collecterDonneesMonde({

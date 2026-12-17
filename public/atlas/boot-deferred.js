@@ -143,6 +143,7 @@
     '/atlas/buildings3d.js?v=20261217a',
     '/atlas/infocards.js?v=20261216q',
     '/atlas/hub.js?v=r2',
+    '/atlas/simulation-orchestre.js?v=20261217a',
   ];
 
   const LAZY_PLACE = [

@@ -33,6 +33,7 @@
     lastUrl: null,
     requestId: 0,
     globeActive: false,
+    orchestre: false,
   };
 
   function fmt(value, digits = 1) {
@@ -316,10 +317,35 @@
     state.error = null;
     state.lastUrl = url;
     if (caseItem) state.caseItem = caseItem;
+    state.orchestre = false;
     state.result = null;
     render();
     try {
       const fetcher = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
+      const orchestrateur = typeof window !== 'undefined' ? window.ATLAS_SIMULATION_ORCHESTRE : null;
+      if (orchestrateur && typeof orchestrateur.doitOrchestrer === 'function' && orchestrateur.doitOrchestrer(url)) {
+        const effectue = await orchestrateur.orchestrer(url, {
+          fetcher,
+          estAnnule: () => requestId !== state.requestId,
+        });
+        if (requestId !== state.requestId) return null;
+        if (effectue && effectue.fallbackDirect !== true) {
+          state.loading = false;
+          const body = effectue.result;
+          if (!body || typeof body !== 'object') {
+            state.error = 'Réponse d’orchestration illisible';
+            render();
+            return null;
+          }
+          state.orchestre = Boolean(effectue.orchestre);
+          state.result = body;
+          state.error = body.ok !== false ? null : (body.error || body.blocages?.[0]?.raison || 'Simulation bloquée');
+          if (body.ok === false) state.globeActive = false;
+          render();
+          if (state.result?.ok !== false) showOnGlobe();
+          return state.result;
+        }
+      }
       const response = await fetcher(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       let body = null;
       try { body = await response.json(); } catch { body = null; }
@@ -567,6 +593,7 @@
     state.open = true;
     state.loading = false;
     state.error = result.ok === false ? (result.error || result.blocages?.[0]?.raison || 'Simulation bloquée') : null;
+    state.orchestre = false;
     if (result.ok === false) state.globeActive = false;
     state.lastUrl = result.cas?.id ? apiUrl({ cas: result.cas.id }) : null;
     render();
@@ -594,7 +621,14 @@
     const doc = window.document || (typeof document !== 'undefined' ? document : null);
     try {
       const fetcher = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
-      const response = await fetcher(url.pathname + url.search, { headers: { Accept: '*/*' }, cache: 'no-store' });
+      const orchestrateur = typeof window !== 'undefined' ? window.ATLAS_SIMULATION_ORCHESTRE : null;
+      let response;
+      if (state.orchestre && orchestrateur && typeof orchestrateur.exporter === 'function') {
+        response = await orchestrateur.exporter(formatKey, { fetcher });
+        if (!response) throw new Error('Résultat assemblé indisponible pour l’export');
+      } else {
+        response = await fetcher(url.pathname + url.search, { headers: { Accept: '*/*' }, cache: 'no-store' });
+      }
       const isBinary = formatKey === 'pdf';
       const payload = isBinary ? await response.arrayBuffer() : await response.text();
       const disposition = response.headers?.get?.('content-disposition') || '';

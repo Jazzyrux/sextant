@@ -565,7 +565,7 @@ function sourcesResume(couches, wfs, zones) {
       couche: layer,
       type: 'zone-flux',
       ok: entry?.ok !== false,
-      objets: Number(entry?.features?.length ?? entry?.objets ?? 0),
+      objets: Number(entry?.meta?.objets ?? entry?.features?.length ?? entry?.objets ?? 0),
       objetsLus: Number(entry?.meta?.objectsRead ?? entry?.features?.length ?? 0),
       pages: Number(entry?.meta?.pages ?? 0),
       bytes: Number(entry?.meta?.bytes ?? 0),

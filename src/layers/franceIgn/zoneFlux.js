@@ -657,6 +657,8 @@ async function queryWfsWithCaps({
   titleFn = null,
   kind = layerKey,
   closePolygons = true,
+  sliceStartIndex = 0,
+  slicePages = null,
 }) {
   const typeName = featureType.name;
   const crs = srsName || featureType.defaultCrs || '';
@@ -681,6 +683,242 @@ async function queryWfsWithCaps({
   const objectLimit = Math.max(1, Number(maxObjects) || ZONE_FLUX_MAX_OBJECTS);
   const byteLimit = Math.max(1, Number(maxBytes) || ZONE_FLUX_MAX_BYTES);
   const firstStarted = nowMs(clock);
+  const sliceLimit = Number.isFinite(Number(slicePages)) && Number(slicePages) > 0
+    ? Math.trunc(Number(slicePages))
+    : null;
+  if (sliceLimit != null) {
+    const requestedStart = Number(sliceStartIndex);
+    if (!Number.isFinite(requestedStart) || requestedStart < 0 || requestedStart % pageSize !== 0) {
+      throw new ZoneFluxError('Curseur WFS invalide', blockage('Curseur WFS invalide : startIndex multiple de la taille de page attendu', {
+        request: caps.requestUrl,
+        responseStatus: caps.status ?? null,
+        response: `startIndex=${sliceStartIndex} · pageSize=${pageSize}`,
+        objectsRead: 0,
+        matched: null,
+        pages: 0,
+        bytes: 0,
+        latencyMs: 0,
+        layer: layerKey,
+        provider,
+        typeName,
+      }));
+    }
+    const chunkStart = Math.trunc(requestedStart);
+    const requests = [];
+    for (let index = 0; index < sliceLimit; index += 1) {
+      requests.push(buildFeatureUrl({
+        getFeatureUrl: caps.getFeatureUrl || endpoint,
+        version: caps.version,
+        typeName,
+        srsName: crs,
+        outputFormat: format,
+        bbox,
+        bboxCrs,
+        bboxOrder,
+        count: pageSize,
+        startIndex: chunkStart + index * pageSize,
+        paramStyle,
+      }));
+    }
+    const firstSliceRequest = requests[0] || null;
+    const lastSliceRequest = requests[requests.length - 1] || null;
+    const responses = await Promise.all(requests.map(async (request) => {
+      try {
+        const res = await requestText(request, fetchImpl, clock, {
+          timeoutMs: 30000,
+          accept: 'application/geo+json, application/json',
+          layer: layerKey,
+          provider,
+          objectsRead: 0,
+          matched: null,
+          pages: 0,
+          bytes: 0,
+          latencyMs: 0,
+          retry: 1,
+        });
+        return { request, res };
+      } catch (error) {
+        const details = error?.details || {};
+        return {
+          request,
+          error,
+          status: details.responseStatus ?? null,
+          text: details.response || String(error?.message || error),
+        };
+      }
+    }));
+    let totalBytes = 0;
+    let totalLatency = 0;
+    let slicePagesCount = 0;
+    let lastStatus = null;
+    let lastText = '';
+    let sliceMatched = null;
+    let sliceRowsRead = 0;
+    const sliceRows = [];
+    const failSlice = (reason, fields) => new ZoneFluxError(reason, blockage(reason, {
+      objectsRead: sliceRowsRead,
+      matched: sliceMatched,
+      pages: slicePagesCount,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency),
+      layer: layerKey,
+      provider,
+      typeName,
+      ...fields,
+    }));
+    for (let pageIndex = 0; pageIndex < responses.length; pageIndex += 1) {
+      const entry = responses[pageIndex];
+      if (entry.error) {
+        throw failSlice('GetFeature en échec', {
+          request: entry.request,
+          responseStatus: entry.status,
+          response: String(entry.text || '').slice(0, 300),
+        });
+      }
+      const res = entry.res;
+      slicePagesCount += 1;
+      totalBytes += res.bytes;
+      totalLatency += res.latencyMs;
+      lastStatus = res.status;
+      lastText = res.text;
+      if (!res.ok) {
+        throw failSlice('GetFeature en échec', {
+          request: entry.request,
+          responseStatus: res.status,
+          response: String(res.text || '').slice(0, 300),
+        });
+      }
+      let body;
+      if (!res.text.trim()) body = { features: [] };
+      else {
+        try {
+          body = JSON.parse(res.text);
+        } catch {
+          throw failSlice('Réponse GetFeature non JSON', {
+            request: entry.request,
+            responseStatus: res.status,
+            response: String(res.text || '').slice(0, 300),
+          });
+        }
+      }
+      if (!Array.isArray(body?.features)) {
+        throw failSlice('Réponse GetFeature sans features', {
+          request: entry.request,
+          responseStatus: res.status,
+          response: String(res.text || '').slice(0, 300),
+        });
+      }
+      const pageMatched = Number(body.numberMatched);
+      if (Number.isFinite(pageMatched)) {
+        if (sliceMatched == null) sliceMatched = pageMatched;
+        else if (pageMatched !== sliceMatched) {
+          throw failSlice('Comptage WFS incohérent', {
+            request: entry.request,
+            responseStatus: res.status,
+            response: `numberMatched=${sliceMatched} puis ${pageMatched}`,
+          });
+        }
+      }
+      const pageStart = chunkStart + pageIndex * pageSize;
+      if (sliceMatched != null && pageStart >= sliceMatched) {
+        if (body.features.length) {
+          throw failSlice('Pagination WFS incohérente', {
+            request: entry.request,
+            responseStatus: res.status,
+            response: `startIndex=${pageStart} au-delà de numberMatched=${sliceMatched}`,
+          });
+        }
+        continue;
+      }
+      for (let rowIndex = 0; rowIndex < body.features.length; rowIndex += 1) {
+        sliceRows.push({ feature: body.features[rowIndex], index: pageStart + rowIndex });
+      }
+      sliceRowsRead += body.features.length;
+    }
+    if (totalBytes > byteLimit) {
+      throw failSlice('Plafond technique d’octets atteint', {
+        request: lastSliceRequest,
+        responseStatus: lastStatus,
+        response: String(lastText || '').slice(0, 300),
+        limit: { maxBytes: byteLimit },
+      });
+    }
+    const expectedRows = sliceMatched == null
+      ? sliceRowsRead
+      : Math.max(0, Math.min(sliceMatched, chunkStart + sliceLimit * pageSize) - chunkStart);
+    if (sliceMatched != null && sliceRowsRead !== expectedRows) {
+      throw failSlice('Pagination incomplète', {
+        request: lastSliceRequest,
+        responseStatus: lastStatus,
+        response: `numberMatched=${sliceMatched} · startIndex=${chunkStart} · objets lus=${sliceRowsRead} · attendus=${expectedRows}`,
+      });
+    }
+    const records = [];
+    for (const { feature, index } of sliceRows) {
+      let converted;
+      try {
+        converted = recordFromFeature(feature, {
+          layerKey,
+          layerId,
+          provider,
+          sourceName,
+          endpoint,
+          index,
+          titleFn,
+          kind,
+          extraProperties: { source_layer: featureType.title || typeName },
+        });
+      } catch (error) {
+        throw failSlice('Géométrie invalide', {
+          request: lastSliceRequest,
+          responseStatus: lastStatus,
+          response: JSON.stringify(feature?.geometry || null).slice(0, 300),
+          responseErreur: String(error?.message || error),
+        });
+      }
+      if (Array.isArray(converted)) records.push(...converted);
+      else records.push(converted);
+    }
+    const placedRecords = records.filter((r) => !r.unplaced);
+    const unplacedRecords = records.filter((r) => r.unplaced);
+    const done = sliceMatched == null ? true : chunkStart + sliceRowsRead >= sliceMatched;
+    const nextStartIndex = done ? null : chunkStart + sliceLimit * pageSize;
+    return {
+      records: placedRecords,
+      unplacedRecords,
+      objectsRead: sliceRowsRead,
+      objects: placedRecords.length,
+      unplaced: unplacedRecords.length,
+      matched: sliceMatched ?? sliceRowsRead,
+      pages: slicePagesCount,
+      bytes: totalBytes,
+      latencyMs: Math.max(Math.round(totalLatency), Math.round(nowMs(clock) - firstStarted)),
+      complete: done,
+      geometryKind: geometryKindOf(placedRecords),
+      typeName,
+      title: featureType.title || featureType.name,
+      crs,
+      bboxCrs,
+      countDefault: pageSize,
+      request: { first: firstSliceRequest, last: lastSliceRequest },
+      responseStatus: lastStatus,
+      chunked: true,
+      startIndex: chunkStart,
+      nextStartIndex,
+      done,
+      pageSize,
+      totalPages: sliceMatched != null ? Math.ceil(sliceMatched / pageSize) : null,
+      discovery: {
+        capabilities: {
+          request: caps.requestUrl,
+          status: caps.status,
+          bytes: caps.bytes,
+          latencyMs: caps.latencyMs,
+          featureTypes: caps.featureTypes.length,
+        },
+      },
+    };
+  }
   let firstRequest = null;
   let lastRequest = null;
   let lastStatus = null;
@@ -965,7 +1203,7 @@ function banTitle(props, fallback) {
   return left || right || props.libelle_acheminement || fallback;
 }
 
-async function queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes }) {
+async function queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, startIndex = 0, slicePages = null }) {
   const spec = ZONE_FLUX_LAYERS.ban;
   const caps = await readCapabilities(spec.endpoint, { fetchImpl, clock, layer: spec.key, provider: spec.key });
   const ft = selectWfsFeatureType(caps, spec.discovery, spec.label, { layer: spec.key, provider: spec.key });
@@ -990,6 +1228,8 @@ async function queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes
       || 'application/json',
     titleFn: banTitle,
     kind: 'address',
+    sliceStartIndex: startIndex,
+    slicePages,
   });
   return {
     ...result,
@@ -2759,6 +2999,9 @@ export async function queryZoneFlux({
   osrmTableBases = undefined,
   forceRefresh = false,
   aggregate = false,
+  startIndex = 0,
+  slicePages = null,
+  startPage = 1,
 } = {}) {
   const spec = layerSpec(layerId);
   if (!spec) {
@@ -2779,7 +3022,8 @@ export async function queryZoneFlux({
   const filters = { naf: naf == null ? null : String(naf).trim(), effectif: effectif == null ? null : String(effectif).trim() };
   const key = zoneKey(spec.key, zone, filters);
   const startedAt = nowMs(clock);
-  if (!forceRefresh && cache) {
+  const enTranche = slicePages != null || Number(startIndex) > 0 || Number(startPage) > 1;
+  if (!enTranche && !forceRefresh && cache) {
     const cached = cacheGet(cache, key, clock);
     if (cached) {
       return {
@@ -2815,6 +3059,9 @@ export async function queryZoneFlux({
     naf: filters.naf,
     effectif: filters.effectif,
     aggregate: Boolean(aggregate),
+    startIndex,
+    slicePages,
+    startPage,
     spec,
     resolveCommunes,
   };
@@ -2871,7 +3118,7 @@ export async function queryZoneFlux({
       'cacheTtlMs', 'fallback', 'source', 'bbox', 'zone', 'ok',
     ].includes(k))),
   };
-  if (cache) cacheSet(cache, key, body, cacheTtlMs, ZONE_FLUX_MAX_CACHE_ENTRIES, clock);
+  if (!enTranche && cache) cacheSet(cache, key, body, cacheTtlMs, ZONE_FLUX_MAX_CACHE_ENTRIES, clock);
   return body;
 }
 

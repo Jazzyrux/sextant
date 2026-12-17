@@ -995,7 +995,7 @@ function exclusionBlockage(reason, base, count, extra = {}) {
   });
 }
 
-async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, resolveCommunes, naf, effectif, forceRefresh = false }) {
+async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, resolveCommunes, naf, effectif, forceRefresh = false, startPage = 1, slicePages = null }) {
   const spec = ZONE_FLUX_LAYERS.entreprises;
   const objectLimit = Math.max(1, Number(maxObjects) || 200000);
   const pageLimit = Math.max(1, Number(maxPages) || 2000);
@@ -1060,6 +1060,10 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
   }
   const radiusKm = Math.max(0.001, Math.ceil(requiredRadius * 1000) / 1000);
   const pageSize = Math.max(1, Math.min(service.maxPerPage, 25));
+  const slicePageLimit = Number.isFinite(Number(slicePages)) && Number(slicePages) > 0
+    ? Math.trunc(Number(slicePages))
+    : null;
+  const firstPage = Math.max(1, Math.trunc(Number(startPage) || 1));
   let pages = 0;
   let bytes = 0;
   let latencyMs = 0;
@@ -1070,10 +1074,12 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
   let lastText = '';
   const fallback = [];
 
-  async function fetchTarget({ urlBase, params, extraParams = {}, retry = 3, pageBudget = pageLimit }) {
+  async function fetchTarget({ urlBase, params, extraParams = {}, retry = 3, pageBudget = pageLimit, start = 1 }) {
     const collected = [];
     const requests = [];
-    let page = 1;
+    let page = Math.max(1, Math.trunc(Number(start) || 1));
+    let partial = false;
+    let nextPage = null;
     let localRead = 0;
     let localTotal = null;
     let localPages = 0;
@@ -1211,11 +1217,19 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       requests.push({ url: localLastRequest, status: localLastStatus, page, rows: data.length, bytes: res.bytes, latencyMs: res.latencyMs });
       for (const row of data) collected.push(row);
       const totalPages = findTotalPages(body);
-      if (!data.length) break;
-      if (localTotal != null && localRead >= localTotal) break;
-      if (totalPages != null && page >= totalPages) break;
-      if (localTotal == null && totalPages == null && data.length < pageSize) break;
-      if (data.length < pageSize && localTotal == null) break;
+      const more = !(
+        !data.length
+        || (localTotal != null && localRead >= localTotal)
+        || (totalPages != null && page >= totalPages)
+        || (localTotal == null && totalPages == null && data.length < pageSize)
+        || (data.length < pageSize && localTotal == null)
+      );
+      if (!more) break;
+      if (slicePageLimit != null && localPages >= slicePageLimit) {
+        partial = true;
+        nextPage = page + 1;
+        break;
+      }
       page += 1;
     }
     pages += localPages;
@@ -1226,7 +1240,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
     lastRequest = localLastRequest;
     lastStatus = localLastStatus;
     lastText = localLastText;
-    return { rows: collected, requests, pages: localPages, bytes: localBytes, latencyMs: localLatency, rowsRead: localRead, total: localTotal, request: localLastRequest, status: localLastStatus };
+    return { rows: collected, requests, pages: localPages, bytes: localBytes, latencyMs: localLatency, rowsRead: localRead, total: localTotal, request: localLastRequest, status: localLastStatus, partial, nextPage };
   }
 
   let yielded = null;
@@ -1236,6 +1250,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       urlBase: deptSearch ? deptSearch.url : service.endpointUrl,
       params: deptSearch ? { ...service.params, ...deptSearch.params } : service.params,
       retry: 3,
+      start: firstPage,
       pageBudget: geoMode === 'department'
         ? Math.max(pageLimit, 200)
         : Math.max(pageLimit, 120),
@@ -1274,6 +1289,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
         params: search.params,
         extraParams: { [search.params.commune]: commune.code },
         retry: 2,
+        start: 1,
         pageBudget: Math.max(pageLimit + pages, 120),
       });
       for (const row of result.rows) allRows.push(row);
@@ -1395,6 +1411,8 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       provider: spec.key,
     }, unplaced));
   }
+  const partiel = Boolean(yielded?.partial);
+  const trancheDemandee = slicePageLimit != null || firstPage > 1;
   return {
     records: placed,
     unplacedRecords,
@@ -1405,7 +1423,13 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
     pages,
     bytes,
     latencyMs: Math.round(latencyMs),
-    complete: true,
+    complete: !partiel,
+    ...(trancheDemandee ? {
+      chunked: true,
+      startPage: firstPage,
+      nextPage: partiel ? (yielded?.nextPage ?? null) : null,
+      done: !partiel,
+    } : {}),
     geometryKind: 'point',
     typeName: null,
     title: 'API Recherche d’Entreprises — établissements actifs par zone', // i18n-ignore: libellé ATLAS en français
