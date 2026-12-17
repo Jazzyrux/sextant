@@ -566,6 +566,90 @@ Deux jeux officiels irlandais, découverts dynamiquement via `data.gov.ie` (Wiki
 
 **Limites** : la couverture des portails officiels dépend de leur API et de leur indexation (CKAN/DCAT/ArcGIS/WFS) ; beaucoup de jeux ne publient pas de comptage spatial dans la bbox ou ciblent un autre territoire, donc OSM reste le repli majoritaire (105 substitutions), toujours étiqueté comme mesure et non acte officiel. Les 6 blocages restants dépendent d'une bbox élargie sans objet OSM ou d'une indisponibilité ponctuelle Overpass ; ils restent chiffrés et jamais inventés.
 
+## Étape 25 — découverte officielle étendue et baisse des substitutions OSM
+
+L'étape 24 laissait **105 occurrences OSM** pour 4 occurrences officielles seulement, et 6 blocages `source_bloquee` (5 permis, 1 entreprises). L'étape 25 étend la découverte officielle sans aucune table pays ni règle figée par pays, afin de trouver de vrais jeux de ventes, parcelles/cadastre, permis et entreprises publiés par des portails publics, de compter leurs objets dans la bbox du territoire et de ne garder OSM qu'en repli explicite.
+
+### Ce qui change dans le code
+
+- **Nouveaux fournisseurs dynamiques** (`src/layers/atlas/sourcesMonde.js`) : en plus de Wikidata/DCAT/CKAN, recherche par API sur **ArcGIS Hub** (`hub.arcgis.com/api/search/v1/collections/all/items`), **Socrata Discovery** (`api.us.socrata.com/api/catalog/v1`, comptage SODA `$select=count(*)` avec `$where` latitude/longitude dans la bbox) et **Open Data Soft** (`data.opendatasoft.com/api/explore/v2.1/catalog/datasets`, comptage `records?select=count(*)` avec `within_box` ou filtres lat/lon).
+- **Recherche plein texte et synonymes multilingues** : mots-clés élargis par couche (ventes/prix immobiliers, parcelles/cadastre, permis/urbanisme, entreprises), requêtes régionales avec alias locaux résolus par Nominatim (`namedetails=1`) et requêtes génériques mises en cache par couche pour couvrir les portails dont la langue ou le vocabulaire diffèrent du libellé du cas.
+- **Comptages réels rattachés à la bbox** : en plus du datastore CKAN, d'ArcGIS REST et de WFS, comptage des ressources **CSV/TSV** (lecture bornée, détection des colonnes latitude/longitude), **JSON tabulaire**, **GeoJSON filtré par la bbox** et **WFS `GetFeature resultType=hits`** (type de FeatureType lu dans `GetCapabilities`, plus les opérations). Normalisation des URLs ArcGIS de distribution terminées par `/query?…` vers la couche REST avant contrôle de géométrie et comptage `returnCountOnly=true` dans la bbox.
+- **Filtres de pertinence et de qualité** : filtre de titre par couche (multilingue, y compris titres traduits de data.europa.eu), rejet des jeux hors sujet (bornes de recharge, type de propriétaire, etc.), rejet des jeux `demo`/`sample`/`test`/`mock`/`exemple`, rejet des **tables non spatiales** sans `geometryType` (qui renvoyaient un total national constant pour toute bbox), et rejet des services nécessitant un jeton privé. Chaque jeu retenu porte **nom, URL, licence, producteur/origine, portée, méthode et comptage réel** ; la licence Creative Commons URL est rendue lisible (`CC BY 4.0`, etc.).
+- **Moins de pression réseau** : requêtes data.europa.eu séquentielles avec budget de temps (au lieu de rafales parallèles), cache des résultats génériques même vides, dédoublonnage des distributions et des classes par titre/producteur, priorisation des jeux dont le **titre ou le producteur** correspond au territoire (les jeux nationaux ne monopolisent plus les tentatives de comptage).
+- **Aucune régression France** : le chemin France et les couches France ne sont pas modifiés ; la découverte officielle étendue ne s'active que pour les cas étrangers.
+
+### Échantillon étranger — avant / après
+
+Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types**.
+
+| Indicateur | Étape 24 | Étape 25 |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 176 (96,7 %) | **176 (96,7 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 6 (3,3 %) | **6 (3,3 %)** |
+| Erreurs techniques | 0 | **0** |
+| Cas bloqués au géocodage | 0 | 0 |
+| `points_insuffisants` | 0 | **0** |
+| Échecs de source amont (Overpass / Banque mondiale) | 0 | **0** |
+| Cas avec au moins une substitution ouverte | 73 (`dvf` 54, `cadastre` 42, `permis` 13) | **72** (`dvf` 54, `cadastre` 41, `permis` 12) |
+| Substitutions par origine | 4 officielles + **105 OSM** | **14 officielles + 93 OSM** |
+| Détail officiel par couche | `dvf` 4 | **`dvf` 7, `cadastre` 5, `permis` 2** |
+| Détail OSM par couche | `dvf` 50, `cadastre` 42, `permis` 13 | **`dvf` 47, `cadastre` 36, `permis` 10** |
+
+Les occurrences OSM baissent de **105 à 93 (−12, −11,4 %)** et les occurrences officielles passent de **4 à 14 (+10)** ; 7 nouveaux jeux officiels sont retenus (9 jeux au total avec les 2 jeux irlandais conservés).
+
+| Pays | Cas | Étape 24 réels | Étape 25 réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Allemagne | 13 | 13 | 13 | 100 % | 0 |
+| Argentine | 5 | 5 | 5 | 100 % | 0 |
+| Australie | 18 | 16 | 16 | 88,9 % | 2 |
+| Autriche | 2 | 2 | 2 | 100 % | 0 |
+| Belgique | 7 | 7 | 7 | 100 % | 0 |
+| Brésil | 3 | 3 | 3 | 100 % | 0 |
+| Canada | 8 | 6 | 6 | 75 % | 2 |
+| Danemark | 8 | 8 | 8 | 100 % | 0 |
+| Espagne | 13 | 13 | 13 | 100 % | 0 |
+| États-Unis | 11 | 10 | 10 | 90,9 % | 1 |
+| Irlande | 12 | 12 | 12 | 100 % | 0 |
+| Italie | 14 | 14 | 14 | 100 % | 0 |
+| Luxembourg | 1 | 1 | 1 | 100 % | 0 |
+| Norvège | 10 | 10 | 10 | 100 % | 0 |
+| Pays-Bas | 14 | 13 | **14** | 100 % | 0 |
+| Pologne | 5 | 5 | 5 | 100 % | 0 |
+| Portugal | 10 | 10 | 10 | 100 % | 0 |
+| Royaume-Uni | 9 | 9 | 9 | 100 % | 0 |
+| Suède | 3 | 3 | 3 | 100 % | 0 |
+| Suisse | 16 | 16 | 15 | 93,8 % | 1 |
+| **Total** | **182** | **176** | **176** | **96,7 %** | **6** |
+
+### Sources officielles retenues dans l'échantillon
+
+**9 jeux officiels** (7 nouveaux, 2 conservés de l'étape 24) fournissent **14 comptages réels** rattachés à la bbox ou au filtre régional officiel :
+
+| Source | URL | Licence | Producteur / origine | Portée | Cas |
+| --- | --- | --- | --- | --- | ---: |
+| ArcGIS Hub — Mean Residential Property Sales (RPPI), First Time Buyers, 2022, Ireland | https://www.arcgis.com/home/item.html?id=69e273cbf7984599aefd9fa28aaed887 | `custom` (conditions d'utilisation du service, telles que publiées) | Esri Ireland Data (contenu CSO RPPI), service `services6.arcgis.com` via ArcGIS Hub | bbox du territoire résolu | 3 (`dvf`) |
+| Portail officiel data.gov.ie (CKAN) — Annual New Property Prices | https://opendata.housing.gov.ie/dataset/bf577a62-ac29-4d02-b7f2-b450f7b6cb60 | Creative Commons Attribution Share-Alike 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | jeu de données régional ciblant Cork | 3 (`dvf`) |
+| ArcGIS Hub — LA County Parcel Map Service | https://www.arcgis.com/home/item.html?id=5b277305f006459586a70165065d0fd6 | `custom` (telle que publiée) | County of Los Angeles, service `cache.gis.lacounty.gov` via ArcGIS Hub | bbox du territoire résolu | 2 (`cadastre`) |
+| ArcGIS Hub — British Columbia Parcels | https://www.arcgis.com/home/item.html?id=e1d0bda25723462c92b110e9c33e7395 | `custom` (telle que publiée) | Service public `maps.gov.bc.ca` (ParcelMap BC), item ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Victoria Property And Parcel | https://www.arcgis.com/home/item.html?id=32c4c32ea097463e9200b91f3e72caef | Licence non précisée (non fournie sur l'item) | Service public `corp-gis.mapshare.vic.gov.au` (Victoria), item ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Wallonia - Plan parcellaire cadastral - situation au 01/01/2016 | https://www.arcgis.com/home/item.html?id=fa0bdeb9e1474208a8bf3b70cd6bcec3 | `custom` (conditions d'accès du service, telles que publiées) | Esri BeLux Online Public Data / service `geoservices.wallonie.be` (AGDP), via ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| Portail officiel data.gov.ie (CKAN) — DLR Planning Applications | https://data.smartdublin.ie/dataset/dun-laoghaire-rathdown-county-council-planning-applications | Creative Commons Attribution 4.0 | Dún Laoghaire-Rathdown County Council, sur data.gov.ie | jeu de données régional ciblant Dún Laoghaire-Rathdown | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — IrishPlanningApplications | https://data-housinggovie.opendata.arcgis.com/maps/8f69dffe26324ba3acc653cf6cb5cf8b | Creative Commons Attribution 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | bbox du territoire résolu | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — PSRA - Dublin Residential Property Price Register | https://data.smartdublin.ie/dataset/dublin-residential-property-price-register | Creative Commons Attribution 4.0 | Property Services Regulatory Authority, sur data.gov.ie | filtre officiel `County=Dublin` (territoire résolu) | 1 (`dvf`) |
+
+**Blocages restants (6 cas, 6 occurrences)** : tous des `source_bloquee` chiffrés (`objetsLus=0`) sur `zone-flux:permis` — Australie 2 (Nouvelle-Galles du Sud, Wimmera), Canada 2 (Ontario, Colombie-Britannique), États-Unis 1 (Texas), Suisse 1. Le blocage `zone-flux:entreprises` de l'étape 24 (Pays-Bas) est levé : les Pays-Bas passent à 14/14 réels. Les tentatives officielles sur les permis (mots-clés `building permits`, `building approvals`, `development applications`, `planning applications`, `permis de construire`, `licencias de obra`, `bouwvergunning`, `bygglov`, etc. ; ArcGIS Hub/Socrata/Open Data Soft/CKAN/DCAT) ne fournissent pas de comptage spatial dans la bbox de ces 6 cas ; aucun chiffre n'est inventé et le repli reste un blocage nommé et chiffré. Aucun `points_insuffisants`, aucune erreur technique.
+
+**Contrôle France (non-régression)** : échantillon `--sample=100 --seed=20261217 --scope=metropole` = **34 cas** ; **12 réels (35,3 %), 22 bloqués (64,7 %), 0 erreur**, **0 substitution** ; blocages identiques à l'étape 24 (`zone-flux:entreprises` 16, `zone-flux:population` 14, `zone-flux:permis` 1).
+
+**Tests et vérifications exécutés** :
+
+- `node --test tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs tests/atlas-etape24-sources-officielles.test.mjs tests/atlas-etape25-sources-officielles.test.mjs` : **32/32 verts** (8 nouveaux tests étape 25 : ArcGIS Hub avec alias et priorité, rejet d'un service tabulaire sans géométrie, Socrata Discovery + comptage SODA bbox, Open Data Soft + `within_box`, CKAN CSV compté par lignes dans la bbox, distribution ArcGIS `/query` normalisée + titre localisé unique + licence lisible, WFS FeatureType + hits bbox, rejet des jeux `demo`/`sample`) ;
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`, `npm run cases:verify`, `npm run build` : verts ;
+- MCP `node --test mcp/sextant-3d/*.test.mjs` : 46/46 verts ; `node mcp/sextant-3d/apprentissages-index.mjs --check` : index à jour.
+
+**Limites** : OSM reste le repli majoritaire (93 occurrences) car beaucoup de portails publics ne publient pas de comptage spatial directement interrogeable dans la bbox (tables non spatiales, WFS lents ou sans `resultType=hits`, services à jeton, formats non tabulaires) ; les licences `custom` ou non précisées sont reportées telles que publiées, sans les inventer. Les 6 blocages restants dépendent de la disponibilité d'une source de permis officielle spatiale dans la bbox ou d'objets OSM ; ils restent chiffrés et jamais inventés.
+
 ## Lancers un cas dans ATLAS
 
 
@@ -625,6 +709,7 @@ Couverture ajoutée :
 - **Cas réel sur zone de test** : point DVF local Paris (`count=123102`, `prixM2=78327.77`) → score 100, 1 maille, métriques exactes dans le tableau, le CSV et le texte.
 - **Route HTTP/Worker** : cas `ATL-00051` réel via repli local DVF, **GeoJSON réel** (`application/geo+json`, `FeatureCollection`, Point, `metriques.ventes=123102`, métadonnées `atlas`) et **PDF réel** (`application/pdf`, `%PDF-1.4`, `ATL-00051`, `Score global`, `%%EOF`) ; blocage numéroté `ATL-00001` (503), `veille_marches` réelle puis bloquée sans couche, CSV/texte/GeoJSON/PDF bloqués, HEAD, 400/404/405, branchement Worker et middleware.
 - **Étranger (étape 24)** : Wikidata `P297`/`P8402`/`P856` sans table pays, portail CKAN détecté et interrogé, datastore SQL spatial compté dans la bbox, filtre de pertinence rejetant les jeux hors sujet (bornes de recharge), source officielle prioritaire avec nom/URL/licence/origine/portée, repli OSM explicitement « pas un acte officiel », bbox élargie au territoire résolu (plafond `0,5°`) qui débloque ou conserve un blocage chiffré, agrégation qualité `parOrigine` et `sourcesOfficielles`.
+- **Étranger (étape 25)** : ArcGIS Hub/Socrata/Open Data Soft découverts dynamiquement (alias Nominatim, sans table pays), CSV/TSV/JSON/GeoJSON/WFS comptés dans la bbox, rejet des tables non spatiales et des jeux `demo`/`sample`, priorité titre/producteur régional, cache des requêtes génériques, 32/32 tests ciblés et 176/182 cas réels (93 OSM, 14 officiels).
 - **Étranger (étape 20)** : libellés `Pays — Région`, `bboxAutourPoint` (`0,02°`), centre Natural Earth ; résolution ville Berlin (Nominatim), repli Photon puis Open-Meteo, pays `Germany` via Natural Earth, région introuvable → centre du pays explicite ; lecture JSON-stat Eurostat, population Nominatim puis Banque mondiale ; comptages OSM (repli entre serveurs, `out count`), seuils Open-Meteo, TED sur 12 mois ; collecte complète avec `dvf` bloqué `source_bloquee` ; routes HTTP réelles `ATL-02101` (Overpass) et `ATL-00534` (population + risques), origine dans texte/GeoJSON/PDF, blocage DVF chiffré, filtre NAF non appliqué ; géocodage en échec → `geocodage_zone_bloque` `source=geocodage-monde` chiffré ; agrégation `parPays` et filtre `scope=etranger` après tirage.
 - **Qualité** : `territoireScope` distingue métropole, DOM (codes 971–976) et étranger ; échantillon reproductible de 1 000 cas avec au moins 100 cas par famille de territoire (ou `parType` N cas par type) ; agrégation réels/bloqués/erreurs par source, code, type, territoire et **pays** ; route `simulation-qualite` avec `scope=metropole|dom|etranger`, `parPays` et validations 400/405.
 - **Rendu VM** : les 7 modes dessinent sur canvas pour desktop `1440×900` et mobile `390×844`, avec rayons isochrones cohérents ; aperçu SVG, légende, tableau et blocages dans le panneau ; **exports CSV, GeoJSON et PDF téléchargés** (brouillon binaire PDF).

@@ -1117,26 +1117,46 @@ async function pointsOsmLineaires(bbox, options = {}) {
 export const WIKIDATA_SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
 export const DATA_EUROPA_SEARCH_ENDPOINT = 'https://data.europa.eu/api/hub/search/search';
 export const NOMINATIM_TERRITOIRE_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
+export const ARCGIS_HUB_SEARCH_ENDPOINT = 'https://hub.arcgis.com/api/search/v1/collections/all/items';
+export const SOCRATA_DISCOVERY_ENDPOINT = 'https://api.us.socrata.com/api/catalog/v1';
+export const OPENDATASOFT_CATALOG_ENDPOINT = 'https://data.opendatasoft.com/api/explore/v2.1/catalog/datasets';
 
 const CACHE_OFFICIEL_TTL_MS = 6 * 60 * 60 * 1000;
 const MOTS_CLES_OFFICIELS = Object.freeze({
   dvf: Object.freeze([
-    'property transactions', 'real estate transactions', 'property sales', 'land transactions',
-    'ventes immobilieres', 'transactions immobilieres', 'mutations foncieres', 'actes de vente',
+    'property price', 'property sales', 'ventes immobilieres', 'precios vivienda',
+    'prezzo immobiliare', 'huizenprijzen', 'preco imobiliario', 'fastighetspriser',
+    'eiendomssalg', 'boligpriser', 'immobilienpreise', 'vendas imobiliarias',
+    'prezzi immobiliari', 'compravendite', 'property transactions', 'real estate transactions',
+    'house prices', 'land transactions', 'sales register', 'property price register',
+    'transactions immobilieres', 'mutations foncieres', 'actes de vente', 'prix immobilier',
+    'ventas inmobiliarias', 'compraventa', 'woningverkopen', 'grundstueckspreise', 'kaufpreise',
   ]),
   cadastre: Object.freeze([
-    'cadastre', 'cadastral parcels', 'land parcels', 'land registry', 'parcelles cadastrales',
-    'registre foncier', 'plan cadastral', 'catastro', 'cadastro predial',
+    'cadastre', 'cadastral parcels', 'parcels', 'parcel map', 'parcelas catastrales',
+    'catastro', 'cadastro', 'cadastro predial', 'kadaster', 'grundstuecke',
+    'parcelles cadastrales', 'matrikkel', 'fastighetskarta', 'land parcels', 'land registry',
+    'registre foncier', 'plan cadastral', 'flurstuecke', 'percelen', 'tomtegrunnlag',
+    'ewidencja gruntow', 'cadastral map', 'property boundaries',
   ]),
   permis: Object.freeze([
-    'building permits', 'construction permits', 'planning permits', 'development permits',
-    'permis de construire', 'autorisations urbanisme', 'permisos de construccion',
+    'building permits', 'building approvals', 'development applications', 'permis de construire',
+    'baugenehmigung', 'licencias de obra', 'bouwvergunning', 'bygglov', 'permesso di costruire',
+    'alvara de construcao', 'construction permits', 'planning applications', 'building permit',
+    'planning permits', 'development permits', 'autorisations urbanisme', 'permisos de construccion',
+    'licencias de edificacion', 'concessioni edilizie', 'omgevingsvergunning', 'bauantrag',
+    'byggetillatelse', 'byggetilladelse', 'pozwolenie na budowe', 'bouwtoelating',
   ]),
 });
+const TITRES_OFFICIELS = Object.freeze({
+  dvf: /(property\s+(price|prices|sales?|register|transaction)|house\s+prices?|residential\s+propert|real\s+estate\s+(price|sales?|transaction)|land\s+(sales|registry|transaction)|sales\s+register|immobili|inmueble|imobili|woning|vastgoed|fastighet|eiendom|bolig|grundstueck|kaufpreis|notar|mutat|mutac|transakc|transacc|transacci|compravend|compraventa|venta|venda|vente|prix|precio|prezz|preis|prijs|pris|pre[çc]o|sprzeda|kupn|prodaj)/i,
+  cadastre: /(cadastr|catastr|katastr|kadastr|kataster|parcel|parcell|parcela|perceel|percelen|groundstueck|grundst|flurst|fastighetskarta|matrikkel|matrikel|pozem|ewidencja|land registry|registre foncier|property boundaries|parcelario)/i,
+  permis: /(building|construction|planning|development|permis|permess|autorizz|licen[cs]|baugenehm|bauantrag|bouwverg|omgevingsverg|bygglov|byggetill|pozwol|alvar|edificaci|concessi|urbanisme)/i,
+});
 const FILTRES_OFFICIELS = Object.freeze({
-  dvf: /^(?![\s\S]*(?:charging|borne|bornes|electric vehicle|owner type|type de propriétaire|propriétaire|eigentümertyp))(?=[\s\S]*(?:(?:property|house|home|residential|real[- ]estate|land|immobilier|immobili[eè]re?|foncier|notarial|notaire)[\s\S]{0,100}(?:price|prices|sales?|transactions?|ventes?|mutations?|register|registre|index)|(?:price|prices|prix|sales?|transactions?|ventes?|mutations?)[\s\S]{0,100}(?:property|house|home|residential|real[- ]estate|immobilier|immobili[eè]re?|foncier|land)|notarial|notaire))/i,
-  cadastre: /(cadastr|parcels?|parcelles?|land registry|registre foncier|catastro|cadastro|foncier|grundst[uü]ck|flurst[uü]ck|kadaster|kadastr|kataster|parcela|parcelle)/i,
-  permis: /(building permits?|construction permits?|planning permits?|development permits?|permis de construire|autorisations? d'urbanisme|permisos? de construcci[oó]n|licen[cs]as? de construcci[oó]n|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|concessione edilizia|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating)/i,
+  dvf: /^(?![\s\S]*(?:charging|borne|bornes|electric vehicle|owner type|type de propriétaire|propriétaire|eigentümertyp))(?=[\s\S]*(?:(?:property|house|home|residential|real[- ]estate|land|immobilier|immobili[eè]re?|foncier|notarial|notaire|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)[\s\S]{0,100}(?:price|prices|sales?|transactions?|ventes?|mutations?|register|registre|index|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|compra|venda|vente)|(?:price|prices|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|sales?|transactions?|ventes?|mutations?|compraventa)[\s\S]{0,100}(?:property|house|home|residential|real[- ]estate|immobilier|immobili[eè]re?|foncier|land|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)|notarial|notaire|compraventa|kaufpreis))/i,
+  cadastre: /(cadastr|parcels?|parcelles?|land registry|registre foncier|catastro|cadastro|foncier|grundst[uü]ck|flurst[uü]ck|kadaster|kadastr|kataster|parcela|parcelle|percelen|matrikkel|fastighetskarta|ewidencja|property boundaries|parcel map|cadastral map)/i,
+  permis: /(building permits?|construction permits?|planning permits?|development permits?|building approvals?|development applications?|planning applications?|permis de construire|autorisations? d'urbanisme|permisos? de construcci[oó]n|licen[cs]as? de (?:obra|construcci[oó]n|edificaci[oó]n)|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|concessione edilizia|concessioni edilizie|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating)/i,
 });
 
 function bboxValide(bbox) {
@@ -1260,6 +1280,122 @@ async function requeteTexte(url, options = {}, extra = {}) {
   }
 }
 
+async function extraitTexte(url, options = {}, maxBytes = 1500000, timeoutMs = 6000) {
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: { 'User-Agent': USER_AGENT_GEOCODAGE, Accept: 'text/csv,application/json,text/plain,*/*' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res?.ok) return { ok: false, status: res?.status ?? null, text: '' };
+    const reader = res.body && typeof res.body.getReader === 'function' ? res.body.getReader() : null;
+    if (!reader) {
+      const texte = await res.text();
+      return { ok: true, status: res.status, text: String(texte || '').slice(0, maxBytes) };
+    }
+    const decoder = new TextDecoder();
+    let texte = '';
+    let bytes = 0;
+    while (bytes < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value?.byteLength || 0;
+      texte += decoder.decode(value, { stream: true });
+    }
+    try { await reader.cancel(); } catch { /* flux déjà fermé */ }
+    return { ok: true, status: res.status, text: texte.slice(0, maxBytes) };
+  } catch (error) {
+    return { ok: false, status: null, error: error?.message || 'fetch failed', text: '' };
+  }
+}
+
+function decouperLigneCsv(ligne, delim) {
+  const cellules = [];
+  let courant = '';
+  let guillemet = false;
+  for (let i = 0; i < ligne.length; i += 1) {
+    const ch = ligne[i];
+    if (ch === '"') {
+      if (guillemet && ligne[i + 1] === '"') { courant += '"'; i += 1; } else guillemet = !guillemet;
+    } else if (ch === delim && !guillemet) {
+      cellules.push(courant); courant = '';
+    } else courant += ch;
+  }
+  cellules.push(courant);
+  return cellules.map((c) => c.trim());
+}
+
+function compterCsvDansBbox(texte, bbox) {
+  if (!bboxValide(bbox) || !texte) return null;
+  const lignes = String(texte).split(/\r?\n/).filter((l) => l.trim());
+  if (lignes.length < 2) return null;
+  const delim = (lignes[0].match(/;/g) || []).length > (lignes[0].match(/,/g) || []).length ? ';'
+    : (lignes[0].includes('\t') ? '\t' : ',');
+  const entetes = decouperLigneCsv(lignes[0], delim).map((h) => h.replace(/^"|"$/g, ''));
+  const norm = entetes.map((h) => normaliserTexte(h).replace(/[^a-z0-9]+/g, '_'));
+  let iLat = norm.findIndex((h) => /^(lat|latitude|y|latitud|latitude_wgs84|lat_wgs84|coord_lat|y_wgs84)$/.test(h));
+  if (iLat < 0) iLat = norm.findIndex((h) => /(^|_)lat($|_)/.test(h) && !/plat|flat|plate/.test(h));
+  let iLon = norm.findIndex((h) => /^(lon|lng|longitude|x|longitud|longitude_wgs84|lon_wgs84|coord_lon|x_wgs84)$/.test(h));
+  if (iLon < 0) iLon = norm.findIndex((h) => /(^|_)(lon|lng)($|_)/.test(h));
+  if (iLat < 0 || iLon < 0 || iLat === iLon) return null;
+  const [w, s, e, n] = bbox.map(Number);
+  let count = 0;
+  let lignesLues = 0;
+  for (let i = 1; i < lignes.length && lignesLues < 60000; i += 1, lignesLues += 1) {
+    const cols = decouperLigneCsv(lignes[i], delim);
+    if (cols.length <= Math.max(iLat, iLon)) continue;
+    const lat = Number(String(cols[iLat]).replace(',', '.'));
+    const lon = Number(String(cols[iLon]).replace(',', '.'));
+    if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= s && lat <= n && lon >= w && lon <= e) count += 1;
+  }
+  return count;
+}
+
+function compterJsonTabulaireBbox(data, bbox) {
+  if (!bboxValide(bbox) || data == null || typeof data !== 'object') return null;
+  const [w, s, e, n] = bbox.map(Number);
+  const lignes = Array.isArray(data) ? data
+    : (Array.isArray(data.records) ? data.records
+      : (Array.isArray(data.results) ? data.results
+        : (Array.isArray(data.data) ? data.data : null)));
+  if (!lignes || !lignes.length || typeof lignes[0] !== 'object' || lignes[0] === null) return null;
+  const cles = Object.keys(lignes[0]);
+  const latKey = cles.find((k) => /^(lat|latitude|y|latitud|latitude_wgs84|lat_wgs84)$/i.test(k))
+    || cles.find((k) => /lat/i.test(k) && !/plat|flat|plate/i.test(k));
+  const lonKey = cles.find((k) => /^(lon|lng|longitude|x|longitud|longitude_wgs84|lon_wgs84)$/i.test(k))
+    || cles.find((k) => /lon|lng/i.test(k));
+  if (!latKey || !lonKey || latKey === lonKey) return null;
+  let count = 0;
+  for (const ligne of lignes.slice(0, 100000)) {
+    const lat = Number(ligne?.[latKey]);
+    const lon = Number(ligne?.[lonKey]);
+    if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= s && lat <= n && lon >= w && lon <= e) count += 1;
+  }
+  return count;
+}
+
+async function compterFichierTabulaire(url, format, bbox, options = {}) {
+  const cible = String(url || '');
+  if (!/^https?:\/\//i.test(cible) || /\.zip(?:$|[?#])/i.test(cible)) return null;
+  const formatNorm = normaliserTexte(format);
+  const estCsv = /csv|tsv|text\/csv|text\/tab/.test(formatNorm) || /\.(csv|tsv)(?:$|[?#])/i.test(cible);
+  const estJson = /\bjson\b/.test(formatNorm) || /\.json(?:$|[?#])/i.test(cible);
+  if (!estCsv && !estJson) return null;
+  const extrait = await extraitTexte(cible, options, estCsv ? 1800000 : 1500000, 6000);
+  if (!extrait.ok || !extrait.text) return null;
+  let count = null;
+  if (estCsv) count = compterCsvDansBbox(extrait.text, bbox);
+  if (count == null && estJson) {
+    let data = null;
+    try { data = JSON.parse(extrait.text); } catch { data = null; }
+    if (data) count = compterGeoJsonDansBbox(data, bbox);
+    if (count == null && data) count = compterJsonTabulaireBbox(data, bbox);
+  }
+  if (count == null) return null;
+  return { count, portee: 'bbox du territoire résolu', method: estCsv ? 'csv_lignes_bbox' : 'json_lignes_bbox' };
+}
+
 async function compterDatastoreCkan(base, resource, dataset, contexte, bbox, options = {}) {
   if (!resource?.id) return null;
       const res = await requeteJson(`${base}/datastore_search?id=${encodeURIComponent(resource.id)}&limit=1`, options, { timeoutMs: 3500 });
@@ -1349,7 +1485,7 @@ function compterGeoJsonDansBbox(data, bbox) {
 
 async function compterArcGis(url, bbox, options = {}, hint = /./i) {
   if (!bboxValide(bbox)) return null;
-  const target = String(url || '').split('?')[0].replace(/\/+$/, '');
+  const target = String(url || '').split('?')[0].replace(/\/query\/?$/i, '').replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(target)) return null;
   const [w, s, e, n] = bbox.map(Number);
   const interroger = async (candidat) => {
@@ -1362,13 +1498,17 @@ async function compterArcGis(url, bbox, options = {}, hint = /./i) {
     return res.ok && Number.isFinite(count) && count >= 0 ? count : null;
   };
   if (/\/\d+$/.test(target)) {
+    const layerMeta = await requeteJson(`${target}?f=json`, options, { timeoutMs: 2500 });
+    if (!layerMeta.ok || !layerMeta.data?.geometryType) return null;
     const count = await interroger(target);
     if (count == null || count <= 0) return null;
     return { count, portee: 'bbox du territoire résolu', method: 'arcgis_rest_query' };
   }
   const meta = await requeteJson(`${target}?f=json`, options, { timeoutMs: 3500 });
   if (!meta.ok) return null;
-  const layers = Array.isArray(meta.data?.layers) ? meta.data.layers.filter((l) => l?.id != null) : [];
+  const layers = Array.isArray(meta.data?.layers)
+    ? meta.data.layers.filter((l) => l?.id != null && l?.type !== 'Table' && l?.type !== 'Raster Layer' && l?.type !== 'Group Layer')
+    : [];
   const candidats = layers.length
     ? layers.slice().sort((a, b) => {
       const aLeaf = Array.isArray(a.subLayerIds) && a.subLayerIds.length ? 1 : 0;
@@ -1379,7 +1519,7 @@ async function compterArcGis(url, bbox, options = {}, hint = /./i) {
     }).map((l) => `${target}/${l.id}`)
     : [];
   if (!candidats.length) candidats.push(target);
-  for (const candidat of candidats.slice(0, 2)) {
+  for (const candidat of candidats.slice(0, 6)) {
     const count = await interroger(candidat);
     if (count != null && count > 0) {
       return {
@@ -1393,7 +1533,7 @@ async function compterArcGis(url, bbox, options = {}, hint = /./i) {
   return null;
 }
 
-async function compterWfs(url, bbox, options = {}) {
+async function compterWfs(url, bbox, options = {}, hint = /./i) {
   if (!bboxValide(bbox)) return null;
   let parsed;
   try { parsed = new URL(url); } catch { return null; }
@@ -1404,11 +1544,15 @@ async function compterWfs(url, bbox, options = {}) {
     caps.search = '';
     caps.searchParams.set('service', 'WFS');
     caps.searchParams.set('request', 'GetCapabilities');
-    const capsRes = await requeteTexte(caps.toString(), options, { timeoutMs: 5000 });
+    const capsRes = await requeteTexte(caps.toString(), options, { timeoutMs: 6000 });
     const raw = capsRes.text || '';
-    const noms = [...raw.matchAll(/<Name>([^<]+)<\/Name>/gi)].map((m) => m[1].trim())
-      .filter((name) => name && !/^(WFS|GetCapabilities|DescribeFeatureType|GetFeature|Transaction)$/i.test(name));
-    typeName = noms[noms.length - 1] || null;
+    const featureTypes = [...raw.matchAll(/<(?:\w+:)?FeatureType\b[\s\S]*?<(?:\w+:)?Name>([^<]+)<\/(?:\w+:)?Name>/gi)]
+      .map((m) => m[1].trim()).filter(Boolean);
+    const noms = featureTypes.length
+      ? featureTypes
+      : [...raw.matchAll(/<Name>([^<]+)<\/Name>/gi)].map((m) => m[1].trim())
+        .filter((name) => name && !/^(WFS|GetCapabilities|DescribeFeatureType|GetFeature|Transaction)$/i.test(name));
+    typeName = noms.find((name) => hint.test(name)) || noms[0] || null;
   }
   if (!typeName) return null;
   const [w, s, e, n] = bbox.map(Number);
@@ -1438,7 +1582,7 @@ async function compterDistributionOfficielle({ url, format = '', baseCkan = null
       if (resultat) return resultat;
     }
     if (/wfs/i.test(`${formatNorm} ${cible}`) || /[?&]service=wfs/i.test(cible)) {
-      resultat = await compterWfs(cible, bbox, options);
+      resultat = await compterWfs(cible, bbox, options, hint);
       if (resultat) return resultat;
     }
     if (/geojson|\bjson\b/i.test(formatNorm) || /\.(geojson|json)(?:$|[?#])/i.test(cible)) {
@@ -1448,8 +1592,14 @@ async function compterDistributionOfficielle({ url, format = '', baseCkan = null
         if (res.ok) {
           const count = compterGeoJsonDansBbox(res.data, bbox);
           if (count != null) return { count, portee: 'bbox du territoire résolu', method: 'geojson_features_bbox' };
+          const countTab = compterJsonTabulaireBbox(res.data, bbox);
+          if (countTab != null) return { count: countTab, portee: 'bbox du territoire résolu', method: 'json_lignes_bbox' };
         }
       }
+    }
+    if (/csv|tsv|text\/csv|text\/tab/i.test(formatNorm) || /\.(csv|tsv)(?:$|[?#])/i.test(cible)) {
+      resultat = await compterFichierTabulaire(cible, formatNorm || 'csv', bbox, options);
+      if (resultat) return resultat;
     }
   } catch {
     return null;
@@ -1464,47 +1614,64 @@ async function chercherCkanOfficiel(layer, portail, ckanBase, contexte, bbox, op
   const cacheKey = `off:ckansearch:${new URL(ckanBase).host}:${layer}:${normaliserTexte(contexte.region || contexte.label || '')}`;
   let datasets = cacheLire(cacheKey, options);
   if (!datasets) {
-    datasets = [];
+    const region = contexte.region || contexte.label || '';
+    const pays = contexte.pays || '';
+    const alias = Array.isArray(contexte.alias) && contexte.alias.length ? contexte.alias : [region];
     const requetes = [...new Set([
-      `${mots[0]} ${contexte.region || contexte.label || ''}`.trim(),
-      mots[0],
-      ...mots.slice(1, 3),
-    ])];
-    for (const q of requetes.slice(0, 2)) {
-      const res = await requeteJson(`${ckanBase}/package_search?q=${encodeURIComponent(q)}&rows=12`, options, { timeoutMs: 7000 });
+      ...alias.slice(0, 2).map((a) => `${mots[0]} ${a}`.trim()),
+      `${mots[1] || mots[0]} ${alias[1] || region}`.trim(),
+      `${mots[0]} ${pays}`.trim(),
+      mots[0], mots[1], mots[2],
+    ].filter(Boolean))].slice(0, 6);
+    const reponses = await Promise.all(requetes.map((q) =>
+      requeteJson(`${ckanBase}/package_search?q=${encodeURIComponent(q)}&rows=25`, options, { timeoutMs: 5000 })));
+    const parCle = new Map();
+    for (const res of reponses) {
       const rows = res.ok && Array.isArray(res.data?.result?.results) ? res.data.result.results : [];
-      if (rows.length) {
-        datasets = rows;
-        break;
+      for (const dataset of rows) {
+        const cle = dataset?.id || dataset?.name || dataset?.title;
+        if (cle && !parCle.has(cle)) parCle.set(cle, dataset);
       }
     }
+    datasets = [...parCle.values()];
     cacheEcrire(cacheKey, datasets, options, CACHE_OFFICIEL_TTL_MS);
   }
   const lieu = normaliserTexte(contexte.region || contexte.label || '');
+  const paysNorm = normaliserTexte(contexte.pays || '');
+  const formatExploitable = /arcgis|esri|featureserver|mapserver|geojson|wfs|service=wfs|csv|tsv|json/i;
   const classes = datasets
     .map((dataset) => {
-      const texte = `${dataset?.title || ''} ${dataset?.name || ''} ${dataset?.notes || ''}`;
-      if (!filtre.test(texte)) return null;
-      const exploitable = (dataset?.resources || []).some((r) => r?.datastore_active || /arcgis|esri|featureserver|mapserver|geojson|wfs|service=wfs/i.test(`${r?.format || ''} ${r?.url || ''}`));
-      const score = (normaliserTexte(texte).includes(lieu) && lieu ? 5 : 0)
+      const titre = texteLocalise(dataset?.title || dataset?.name || '');
+      const texte = `${titre} ${dataset?.name || ''} ${texteLocalise(dataset?.notes)}`;
+      if (!filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(titre) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(titre)) return null;
+      const exploitable = (dataset?.resources || []).some((r) => r?.datastore_active || formatExploitable.test(`${r?.format || ''} ${r?.url || ''}`));
+      const texteNorm = normaliserTexte(texte);
+      const score = (lieu && texteNorm.includes(lieu) ? 6 : 0)
+        + (paysNorm && texteNorm.includes(paysNorm) ? 2 : 0)
         + (exploitable ? 4 : 0)
         + ((dataset?.resources || []).some((r) => r?.datastore_active) ? 3 : 0)
-        + (/cadastr|parcel|permit|permis|registry|registre|sales|ventes|transaction|property/i.test(texte) ? 2 : 0);
+        + ((dataset?.resources || []).some((r) => /arcgis|esri|featureserver|mapserver|wfs|geojson/i.test(`${r?.format || ''} ${r?.url || ''}`)) ? 3 : 0)
+        + (/cadastr|parcel|permit|permis|registry|registre|sales|ventes|transaction|property|price|prix|cadastral|parcela/i.test(texte) ? 2 : 0);
       return { dataset, score };
     })
     .filter(Boolean)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, 10);
   let essais = 0;
-  const deadline = Date.now() + Number(options.officielBudgetMs || 12000);
+  const deadline = Date.now() + Number(options.officielBudgetMs || 7000);
   for (const { dataset } of classes) {
-    if (essais >= 8 || Date.now() > deadline) break;
+    if (essais >= 9 || Date.now() > deadline) break;
     const resources = (dataset.resources || []).slice()
-      .filter((r) => r?.datastore_active || /arcgis|esri|featureserver|mapserver|geojson|wfs|service=wfs/i.test(`${r?.format || ''} ${r?.url || ''}`))
-      .sort((a, b) => Number(Boolean(b?.datastore_active)) - Number(Boolean(a?.datastore_active)))
-      .slice(0, 2);
+      .filter((r) => r?.datastore_active || formatExploitable.test(`${r?.format || ''} ${r?.url || ''}`))
+      .sort((a, b) => {
+        const rang = (r) => (r?.datastore_active ? 0 : 1)
+          + (/arcgis|esri|featureserver|mapserver|wfs|geojson/i.test(`${r?.format || ''} ${r?.url || ''}`) ? 0 : 2)
+          + (/\.zip(?:$|[?#])/i.test(`${r?.url || ''}`) ? 5 : 0);
+        return rang(a) - rang(b);
+      })
+      .slice(0, 3);
     for (const resource of resources) {
-      if (essais >= 8 || Date.now() > deadline) break;
+      if (essais >= 9 || Date.now() > deadline) break;
       essais += 1;
       const format = resource?.format || resource?.mimetype || '';
       const url = resource?.url || resource?.access_url || '';
@@ -1540,72 +1707,444 @@ async function chercherDataEuropaOfficiel(layer, contexte, bbox, options = {}) {
   const mots = MOTS_CLES_OFFICIELS[layer] || [];
   const filtre = FILTRES_OFFICIELS[layer];
   if (iso2.length !== 2 || !mots.length || !filtre) return null;
-  for (const mot of mots.slice(0, 2)) {
-    const cacheKey = `off:europa:${iso2}:${layer}:${mot}`;
+  const deadline = Date.now() + Number(options.officielBudgetMs || 10000);
+  const alias = [contexte.region, ...(Array.isArray(contexte.alias) ? contexte.alias : [])]
+    .filter((a, i, arr) => a && arr.indexOf(a) === i).slice(0, 2);
+  const requetes = [...new Set([
+    ...mots.slice(0, 10),
+    ...alias.map((a) => `${mots[1] || mots[0]} ${a}`.trim()),
+  ].filter(Boolean))].slice(0, 12);
+  const parCle = new Map();
+  for (const mot of requetes) {
+    if (Date.now() > deadline - 5000) break;
+    const cacheKey = `off:europa:${iso2}:${layer}:${normaliserTexte(mot)}`;
     let rows = cacheLire(cacheKey, options);
     if (!rows) {
       const facets = encodeURIComponent(JSON.stringify({ country: [iso2] }));
       const url = `${DATA_EUROPA_SEARCH_ENDPOINT}?q=${encodeURIComponent(mot)}&filters=dataset&facets=${facets}&limit=6`;
-      const res = await requeteJson(url, options, { timeoutMs: 7000 });
+      const res = await requeteJson(url, options, { timeoutMs: 2500 });
       rows = res.ok && Array.isArray(res.data?.result?.results) ? res.data.result.results : [];
       cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
     }
-    if (!rows.length && mot !== mots.slice(0, 2).at(-1)) continue;
-    const classes = rows
-      .map((dataset) => {
-        const texte = `${texteLocalise(dataset?.title)} ${texteLocalise(dataset?.description)}`;
-        if (!filtre.test(texte)) return null;
-        const score = (texte.toLowerCase().includes(normaliserTexte(contexte.region || contexte.label || '')) ? 4 : 0)
-          + ((dataset?.distributions || []).length ? 1 : 0);
-        return { dataset, score };
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 4);
-    const deadline = Date.now() + Number(options.officielBudgetMs || 12000);
-    for (const { dataset } of classes) {
-      if (Date.now() > deadline) break;
-      const distributions = Array.isArray(dataset.distributions) ? dataset.distributions : [];
-      let essais = 0;
-      for (const dist of distributions.slice(0, 4)) {
-        if (essais >= 4 || Date.now() > deadline) break;
-        const urls = Array.isArray(dist.access_url) ? dist.access_url : [dist.access_url].filter(Boolean);
-        const url = urls[0];
-        if (!url) continue;
-        const format = `${dist.format?.id || ''} ${dist.format?.label || ''} ${dist.media_type || ''}`;
-        if (!/arcgis|esri|featureserver|mapserver|geojson|wfs|service=wfs|json/i.test(`${format} ${url}`) || /wms/i.test(format)) continue;
-        essais += 1;
-        const compteur = await compterDistributionOfficielle({
-          url, format, contexte, bbox, options, hint: filtre,
-        });
-        if (compteur && compteur.count > 0) {
-          const titre = texteLocalise(dataset.title).slice(0, 150) || 'jeu de données officiel';
-          const catalogue = texteLocalise(dataset.catalog?.title) || 'data.europa.eu';
-          const editeur = texteLocalise(dataset.publisher?.name) || texteLocalise(dataset.creator?.name) || '';
-          const licence = texteLocalise(dist.license?.label) || texteLocalise(dist.license?.id) || texteLocalise(dataset.license?.label) || 'Licence non précisée';
-          const datasetUrl = texteLocalise(dataset.page) || texteLocalise(dataset.identifier?.[0]) || url;
-          const page = /^https?:\/\//i.test(datasetUrl) ? datasetUrl : (texteLocalise(dataset.page) || url);
-          return {
-            type: 'officielle',
-            sourceNom: `data.europa.eu — ${titre} (${catalogue})`,
-            sourceUrl: page,
-            datasetUrl: page,
-            endpoint: url,
-            licence,
-            origine: `Jeu de données officiel « ${titre} »${editeur ? ` publié par ${editeur}` : ''} via le catalogue DCAT data.europa.eu (${texteLocalise(dataset.country?.label) || contexte.pays || iso2})`,
-            portee: compteur.portee,
-            method: compteur.method,
-            count: compteur.count,
-            dataset: { titre, organisation: editeur, portail: 'data.europa.eu', portailUrl: 'https://data.europa.eu/', licence, ressource: texteLocalise(dist.title) || null },
-          };
-        }
+    for (const dataset of rows) {
+      const cle = dataset?.page || texteLocalise(dataset?.identifier?.[0]) || texteLocalise(dataset?.title) || dataset?.id;
+      if (cle && !parCle.has(cle)) parCle.set(cle, dataset);
+    }
+  }
+  if (!parCle.size) return null;
+  const arret = new Set(['commu', 'depar', 'provi', 'regio', 'terri', 'pays', 'etats', 'state', 'count', 'united', 'grand', 'canto']);
+  const racinesPays = new Set(normaliserTexte(contexte.pays || '').split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 5).map((w) => w.slice(0, 5)));
+  const racines = [...new Set(alias
+    .flatMap((a) => normaliserTexte(a).split(/[^a-z0-9]+/))
+    .filter((w) => w.length >= 5)
+    .map((w) => w.slice(0, 5))
+    .filter((r) => r.length === 5 && !arret.has(r) && !racinesPays.has(r)))];
+  const classesParTitre = new Map();
+  for (const dataset of parCle.values()) {
+    const titreDataset = textePrefere(dataset?.title);
+    const editeur = textePrefere(dataset?.publisher?.name) || textePrefere(dataset?.creator?.name) || '';
+    const texte = `${titreDataset} ${texteLocalise(dataset?.description)} ${editeur}`;
+    if (!filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(titreDataset) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(titreDataset)) continue;
+    const texteNorm = normaliserTexte(`${texte} ${texteLocalise(dataset?.catalog?.title)}`);
+    const titreEditeurNorm = normaliserTexte(`${titreDataset} ${editeur}`);
+    let score = 0;
+    for (const racine of racines) {
+      if (titreEditeurNorm.includes(racine)) score += 12;
+      else if (texteNorm.includes(racine)) score += 2;
+    }
+    if ((dataset?.distributions || []).length) score += 1;
+    if ((dataset?.distributions || []).some((d) => /arcgis|esri|featureserver|mapserver|wfs/i.test(`${d?.format?.id || ''} ${d?.format?.label || ''} ${JSON.stringify(d?.access_url || '')}`))) score += 2;
+    const cleTitre = normaliserTexte(`${titreDataset}|${editeur}`);
+    const precedent = classesParTitre.get(cleTitre);
+    if (!precedent || precedent.score < score) classesParTitre.set(cleTitre, { dataset, score, titreDataset, editeur });
+  }
+  const classes = [...classesParTitre.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+  for (const { dataset, titreDataset, editeur } of classes) {
+    if (Date.now() > deadline) break;
+    const distributions = Array.isArray(dataset.distributions) ? dataset.distributions : [];
+    let essais = 0;
+    const dejaVues = new Set();
+    for (const dist of distributions.slice(0, 6)) {
+      if (essais >= 3 || Date.now() > deadline) break;
+      const urls = Array.isArray(dist.access_url) ? dist.access_url : [dist.access_url].filter(Boolean);
+      const url = urls[0];
+      if (!url || /\.zip(?:$|[?#])/i.test(url)) continue;
+      const cleUrl = `${url}`.replace(/([?&])f=[^&]*/i, '$1').replace(/[?&]$/, '');
+      if (dejaVues.has(cleUrl)) continue;
+      dejaVues.add(cleUrl);
+      const format = `${dist.format?.id || ''} ${dist.format?.label || ''} ${dist.media_type || ''}`;
+      if (!/arcgis|esri|featureserver|mapserver|geojson|wfs|service=wfs|json|csv|tsv/i.test(`${format} ${url}`) || /wms/i.test(format)) continue;
+      essais += 1;
+      const compteur = await compterDistributionOfficielle({
+        url, format, contexte, bbox, options, hint: filtre,
+      });
+      if (compteur && compteur.count > 0) {
+        const titre = titreDataset.slice(0, 150) || 'jeu de données officiel';
+        const catalogue = textePrefere(dataset.catalog?.title) || 'data.europa.eu';
+        const licence = licenceLisible(textePrefere(dist.license?.label) || textePrefere(dist.license?.id) || textePrefere(dataset.license?.label)) || 'Licence non précisée';
+        const datasetUrl = textePrefere(dataset.page) || textePrefere(dataset.identifier?.[0]) || url;
+        const page = /^https?:\/\//i.test(datasetUrl) ? datasetUrl : (textePrefere(dataset.page) || url);
+        return {
+          type: 'officielle',
+          sourceNom: `data.europa.eu — ${titre} (${catalogue})`,
+          sourceUrl: page,
+          datasetUrl: page,
+          endpoint: url,
+          licence,
+          origine: `Jeu de données officiel « ${titre} »${editeur ? ` publié par ${editeur}` : ''} via le catalogue DCAT data.europa.eu (${textePrefere(dataset.country?.label) || contexte.pays || iso2})`,
+          portee: compteur.portee,
+          method: compteur.method,
+          count: compteur.count,
+          dataset: { titre, organisation: editeur, portail: 'data.europa.eu', portailUrl: 'https://data.europa.eu/', licence, ressource: textePrefere(dist.title) || null },
+        };
       }
     }
   }
   return null;
 }
 
-/** Découverte dynamique couche par couche : portails Wikidata → CKAN/DCAT → comptage réel. */
+function textePrefere(value) {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map(textePrefere).find(Boolean) || '';
+  if (value && typeof value === 'object') {
+    for (const cle of ['fr', 'en', ...Object.keys(value)]) {
+      const v = value[cle];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+  }
+  return '';
+}
+
+function licenceLisible(value) {
+  const texte = texteSansHtml(value).slice(0, 180);
+  if (!texte) return '';
+  const cc = texte.match(/creativecommons\.org\/licenses\/(by(?:-nc)?(?:-sa)?|cc0|zero)\/(\d(?:\.\d)?)/i);
+  if (cc) {
+    const code = cc[1].toLowerCase();
+    if (code === 'cc0' || code === 'zero') return 'CC0 1.0';
+    return `CC ${code.toUpperCase()} ${cc[2]}`.trim();
+  }
+  return texte;
+}
+
+function texteSansHtml(value) {
+  return texteLocalise(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+async function aliasTerritoire(origine, contexte, options = {}) {
+  const region = contexte?.region || origine?.region || '';
+  const pays = contexte?.pays || origine?.pays || '';
+  const base = String(region || contexte?.label || pays || '').trim();
+  if (!base) return [];
+  const key = `off:alias:${contexte?.paysCode || ''}:${normaliserTexte(region)}:${normaliserTexte(pays)}`;
+  const cached = cacheLire(key, options);
+  if (cached) return cached;
+  const params = new URLSearchParams({
+    format: 'jsonv2', limit: '2', namedetails: '1', 'accept-language': 'fr',
+    q: [region, pays].filter(Boolean).join(', ') || contexte?.label || base,
+  });
+  if (contexte?.paysCode) params.set('countrycodes', String(contexte.paysCode).toLowerCase());
+  const res = await requeteJson(`${NOMINATIM_TERRITOIRE_ENDPOINT}?${params.toString()}`, options, { timeoutMs: 4000 });
+  const row = res.ok && Array.isArray(res.data) ? res.data[0] : null;
+  const noms = new Set([region, base].filter(Boolean));
+  if (row) {
+    const details = row.namedetails || {};
+    for (const cle of ['name', 'name:en', 'name:fr', 'name:es', 'name:de', 'name:nl', 'name:pt', 'name:it']) {
+      if (details[cle]) noms.add(String(details[cle]).trim());
+    }
+    if (details.ref) noms.add(String(details.ref).trim());
+    if (row.name) noms.add(String(row.name).trim());
+    const premier = String(row.display_name || '').split(',')[0]?.trim();
+    if (premier) noms.add(premier);
+  }
+  const resultat = [...noms].filter((n) => n && n.length > 1).slice(0, 8);
+  cacheEcrire(key, resultat, options, CACHE_OFFICIEL_TTL_MS);
+  return resultat;
+}
+
+function producteurSemblePublic(texte) {
+  return /(\.gov(\.|$)|\.gouv\.|\.gob\.|\.govt\.|\.gc\.ca$|\.admin\.ch$|\.overheid\.nl$|\.gv\.at$|\.europa\.eu$|government|ministry|ministère|ministere|department|département|regional|district|provincial|federal|national|municipal|municipality|city of|county|state of|authority|agency|commission|board|office|institut|institute|catastro|cadastre|cadastral|registry|registre|registro|dirección|direzione|direção|gemeente|provincie|regione|comune|ayuntamiento|diputación|prefeitura|public|basisregistraties|kadaster|kadastraal|cadastro|cadastral|autorit|govern|minister|comunidad|comunitat|provinc|rijksoverheid|waterschap)/i.test(texte);
+}
+
+async function chercherArcGisHubOfficiel(layer, contexte, bbox, options = {}) {
+  const mots = MOTS_CLES_OFFICIELS[layer] || [];
+  const filtre = FILTRES_OFFICIELS[layer];
+  if (!mots.length || !filtre || !bboxValide(bbox)) return null;
+  const region = contexte.region || contexte.label || '';
+  const pays = contexte.pays || '';
+  const cacheKey = `off:arcgishub:${contexte.paysCode || ''}:${layer}:${normaliserTexte(region)}:${normaliserTexte(pays)}`;
+  const cacheGenerique = `off:arcgishub:gen:${layer}`;
+  let rows = cacheLire(cacheKey, options);
+  if (!rows) {
+    const alias = Array.isArray(contexte.alias) && contexte.alias.length ? contexte.alias : [region];
+    const a0 = alias[0] || region;
+    const a1 = alias[1] || a0;
+    const requetesRegion = [...new Set([
+      `${mots[0]} ${a0}`.trim(), `${mots[0]} ${a1}`.trim(),
+    ].filter((q) => q.length > 3))].slice(0, 2);
+    let rowsGen = cacheLire(cacheGenerique, options);
+    const requetesGen = rowsGen ? [] : [...new Set(mots.slice(0, 5).filter((q) => q && q.length > 3))];
+    const [repRegion, repGen] = await Promise.all([
+      Promise.all(requetesRegion.map((q) => requeteJson(`${ARCGIS_HUB_SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}&limit=12`, options, { timeoutMs: 4500 }))),
+      Promise.all(requetesGen.map((q) => requeteJson(`${ARCGIS_HUB_SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}&limit=12`, options, { timeoutMs: 4500 }))),
+    ]);
+    const parId = new Map();
+    const ajouter = (reponses) => {
+      for (const res of reponses) {
+        const features = Array.isArray(res.data?.features) ? res.data.features : [];
+        for (const feature of features) {
+          const props = feature?.properties || feature || {};
+          const id = props.id || feature?.id || `${props.title}|${props.url}`;
+          if (id && !parId.has(id)) parId.set(id, props);
+        }
+      }
+    };
+    ajouter(repRegion);
+    if (!rowsGen) {
+      rowsGen = [];
+      const parGen = new Map();
+      for (const res of repGen) {
+        const features = Array.isArray(res.data?.features) ? res.data.features : [];
+        for (const feature of features) {
+          const props = feature?.properties || feature || {};
+          const id = props.id || feature?.id || `${props.title}|${props.url}`;
+          if (id && !parGen.has(id)) parGen.set(id, props);
+        }
+      }
+      rowsGen = [...parGen.values()];
+      cacheEcrire(cacheGenerique, rowsGen, options, CACHE_OFFICIEL_TTL_MS);
+    }
+    for (const props of rowsGen) {
+      const id = props.id || `${props.title}|${props.url}`;
+      if (id && !parId.has(id)) parId.set(id, props);
+    }
+    rows = [...parId.values()];
+    cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
+  }
+  const deadline = Date.now() + Number(options.officielBudgetMs || 6000);
+  const classes = rows.map((props) => {
+    const type = String(props?.type || '');
+    const url = String(props?.url || '');
+    if (!/feature service|map service|feature layer/i.test(type) || !/^https?:\/\//i.test(url)) return null;
+    const titre = texteSansHtml(props?.title);
+    const texte = `${titre} ${texteSansHtml(props?.description)} ${texteLocalise(props?.source)} ${texteLocalise(props?.owner)}`;
+    if (!filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(titre) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(titre)) return null;
+    let host = '';
+    try { host = new URL(url).host.toLowerCase(); } catch { return null; }
+    const publicOk = producteurSemblePublic(`${host} ${props?.source || ''} ${props?.owner || ''} ${texte}`);
+    if (!publicOk) return null;
+    const texteNorm = normaliserTexte(texte);
+    const score = (/feature service|map service/i.test(type) ? 2 : 0)
+      + (region && texteNorm.includes(normaliserTexte(region)) ? 4 : 0)
+      + (pays && texteNorm.includes(normaliserTexte(pays)) ? 1 : 0)
+      + (/\.gov(\.|$)|maps\.gov\.bc\.ca/i.test(host) ? 4 : 0)
+      + (/cadastr|parcel|permit|permis|price|sales|ventes|cadastral/i.test(texte) ? 1 : 0);
+    return { props, host, score };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 5);
+  for (const { props, host } of classes) {
+    if (Date.now() > deadline) break;
+    const compteur = await compterArcGis(String(props.url), bbox, options, filtre);
+    if (compteur && compteur.count > 0) {
+      const titre = texteSansHtml(props.title).slice(0, 160) || 'service ArcGIS officiel';
+      const producteur = texteSansHtml(props.source || props.orgName || props.owner || host).slice(0, 140);
+      const licence = texteSansHtml(props.license || props.licenseInfo || props.accessInformation || '').slice(0, 120) || 'Licence non précisée';
+      const id = String(props.id || '');
+      const page = id ? `https://www.arcgis.com/home/item.html?id=${encodeURIComponent(id)}` : String(props.url);
+      return {
+        type: 'officielle',
+        sourceNom: `ArcGIS Hub — ${titre}`,
+        sourceUrl: page,
+        datasetUrl: page,
+        endpoint: compteur.endpoint || props.url,
+        licence,
+        origine: `Jeu de données officiel « ${titre} » publié par ${producteur} via ArcGIS Hub (service ${host})`,
+        portee: compteur.portee,
+        method: 'arcgis_hub_query',
+        count: compteur.count,
+        dataset: { titre, organisation: producteur, portail: 'ArcGIS Hub', portailUrl: 'https://hub.arcgis.com/', licence, ressource: id || props.url },
+      };
+    }
+  }
+  return null;
+}
+
+async function chercherSocrataOfficiel(layer, contexte, bbox, options = {}) {
+  const mots = MOTS_CLES_OFFICIELS[layer] || [];
+  const filtre = FILTRES_OFFICIELS[layer];
+  if (!mots.length || !filtre || !bboxValide(bbox)) return null;
+  const region = contexte.region || contexte.label || '';
+  const pays = contexte.pays || '';
+  const cacheKey = `off:socrata:${contexte.paysCode || ''}:${layer}:${normaliserTexte(region)}:${normaliserTexte(pays)}`;
+  const cacheGenerique = `off:socrata:gen:${layer}`;
+  let rows = cacheLire(cacheKey, options);
+  if (!rows) {
+    const alias = Array.isArray(contexte.alias) && contexte.alias.length ? contexte.alias : [region];
+    const a0 = alias[0] || region;
+    const a1 = alias[1] || a0;
+    const requetesRegion = [...new Set([
+      `${mots[0]} ${a0}`.trim(), `${mots[0]} ${a1}`.trim(),
+    ].filter((q) => q.length > 3))].slice(0, 2);
+    let rowsGen = cacheLire(cacheGenerique, options);
+    const requetesGen = rowsGen ? [] : [...new Set(mots.slice(0, 4).filter((q) => q && q.length > 3))];
+    const [repRegion, repGen] = await Promise.all([
+      Promise.all(requetesRegion.map((q) => requeteJson(`${SOCRATA_DISCOVERY_ENDPOINT}?q=${encodeURIComponent(q)}&only=dataset&limit=12`, options, { timeoutMs: 4500 }))),
+      Promise.all(requetesGen.map((q) => requeteJson(`${SOCRATA_DISCOVERY_ENDPOINT}?q=${encodeURIComponent(q)}&only=dataset&limit=12`, options, { timeoutMs: 4500 }))),
+    ]);
+    const parCle = new Map();
+    const ajouter = (reponses) => {
+      for (const res of reponses) {
+        const list = Array.isArray(res.data?.results) ? res.data.results : [];
+        for (const entry of list) {
+          const domain = entry?.metadata?.domain;
+          const id = entry?.resource?.id;
+          if (!domain || !id) continue;
+          const cle = `${domain}|${id}`;
+          if (!parCle.has(cle)) parCle.set(cle, { ...entry, _domain: domain, _id: id });
+        }
+      }
+    };
+    ajouter(repRegion);
+    if (!rowsGen) {
+      const parGen = new Map();
+      for (const res of repGen) {
+        const list = Array.isArray(res.data?.results) ? res.data.results : [];
+        for (const entry of list) {
+          const domain = entry?.metadata?.domain;
+          const id = entry?.resource?.id;
+          if (!domain || !id) continue;
+          const cle = `${domain}|${id}`;
+          if (!parGen.has(cle)) parGen.set(cle, { ...entry, _domain: domain, _id: id });
+        }
+      }
+      rowsGen = [...parGen.values()];
+      cacheEcrire(cacheGenerique, rowsGen, options, CACHE_OFFICIEL_TTL_MS);
+    }
+    for (const entry of rowsGen) {
+      const cle = `${entry._domain}|${entry._id}`;
+      if (!parCle.has(cle)) parCle.set(cle, entry);
+    }
+    rows = [...parCle.values()];
+    cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
+  }
+  const deadline = Date.now() + Number(options.officielBudgetMs || 6000);
+  const candidates = rows.map((entry) => {
+    const nom = String(entry?.resource?.name || '');
+    const texte = `${nom} ${texteLocalise(entry?.resource?.description)} ${texteLocalise(entry?.metadata?.description)}`;
+    if (!filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(nom) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(nom)) return null;
+    const texteNorm = normaliserTexte(texte);
+    const score = (region && texteNorm.includes(normaliserTexte(region)) ? 3 : 0)
+      + (pays && texteNorm.includes(normaliserTexte(pays)) ? 1 : 0)
+      + (entry?.metadata?.license ? 1 : 0);
+    return { entry, nom, score };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 5);
+  for (const { entry, nom } of candidates) {
+    if (Date.now() > deadline) break;
+    const domain = entry._domain;
+    const id = entry._id;
+    const [w, s, e, n] = bbox.map(Number);
+    try {
+      const vue = await requeteJson(`https://${domain}/api/views/${encodeURIComponent(id)}.json`, options, { timeoutMs: 4000 });
+      const colonnes = Array.isArray(vue.data?.columns) ? vue.data.columns : [];
+      const noms = colonnes.map((c) => String(c?.fieldName || c?.name || '')).filter(Boolean);
+      const latCol = noms.find((c) => /^(latitude|lat)$/i.test(c)) || noms.find((c) => /lat/i.test(c) && !/plat|flat|plate/i.test(c));
+      const lonCol = noms.find((c) => /^(longitude|lon|lng)$/i.test(c)) || noms.find((c) => /lon|lng/i.test(c));
+      if (!latCol || !lonCol || latCol === lonCol) continue;
+      if (!/^[A-Za-z0-9_]+$/.test(latCol) || !/^[A-Za-z0-9_]+$/.test(lonCol)) continue;
+      const where = `${latCol} between ${s} and ${n} AND ${lonCol} between ${w} and ${e}`;
+      const res = await requeteJson(`https://${domain}/resource/${encodeURIComponent(id)}.json?$select=count(*)&$where=${encodeURIComponent(where)}`, options, { timeoutMs: 4500 });
+      const ligne = Array.isArray(res.data) ? res.data[0] : res.data;
+      const count = Number(ligne?.count ?? ligne?.COUNT);
+      if (!res.ok || !Number.isFinite(count) || count <= 0) continue;
+      const licence = texteSansHtml(entry?.metadata?.license?.name || entry?.metadata?.license || entry?.metadata?.licenseId || '').slice(0, 120) || 'Licence non précisée';
+      const producteur = texteSansHtml(entry?.metadata?.attribution || entry?.metadata?.author || entry?.metadata?.owner?.display_name || domain).slice(0, 140);
+      const page = String(entry?.link || entry?.permalink || `https://${domain}/d/${id}`);
+      return {
+        type: 'officielle',
+        sourceNom: `Socrata — ${nom} (${domain})`,
+        sourceUrl: page,
+        datasetUrl: page,
+        endpoint: `https://${domain}/resource/${id}.json`,
+        licence,
+        origine: `Jeu de données officiel « ${nom} » publié par ${producteur} sur le portail Socrata ${domain}`,
+        portee: 'bbox du territoire résolu',
+        method: 'socrata_soda_count_bbox',
+        count,
+        dataset: { titre: nom, organisation: producteur, portail: 'Socrata', portailUrl: `https://${domain}/`, licence, ressource: id },
+      };
+    } catch { /* candidat suivant */ }
+  }
+  return null;
+}
+
+async function chercherOdsOfficiel(layer, contexte, bbox, options = {}) {
+  const mots = MOTS_CLES_OFFICIELS[layer] || [];
+  const filtre = FILTRES_OFFICIELS[layer];
+  if (!mots.length || !filtre || !bboxValide(bbox)) return null;
+  const region = contexte.region || contexte.label || '';
+  const pays = contexte.pays || '';
+  const cacheKey = `off:ods:${layer}:${normaliserTexte(mots[0])}`;
+  let rows = cacheLire(cacheKey, options);
+  if (!rows) {
+    const where = encodeURIComponent(`search("${mots[0].replace(/"/g, ' ')}")`);
+    const res = await requeteJson(`${OPENDATASOFT_CATALOG_ENDPOINT}?where=${where}&limit=15`, options, { timeoutMs: 5000 });
+    rows = res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
+    cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
+  }
+  const deadline = Date.now() + Number(options.officielBudgetMs || 6000);
+  const candidates = rows.map((entry) => {
+    const meta = entry?.metas?.default || {};
+    const titre = texteLocalise(meta.title || entry?.dataset_id);
+    const texte = `${titre} ${texteLocalise(meta.description)} ${texteLocalise(meta.keyword)}`;
+    if (!filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(titre) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(titre)) return null;
+    const texteNorm = normaliserTexte(texte);
+    const score = (region && texteNorm.includes(normaliserTexte(region)) ? 3 : 0)
+      + (pays && texteNorm.includes(normaliserTexte(pays)) ? 1 : 0);
+    return { entry, meta, titre, score };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 4);
+  for (const { entry, meta, titre } of candidates) {
+    if (Date.now() > deadline) break;
+    const id = String(entry?.dataset_id || '');
+    const domain = String(meta.domain || 'data.opendatasoft.com');
+    if (!id) continue;
+    try {
+      const metaRes = await requeteJson(`https://${domain}/api/explore/v2.1/catalog/datasets/${encodeURIComponent(id)}`, options, { timeoutMs: 4000 });
+      const fields = Array.isArray(metaRes.data?.fields) ? metaRes.data.fields : [];
+      const geo = fields.find((f) => /geo_point_2d|geo_shape/i.test(String(f?.type || '')));
+      const latF = fields.find((f) => /^(lat|latitude)$/i.test(String(f?.name || '')));
+      const lonF = fields.find((f) => /^(lon|lng|longitude)$/i.test(String(f?.name || '')));
+      if (!geo && (!latF || !lonF)) continue;
+      const [w, s, e, n] = bbox.map(Number);
+      const where = geo
+        ? `within_box(${geo.name}, ${s}, ${w}, ${n}, ${e})`
+        : `${latF.name} between ${s} and ${n} AND ${lonF.name} between ${w} and ${e}`;
+      const res = await requeteJson(`https://${domain}/api/explore/v2.1/catalog/datasets/${encodeURIComponent(id)}/records?select=count(*)&where=${encodeURIComponent(where)}`, options, { timeoutMs: 4500 });
+      const count = Number(res.data?.results?.[0]?.count ?? res.data?.results?.[0]?.total ?? res.data?.total_count);
+      if (!res.ok || !Number.isFinite(count) || count <= 0) continue;
+      const licence = texteSansHtml(meta.license || entry.license || '').slice(0, 120) || 'Licence non précisée';
+      const producteur = texteSansHtml(meta.publisher || meta.attribution || domain).slice(0, 140);
+      const page = `https://${domain}/explore/dataset/${encodeURIComponent(id)}/`;
+      return {
+        type: 'officielle',
+        sourceNom: `Open Data Soft — ${titre} (${domain})`,
+        sourceUrl: page,
+        datasetUrl: page,
+        endpoint: `https://${domain}/api/explore/v2.1/catalog/datasets/${id}`,
+        licence,
+        origine: `Jeu de données officiel « ${titre} » publié par ${producteur} sur le portail Open Data Soft ${domain}`,
+        portee: 'bbox du territoire résolu',
+        method: 'opendatasoft_records_bbox',
+        count,
+        dataset: { titre, organisation: producteur, portail: 'Open Data Soft', portailUrl: `https://${domain}/`, licence, ressource: id },
+      };
+    } catch { /* candidat suivant */ }
+  }
+  return null;
+}
+
+/** Découverte dynamique couche par couche : portails Wikidata → CKAN/DCAT → ArcGIS Hub / Socrata / Open Data Soft → comptage réel. */
 export async function chercherSourcesOfficielles({ origine, bbox, layers = [], contexte = {} } = {}, options = {}) {
   const portails = await decouvrirPortailsOfficiels(origine, options);
   const ctx = {
@@ -1618,23 +2157,47 @@ export async function chercherSourcesOfficielles({ origine, bbox, layers = [], c
   };
   const resultats = {};
   const details = {};
+  let aliasPromise = null;
+  const obtenirAlias = () => {
+    if (!aliasPromise) aliasPromise = aliasTerritoire(origine, ctx, options);
+    return aliasPromise;
+  };
   const ckanBases = new Map();
   for (const portail of portails.portails || []) {
     if (portail.type === 'dcat') { ckanBases.set(portail.host, null); continue; }
     ckanBases.set(portail.host, await detecterCkan(portail, options));
   }
+  const alias = await obtenirAlias();
+  const ctxAlias = { ...ctx, alias };
   await Promise.all(layers.map(async (layer) => {
     let trouve = null;
     for (const portail of portails.portails || []) {
       if (portail.type === 'dcat') {
-        trouve = await chercherDataEuropaOfficiel(layer, ctx, bbox, options);
+        trouve = await chercherDataEuropaOfficiel(layer, ctxAlias, bbox, options);
       } else {
         const ckan = ckanBases.get(portail.host);
-        if (ckan?.base) trouve = await chercherCkanOfficiel(layer, portail, ckan.base, ctx, bbox, options);
+        if (ckan?.base) trouve = await chercherCkanOfficiel(layer, portail, ckan.base, ctxAlias, bbox, options);
       }
       if (trouve) {
         details[layer] = { ...details[layer], portail: portail.url, portailNom: portail.nom, trouve: true };
         break;
+      }
+    }
+    if (!trouve) {
+      const [arcgis, socrata, ods] = await Promise.all([
+        chercherArcGisHubOfficiel(layer, ctxAlias, bbox, options).catch(() => null),
+        chercherSocrataOfficiel(layer, ctxAlias, bbox, options).catch(() => null),
+        chercherOdsOfficiel(layer, ctxAlias, bbox, options).catch(() => null),
+      ]);
+      trouve = arcgis || socrata || ods || null;
+      if (trouve) {
+        details[layer] = {
+          ...details[layer],
+          portail: trouve.sourceUrl || trouve.datasetUrl || trouve.endpoint || null,
+          portailNom: trouve.sourceNom,
+          fournisseur: trouve.method || null,
+          trouve: true,
+        };
       }
     }
     if (!trouve) details[layer] = { ...details[layer], trouve: false };
