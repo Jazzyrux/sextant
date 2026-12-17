@@ -165,7 +165,7 @@ test('Socrata : comptage SODA réel dans la bbox avec licence et producteur', as
   assert.equal(officiel.portee, 'bbox du territoire résolu');
 });
 
-test('Open Data Soft : comptage within_box réel et métadonnées du jeu', async () => {
+test('Open Data Soft : comptage in_bbox réel et métadonnées du jeu', async () => {
   resetSourcesMondeCaches();
   const res = await chercherSourcesOfficielles({
     origine: ORIGINE, bbox: BBOX, layers: ['cadastre'], contexte: CONTEXTE,
@@ -178,7 +178,7 @@ test('Open Data Soft : comptage within_box réel et métadonnées du jeu', async
         return json({ fields: [{ name: 'geo_point_2d', type: 'geo_point_2d' }] });
       }
       if (target.host === 'data.opendatasoft.com' && target.pathname.endsWith('/parcelles-test/records')) {
-        assert.match(target.searchParams.get('where') || '', /within_box\(geo_point_2d, 48\.85, 2\.3, 48\.88, 2\.36\)/);
+        assert.match(target.searchParams.get('where') || '', /in_bbox\(geo_point_2d, 48\.85, 2\.3, 48\.88, 2\.36\)/);
         return json({ results: [{ count: 42 }] });
       }
       if (target.href.startsWith(OPENDATASOFT_CATALOG_ENDPOINT)) {
@@ -187,8 +187,8 @@ test('Open Data Soft : comptage within_box réel et métadonnées du jeu', async
             dataset_id: 'parcelles-test',
             metas: {
               default: {
-                title: 'Cadastre officiel de la Ville',
-                description: 'Parcelles cadastrales officielles',
+                title: 'Cadastre officiel de la Colombie-Britannique',
+                description: 'Parcelles cadastrales officielles de la Colombie-Britannique',
                 license: 'Licence Ouverte 2.0',
                 publisher: 'Ville de Test',
                 domain: 'data.opendatasoft.com',

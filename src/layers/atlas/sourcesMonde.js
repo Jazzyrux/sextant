@@ -1119,6 +1119,7 @@ export const WIKIDATA_SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
 export const DATA_EUROPA_SEARCH_ENDPOINT = 'https://data.europa.eu/api/hub/search/search';
 export const NOMINATIM_TERRITOIRE_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
 export const ARCGIS_HUB_SEARCH_ENDPOINT = 'https://hub.arcgis.com/api/search/v1/collections/all/items';
+export const ARCGIS_ONLINE_SEARCH_ENDPOINT = 'https://www.arcgis.com/sharing/rest/search';
 export const SOCRATA_DISCOVERY_ENDPOINT = 'https://api.us.socrata.com/api/catalog/v1';
 export const OPENDATASOFT_CATALOG_ENDPOINT = 'https://data.opendatasoft.com/api/explore/v2.1/catalog/datasets';
 
@@ -1134,11 +1135,11 @@ const MOTS_CLES_OFFICIELS = Object.freeze({
     'ventas inmobiliarias', 'compraventa', 'woningverkopen', 'grundstueckspreise', 'kaufpreise',
   ]),
   cadastre: Object.freeze([
-    'cadastre', 'cadastral parcels', 'parcels', 'parcel map', 'parcelas catastrales',
+    'cadastre', 'cadastral parcels', 'parcels', 'parzellen', 'liegenschaften', 'parcel map', 'parcelas catastrales',
     'catastro', 'cadastro', 'cadastro predial', 'kadaster', 'grundstuecke',
     'parcelles cadastrales', 'matrikkel', 'fastighetskarta', 'land parcels', 'land registry',
     'registre foncier', 'plan cadastral', 'flurstuecke', 'percelen', 'tomtegrunnlag',
-    'ewidencja gruntow', 'cadastral map', 'property boundaries',
+    'ewidencja gruntow', 'cadastral map', 'property boundaries', 'grundbuch',
   ]),
   permis: Object.freeze([
     'building permits', 'permis de construire', 'baugenehmigung', 'baubewilligung',
@@ -1148,22 +1149,23 @@ const MOTS_CLES_OFFICIELS = Object.freeze({
     'autorisations de construire', 'demande de permis de construire', 'demandes de permis de construire',
     'permis d urbanisme', 'autorisation d urbanisme', 'autorisations urbanisme', 'baugesuche',
     'bauvorhaben', 'bauantrag', 'bouwvergunning', 'omgevingsvergunning', 'bygglov',
-    'permesso di costruire', 'concessioni edilizie', 'concessione edilizia', 'licenza edilizia',
+    'permesso di costruire', 'permessi di costruire', 'pratiche edilizie', 'titoli edilizi',
+    'concessioni edilizie', 'concessione edilizia', 'licenza edilizia',
     'alvara de construcao', 'licenca de construcao', 'planning permits', 'development permits',
     'building approval', 'construction certificate', 'complying development certificate',
     'byggetillatelse', 'byggetilladelse', 'pozwolenie na budowe', 'bouwtoelating',
-    'licencia de construccion', 'construction permit', 'development permit',
+    'licencia de construccion', 'licencias urbanisticas', 'construction permit', 'development permit',
   ]),
 });
 const TITRES_OFFICIELS = Object.freeze({
   dvf: /(property\s+(price|prices|sales?|register|transaction)|house\s+prices?|residential\s+propert|real\s+estate\s+(price|sales?|transaction)|land\s+(sales|registry|transaction)|sales\s+register|immobili|inmueble|imobili|woning|vastgoed|fastighet|eiendom|bolig|grundstueck|kaufpreis|notar|mutat|mutac|transakc|transacc|transacci|compravend|compraventa|venta|venda|vente|prix|precio|prezz|preis|prijs|pris|pre[çc]o|sprzeda|kupn|prodaj)/i,
-  cadastre: /(cadastr|catastr|katastr|kadastr|kataster|parcel|parcell|parcela|perceel|percelen|groundstueck|grundst|flurst|fastighetskarta|matrikkel|matrikel|pozem|ewidencja|land registry|registre foncier|property boundaries|parcelario)/i,
-  permis: /(building|construction|planning|development|permis|permess|autorizz|licen[cs]|baugenehm|baubewill|baugesuch|bauvorhaben|bauantrag|bouwverg|omgevingsverg|bygglov|byggetill|pozwol|alvar|edificaci|concessi|urbanisme|autorisation|demande.*permis|complying development|construction certificate)/i,
+  cadastre: /(cadastr|catastr|katastr|kadastr|kataster|parcel|parcell|parcela|parzell|perceel|percelen|groundstueck|grundst|flurst|liegenschaft|grundbuch|fastighetskarta|matrikkel|matrikel|pozem|ewidencja|land registry|registre foncier|property boundaries|parcelario)/i,
+  permis: /(building|construction|planning|development|permis|permess|pratiche edilizie|titoli edilizi|autorizz|licen[cs]|baugenehm|baubewill|baugesuch|bauvorhaben|bauantrag|bouwverg|omgevingsverg|bygglov|byggetill|pozwol|alvar|edificaci|concessi|urbanisme|urbanistic|autorisation|demande.*permis|complying development|construction certificate)/i,
 });
 const FILTRES_OFFICIELS = Object.freeze({
   dvf: /^(?![\s\S]*(?:charging|borne|bornes|electric vehicle|owner type|type de propriétaire|propriétaire|eigentümertyp))(?=[\s\S]*(?:(?:property|house|home|residential|real[- ]estate|land|immobilier|immobili[eè]re?|foncier|notarial|notaire|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)[\s\S]{0,100}(?:price|prices|sales?|transactions?|ventes?|mutations?|register|registre|index|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|compra|venda|vente)|(?:price|prices|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|sales?|transactions?|ventes?|mutations?|compraventa)[\s\S]{0,100}(?:property|house|home|residential|real[- ]estate|immobilier|immobili[eè]re?|foncier|land|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)|notarial|notaire|compraventa|kaufpreis))/i,
-  cadastre: /(cadastr|parcels?|parcelles?|land registry|registre foncier|catastro|cadastro|foncier|grundst[uü]ck|flurst[uü]ck|kadaster|kadastr|kataster|parcela|parcelle|percelen|matrikkel|fastighetskarta|ewidencja|property boundaries|parcel map|cadastral map)/i,
-  permis: /^(?![\s\S]*(?:approval authority|planning boards?|municipalities and planning|zoning by-?law|official plan|planning scheme|planning policy|planning strategy|planning framework|planning committee|planning commission|planning department|planning guide|planning report))(?=[\s\S]*(?:building permits?|construction permits?|planning permits?|development permits?|building approvals?|development applications?|planning applications?|construction certificates?|complying development|permis de construire|permis d'urbanisme|autorisations? de construire|autorisations? d'urbanisme|demandes? de permis|permisos? de construcci[oó]n|licen[cs]as? de (?:obra|construcci[oó]n|edificaci[oó]n)|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|baubewilligung|baugesuch|baugesuche|bauvorhaben|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|concessione edilizia|concessioni edilizie|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating))/i,
+  cadastre: /^(?![\s\S]*(?:cadastre des risques|risk cadastre|cadastre des? risques?|risques? majeurs?|gefahrenkarte|hazard|inondation|flood|bruit|noise|pollu|radon|sismique|s[ée]isme|altlasten|belasteter standorte|sites? contamin|viticol|viticole|vignoble|vineyard|weinberg|weinbau|olivier?|olive|forestier|for[eê]t|forest|cadastre technique|sous-sol|ctss|sonde|chauffage|chaudi[èe]re|boiler|combustion|g[ée]othermie|geothermie|puits|forage|borehole|utilit|r[ée]seaux?|network|baumkataster|tree cadastre|catasto (?:cave|rifiuti|scarichi|impianti)|cadastre des (?:r[ée]seaux|installations|b[âa]timents|arbres)|historique|historisch|historical|archiv|archive|plan ancien|ancien cadastre|cadastre napol[ée]onien|napol[ée]onien|\b(?:1[5-8]\d\d|19[0-5]\d)\b|\bgrange\b|fac-simil|\bterrier\b|manuscrit|gravure|planche))(?=[\s\S]*(?:cadastr|parcels?|parcelles?|parzell|liegenschaft|grundbuch|land registry|registre foncier|catastro|cadastro|foncier|grundst[uü]ck|flurst[uü]ck|kadaster|kadastr|kataster|parcela|parcelle|percelen|matrikkel|fastighetskarta|ewidencja|property boundaries|parcel map|cadastral map))/i,
+  permis: /^(?![\s\S]*(?:approval authority|planning boards?|municipalities and planning|zoning by-?law|official plan|planning scheme|planning policy|planning strategy|planning framework|planning committee|planning commission|planning department|planning guide|planning report|r[ée]gions? de la direction|r[ée]gions? des autorisations?|r[ée]gions? d.autoris|authority regions?|approval regions?|directorate regions?))(?=[\s\S]*(?:building permits?|construction permits?|planning permits?|development permits?|building approvals?|development applications?|planning applications?|construction certificates?|complying development|permis de construire|permis d'urbanisme|autorisations? de construire|autorisations? d'urbanisme|demandes? de permis|permisos? de construcci[oó]n|licen[cs]as? de (?:obra|construcci[oó]n|edificaci[oó]n|urban[ií]sticas?)|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|baubewilligung|baugesuch|baugesuche|bauvorhaben|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|permessi di costruire|pratiche edilizie|titoli edilizi|concessione edilizia|concessioni edilizie|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating))/i,
 });
 
 function bboxValide(bbox) {
@@ -1223,10 +1225,11 @@ export async function decouvrirPortailsOfficiels(origine, options = {}) {
       });
     }
   }
+  let territoireRegion = null;
   if (origine?.region) {
     const portailsRegion = Array.isArray(origine.wikidataPortails) && origine.wikidataPortails.length
       ? origine.wikidataPortails
-      : (await resoudreTerritoireWikidata({
+      : (territoireRegion = await resoudreTerritoireWikidata({
         region: origine.region,
         paysLabel: origine.pays,
         paysCode: origine.paysCode,
@@ -1239,13 +1242,42 @@ export async function decouvrirPortailsOfficiels(origine, options = {}) {
       try { host = new URL(url).host.toLowerCase(); } catch { continue; }
       if (!host || vus.has(host)) continue;
       vus.add(host);
+      const nomParent = portailRegion?.territoireParent ? ` (${portailRegion.territoireParent})` : '';
       portails.push({
-        nom: String(portailRegion?.nom || host),
+        nom: `${String(portailRegion?.nom || host)}${nomParent}`,
         url,
         host,
         type: 'portail',
-        origine: 'Wikidata P8402 (portail régional), site officiel P856',
+        niveau: portailRegion?.niveau || 'entite',
+        origine: portailRegion?.niveau === 'parent'
+          ? 'Wikidata P8402 (portail du territoire parent), site officiel P856'
+          : 'Wikidata P8402 (portail régional), site officiel P856',
       });
+    }
+    // Portails P8402 des sous-régions administratives directes (P131) : un
+    // territoire régional agrège ainsi les portails locaux officiels sans table pays.
+    const regionId = origine.wikidataId || territoireRegion?.id || null;
+    if (regionId && /^Q\d+$/.test(String(regionId))) {
+      const sparqlSousRegions = `SELECT DISTINCT ?portail ?portailLabel ?url WHERE { ?sub wdt:P131 wd:${regionId} . ?sub wdt:P8402 ?portail . ?portail wdt:P856 ?url . SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr". } } LIMIT 12`;
+      const resSousRegions = await requeteJson(`${WIKIDATA_SPARQL_ENDPOINT}?format=json&query=${encodeURIComponent(sparqlSousRegions)}`, options, { timeoutMs: options.officielTimeoutMs || 8000 });
+      if (resSousRegions.ok && Array.isArray(resSousRegions.data?.results?.bindings)) {
+        for (const row of resSousRegions.data.results.bindings) {
+          const url = String(row?.url?.value || '').trim();
+          if (!/^https?:\/\//i.test(url)) continue;
+          let host = '';
+          try { host = new URL(url).host.toLowerCase(); } catch { continue; }
+          if (!host || vus.has(host)) continue;
+          vus.add(host);
+          portails.push({
+            nom: String(row?.portailLabel?.value || host),
+            url,
+            host,
+            type: 'portail',
+            niveau: 'sous-region',
+            origine: 'Wikidata P8402 (sous-région), site officiel P856',
+          });
+        }
+      }
     }
   }
   if (code.length === 2) {
@@ -1285,13 +1317,53 @@ async function detecterCkan(portail, options = {}) {
     `${origin}/opendata/api/3/action`,
     `${origin}/api/3`,
   ])];
+  let resultatTrouve = null;
   for (const base of bases) {
     const res = await requeteJson(`${base}/package_search?q=cadastre&rows=1`, options, { timeoutMs: 5000 });
     if (res.ok && res.data?.success === true && res.data?.result) {
-      const resultat = { base, portail, bytes: Number(res.bytes || 0), latencyMs: Number(res.latencyMs || 0) };
-      cacheEcrire(key, resultat, options, CACHE_OFFICIEL_TTL_MS);
-      return resultat;
+      resultatTrouve = { base, portail, bytes: Number(res.bytes || 0), latencyMs: Number(res.latencyMs || 0) };
+      break;
     }
+  }
+  // Portail vitrine (ex. www.data.<territoire>) dont l'API CKAN vit sur un
+  // sous-domaine générique « discover. » ou « catalogue. » (zéro table pays).
+  if (!resultatTrouve) {
+    let host = '';
+    try { host = new URL(portail.url).host.toLowerCase(); } catch { host = ''; }
+    if (host) {
+      const sansWww = host.replace(/^www\d*\./i, '');
+      const prefixes = ['discover', 'catalogue', 'data', 'opendata'];
+      const candidats = [...new Set(prefixes.map((prefix) => `https://${prefix}.${sansWww}/api/3/action`))];
+      const reponses = await Promise.all(candidats.map((base) =>
+        requeteJson(`${base}/package_search?q=cadastre&rows=1`, options, { timeoutMs: 2500 })));
+      const index = reponses.findIndex((res) => res.ok && res.data?.success === true && res.data?.result);
+      if (index >= 0) {
+        const res = reponses[index];
+        resultatTrouve = { base: candidats[index], portail, bytes: Number(res.bytes || 0), latencyMs: Number(res.latencyMs || 0) };
+      }
+    }
+  }
+  if (resultatTrouve) {
+    cacheEcrire(key, resultatTrouve, options, CACHE_OFFICIEL_TTL_MS);
+    return resultatTrouve;
+  }
+  cacheEcrire(key, { none: true }, options, 30 * 60 * 1000);
+  return null;
+}
+
+async function detecterOds(portail, options = {}) {
+  if (!portail?.url) return null;
+  let origin;
+  try { origin = new URL(portail.url).origin; } catch { return null; }
+  const key = `off:odsdetect:${origin}`;
+  const cached = cacheLire(key, options);
+  if (cached) return cached;
+  const base = `${origin}/api/explore/v2.1/catalog/datasets`;
+  const res = await requeteJson(`${base}?limit=1`, options, { timeoutMs: 2000 });
+  if (res.ok && Array.isArray(res.data?.results)) {
+    const resultat = { base, host: new URL(origin).host.toLowerCase(), portail, bytes: Number(res.bytes || 0), latencyMs: Number(res.latencyMs || 0) };
+    cacheEcrire(key, resultat, options, CACHE_OFFICIEL_TTL_MS);
+    return resultat;
   }
   cacheEcrire(key, { none: true }, options, 30 * 60 * 1000);
   return null;
@@ -1711,10 +1783,10 @@ async function chercherCkanOfficiel(layer, portail, ckanBase, contexte, bbox, op
         url, format, baseCkan: ckanBase, resource, dataset, contexte, bbox, options, hint: filtre,
       });
       if (compteur && compteur.count > 0) {
-        const titre = String(dataset?.title || dataset?.name || 'jeu de données officiel');
-        const organisation = String(dataset?.organization?.title || dataset?.organization?.name || dataset?.publisher || '');
-        const licence = String(dataset?.license_title || dataset?.license_id || resource?.license || 'Licence non précisée');
-        const datasetUrl = String(dataset?.url || `${new URL(portail.url).origin}/dataset/${dataset?.name || ''}`);
+        const titre = texteSansHtml(dataset?.title) || texteSansHtml(dataset?.name) || 'jeu de données officiel';
+        const organisation = texteSansHtml(dataset?.organization?.title) || texteSansHtml(dataset?.organization?.name) || texteSansHtml(dataset?.publisher);
+        const licence = texteSansHtml(dataset?.license_title) || texteSansHtml(dataset?.license_id) || texteSansHtml(resource?.license) || 'Licence non précisée';
+        const datasetUrl = String((typeof dataset?.url === 'string' && dataset.url) || `${new URL(portail.url).origin}/dataset/${dataset?.name || ''}`);
         return {
           type: 'officielle',
           sourceNom: `Portail officiel ${portail.nom} (CKAN) — ${titre}`,
@@ -2005,6 +2077,82 @@ async function chercherArcGisHubOfficiel(layer, contexte, bbox, options = {}) {
   return null;
 }
 
+async function chercherArcGisOnlineOfficiel(layer, contexte, bbox, options = {}) {
+  const mots = MOTS_CLES_OFFICIELS[layer] || [];
+  const filtre = FILTRES_OFFICIELS[layer];
+  if (!mots.length || !filtre || !bboxValide(bbox)) return null;
+  const region = contexte.region || contexte.label || '';
+  const pays = contexte.pays || '';
+  const cacheKey = `off:arcgisonline:${contexte.paysCode || ''}:${layer}:${normaliserTexte(region)}:${normaliserTexte(pays)}`;
+  let rows = cacheLire(cacheKey, options);
+  if (!rows) {
+    const alias = Array.isArray(contexte.alias) && contexte.alias.length ? contexte.alias : [region];
+    const a0 = alias[0] || region;
+    const a1 = alias[1] || a0;
+    const requetes = [...new Set([
+      `${mots[0]} ${a0}`.trim(), `${mots[1] || mots[0]} ${a1}`.trim(),
+      `${mots[5] || mots[0]} ${a0}`.trim(),
+    ].filter((q) => q.length > 3))].slice(0, 3);
+    const reponses = await Promise.all(requetes.map((q) =>
+      requeteJson(`${ARCGIS_ONLINE_SEARCH_ENDPOINT}?f=json&num=20&q=${encodeURIComponent(`${q} AND type:"Feature Service"`)}`, options, { timeoutMs: 3500 })));
+    const parId = new Map();
+    for (const res of reponses) {
+      const list = res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
+      for (const item of list) {
+        const id = String(item?.id || '').trim();
+        if (!id || !parId.has(id)) parId.set(id, item);
+      }
+    }
+    rows = [...parId.values()];
+    cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
+  }
+  const deadline = Date.now() + Math.min(Number(options.officielBudgetMs || 4500), 4500);
+  const classes = rows.map((props) => {
+    const type = String(props?.type || '');
+    const url = String(props?.url || '');
+    if (!/feature service|map service/i.test(type) || !/^https?:\/\//i.test(url)) return null;
+    const titre = texteSansHtml(props?.title);
+    const texte = `${titre} ${texteSansHtml(props?.snippet)} ${texteSansHtml(props?.description)} ${texteLocalise(props?.tags)} ${texteSansHtml(props?.owner)}`;
+    if (!titre || !filtre.test(texte) || !TITRES_OFFICIELS[layer]?.test(titre) || /(?:^|[^a-z])(demo|démo|sample|test|mock|exemple|example|template|tutoriel|tutorial)(?:[^a-z]|$)/i.test(titre)) return null;
+    let host = '';
+    try { host = new URL(url).host.toLowerCase(); } catch { return null; }
+    const producteurTexte = `${props?.owner || ''} ${texteSansHtml(props?.snippet)} ${titre}`;
+    if (!producteurSemblePublic(producteurTexte) && !/\.gov(\.|$)|\.gouv\.|\.gob\.|\.gc\.ca$/i.test(host)) return null;
+    const texteNorm = normaliserTexte(texte);
+    const score = (/feature service/i.test(type) ? 2 : 0)
+      + (region && texteNorm.includes(normaliserTexte(region)) ? 5 : 0)
+      + (pays && texteNorm.includes(normaliserTexte(pays)) ? 1 : 0)
+      + (/\.gov(\.|$)|\.gouv\.|\.gob\.|\.gc\.ca$/i.test(host) ? 3 : 0)
+      + (producteurSemblePublic(producteurTexte) ? 2 : 0);
+    return { props, host, score, titre, producteurTexte };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 3);
+  for (const { props, host, titre, producteurTexte } of classes) {
+    if (Date.now() > deadline) break;
+    const compteur = await compterArcGis(String(props.url), bbox, options, filtre);
+    if (compteur && compteur.count > 0) {
+      const producteur = texteSansHtml(props.owner || props.source || producteurTexte || host).slice(0, 140);
+      const licence = texteSansHtml(props.licenseInfo || props.accessInformation || '').slice(0, 120) || 'Licence non précisée';
+      const id = String(props.id || '');
+      const page = id ? `https://www.arcgis.com/home/item.html?id=${encodeURIComponent(id)}` : String(props.url);
+      const titreCourt = titre.slice(0, 160) || 'service ArcGIS officiel';
+      return {
+        type: 'officielle',
+        sourceNom: `ArcGIS Online — ${titreCourt}`,
+        sourceUrl: page,
+        datasetUrl: page,
+        endpoint: compteur.endpoint || props.url,
+        licence,
+        origine: `Jeu de données officiel « ${titreCourt} » publié par ${producteur} via ArcGIS Online (service ${host})`,
+        portee: compteur.portee,
+        method: 'arcgis_online_query',
+        count: compteur.count,
+        dataset: { titre: titreCourt, organisation: producteur, portail: 'ArcGIS Online', portailUrl: 'https://www.arcgis.com/', licence, ressource: id || props.url },
+      };
+    }
+  }
+  return null;
+}
+
 async function chercherSocrataOfficiel(layer, contexte, bbox, options = {}) {
   const mots = MOTS_CLES_OFFICIELS[layer] || [];
   const filtre = FILTRES_OFFICIELS[layer];
@@ -2114,18 +2262,32 @@ async function chercherSocrataOfficiel(layer, contexte, bbox, options = {}) {
   return null;
 }
 
-async function chercherOdsOfficiel(layer, contexte, bbox, options = {}) {
+async function chercherOdsOfficiel(layer, contexte, bbox, options = {}, portailOds = null) {
   const mots = MOTS_CLES_OFFICIELS[layer] || [];
   const filtre = FILTRES_OFFICIELS[layer];
   if (!mots.length || !filtre || !bboxValide(bbox)) return null;
   const region = contexte.region || contexte.label || '';
   const pays = contexte.pays || '';
-  const cacheKey = `off:ods:${layer}:${normaliserTexte(mots[0])}`;
+  const base = portailOds?.base || OPENDATASOFT_CATALOG_ENDPOINT;
+  const cacheKey = portailOds
+    ? `off:odsportail:${portailOds.host}:${layer}:${normaliserTexte(region)}:${normaliserTexte(pays)}`
+    : `off:ods:${layer}:${normaliserTexte(mots[0])}`;
   let rows = cacheLire(cacheKey, options);
   if (!rows) {
-    const where = encodeURIComponent(`search("${mots[0].replace(/"/g, ' ')}")`);
-    const res = await requeteJson(`${OPENDATASOFT_CATALOG_ENDPOINT}?where=${where}&limit=15`, options, { timeoutMs: 5000 });
-    rows = res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
+    const requetesMots = [...new Set(mots.slice(0, 10).filter(Boolean))];
+    const reponses = await Promise.all(requetesMots.map((mot) => {
+      const where = encodeURIComponent(`search("${mot.replace(/"/g, ' ')}")`);
+      return requeteJson(`${base}?where=${where}&limit=15`, options, { timeoutMs: 4500 });
+    }));
+    const parId = new Map();
+    for (const res of reponses) {
+      const list = res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
+      for (const entry of list) {
+        const id = String(entry?.dataset_id || '');
+        if (id && !parId.has(id)) parId.set(id, entry);
+      }
+    }
+    rows = [...parId.values()];
     cacheEcrire(cacheKey, rows, options, CACHE_OFFICIEL_TTL_MS);
   }
   const deadline = Date.now() + Number(options.officielBudgetMs || 6000);
@@ -2137,24 +2299,34 @@ async function chercherOdsOfficiel(layer, contexte, bbox, options = {}) {
     const texteNorm = normaliserTexte(texte);
     const score = (region && texteNorm.includes(normaliserTexte(region)) ? 3 : 0)
       + (pays && texteNorm.includes(normaliserTexte(pays)) ? 1 : 0);
+    // Un catalogue ODS global (hors portail officiel P8402) doit citer le
+    // territoire ou le pays pour éviter qu'un jeu frontalier d'un autre pays
+    // (ex. Sitadel France) soit compté dans une bbox suisse élargie.
+    if (!portailOds && score <= 0) return null;
     return { entry, meta, titre, score };
-  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 4);
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 5);
   for (const { entry, meta, titre } of candidates) {
     if (Date.now() > deadline) break;
     const id = String(entry?.dataset_id || '');
-    const domain = String(meta.domain || 'data.opendatasoft.com');
+    const domain = String(meta.domain || portailOds?.host || 'data.opendatasoft.com');
     if (!id) continue;
     try {
       const metaRes = await requeteJson(`https://${domain}/api/explore/v2.1/catalog/datasets/${encodeURIComponent(id)}`, options, { timeoutMs: 4000 });
       const fields = Array.isArray(metaRes.data?.fields) ? metaRes.data.fields : [];
-      const geo = fields.find((f) => /geo_point_2d|geo_shape/i.test(String(f?.type || '')));
+      const pointF = fields.find((f) => /geo_point_2d/i.test(String(f?.type || '')));
+      const shapeF = fields.find((f) => /geo_shape/i.test(String(f?.type || '')));
       const latF = fields.find((f) => /^(lat|latitude)$/i.test(String(f?.name || '')));
       const lonF = fields.find((f) => /^(lon|lng|longitude)$/i.test(String(f?.name || '')));
-      if (!geo && (!latF || !lonF)) continue;
+      if (!pointF && !shapeF && (!latF || !lonF)) continue;
       const [w, s, e, n] = bbox.map(Number);
-      const where = geo
-        ? `within_box(${geo.name}, ${s}, ${w}, ${n}, ${e})`
-        : `${latF.name} between ${s} and ${n} AND ${lonF.name} between ${w} and ${e}`;
+      let where;
+      if (pointF) {
+        where = `in_bbox(${pointF.name}, ${s}, ${w}, ${n}, ${e})`;
+      } else if (shapeF) {
+        where = `within(${shapeF.name}, geom'POLYGON((${w} ${s}, ${e} ${s}, ${e} ${n}, ${w} ${n}, ${w} ${s}))')`;
+      } else {
+        where = `${latF.name} between ${s} and ${n} AND ${lonF.name} between ${w} and ${e}`;
+      }
       const res = await requeteJson(`https://${domain}/api/explore/v2.1/catalog/datasets/${encodeURIComponent(id)}/records?select=count(*)&where=${encodeURIComponent(where)}`, options, { timeoutMs: 4500 });
       const count = Number(res.data?.results?.[0]?.count ?? res.data?.results?.[0]?.total ?? res.data?.total_count);
       if (!res.ok || !Number.isFinite(count) || count <= 0) continue;
@@ -2198,10 +2370,13 @@ export async function chercherSourcesOfficielles({ origine, bbox, layers = [], c
     return aliasPromise;
   };
   const ckanBases = new Map();
-  for (const portail of portails.portails || []) {
-    if (portail.type === 'dcat') { ckanBases.set(portail.host, null); continue; }
-    ckanBases.set(portail.host, await detecterCkan(portail, options));
-  }
+  const odsBases = new Map();
+  await Promise.all((portails.portails || []).map(async (portail) => {
+    if (portail.type === 'dcat') { ckanBases.set(portail.host, null); return; }
+    const ckan = await detecterCkan(portail, options);
+    ckanBases.set(portail.host, ckan);
+    if (!ckan?.base) odsBases.set(portail.host, await detecterOds(portail, options));
+  }));
   const alias = await obtenirAlias();
   const ctxAlias = { ...ctx, alias };
   await Promise.all(layers.map(async (layer) => {
@@ -2211,7 +2386,12 @@ export async function chercherSourcesOfficielles({ origine, bbox, layers = [], c
         trouve = await chercherDataEuropaOfficiel(layer, ctxAlias, bbox, options);
       } else {
         const ckan = ckanBases.get(portail.host);
-        if (ckan?.base) trouve = await chercherCkanOfficiel(layer, portail, ckan.base, ctxAlias, bbox, options);
+        if (ckan?.base) {
+          trouve = await chercherCkanOfficiel(layer, portail, ckan.base, ctxAlias, bbox, options);
+        } else {
+          const ods = odsBases.get(portail.host);
+          if (ods?.base) trouve = await chercherOdsOfficiel(layer, ctxAlias, bbox, options, ods);
+        }
       }
       if (trouve) {
         details[layer] = { ...details[layer], portail: portail.url, portailNom: portail.nom, trouve: true };
@@ -2225,6 +2405,9 @@ export async function chercherSourcesOfficielles({ origine, bbox, layers = [], c
         chercherOdsOfficiel(layer, ctxAlias, bbox, options).catch(() => null),
       ]);
       trouve = arcgis || socrata || ods || null;
+      if (!trouve) {
+        trouve = await chercherArcGisOnlineOfficiel(layer, ctxAlias, bbox, options).catch(() => null);
+      }
       if (trouve) {
         details[layer] = {
           ...details[layer],

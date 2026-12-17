@@ -705,6 +705,68 @@ Le blocage suisse de Vaud est levé : le territoire résolu par Wikidata/bbox co
 
 **Limites** : aucune source officielle de permis spatiale n'a été trouvée pour les 5 cas bloqués ni pour Vaud ; les portails testés sont nommés dans chaque blocage. OSM reste le repli majoritaire (95 occurrences, dont 2 nouvelles pour Vaud débloqué ; 93 hors Vaud) et les licences `custom`/non précisées sont reportées telles que publiées, sans être inventées.
 
+## Étape 27 — découverte régionale étendue et baisse des occurrences OSM
+
+L'étape 26 laissait **5 blocages `zone-flux:permis`** (Nouvelle-Galles du Sud, Wimmera, Ontario, Colombie-Britannique, Texas) et **95 occurrences OSM**. L'étape 27 étend la découverte dynamique aux portails locaux/régionaux (sous-régions Wikidata P8402, CKAN, Socrata, ArcGIS Hub, ArcGIS Online, Open Data Soft) sans table pays ni coordonnées codées en dur, et ne retient que des services **comptables exactement** dans la bbox du territoire résolu.
+
+### Ce qui change dans le code
+
+- **Territoire et héritage P8402** (`src/layers/atlas/geocodageMonde.js`) : les portails P8402 du parent P131 sont hérités quand la région n'en porte pas ; les localités/hameaux homonymes (Photon/Nominatim) cèdent la place à l'entité Wikidata (sauf échec Wikidata), ce qui résout Wimmera (`Q3569243`, centre `-37.45, 142.45`) au lieu d'un lieu-dit.
+- **Sous-régions et portails régionaux** (`src/layers/atlas/sourcesMonde.js`) : les sous-régions P131 sont interrogées par SPARQL pour récupérer leurs portails P8402 ; détection CKAN sur les sous-domaines génériques `discover`, `catalogue`, `data`, `opendata` (ex. `discover.data.vic.gov.au`) ; détection des portails Open Data Soft portés par P8402 (ex. `data.bs.ch`) et interrogation ODSQL v2.1 corrigée avec `in_bbox(field, sud, ouest, nord, est)` et `within(geo_shape, geom'POLYGON(...)')` (remplace `within_box`, inexistant en v2.1) ; recherche multi-mots-clés plafonnée à 10 avec cache ; repli ArcGIS Online Feature Service avec `returnCountOnly=true`.
+- **Comptage exact uniquement** : un service qui répond 403 ou qui n'offre pas de comptage spatial exact n'est pas compté (ex. WMS visuel `viageo.ch` pour Vaud, puis ArcGIS REST 403) ; le blocage reste nommé et chiffré avec `objetsLus=0`.
+- **Filtres de faux positifs** : rejet des cadastres thématiques/historiques (`cadastre des risques`, viticole, technique/sous-sol/CTSS, chaudières, forêts, archives et millésimes antérieurs à 1960), des registres d'autorités d'urbanisme et des jeux `demo`/`sample` ; un catalogue ODS **global** (hors portail P8402) doit citer le territoire ou le pays pour éviter qu'un jeu frontalier français (Sitadel) soit compté dans une bbox suisse élargie ; titres CKAN localisés sans `[object Object]` ; synonymes permis/parcelles multilingues (`parzellen`, `liegenschaften`, `permis`, `licencias urbanisticas`, etc.).
+- **Aucune régression France** : le chemin France n'est pas modifié ; la découverte officielle étendue reste réservée aux cas étrangers.
+
+### Échantillon étranger — avant / après
+
+Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types**.
+
+| Indicateur | Étape 26 publiée | Avant local étape 27 (ancien code) | Après étape 27 |
+| --- | ---: | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 177 (97,3 %) | 176 (96,7 %) | **177 (97,3 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 5 (2,7 %) | 6 (3,3 %) | **5 (2,7 %)** |
+| Erreurs techniques | 0 | 0 | **0** |
+| Cas avec au moins une substitution ouverte | 73 | 72 | **73** |
+| Substitutions par origine | 14 officielles + **95 OSM** | 16 officielles + 91 OSM | **17 officielles + 92 OSM** |
+| Détail officiel par couche | `dvf` 7, `cadastre` 5, `permis` 2 | non ventilé ici | **`dvf` 7, `cadastre` 7, `permis` 3** |
+| Détail OSM par couche | `dvf` 47, `cadastre` 37, `permis` 11 | non ventilé ici | **`dvf` 47, `cadastre` 35, `permis` 10** |
+| Substitutions par couche (total) | `cadastre` 41, `dvf` 54, `permis` 12 | `cadastre` 41, `dvf` 54, `permis` 12 | **`cadastre` 42, `dvf` 54, `permis` 13** |
+
+Le relevé local « avant » (ancien code, `.etape27-avant.json`) a un blocage Vaud dû à une variation Overpass pendant le lot ; le relevé final après corrections est **177 réels, 5 bloqués, 0 erreur, 17 occurrences officielles + 92 OSM (−3 OSM par rapport à l'étape 26, +3 occurrences officielles)**. Les deux faux positifs intermédiaires (cadastre viticole, Sitadel France compté pour Vaud) et les cadastres thématiques/historiques (CTSS, chaudières, parcelles 15xx-19xx) ont été rejetés avant le relevé final ; aucun chiffre inventé.
+
+### Sources officielles retenues dans l'échantillon final
+
+**12 jeux officiels** fournissent **17 comptages réels** rattachés à la bbox ou au filtre régional officiel (9 jeux déjà présents à l'étape 26, 3 nouveaux) :
+
+| Source | URL | Licence | Producteur / origine | Portée | Cas |
+| --- | --- | --- | --- | --- | ---: |
+| ArcGIS Hub — Mean Residential Property Sales (RPPI), First Time Buyers, 2022, Ireland | https://www.arcgis.com/home/item.html?id=69e273cbf7984599aefd9fa28aaed887 | `custom` (conditions du service, telles que publiées) | Esri Ireland Data (contenu CSO RPPI), `services6.arcgis.com` | bbox du territoire résolu | 3 (`dvf`) |
+| Portail officiel data.gov.ie (CKAN) — Annual New Property Prices | https://opendata.housing.gov.ie/dataset/bf577a62-ac29-4d02-b7f2-b450f7b6cb60 | Creative Commons Attribution Share-Alike 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | jeu de données régional ciblant Cork | 3 (`dvf`) |
+| ArcGIS Hub — Santa Monica parcels | https://www.arcgis.com/home/item.html?id=b5d71d19fd4b43fbb88abf07773ec0c7 | `custom` (telle que publiée) | ArcGIS DevLabs via ArcGIS Hub (`services3.arcgis.com`) | bbox du territoire résolu | 2 (`cadastre`) |
+| ArcGIS Hub — British Columbia Parcels | https://www.arcgis.com/home/item.html?id=e1d0bda25723462c92b110e9c33e7395 | `custom` (telle que publiée) | restoration@galianoconservancy.ca via ArcGIS Hub (`maps.gov.bc.ca`) | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Victoria Property And Parcel | https://www.arcgis.com/home/item.html?id=32c4c32ea097463e9200b91f3e72caef | Licence non précisée (non fournie sur l'item) | Chris_SS via ArcGIS Hub (`corp-gis.mapshare.vic.gov.au`) | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Wallonia - Plan parcellaire cadastral - situation au 01/01/2016 | https://www.arcgis.com/home/item.html?id=fa0bdeb9e1474208a8bf3b70cd6bcec3 | `custom` (conditions du service, telles que publiées) | Esri BeLux Online Public Data via ArcGIS Hub (`geoservices.wallonie.be`) | bbox du territoire résolu | 1 (`cadastre`) |
+| Portail officiel data.gov.ie (CKAN) — DLR Planning Applications | https://data.smartdublin.ie/dataset/dun-laoghaire-rathdown-county-council-planning-applications | Creative Commons Attribution 4.0 | Dún Laoghaire-Rathdown County Council, sur data.gov.ie | jeu de données régional ciblant Dún Laoghaire-Rathdown | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — Planning Application Points | https://data-housinggovie.opendata.arcgis.com/datasets/8f69dffe26324ba3acc653cf6cb5cf8b_0 | Creative Commons Attribution 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | bbox du territoire résolu | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — PSRA - Dublin Residential Property Price Register | https://data.smartdublin.ie/dataset/dublin-residential-property-price-register | Creative Commons Attribution 4.0 | Property Services Regulatory Authority, sur data.gov.ie | filtre officiel `County=Dublin` (territoire résolu) | 1 (`dvf`) |
+| **Open Data Soft — Liegenschaften: Parzellen (data.bs.ch)** (nouveau) | https://data.bs.ch/explore/dataset/100201/ | CC BY 4.0 | Grundbuch- und Vermessungsamt, portail Open Data Soft `data.bs.ch` | bbox du territoire résolu (Bâle) | 1 (`cadastre`, 15 226 objets) |
+| **Portail officiel opendata.swiss (CKAN) — Autorisation de construire - Objet** (nouveau) | https://opendata.swiss/dataset/autorisation-de-construire-objet1 | https://opendata.swiss/terms-of-use#terms_open | Canton de Genève (Kanton Genf), sur opendata.swiss | bbox du territoire résolu | 1 (`permis`, 27 341 objets) |
+| **Portail officiel opendata.swiss (CKAN) — Parcelles ou biens-fonds de la mensuration officielle** (nouveau) | https://opendata.swiss/dataset/parcelles-de-la-mensuration1 | https://opendata.swiss/terms-of-use#terms_open | Canton de Genève (Kanton Genf), sur opendata.swiss | bbox du territoire résolu | 1 (`cadastre`, 6 630 objets) |
+
+### Blocages restants et constats live
+
+**5 cas bloqués (6 occurrences `source_bloquee`, `objetsLus=0`)** : `zone-flux:permis` pour **Nouvelle-Galles du Sud, Wimmera, Ontario, Colombie-Britannique, Texas** (5 cas), plus `zone-flux:cadastre` pour Wimmera (même cas). Pour aucun de ces territoires une source officielle spatiale comptable exactement n'a été trouvée ; les portails locaux/régionaux découverts (Data.NSW, Data VIC / `discover.data.vic.gov.au`, Toronto/Ottawa/Peel, City of Victoria, Kilgore, portails fédéraux et `data.europa.eu`) sont non spatiaux, à l'échelle d'une ville hors bbox ou sans comptage exact. Constats live : Wimmera (Data VIC) ne propose que des permis urbains non spatiaux (Melbourne, BPC XLSB) ; Colombie-Britannique BPER = table SGC sans coordonnées (OGL-BC) ; Texas (Socrata Austin/Dallas) hors bbox rurale ; Ontario et NSW = registres/PDF/API non spatiaux ; Vaud = WMS `viageo.ch` non comptable exactement et ArcGIS REST 403. Chaque blocage nomme les portails testés et reste chiffré.
+
+**Contrôle France (non-régression)** : `--sample=100 --seed=20261217 --scope=metropole` = **34 cas** ; **34/34 réels (100 %), 0 bloqué, 0 erreur, 0 substitution**. Le chemin France reste intact.
+
+**Tests et vérifications exécutés** :
+
+- `node --test tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs tests/atlas-etape24-sources-officielles.test.mjs tests/atlas-etape25-sources-officielles.test.mjs tests/atlas-etape26-etranger-permis.test.mjs tests/atlas-etape27-etranger-derniers.test.mjs` : **45/45 verts** (7 nouveaux tests étape 27 : héritage P8402 et rejet de localité, sous-régions P8402 + CKAN `discover`, ArcGIS Online compté exactement, 403 non compté, ODS portail + `in_bbox`, filtres faux positifs, ODS global frontalier rejeté) ;
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`, `npm run cases:verify`, `npm run build` : verts ;
+- MCP `node --test mcp/sextant-3d/*.test.mjs` : 46/46 verts ; `node mcp/sextant-3d/apprentissages-index.mjs --check` : index à jour.
+
+**Limites** : aucune source officielle spatiale comptable exactement pour les 5 blocages restants ; OSM reste le repli majoritaire (92 occurrences, −3 par rapport à l'étape 26) et les licences `custom`/non précisées sont reportées telles que publiées. Les sources amont (Overpass, portails CKAN/ODS/ArcGIS) restent soumises à variation de charge ; une reprise unique d'un blocage transitoire Overpass (comme à l'étape 23) a été faite sans modifier les chiffres des 5 blocages nommés.
+
 ## Lancers un cas dans ATLAS
 
 

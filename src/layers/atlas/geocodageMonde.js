@@ -699,10 +699,12 @@ export async function resoudreTerritoireWikidata({ region, paysLabel = null, pay
     const portailIds = (entite.claims?.P8402 || [])
       .map((claim) => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean);
     const portails = [];
-    if (portailIds.length) {
-      const urlPortails = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${portailIds.join('|')}&props=claims|labels&languages=fr|en&format=json`;
+    const vusPortails = new Set();
+    const ajouterPortails = async (ids, niveau, parentLabel = null) => {
+      if (!ids.length) return;
+      const urlPortails = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${ids.join('|')}&props=claims|labels&languages=fr|en&format=json`;
       const resPortails = await fetchJson(urlPortails, { fetchImpl, timeoutMs });
-      for (const portailId of portailIds) {
+      for (const portailId of ids) {
         const portail = resPortails.data?.entities?.[portailId];
         if (!portail) continue;
         const urls = (portail.claims?.P856 || [])
@@ -711,11 +713,44 @@ export async function resoudreTerritoireWikidata({ region, paysLabel = null, pay
         for (const url of urls) {
           let host = '';
           try { host = new URL(url).host.toLowerCase(); } catch { continue; }
+          if (!host || vusPortails.has(host)) continue;
+          vusPortails.add(host);
           portails.push({
             nom: portail.labels?.fr?.value || portail.labels?.en?.value || host,
             url,
             host,
+            niveau,
+            ...(parentLabel ? { territoireParent: parentLabel } : {}),
           });
+        }
+      }
+    };
+    await ajouterPortails(portailIds, 'entite');
+    // Portails des territoires parents (P131) : une sous-région sans P8402
+    // hérite ainsi du portail officiel de sa région/Province/État (zéro table pays).
+    const parentIds = [...new Set((entite.claims?.P131 || [])
+      .map((claim) => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean))].slice(0, 4);
+    if (parentIds.length) {
+      const urlParents = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${parentIds.join('|')}&props=claims|labels&languages=fr|en&format=json`;
+      const resParents = await fetchJson(urlParents, { fetchImpl, timeoutMs });
+      if (resParents.ok && resParents.data?.entities) {
+        const idsPortailsParents = [];
+        const labelsParents = new Map();
+        for (const parentId of parentIds) {
+          const parent = resParents.data.entities[parentId];
+          if (!parent) continue;
+          const parentLabel = parent.labels?.fr?.value || parent.labels?.en?.value || parentId;
+          for (const claim of parent.claims?.P8402 || []) {
+            const portailId = claim?.mainsnak?.datavalue?.value?.id;
+            if (!portailId) continue;
+            if (!labelsParents.has(portailId)) {
+              idsPortailsParents.push(portailId);
+              labelsParents.set(portailId, parentLabel);
+            }
+          }
+        }
+        for (const portailId of idsPortailsParents) {
+          await ajouterPortails([portailId], 'parent', labelsParents.get(portailId));
         }
       }
     }
@@ -754,6 +789,7 @@ async function rechercherRegion(region, paysLabel, paysInfo, options = {}) {
   ];
   // L'ordre demandé pour un lieu : Nominatim (richesse), Photon, puis Wikidata
   // (entité administrative + coordonnée P625 + portail P8402), Open-Meteo.
+  let candidatLocalite = null;
   for (const fournisseur of queries) {
     const resultat = await fournisseur.fn(fournisseur.query);
     attempts.push(tentativeDepuis(resultat));
@@ -768,6 +804,13 @@ async function rechercherRegion(region, paysLabel, paysInfo, options = {}) {
     if (candidat && /^(farm|plot|building|yes|house|apartments|commercial|industrial|retail|school|hospital|park|wood|forest|water|road|street|path|track|bridge|tunnel)$/i.test(String(candidat.type || ''))) {
       candidat = null;
     }
+    // Un hameau ou une localité homonyme (ex. Wimmera, Queensland pour la
+    // sous-région Wimmera de Victoria) n'est retenu qu'en dernier recours si
+    // Wikidata ne trouve aucune entité administrative.
+    if (candidat && /^(locality|hamlet|isolated_dwelling|neighbourhood|suburb|quarter)$/i.test(String(candidat.type || ''))) {
+      if (!candidatLocalite) candidatLocalite = candidat;
+      candidat = null;
+    }
     if (candidat) return { ok: true, candidat, attempts };
   }
   const wikidata = await resoudreTerritoireWikidata({
@@ -777,6 +820,7 @@ async function rechercherRegion(region, paysLabel, paysInfo, options = {}) {
     fournisseur: 'wikidata', ok: Boolean(wikidata.ok), httpStatus: wikidata.ok ? 200 : null,
     candidats: wikidata.ok ? 1 : 0, raison: wikidata.reason || null, bytes: 0, latencyMs: 0,
   });
+  if (!wikidata.ok && candidatLocalite) return { ok: true, candidat: { ...candidatLocalite, fournisseur: candidatLocalite.fournisseur || 'photon' }, attempts };
   if (wikidata.ok) {
     return {
       ok: true,
