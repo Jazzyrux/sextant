@@ -22,3 +22,23 @@ body #studioLaunch{background:#c9f98c;color:#132312;font-weight:700;padding:7px 
 @media(max-width:750px){body .edge .trigger{font-size:11px;padding:10px 12px}body .searchbox{width:auto}body .searchbox input{width:0}body .hud .place{font-size:22px}}
 @media(pointer:coarse){body .searchbox input{font-size:16px}body .mini button{backdrop-filter:none}}
 @media(prefers-reduced-transparency:reduce){body :is(.searchbox,.edge .trigger,.timeline,.panel,.edge .tray,.mini button,.metric,.floatcard){backdrop-filter:none;background:#0b1524}}
+/* Recherche : largeur confortable, texte d'aide jamais masqué par Outils/Labo. */
+body .searchbox{width:min(560px,46vw)}
+body .searchbox input{min-width:0;text-overflow:ellipsis}
+/* Mobile : légende Exposition compacte, bandeau Bâtiments 3D sur une ligne. */
+@media(max-width:750px){
+ body .searchbox{width:auto}
+ body .searchbox input{width:auto}
+ body .searchbox:has(input:placeholder-shown)::before{content:'Rechercher un lieu…';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;line-height:1.5;color:#9ab4b6;pointer-events:none}
+ body .searchbox input::placeholder{color:transparent}
+ body #buildings3dHud{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ body .carto-legend{left:max(8px,env(safe-area-inset-left));bottom:calc(198px + env(safe-area-inset-bottom));width:194px;padding:8px 10px 6px;z-index:6;background:rgba(9,27,33,.88)}
+ body .carto-legend .carto-legend-title{font-size:12px;min-height:36px;margin-bottom:4px}
+ body .carto-legend .carto-legend-edit{font-size:10px}
+ body .carto-legend .carto-gradient{height:5px}
+ body .carto-legend .carto-legend-range{font-size:10px;margin:4px 0}
+ body .carto-legend .carto-legend-layers{display:none}
+ body .carto-legend .carto-legend-foot{font-size:10px;gap:4px;margin-top:4px;flex-wrap:nowrap;white-space:nowrap}
+ body .carto-legend .carto-legend-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ body .carto-legend .carto-legend-foot button{flex:none;min-width:44px;min-height:32px;padding:2px 4px}
+}

@@ -47,6 +47,7 @@ export async function inventoryReceipt(root){
   return {version:1,series,files,total};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+  await import('./shard-large-layers.mjs');
   const result=await inventoryReceipt('dist');
   await writeFile('dist/data/atlas-integrity.json',JSON.stringify(result));
   console.log('ATLAS assets checked:',Object.keys(result.files).length,'sources:',result.total);

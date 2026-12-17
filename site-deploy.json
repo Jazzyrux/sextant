@@ -1,12 +1,62 @@
 {
-  "entrypoint": "site-worker-starnet.mjs",
+  "entrypoint": "scripts/site-worker-starnet.mjs",
   "compatibilityDate": "2026-12-14",
   "modules": [
-    { "name": "site-worker-starnet.mjs", "type": "esm", "path": "scripts/site-worker-starnet.mjs" },
-    { "name": "site-worker.mjs", "type": "esm", "path": "scripts/site-worker.mjs" },
-    { "name": "atlas-zones.mjs", "type": "esm", "path": "scripts/atlas-zones.mjs" },
-    { "name": "atlas-taxis.mjs", "type": "esm", "path": "scripts/atlas-taxis.mjs" },
-    { "name": "atlas-service.mjs", "type": "esm", "path": "scripts/atlas-service.mjs" }
+    {
+      "name": "scripts/site-worker-starnet.mjs",
+      "type": "esm",
+      "path": "scripts/site-worker-starnet.mjs"
+    },
+    {
+      "name": "scripts/site-worker.mjs",
+      "type": "esm",
+      "path": "scripts/site-worker.mjs"
+    },
+    {
+      "name": "scripts/atlas-zones.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-zones.mjs"
+    },
+    {
+      "name": "scripts/atlas-taxis.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-taxis.mjs"
+    },
+    {
+      "name": "scripts/atlas-service.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-service.mjs"
+    },
+    {
+      "name": "scripts/atlas-wfs-zone.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-wfs-zone.mjs"
+    },
+    {
+      "name": "scripts/atlas-zone-flux.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-zone-flux.mjs"
+    },
+    {
+      "name": "src/layers/franceIgn/wfsFlux.js",
+      "type": "esm",
+      "path": "src/layers/franceIgn/wfsFlux.js"
+    },
+    {
+      "name": "src/layers/franceIgn/zoneFlux.js",
+      "type": "esm",
+      "path": "src/layers/franceIgn/zoneFlux.js"
+    },
+    {
+      "name": "src/layers/franceIgn/zoneDiscovery.js",
+      "type": "esm",
+      "path": "src/layers/franceIgn/zoneDiscovery.js"
+    },
+    {
+      "name": "src/layers/franceIgn/zoneBusiness.js",
+      "type": "esm",
+      "path": "src/layers/franceIgn/zoneBusiness.js"
+    }
   ],
   "assetsDirectory": "dist",
   "spa": true

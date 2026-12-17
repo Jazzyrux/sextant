@@ -108,13 +108,19 @@ test('Worker public : le binding embarqué sert les lectures StarNet réelles', 
 
 test('site-deploy.json garde le Worker public qui relaie StarNet', () => {
   const deploy = JSON.parse(readFileSync(new URL('../site-deploy.json', import.meta.url), 'utf8'));
-  assert.equal(deploy.entrypoint, 'site-worker-starnet.mjs');
+  assert.equal(deploy.entrypoint, 'scripts/site-worker-starnet.mjs');
   const paths = deploy.modules.map((mod) => mod.path);
   assert.ok(paths.includes('scripts/site-worker-starnet.mjs'));
   assert.ok(paths.includes('scripts/site-worker.mjs'));
   assert.ok(paths.includes('scripts/atlas-zones.mjs'));
   assert.ok(paths.includes('scripts/atlas-taxis.mjs'));
   assert.ok(paths.includes('scripts/atlas-service.mjs'));
+  assert.ok(paths.includes('scripts/atlas-wfs-zone.mjs'));
+  assert.ok(paths.includes('scripts/atlas-zone-flux.mjs'));
+  assert.ok(paths.includes('src/layers/franceIgn/wfsFlux.js'));
+  assert.ok(paths.includes('src/layers/franceIgn/zoneFlux.js'));
+  assert.ok(paths.includes('src/layers/franceIgn/zoneDiscovery.js'));
+  assert.ok(paths.includes('src/layers/franceIgn/zoneBusiness.js'));
 });
 
 test('proxy socle : /api/starnet/* et les préfixes agents atteignent StarNet, mandate reste à Atlas', async (t) => {
