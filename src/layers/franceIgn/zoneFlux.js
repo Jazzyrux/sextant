@@ -939,6 +939,18 @@ async function queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes
   };
 }
 
+/** Index d'adresses BAN limité à la bbox demandée (aucun téléchargement global). */
+export async function queryBanIndex({
+  bbox,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+  maxObjects,
+  maxPages,
+  maxBytes,
+} = {}) {
+  return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes });
+}
+
 export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
   const caps = await readCapabilities(GEOPF_ENDPOINT, { fetchImpl, clock, layer: 'communes', provider: 'admin-express' });
   const ft = selectWfsFeatureType(caps, COMMUNE_DISCOVERY, 'Limites administratives — commune', {
@@ -2330,6 +2342,10 @@ export async function queryZoneFlux({
   maxBytes = ZONE_FLUX_MAX_BYTES,
   maxCommunes = ZONE_FLUX_MAX_COMMUNES,
   maxGeocode = undefined,
+  sleep = undefined,
+  melodiMinIntervalMs = undefined,
+  osrmMinIntervalMs = undefined,
+  osrmTableBases = undefined,
   forceRefresh = false,
 } = {}) {
   const spec = layerSpec(layerId);
@@ -2372,6 +2388,10 @@ export async function queryZoneFlux({
     maxBytes,
     maxCommunes,
     maxGeocode,
+    sleep,
+    melodiMinIntervalMs,
+    osrmMinIntervalMs,
+    osrmTableBases,
     naf: filters.naf,
     effectif: filters.effectif,
     spec,

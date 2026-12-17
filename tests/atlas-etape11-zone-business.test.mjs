@@ -516,7 +516,7 @@ function permisMock() {
       assert.equal(parsed.searchParams.get('pageSize'), '100');
       assert.equal(parsed.searchParams.get('COMM'), 'eq:99999');
       assert.equal(parsed.searchParams.has('columns'), false, 'pas de téléchargement global ni de liste figée');
-      return jsonRes({ total: 2, page: 1, pageSize: 100, data: rows, nextPage: null });
+      return jsonRes({ total: rows.length, page: 1, pageSize: 100, data: rows, nextPage: null });
     }
     if (parsed.hostname === 'geo.exemple.test' && parsed.pathname === '/geocodage/getcapabilities') {
       return jsonRes({
@@ -553,6 +553,11 @@ function permisMock() {
     requests,
     setMetadataMode: (value) => { metadataMode = value; },
     setGeocodeFail: (value) => { geocodeFail = value; },
+    setExtraAddress: (value) => {
+      const exists = rows.length > 2;
+      if (value && !exists) rows.push({ COMM: '99999', TYPE_DAU: 'PC', NUM_DAU: 'A3', DENOM_DEM: 'SCI Test 2', DATE_REELLE_AUTORISATION: '2026-03-01', ADR_NUM_TER: '2', ADR_LIBVOIE_TER: 'Rue B', ADR_LOCALITE_TER: 'Commune test', ADR_CODPOST_TER: '99999', NB_LGT_TOT_CREES: 1 });
+      if (!value && exists) rows.length = 2;
+    },
     get geocodeCalls() { return geocodeCalls; },
   };
 }
@@ -643,18 +648,22 @@ test('étape 11 — Permis : dataset SDES + métadonnées DiDo découverts, lign
 
   resetZoneFluxCaches();
   mock.setGeocodeFail(false);
+  mock.setExtraAddress(true);
   await assert.rejects(
     () => queryZoneFlux({ layerId: 'permis', bbox: [1, 1, 2, 2], zoom: 500, fetchImpl: mock.fetchImpl, clock: mock.clock, cache: new Map(), maxGeocode: 1 }),
     (error) => {
       assert.ok(error instanceof ZoneFluxError);
       assert.match(error.message, /plafond technique de géocodage/i);
       assert.deepEqual(error.details.limit, { maxGeocode: 1 });
-      assert.equal(error.details.objectsRead, 2);
+      assert.equal(error.details.objectsRead, 3);
+      assert.match(error.details.response, /adresses_uniques=2/);
+      assert.match(error.details.response, /autorisations=3/);
       assert.equal(error.details.pages, 1);
       assert.ok(error.details.bytes > 0);
       return true;
     },
   );
+  mock.setExtraAddress(false);
 });
 
 /* ---------- 5. Référentiel NAF, géocodage, itinéraire, matrice ---------- */
@@ -1072,7 +1081,7 @@ test('étape 11 — front : 3 nouvelles couches dans zone-flux, filtres NAF/effe
   assert.ok(live.includes("'fr-entreprises'") && live.includes("'fr-population-communes'") && live.includes("'fr-permis-construire'"));
   const html = readFileSync('index.html', 'utf8');
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261216w'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261216x'));
 });
 
 /* ---------- 8. Flux réels + nbval 100 ---------- */
@@ -1155,10 +1164,16 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   }
   assert.equal(seeds.population, 100);
 
-  // Permis : commune rurale de Saint-Antoine-du-Queyret (33372), lignes DiDo ciblées et adresses géocodées.
-  const permisBbox = [0.005, 44.755, 0.016, 44.77];
-  const permis = await queryZoneFlux({ layerId: 'permis', bbox: permisBbox, zoom: 500, maxGeocode: 20 });
+  // Permis : zone rurale dense du sud-Gironde, lignes DiDo ciblées, index BAN bbox
+  // et géocodage par lots ; les retombées centre de commune sont refusées et comptées.
+  const permisBbox = [0.0, 44.75, 0.03, 44.78];
+  const permis = await queryZoneFlux({ layerId: 'permis', bbox: permisBbox, zoom: 500 });
   assert.ok(permis.objects > 0, 'permis : autorisations localisées dans la zone');
+  assert.equal(permis.localization.total, permis.objectsRead, 'taux de localisation exposé sur le total lu');
+  assert.ok(permis.localization.localized + permis.localization.nonLocalized === permis.localization.total);
+  assert.ok(permis.localization.byMethod.geocode >= permis.objects);
+  assert.equal(typeof permis.localization.banIndex.available, 'boolean');
+  assert.ok(permis.localization.banIndex.records >= 0);
   assert.equal(permis.complete, true);
   assert.equal(permis.geometryKind, 'point');
   assert.ok(permis.pages >= 1 && permis.bytes > 0 && permis.latencyMs >= 0);
@@ -1169,6 +1184,7 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.ok(permis.discovery.range.metadata.length >= 1);
   assert.equal(permis.discovery.range.metadata[0].millesime, '2026-11');
   assert.ok(permis.communes.some((c) => c.code === '33372' && c.name === 'Saint-Antoine-du-Queyret'));
+  assert.ok(permis.communes.length >= 5, 'plusieurs communes rurales dans la zone dense');
   seeds.permis = 0;
   const permisRandom = seededRandom('permis');
   for (let i = 0; i < 100; i += 1) {
@@ -1180,12 +1196,13 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
     assert.ok(Math.abs(record.lat) > 0.0001 || Math.abs(record.lon) > 0.0001, 'permis : jamais 0,0');
     assert.ok(record.lon >= permisBbox[0] - 1e-6 && record.lon <= permisBbox[2] + 1e-6, 'permis : lon dans la zone');
     assert.ok(record.lat >= permisBbox[1] - 1e-6 && record.lat <= permisBbox[3] + 1e-6, 'permis : lat dans la zone');
-    assert.equal(record.properties.commune_insee, '33372');
+    assert.match(record.properties.commune_insee, /^33\d{3}$/);
     assert.equal(record.properties.millesime, '2026-11');
     assert.equal(typeof record.properties.type_autorisation, 'string');
     assert.equal(typeof record.properties.numero_dossier, 'string');
     assert.equal(typeof record.properties.adresse, 'string');
     assert.equal(typeof record.properties.adresse_geocodee, 'string');
+    assert.ok(['source', 'ban', 'geocode'].includes(record.properties.methode_localisation));
     assert.ok(record.properties.NB_LGT_TOT_CREES !== undefined || record.properties.DATE_REELLE_AUTORISATION !== undefined || record.properties.DENOM_DEM !== undefined);
     seeds.permis += 1;
   }
@@ -1213,14 +1230,22 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.equal(matrix.ok, true);
   assert.equal(matrix.mode, 'matrix');
   assert.equal(matrix.pairs, 2);
-  assert.equal(matrix.routeCalls, 2);
-  assert.equal(matrix.pages, 2);
+  assert.equal(matrix.limit.maxPoints, 6);
   assert.equal(matrix.matrix.distances[0][0], 0);
   assert.equal(matrix.matrix.durations[0][0], 0);
   assert.ok(matrix.matrix.distances[0][1] > 0 && matrix.matrix.distances[1][0] > 0, 'matrice : distances positives');
   assert.ok(matrix.matrix.durations[0][1] > 0 && matrix.matrix.durations[1][0] > 0, 'matrice : durées positives');
   assert.equal(matrix.distanceUnit, 'meter');
   assert.equal(matrix.timeUnit, 'second');
-  assert.match(matrix.source.endpoint, /\/navigation\/itineraire/);
+  if (matrix.matrixMethod === 'osrm-table') {
+    assert.equal(matrix.routeCalls, 0, 'table OSRM : un seul appel');
+    assert.equal(matrix.pages, 1);
+    assert.match(matrix.source.endpoint, /\/table\/v1\/driving\//);
+  } else {
+    assert.equal(matrix.matrixMethod, 'geopf-pairs');
+    assert.equal(matrix.routeCalls, 2);
+    assert.equal(matrix.pages, 2);
+    assert.match(matrix.source.endpoint, /\/navigation\/itineraire/);
+  }
   assert.deepEqual(seeds, { entreprises: 100, population: 100, permis: 100 });
 });

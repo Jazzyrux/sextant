@@ -78,7 +78,7 @@
   const COLUMN_PRIORITY = {
     'fr-entreprises': [/^nom_complet$/i, /^nom_commercial$/i, /^siret$/i, /^naf$/i, /^naf_label$/i, /^tranche_effectif$/i, /^adresse$/i, /^etat_administratif$/i, /^siren$/i, /^commune$/i, /^code_postal$/i],
     'fr-population-communes': [/^nom$/i, /^code_insee$/i, /^population$/i, /^population_municipale$/i, /^millesime$/i, /^departement$/i],
-    'fr-permis-construire': [/^type_autorisation$/i, /^numero_dossier$/i, /^date_autorisation$/i, /^demandeur$/i, /^adresse$/i, /^adresse_geocodee$/i, /^commune_nom$/i, /^commune_insee$/i, /^millesime$/i, /^NB_LGT_TOT_CREES$/i, /^DENOM_DEM$/i, /^DATE_REELLE_AUTORISATION$/i],
+    'fr-permis-construire': [/^type_autorisation$/i, /^numero_dossier$/i, /^date_autorisation$/i, /^demandeur$/i, /^adresse$/i, /^adresse_geocodee$/i, /^methode_localisation$/i, /^commune_nom$/i, /^commune_insee$/i, /^millesime$/i, /^NB_LGT_TOT_CREES$/i, /^DENOM_DEM$/i, /^DATE_REELLE_AUTORISATION$/i],
     'fr-ban-adresses': [/^label$/i, /^numero$/i, /^nom_voie$/i, /^code_postal$/i, /^nom_commune$/i, /^citycode$/i, /^id$/i],
     'fr-cadastre-parcels': [/^commune_flux$/i, /^section$/i, /^numero$/i, /^contenance$/i, /^id$/i],
     'fr-dvf-sales': [/^date_mutation$/i, /^valeur_fonciere$/i, /^prixM2$/i, /^surface_reelle_bati$/i, /^type_local$/i, /^adresse$/i, /^commune_flux$/i],
@@ -394,13 +394,21 @@
     if (meta.dataset) extras.push(`jeu ${meta.dataset}`);
     if (meta.populationMeasure) extras.push(`mesure ${meta.populationMeasure}`);
     if (Array.isArray(meta.communes)) extras.push(`${fmtInt(meta.communes.length)} commune(s) interrogée(s)`);
+    if (meta.localization) {
+      const l = meta.localization;
+      const bm = l.byMethod || {};
+      const ban = l.banIndex || {};
+      extras.push(`localisation ${fmtInt(l.localized)}/${fmtInt(l.total)} (${l.rate != null ? `${(l.rate * 100).toFixed(1)} %` : '—'}) · source=${fmtInt(bm.source || 0)} · BAN=${fmtInt(bm.ban || 0)} · géocodage=${fmtInt(bm.geocode || 0)} · non localisés=${fmtInt(l.nonLocalized || 0)} · hors bbox=${fmtInt(l.outsideBbox || 0)} · index BAN zone ${ban.available ? `${fmtInt(ban.records || 0)} adresse(s), ${fmtInt(ban.matched ?? ban.records ?? 0)} lue(s)` : 'indisponible'}`);
+    }
+    if (meta.matrixMethod) extras.push(`matrice ${meta.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'Géoplateforme par paires (repli)'}${meta.limit?.maxPoints != null ? ` · plafond ${fmtInt(meta.limit.maxPoints)} points` : ''}`);
+    if (meta.melodi) extras.push(`Melodi régulée : ${fmtInt(meta.melodi.requests ?? 0)} requête(s), intervalle min ${fmtInt(meta.melodi.minIntervalMs ?? 0)} ms (max ${fmtInt(meta.melodi.maxRequestsPerMinute ?? 0)}/min)`);
     return `<div class="tile zr-proof" id="zrProof">
       <div class="zr-head"><strong id="zrTitle">${esc(label)}</strong><span class="chip" id="zrCount">${fmtInt(exact)} ${esc(unit)}</span></div>
       <small>Compteur exact : ${fmtInt(exact)} ${esc(unit)}${exactBits ? ` (${exactBits})` : ''}</small>
       <small id="zrBbox">Zone : bbox ${bbox ? bbox.map((v) => Number(v).toFixed(5)).join(', ') : '—'}${esc(zoom)}</small>
       <small id="zrSource">Source : ${esc(source.name || entry.provider || ctx.layer?.source || '—')}${source.endpoint ? ` · <a href="${esc(source.endpoint)}" target="_blank" rel="noopener noreferrer">${esc(source.endpoint)}</a>` : ''} · ${esc(source.license || entry.license || '—')}</small>
       <small id="zrDate">Date : ${esc(fmtDate(meta.fetchedAt || entry.readAt))} · ${fmtInt(meta.pages)} page(s) · ${fmtInt(meta.bytes)} o · ${fmtInt(meta.latencyMs)} ms${meta.cached ? ' · cache' : ''}${meta.fallback ? ' · repli local' : ''}</small>
-      ${extras.length ? `<small>${esc(extras.join(' · '))}</small>` : ''}
+      ${extras.length ? `<small id="zrExtras">${esc(extras.join(' · '))}</small>` : ''}
     </div>`;
   }
 
@@ -582,13 +590,13 @@
           <strong id="zrTourTotals">Distance totale : ${esc(formatDistanceMeters(summary.distanceMeters))} · Durée totale : ${esc(formatDurationSeconds(summary.durationSeconds))}</strong>
           <small>Ordre de passage : proximité géographique réelle (distance haversine) depuis le 1er point sélectionné, puis temps de trajet réels de la matrice API Géoplateforme par paires.</small>
           <ol>${list}</ol>
-          <small>Source : ${esc(source.name || 'API Géoplateforme — Calcul d’itinéraire')}${source.endpoint ? ` · <a href="${esc(source.endpoint)}" target="_blank" rel="noopener noreferrer">${esc(source.endpoint)}</a>` : ''} · ${fmtInt(tour.response.pairs)} paire(s) · ${fmtInt(tour.response.pages)} page(s) · ${fmtInt(tour.response.bytes)} o · ${fmtInt(tour.response.latencyMs)} ms${tour.cache ? ` · cache ${esc(tour.cache)}` : ''}</small>
+          <small>Source : ${esc(source.name || 'API Géoplateforme — Calcul d’itinéraire')}${source.endpoint ? ` · <a href="${esc(source.endpoint)}" target="_blank" rel="noopener noreferrer">${esc(source.endpoint)}</a>` : ''}${tour.response.matrixMethod ? ` · ${tour.response.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'paires Géoplateforme (repli)'}` : ''}${tour.response.limit?.maxPoints != null ? ` · plafond ${fmtInt(tour.response.limit.maxPoints)} points` : ''} · ${fmtInt(tour.response.pairs)} paire(s) · ${fmtInt(tour.response.pages)} page(s) · ${fmtInt(tour.response.bytes)} o · ${fmtInt(tour.response.latencyMs)} ms${tour.cache ? ` · cache ${esc(tour.cache)}` : ''}</small>
         </div>`;
       }
     }
     return `<div class="tile zr-tour" id="zrTour">
       <strong>Plan de tournée</strong>
-      <small>Sélection : ${fmtInt(selected.length)} point(s) · plafond ${MAX_TOUR_POINTS} points par tournée (matrice réelle par paires)${pointRows ? ` · ${fmtInt(pointRows)} point(s) dans la liste` : ''}.</small>
+      <small>Sélection : ${fmtInt(selected.length)} point(s) · plafond ${MAX_TOUR_POINTS} points par tournée (matrice réelle OSRM table ou paires)${pointRows ? ` · ${fmtInt(pointRows)} point(s) dans la liste` : ''}.</small>
       ${capWarning}
       <div class="row">
         <button data-zr-action="tour-toggle-pick" type="button">${state.mapPick ? 'Terminer la sélection sur la carte' : 'Choisir des points sur la carte'}</button>

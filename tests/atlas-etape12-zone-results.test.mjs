@@ -300,11 +300,13 @@ test('étape 12 — permis : plus de 100 autorisations géocodées par lots (dé
   resetZoneFluxCaches();
   const capped = densePermisMock({ count: 105 });
   await assert.rejects(
-    () => queryZoneFlux({ layerId: 'permis', bbox: [1, 1, 2, 2], zoom: 500, fetchImpl: capped.fetchImpl, clock: capped.clock, cache: new Map(), maxGeocode: 30 }),
+    () => queryZoneFlux({ layerId: 'permis', bbox: [1, 1, 2, 2], zoom: 500, fetchImpl: capped.fetchImpl, clock: capped.clock, cache: new Map(), maxGeocode: 5 }),
     (error) => {
       assert.ok(error instanceof ZoneFluxError);
-      assert.equal(error.details.limit.maxGeocode, 30);
+      assert.equal(error.details.limit.maxGeocode, 5);
+      assert.match(error.details.response, /adresses_uniques=11/);
       assert.match(error.details.response, /autorisations=105/);
+      assert.match(error.details.response, /maximum géocodable=5/);
       assert.equal(capped.geocodeCalls, 0);
       return true;
     },
@@ -853,7 +855,52 @@ test('étape 12 — front VM : zone vide et plafond de géocodage affichés avec
   assert.ok(vmGrid.blob.parts[0].includes('1,2,3,4,20,3200'));
 });
 
+test('étape 12/13 — front VM : preuve permis avec taux de localisation exact par méthode et blocages chiffrés', async () => {
+  const bbox = [0, 44.75, 0.03, 44.78];
+  const localization = {
+    total: 4, localized: 3, nonLocalized: 1, placed: 3, outsideBbox: 0, rate: 0.75,
+    byMethod: { source: 1, ban: 1, geocode: 1 }, placedByMethod: { source: 1, ban: 1, geocode: 1 },
+    banIndex: { available: true, records: 47, matched: 1 },
+  };
+  const meta = {
+    ok: true, layer: 'permis', layerId: 'fr-permis-construire', unit: 'autorisations', bbox, zoom: 500,
+    objects: 3, objectsRead: 4, matched: 4, unplaced: 1, pages: 2, bytes: 3000, latencyMs: 120,
+    fetchedAt: '2026-12-16T10:00:00.000Z', cached: false, fallback: false,
+    source: { name: 'SDES DiDo / Sitadel', endpoint: 'https://dido.exemple.test/rows', license: 'Licence Ouverte 2.0' },
+    localization,
+    excluded: { missingAddress: 1, missingGeocode: 0, outsideBbox: 0 },
+    blockages: [{
+      reason: 'Permis non localisés dans la bbox', responseStatus: 200,
+      response: 'Permis non localisés dans la bbox : 1 · adresses_absentes=1, non_géocodées=0, hors_bbox=0, localisés=3/4 (source=1, BAN=1, géocodage=1)',
+      objectsRead: 4, matched: 4, pages: 2, bytes: 3000, latencyMs: 120,
+    }],
+    features: [
+      { id: 'S1', title: 'PC S1', geometry: 'point', lat: 44.76, lon: 0.01, properties: { type_autorisation: 'PC', numero_dossier: 'S1', methode_localisation: 'source', adresse_geocodee: '10 Rue Source' } },
+      { id: 'S2', title: 'PC S2', geometry: 'point', lat: 44.76, lon: 0.015, properties: { type_autorisation: 'PC', numero_dossier: 'S2', methode_localisation: 'ban', adresse_geocodee: 'SAINT-FLORIN' } },
+      { id: 'S3', title: 'PC S3', geometry: 'point', lat: 44.77, lon: 0.02, properties: { type_autorisation: 'PC', numero_dossier: 'S3', methode_localisation: 'geocode', adresse_geocodee: 'LE BOURG' } },
+    ],
+  };
+  const entry = { id: 'fr-permis-construire', status: 'chargée', count: 3, records: meta.features, fluxMeta: meta, desc: { label: 'Permis de construire', unit: 'autorisations' } };
+  const fetchImpl = async () => jsonRes({ ok: false, error: '404' }, 404);
+  const vm = makeZoneResultsVm({
+    entry,
+    meta,
+    layer: { id: 'fr-permis-construire', key: 'permis', label: 'Permis de construire', unit: 'autorisations' },
+    fetchImpl,
+  });
+  vm.api.open('fr-permis-construire');
+  await vm.settle();
+  const plain = (value) => String(value).replace(/[\u202f\u00a0]/g, ' ');
+  assert.ok(plain(vm.html).includes('localisation 3/4 (75.0 %)'));
+  assert.ok(plain(vm.html).includes('source=1 · BAN=1 · géocodage=1'));
+  assert.ok(plain(vm.html).includes('non localisés=1'));
+  assert.ok(plain(vm.html).includes('index BAN zone 47 adresse(s), 1 lue(s)'));
+  assert.ok(plain(vm.html).includes('Permis non localisés dans la bbox'));
+  assert.ok(plain(vm.html).includes('adresses_absentes=1'));
+});
+
 test('étape 12 — front VM : fonctions pures CSV, ordre de proximité, totaux de tournée, formats et nom daté', () => {
+
   const vm = makeZoneResultsVm({ entry: null, fetchImpl: async () => jsonRes({ ok: false }) });
   const api = vm.api;
   assert.equal(api.csvEscape('simple'), 'simple');
@@ -902,10 +949,10 @@ test('étape 12 — intégration front : live-layers expose filtres/résultats, 
   const app = readFileSync('public/atlas/app.js', 'utf8');
   assert.ok(app.includes('window.ATLAS_ZONE_RESULTS?.onMapPick?.(hit)'), 'clic carte branché');
   const html = readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('/atlas/zone-results.js?v=20261216a'));
+  assert.ok(html.includes('/atlas/zone-results.js?v=20261216c'));
   assert.ok(html.includes('/atlas/zone-results.css?v=20261216a'));
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261216w'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261216x'));
   assert.ok(existsSync('public/atlas/zone-results.css'));
   const results = readFileSync('public/atlas/zone-results.js', 'utf8');
   for (const forbidden of ['56.10A', '56.10C', '10 à 19 salariés', 'Restauration traditionnelle', '732 catégories']) {

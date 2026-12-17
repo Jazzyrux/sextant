@@ -131,6 +131,8 @@ Entrées : 97. Types : decision (7), best_practice (24), piege (22), fait_verifi
 
 Fichiers du dossier qui ne sont pas des entrées (`type` absent ou hors liste) :
 
+- `obsidian/apprentissages/2026-12-16-etape-13-atlas-osrm-table-melodi-regule.md`
+- `obsidian/apprentissages/2026-12-16-etape-13-atlas-rendu-cercles-geocodage-permis.md`
 - `obsidian/apprentissages/modele-profondeur.md`
 - `obsidian/apprentissages/vol-01-02-carte-des-possibilites.md`
 - `obsidian/apprentissages/vol-01-03-compilateur-de-projets.md`

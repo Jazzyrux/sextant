@@ -20,6 +20,7 @@ import {
   parseCsv,
   requestText,
   resolveCommunes,
+  queryBanIndex,
   registerZoneCacheReset,
   ZONE_FLUX_DISCOVERY_TTL_MS,
 } from './zoneFlux.js';
@@ -34,12 +35,40 @@ const PERMIS_PAGE_SIZE = 100;
 const DEFAULT_MAX_GEOCODE = 500;
 const GEOCODE_BATCH_SIZE = 8;
 const DEFAULT_MAX_MATRIX_POINTS = 6;
+const BAN_INDEX_MAX_OBJECTS = 10000;
+const BAN_INDEX_MAX_PAGES = 8;
+const BAN_INDEX_MAX_BYTES = 16 * 1024 * 1024;
+// Limite Melodi documentée : ~30 requêtes/minute, soit une toutes les 2 s.
+const MELODI_MAX_REQUESTS_PER_MINUTE = 30;
+const MELODI_MIN_INTERVAL_MS = Math.ceil(60000 / MELODI_MAX_REQUESTS_PER_MINUTE);
+// OSRM public : une requête par seconde maximum (politique FOSSGIS/OSRM).
+const OSRM_MIN_INTERVAL_MS = 1000;
+// Bases OSRM publiques connues (documentées dans le dépôt : dataCredits et
+// proxy itinéraire). L'opération `table` est testée à l'appel ; en cas
+// d'échec, la matrice reprend l'opération itinéraire découverte.
+const OSRM_TABLE_BASES = Object.freeze([
+  'https://router.project-osrm.org',
+  'https://routing.openstreetmap.de/routed-car',
+]);
 
 const CACHE = new Map();
-let clocks = () => Date.now();
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+
+function makePacer({ clock, sleep = defaultSleep, intervalMs }) {
+  let lastAt = null;
+  return async () => {
+    if (lastAt != null && intervalMs > 0) {
+      const wait = intervalMs - (nowMs(clock) - lastAt);
+      if (wait > 0) await sleep(wait);
+    }
+    lastAt = nowMs(clock);
+  };
+}
 
 export function resetZoneBusinessCaches() {
   CACHE.clear();
+  osrmLastAt.clear();
 }
 registerZoneCacheReset(resetZoneBusinessCaches);
 
@@ -728,8 +757,8 @@ function coordOf(obj, patterns) {
 function coordinatesOf(obj) {
   let lat = coordOf(obj, [/^latitude$|^lat$/i]);
   let lon = coordOf(obj, [/^longitude$|^lon$|^lng$/i]);
-  if ((lat == null || lon == null) && obj?.coordonnees) {
-    const pair = parsePair(obj.coordonnees);
+  if ((lat == null || lon == null) && (obj?.coordonnees || obj?.coordonneesexistants)) {
+    const pair = parsePair(obj.coordonnees ?? obj.coordonneesexistants);
     if (pair) { lon = pair.lon; lat = pair.lat; }
   }
   if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
@@ -1322,9 +1351,13 @@ function extractMeasureValue(observation) {
   return null;
 }
 
-async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, forceRefresh = false }) {
+async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, sleep, melodiMinIntervalMs, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.population;
   const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const melodiIntervalMs = Number.isFinite(Number(melodiMinIntervalMs))
+    ? Math.max(0, Number(melodiMinIntervalMs))
+    : MELODI_MIN_INTERVAL_MS;
+  const paceMelodi = makePacer({ clock, sleep, intervalMs: melodiIntervalMs });
   const service = await discoverMelodi({ fetchImpl, clock, forceRefresh });
   const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
   const [west, south, east, north] = bbox;
@@ -1345,6 +1378,7 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     if (service.timeKey && service.millesime != null) url.searchParams.set(service.timeKey, String(service.millesime));
     url.searchParams.set(service.measureKey, service.populationCode);
     url.searchParams.set('maxResult', '10');
+    await paceMelodi();
     const res = await fetchChecked(url.href, fetchImpl, clock, {
       timeoutMs: 30000,
       layer: spec.key,
@@ -1563,6 +1597,11 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     dataset: service.datasetId,
     populationMeasure: service.populationCode,
     geoMode,
+    melodi: {
+      minIntervalMs: melodiIntervalMs,
+      maxRequestsPerMinute: MELODI_MAX_REQUESTS_PER_MINUTE,
+      requests: requests.length,
+    },
     communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
     missingCommunes,
     requests,
@@ -2142,6 +2181,86 @@ function parseTravelInputs(input) {
   }));
 }
 
+function osrmProfileFor(profile, fallback = 'car') {
+  const raw = String(profile || fallback || 'car').toLowerCase();
+  if (/bike|bicy|v[ée]lo/.test(raw)) return 'bike';
+  if (/foot|ped|walk|pi[ée]ton/.test(raw)) return 'foot';
+  return 'driving';
+}
+
+const osrmLastAt = new Map();
+
+async function paceOsrmBase(base, { clock, sleep = defaultSleep, minIntervalMs }) {
+  const lastAt = osrmLastAt.get(base);
+  if (lastAt != null && minIntervalMs > 0) {
+    const wait = minIntervalMs - (nowMs(clock) - lastAt);
+    if (wait > 0) await sleep(wait);
+  }
+  osrmLastAt.set(base, nowMs(clock));
+}
+
+async function tryOsrmTable({ bases, points, profile, fallbackProfile, fetchImpl, clock, sleep, minIntervalMs }) {
+  const n = points.length;
+  const coords = points.map((p) => `${p.lon},${p.lat}`).join(';');
+  const osrmProfile = osrmProfileFor(profile, fallbackProfile);
+  const attempts = [];
+  let probeBytes = 0;
+  let probeLatency = 0;
+  for (const rawBase of bases || []) {
+    const base = String(rawBase || '').replace(/\/$/, '');
+    if (!base) continue;
+    const url = `${base}/table/v1/${osrmProfile}/${coords}?annotations=distance,duration`;
+    await paceOsrmBase(base, { clock, sleep, minIntervalMs });
+    const res = await fetchChecked(url, fetchImpl, clock, {
+      timeoutMs: 20000,
+      layer: 'itineraire',
+      provider: 'itineraire',
+    });
+    probeBytes += res.bytes;
+    probeLatency += res.latencyMs;
+    const attempt = { base, request: url, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, ok: false, reason: null };
+    if (!res.ok) {
+      attempt.reason = res.error || `HTTP ${res.status}`;
+      attempts.push(attempt);
+      continue;
+    }
+    let body = null;
+    try {
+      body = JSON.parse(res.text);
+    } catch {
+      attempt.reason = 'réponse non JSON';
+      attempts.push(attempt);
+      continue;
+    }
+    const distances = body?.distances;
+    const durations = body?.durations;
+    const valid = body?.code === 'Ok' && Array.isArray(distances) && Array.isArray(durations)
+      && distances.length === n && durations.length === n
+      && distances.every((row) => Array.isArray(row) && row.length === n && row.every((v) => Number.isFinite(Number(v))))
+      && durations.every((row) => Array.isArray(row) && row.length === n && row.every((v) => Number.isFinite(Number(v))));
+    if (!valid) {
+      attempt.reason = `réponse table invalide (code=${body?.code ?? '?'})`;
+      attempts.push(attempt);
+      continue;
+    }
+    attempt.ok = true;
+    attempts.push(attempt);
+    return {
+      ok: true,
+      distances: distances.map((row) => row.map((v) => Number(v))),
+      durations: durations.map((row) => row.map((v) => Number(v))),
+      endpoint: url,
+      base,
+      attempts,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      probeBytes,
+      probeLatency,
+    };
+  }
+  return { ok: false, attempts, probeBytes, probeLatency };
+}
+
 export async function queryZoneTravel({
   from = null,
   to = null,
@@ -2155,6 +2274,9 @@ export async function queryZoneTravel({
   cache = null,
   cacheTtlMs = TRAVEL_CACHE_TTL_MS,
   maxPoints = DEFAULT_MAX_MATRIX_POINTS,
+  sleep = defaultSleep,
+  osrmMinIntervalMs = OSRM_MIN_INTERVAL_MS,
+  osrmTableBases = OSRM_TABLE_BASES,
   forceRefresh = false,
 } = {}) {
   const svc = await discoverNavigation({ fetchImpl, clock, forceRefresh });
@@ -2188,12 +2310,13 @@ export async function queryZoneTravel({
   } else {
     parsed = parseTravelInputs({ from, to, points });
   }
-  if (parsed.mode === 'matrix' && parsed.points.length > Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS)) {
+  const effectiveMaxPoints = Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS);
+  if (parsed.mode === 'matrix' && parsed.points.length > effectiveMaxPoints) {
     throw new ZoneFluxError('Plafond technique de matrice atteint', blockage('Plafond technique de matrice atteint', {
       request: svc.candidates[0] || svc.base,
       responseStatus: null,
-      response: `points=${parsed.points.length} · maximum=${maxPoints}`,
-      limit: { maxPoints: Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS) },
+      response: `points=${parsed.points.length} · maximum=${effectiveMaxPoints}`,
+      limit: { maxPoints: effectiveMaxPoints },
       layer: 'itineraire',
       provider: 'itineraire',
     }));
@@ -2236,6 +2359,46 @@ export async function queryZoneTravel({
     return value;
   }
   const n = parsed.points.length;
+  const table = await tryOsrmTable({
+    bases: osrmTableBases,
+    points: parsed.points,
+    profile,
+    fallbackProfile: svc.profileDefault,
+    fetchImpl,
+    clock,
+    sleep,
+    minIntervalMs: Number.isFinite(Number(osrmMinIntervalMs)) ? Math.max(0, Number(osrmMinIntervalMs)) : OSRM_MIN_INTERVAL_MS,
+  });
+  if (table.ok) {
+    const value = {
+      ok: true,
+      mode: 'matrix',
+      matrixMethod: 'osrm-table',
+      points: parsed.points.map((p) => ({ lon: p.lon, lat: p.lat })),
+      matrix: { distances: table.distances, durations: table.durations },
+      distanceUnit: 'meter',
+      timeUnit: 'second',
+      profile: profile || svc.profileDefault,
+      optimization: optimization || 'fastest',
+      pairs: n * (n - 1),
+      limit: { maxPoints: effectiveMaxPoints },
+      pages: 1 + geocodeMeta.requests,
+      routeCalls: 0,
+      tableAttempts: table.attempts,
+      bytes: table.bytes + geocodeMeta.bytes,
+      latencyMs: table.latencyMs + geocodeMeta.latencyMs,
+      geocoding: geocodeMeta,
+      source: {
+        name: 'OSRM public — matrice `table` (régulée, découverte à l’appel)',
+        endpoint: table.endpoint,
+        license: 'OpenStreetMap / OSRM (ODbL)',
+      },
+      discovery: svc.discovery,
+      cached: false,
+    };
+    cacheSet(cacheKey, value, cacheTtlMs, clock, 128);
+    return value;
+  }
   const distances = Array.from({ length: n }, () => Array(n).fill(0));
   const durations = Array.from({ length: n }, () => Array(n).fill(0));
   let pages = 0;
@@ -2259,6 +2422,7 @@ export async function queryZoneTravel({
   const value = {
     ok: true,
     mode: 'matrix',
+    matrixMethod: 'geopf-pairs',
     points: parsed.points.map((p) => ({ lon: p.lon, lat: p.lat })),
     matrix: { distances, durations },
     distanceUnit: 'meter',
@@ -2268,13 +2432,16 @@ export async function queryZoneTravel({
     resource: svc.resourceId,
     resourceVersion,
     pairs: n * (n - 1),
+    limit: { maxPoints: effectiveMaxPoints },
     pages: pages + geocodeMeta.requests,
     routeCalls: pages,
+    tableAttempts: table.attempts,
+    tableProbe: { bytes: table.probeBytes, latencyMs: table.probeLatency },
     bytes: bytes + geocodeMeta.bytes,
     latencyMs: latencyMs + geocodeMeta.latencyMs,
     geocoding: geocodeMeta,
     source: {
-      name: 'API Géoplateforme — Calcul d’itinéraire (matrice par paires)',
+      name: 'API Géoplateforme — Calcul d’itinéraire (matrice par paires, repli OSRM table)',
       endpoint: endpoint || svc.candidates[0] || svc.base,
       license: 'Licence Ouverte 2.0',
     },
@@ -2283,6 +2450,95 @@ export async function queryZoneTravel({
   };
   cacheSet(cacheKey, value, cacheTtlMs, clock, 128);
   return value;
+}
+
+function normalizeAddressText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function addressKeysFor({ number, street, lieuDit, locality, postcode, insee }) {
+  const n = normalizeAddressText(number);
+  const ways = [normalizeAddressText(street), normalizeAddressText(lieuDit)].filter(Boolean);
+  const places = [normalizeAddressText(postcode), normalizeAddressText(locality), normalizeAddressText(insee)].filter(Boolean);
+  const keys = [];
+  for (const way of [...new Set(ways)]) {
+    for (const place of [...new Set(places)]) {
+      keys.push(`${n}|${way}|${place}`);
+    }
+  }
+  return [...new Set(keys)];
+}
+
+function banAddressParts(props) {
+  const number = valueOf(props, pickKey(props, [/^numero$/i, /num.*voie/i]));
+  const street = valueOf(props, pickKey(props, [/^nom_voie$/i, /voie|street/i]));
+  const lieuDit = valueOf(props, pickKey(props, [/^nom_ld$/i, /lieu.*dit/i]));
+  const locality = valueOf(props, pickKey(props, [/^nom_commune$/i, /commune|city/i]));
+  const postcode = valueOf(props, pickKey(props, [/^code_postal$/i, /postal|^cp$/i]));
+  const insee = valueOf(props, pickKey(props, [/^code_insee$/i]));
+  return { number, street, lieuDit, locality, postcode, insee };
+}
+
+async function loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh }) {
+  try {
+    const result = await queryBanIndex({
+      bbox,
+      fetchImpl,
+      clock,
+      maxObjects: BAN_INDEX_MAX_OBJECTS,
+      maxPages: BAN_INDEX_MAX_PAGES,
+      maxBytes: BAN_INDEX_MAX_BYTES,
+    });
+    const index = new Map();
+    let records = 0;
+    for (const record of result.records || []) {
+      const lat = Number(record.lat);
+      const lon = Number(record.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const keys = addressKeysFor(banAddressParts(record.properties || {}));
+      if (!keys.length) continue;
+      records += 1;
+      for (const key of keys) {
+        if (!index.has(key)) {
+          index.set(key, {
+            lat,
+            lon,
+            label: record.title || record.properties?.label || null,
+            id: record.id || null,
+          });
+        }
+      }
+    }
+    return {
+      available: true,
+      records,
+      keys: index.size,
+      index,
+      pages: result.pages,
+      bytes: result.bytes,
+      latencyMs: result.latencyMs,
+      matched: result.matched ?? records,
+      source: result.source?.name || null,
+      error: null,
+      limit: null,
+    };
+  } catch (error) {
+    const details = error?.details || {};
+    return {
+      available: false,
+      records: 0,
+      keys: 0,
+      index: new Map(),
+      pages: 0,
+      bytes: 0,
+      latencyMs: 0,
+      matched: details.matched ?? null,
+      source: null,
+      error: String(error?.message || error),
+      limit: details.limit || null,
+    };
+  }
 }
 
 async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
@@ -2397,48 +2653,44 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       }
     }
   }
-  if (rows.length > geocodeLimit) {
-    throw new ZoneFluxError('Plafond technique de géocodage atteint', blockage('Plafond technique de géocodage atteint', {
-      request: lastRequest,
-      responseStatus: lastStatus,
-      response: `autorisations=${rows.length} · maximum géocodable=${geocodeLimit}`,
-      objectsRead: rowsRead,
-      matched: totalRows || rows.length,
-      pages,
-      bytes,
-      latencyMs,
-      limit: { maxGeocode: geocodeLimit },
-      layer: spec.key,
-      provider: spec.key,
-    }));
-  }
   const records = [];
   const unplacedRecords = [];
   let unplaced = 0;
   let missingAddress = 0;
   let missingGeocode = 0;
+  let coarseGeocode = 0;
   let outsideBbox = 0;
   let geocodeRequests = 0;
   let cachedGeocode = 0;
+  const resolvedByMethod = { source: 0, ban: 0, geocode: 0 };
+  const placedByMethod = { source: 0, ban: 0, geocode: 0 };
 
-  function addressOf(row) {
+  function addressPartsOf(row) {
     const numberKey = pickKey(row, [/NUM.*TER/i, /NUM.*VOIE/i]);
     const streetKey = pickKey(row, [/LIBVOIE/i, /ADR_.*VOIE/i, /^VOIE$/i]);
+    const lieuDitKey = pickKey(row, [/LIEU.*DIT/i, /ADR_.*LIEU/i]);
     const localityKey = pickKey(row, [/LOCALITE.*TER/i, /ADR_.*LOCALITE/i, /^LOCALITE$/i]);
     const postcodeKey = pickKey(row, [/CODPOST.*TER/i, /ADR_.*CODPOST/i, /^CODPOST/i]);
+    const inseeKey = pickKey(row, [/^COMM$/i, /code.*insee/i]);
     const clean = (value) => String(value ?? '').replace(/["“”]/g, ' ').replace(/\s+/g, ' ').trim();
-    const number = valueOf(row, numberKey) != null ? clean(valueOf(row, numberKey)) : '';
-    const street = valueOf(row, streetKey) != null ? clean(valueOf(row, streetKey)) : '';
-    const locality = valueOf(row, localityKey) != null ? clean(valueOf(row, localityKey)) : '';
-    const postcode = valueOf(row, postcodeKey) != null ? clean(valueOf(row, postcodeKey)) : '';
-    return [number, street, locality, postcode].filter(Boolean).join(' ').trim();
+    const read = (key) => (key && valueOf(row, key) != null ? clean(valueOf(row, key)) : '');
+    const number = read(numberKey);
+    const street = read(streetKey);
+    const lieuDit = read(lieuDitKey);
+    const locality = read(localityKey);
+    const postcode = read(postcodeKey);
+    const insee = read(inseeKey);
+    const streetOrLieu = street || lieuDit;
+    const address = [number, streetOrLieu, street && lieuDit ? lieuDit : '', locality, postcode]
+      .filter(Boolean).join(' ').trim();
+    return { number, street, lieuDit, locality, postcode, insee, address };
   }
 
   const prepared = [];
-  const uniqueByKey = new Map();
   for (let index = 0; index < rows.length; index += 1) {
     const { row, resource, commune } = rows[index];
-    const address = addressOf(row);
+    const parts = addressPartsOf(row);
+    const address = parts.address;
     const typeKey = pickKey(row, [/type.*dau|type.*autor/i]);
     const numKey = pickKey(row, [/num.*dau/i]);
     const denomKey = pickKey(row, [/denom|demand/i]);
@@ -2475,14 +2727,62 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       }));
       continue;
     }
-    prepared.push({ resource, address, id, properties });
-    const key = address.toLowerCase();
-    if (!uniqueByKey.has(key)) uniqueByKey.set(key, address);
+    const published = coordinatesOf(row);
+    prepared.push({
+      resource,
+      address,
+      parts,
+      id,
+      properties,
+      method: published ? 'source' : null,
+      coords: published ? { lat: published.lat, lon: published.lon, label: null } : null,
+    });
   }
 
-  // Géocodage par lots : une seule requête par adresse unique, lots bornés,
-  // cache long 24 h. Les adresses en panne restent comptées, sans invention.
+  // 1) Coordonnées publiées par la source quand elles existent.
+  // 2) Index d'adresses BAN limité à la bbox (aucun téléchargement global).
+  let banMeta = { available: false, records: 0, keys: 0, pages: 0, bytes: 0, latencyMs: 0, matched: null, source: null, error: null, limit: null };
+  if (prepared.some((item) => !item.method)) {
+    banMeta = await loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh });
+    if (banMeta.available) {
+      for (const item of prepared) {
+        if (item.method) continue;
+        const hit = addressKeysFor(item.parts).map((key) => banMeta.index.get(key)).find(Boolean) || null;
+        if (hit) {
+          item.method = 'ban';
+          item.coords = { lat: hit.lat, lon: hit.lon, label: hit.label };
+        }
+      }
+      pages += banMeta.pages || 0;
+      bytes += banMeta.bytes || 0;
+      latencyMs += banMeta.latencyMs || 0;
+    }
+  }
+
+  // 3) Géocodage par lots : une seule requête par adresse unique restante,
+  // lots bornés, cache long 24 h. Le plafond porte sur ces adresses uniques.
+  const uniqueByKey = new Map();
+  for (const item of prepared) {
+    if (item.method) continue;
+    const key = item.address.toLowerCase();
+    if (!uniqueByKey.has(key)) uniqueByKey.set(key, item.address);
+  }
   const uniqueAddresses = [...uniqueByKey.values()];
+  if (uniqueAddresses.length > geocodeLimit) {
+    throw new ZoneFluxError('Plafond technique de géocodage atteint', blockage('Plafond technique de géocodage atteint', {
+      request: lastRequest,
+      responseStatus: lastStatus,
+      response: `adresses_uniques=${uniqueAddresses.length} · autorisations=${rows.length} · maximum géocodable=${geocodeLimit}`,
+      objectsRead: rowsRead,
+      matched: totalRows || rows.length,
+      pages,
+      bytes,
+      latencyMs,
+      limit: { maxGeocode: geocodeLimit },
+      layer: spec.key,
+      provider: spec.key,
+    }));
+  }
   let geocodeSvc = null;
   if (uniqueAddresses.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
   const geocodeResults = new Map();
@@ -2527,39 +2827,64 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
 
   for (const item of prepared) {
     const { resource, address, id, properties } = item;
-    const outcome = geocodeResults.get(address.toLowerCase());
-    if (!outcome || !outcome.ok) {
-      missingGeocode += 1;
-      unplaced += 1;
-      unplacedRecords.push(makeUnplacedRecord({
-        id,
-        title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`,
-        kind: 'permit',
-        properties,
-        sourceName: spec.source.name,
-        sourceUrl: resource.urls.rowsUrl,
-      }));
-      continue;
+    let method = item.method;
+    let point = item.coords;
+    if (!method) {
+      const outcome = geocodeResults.get(address.toLowerCase());
+      if (!outcome || !outcome.ok) {
+        missingGeocode += 1;
+        unplaced += 1;
+        unplacedRecords.push(makeUnplacedRecord({
+          id,
+          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`,
+          kind: 'permit',
+          properties,
+          sourceName: spec.source.name,
+          sourceUrl: resource.urls.rowsUrl,
+        }));
+        continue;
+      }
+      const coarseType = String(outcome.geocode.type || '').toLowerCase();
+      const hasSpecific = Boolean(item.parts.number || item.parts.street || item.parts.lieuDit);
+      if (hasSpecific && ['municipality', 'city', 'region', 'department', 'country'].includes(coarseType)) {
+        // Une adresse précise qui retombe sur le centre de la commune n'est pas
+        // une localisation fiable : elle est comptée non localisée, pas posée.
+        coarseGeocode += 1;
+        unplaced += 1;
+        unplacedRecords.push(makeUnplacedRecord({
+          id,
+          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (retombée centre de commune, non retenue)`,
+          kind: 'permit',
+          properties: { ...properties, geocodage_precision: coarseType || 'municipality' },
+          sourceName: spec.source.name,
+          sourceUrl: resource.urls.rowsUrl,
+        }));
+        continue;
+      }
+      method = 'geocode';
+      point = { lat: outcome.geocode.lat, lon: outcome.geocode.lon, label: outcome.geocode.label };
     }
-    const geocode = outcome.geocode;
-    if (geocode.lon < west || geocode.lon > east || geocode.lat < south || geocode.lat > north) {
+    resolvedByMethod[method] += 1;
+    if (point.lon < west || point.lon > east || point.lat < south || point.lat > north) {
       outsideBbox += 1;
       continue;
     }
-    properties.adresse_geocodee = geocode.label;
+    properties.methode_localisation = method;
+    properties.adresse_geocodee = point.label || properties.adresse_geocodee || address;
+    placedByMethod[method] += 1;
     records.push(makePointRecord({
       id,
       title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${properties.demandeur || address}`,
       kind: 'permit',
-      lat: geocode.lat,
-      lon: geocode.lon,
+      lat: point.lat,
+      lon: point.lon,
       properties,
       sourceName: spec.source.name,
       sourceUrl: resource.urls.rowsUrl,
     }));
   }
-  if (missingAddress || missingGeocode || outsideBbox) {
-    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, hors_bbox=${outsideBbox}`;
+  if (missingAddress || missingGeocode || coarseGeocode || outsideBbox) {
+    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, géocodage=${resolvedByMethod.geocode})`;
     blockages.push(exclusionBlockage('Permis non localisés dans la bbox', {
       request: lastRequest,
       responseStatus: lastStatus,
@@ -2570,7 +2895,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       latencyMs,
       layer: spec.key,
       provider: spec.key,
-    }, missingAddress + missingGeocode + outsideBbox, { detail }));
+    }, missingAddress + missingGeocode + coarseGeocode + outsideBbox, { detail }));
   }
   if (!records.length) {
     blockages.push(exclusionBlockage('Zone vide : aucune autorisation localisée dans la bbox', {
@@ -2616,13 +2941,44 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
     resources: resourcesInfo.resources.map((r) => ({ rid: r.rid, title: r.title, millesime: r.millesime, rows: r.rows })),
     requests,
-    excluded: { missingAddress, missingGeocode, outsideBbox },
+    excluded: { missingAddress, missingGeocode, coarseGeocode, outsideBbox },
+    localization: {
+      total: rows.length,
+      localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.geocode,
+      nonLocalized: missingAddress + missingGeocode + coarseGeocode,
+      nonLocalizedReasons: { missingAddress, missingGeocode, coarseGeocode },
+      placed: records.length,
+      outsideBbox,
+      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.geocode) / rows.length) * 10000) / 10000 : null,
+      placedRate: rows.length ? Math.round((records.length / rows.length) * 10000) / 10000 : null,
+      byMethod: { ...resolvedByMethod },
+      placedByMethod: { ...placedByMethod },
+      banIndex: {
+        available: banMeta.available,
+        records: banMeta.records,
+        keys: banMeta.keys,
+        matched: banMeta.matched,
+        pages: banMeta.pages,
+        bytes: banMeta.bytes,
+        latencyMs: Math.round(banMeta.latencyMs || 0),
+        source: banMeta.source,
+        error: banMeta.error,
+        limit: banMeta.limit,
+      },
+    },
     geocoding: {
       requests: geocodeRequests,
       cached: cachedGeocode,
       uniqueAddresses: uniqueAddresses.length,
       limit: geocodeLimit,
       concurrency: GEOCODE_BATCH_SIZE,
+      byMethod: { ...resolvedByMethod },
+      banIndex: {
+        available: banMeta.available,
+        records: banMeta.records,
+        matched: banMeta.matched,
+        error: banMeta.error,
+      },
     },
     blockages,
     empty: records.length === 0,

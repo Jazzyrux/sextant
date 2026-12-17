@@ -158,3 +158,131 @@ Précisions :
   géocodés tombent hors bbox et sont comptés dans le blocage.
 - La matrice appelle les paires une à une (pas de table OSRM branchée) ;
   les temps restent réels mais le coût croît avec le nombre de points.
+
+## Étape 13 — rendu, précision et débit (16 décembre 2026)
+
+### Ce qui est dessiné et comment
+
+- **Entreprises** (`fr-entreprises`) : points ronds orange `rgba(255,186,107,.9)`
+  (rayon 3,2 px), légende « points », unité `établissements`, échelle masquée
+  (la couleur de couche suffit).
+- **Population** (`fr-population-communes`) : cercles proportionnels à la
+  population, rayon `16 × sqrt(population / population_max)` borné à 3–16 px
+  (adapté au zoom), couleur `rgba(180,196,255,.9)`, contour clair ; la légende
+  affiche l’unité `habitants`, le min/max réels de la zone et le total.
+- **Permis** (`fr-permis-construire`) : points carrés roses
+  `rgba(242,143,183,.9)` (4,4 px), légende « points », unité
+  `autorisations`, avec taux de localisation et méthode dans la note.
+- **Mixed** : les points du rendu `mixed` (Géorisques) utilisent la couleur de
+  la couche, sont dessinés et indexés pour le clic comme les polygones ; le
+  test VM clique un point mixed et vérifie le hit-test.
+- Pastilles de la liste des couches : `refreshTray` lit la couleur réelle de
+  la couche (`ATLAS_ZONE_FLUX.color`, `ATLAS_WFS_FLUX.color`,
+  `ATLAS_OPEN_BASES.color`) au lieu d’un swatch unique.
+- Le système de légendes (`cartography-controls.js`) lit `live.color` et
+  masque la plage quand `live.scale === false`.
+- `surfacePoints` et `api.style(id)` exposent la population comme valeur
+  (habitants) et le marqueur de rendu.
+
+### Permis : localisation exacte par méthode
+
+- Ordre de résolution : coordonnées publiées par la source
+  (`coordinatesOf`, y compris `coordonneesexistants`) → index d’adresses BAN
+  limité à la bbox via le WFS data.geopf.fr (aucun téléchargement global,
+  max 10 000 objets / 8 pages / 16 Mo, blocages chiffrés dans
+  `localization.banIndex`) → géocodage par lots de 8 (déduplication, cache
+  24 h, plafond 500 **adresses uniques restantes**).
+- Lieux-dits : extraction `ADR_LIEUDIT_TER` / `ADR_*.LIEU*` ajoutée dans
+  l’adresse et dans les clés de rapprochement normalisées (accents, casse,
+  ponctuation) numéro + voie/lieu-dit + code postal/commune.
+- Une adresse précise dont le géocodage retombe sur le centre de la commune
+  (`type=municipality`) n’est pas posée : elle est comptée
+  `coarseGeocode` / `nonLocalizedReasons.coarseGeocode`, avec un titre explicite
+  « retombée centre de commune, non retenue ». Plus de retombée silencieuse
+  au centre.
+- Preuve et panneau exposent `localisation localisés/total (taux) ·
+  source=… · BAN=… · géocodage=… · non localisés=… · hors bbox=… · index BAN`.
+  La colonne `methode_localisation` est prioritaire dans le tableau ; chaque
+  non-localisé est compté dans `excluded` et dans le blocage chiffré.
+- Plafond dépassé : `ZoneFluxError` avant tout appel de géocodage, réponse
+  `adresses_uniques=M · autorisations=N · maximum géocodable=500`, aucun
+  géocodage partiel.
+
+### Matrice OSRM `table`
+
+- Candidats publics documentés : `router.project-osrm.org` puis
+  `routing.openstreetmap.de/routed-car` (profil dérivé voiture/vélo/piéton).
+  `GET {base}/table/v1/{profil}/{lon,lat;…}?annotations=distance,duration`.
+- Réponse valide (`code=Ok`, matrices n×n finies) : `matrixMethod='osrm-table'`,
+  1 seul appel, 0 appel itinéraire. Sinon repli sur les paires Géoplateforme
+  (`matrixMethod='geopf-pairs'`) avec `tableAttempts` et `tableProbe`
+  (HTTP, octets, latence) exposés dans la preuve.
+- Régulation : 1 requête par seconde maximum par base OSRM (horloge et
+  `sleep` injectables) ; plafond de **6 points** conservé, chiffré,
+  `limit.maxPoints=6` renvoyé et affiché.
+
+### Melodi (population)
+
+- Régulation à **30 requêtes/minute** : intervalle minimal de 2 000 ms avant
+  chaque requête Melodi (y compris essais de préfixes), horloge/`sleep`
+  injectables ; aucun rafale. `melodi { minIntervalMs: 2000,
+  maxRequestsPerMinute: 30, requests }` exposé et affiché dans la preuve.
+- Commune manquante ou champ absent : même comportement qu’avant (blocage
+  chiffré, aucune invention).
+
+### Mesures live du 16 décembre 2026 (cache vidé, `fetch` réel)
+
+| Couche / appel | Objets | Lus / annoncés | Pages | Octets données | Latence source | Temps réel | Détail |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `entreprises` Bordeaux NAF `56.10A` | 2 | 4 / 4 | 1 | 15 637 | 815 ms | 7 453 ms | NAF « Restauration traditionnelle », 0 blocage |
+| `population` 9 communes sud-Gironde | 9 | 9 / 9 | 9 | 7 649 | 1 854 ms | 20 099 ms | millésime 2023, 2 900 hab., 9 requêtes Melodi espacées de 2 s |
+| `travel` matrice 3 points (6 paires) | 6 paires | — | 1 | 1 384 | 526 ms | 3 223 ms | `osrm-table`, 0 appel itinéraire, 1 tentative 200 |
+| `permis` zone dense `[0,44.75,0.03,44.78]` | 5 placés | 151 / 151 | 19 | 767 331 | 83 584 ms | 64 436 ms | localisés 136/151 (90,07 %) · source=0, BAN=0, géocodage=136 · non localisés 15 = 6 non géocodées + 9 retombées centre · hors bbox 131 · index BAN 47 adresses / 32 620 o / 781 ms · plafond 500 non atteint (144 adresses uniques géocodées) |
+
+### Tests et vérifications étape 13
+
+- `tests/atlas-etape13-zone-business.test.mjs` (6 tests) : coordonnées
+  source + lieu-dit BAN bbox + repli géocodage + taux par méthode ; retombée
+  centre refusée ; plafond adresses uniques chiffré avant géocodage ; OSRM
+  `table` OK + débit ; OSRM échec/invalide → repli paires chiffré ; Melodi
+  espacé ≥ 2 000 ms.
+- `tests/atlas-etape13-rendering.test.mjs` (3 tests VM) : rendu points
+  entreprises/permis, cercles proportionnels population (rayons 4 et 16 px
+  pour 500 et 8 000 hab.), mixed point + polygone et hit-test, légendes
+  couleurs/plafonds masqués.
+- `tests/atlas-etape12-zone-results.test.mjs` : test VM de la preuve
+  localisation par méthode ; plafond testé sur adresses uniques ; 9/9.
+- Tests étape 12 + étape 13 : **18/18 verts** ; suite ciblée étape 9–13 +
+  Worker/HTTP + régressions : **101/101 verts** observés avant l’ajout du test
+  retombée centre. Dernières passes : le test live étape 11 est bloqué par une
+  panne externe du référentiel NAF (data.grandlyon 404/timeout sur les deux
+  ressources), et la suite complète `npm test` garde 1 échec préexistant hors
+  périmètre (`tests/atlas-receipts.test.mjs`, copie temporaire sans
+  `scripts/atlas-wfs-zone.mjs`).
+- `npm run lint:atlas` OK (19 scripts), `npm run check:boundaries` OK,
+  `npm run build` OK (avertissement préexistant `readAt` dupliqué dans
+  `server/providers/worldFeeds.js`), `node --test mcp/sextant-3d/*.test.mjs`
+  **46/46 verts**, index des apprentissages à jour.
+
+### Blocages chiffrés restants (zone dense)
+
+- 151 autorisations lues, 5 placées dans la bbox ; 146 comptées non placées :
+  131 hors bbox, 6 non géocodées, 9 retombées centre refusées.
+- Index BAN bbox : 47 adresses lues (1 page, 32 620 o), 0 rapprochement dans
+  cette zone (les lieux-dits concernés n’ont pas d’adresse BAN dans la bbox) ;
+  le mécanisme est testé et opérationnel quand l’adresse existe.
+- Plafond géocodage 500 adresses uniques non atteint (144) ; au-delà, blocage
+  explicite avant appel.
+- Plafond matrice 6 points conservé et affiché ; 3 points mesurés.
+
+### Reste à faire
+
+- Ouvrir l’écran dans un vrai navigateur pour voir le rendu réel des points,
+  cercles proportionnels, légendes et clics : étape 13 vérifiée par tests VM
+  et mesures live, pas visuellement.
+- Lieux-dits ruraux absents de la BAN et sans résultat géocodage précis :
+  aucune invention ; ils restent comptés non localisés. Une source parcellaire
+  ou cadastrale par lieu-dit pourrait les localiser plus tard.
+- Le plafond de 6 points de la tournée reste en place ; une instance OSRM
+  dédiée ou un quota négocié permettrait de l’augmenter proprement.
+- Pas de publication du site par l’assistant.

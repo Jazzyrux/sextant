@@ -460,9 +460,11 @@
           const bucket=job.grid.get(i+':'+j);
           if(!bucket)continue;
           for(const index of bucket){
-            const p=rows[index],lat=+p.lat,lon=+p.lon;
+            const p=rows[index];
+            if(!validPoint(p))continue;
+            const lat=+p.lat,lon=+p.lon;
             const [cx,cy]=project(lat,lon);
-            const half=external?2.2:pointSize(job,lat,lon,cx)/2;
+            const half=external?2.2:pointSize(job,lat,lon,cx,p)/2;
             const dx=Math.abs(cx-x),dy=Math.abs(cy-y);
             const reach=Math.hypot(dx,dy);
             const d=external?Math.max(0,reach-half):Math.hypot(Math.max(0,dx-half),Math.max(0,dy-half));
@@ -486,8 +488,9 @@
       const job=state.caches.get(id);
       if(!job||job.cameraKey!==key)continue;
       const {entry}=job;
-      if(entry.kind==='points')points(job,entry,entry.records,false);
-      else for(let b=0;b<job.bounds.length;b+=5){
+      if(entry.kind==='points'||entry.kind==='mixed')points(job,entry,entry.records,false);
+      if(entry.kind==='points')continue;
+      for(let b=0;b<job.bounds.length;b+=5){
         const box=job.bounds;
         if(x+limit<box[b]||y+limit<box[b+1]||x-limit>box[b+2]||y-limit>box[b+3])continue;
         const index=box[b+4],record=entry.records[index];
@@ -507,7 +510,28 @@
       : ordered.sort((a,b)=>a.distance-b.distance)[0];
     return best?selectedFeature(best):null;
   }
-  function pointSize(job,lat,lon,x){
+  function populationRange(records){
+    let min=Infinity,max=-Infinity;
+    for(const p of records||[]){
+      const v=Number(p?.properties?.population);
+      if(Number.isFinite(v)&&v>0){min=Math.min(min,v);max=Math.max(max,v)}
+    }
+    return Number.isFinite(min)?{min,max}:{min:0,max:1};
+  }
+
+  function populationRadius(job,p){
+    const pop=Number(p?.properties?.population);
+    if(!Number.isFinite(pop)||pop<=0)return 2.8;
+    const max=Math.max(1,Number(job.popRange?.max)||1);
+    const zoom=Number(job.cam?.zoom)||1;
+    const scale=zoom>400?1.1:zoom<100?0.7:1;
+    return Math.max(3,Math.min(16,16*Math.sqrt(pop/max)))*scale;
+  }
+
+  function pointSize(job,lat,lon,x,p){
+    if(job.population)return populationRadius(job,p)*2;
+    if(job.marker==='square')return 4.4;
+    if(job.marker==='circle')return 6.4;
     if(!job.cell)return 2.2;
     const [x2]=job.project(lat,lon+job.cell);
     return Math.min(job.cam.zoom>400?9:26,Math.max(job.range?1.4:1.2,Math.abs(x2-x)));
@@ -520,11 +544,22 @@
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const job = { cameraKey: cacheKey(cam), grid:new Map(), bounds:[], canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
-    if (entry.kind === 'points') {
-      job.maxCount = entry.maxCount ??= entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1);
-      if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
-      job.cell = entry.zoneFlux ? 0
-        : entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
+    if (entry.kind === 'points' || entry.kind === 'mixed') {
+      const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
+      const fluxColor = window.ATLAS_ZONE_FLUX?.color?.(entry.id) || window.ATLAS_WFS_FLUX?.color?.(entry.id) || null;
+      job.color = fluxColor || openColor || 'rgba(126,224,200,.88)';
+      if (entry.id === 'fr-population-communes') {
+        job.population = true;
+        job.marker = 'circle';
+        job.popRange = entry.popRange ??= populationRange(entry.records);
+      } else if (entry.id === 'fr-permis-construire') job.marker = 'square';
+      else if (entry.id === 'fr-entreprises') job.marker = 'circle';
+      if (entry.kind === 'points') {
+        job.maxCount = entry.maxCount ??= entry.records.reduce((m,p)=>Math.max(m,Number(p.count)||0),1);
+        if (entry.id === 'fr-dvf-sales') job.range = (entry.range ??= priceRange(entry.records));
+        job.cell = entry.zoneFlux ? 0
+          : entry.id === 'fr-dvf-sales' ? 0.05 : entry.id === 'fr-ban-adresses' ? 0.0045 : 0;
+      }
     } else {
       const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
       const fluxColor = window.ATLAS_WFS_FLUX?.color?.(entry.id) || window.ATLAS_ZONE_FLUX?.color?.(entry.id) || null;
@@ -563,14 +598,38 @@
           color = v == null ? 'rgba(120,150,160,.35)' : ramp(Math.log(Math.max(v, job.range.p05)) / Math.log(job.range.p95) * 0.85);
         } else if (job.cell) {
           color = ramp(0.25 + 0.6 * (Number(p.count) || 0) / job.maxCount);
+        } else if (job.color) {
+          color = job.color;
         } else {
           color = ramp(0.35 + 0.55 * (Number(p.count) || 0) / job.maxCount);
-
         }
-        const size=pointSize(job,la,lo,x);
+        const size=pointSize(job,la,lo,x,p);
         indexPoint(job,job.index-1,x,y,size/2);
         ctx.fillStyle = color;
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        if (job.population) {
+          ctx.beginPath();
+          ctx.arc(x,y,size/2,0,Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.65)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else if (job.marker === 'circle') {
+          ctx.beginPath();
+          ctx.arc(x,y,size/2,0,Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.35)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        } else if (job.marker === 'square') {
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+          if (typeof ctx.strokeRect === 'function') {
+            ctx.strokeStyle = 'rgba(0,0,0,.35)';
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+          }
+        } else {
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        }
         job.drawn++;
 
       }
@@ -588,9 +647,17 @@
         if (entry.kind === 'mixed' && current && current.geometry === 'point' && validPoint(current)) {
           const [x, y, z] = project(Number(current.lat), Number(current.lon));
           if (z > 0.02) {
-            const size = Math.max(2.4, Math.min(6, job.cam.zoom > 400 ? 3.2 : 2.8));
+            const size = job.marker === 'square' ? 4.4 : job.marker === 'circle' ? 6.4 : Math.max(2.4, Math.min(6, job.cam.zoom > 400 ? 3.2 : 2.8));
+            job.color = job.color || window.ATLAS_ZONE_FLUX?.color?.(entry.id) || 'rgba(240,160,140,.85)';
             ctx.fillStyle = job.color;
-            ctx.fillRect(x - size / 2, y - size / 2, size, size);
+            if (job.marker === 'circle' || job.marker === 'square') {
+              ctx.beginPath();
+              ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(x - size / 2, y - size / 2, size, size);
+            }
+            indexPoint(job, job.fi, x, y, size / 2);
           }
           job.drawn += 1;
           job.fi += 1;
@@ -1223,6 +1290,39 @@
         status: `${nf.format(entry.records.length)} mailles · statique`
       };
     }
+    const fluxColor = window.ATLAS_ZONE_FLUX?.color?.(id) || window.ATLAS_WFS_FLUX?.color?.(id) || null;
+    if (id === 'fr-population-communes') {
+      const range = entry.popRange ??= populationRange(entry.records);
+      return {
+        title: `${entry.desc.label || 'Population légale par commune'} · cercles proportionnels`,
+        unit: 'habitants',
+        min: range.min,
+        max: range.max,
+        color: fluxColor,
+        type: 'proportional-circles',
+        scale: true,
+        note: `INSEE Melodi · ${nf.format(entry.records.length)} commune(s) · ${nf.format(entry.count ?? entry.records.length)} habitants au total · rayon proportionnel à la population (min ${nf.format(range.min)} · max ${nf.format(range.max)} hab.)`,
+        status: `${nf.format(entry.records.length)} cercles proportionnels`
+      };
+    }
+    if (id === 'fr-entreprises' || id === 'fr-permis-construire') {
+      const isPermis = id === 'fr-permis-construire';
+      const loc = entry.fluxMeta?.localization;
+      const locText = isPermis && loc
+        ? ` · localisation ${nf.format(loc.localized)}/${nf.format(loc.total)} (${loc.rate != null ? `${(loc.rate * 100).toFixed(1)} %` : '—'}) · source=${nf.format(loc.byMethod?.source || 0)}, BAN=${nf.format(loc.byMethod?.ban || 0)}, géocodage=${nf.format(loc.byMethod?.geocode || 0)}`
+        : '';
+      return {
+        title: `${entry.desc.label || id} · points`,
+        unit: entry.desc.unit || (isPermis ? 'autorisations' : 'établissements'),
+        min: 1,
+        max: Math.max(1, entry.records.length),
+        color: fluxColor,
+        type: isPermis ? 'points-square' : 'points-circle',
+        scale: false,
+        note: `${entry.desc.label || id} · ${nf.format(entry.records.length)} ${isPermis ? 'autorisation(s) localisée(s)' : 'établissement(s) actif(s)'}${locText}`,
+        status: `${nf.format(entry.records.length)} points${isPermis && loc ? ` · ${nf.format(loc.localized)}/${nf.format(loc.total)} localisés` : ''}`
+      };
+    }
     return {
       title: entry.desc.label || id,
       unit: entry.desc.unit || '',
@@ -1311,7 +1411,8 @@
       const on = state.enabled.has(id);
       const zoneText = e?.zone ? (e.zoneStats ? `${nf.format(e.zoneStats.nbvalTotal)} nbval · ${e.zoneStats.mode === 'heatmap' ? 'zones' : 'détail'}` : (state.zones.get(id)?.error ? 'échec zones' : 'zones…')) : null;
       const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':(zoneText || nf.format(e.count))) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
-      const row = `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' ? '#e26b5c' : '#7ee0c8'}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
+      const swatch = window.ATLAS_ZONE_FLUX?.color?.(id) || window.ATLAS_WFS_FLUX?.color?.(id) || window.ATLAS_OPEN_BASES?.color?.(id) || (id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' || id === 'fr-georisques-risks' ? '#e26b5c' : '#7ee0c8');
+      const row = `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${esc(swatch)}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
       if (!window.ATLAS_ZONE_FLUX?.has?.(id) && !e?.zone) return row;
       return `<div class="zr-layer-row">${row}<button class="zr-open" data-open-zone-results="${esc(id)}" title="Résultats par zone : liste, filtres, export, tournée">Résultats</button></div>`;
     }).join('');
@@ -1496,14 +1597,15 @@
       if(state.carto?.entry===entry)return state.carto.points;
       const {id,records,desc}=entry;
       const prices=id==='fr-dvf-sales'||(desc.unit==='€/m²'&&records.some(p=>p.prixM2!=null));
-      const source=desc.label||id,unit=prices?'€/m²':desc.unit||'objets';
+      const population=id==='fr-population-communes';
+      const source=desc.label||id,unit=prices?'€/m²':population?'habitants':desc.unit||'objets';
       const measurements=!prices && records.some(p=>p?.count==null && p?.value!=null);
       const out=[], bins=records.length>60000 && !measurements ? new Map() : null;
       let n=0;
       for(const p of records){
         if(!validPoint(p)) continue;
         const lat=+p.lat,lon=+p.lon;
-        const value=prices?dvfValue(p):Number(p.count??p.value??1);
+        const value=prices?dvfValue(p):population?Number(p.properties?.population??p.count??p.value??1):Number(p.count??p.value??1);
         if(!Number.isFinite(value))continue;
         n++;
         if(!bins) {
@@ -1550,6 +1652,13 @@
         (posed ? ` · ${nf.format(posed)} élément${posed > 1 ? 's' : ''} posé${posed > 1 ? 's' : ''} (${nf.format(catalogues)} entrée${catalogues > 1 ? 's' : ''} de catalogue)` : '');
     },
     entry: (id) => state.layers.get(id) || null,
+    style(id) {
+      const e = state.layers.get(id);
+      if (!e) return null;
+      const color = window.ATLAS_ZONE_FLUX?.color?.(id) || window.ATLAS_WFS_FLUX?.color?.(id) || window.ATLAS_OPEN_BASES?.color?.(id) || null;
+      const marker = id === 'fr-population-communes' ? 'proportional-circle' : id === 'fr-entreprises' ? 'circle' : id === 'fr-permis-construire' ? 'square' : 'square';
+      return { id, color, marker, geometry: e.kind, legend: legendFor(id) };
+    },
     zoneFilters: (id) => state.zoneFilters.get(id) || null,
     async setZoneFilters(id, filters = {}) {
       const clean = {
@@ -1624,7 +1733,7 @@
       if(state.carto.legend)return state.carto.legend;
       const legend=legendFor(e.id);
       if(!legend)return null;
-      if(e.id!=='fr-dvf-sales'){
+      if(e.id!=='fr-dvf-sales'&&legend.scale!==false){
         let min=Infinity,max=-Infinity;
         for(const p of points){min=Math.min(min,p.value);max=Math.max(max,p.value)}
         legend.min=min;legend.max=max;

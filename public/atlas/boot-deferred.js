@@ -64,7 +64,7 @@
     '/atlas/legacy-user-data.js?v=20261215b',
     '/atlas/legacy-spatial-data.js?v=20261215b',
     '/atlas/cartography-data.js?v=20261215b',
-    '/atlas/cartography-controls.js?v=20261215b',
+    '/atlas/cartography-controls.js?v=20261216c',
     '/atlas/cartography-integration.js?v=20261216r',
     '/atlas/experience-shell.js?v=20261215b',
     '/atlas/experience-workspaces.js?v=20261215b',

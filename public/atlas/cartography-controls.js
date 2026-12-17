@@ -157,8 +157,10 @@
       if (live) {
         q('#carto-indicator-description').textContent = 'Valeur réelle du relevé : le nombre d\u2019objets de chaque point, ou son prix au m\u00b2 quand le relevé le donne.';
         legend.querySelector('#carto-legend-title').textContent = live.title;
-        legend.querySelector('#carto-legend-gradient').hidden = false;
-        legend.querySelector('.carto-legend-range').hidden = false;
+        const gradient = legend.querySelector('#carto-legend-gradient');
+        gradient.hidden = false;
+        if (live.color) gradient.style.background = `linear-gradient(90deg, ${live.color}, ${live.color})`;
+        legend.querySelector('.carto-legend-range').hidden = live.scale === false;
         legend.querySelector('#carto-min').textContent = number(live.min);
         legend.querySelector('#carto-max').textContent = number(live.max);
         legend.querySelector('#carto-unit').textContent = live.unit || '';

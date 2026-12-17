@@ -211,3 +211,40 @@ Précisions :
 - Ajouter les libellés/couleurs de rendu des 3 nouvelles couches dans les
   légendes ; le panneau de résultats B2B (liste, filtres, export, tournée, RH)
   est livré à l’étape 12. Aucune publication du site n’a été faite.
+
+## Étape 13 — rendu, géocodage précis, OSRM table et débit Melodi
+
+- Rendu/légendes : `live-layers.js` dessine les entreprises en points ronds
+  orange, les permis en points carrés roses, la population en cercles
+  proportionnels à la population (rayon `16 × sqrt(pop/max)`, borné 3–16 px),
+  au couleur de `ATLAS_ZONE_FLUX.color(id)`. `mixed` dessine et indexe aussi
+  ses points. Légendes dédiées (titre, unité, couleur, note, statut), pastilles
+  de liste colorées, `cartography-controls.js` lit `live.color` et masque la
+  plage si `live.scale === false`. `surfacePoints` expose la population.
+- Permis : `ADR_LIEUDIT_TER` inclus dans l’adresse et les clés ; ordre
+  coords source → index BAN par bbox (`queryBanIndex`, WFS limité à la zone,
+  métadonnées chiffrées) → géocodage par lots. Plafond 500 appliqué aux
+  adresses uniques restantes avec blocage explicite avant tout appel. Une
+  retombée géocodage `municipality` sur une adresse précise est refusée et
+  comptée (`coarseGeocode`). `localization` expose total/localisés/taux/par
+  méthode/non-localisés/hors bbox/index BAN ; preuve et panneau l’affichent,
+  colonne `methode_localisation` prioritaire, blocages chiffrés.
+- Matrice : OSRM public `table` (candidats documentés
+  `router.project-osrm.org`, `routing.openstreetmap.de/routed-car`) testé
+  d’abord, un seul appel, profil adapté ; si échec/invalide, repli sur les
+  paires Géoplateforme avec `tableAttempts` chiffrés. Rythme 1 req/s par base
+  (horloge/sleep injectables), plafond 6 points conservé (`limit.maxPoints`).
+- Melodi : intervalle minimal 2 000 ms entre requêtes (30/min documentées),
+  `sleep` injectable, `melodi` exposé dans la réponse et la preuve ; commune
+  manquante inchangée (blocage chiffré).
+- Mesures live (cache vidé) : entreprises 2 obj / 4 lus / 1 page / 15 637 o /
+  815 ms (réel 7,5 s) ; population 9 communes / 9 pages / 7 649 o / 1 854 ms
+  (réel 20,1 s avec 9 × 2 s) ; matrice 3 points 6 paires via `osrm-table`
+  1 page / 1 384 o / 526 ms (réel 3,2 s) ; permis dense 151 lus / 19 pages /
+  767 331 o / 83 584 ms (réel 64,4 s), localisés 136/151 (90,07 %), 5 placés,
+  131 hors bbox, 6 non géocodés, 9 retombées centre refusées, index BAN 47
+  adresses / 32 620 o / 781 ms, plafond 500 non atteint.
+- Tests : `tests/atlas-etape13-zone-business.test.mjs` (6),
+  `tests/atlas-etape13-rendering.test.mjs` (3 VM), test VM preuve
+  localisation ajouté à l’étape 12. Navigateur non ouvert : rendu vérifié par
+  VM et mesures, pas visuellement.
