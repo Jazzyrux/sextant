@@ -138,6 +138,16 @@
       "path": "src/i18n/marker.js"
     },
     {
+      "name": "src/layers/atlas/geocodageMonde.js",
+      "type": "esm",
+      "path": "src/layers/atlas/geocodageMonde.js"
+    },
+    {
+      "name": "src/layers/atlas/sourcesMonde.js",
+      "type": "esm",
+      "path": "src/layers/atlas/sourcesMonde.js"
+    },
+    {
       "name": "src/layers/atlas/choropleth.js",
       "type": "esm",
       "path": "src/layers/atlas/choropleth.js"

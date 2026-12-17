@@ -448,3 +448,109 @@ test('étape 9 — flux WFS réel : nbval 100/100 sur les objets français des 7
   }
   assert.equal(totalSamples, 700, '100 valeurs tirées par couche × 7 couches');
 });
+
+test('étape 21 — réponse WFS streamée pour les limites : pagination adaptative, aucun objet perdu, limite chiffrée', async () => {
+  const total = 12;
+  const polygonFeature = (i) => ({
+    type: 'Feature',
+    id: `region.${i + 1}`,
+    geometry: {
+      type: 'Polygon',
+      coordinates: [[[2 + i * 0.01, 48], [2.02 + i * 0.01, 48], [2.02 + i * 0.01, 48.02], [2 + i * 0.01, 48.02], [2 + i * 0.01, 48]]],
+    },
+    properties: { cleabs: `region.${i + 1}`, nom_officiel: `Région ${i + 1}` },
+  });
+  const all = Array.from({ length: total }, (_, i) => polygonFeature(i));
+  const requests = [];
+  const fetchImpl = async (url) => {
+    const parsed = new URL(String(url));
+    requests.push(parsed);
+    const request = parsed.searchParams.get('request');
+    if (request === 'GetCapabilities') {
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?>
+<wfs:WFS_Capabilities version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <ows:OperationsMetadata><ows:Operation name="GetFeature">
+    <ows:DCP><ows:HTTP><ows:Get xlink:href="https://data.geopf.fr/wfs"/></ows:HTTP></ows:DCP>
+    <ows:Parameter name="outputFormat"><ows:AllowedValues><ows:Value>application/json</ows:Value></ows:AllowedValues></ows:Parameter>
+    <ows:Constraint name="CountDefault"><ows:DefaultValue>5000</ows:DefaultValue></ows:Constraint>
+  </ows:Operation></ows:OperationsMetadata>
+  <FeatureType><Name>SERVICE_TEST:region_admin</Name><Title>Limites administratives - région</Title>
+    <Abstract>édition 2026-12-17</Abstract><DefaultCRS>urn:ogc:def:crs:EPSG::4326</DefaultCRS>
+  </FeatureType>
+</wfs:WFS_Capabilities>`, { status: 200, headers: { 'Content-Type': 'application/xml' } });
+    }
+    if (request === 'DescribeFeatureType') return new Response(SCHEMA_XML, { status: 200 });
+    if (request === 'GetFeature' && parsed.searchParams.get('resultType') === 'hits') {
+      return new Response('<wfs:FeatureCollection numberMatched="12" numberReturned="0"/>', { status: 200 });
+    }
+    if (request === 'GetFeature') {
+      const start = Number(parsed.searchParams.get('startIndex') || 0);
+      const count = Number(parsed.searchParams.get('count') || 5000);
+      const rows = all.slice(start, start + count);
+      return new Response(JSON.stringify({ type: 'FeatureCollection', numberMatched: total, numberReturned: rows.length, features: rows }), { status: 200 });
+    }
+    return new Response('absent', { status: 404 });
+  };
+  resetWfsFluxCaches();
+  const req = new Request('https://atlas.local/api/atlas/wfs-zone?layer=limites-regions&bbox=1.5,42.0,7.0,49.2&zoom=500');
+  const res = await wfsZoneRoute(req, {}, { fetchImpl, clock: () => 1234, maxBytes: 160 * 1024 * 1024, targetPageBytes: 64 * 1024 });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-WFS-Stream'), '1');
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.streamed, true);
+  assert.equal(body.complete, true);
+  assert.equal(body.objects, total);
+  assert.equal(body.objectsRead, total);
+  assert.equal(body.matched, total);
+  assert.equal(body.geometryKind, 'line');
+  assert.deepEqual(body.features.map((f) => f.id), all.map((f) => f.id));
+  assert.ok(body.features.every((f) => f.geometry === 'line' && f.parts.length === 1 && f.vertices === 5));
+  assert.equal(body.pages, 2, 'première page sur un objet puis page complémentaire');
+  const pageRequests = requests.filter((u) => u.searchParams.get('request') === 'GetFeature' && u.searchParams.get('resultType') !== 'hits');
+  assert.equal(pageRequests[0].searchParams.get('count'), '1', 'préflight sur un objet');
+  assert.equal(pageRequests[1].searchParams.get('startIndex'), '1');
+  assert.equal(pageRequests.reduce((sum, u) => sum + Number(u.searchParams.get('count')), 0), total, 'les tranches couvrent exactement les 12 objets');
+
+  resetWfsFluxCaches();
+  const blockedRes = await wfsZoneRoute(
+    new Request('https://atlas.local/api/atlas/wfs-zone?layer=limites-regions&bbox=1.5,42.0,7.0,49.2&zoom=500'),
+    {},
+    { fetchImpl, clock: () => 1234, maxBytes: 1200 },
+  );
+  assert.equal(blockedRes.status, 503);
+  assert.equal(blockedRes.headers.get('X-WFS-Stream'), null, 'aucune réponse partielle streamée');
+  const blocked = await blockedRes.json();
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.blocked.reason, 'Plafond technique d’octets WFS atteint');
+  assert.equal(blocked.blocked.limit.maxBytes, 1200);
+  assert.ok(blocked.blocked.limit.estimatedBytes > 1200);
+  assert.equal(blocked.blocked.matched, 12);
+
+  resetWfsFluxCaches();
+  const failingFetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (
+      parsed.searchParams.get('request') === 'GetFeature'
+      && parsed.searchParams.get('resultType') !== 'hits'
+      && Number(parsed.searchParams.get('startIndex') || 0) > 0
+    ) {
+      return new Response('panne simulee', { status: 500 });
+    }
+    return fetchImpl(url);
+  };
+  const failedRes = await wfsZoneRoute(
+    new Request('https://atlas.local/api/atlas/wfs-zone?layer=limites-regions&bbox=1.5,42.0,7.0,49.2&zoom=500'),
+    {},
+    { fetchImpl: failingFetch, clock: () => 1234, maxBytes: 160 * 1024 * 1024 },
+  );
+  assert.equal(failedRes.status, 200);
+  const failed = await failedRes.json();
+  assert.equal(failed.ok, false, 'une panne en cours de flux est explicite, jamais une troncature muette');
+  assert.equal(failed.complete, false);
+  assert.equal(failed.objects, 1);
+  assert.equal(failed.matched, 12);
+  assert.equal(failed.blocked.reason, 'GetFeature WFS en échec');
+  assert.equal(failed.blocked.responseStatus, 500);
+  assert.equal(failed.blocked.objectsRead, 1);
+});

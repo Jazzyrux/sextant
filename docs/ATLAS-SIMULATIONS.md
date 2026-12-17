@@ -123,100 +123,103 @@ Colonnes : type du catalogue, libellé, primitives utilisées, couches réelles 
 
 **Chiffres clés** : **42 types couverts**, **42/42 types produisent un résultat réel** sur données branchées (7 rendus par défaut couverts), **7 primitives**, **7 modes de rendu**, **10 000 cas lançables** via `?cas=ATL-xxxxx`. `veille_marches` lit la couche publiée `marches-publics-boamp` (491 objets réels dans le dépôt) via `/api/atlas/zones?layer=marches-publics-boamp&bbox=...` ; sans couche ou sans objet dans la bbox, elle renvoie un blocage `zones:marches-publics-boamp` chiffré. Les contrôles qualité de l'étape 19 mesurent les résultats réels et les sources encore bloquées (section suivante).
 
-## Contrôles qualité des 10 000 cas (étape 19)
+## Contrôles qualité des 10 000 cas (étapes 19 à 21)
 
 La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atlas-simulation-qualite.mjs` exécutent chacun des cas tirés par la **même route réelle** `/api/atlas/simulation` (aucune logique dupliquée, aucun résultat simulé) et agrègent les résultats par territoire, par type, par source et par code de blocage (et par pays depuis l'étape 20 : `parPays`, filtre `scope=metropole|dom|etranger` après tirage).
 
 - **Échantillon** : `1000` cas sur `10000`, tirage aléatoire reproductible (`seed=20261217`), stratifié par famille de territoire avec au moins 100 cas par famille (`France métropolitaine` 704, DOM 114, étranger 182).
 - **Mode par type** : `?parType=100` (ou `--parType=100`) tire 100 cas par type, soit 4 200 cas pour les 42 types ; `types=...` cible un ou plusieurs types (tests, rapport réduit).
-- **Exécution** : 2026-12-17 04:36:01 UTC ; les cas d’un même territoire sont exécutés groupés pour partager les caches, sans changer le tirage ni les calculs.
+- **Exécutions comparées** : avant = 2026-12-17 04:36:01 UTC (étape 19, commit `eebe2acd`) ; après réparations = 2026-12-17 06:35:49 UTC (étapes 18, 20 et 21 fusionnées, même échantillon de 1000 cas, même graine `20261217`, même mode stratifié). Un relevé intermédiaire du 05:29:56 UTC, avant fusion de l’étape 20, donnait 314 résultats réels et 686 blocages ; le relevé final ci-dessous inclut l’étranger de l’étape 20. Les cas d’un même territoire sont exécutés groupés pour partager les caches, sans changer le tirage ni les calculs.
 
-### Résultats réels et blocages
+### Résultats réels et blocages — avant / après
 
-| Indicateur | Cas | Part |
-| --- | ---: | ---: |
-| Résultats réels (`statut=resultat`) | 169 | 16,9 % |
-| Blocages nommés et chiffrés (`statut=bloque`) | 831 | 83,1 % |
-| Erreurs techniques (HTTP/exception) | 0 | 0 % |
-| **Total échantillon** | **1000** | **100 %** |
+| Indicateur | Avant (étape 19) | Après (étapes 18, 20 et 21) | Évolution |
+| --- | ---: | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 169 (16,9 %) | 406 (40,6 %) | +237 cas, +23,7 pts |
+| Blocages nommés et chiffrés (`statut=bloque`) | 831 (83,1 %) | 594 (59,4 %) | −237 cas, −23,7 pts |
+| Erreurs techniques (HTTP/exception) | 0 (0 %) | 0 (0 %) | 0 |
+| **Total échantillon** | **1000 (100 %)** | **1000 (100 %)** | — |
 
-| Territoire | Cas | Réels | Bloqués | Erreurs | Taux réels |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| France métropolitaine | 704 | 118 | 586 | 0 | 16,8 % |
-| DOM | 114 | 51 | 63 | 0 | 44,7 % |
-| Étranger | 182 | 0 | 182 | 0 | 0 % |
+| Territoire | Cas | Réels avant | Réels après | Bloqués avant | Bloqués après | Taux avant | Taux après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| France métropolitaine | 704 | 118 | 247 | 586 | 457 | 16,8 % | 35,1 % |
+| DOM | 114 | 51 | 65 | 63 | 49 | 44,7 % | 57 % |
+| Étranger | 182 | 0 | 94 | 182 | 88 | 0 % | 51,6 % |
+| **Total** | **1000** | **169** | **406** | **831** | **594** | **16,9 %** | **40,6 %** |
 
-### Blocages par source
+### Blocages par source — avant / après
 
-| Source | Cas touchés | Occurrences | Codes |
-| --- | ---: | ---: | --- |
-| `zone-flux:entreprises` | 347 | 347 | `source_bloquee` (347) |
-| `zone-flux:population` | 296 | 296 | `source_bloquee` (296) |
-| `zone-travel:geocode` | 182 | 182 | `geocodage_zone_bloque` (182) |
-| `zone-flux:cadastre` | 173 | 173 | `source_bloquee` (173) |
-| `zone-flux:ban` | 142 | 142 | `source_bloquee` (142) |
-| `zone-flux:permis` | 81 | 81 | `source_bloquee` (81) |
-| `wfs-zone:roads` | 3 | 3 | `source_bloquee` (3) |
-| `zone-flux` | 3 | 3 | `zone_vide` (3) |
-| `zones:marches-publics-boamp` | 1 | 1 | `source_indisponible` (1) |
+| Source | Cas avant | Cas après | Évolution | Codes après |
+| --- | ---: | ---: | ---: | --- |
+| `zone-flux:entreprises` | 347 | 339 | −8 | `source_bloquee` (339) |
+| `zone-flux:population` | 296 | 296 | 0 | `source_bloquee` (296) |
+| `zone-flux:permis` | 81 | 88 | +7 | `source_bloquee` (88) |
+| `zone-flux:dvf` | 0 | 55 | +55 | `source_bloquee` (55) |
+| `zone-flux:cadastre` | 173 | 46 | −127 | `source_bloquee` (46) |
+| `zone-flux` | 3 | 12 | +9 | `points_insuffisants` (9), `zone_vide` (3) |
+| `wfs-zone:roads` | 3 | 3 | 0 | `source_bloquee` (3) |
+| `zones:marches-publics-boamp` | 1 | 1 | 0 | `source_indisponible` (1) |
+| `zone-flux:ban` | 142 | 0 | −142 | — |
+| `zone-travel:geocode` | 182 | 0 | −182 | — |
 
-### Blocages par code
+### Blocages par code — avant / après
 
-| Code | Cas touchés | Occurrences |
-| --- | ---: | ---: |
-| `source_bloquee` | 645 | 1042 |
-| `geocodage_zone_bloque` | 182 | 182 |
-| `zone_vide` | 3 | 3 |
-| `source_indisponible` | 1 | 1 |
-
-### Résultats par type de simulation
-
-| Type | Cas | Réels | Bloqués | Taux réels |
+| Code | Cas avant | Cas après | Occurrences avant | Occurrences après |
 | --- | ---: | ---: | ---: | ---: |
-| `dynamique_prix` | 15 | 15 | 0 | 100 % |
-| `veille_marches` | 25 | 20 | 5 | 80 % |
-| `franchise_maillage` | 18 | 9 | 9 | 50 % |
-| `densite_concurrentielle` | 26 | 9 | 17 | 34,6 % |
-| `risque_site` | 34 | 11 | 23 | 32,4 % |
-| `mixite_locative` | 22 | 7 | 15 | 31,8 % |
-| `implantation_point` | 20 | 6 | 14 | 30 % |
-| `tarification_zoned` | 21 | 6 | 15 | 28,6 % |
-| `scoring_risque` | 25 | 7 | 18 | 28 % |
-| `stress_hydrique` | 29 | 7 | 22 | 24,1 % |
-| `prospection_entreprises` | 21 | 5 | 16 | 23,8 % |
-| `isochrones_acces` | 26 | 6 | 20 | 23,1 % |
-| `acces_sante` | 30 | 6 | 24 | 20 % |
-| `charge_voirie` | 15 | 3 | 12 | 20 % |
-| `resilience_approvisionnement` | 25 | 5 | 20 | 20 % |
-| `reseau_logistique` | 27 | 5 | 22 | 18,5 % |
-| `calibrage_rh` | 28 | 5 | 23 | 17,9 % |
-| `couverture_equipements` | 28 | 5 | 23 | 17,9 % |
-| `allocation_budget` | 17 | 3 | 14 | 17,6 % |
-| `benchmark_territoires` | 23 | 4 | 19 | 17,4 % |
-| `chalandise_captive` | 29 | 5 | 24 | 17,2 % |
-| `maintenance_parc` | 21 | 3 | 18 | 14,3 % |
-| `accessibilite_pmr` | 27 | 3 | 24 | 11,1 % |
-| `flux_frequentation` | 19 | 2 | 17 | 10,5 % |
-| `simulation_choc` | 19 | 2 | 17 | 10,5 % |
-| `mobilite_employes` | 30 | 3 | 27 | 10 % |
-| `tournee_terrain` | 24 | 2 | 22 | 8,3 % |
-| `tourisme_flux` | 16 | 1 | 15 | 6,3 % |
-| `veille_concurrentielle` | 20 | 1 | 19 | 5 % |
-| `batiments_vacants` | 22 | 1 | 21 | 4,5 % |
-| `reconversion_friche` | 22 | 1 | 21 | 4,5 % |
-| `foncier_agricole` | 23 | 1 | 22 | 4,3 % |
-| `ciblage_renovation` | 25 | 0 | 25 | 0 % |
-| `contraintes_patrimoine` | 26 | 0 | 26 | 0 % |
-| `controle_urbanisme` | 23 | 0 | 23 | 0 % |
-| `dernier_km` | 30 | 0 | 30 | 0 % |
-| `permis_pipeline` | 26 | 0 | 26 | 0 % |
-| `potentiel_solaire_toiture` | 13 | 0 | 13 | 0 % |
-| `reseau_partenaires` | 38 | 0 | 38 | 0 % |
-| `stress_foncier` | 24 | 0 | 24 | 0 % |
-| `vacance_logement` | 22 | 0 | 22 | 0 % |
-| `zap_artificialisation` | 26 | 0 | 26 | 0 % |
+| `source_bloquee` | 645 | 581 | 1042 | 827 |
+| `points_insuffisants` | 0 | 9 | 0 | 9 |
+| `zone_vide` | 3 | 3 | 3 | 3 |
+| `source_indisponible` | 1 | 1 | 1 | 1 |
+| `geocodage_zone_bloque` | 182 | 0 | 182 | 0 |
 
-**Lecture** : les 169 résultats réels viennent de routes ATLAS réelles ; les 831 blocages sont tous expliqués par une source nommée et des compteurs mesurés, jamais par un chiffre inventé. Les 182 blocages `geocodage_zone_bloque` sont les 182 cas étrangers (le géocodage et les couches France ne s’appliquent pas). Les sources amont encore en échec dans cet échantillon (`zone-flux:entreprises`, `population`, `cadastre`, `ban`, `permis`, `wfs-zone:roads`) relèvent des couches France de l’étape 18, non modifiées ici.
+### Résultats par type de simulation — avant / après
+
+| Type | Cas | Réels avant | Réels après | Bloqués après | Taux avant | Taux après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `dynamique_prix` | 15 | 15 | 15 | 0 | 100 % | 100 % |
+| `veille_marches` | 25 | 20 | 24 | 1 | 80 % | 96 % |
+| `batiments_vacants` | 22 | 1 | 20 | 2 | 4,5 % | 90,9 % |
+| `foncier_agricole` | 23 | 1 | 20 | 3 | 4,3 % | 87 % |
+| `vacance_logement` | 22 | 0 | 19 | 3 | 0 % | 86,4 % |
+| `charge_voirie` | 15 | 3 | 12 | 3 | 20 % | 80 % |
+| `contraintes_patrimoine` | 26 | 0 | 19 | 7 | 0 % | 73,1 % |
+| `reconversion_friche` | 22 | 1 | 16 | 6 | 4,5 % | 72,7 % |
+| `densite_concurrentielle` | 26 | 9 | 13 | 13 | 34,6 % | 50 % |
+| `franchise_maillage` | 18 | 9 | 9 | 9 | 50 % | 50 % |
+| `prospection_entreprises` | 21 | 5 | 10 | 11 | 23,8 % | 47,6 % |
+| `risque_site` | 34 | 11 | 16 | 18 | 32,4 % | 47,1 % |
+| `isochrones_acces` | 26 | 6 | 12 | 14 | 23,1 % | 46,2 % |
+| `acces_sante` | 30 | 6 | 13 | 17 | 20 % | 43,3 % |
+| `chalandise_captive` | 29 | 5 | 12 | 17 | 17,2 % | 41,4 % |
+| `reseau_logistique` | 27 | 5 | 11 | 16 | 18,5 % | 40,7 % |
+| `reseau_partenaires` | 38 | 0 | 15 | 23 | 0 % | 39,5 % |
+| `calibrage_rh` | 28 | 5 | 11 | 17 | 17,9 % | 39,3 % |
+| `flux_frequentation` | 19 | 2 | 7 | 12 | 10,5 % | 36,8 % |
+| `dernier_km` | 30 | 0 | 11 | 19 | 0 % | 36,7 % |
+| `couverture_equipements` | 28 | 5 | 10 | 18 | 17,9 % | 35,7 % |
+| `stress_hydrique` | 29 | 7 | 10 | 19 | 24,1 % | 34,5 % |
+| `mobilite_employes` | 30 | 3 | 10 | 20 | 10 % | 33,3 % |
+| `resilience_approvisionnement` | 25 | 5 | 8 | 17 | 20 % | 32 % |
+| `mixite_locative` | 22 | 7 | 7 | 15 | 31,8 % | 31,8 % |
+| `potentiel_solaire_toiture` | 13 | 0 | 4 | 9 | 0 % | 30,8 % |
+| `implantation_point` | 20 | 6 | 6 | 14 | 30 % | 30 % |
+| `veille_concurrentielle` | 20 | 1 | 6 | 14 | 5 % | 30 % |
+| `accessibilite_pmr` | 27 | 3 | 8 | 19 | 11,1 % | 29,6 % |
+| `tournee_terrain` | 24 | 2 | 7 | 17 | 8,3 % | 29,2 % |
+| `tarification_zoned` | 21 | 6 | 6 | 15 | 28,6 % | 28,6 % |
+| `scoring_risque` | 25 | 7 | 7 | 18 | 28 % | 28 % |
+| `controle_urbanisme` | 23 | 0 | 6 | 17 | 0 % | 26,1 % |
+| `maintenance_parc` | 21 | 3 | 5 | 16 | 14,3 % | 23,8 % |
+| `allocation_budget` | 17 | 3 | 3 | 14 | 17,6 % | 17,6 % |
+| `benchmark_territoires` | 23 | 4 | 4 | 19 | 17,4 % | 17,4 % |
+| `ciblage_renovation` | 25 | 0 | 4 | 21 | 0 % | 16 % |
+| `simulation_choc` | 19 | 2 | 3 | 16 | 10,5 % | 15,8 % |
+| `tourisme_flux` | 16 | 1 | 2 | 14 | 6,3 % | 12,5 % |
+| `zap_artificialisation` | 26 | 0 | 3 | 23 | 0 % | 11,5 % |
+| `permis_pipeline` | 26 | 0 | 2 | 24 | 0 % | 7,7 % |
+| `stress_foncier` | 24 | 0 | 0 | 24 | 0 % | 0 % |
+
+**Lecture** : les 406 résultats réels après réparations viennent tous de routes ATLAS réelles ; les 594 blocages restent tous expliqués par une source nommée et des compteurs mesurés, avec **0 erreur technique**. Les gains viennent des réparations France des étapes 18 et 21 et du branchement étranger de l’étape 20 : `zone-travel:geocode` (182 → 0), `zone-flux:ban` (142 → 0), `zone-flux:cadastre` (173 → 46) et `zone-flux:entreprises` (347 → 339) reculent ; l’étranger passe de 0 à 94 résultats réels sur 182 (51,6 %). Les sources encore bloquées dans cet échantillon sont `zone-flux:entreprises` (339), `zone-flux:population` (296), `zone-flux:permis` (88), `zone-flux:dvf` (55), `zone-flux:cadastre` (46), `zone-flux` (12), `wfs-zone:roads` (3), `zones:marches-publics-boamp` (1) ; le streaming WFS de l’étape 21 sécurise les couches administratives linéaires sans changer ces blocages simulation. Le relevé étranger détaillé de l’étape 20 donne 87 résultats réels sur 182 à son propre passage ; l’écart avec 94 vient de la disponibilité variable des sources publiques amont (Overpass, Banque mondiale), chaque cas non abouti restant bloqué et chiffré.
 
 ### Causes corrigées côté moteur (étape 19)
 

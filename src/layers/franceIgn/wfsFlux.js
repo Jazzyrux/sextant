@@ -605,9 +605,9 @@ function pickPropertyNames(schema) {
   return preferred.join(',');
 }
 
-async function discoverLayer({ layerId, endpoint, title, fetchImpl, clock }) {
+async function discoverLayer({ layerId, endpoint, title, fetchImpl, clock, includeHits = true }) {
   const spec = layerSpec(layerId, title);
-  const cacheKey = `${endpoint}|${spec.key}|${spec.discovery.anyTitles?.[0]?.source || ''}`;
+  const cacheKey = `${endpoint}|${spec.key}|${spec.discovery.anyTitles?.[0]?.source || ''}|${includeHits ? 'full' : 'flux'}`;
   const cached = cacheGet(DISCOVERY_CACHE, cacheKey, clock);
   if (cached) return cached;
 
@@ -678,32 +678,36 @@ async function discoverLayer({ layerId, endpoint, title, fetchImpl, clock }) {
 
   let totalCount = null;
   let hitsMeasure = null;
-  const totalRequest = hitsUrl({
-    ...ft,
-    getFeatureUrl: capabilities.getFeatureUrl,
-    version: capabilities.version,
-    typeName: ft.name,
-  });
-  try {
-    const hitsRes = await readTextResponse(totalRequest, fetchImpl, clock, 20000);
-    hitsMeasure = {
-      request: totalRequest,
-      status: hitsRes.status,
-      bytes: hitsRes.bytes,
-      latencyMs: hitsRes.latencyMs,
-    };
-    if (hitsRes.ok) {
-      const match = /numberMatched="(\d+)"/i.exec(hitsRes.text);
-      if (match) totalCount = Number(match[1]);
+  // Le flux paginé lit numberMatched dans la première page GetFeature :
+  // inutile de consommer une sous-requête `resultType=hits` (budget Worker).
+  if (includeHits) {
+    const totalRequest = hitsUrl({
+      ...ft,
+      getFeatureUrl: capabilities.getFeatureUrl,
+      version: capabilities.version,
+      typeName: ft.name,
+    });
+    try {
+      const hitsRes = await readTextResponse(totalRequest, fetchImpl, clock, 20000);
+      hitsMeasure = {
+        request: totalRequest,
+        status: hitsRes.status,
+        bytes: hitsRes.bytes,
+        latencyMs: hitsRes.latencyMs,
+      };
+      if (hitsRes.ok) {
+        const match = /numberMatched="(\d+)"/i.exec(hitsRes.text);
+        if (match) totalCount = Number(match[1]);
+      }
+    } catch (error) {
+      hitsMeasure = {
+        request: totalRequest,
+        status: null,
+        bytes: 0,
+        latencyMs: error?.details?.latencyMs ?? 0,
+        error: String(error?.message || error),
+      };
     }
-  } catch (error) {
-    hitsMeasure = {
-      request: totalRequest,
-      status: null,
-      bytes: 0,
-      latencyMs: error?.details?.latencyMs ?? 0,
-      error: String(error?.message || error),
-    };
   }
 
   const value = {
@@ -783,7 +787,7 @@ function closeRing(ring) {
   return [...ring, [first[0], first[1]]];
 }
 
-function geometryToParts(geometry, service) {
+function geometryToParts(geometry, service, { reuse = false } = {}) {
   if (!geometry || typeof geometry !== 'object') return { parts: [], geometryKind: 'none' };
   const type = String(geometry.type || '');
   const coords = geometry.coordinates;
@@ -807,7 +811,7 @@ function geometryToParts(geometry, service) {
       const lat = Number(point[1]);
       if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90)
         throw new Error('Coordonnée hors limites [-180,180] × [-90,90]');
-      part.push([lon, lat]);
+      part.push(reuse && point.length === 2 && typeof point[0] === 'number' && typeof point[1] === 'number' ? point : [lon, lat]);
     }
     if (!part.length) continue;
     const asPolygon = isPolygon && !service.asLines;
@@ -854,7 +858,7 @@ function compactProperties(props) {
 }
 
 /** Convertit un Feature GeoJSON en tracé complet, sans retirer un sommet. */
-export function featureToRecord(row, service, { index = 0 } = {}) {
+export function featureToRecord(row, service, { index = 0, reuse = false } = {}) {
   const feature = row || {};
   const props = compactProperties(feature.properties || {});
   const id = String(feature.id || props.cleabs || props.code_insee || `${service.typeName}:${index}`);
@@ -878,7 +882,7 @@ export function featureToRecord(row, service, { index = 0 } = {}) {
   }
   let converted;
   try {
-    converted = geometryToParts(feature.geometry, service);
+    converted = geometryToParts(feature.geometry, service, { reuse });
   } catch (error) {
     throw new Error(`Géométrie invalide pour ${id} : ${error.message}`);
   }
@@ -1065,6 +1069,21 @@ export async function queryZone({
     totalBytes += pageBytes;
     lastStatus = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
     lastResponseText = String(text || '');
+    if (totalBytes > byteLimit) {
+      throw new WfsFluxError('Plafond technique d’octets WFS atteint', blockage('Plafond technique d’octets WFS atteint', {
+        request,
+        responseStatus: lastStatus,
+        response: lastResponseText.slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxBytes: byteLimit },
+        layer: service.key,
+        typeName: service.typeName,
+      }));
+    }
     if (!response?.ok) {
       throw new WfsFluxError('GetFeature WFS en échec', blockage('GetFeature WFS en échec', {
         request,
@@ -1125,21 +1144,6 @@ export async function queryZone({
         bytes: totalBytes,
         latencyMs: Math.round(totalLatency),
         limit: { maxObjects: objectLimit },
-        layer: service.key,
-        typeName: service.typeName,
-      }));
-    }
-    if (totalBytes > byteLimit) {
-      throw new WfsFluxError('Plafond technique d’octets WFS atteint', blockage('Plafond technique d’octets WFS atteint', {
-        request,
-        responseStatus: lastStatus,
-        response: lastResponseText.slice(0, 300),
-        objectsRead: nextRowsRead,
-        matched,
-        pages,
-        bytes: totalBytes,
-        latencyMs: Math.round(totalLatency),
-        limit: { maxBytes: byteLimit },
         layer: service.key,
         typeName: service.typeName,
       }));
@@ -1260,4 +1264,458 @@ export async function queryZone({
   };
   if (cache) cacheSet(cache, cacheKey, result, cacheTtlMs, FLUX_MAX_CACHE_ENTRIES, clock);
   return result;
+}
+
+export const WFS_STREAM_MAX_BYTES = 160 * 1024 * 1024;
+// Pages de 8 Mio avec moyenne glissante : les départements France entière
+// tiennent en 6 pages (8 sous-requêtes avec la découverte allégée).
+export const WFS_STREAM_TARGET_PAGE_BYTES = 8 * 1024 * 1024;
+export const WFS_STREAM_MAX_PAGES = 18;
+// Budget de temps/CPU du Worker : au-delà de 250 features, le flux EPCI France
+// entière (694 objets, ~100 Mo) est refusé avant toute réponse par un 503
+// chiffré plutôt que coupé en cours de route.
+export const WFS_STREAM_MAX_OBJECTS = 250;
+
+/**
+ * Variante mémoire bornée de `queryZone` pour les couches linéaires
+ * administratives : première page `count=1` (nombre annoncé et estimation
+ * d’octets avant toute réponse, donc plafond explicite en 503), puis pagination
+ * adaptative lue en flux, une feature à la fois. Aucun objet n’est coupé ;
+ * une erreur en cours de flux produit un JSON valide `ok:false` avec blocage
+ * chiffré, jamais une troncature muette.
+ */
+export async function queryZoneStream({
+  layerId = 'roads',
+  title = null,
+  endpoint = DEFAULT_WFS_ENDPOINT,
+  bbox,
+  zoom = 1,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+  cacheTtlMs = FLUX_CACHE_TTL_MS,
+  maxObjects = FLUX_MAX_OBJECTS,
+  maxPages = WFS_STREAM_MAX_PAGES,
+  maxBytes = WFS_STREAM_MAX_BYTES,
+  targetPageBytes = WFS_STREAM_TARGET_PAGE_BYTES,
+} = {}) {
+  const zone = parseBbox(bbox);
+  if (!zone) {
+    throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', { layer: layerId || null }));
+  }
+  const zoomValue = Number(zoom);
+  const safeZoom = Number.isFinite(zoomValue) && zoomValue > 0 ? zoomValue : 1;
+  const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock, includeHits: false });
+  service.sourceName = `IGN WFS — ${service.title || service.typeName}`;
+  const cacheKey = zoneCacheKey(service.key, endpoint, zone, safeZoom);
+  const pageLimit = Math.min(WFS_STREAM_MAX_PAGES, Math.max(1, Number(maxPages) || WFS_STREAM_MAX_PAGES));
+  const objectLimit = Math.max(1, Number(maxObjects) || FLUX_MAX_OBJECTS);
+  const byteLimit = Math.max(1, Number(maxBytes) || WFS_STREAM_MAX_BYTES);
+  const pageTarget = Math.max(64 * 1024, Number(targetPageBytes) || WFS_STREAM_TARGET_PAGE_BYTES);
+  let pages = 0;
+  let rowsRead = 0;
+  let matched = null;
+  let totalBytes = 0;
+  let totalLatency = 0;
+  let firstRequest = null;
+  let lastRequest = null;
+  let lastStatus = null;
+  let seenPageBytes = 0;
+  let seenPageRows = 0;
+
+  const fail = (reason, fields) => new WfsFluxError(reason, blockage(reason, {
+    ...fields,
+    layer: service.key,
+    typeName: service.typeName,
+  }));
+
+  async function fetchPage(startIndex, count) {
+    if (pages >= pageLimit) {
+      throw fail('Plafond technique de pages WFS atteint', {
+        request: lastRequest,
+        responseStatus: lastStatus,
+        response: `pages=${pages} · limite=${pageLimit}`,
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxPages: pageLimit },
+      });
+    }
+    pages += 1;
+    const request = buildFeatureUrl(service, { bbox: zone, startIndex, count });
+    if (!firstRequest) firstRequest = request;
+    lastRequest = request;
+    const started = nowMs(clock);
+    let response = null;
+    let text = '';
+    let pageLatency = 0;
+    try {
+      response = await fetchImpl(request, {
+        headers: {
+          Accept: 'application/geo+json, application/json',
+          'User-Agent': 'Sextant-ATLAS/1.0 (WFS par zone)',
+        },
+        signal: plusSignal(30000),
+      });
+      if (typeof response?.text === 'function') text = await response.text();
+      else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
+      pageLatency = Math.max(0, Math.round(nowMs(clock) - started));
+    } catch (error) {
+      pageLatency = Math.max(0, Math.round(nowMs(clock) - started));
+      totalLatency += pageLatency;
+      throw fail('Requête GetFeature WFS échouée', {
+        request,
+        responseStatus: null,
+        response: String(error?.message || error),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+      });
+    }
+    totalLatency += pageLatency;
+    const pageBytes = byteLength(text);
+    totalBytes += pageBytes;
+    lastStatus = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
+    if (!response?.ok) {
+      throw fail('GetFeature WFS en échec', {
+        request,
+        responseStatus: lastStatus,
+        response: String(text || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+      });
+    }
+    if (totalBytes > byteLimit) {
+      throw fail('Plafond technique d’octets WFS atteint', {
+        request,
+        responseStatus: lastStatus,
+        response: `octets lus=${totalBytes} · limite=${byteLimit}`,
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxBytes: byteLimit },
+      });
+    }
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw fail('Réponse GetFeature non JSON', {
+        request,
+        responseStatus: lastStatus,
+        response: String(text || '').slice(0, 300),
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+      });
+    }
+    text = '';
+    if (!Array.isArray(body?.features)) {
+      throw fail('Réponse GetFeature sans features', {
+        request,
+        responseStatus: lastStatus,
+        response: 'features absent',
+        objectsRead: rowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+      });
+    }
+    const pageMatched = Number(body.numberMatched);
+    if (matched === null && Number.isFinite(pageMatched)) matched = pageMatched;
+    const rows = body.features;
+    const nextRowsRead = rowsRead + rows.length;
+    if ((matched !== null && matched > objectLimit) || nextRowsRead > objectLimit) {
+      throw fail('Plafond technique d’objets WFS atteint', {
+        request,
+        responseStatus: lastStatus,
+        response: `objets lus=${nextRowsRead} · annoncés=${matched ?? nextRowsRead} · limite=${objectLimit}`,
+        objectsRead: nextRowsRead,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxObjects: objectLimit },
+      });
+    }
+    seenPageBytes += pageBytes;
+    seenPageRows += rows.length;
+    return { rows, bytes: pageBytes, requestedCount: count };
+  }
+
+  // Première page : un objet, pour connaître numberMatched et estimer les
+  // octets avant d’engager le flux. Elle sert aussi de première feature.
+  const firstPage = await fetchPage(0, 1);
+  if (matched !== null && matched > 1 && firstPage.bytes > 0) {
+    const estimatedBytes = Math.round(firstPage.bytes * matched);
+    if (estimatedBytes > byteLimit) {
+      throw fail('Plafond technique d’octets WFS atteint', {
+        request: firstRequest,
+        responseStatus: lastStatus,
+        response: `estimation=${estimatedBytes} o (première page ${firstPage.bytes} o × ${matched} objets) · limite=${byteLimit} o`,
+        objectsRead: 1,
+        matched,
+        pages,
+        bytes: totalBytes,
+        latencyMs: Math.round(totalLatency),
+        limit: { maxBytes: byteLimit, estimatedBytes },
+      });
+    }
+  }
+  if (firstPage.rows.length === 0 && matched !== null && matched > 0) {
+    throw fail('Pagination WFS incomplète', {
+      request: firstRequest,
+      responseStatus: lastStatus,
+      response: `numberMatched=${matched} · objets lus=0`,
+      objectsRead: 0,
+      matched,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency),
+    });
+  }
+  if (firstPage.rows.length === 0) matched = matched ?? 0;
+  const streamObjectCap = Math.min(objectLimit, WFS_STREAM_MAX_OBJECTS);
+  if (matched !== null && matched > streamObjectCap) {
+    throw fail('Plafond technique d’objets WFS atteint', {
+      request: firstRequest,
+      responseStatus: lastStatus,
+      response: `objets annoncés=${matched} · limite=${streamObjectCap} (flux Worker)`,
+      objectsRead: firstPage.rows.length,
+      matched,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency),
+      limit: { maxObjects: streamObjectCap },
+    });
+  }
+
+  const encoder = new TextEncoder();
+  const streamStarted = nowMs(clock);
+  let currentPage = firstPage;
+  let rowIndex = 0;
+  let started = false;
+  let done = false;
+  let emitted = 0;
+  let placed = 0;
+  let unplaced = 0;
+
+  const headerChunk = () => {
+    const head = {
+      layer: service.key,
+      layerId: service.layerId,
+      label: service.label,
+      family: service.family,
+      unit: service.unit,
+      asLines: service.asLines,
+      geometryKind: service.asLines ? 'line' : service.geometryKind,
+      geometryProperty: service.geometryProperty,
+      typeName: service.typeName,
+      title: service.title,
+      abstract: service.abstract,
+      crs: service.crs,
+      bboxCrs: service.bboxCrs,
+      countDefault: service.countDefault,
+      totalCount: service.totalCount,
+      zone: { bbox: zone, zoom: safeZoom, key: cacheKey },
+      streamed: true,
+    };
+    return `${JSON.stringify(head).slice(0, -1)},"features":[`;
+  };
+
+  const buildFooter = () => {
+    const at = nowMs(clock);
+    const tail = {
+      ok: true,
+      objects: emitted,
+      objectsRead: rowsRead,
+      placed,
+      unplaced,
+      matched: matched ?? rowsRead,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency + Math.max(0, nowMs(clock) - streamStarted)),
+      complete: true,
+      cached: false,
+      fetchedAtMs: at,
+      fetchedAt: new Date(at).toISOString(),
+      cacheTtlMs,
+      request: { first: firstRequest, last: lastRequest },
+      responseStatus: lastStatus,
+      fallback: false,
+      source: {
+        name: service.sourceName,
+        endpoint,
+        license: 'Licence Ouverte 2.0',
+      },
+      discovery: {
+        capabilities: service.capabilities,
+        schema: service.schema,
+        hits: service.hits,
+      },
+    };
+    return `],\n${JSON.stringify(tail).slice(1)}`;
+  };
+
+  const emitFailure = (controller, error) => {
+    if (done) return;
+    done = true;
+    const reason = String(error?.message || error || 'Erreur de flux WFS');
+    const details = error?.blocked && typeof error.blocked === 'object'
+      ? error.blocked
+      : blockage(reason, {
+          layer: service.key,
+          typeName: service.typeName,
+          request: lastRequest,
+          responseStatus: lastStatus,
+          response: reason.slice(0, 300),
+          objectsRead: rowsRead,
+          matched,
+          pages,
+          bytes: totalBytes,
+          latencyMs: Math.round(totalLatency),
+        });
+    const at = nowMs(clock);
+    const failed = {
+      ok: false,
+      error: reason,
+      blocked: details,
+      objects: emitted,
+      objectsRead: rowsRead,
+      placed,
+      unplaced,
+      matched: matched ?? rowsRead,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.round(totalLatency + Math.max(0, nowMs(clock) - streamStarted)),
+      complete: false,
+      cached: false,
+      fetchedAtMs: at,
+      fetchedAt: new Date(at).toISOString(),
+      source: {
+        name: service.sourceName,
+        endpoint,
+        license: 'Licence Ouverte 2.0',
+      },
+    };
+    try {
+      controller.enqueue(encoder.encode(`],\n${JSON.stringify(failed).slice(1)}`));
+      controller.close();
+    } catch {
+      try { controller.error(error); } catch { /* flux déjà fermé */ }
+    }
+  };
+
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (done) return;
+      try {
+        if (!started) {
+          started = true;
+          controller.enqueue(encoder.encode(headerChunk()));
+          if (currentPage.rows.length === 0) {
+            done = true;
+            controller.enqueue(encoder.encode(buildFooter()));
+            controller.close();
+            return;
+          }
+        }
+        while (true) {
+          if (rowIndex >= currentPage.rows.length) {
+            if (matched !== null && rowsRead >= matched) {
+              done = true;
+              controller.enqueue(encoder.encode(buildFooter()));
+              controller.close();
+              return;
+            }
+            if (matched === null && currentPage.rows.length < Math.max(1, currentPage.requestedCount)) {
+              matched = rowsRead;
+              done = true;
+              controller.enqueue(encoder.encode(buildFooter()));
+              controller.close();
+              return;
+            }
+            const lastAvg = currentPage.rows.length ? currentPage.bytes / currentPage.rows.length : currentPage.bytes;
+            const runningAvg = seenPageRows > 0 ? seenPageBytes / seenPageRows : lastAvg;
+            const unitBytes = Math.max(1, (lastAvg + runningAvg) / 2);
+            const remaining = matched !== null ? Math.max(1, matched - rowsRead) : Math.max(1, Number(service.countDefault) || 1000);
+            const nextCount = Math.max(1, Math.min(
+              remaining,
+              Math.max(1, objectLimit - rowsRead),
+              Math.floor(pageTarget / unitBytes),
+            ));
+            const page = await fetchPage(rowsRead, nextCount);
+            if (page.rows.length === 0) {
+              if (matched !== null && rowsRead < matched) {
+                throw fail('Pagination WFS incomplète', {
+                  request: lastRequest,
+                  responseStatus: lastStatus,
+                  response: `numberMatched=${matched} · objets lus=${rowsRead}`,
+                  objectsRead: rowsRead,
+                  matched,
+                  pages,
+                  bytes: totalBytes,
+                  latencyMs: Math.round(totalLatency),
+                });
+              }
+              matched = rowsRead;
+              done = true;
+              controller.enqueue(encoder.encode(buildFooter()));
+              controller.close();
+              return;
+            }
+            currentPage = page;
+            rowIndex = 0;
+          }
+          let row = currentPage.rows[rowIndex];
+          currentPage.rows[rowIndex] = null;
+          rowIndex += 1;
+          const record = featureToRecord(row, service, { index: rowsRead, reuse: true });
+          row = null;
+          rowsRead += 1;
+          if (matched !== null && rowsRead > matched) {
+            throw fail('Pagination WFS incohérente', {
+              request: lastRequest,
+              responseStatus: lastStatus,
+              response: `numberMatched=${matched} · objets lus=${rowsRead}`,
+              objectsRead: rowsRead,
+              matched,
+              pages,
+              bytes: totalBytes,
+              latencyMs: Math.round(totalLatency),
+            });
+          }
+          if (record.unplaced) unplaced += 1;
+          else placed += 1;
+          const json = JSON.stringify(record);
+          emitted += 1;
+          controller.enqueue(encoder.encode(`${emitted > 1 ? ',' : ''}${json}`));
+          if (matched !== null && rowsRead >= matched) {
+            done = true;
+            controller.enqueue(encoder.encode(buildFooter()));
+            controller.close();
+          }
+          return;
+        }
+      } catch (error) {
+        emitFailure(controller, error);
+      }
+    },
+    cancel() {
+      done = true;
+      currentPage = null;
+    },
+  });
+  return { stream, cached: false, matched, bytes: totalBytes, pages, service: service.key };
 }

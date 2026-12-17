@@ -15,8 +15,10 @@ import {
   resolveWfsFluxLayer,
   WfsFluxError,
   filterRecordsToBbox,
+  WFS_STREAM_MAX_BYTES,
   parseBbox,
   queryZone,
+  queryZoneStream,
 } from '../src/layers/franceIgn/wfsFlux.js';
 
 export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
@@ -95,6 +97,31 @@ export async function wfsZoneRoute(request, env, options = {}) {
   const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
 
   try {
+    const spec = resolveWfsFluxLayer(layer);
+    if (request.method === 'GET' && spec?.asLines) {
+      const opened = await queryZoneStream({
+        layerId: layer || undefined,
+        title: title || null,
+        endpoint,
+        bbox,
+        zoom,
+        fetchImpl,
+        clock,
+        maxObjects: options.maxObjects,
+        maxPages: options.maxPages,
+        maxBytes: options.maxBytes ?? WFS_STREAM_MAX_BYTES,
+        targetPageBytes: options.targetPageBytes,
+      });
+      return new Response(opened.stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=60',
+          'X-WFS-Flux-Cache': 'miss',
+          'X-WFS-Stream': '1',
+        },
+      });
+    }
     const result = await queryZone({
       layerId: layer || undefined,
       title: title || null,
@@ -129,8 +156,8 @@ export async function wfsZoneRoute(request, env, options = {}) {
           bytes: 0,
           latencyMs: 0,
         };
-    const spec = resolveWfsFluxLayer(layer);
-    const fallback = await readLocalFallback(env, request.url, spec?.key || layer, bbox, { clock, fetcher });
+    const fallbackSpec = resolveWfsFluxLayer(layer);
+    const fallback = await readLocalFallback(env, request.url, fallbackSpec?.key || layer, bbox, { clock, fetcher });
     if (fallback) {
       const body = {
         ok: true,
@@ -138,11 +165,11 @@ export async function wfsZoneRoute(request, env, options = {}) {
         fallbackLayer: fallback.id,
         blocked: details,
         layer: layer || null,
-        label: spec?.label || layer,
+        label: fallbackSpec?.label || layer,
         typeName: null,
         crs: null,
         geometryKind: fallback.geometry === 'polygon' ? 'surface' : 'line',
-        asLines: Boolean(spec?.asLines),
+        asLines: Boolean(fallbackSpec?.asLines),
         objects: fallback.features.length,
         objectsRead: fallback.features.length,
         placed: fallback.features.length,
@@ -169,7 +196,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
       error: summary,
       blocked: details,
       layer: layer || null,
-      fallbackLayer: spec?.fallbackLayer || null,
+      fallbackLayer: fallbackSpec?.fallbackLayer || null,
     });
   }
 }
