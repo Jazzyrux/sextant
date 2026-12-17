@@ -910,6 +910,31 @@ Codes après : `source_bloquee` 86 cas / 98 occurrences ; `geocodage_zone_bloque
 
 Le module `src/layers/atlas/simulationQualiteSnapshot.js` embarque le rapport ci-dessus (`QUALITE_SNAPSHOT_DEFAUT`). Contrôle local de `GET /api/atlas/simulation-qualite` par défaut : **200 en 55 ms**, en-têtes `X-Atlas-Qualite-Snapshot: 1`, `X-Atlas-Qualite-Echantillon: 1000`, `X-Atlas-Qualite-Reels: 912`, `X-Atlas-Qualite-Bloques: 88`, `Cache-Control: public, max-age=300`. Contrôle `?refresh=1&sample=2&types=stress_foncier&seed=20261217` hors ligne : **200**, `Cache-Control: no-store`, pas d'en-tête snapshot, recalcul réel du rapport (`total=2`, blocages nommés). Toute requête non standard (`sample`, `seed`, `scope`, `types`, `parType`) recalcule également.
 
+## Étape 28 — relevé 1 000 cas : 977 réels / 23 bloqués, receipts et accueil
+
+- **Blocages levés** : fusion du relevé existant (912 réels / 88 bloqués) avec
+  une relance des 88 cas sur le code corrigé
+  (`src/layers/franceIgn/zoneBusiness.js`, `zoneFlux.js`,
+  `scripts/atlas-simulation.mjs`, snapshot
+  `src/layers/atlas/simulationQualiteSnapshot.js`, `generatedAt:
+  2026-12-17T13:01:09.043Z`) : **977 réels, 23 bloqués, 0 erreur, 97,7 %**.
+  Snapshot live `/api/atlas/simulation-qualite` : 19 928 o en 0,28 s.
+- **23 restes bloqués, nommés et chiffrés** :
+  - 14 DVF officiels absents : Mayotte 976 (8), Moselle 57 (2), Bas-Rhin
+    67/Strasbourg (4) ;
+  - 6 permis étrangers sans source officielle spatiale / OSM vide :
+    Australie (2), Canada (2), États-Unis (1), Suisse (1) ;
+  - 3 WFS `roads` bloqués par le plafond technique de 50 000 objets :
+    Oise, Alpes-Maritimes, Landes (5 000 lus, 145 923 à 180 005 annoncés).
+- **`tests/atlas-receipts.test.mjs` réparé** : copies complètes des fixtures
+  attendues ; `node --test tests/atlas-receipts.test.mjs` passe.
+- **Accueil** : coût réel mesuré `responseEnd=135 ms`, `domInteractive=344 ms`,
+  `load=666 ms`, `FCP=368 ms`, ~260 Ko. Les 4,57 s précédemment observés
+  venaient de `waitUntil: 'networkidle'` et des requêtes IA différées ; aucun
+  changement de code n’a été nécessaire.
+- **WFS** : voir `docs/france/FLUX-WFS.md` (cause CPU Worker ~2–3 s, fallback
+  relais brut EPCI/communes, 4 niveaux complets en Node).
+
 ## Ce qui reste pour les étapes suivantes
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).

@@ -95,9 +95,25 @@ async function fetchGeoApiJson(url, options) {
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
     ? AbortSignal.timeout(8000)
     : undefined;
-  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal });
-  if (!response?.ok) throw new Error(`geo.api.gouv.fr HTTP ${response?.status ?? 0}`);
-  return response.json();
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetchImpl(url, {
+        headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(8000)
+          : signal,
+      });
+      if (response?.ok) return response.json();
+      const status = Number(response?.status) || 0;
+      lastError = new Error(`geo.api.gouv.fr HTTP ${status}`);
+      if (status && status < 500 && status !== 429) break;
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+  }
+  throw lastError || new Error('geo.api.gouv.fr indisponible');
 }
 
 /**

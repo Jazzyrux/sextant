@@ -34,8 +34,33 @@ const TRAVEL_CACHE_TTL_MS = 5 * 60 * 1000;
 // et la matrice gardent le cache court de 5 min.
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PERMIS_PAGE_SIZE = 100;
-const DEFAULT_MAX_GEOCODE = 5000;
+const DEFAULT_MAX_GEOCODE = 20000;
 const GEOCODE_BATCH_SIZE = 8;
+let GEOCODE_ACTIVE = 0;
+let GEOCODE_LAST = 0;
+const GEOCODE_WAITERS = [];
+async function withGeocodeSlot(fn) {
+  while (GEOCODE_ACTIVE >= 2) await new Promise((resolve) => GEOCODE_WAITERS.push(resolve));
+  GEOCODE_ACTIVE += 1;
+  try {
+    const now = Date.now();
+    const wait = Math.max(0, 20 - (now - GEOCODE_LAST));
+    GEOCODE_LAST = now + wait;
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    return await fn();
+  } finally {
+    GEOCODE_ACTIVE -= 1;
+    const next = GEOCODE_WAITERS.shift();
+    if (next) next();
+  }
+}
+let DIDO_SLOT = Promise.resolve();
+function withDidoSlot(fn) {
+  const run = DIDO_SLOT.then(fn, fn);
+  DIDO_SLOT = run.then(() => undefined, () => undefined);
+  return run;
+}
+
 const DEFAULT_MAX_MATRIX_POINTS = 50;
 const BAN_INDEX_MAX_OBJECTS = 10000;
 const BAN_INDEX_MAX_PAGES = 8;
@@ -216,6 +241,7 @@ async function fetchChecked(url, fetchImpl, clock, {
   bytes = 0,
   latencyMs = 0,
   retry = 0,
+  retryBaseMs = 150,
 } = {}) {
   try {
     return await requestText(url, fetchImpl, clock, {
@@ -229,6 +255,7 @@ async function fetchChecked(url, fetchImpl, clock, {
       bytes,
       latencyMs,
       retry,
+      retryBaseMs,
     });
   } catch (error) {
     if (error instanceof ZoneFluxError) {
@@ -827,6 +854,7 @@ async function reverseDepartmentAt(lon, lat, { fetchImpl, clock }) {
     timeoutMs: 20000,
     layer: 'entreprises',
     provider: 'entreprises',
+    retry: 2,
   });
   if (!res.ok) {
     throw new ZoneFluxError('Département introuvable pour la zone entreprises', blockage('Département introuvable pour la zone entreprises', {
@@ -967,11 +995,11 @@ function exclusionBlockage(reason, base, count, extra = {}) {
   });
 }
 
-async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, naf, effectif, forceRefresh = false }) {
+async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, resolveCommunes, naf, effectif, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.entreprises;
-  const objectLimit = Math.max(1, Number(maxObjects) || 20000);
-  const pageLimit = Math.max(1, Number(maxPages) || 20);
-  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const objectLimit = Math.max(1, Number(maxObjects) || 200000);
+  const pageLimit = Math.max(1, Number(maxPages) || 2000);
+  const byteLimit = Math.max(1, Number(maxBytes) || 256 * 1024 * 1024);
   const [reference, service] = await Promise.all([
     loadNafReferential({ fetchImpl, clock, forceRefresh }),
     discoverEntreprisesService({ fetchImpl, clock, forceRefresh }),
@@ -1005,9 +1033,30 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
         provider: spec.key,
       }));
     }
-    const reversed = await reverseDepartmentAt(center.lon, center.lat, { fetchImpl, clock });
-    departmentFilter = reversed.department;
-    geoMode = 'department';
+    try {
+      const reversed = await reverseDepartmentAt(center.lon, center.lat, { fetchImpl, clock });
+      departmentFilter = reversed.department;
+      geoMode = 'department';
+    } catch (error) {
+      if (typeof resolveCommunes !== 'function') throw error;
+      const resolved = await resolveCommunes({
+        bbox,
+        fetchImpl,
+        clock,
+        maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
+        maxPages: 12,
+        maxBytes: 64 * 1024 * 1024,
+      });
+      const counts = new Map();
+      for (const commune of resolved?.communes || []) {
+        const deptCode = String(commune?.department || '').trim();
+        if (deptCode) counts.set(deptCode, (counts.get(deptCode) || 0) + 1);
+      }
+      const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'))[0];
+      if (!best) throw error;
+      departmentFilter = best[0];
+      geoMode = 'department';
+    }
   }
   const radiusKm = Math.max(0.001, Math.ceil(requiredRadius * 1000) / 1000);
   const pageSize = Math.max(1, Math.min(service.maxPerPage, 25));
@@ -1034,7 +1083,9 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
     let localLastStatus = null;
     let localLastText = '';
     for (;;) {
-      if (pages + localPages >= pageBudget) {
+      const neededPages = localTotal != null && pageSize > 0 ? Math.ceil(localTotal / pageSize) + 1 : null;
+      const effectivePageBudget = neededPages != null ? Math.max(pageBudget, neededPages) : pageBudget;
+      if (pages + localPages >= effectivePageBudget) {
         throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
           request: localLastRequest,
           responseStatus: localLastStatus,
@@ -2292,12 +2343,14 @@ async function geocodeInternal(query, { fetchImpl, clock, forceRefresh = false, 
   const url = new URL(svc.endpointUrl);
   url.searchParams.set(svc.qParam, clean);
   if (svc.limitParam) url.searchParams.set(svc.limitParam, '1');
-  const res = await fetchChecked(url.href, fetchImpl, clock, {
+  const res = await withGeocodeSlot(() => fetchChecked(url.href, fetchImpl, clock, {
     timeoutMs: 25000,
     accept: 'application/json',
     layer: 'geocodage',
     provider: 'geocodage',
-  });
+    retry: 4,
+    retryBaseMs: 250,
+  }));
   if (!res.ok) {
     throw new ZoneFluxError('Géocodage en échec', blockage('Géocodage en échec', {
       request: url.href,
@@ -3094,9 +3147,9 @@ function lieuDitKeys(value) {
 
 async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.permis;
-  const objectLimit = Math.max(1, Number(maxObjects) || 20000);
-  const pageLimit = Math.max(1, Number(maxPages) || 20);
-  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const objectLimit = Math.max(1, Number(maxObjects) || 500000);
+  const pageLimit = Math.max(1, Number(maxPages) || 1000);
+  const byteLimit = Math.max(1, Number(maxBytes) || 512 * 1024 * 1024);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
   const resolved = await resolveCommunes({
@@ -3129,8 +3182,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     const targets = deptMode ? departments : resolved.communes;
     for (const commune of targets) {
       const isDept = Boolean(commune.__dept);
-      const targetByteLimit = isDept ? Math.max(byteLimit, 512 * 1024 * 1024) : byteLimit;
-      const targetObjectLimit = isDept ? Math.max(objectLimit, 200000) : objectLimit;
+      const targetByteLimit = isDept ? Math.max(byteLimit, 768 * 1024 * 1024) : byteLimit;
+      const targetObjectLimit = isDept ? Math.max(objectLimit, 500000) : objectLimit;
       const filterColumn = isDept ? depColumn : resource.communeColumn;
       const filterValue = isDept ? commune.__dept : commune.code;
       // 1) Fichier CSV filtré par commune ou par département : sans
@@ -3140,7 +3193,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         csvUrl.searchParams.set('millesime', String(resource.millesime));
         csvUrl.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = csvUrl.href;
-        const csvRes = await fetchChecked(csvUrl.href, fetchImpl, clock, {
+        const csvRes = await withDidoSlot(() => fetchChecked(csvUrl.href, fetchImpl, clock, {
           timeoutMs: 30000,
           accept: 'text/csv, */*',
           layer: spec.key,
@@ -3150,8 +3203,9 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           pages,
           bytes,
           latencyMs,
-          retry: 1,
-        });
+          retry: 4,
+          retryBaseMs: 300,
+        }));
         bytes += csvRes.bytes;
         latencyMs += csvRes.latencyMs;
         lastStatus = csvRes.status;
@@ -3231,7 +3285,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         url.searchParams.set('pageSize', String(PERMIS_PAGE_SIZE));
         url.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = url.href;
-        const res = await fetchChecked(url.href, fetchImpl, clock, {
+        const res = await withDidoSlot(() => fetchChecked(url.href, fetchImpl, clock, {
           timeoutMs: 30000,
           layer: spec.key,
           provider: spec.key,
@@ -3240,7 +3294,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           pages,
           bytes,
           latencyMs,
-        });
+          retry: 3,
+        }));
         pages += 1;
         bytes += res.bytes;
         latencyMs += res.latencyMs;

@@ -278,10 +278,17 @@ export async function requestText(url, fetchImpl, clock, {
     let lastResponse = null;
     let lastText = '';
     for (let attempt = 0; attempt <= maxRetry; attempt += 1) {
-      const response = await fetchImpl(url, {
-        headers: { Accept: accept, 'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)' },
-        signal: plusSignal(timeoutMs),
-      });
+      let response;
+      try {
+        response = await fetchImpl(url, {
+          headers: { Accept: accept, 'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)' },
+          signal: plusSignal(timeoutMs),
+        });
+      } catch (error) {
+        if (attempt >= maxRetry) throw error;
+        await new Promise((resolve) => setTimeout(resolve, Math.min(2000, (Number(retryBaseMs) || 150) * 2 ** attempt)));
+        continue;
+      }
       let text = '';
       if (typeof response?.text === 'function') text = await response.text();
       else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
@@ -292,8 +299,8 @@ export async function requestText(url, fetchImpl, clock, {
       if (!retryable || attempt >= maxRetry) break;
       const retryAfter = Number(response?.headers?.get?.('retry-after'));
       const wait = Number.isFinite(retryAfter) && retryAfter > 0
-        ? Math.min(2000, retryAfter * 1000)
-        : Math.min(2000, (Number(retryBaseMs) || 150) * 2 ** attempt);
+        ? Math.min(6000, retryAfter * 1000)
+        : Math.min(4000, (Number(retryBaseMs) || 150) * 2 ** attempt);
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
     return {
@@ -338,6 +345,7 @@ async function readCapabilities(endpoint, { fetchImpl, clock, layer, provider })
     accept: 'application/xml, text/xml, */*',
     layer,
     provider,
+    retry: 1,
   });
   if (!res.ok) {
     throw new ZoneFluxError('GetCapabilities WFS en échec', blockage('GetCapabilities WFS en échec', {
@@ -690,6 +698,7 @@ async function queryWfsWithCaps({
       pages,
       bytes: totalBytes,
       latencyMs: totalLatency,
+      retry: 2,
     });
     pages += 1;
     totalBytes += res.bytes;
@@ -2739,13 +2748,21 @@ export async function queryZoneFlux({
       };
     }
   }
+  const layerDefaults = spec.key === 'entreprises'
+    ? { maxObjects: 200000, maxPages: 2000, maxBytes: 256 * 1024 * 1024 }
+    : spec.key === 'permis'
+      ? { maxObjects: 500000, maxPages: 1000, maxBytes: 512 * 1024 * 1024 }
+      : null;
+  const effectiveMaxObjects = layerDefaults && Number(maxObjects) === ZONE_FLUX_MAX_OBJECTS ? layerDefaults.maxObjects : maxObjects;
+  const effectiveMaxPages = layerDefaults && Number(maxPages) === ZONE_FLUX_MAX_PAGES ? layerDefaults.maxPages : maxPages;
+  const effectiveMaxBytes = layerDefaults && Number(maxBytes) === ZONE_FLUX_MAX_BYTES ? layerDefaults.maxBytes : maxBytes;
   const options = {
     bbox: zone,
     fetchImpl,
     clock,
-    maxObjects,
-    maxPages,
-    maxBytes,
+    maxObjects: effectiveMaxObjects,
+    maxPages: effectiveMaxPages,
+    maxBytes: effectiveMaxBytes,
     maxCommunes,
     maxGeocode,
     sleep,

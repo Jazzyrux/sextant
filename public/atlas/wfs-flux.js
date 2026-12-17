@@ -175,9 +175,39 @@
     return Number.isFinite(minLon) ? [minLon, minLat, maxLon, maxLat] : null;
   }
 
+  function normalizeRecord(record) {
+    if (!record || Array.isArray(record.parts)) return record;
+    const geometry = record.geometry;
+    if (!geometry || typeof geometry !== 'object' || !Array.isArray(geometry.coordinates)) return record;
+    const coords = geometry.coordinates;
+    const type = String(geometry.type || '');
+    let parts = [];
+    if (type === 'MultiPolygon') parts = coords.flat(1);
+    else if (type === 'Polygon' || type === 'MultiLineString' || type === 'MultiCurve') parts = coords;
+    else if (type === 'LineString') parts = [coords];
+    const props = record.properties && typeof record.properties === 'object' ? record.properties : {};
+    const id = String(record.id ?? props.cleabs ?? props.code_insee ?? '');
+    let vertices = 0;
+    for (const part of parts) vertices += Array.isArray(part) ? part.length : 0;
+    const normalized = {
+      ...record,
+      id,
+      title: String(props.nom_officiel || props.nom_officiel_en_majuscules || props.cleabs || id),
+      kind: record.kind || 'boundary',
+      geometry: 'line',
+      parts,
+      vertices,
+      derived: false,
+      properties: props,
+    };
+    const bounds = recordBounds(normalized);
+    if (bounds) normalized.bounds = bounds;
+    return normalized;
+  }
+
   function filterRecords(features, bbox) {
     const [w, s, e, n] = bbox;
-    return (Array.isArray(features) ? features : []).filter((record) => {
+    return (Array.isArray(features) ? features : []).map(normalizeRecord).filter((record) => {
       const bounds = recordBounds(record);
       if (!bounds) return false;
       return bounds[2] >= w && bounds[0] <= e && bounds[3] >= s && bounds[1] <= n;
@@ -265,7 +295,7 @@
     const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
     return {
       kind,
-      records: Array.isArray(payload.features) ? payload.features : [],
+      records: (Array.isArray(payload.features) ? payload.features : []).map(normalizeRecord),
       count: payload.objects ?? payload.features?.length ?? 0,
       readAt: payload.fetchedAt,
       provider: payload.source?.name || 'IGN WFS',

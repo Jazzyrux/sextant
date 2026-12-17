@@ -1272,7 +1272,7 @@ export async function queryZone({
 export const WFS_STREAM_MAX_BYTES = Number.POSITIVE_INFINITY;
 // Pages de 32 Mio avec moyenne glissante : EPCI France entière en ~4 pages,
 // communes France entière en ~14 pages (découverte + pages <= 20 sous-requêtes).
-export const WFS_STREAM_TARGET_PAGE_BYTES = 20 * 1024 * 1024;
+export const WFS_STREAM_TARGET_PAGE_BYTES = 512 * 1024 * 1024;
 export const WFS_STREAM_MAX_PAGES = 18;
 export const WFS_STREAM_MAX_OBJECTS = FLUX_MAX_OBJECTS;
 
@@ -1284,78 +1284,71 @@ export const WFS_STREAM_MAX_OBJECTS = FLUX_MAX_OBJECTS;
  * une erreur en cours de flux produit un JSON valide `ok:false` avec blocage
  * chiffré, jamais une troncature muette.
  */
-function scanPolygonCoordinates(coords) {
+function scanGeometryCoordinates(coords, type) {
+  const pointDepth = type === 'LineString' ? 2 : (type === 'Polygon' || type === 'MultiLineString' || type === 'MultiCurve') ? 3 : 4;
+  const ringDepth = pointDepth - 1;
   const n = coords.length;
   let i = 0;
   let depth = 0;
   let vertices = 0;
-  let lengthKm = 0;
+  let planar = 0;
+  let latSum = 0;
   let minLon = Infinity;
   let minLat = Infinity;
   let maxLon = -Infinity;
   let maxLat = -Infinity;
-  let prevLon = null;
-  let prevLat = null;
+  let prevLon = 0;
+  let prevLat = 0;
+  let hasPrev = false;
   let pointLon = 0;
   let pointLat = 0;
   let coordCount = 0;
-  const rad = Math.PI / 180;
-  const finishPoint = () => {
-    if (coordCount < 2) return null;
-    if (!Number.isFinite(pointLon) || !Number.isFinite(pointLat) || Math.abs(pointLon) > 180 || Math.abs(pointLat) > 90) {
-      return 'Coordonnée hors limites [-180,180] × [-90,90]';
-    }
-    vertices += 1;
-    if (pointLon < minLon) minLon = pointLon;
-    if (pointLon > maxLon) maxLon = pointLon;
-    if (pointLat < minLat) minLat = pointLat;
-    if (pointLat > maxLat) maxLat = pointLat;
-    if (prevLon !== null) {
-      const dLat = (pointLat - prevLat) * rad;
-      const dLon = (pointLon - prevLon) * rad;
-      const lat1 = prevLat * rad;
-      const lat2 = pointLat * rad;
-      const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-      lengthKm += 6371.0088 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
-    }
-    prevLon = pointLon;
-    prevLat = pointLat;
-    return null;
-  };
+  const ringSlices = [];
+  let ringStart = -1;
   while (i < n) {
     const code = coords.charCodeAt(i);
     if (code === 91) {
       depth += 1;
-      if (depth === 2) { prevLon = null; prevLat = null; }
-      if (depth === 3) { coordCount = 0; pointLon = 0; pointLat = 0; }
+      if (depth === ringDepth) { hasPrev = false; ringStart = i; }
+      if (depth === pointDepth) { coordCount = 0; pointLon = 0; pointLat = 0; }
       i += 1;
       continue;
     }
     if (code === 93) {
-      if (depth === 3) {
-        const error = finishPoint();
-        if (error) return { error };
+      if (type === 'MultiPolygon' && depth === ringDepth && ringStart >= 0) {
+        ringSlices.push(coords.slice(ringStart, i + 1));
+        ringStart = -1;
+      }
+      if (depth === pointDepth) {
+        if (coordCount >= 2) {
+          vertices += 1;
+          latSum += pointLat;
+          if (pointLon < minLon) minLon = pointLon;
+          if (pointLon > maxLon) maxLon = pointLon;
+          if (pointLat < minLat) minLat = pointLat;
+          if (pointLat > maxLat) maxLat = pointLat;
+          if (hasPrev) planar += Math.abs(pointLon - prevLon) + Math.abs(pointLat - prevLat);
+          prevLon = pointLon;
+          prevLat = pointLat;
+          hasPrev = true;
+        }
       }
       depth -= 1;
-      if (depth === 1) { prevLon = null; prevLat = null; }
       i += 1;
       continue;
     }
     if (code === 44 || code === 32 || code === 9 || code === 10 || code === 13) { i += 1; continue; }
-    if (depth !== 3) { i += 1; continue; }
+    if (depth !== pointDepth) { i += 1; continue; }
     let j = i;
     let sign = 1;
     if (coords.charCodeAt(j) === 45) { sign = -1; j += 1; }
-    let intPart = 0;
-    let digits = 0;
+    let value = 0;
     while (j < n) {
       const d = coords.charCodeAt(j) - 48;
       if (d < 0 || d > 9) break;
-      intPart = intPart * 10 + d;
-      digits += 1;
+      value = value * 10 + d;
       j += 1;
     }
-    let value = intPart;
     if (coords.charCodeAt(j) === 46) {
       j += 1;
       let factor = 0.1;
@@ -1364,25 +1357,8 @@ function scanPolygonCoordinates(coords) {
         if (d < 0 || d > 9) break;
         value += d * factor;
         factor *= 0.1;
-        digits += 1;
         j += 1;
       }
-    }
-    if (digits === 0) return { error: 'Nombre invalide dans la géométrie' };
-    const expCode = coords.charCodeAt(j);
-    if (expCode === 101 || expCode === 69) {
-      j += 1;
-      let expSign = 1;
-      if (coords.charCodeAt(j) === 45) { expSign = -1; j += 1; }
-      else if (coords.charCodeAt(j) === 43) j += 1;
-      let exp = 0;
-      while (j < n) {
-        const d = coords.charCodeAt(j) - 48;
-        if (d < 0 || d > 9) break;
-        exp = exp * 10 + d;
-        j += 1;
-      }
-      value *= 10 ** (expSign * exp);
     }
     value *= sign;
     if (coordCount === 0) pointLon = value;
@@ -1390,7 +1366,22 @@ function scanPolygonCoordinates(coords) {
     coordCount += 1;
     i = j;
   }
+  const lengthKm = vertices ? planar * 111.32 * Math.cos((latSum / vertices) * (Math.PI / 180)) : 0;
+  let partsPieces;
+  if (type === 'MultiPolygon') {
+    partsPieces = ['['];
+    for (let r = 0; r < ringSlices.length; r += 1) {
+      if (r > 0) partsPieces.push(',');
+      partsPieces.push(ringSlices[r]);
+    }
+    partsPieces.push(']');
+  } else if (type === 'LineString') {
+    partsPieces = ['[', coords, ']'];
+  } else {
+    partsPieces = [coords];
+  }
   return {
+    partsPieces,
     vertices,
     lengthKm,
     bounds: vertices ? [roundCoord(minLon), roundCoord(minLat), roundCoord(maxLon), roundCoord(maxLat)] : null,
@@ -1407,14 +1398,22 @@ function recordJsonFromRaw(raw, service, index = 0) {
   while (p < raw.length && /\s/.test(raw[p])) p += 1;
   if (raw[p] !== '[') return null;
   const coordsStart = p;
-  let depth = 0;
   let coordsEnd = -1;
-  for (let i = coordsStart; i < raw.length; i += 1) {
-    const ch = raw[i];
-    if (ch === '[') depth += 1;
-    else if (ch === ']') {
-      depth -= 1;
-      if (depth === 0) { coordsEnd = i; break; }
+  const propsAt = raw.indexOf('},"properties"', coordsStart);
+  if (propsAt > coordsStart) {
+    let k = propsAt - 1;
+    while (k > coordsStart && (raw[k] === ' ' || raw[k] === '\n' || raw[k] === '\r' || raw[k] === '\t')) k -= 1;
+    if (raw[k] === ']') coordsEnd = k;
+  }
+  if (coordsEnd < 0) {
+    let depth = 0;
+    for (let i = coordsStart; i < raw.length; i += 1) {
+      const ch = raw[i];
+      if (ch === '[') depth += 1;
+      else if (ch === ']') {
+        depth -= 1;
+        if (depth === 0) { coordsEnd = i; break; }
+      }
     }
   }
   if (coordsEnd < 0) return null;
@@ -1423,12 +1422,14 @@ function recordJsonFromRaw(raw, service, index = 0) {
   try { meta = JSON.parse(shell); } catch { return null; }
   const geometry = meta.geometry;
   if (!geometry || typeof geometry !== 'object') return null;
-  if (String(geometry.type || '') !== 'Polygon') return null;
+  const type = String(geometry.type || '');
+  if (!['Polygon', 'MultiPolygon', 'LineString', 'MultiLineString', 'MultiCurve'].includes(type)) return null;
+  if (!service.asLines && /Polygon$/i.test(type)) return null;
   const props = compactProperties(meta.properties || {});
   const id = String(meta.id || props.cleabs || props.code_insee || `${service.typeName}:${index}`);
   const title = titleOf(props, id);
   const coordsRaw = raw.slice(coordsStart, coordsEnd + 1);
-  const scanned = scanPolygonCoordinates(coordsRaw);
+  const scanned = scanGeometryCoordinates(coordsRaw, type);
   if (scanned.error) throw new Error(`Géométrie invalide pour ${id} : ${scanned.error}`);
   const geometryKind = service.asLines || service.geometryKind !== 'surface' ? 'line' : 'polygon';
   const head = `{"id":${JSON.stringify(id)},"title":${JSON.stringify(title)},"kind":${JSON.stringify(service.family)},"source":${JSON.stringify(service.sourceName || 'IGN — WFS')},"sourceUrl":${JSON.stringify(service.endpoint)},"geometry":${JSON.stringify(geometryKind)},"parts":`;
@@ -1439,7 +1440,7 @@ function recordJsonFromRaw(raw, service, index = 0) {
     derived: false,
     properties: props,
   };
-  return { json: `${head}${coordsRaw},${JSON.stringify(tail).slice(1)}`, unplaced: false };
+  return { jsonParts: [head, ...scanned.partsPieces, `,${JSON.stringify(tail).slice(1)}`], unplaced: false };
 }
 
 function createFeatureExtractor() {
@@ -1981,7 +1982,7 @@ export async function queryZoneStream({
         const raw = queue.shift();
         try {
           const prebuilt = recordJsonFromRaw(raw, service, rowsRead);
-          if (prebuilt) return { done: false, value: null, json: prebuilt.json, unplaced: prebuilt.unplaced };
+          if (prebuilt) return { done: false, value: null, jsonParts: prebuilt.jsonParts, unplaced: prebuilt.unplaced };
           return { done: false, value: JSON.parse(raw) };
         } catch (error) {
           try { await reader.cancel(); } catch { /* flux déjà fermé */ }
@@ -2175,7 +2176,7 @@ export async function queryZoneStream({
         }
         while (true) {
           let row = null;
-          let prebuiltJson = null;
+          let prebuiltParts = null;
           let prebuiltUnplaced = false;
           if (currentPage && rowIndex < currentPage.rows.length) {
             row = currentPage.rows[rowIndex];
@@ -2245,14 +2246,14 @@ export async function queryZoneStream({
               continue;
             }
             row = next.value;
-            if (next.json !== undefined) {
-              prebuiltJson = next.json;
+            if (next.jsonParts !== undefined) {
+              prebuiltParts = next.jsonParts;
               prebuiltUnplaced = Boolean(next.unplaced);
               row = null;
             }
           }
           let record = null;
-          if (prebuiltJson === null) {
+          if (prebuiltParts === null) {
             record = featureToRecord(row, service, { index: rowsRead, reuse: true });
             row = null;
           }
@@ -2269,19 +2270,24 @@ export async function queryZoneStream({
               latencyMs: Math.round(totalLatency),
             });
           }
-          let json;
-          if (prebuiltJson !== null) {
-            json = prebuiltJson;
-            prebuiltJson = null;
+          let jsonParts;
+          if (prebuiltParts !== null) {
+            jsonParts = prebuiltParts;
+            prebuiltParts = null;
             if (prebuiltUnplaced) unplaced += 1;
             else placed += 1;
           } else {
             if (record.unplaced) unplaced += 1;
             else placed += 1;
-            json = JSON.stringify(record);
+            jsonParts = [JSON.stringify(record)];
           }
           emitted += 1;
-          controller.enqueue(encoder.encode(`${emitted > 1 ? ',' : ''}${json}`));
+          for (let partIndex = 0; partIndex < jsonParts.length; partIndex += 1) {
+            const part = jsonParts[partIndex];
+            if (!part) continue;
+            const prefix = partIndex === 0 ? (emitted > 1 ? ',' : '') : '';
+            controller.enqueue(encoder.encode(`${prefix}${part}`));
+          }
           if (matched !== null && rowsRead >= matched) {
             done = true;
             controller.enqueue(encoder.encode(buildFooter()));
@@ -2299,4 +2305,392 @@ export async function queryZoneStream({
     },
   });
   return { stream, cached: false, matched, bytes: totalBytes, pages, service: service.key };
+}
+
+/** Relais brut GeoJSON WFS : aucune transformation par feature (CPU Worker borné). */
+export async function queryZoneDirect({
+  layerId = 'limitesEpci',
+  title = null,
+  endpoint = DEFAULT_WFS_ENDPOINT,
+  bbox,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+} = {}) {
+  const zone = parseBbox(bbox);
+  if (!zone) throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', { layer: layerId || null }));
+  const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock, includeHits: false });
+  const url = buildFeatureUrl(service, { bbox: zone, startIndex: 0, count: 5000 });
+  const upstream = await fetchImpl(url, {
+    headers: { Accept: 'application/json' },
+    signal: plusSignal(120000),
+  });
+  if (!upstream?.ok || !upstream.body) {
+    throw new WfsFluxError('Relais WFS direct indisponible', blockage('Réponse WFS brute absente', {
+      layer: service.key,
+      typeName: service.typeName,
+      request: url,
+      responseStatus: upstream?.status ?? null,
+    }));
+  }
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      'content-type': upstream.headers?.get?.('content-type') || 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-wfs-mode': 'raw-direct',
+    },
+  });
+}
+
+export async function queryZoneRaw({
+  layerId = 'limitesEpci',
+  title = null,
+  endpoint = DEFAULT_WFS_ENDPOINT,
+  bbox,
+  zoom = 1,
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+  pageSize = 5000,
+} = {}) {
+  const zone = parseBbox(bbox);
+  if (!zone) throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', { layer: layerId || null }));
+  const zoomValue = Number(zoom);
+  const safeZoom = Number.isFinite(zoomValue) && zoomValue > 0 ? zoomValue : 1;
+  const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock, includeHits: false });
+  service.sourceName = `IGN WFS — ${service.title || service.typeName}`;
+  const cacheKey = zoneCacheKey(service.key, endpoint, zone, safeZoom);
+  const fail = (reason, fields) => new WfsFluxError(reason, blockage(reason, {
+    ...fields,
+    layer: service.key,
+    typeName: service.typeName,
+  }));
+  const startedAt = nowMs(clock);
+  const hitsUrl = new URL(buildFeatureUrl(service, { bbox: zone, startIndex: 0, count: 1 }));
+  hitsUrl.searchParams.set('resultType', 'hits');
+  let matched = null;
+  let lastRequest = null;
+  let firstRequest = null;
+  let lastStatus = null;
+  let totalBytes = 0;
+  let pages = 0;
+  try {
+    const hitsRes = await fetchImpl(hitsUrl.href, {
+      headers: { Accept: 'application/xml, text/xml' },
+      signal: plusSignal(30000),
+    });
+    lastStatus = Number.isFinite(Number(hitsRes?.status)) ? Number(hitsRes.status) : null;
+    const hitsText = await hitsRes.text();
+    const m = /numberMatched="(\d+)"/i.exec(hitsText);
+    if (m) matched = Number(m[1]);
+  } catch (error) {
+    throw fail('Comptage WFS échoué', {
+      request: hitsUrl.href,
+      responseStatus: null,
+      response: String(error?.message || error).slice(0, 300),
+      objectsRead: 0,
+      matched: null,
+      pages: 0,
+      bytes: 0,
+      latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+    });
+  }
+  if (matched == null) {
+    throw fail('Comptage WFS illisible', {
+      request: hitsUrl.href,
+      responseStatus: lastStatus,
+      response: 'numberMatched absent',
+      objectsRead: 0,
+      matched: null,
+      pages: 0,
+      bytes: 0,
+      latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+    });
+  }
+  const size = Math.max(1, Math.min(5000, Number(pageSize) || 5000));
+  const pageCount = Math.max(0, Math.ceil(matched / size));
+  const encoder = new TextEncoder();
+  const head = {
+    layer: service.key,
+    layerId: service.layerId,
+    label: service.label,
+    family: service.family,
+    unit: service.unit,
+    asLines: service.asLines,
+    geometryKind: service.asLines ? 'line' : service.geometryKind,
+    geometryProperty: service.geometryProperty,
+    typeName: service.typeName,
+    title: service.title,
+    abstract: service.abstract,
+    crs: service.crs,
+    bboxCrs: service.bboxCrs,
+    countDefault: service.countDefault,
+    totalCount: service.totalCount,
+    zone: { bbox: zone, zoom: safeZoom, key: cacheKey },
+    streamed: true,
+    rawRelay: true,
+  };
+  const headerChunk = `${JSON.stringify(head).slice(0, -1)},"features":[`;
+  const buildFooter = () => {
+    const at = nowMs(clock);
+    const tail = {
+      ok: true,
+      objects: matched,
+      objectsRead: matched,
+      placed: matched,
+      unplaced: 0,
+      matched,
+      pages,
+      bytes: totalBytes,
+      latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+      complete: true,
+      cached: false,
+      fetchedAtMs: at,
+      fetchedAt: new Date(at).toISOString(),
+      request: { first: firstRequest, last: lastRequest },
+      responseStatus: lastStatus,
+      fallback: false,
+      source: { name: service.sourceName, endpoint, license: 'Licence Ouverte 2.0' },
+      discovery: { capabilities: service.capabilities, schema: service.schema, hits: service.hits },
+    };
+    return `],\n${JSON.stringify(tail).slice(1)}`;
+  };
+  const emitFailure = (controller, error) => {
+    try {
+      const at = nowMs(clock);
+      const details = error?.blocked && typeof error.blocked === 'object'
+        ? error.blocked
+        : blockage(String(error?.message || error), { layer: service.key, typeName: service.typeName });
+      const failed = {
+        ok: false,
+        error: String(error?.message || error || 'Erreur de flux WFS'),
+        blocked: details,
+        objectsRead: matched,
+        matched,
+        pages,
+        bytes: totalBytes,
+        complete: false,
+        fetchedAt: new Date(at).toISOString(),
+      };
+      flushOut(controller);
+      controller.enqueue(encoder.encode(`],\n${JSON.stringify(failed).slice(1)}`));
+      controller.close();
+    } catch {
+      try { controller.error(error); } catch { /* flux fermé */ }
+    }
+  };
+  let started = false;
+  let done = false;
+  let pageIndex = 0;
+  let reader = null;
+  let prefixDone = false;
+  let prefixBuf = new Uint8Array(0);
+  let pending = [];
+  let pendingLen = 0;
+  let pageFirst = true;
+  const featuresMarker = encoder.encode('"features":[');
+  const suffixMarker = encoder.encode('],"totalFeatures"');
+  const suffixMarker2 = encoder.encode('],"numberMatched"');
+  const suffixMarker3 = encoder.encode('],"numberReturned"');
+  const indexOfBytes = (hay, needle) => {
+    outer: for (let i = 0; i + needle.length <= hay.length; i += 1) {
+      for (let j = 0; j < needle.length; j += 1) {
+        if (hay[i + j] !== needle[j]) continue outer;
+      }
+      return i;
+    }
+    return -1;
+  };
+  const lastIndexOfBytes = (hay, needle) => {
+    outer: for (let i = hay.length - needle.length; i >= 0; i -= 1) {
+      for (let j = 0; j < needle.length; j += 1) {
+        if (hay[i + j] !== needle[j]) continue outer;
+      }
+      return i;
+    }
+    return -1;
+  };
+  const OUT_SIZE = 512 * 1024;
+  let outBuf = new Uint8Array(OUT_SIZE);
+  let outLen = 0;
+  const pushOut = (controller, bytes) => {
+    let emitted = false;
+    let offset = 0;
+    while (offset < bytes.length) {
+      const space = OUT_SIZE - outLen;
+      const take = Math.min(space, bytes.length - offset);
+      outBuf.set(offset === 0 && take === bytes.length ? bytes : bytes.subarray(offset, offset + take), outLen);
+      outLen += take;
+      offset += take;
+      if (outLen === OUT_SIZE) {
+        controller.enqueue(outBuf);
+        outBuf = new Uint8Array(OUT_SIZE);
+        outLen = 0;
+        emitted = true;
+      }
+    }
+    return emitted;
+  };
+  const flushOut = (controller) => {
+    if (outLen > 0) {
+      controller.enqueue(outBuf.subarray(0, outLen));
+      outBuf = new Uint8Array(OUT_SIZE);
+      outLen = 0;
+      return true;
+    }
+    return false;
+  };
+  const emitBytes = (controller, bytes) => {
+    if (!bytes || !bytes.length) return false;
+    if (pageFirst) {
+      pageFirst = false;
+      if (pages > 1) {
+        const comma = new Uint8Array(1);
+        comma[0] = 44;
+        pushOut(controller, comma);
+      }
+    }
+    return pushOut(controller, bytes);
+  };
+  const flushPending = (controller) => {
+    let emitted = false;
+    while (pending.length > 1 && pendingLen - pending[0].length >= 2048) {
+      const out = pending.shift();
+      pendingLen -= out.length;
+      if (emitBytes(controller, out)) emitted = true;
+    }
+    return emitted;
+  };
+  const takePendingTail = () => {
+    if (pending.length === 1) {
+      const tail = pending[0];
+      pending = [];
+      pendingLen = 0;
+      return tail;
+    }
+    const tail = new Uint8Array(pendingLen);
+    let off = 0;
+    for (const part of pending) { tail.set(part, off); off += part.length; }
+    pending = [];
+    pendingLen = 0;
+    return tail;
+  };
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (done) return;
+      try {
+        if (!started) {
+          started = true;
+          controller.enqueue(encoder.encode(headerChunk));
+          if (matched === 0) {
+            done = true;
+            flushOut(controller);
+            controller.enqueue(encoder.encode(buildFooter()));
+            controller.close();
+          }
+          return;
+        }
+        while (true) {
+          if (!reader) {
+            if (pageIndex >= pageCount) {
+              done = true;
+              flushOut(controller);
+              controller.enqueue(encoder.encode(buildFooter()));
+              controller.close();
+              return;
+            }
+            const startIndex = pageIndex * size;
+            const count = Math.min(size, matched - startIndex);
+            const reqUrl = buildFeatureUrl(service, { bbox: zone, startIndex, count });
+            if (!firstRequest) firstRequest = reqUrl;
+            lastRequest = reqUrl;
+            const resp = await fetchImpl(reqUrl, {
+              headers: { Accept: 'application/geo+json, application/json' },
+              signal: plusSignal(115000),
+            });
+            lastStatus = Number.isFinite(Number(resp?.status)) ? Number(resp.status) : null;
+            if (!resp?.ok) {
+              let txt = '';
+              try { txt = await resp.text(); } catch { /* ignore */ }
+              throw fail('GetFeature WFS en échec', {
+                request: reqUrl,
+                responseStatus: lastStatus,
+                response: String(txt || '').slice(0, 300),
+                objectsRead: pageIndex * size,
+                matched,
+                pages,
+                bytes: totalBytes,
+                latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+              });
+            }
+            reader = resp.body.getReader();
+            pages += 1;
+            prefixDone = false;
+            prefixBuf = new Uint8Array(0);
+            pending = [];
+            pendingLen = 0;
+            pageFirst = true;
+            pageIndex += 1;
+            continue;
+          }
+          const { done: rdone, value } = await reader.read();
+          if (rdone) {
+            try { reader.releaseLock(); } catch { /* ignore */ }
+            reader = null;
+            const tail = takePendingTail();
+            let marker = lastIndexOfBytes(tail, suffixMarker);
+            if (marker < 0) marker = lastIndexOfBytes(tail, suffixMarker2);
+            if (marker < 0) marker = lastIndexOfBytes(tail, suffixMarker3);
+            if (marker < 0) throw fail('Flux WFS brut incomplet', {
+              request: lastRequest,
+              responseStatus: lastStatus,
+              response: `fermeture features introuvable (${tail.length} o)`,
+              objectsRead: (pageIndex - 1) * size,
+              matched,
+              pages,
+              bytes: totalBytes,
+              latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+            });
+            const content = tail.subarray(0, marker);
+            if (content.length) emitBytes(controller, content.slice());
+            continue;
+          }
+          totalBytes += value.length;
+          if (!prefixDone) {
+            const merged = new Uint8Array(prefixBuf.length + value.length);
+            merged.set(prefixBuf, 0);
+            merged.set(value, prefixBuf.length);
+            const pos = indexOfBytes(merged, featuresMarker);
+            if (pos < 0) {
+              if (merged.length > 1024 * 1024) throw fail('Flux WFS brut illisible', {
+                request: lastRequest, responseStatus: lastStatus, response: 'marqueur features absent',
+                objectsRead: (pageIndex - 1) * size, matched, pages, bytes: totalBytes,
+                latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+              });
+              prefixBuf = merged;
+              continue;
+            }
+            prefixDone = true;
+            prefixBuf = new Uint8Array(0);
+            const rest = merged.subarray(pos + featuresMarker.length);
+            if (!rest.length) continue;
+            pending.push(rest);
+            pendingLen += rest.length;
+            if (flushPending(controller)) return;
+            continue;
+          }
+          pending.push(value);
+          pendingLen += value.length;
+          if (flushPending(controller)) return;
+        }
+      } catch (error) {
+        done = true;
+        emitFailure(controller, error);
+      }
+    },
+    cancel() {
+      done = true;
+      try { reader?.cancel(); } catch { /* ignore */ }
+    },
+  });
+  return { stream, matched, service: service.key, rawRelay: true };
 }

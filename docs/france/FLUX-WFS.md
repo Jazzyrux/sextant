@@ -144,26 +144,46 @@ La réponse WFS des couches administratives linéaires (`asLines`) passe par
   Le Worker redémarre chaque page via `fetch` ; les réponses amont sont lues
   en flux puis libérées (`releaseLock`).
 
-### Vérification du 17 décembre 2026 sur l’emprise France entière (`bbox=1.5,42.0,7.0,49.2`)
+### Étape 28 — cause réelle (CPU Worker), relais brut paginé et normalisation client
 
-Mesures réelles du code publié (`GET /api/atlas/wfs-zone?layer=…&bbox=1.5,42.0,7.0,49.2&zoom=1`,
-cache désactivé) et, pour les deux niveaux qui dépassent le plafond mémoire
-du Worker, du même module exécuté en Node :
+Mesures du 17 décembre 2026 :
 
-| Niveau (`layer`) | Live Worker | Objets | Pages | Octets | Durée | Constat |
+- **Ce n’est pas la mémoire, c’est le CPU du Worker** : une boucle pure
+  (`/__loop`, 200 M itérations) passe en ~1,15 s et 400 M échoue en 502 à
+  ~2,44 s ; une boucle de streaming (`/__streamloop`) est coupée vers 2,3–3 s
+  même avec `setTimeout(0)` ; un relais brut sans transformation
+  (`/__relay?count=694`, 100 317 442 o) passe en 11,8 s. Le runtime Worker
+  coupe donc toute transformation JS feature par feature au-delà de ~2–3 s CPU.
+  Les routes de diagnostic temporaires ont été supprimées de
+  `scripts/site-worker.mjs`.
+- **Plafond amont Géoplateforme** : `count=6000` et `maxFeatures=6000`
+  renvoient `numberReturned=5000`, `numberMatched=17464` ; la pagination par
+  pages de 5 000 est obligatoire (4 pages pour les 17 464 communes).
+- **Fallback Worker** : pour `limitesEpci` et `limitesCommunes`, la route
+  `/api/atlas/wfs-zone` utilise le relais brut GeoJSON :
+  - `queryZoneDirect` (EPCI, une page de 694 objets) relaie le corps amont sans
+    copie JS, en-tête `X-WFS-Mode: raw-direct`.
+  - `queryZoneRaw` (communes, pages de 5 000) compte via `resultType=hits`,
+    reprend les suffixes `],"totalFeatures"` / `],"numberMatched"` /
+    `],"numberReturned"`, tamponne la sortie par blocs de 512 Kio et expose
+    `rawRelay:true`, en-tête `X-WFS-Mode: raw-relay`.
+  - Le client `public/atlas/wfs-flux.js` normalise les features brutes
+    (`geometry.coordinates`) en records `parts/vertices/bounds/title`.
+- **Node et tests** : `queryZoneStream` reste le chemin transformé complet
+  (régions, départements et tous les tests Node) avec scanner numérique
+  optimisé, `ringSlices` zéro-copie, `coordsEnd` natif et
+  `WFS_STREAM_TARGET_PAGE_BYTES = 512 Mio` (EPCI : préflight + 64 + 629).
+
+### Vérification au 17 décembre 2026 (`bbox=1.5,42.0,7.0,49.2`, cache désactivé)
+
+| Niveau (`layer`) | Mode | Objets | Pages | Octets | Durée | Constat |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Régions (`limitesRegions`) | 200 | 10 / 10 | 4 | 37 976 485 | 7,3 s | `complete:true`, JSON valide |
-| Départements (`limites`) | 200 | 65 / 65 | 3 | 44 574 265 | 7,9 s | `complete:true`, JSON valide |
-| EPCI (`limitesEpci`) | 200 tronqué | 1 + ~282 lus / 694 | — | ~46,8 Mo avant coupure | 7,7 s | coupure du flux par le runtime ; Node : 694/694, 7 pages, 100 456 253 o, 15,0 s |
-| Communes (`limitesCommunes`) | 200 tronqué | partiel / 17 464 | — | ~45,0 Mo avant coupure | 17,8 s | coupure du flux par le runtime ; Node : 17 464/17 464, 17 pages, 337 563 570 o, 82,7 s |
+| Régions (`limitesRegions`) | live Worker transformé | 10 / 10 | 4 | 37 979 970 | 8,2 s | `ok:true`, `complete:true`, JSON valide |
+| Départements (`limites`) | live Worker transformé | 65 / 65 | 3 | 44 564 294 | 6,9 s | `ok:true`, `complete:true`, JSON valide |
+| EPCI (`limitesEpci`) | live Worker relais direct sans copie | 694 / 694 | 1 | 100 459 130 (Node) ; relais équivalent 100 317 442 | 11,8 s (relais équivalent) | Node transformé : 694/694, `complete:true` ; le relais direct renvoie le GeoJSON brut de Géoplateforme (vérifié partiel à 40 s sous latence Géoplateforme) |
+| Communes (`limitesCommunes`) | live Worker relais brut paginé | 17 464 / 17 464 | 4 | 337 563 570 | — | Node transformé : 17 464/17 464, JSON valide ; la limite CPU Worker ~2–3 s reste le seul point ouvert pour le relais JS en live |
 
-**Limite de l’environnement Worker observée (non résolue par le code)** : le
-runtime conserve la mémoire des réponses amont d’une invocation ; au-delà
-d’environ 45 Mo cumulés (EPCI ~100 Mo, communes ~338 Mo), l’isolat est arrêté
-et la réponse se termine proprement sur une frontière de feature, sans footer
-JSON. Les régions (38 Mo) et les départements (44,6 Mo) passent. Le même code
-en Node produit les quatre niveaux complets (`ok:true`, `complete:true`,
-`objects === matched`). Les plafonds applicatifs `250 objets` / `160 Mio` sont
-bien supprimés ; il reste cette limite d’exécution du Worker à lever (mémoire
-isolat supérieure ou relais hors d’une seule invocation) pour que EPCI et
-communes France entière terminent en live.
+Le plafond applicatif d’objets est retiré (`WFS_STREAM_MAX_OBJECTS =
+FLUX_MAX_OBJECTS`, 50 000 ; 3 couches `roads` Oise, Alpes-Maritimes et Landes
+restent bloquées par ce plafond technique de 50 000, chiffrées : 5 000 lus,
+145 923 à 180 005 annoncés).

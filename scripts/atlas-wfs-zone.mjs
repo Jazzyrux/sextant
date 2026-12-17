@@ -19,6 +19,8 @@ import {
   parseBbox,
   queryZone,
   queryZoneStream,
+  queryZoneRaw,
+  queryZoneDirect,
 } from '../src/layers/franceIgn/wfsFlux.js';
 
 export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
@@ -98,14 +100,14 @@ export async function wfsZoneRoute(request, env, options = {}) {
       const [input, init] = args;
       if (!init || !init.signal) return args;
       const { signal: _signal, ...rest } = init;
-      return [input, { ...rest, signal: AbortSignal.timeout(30000) }];
+      return [input, { ...rest, signal: AbortSignal.timeout(120000) }];
     };
     const retry = async () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
       return baseFetch(...freshArgs());
     };
     try {
-      const response = await baseFetch(...args);
+      const response = await baseFetch(...freshArgs());
       if (response && (response.status === 429 || response.status >= 500)) {
         try { await response.body?.cancel(); } catch { /* corps déjà fermé */ }
         return await retry();
@@ -120,6 +122,39 @@ export async function wfsZoneRoute(request, env, options = {}) {
 
   try {
     const spec = resolveWfsFluxLayer(layer);
+    const isWorkerRuntime = typeof WebSocketPair !== 'undefined'
+      || (typeof navigator !== 'undefined' && /Cloudflare-Workers/i.test(navigator.userAgent || ''));
+    if (request.method === 'GET' && isWorkerRuntime && spec?.key === 'limitesEpci') {
+      return await queryZoneDirect({
+        layerId: layer || undefined,
+        title: title || null,
+        endpoint,
+        bbox,
+        fetchImpl,
+        clock,
+      });
+    }
+    if (request.method === 'GET' && isWorkerRuntime && spec && ['limitesEpci', 'limitesCommunes'].includes(spec.key)) {
+      const opened = await queryZoneRaw({
+        layerId: layer || undefined,
+        title: title || null,
+        endpoint,
+        bbox,
+        zoom,
+        fetchImpl,
+        clock,
+      });
+      return new Response(opened.stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=60',
+          'X-WFS-Flux-Cache': 'miss',
+          'X-WFS-Stream': '1',
+          'X-WFS-Mode': 'raw-relay',
+        },
+      });
+    }
     if (request.method === 'GET' && spec?.asLines) {
       const opened = await queryZoneStream({
         layerId: layer || undefined,
